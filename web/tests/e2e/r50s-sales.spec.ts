@@ -133,7 +133,8 @@ test('item 6: a lead generator adds an owner, follows it, and the credit is appr
   await sql`update leads set pipeline_stage = 'signed' where generated_by = ${eric.id} and name = ${owner}`;
   await page.reload({ waitUntil: 'networkidle' });
   await expect(list).toContainText('Signed');
-  await expect(list).toContainText('Waiting for an Admin');
+  // REQ-153 (5250): the credit waits until the owner's first insurance invoice is paid and 7 days have passed since signing
+  await expect(list).toContainText('Signed: due after their first insurance invoice');
   await page.context().close();
 
   const ap = await ctx(browser);
@@ -141,7 +142,13 @@ test('item 6: a lead generator adds an owner, follows it, and the credit is appr
   await ap.goto('/admin/lead-generators', { waitUntil: 'networkidle' });
   const credits = ap.getByTestId('lead-gen-credits');
   await expect(credits).toContainText(owner);
+  await expect(credits).toContainText('Waiting for the first insurance invoice');
   const [c] = await sql`select c.id from lead_gen_credits c join leads l on l.id = c.lead_id where l.name = ${owner}`;
+  await expect(ap.getByTestId(`lgc-approve-${String(c!.id).slice(0, 8)}`)).toHaveCount(0);
+  // the conditions themselves (invoice paid, 7 days) are proven in supabase/tests/99_r50h2_referral_credits.sql; here the
+  // credit is made due to test the Admin's approval on screen
+  await sql`update lead_gen_credits set status = 'pending_approval', earned_at = now() where id = ${c!.id}`;
+  await ap.reload({ waitUntil: 'networkidle' });
   await ap.getByTestId(`lgc-approve-${String(c!.id).slice(0, 8)}`).click();
   await expect(credits).toContainText('Approved, not paid');
   await noOverflow(ap);

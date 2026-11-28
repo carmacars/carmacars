@@ -67,9 +67,10 @@ select test.eq('5101: the Data health fixes playbook matches "Assigned to someon
   (select 'inactive_assignee' ~ match_key from heal_playbooks where key = 'data-health.autofix'), true);
 
 -- ---------------------------------------------------------------- 4. leads not followed up: only real gaps (5101)
+-- the check lists 25 items by name: the names sort first so leads other 99_ files leave cannot push them out (REQ-117; run 46183310548)
 insert into leads (id, kind, name, email, status, pipeline_stage, followup_step, followup_stopped_at, followup_stop_reason, created_at) values
-  (test.id('lead:rq50e_done'), 'owner_program', 'Rq50e Done', 'rq50e_done@example.test', 'new', 'new', 4, now() - interval '1 day', 'All follow-ups sent', now() - interval '20 days'),
-  (test.id('lead:rq50e_stopped'), 'owner_program', 'Rq50e Stopped', 'rq50e_stopped@example.test', 'new', 'new', 1, now() - interval '1 day', 'Paused by hand', now() - interval '20 days');
+  (test.id('lead:rq50e_done'), 'owner_program', 'Aaa Rq50e Done', 'rq50e_done@example.test', 'new', 'new', 4, now() - interval '1 day', 'All follow-ups sent', now() - interval '20 days'),
+  (test.id('lead:rq50e_stopped'), 'owner_program', 'Aaa Rq50e Stopped', 'rq50e_stopped@example.test', 'new', 'new', 1, now() - interval '1 day', 'Paused by hand', now() - interval '20 days');
 create temp table rq50e_lf as select c -> 'items' items from jsonb_array_elements(app.data_health(now()) -> 'checks') c where c ->> 'key' = 'lead_followup';
 select test.ok('5101: a lead whose follow-ups were all sent is not "not followed up"',
   not exists (select 1 from rq50e_lf, jsonb_array_elements(items) i where i ->> 'id' = test.id('lead:rq50e_done')::text));

@@ -135,7 +135,7 @@ select test.throws('lead gen: a lead generator does not claim leads (closers cal
   format($$select app.door(test.id('rss_eric'), 'aal2', 'va_do', 'lead_claim', jsonb_build_object('lead', %L, '_va', 'sales'))$$, (select r ->> 'lead_id' from rss_ol)), '%closers call them%');
 select test.eq('lead gen: Eric sees his lead and where it is', (select x -> 'rows' -> 0 ->> 'stage' from (select app.door(test.id('rss_eric'), 'aal2', 'va_read', 'my_owner_leads', '{"_va": "sales"}') x) s), 'New: waiting for a closer');
 update leads set pipeline_stage = 'agreement_sent' where id = (select (r ->> 'lead_id')::uuid from rss_ol);
-select test.eq('lead gen: no credit before the owner signs', (select count(*)::int from lead_gen_credits), 0);
+select test.eq('lead gen: no credit before the owner signs', (select count(*)::int from lead_gen_credits where staff_id = test.id('rss_eric')), 0);
 update leads set pipeline_stage = 'signed' where id = (select (r ->> 'lead_id')::uuid from rss_ol);
 select test.eq('lead gen: the owner signed: one credit of $100 waits for the first insurance invoice (5250, REQ-153)',
   (select count(*)::int || '/' || max(amount_cents) || '/' || max(status) from lead_gen_credits where staff_id = test.id('rss_eric')), '1/10000/waiting');
