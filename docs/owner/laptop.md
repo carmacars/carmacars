@@ -17,3 +17,6 @@ One current list of the laptop work: what Abbas clicks, and what Claude does on 
 2. Amazon SES SMTP for the sign-in emails (they still go through Resend): open the SES SMTP page and fill everything; Abbas pastes the secret.
 3. Post the release update in the CarmaCars Team WhatsApp group once the deploy is live.
 4. Close every tab opened for these items when done.
+
+## Almash builds
+No clicks yet. The 9 repos hold the Nov 28 port checklists (merged to main), but no item is built yet, so nothing waits on a click. Expected once the builds run: Amazon SES domain verification (DNS records) and inbound email for tokenrocket.ca, boook.ca, buybackprogram.ca and adrunners. Claude adds each here, taken to the last step, as it comes up.
