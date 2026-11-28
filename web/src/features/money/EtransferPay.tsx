@@ -7,7 +7,7 @@ import { IconSwap } from '@/portable/motion/react';
 import { when } from '@/features/agreement/model';
 import { renterReportEtransfer } from '@/server/actions/etransfer-renter';
 import { coversWords } from './etransfer';
-import { amountFor, coversFor, etransferParts, type RenterEtransfer } from './card-pay';
+import { amountFor, coversFor, etransferParts, withTip, type RenterEtransfer } from './card-pay';
 import './etransfer-pay.css';
 
 // Hotfix 3650: the payment box when card payments are paused (Sign and pay, the booking page, a pay link). Always shows:
@@ -33,15 +33,17 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
   const id = (k: string) => `${ids}-${k}`;
   const parts = etransferParts(s);
   const both = parts.rental > 0 && parts.deposit > 0;
+  // 5255 (REQ-163): the tip the renter chose goes with this e-Transfer
+  const tip = parts.total > 0 ? Math.max(0, s.tip_cents ?? 0) : 0;
   const [choice, setChoice] = useState<'all' | 'rental' | 'deposit'>('all');
-  const [amount, setAmount] = useState(() => (amountFor(parts, 'all') / 100).toFixed(2));
+  const [amount, setAmount] = useState(() => (withTip(amountFor(parts, 'all'), 'all', tip) / 100).toFixed(2));
   const [sender, setSender] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
   const email = s.e_transfer_email ?? '';
-  const pick = (c: 'all' | 'rental' | 'deposit') => { setChoice(c); setAmount((amountFor(parts, c) / 100).toFixed(2)); };
+  const pick = (c: 'all' | 'rental' | 'deposit') => { setChoice(c); setAmount((withTip(amountFor(parts, c), c, tip) / 100).toFixed(2)); };
   const why = !file ? 'Add the screenshot of your e-Transfer' : !(Number(amount) > 0) ? 'Enter the amount you sent' : null;
 
   const send = () => run(async () => {
@@ -77,7 +79,8 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
               <div><dt>Message</dt><dd><span className="etp__val" data-testid="etp-message">{s.booking_number}</span><Copy text={s.booking_number} label="booking number" /></dd></div>
               {parts.rental > 0 && <div><dt>Rental</dt><dd><span className="etp__val num" data-testid="etp-rental">{fmt(parts.rental)}</span><Copy text={(parts.rental / 100).toFixed(2)} label="rental amount" /></dd></div>}
               {parts.deposit > 0 && <div><dt>Deposit</dt><dd><span className="etp__val num" data-testid="etp-deposit">{fmt(parts.deposit)}</span><Copy text={(parts.deposit / 100).toFixed(2)} label="deposit amount" /></dd></div>}
-              {both && <div className="etp__total"><dt>Total</dt><dd><b className="etp__val num" data-testid="etp-total">{fmt(parts.total)}</b><Copy text={(parts.total / 100).toFixed(2)} label="total" /></dd></div>}
+              {tip > 0 && <div><dt>Your tip</dt><dd><span className="etp__val num" data-testid="etp-tip">{fmt(tip)}</span></dd></div>}
+              {(both || tip > 0) && <div className="etp__total"><dt>Total</dt><dd><b className="etp__val num" data-testid="etp-total">{fmt(parts.total + tip)}</b><Copy text={((parts.total + tip) / 100).toFixed(2)} label="total" /></dd></div>}
             </dl>
             {s.card?.direct_deposit && <details className="small" data-testid="etp-direct-deposit"><summary className="link">Or pay by direct deposit (bank transfer)</summary>
               <dl className="pt-dl etp__dl">
@@ -99,7 +102,7 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
               {both && (
                 <fieldset className="etp__choice">
                   <legend className="label">What you sent</legend>
-                  {([['all', `Both, ${fmt(parts.total)}`], ['rental', `The rental, ${fmt(parts.rental)}`], ['deposit', `The deposit, ${fmt(parts.deposit)}`]] as const).map(([v, l]) => (
+                  {([['all', `Both, ${fmt(parts.total + tip)}`], ['rental', `The rental${tip > 0 ? ' and the tip' : ''}, ${fmt(parts.rental + tip)}`], ['deposit', `The deposit, ${fmt(parts.deposit)}`]] as const).map(([v, l]) => (
                     <label key={v} className="radio" htmlFor={id(`c-${v}`)}><input type="radio" id={id(`c-${v}`)} name={id('c')} checked={choice === v} onChange={() => pick(v)} data-testid={`etp-choice-${v}`} /> <span>{l}</span></label>))}
                 </fieldset>)}
               <div className="etp__row">

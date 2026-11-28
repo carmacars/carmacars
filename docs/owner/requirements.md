@@ -882,9 +882,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: no fix is held for a "release"; each passed batch is deployed.
 
 ### REQ-161 Tips split between the salesperson and the handover staff
-- Status: in progress
-- Proof: to be checked against the tips code
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/3053_r48_tips.sql app.tip_split (50/50, CarmaCars keeps the half with no salesperson or no staff handover; checked Nov 28, no change needed); 5255 pledged tips use the same split
+- Test: supabase/tests/99_r48_tips.sql; supabase/tests/99_r50h2_tips_without_card.sql
 - Asked: Nov 15 (recorded Nov 28 from the chat audit)
 - Owner: tips are split between the booking's salesperson and the staff member who did the handover; if the salesperson is CarmaCars itself, CarmaCars gets that share; a renter's overpayment is recorded as a tip.
 - Rule: each tip is split 50/50 between the booking's salesperson and the handover staff member; no salesperson means CarmaCars keeps that half.
@@ -900,9 +900,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: one call gives both 30-day counts, matching the visitor records.
 
 ### REQ-163 Tip step shows at the end of every booking
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5255_r50h2_tips_without_card.sql; web/src/features/portal/TipPicker.tsx; web/src/features/money/EtransferPay.tsx; web/src/features/money/BookingTips.tsx; the checkout, booking and tip pages
+- Test: supabase/tests/99_r50h2_tips_without_card.sql; web/src/features/money/tips.test.ts; web/src/features/money/card-pay.test.ts
 - Asked: Nov 28 13:12
 - Owner: "The tips seem to not be showing up as a final step when making a booking"
 - Cause found: the tip picker on the checkout page, the receipt and the tip link only shows when card payments are on (web/src/app/account/bookings/[number]/checkout/page.tsx:234 `tips && !cardOff`); cards are off since Stripe closed, so nobody sees it.

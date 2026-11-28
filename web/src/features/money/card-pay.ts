@@ -17,6 +17,8 @@ export interface CardPayments {
 export interface RenterEtransfer {
   card: CardPayments; booking_number: string; status: string; e_transfer_email: string | null;
   rental_cents: number; rental_cash: boolean; deposit_cents: number; deposit_method: string; deposit_card_cents: number; may_report: boolean;
+  /** 5255 (REQ-163): the tip the renter chose, sent with this e-Transfer */
+  tip_cents?: number;
   open: { report_number: string; amount_cents: number; covers: 'rental' | 'deposit' | 'both'; reported_at: string } | null;
   declined: { report_number: string; amount_cents: number; reason: string; decided_at: string } | null;
 }
@@ -43,6 +45,11 @@ export function coversFor(p: { rental: number; deposit: number }, choice: 'all' 
   if (choice === 'rental') return 'rental';
   if (choice === 'deposit') return 'deposit';
   return p.rental > 0 && p.deposit > 0 ? 'both' : p.rental > 0 ? 'rental' : 'deposit';
+}
+
+/** The amount to send with the pledged tip added (5255, REQ-163): with the rental or with everything, not with the deposit alone. */
+export function withTip(amount: number, choice: 'all' | 'rental' | 'deposit', tip: number): number {
+  return choice === 'deposit' || tip <= 0 ? amount : amount + tip;
 }
 
 /** The amount for a choice: all of it, the rental only or the deposit only. */

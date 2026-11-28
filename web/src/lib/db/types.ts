@@ -9192,6 +9192,7 @@ export type Database = {
           todo_task_ids: string[];
           created_at: string;
           updated_at: string;
+          tip_cents: number;
         };
         Insert: {
           id?: string;
@@ -9213,6 +9214,7 @@ export type Database = {
           todo_task_ids?: string[];
           created_at?: string;
           updated_at?: string;
+          tip_cents?: number;
         };
         Update: {
           id?: string;
@@ -9234,6 +9236,7 @@ export type Database = {
           todo_task_ids?: string[];
           created_at?: string;
           updated_at?: string;
+          tip_cents?: number;
         };
         Relationships: [];
       };
@@ -38590,6 +38593,7 @@ export type Database = {
       renter_submit_card_coverage: { Args: { p_booking: string; p_by: string; p_confirm: boolean; p_text?: string; p_card?: string; p_card_other?: string }; Returns: Json };
       renter_submit_review: { Args: { p_booking: string; p_by: string; p_rating: number; p_title?: string; p_body?: string; p_publish_consent?: boolean }; Returns: string };
       renter_tip_payreq: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string; p_token_sha256: string }; Returns: Json };
+      renter_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       renter_withdraw_booking_change: { Args: { p_request: string; p_by: string }; Returns: undefined };
       renter_withdraw_request: { Args: { p_booking: string; p_by: string; p_note?: string }; Returns: undefined };
       resolve_path: { Args: { p_path: string }; Returns: Json };
@@ -39203,6 +39207,7 @@ export type Database = {
       server_terms_decline: { Args: { p_by: string; p: Json }; Returns: Json };
       server_terms_pending: { Args: { p_by: string }; Returns: Json };
       server_tip_options: { Args: { p_booking: string }; Returns: Json };
+      server_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       server_tracker_ingest: { Args: { p: Json }; Returns: Json };
       server_tracker_ingest_key: { Args: never; Returns: string };
       server_tracker_ingest_signed: { Args: { p: Json; p_sig: string; p_ts: number }; Returns: Json };

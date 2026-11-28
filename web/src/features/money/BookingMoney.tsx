@@ -54,6 +54,8 @@ export interface Money {
   deposit_state?: DepositState | null;
   /** r48 part 2 (3053): the booking's tips and who gets them */
   tips?: TipRow[]; tips_on?: boolean;
+  /** 5255 (REQ-163): the tip the renter chose while card payments are off, to record when it is received */
+  tip_pledged?: { id: string; amount_cents: number; method: 'e_transfer' | 'cash'; created_at: string } | null;
   /** r48 RW (3272): an Owner Booking's charges, billed to the owner (3270) */
   owner_use?: OwnerUse | null;
   /** Release 21 (0203): the same-card rule of a card-coverage rental, the paired card readers, an Admin. */
@@ -451,7 +453,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
         </section>
       </div>
       {m.owner_use?.owner_use && <OwnerUseCharges data={m.owner_use} isAdmin={!!m.is_admin} />}
-      {(m.tips_on || (m.tips?.length ?? 0) > 0) && <BookingTips booking={m.booking_number} tips={m.tips ?? []} mayRecord={may.record} isAdmin={!!m.is_admin} status={m.status} />}
+      {(m.tips_on || (m.tips?.length ?? 0) > 0) && <BookingTips booking={m.booking_number} tips={m.tips ?? []} mayRecord={may.record} isAdmin={!!m.is_admin} status={m.status} pledged={m.tip_pledged ?? null} />}
     </section>
   );
 }

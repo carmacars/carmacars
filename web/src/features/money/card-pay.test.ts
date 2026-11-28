@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { amountFor, cardOn, cardPausedWhy, coversFor, etransferMessage, etransferParts } from './card-pay.ts';
+import { amountFor, cardOn, cardPausedWhy, coversFor, etransferMessage, etransferParts, withTip } from './card-pay.ts';
 
 const fmt = (c: number) => `$${(c / 100).toFixed(2)}`;
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -90,4 +90,11 @@ test('every page that renders a card form checks the card state first', async ()
   const users = walk(root).filter((f) => FORMS.some((c) => new RegExp(`import[^;]*\\b${c}\\b`).test(readFileSync(f, 'utf8'))));
   assert.ok(users.length >= 6, `found ${users.length}`);
   for (const f of users) assert.match(readFileSync(f, 'utf8'), /cardOn\(|cardPaymentsOn\(|cardsOn/, f);
+});
+
+test('the tip the renter chose goes with the rental or everything, not the deposit alone (5255, REQ-163)', () => {
+  assert.equal(withTip(50000, 'all', 1500), 51500);
+  assert.equal(withTip(50000, 'rental', 1500), 51500);
+  assert.equal(withTip(60000, 'deposit', 1500), 60000);
+  assert.equal(withTip(50000, 'all', 0), 50000);
 });

@@ -231,7 +231,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
             )}
         </section>
       )}
-      {tips && !cardOff && <TipPicker number={b.booking_number} options={tips} source="checkout" />}
+      {tips && <TipPicker number={b.booking_number} options={tips} source="checkout" />}
     </>
   );
 }

@@ -17,11 +17,12 @@ const fmt = (c: number) => money(Number(c ?? 0), { cents: true });
 const METHOD: Record<string, string> = { card: 'Card', cash: 'Cash', e_transfer: 'e-Transfer' };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
-export function BookingTips({ booking, tips, mayRecord, isAdmin, status }: { booking: string; tips: TipRow[]; mayRecord: boolean; isAdmin: boolean; status: string }) {
+export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged = null }: { booking: string; tips: TipRow[]; mayRecord: boolean; isAdmin: boolean; status: string;
+  /** 5255 (REQ-163): the tip the renter chose while card payments are off */ pledged?: { amount_cents: number; method: 'e_transfer' | 'cash' } | null }) {
   const router = useRouter();
   const [pending, run] = useTransition();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ method: 'cash', amount: '', reference: '', received_on: today() });
+  const [f, setF] = useState<{ method: string; amount: string; reference: string; received_on: string }>({ method: pledged?.method ?? 'cash', amount: pledged ? (pledged.amount_cents / 100).toFixed(2) : '', reference: '', received_on: today() });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const paid = tips.filter((t) => t.status === 'paid');
   const total = paid.reduce((a, t) => a + t.amount_cents, 0);
@@ -48,6 +49,7 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status }: { boo
     <section className="pt-card ad-card stack" aria-labelledby="bm-tips-h" data-testid="bm-tips">
       <div className="pt-card__head"><h2 className="d4" id="bm-tips-h">Tips</h2><span className="small muted">{paid.length ? `${fmt(total)} in all` : 'None yet'}</span></div>
       <p className="small muted">A tip goes half to the salesperson and half to the staff member at the handover (CarmaCars keeps the half with no staff member; one person who did both gets it all). It is never part of the rental or the owner&apos;s share.</p>
+      {pledged && <p className="alert alert--warn" role="status" data-testid="bm-tip-pledged"><span><b>The renter chose a tip of {fmt(pledged.amount_cents)}, {pledged.method === 'cash' ? 'in cash at handover' : 'by e-Transfer'}.</b> {pledged.method === 'cash' ? 'When you receive it, press Record a tip.' : 'Sent with the rental, Confirm received records it. Sent on its own, press Record a tip.'}</span></p>}
       {tips.length > 0 && <ul className="stack" data-testid="bm-tips-list">{tips.map((t) => (
         <li key={t.id} className="small">
           <b>{fmt(t.amount_cents)}</b> by {METHOD[t.method] ?? t.method}{t.paid_at ? `, ${when(t.paid_at)}` : ''}{t.reference ? ` (${t.reference})` : ''}{t.status === 'voided' ? ': voided' : ''}
