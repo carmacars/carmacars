@@ -112,3 +112,9 @@ Done when (REQ-164): the next Cloudflare bill has no Workers line and no overage
 ## Guides
 
 No guide change: no portal screen changes; this is the deploy pipeline and a hosting clean-up.
+
+## 4. Done (Nov 28, owner yes at 16:15)
+- deploy-vps.yml action test (run 46191269774): Email Routing on the zone is off and has no rule naming `carmacars-prod`; its cron and custom domains were empty.
+- Deleted in the dashboard: Worker `carmacars-prod` (its only dependent was its own service binding), KV `carmacars-prod-cache`. No D1 database existed. No `carmacars-prod-*` R2 bucket existed; the one bucket, `carmacars-backups`, holds the server's backups and stays (R2 Paid, storage only).
+- Billing > Subscriptions: Workers Paid cancelled; it runs to Dec 21, 2026, then the account is on Workers Free (the email forwarder and Workers AI's free neurons keep working).
+- Removed from the repo: worker-rollback.yml, worker-tail.yml, cf-logs.yml, web/scripts/cf-errors.mjs, and the two Worker steps of verify.yml. deploy-vps.yml action `rollback` no longer has a Worker to go back to; use `rollback-image`.

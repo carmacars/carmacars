@@ -927,7 +927,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ### REQ-164 Retire the old Cloudflare Workers setup and its paid plan
 - Status: in progress
-- Proof: branch hotfix-cf-retire: ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory, deletion steps and the plan-cancel click path in docs/changes/2026-11-28-cloudflare-retire.md. Open: the owner's yes for the deletions, the deletions, the Workers Paid cancel, the next bill
+- Proof: ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory in docs/changes/2026-11-28-cloudflare-retire.md. Nov 28 (owner yes 16:15): deploy-vps test run 46191269774 showed no email rule, cron or domain on carmacars-prod; Worker carmacars-prod and KV carmacars-prod-cache deleted in the dashboard; no D1 existed; the only R2 bucket is carmacars-backups (the server's backups, kept, R2 Paid); Workers Paid cancelled, active until Dec 21, 2026, then Free; workflows worker-rollback, worker-tail, cf-logs, web/scripts/cf-errors.mjs and the verify.yml Worker steps removed. Open: the next bill shows no Workers line
 - Test: web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)
 - Asked: Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: "Yes retire it"
 - Owner: "If a server switch is complete, then do the appropriate steps to organize the old server. If the server switch is complete to our own server, then make sure the previous server with Cloudflare has been deassembled and that the subscription has been terminated."

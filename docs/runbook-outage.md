@@ -27,6 +27,6 @@
    Cloudflare. Check the Cloudflare dashboard status, then Actions > ci > Run workflow with the last good commit.
 2. API down for over an hour after the automatic reboot: Actions > vps-ops > backup-report to see the server answers over SSH,
    then infra/vps/CUTOVER.md, section Upkeep.
-3. Traffic spike (Worker requests or CPU): Actions > cf-logs (hours: 1); add the offending bot to BLOCKED_BOT in web/src/lib/edge/bot-shield.ts.
+3. Traffic spike: docker logs carmacars-web on the server (the cf-logs workflow went with the Worker, Nov 28); add the offending bot to BLOCKED_BOT in web/src/lib/edge/bot-shield.ts.
 4. Email not going out: Admin > Messages. Held for the limit is normal late in the day; transactional email keeps priority.
 5. Never run SQL by hand to fix an outage without a backup (Actions > backup).
