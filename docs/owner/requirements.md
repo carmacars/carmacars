@@ -469,7 +469,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Owner: "too much homework in the admin portal ... figure out on its own"
 - Owner, Nov 28 11:28: "on the Academy page, there's still a massive to review section, which is irritating because I thought I told you to remove all of the shit that can be done by you across the whole portal, including all the review stuff and shit like that. It shows up in many sections where you're just giving me homework for things that realistically I don't really need to do, and you can figure it out."
 - Rule: no "to review" or approval queue for anything the system can decide itself (academy content, guides, generated media, data fixes); it is applied automatically and only real decisions (money out, hiring calls, legal) reach the owner. Applies to every portal.
-- Done when: what the system can resolve is resolved without a task.
+- Owner (Nov 28 16:15), asked whether social posts keep their review: "Yes social posts need review"
+- Exception: social media drafts and the content calendar keep their approval queue.
+- Done when: what the system can resolve is resolved without a task; social drafts and the content calendar still wait for approval.
 
 ### REQ-050 Guide changes need no owner review
 - Status: in progress
@@ -912,23 +914,33 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: the tip step is the last step of every booking whatever the payment method: by card when cards are on, otherwise added to the e-Transfer amount (with the same e-Transfer instructions) or paid in cash at handover; tips split per REQ-161.
 - Done when: with cards off, a renter finishing a booking sees the tip step, can add a tip, and the tip is recorded and split once the e-Transfer or cash is recorded.
 ### REQ-153 Referral $100 credits: only new referrals; 6 months for owners, after the first insurance invoice for lead generators
-- Status: done
+- Status: in progress
 - Proof: supabase/migrations/5250_r50h2_referral_credits.sql; web/src/app/admin/owners/rewards/page.tsx; web/src/app/owner/rewards/page.tsx; web/src/app/staff/my-owner-leads/page.tsx; web/src/app/admin/lead-generators/page.tsx
 - Test: supabase/tests/99_r50h2_referral_credits.sql; supabase/tests/99_r50s_sales.sql; supabase/tests/99_r48rw_rewards_calendar_notify.sql; web/src/features/owner-rewards/model.test.ts
 - Asked: Nov 28 11:25, corrected Nov 28 11:27
 - Owner (11:25, on Admin owner rewards, "Refer an owner: $100.00 credit once the new car has been live 30 days"): "The $100 for refer an owner shouldn't apply for previous referrals, only for future referrals and for Eric. Also, make it so that the owner has to be active with us for 6 months, not just one."
 - Owner (11:27, for Eric only): "Eric should be paid probably like a week after signing, like once we collect the first invoice for insurance or something."
 - Rule: both $100 credits, the owner-refers-owner credit (3262, owner_reward_refer_cents) and the lead generator's $100 (5134, lead_gen_flat_cents, Eric), are earned only for referrals and leads made on or after Program settings owner_refer_from (2026-11-28, Toronto). Owner refers owner: earned once the referred owner has been active with CarmaCars 6 months (owner_reward_refer_live_days = 180 days from the car going live, the car still listed and the owner still active). Lead generator: earned when the signed owner's first insurance invoice is paid, or lead_gen_wait_days (7) days after signing if that comes later; until then the credit shows as waiting. Past referrals and past leads earn nothing new. Credits already approved or paid stay as they are (never clawed back); a credit waiting for approval on a lead from before the cutoff is voided with the reason.
-- Done when: a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say "6 months"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.
+- Owner (Nov 28 16:15): "There should be no old refer an owner credits. Also, Karan doesn't qualify for the refer an owner credit thing because he's getting commission on those rentals."
+- Rule (Nov 28 16:15): no refer-an-owner credit from before the cutoff stays open: every one not yet paid out is voided with the reason (a paid one is listed for the owner, never reversed here). A referrer who earns commission on the referred owner's car (a staff sales commission, for example Karan) earns no refer-an-owner credit for that owner.
+- Done when: no unpaid refer-an-owner credit from before Nov 28 is open; a referrer with commission on the car earns none; a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say "6 months"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.
 
 ### REQ-164 Retire the old Cloudflare Workers setup and its paid plan
 - Status: in progress
 - Proof: branch hotfix-cf-retire: ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory, deletion steps and the plan-cancel click path in docs/changes/2026-11-28-cloudflare-retire.md. Open: the owner's yes for the deletions, the deletions, the Workers Paid cancel, the next bill
 - Test: web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)
-- Asked: Nov 28 14:01
+- Asked: Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: "Yes retire it"
 - Owner: "If a server switch is complete, then do the appropriate steps to organize the old server. If the server switch is complete to our own server, then make sure the previous server with Cloudflare has been deassembled and that the subscription has been terminated."
 - Rule: once the company server carries all live traffic, nothing on the site depends on the paid Cloudflare Workers plan: the main Worker is no longer deployed or reachable, CI stops deploying it, paid-only pieces (Worker KV/D1 if unused, Workers AI if replaced) are moved or removed, and the Workers Paid subscription is cancelled. Free pieces that still serve the site stay (DNS and proxy, Email Routing, the free email forwarder Worker, Turnstile, R2 only if it still holds media, with a plan to move it). Deletions are listed and confirmed with the owner before they run; the cancel click is the owner's if billing asks for it.
 - Done when: an inventory shows every Cloudflare piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next Cloudflare bill has no Workers overage.
+
+### REQ-165 Google sign-in fails for an existing account
+- Status: in progress
+- Proof: to be added with the work
+- Test: GAP
+- Asked: Nov 28 16:16 (owner forwarded owner Francis T.'s WhatsApp: "We could not finish signing you in with Google", "The forgot password feature isn't working either")
+- Rule: an owner or renter whose account email matches their Google address can sign in with Google; when the auth server refuses, its reason is recorded in site errors (no email or token in it) and the page names a way in that works (the mobile code, or the emailed link). The password reset email arrives.
+- Done when: the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path.
 
 ## 11. Townhall and weekly Admin call
 

@@ -127,6 +127,11 @@ export async function finishOAuth(deps: FinishDeps, code: string, flow: OAuthFlo
   return { kind: 'done', to, user: r.user.id, created: reg.created === true };
 }
 
+/** REQ-165: the auth server's reason for a refused provider sign-in, as kept in site errors: no address, no long token. */
+export function refusalText(reason: string): string {
+  return reason.replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[token]').replace(/\s+/g, ' ').trim().slice(0, 400);
+}
+
 /** The words the sign-in page shows for ?oauth=<reason>. */
 export function oauthMessage(reason: string | null | undefined, provider: string | null | undefined): string | null {
   const label = isOAuthProvider(provider) ? OAUTH_PROVIDERS[provider].label : 'the provider';

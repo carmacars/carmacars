@@ -6,7 +6,7 @@ import { rolesOf } from '@/server/door';
 import { rpc } from '@/lib/db/repo';
 import { cookies } from 'next/headers';
 import { decodeFlow, FLOW_COOKIE } from '@/lib/auth/oauth';
-import { finishProviderSignIn } from '@/server/oauth-sign-in';
+import { finishProviderSignIn, logProviderRefusal } from '@/server/oauth-sign-in';
 
 // Supabase Auth email links land here with a token hash (every template: scripts/deploy/auth-templates.mjs) or a
 // one-time code (PKCE, a link asked for on this same browser). Either becomes a session cookie; then the person
@@ -70,6 +70,7 @@ export async function GET(req: Request) {
     jar.delete(FLOW_COOKIE);
     if (!code) {
       const reason = u.searchParams.get('error') === 'access_denied' ? 'cancelled' : 'exchange';
+      if (reason === 'exchange') await logProviderRefusal(flow.p, `${u.searchParams.get('error') ?? ''} ${u.searchParams.get('error_code') ?? ''} ${u.searchParams.get('error_description') ?? ''}`.trim());
       return localRedirect(`/sign-in?oauth=${reason}&provider=${flow.p}`);
     }
     const r = await finishProviderSignIn(code, flow);

@@ -619,7 +619,7 @@
     "asked": "Nov 26 07:25",
     "owner_quote": "\"too much homework in the admin portal ... figure out on its own\"",
     "rule": "no \"to review\" or approval queue for anything the system can decide itself (academy content, guides, generated media, data fixes); it is applied automatically and only real decisions (money out, hiring calls, legal) reach the owner. Applies to every portal.",
-    "done_when": "what the system can resolve is resolved without a task.",
+    "done_when": "what the system can resolve is resolved without a task; social drafts and the content calendar still wait for approval.",
     "proof": "branch hotfix-academy (r50 hotfix 2): migration 5262 (a republished guide chapter is logged against its academy sections, no review flag; the flags already set cleared and logged; the Admin guide text); /admin/academy has no To review card. Earlier part: branch r50-hotfix2-errors",
     "test": "supabase/tests/99_r34n_academy_gate.sql (section 6); supabase/tests/99_r50h2_academy_answers.sql"
   },
@@ -1227,11 +1227,11 @@
     "id": "REQ-153",
     "title": "Referral $100 credits: only new referrals; 6 months for owners, after the first insurance invoice for lead generators",
     "area": "10. Staff portals and academy",
-    "status": "done",
+    "status": "in progress",
     "asked": "Nov 28 11:25, corrected Nov 28 11:27",
     "owner_quote": null,
     "rule": "both $100 credits, the owner-refers-owner credit (3262, owner_reward_refer_cents) and the lead generator's $100 (5134, lead_gen_flat_cents, Eric), are earned only for referrals and leads made on or after Program settings owner_refer_from (2026-11-28, Toronto). Owner refers owner: earned once the referred owner has been active with CarmaCars 6 months (owner_reward_refer_live_days = 180 days from the car going live, the car still listed and the owner still active). Lead generator: earned when the signed owner's first insurance invoice is paid, or lead_gen_wait_days (7) days after signing if that comes later; until then the credit shows as waiting. Past referrals and past leads earn nothing new. Credits already approved or paid stay as they are (never clawed back); a credit waiting for approval on a lead from before the cutoff is voided with the reason.",
-    "done_when": "a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say \"6 months\"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.",
+    "done_when": "no unpaid refer-an-owner credit from before Nov 28 is open; a referrer with commission on the car earns none; a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say \"6 months\"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.",
     "proof": "supabase/migrations/5250_r50h2_referral_credits.sql; web/src/app/admin/owners/rewards/page.tsx; web/src/app/owner/rewards/page.tsx; web/src/app/staff/my-owner-leads/page.tsx; web/src/app/admin/lead-generators/page.tsx",
     "test": "supabase/tests/99_r50h2_referral_credits.sql; supabase/tests/99_r50s_sales.sql; supabase/tests/99_r48rw_rewards_calendar_notify.sql; web/src/features/owner-rewards/model.test.ts"
   },
@@ -1240,12 +1240,24 @@
     "title": "Retire the old Cloudflare Workers setup and its paid plan",
     "area": "10. Staff portals and academy",
     "status": "in progress",
-    "asked": "Nov 28 14:01",
+    "asked": "Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: \"Yes retire it\"",
     "owner_quote": "\"If a server switch is complete, then do the appropriate steps to organize the old server. If the server switch is complete to our own server, then make sure the previous server with Cloudflare has been deassembled and that the subscription has been terminated.\"",
     "rule": "once the company server carries all live traffic, nothing on the site depends on the paid Cloudflare Workers plan: the main Worker is no longer deployed or reachable, CI stops deploying it, paid-only pieces (Worker KV/D1 if unused, Workers AI if replaced) are moved or removed, and the Workers Paid subscription is cancelled. Free pieces that still serve the site stay (DNS and proxy, Email Routing, the free email forwarder Worker, Turnstile, R2 only if it still holds media, with a plan to move it). Deletions are listed and confirmed with the owner before they run; the cancel click is the owner's if billing asks for it.",
     "done_when": "an inventory shows every Cloudflare piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next Cloudflare bill has no Workers overage.",
     "proof": "branch hotfix-cf-retire: ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory, deletion steps and the plan-cancel click path in docs/changes/2026-11-28-cloudflare-retire.md. Open: the owner's yes for the deletions, the deletions, the Workers Paid cancel, the next bill",
     "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)"
+  },
+  {
+    "id": "REQ-165",
+    "title": "Google sign-in fails for an existing account",
+    "area": "10. Staff portals and academy",
+    "status": "in progress",
+    "asked": "Nov 28 16:16 (owner forwarded owner Francis T.'s WhatsApp: \"We could not finish signing you in with Google\", \"The forgot password feature isn't working either\")",
+    "owner_quote": null,
+    "rule": "an owner or renter whose account email matches their Google address can sign in with Google; when the auth server refuses, its reason is recorded in site errors (no email or token in it) and the page names a way in that works (the mobile code, or the emailed link). The password reset email arrives.",
+    "done_when": "the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path.",
+    "proof": "to be added with the work",
+    "test": "GAP"
   },
   {
     "id": "REQ-070",

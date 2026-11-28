@@ -19,8 +19,9 @@ select test.mk_vehicle('PA5V', 'pa5_partner');
 -- the car's owner is a partner rental company (made in the owner program first: the fixture car is a program car)
 update owners set kind = 'partner', corporation_name = 'Example Partner Rentals Inc' where id = test.id('owner:pa5_partner');
 select test.mk_vehicle('PA5W', 'pa5_prog');
-update vehicles set vin = '1HGCM82633A004352', colour = 'Black', fleet_number = 'F-57', plate = 'PA5TEST' where id = test.id('vehicle:PA5V');
-update vehicles set vin = '1HGCM82633A004353', colour = 'White', fleet_number = 'F-58', plate = 'PA5TESU' where id = test.id('vehicle:PA5W');
+-- VINs of their own: 87 and 99_r28 use 1HGCM82633A004352 (vehicles.vin is unique; CI 46187175606)
+update vehicles set vin = '1HGCM82693A005781', colour = 'Black', fleet_number = 'F-57', plate = 'PA5TEST' where id = test.id('vehicle:PA5V');
+update vehicles set vin = '1HGCM82603A005782', colour = 'White', fleet_number = 'F-58', plate = 'PA5TESU' where id = test.id('vehicle:PA5W');
 insert into vehicle_listings (vehicle_id, slug, headline, status, home_area) values
   (test.id('vehicle:PA5V'), 'pa5-test', 'Partner test car', 'published', 'Leslieville'),
   (test.id('vehicle:PA5W'), 'pa5-test-w', 'Program test car', 'published', 'Leslieville');

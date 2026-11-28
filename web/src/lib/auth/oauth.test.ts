@@ -3,7 +3,7 @@
 //   node --test --experimental-strip-types src/lib/auth/oauth.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountName, decodeFlow, enabledProviders, encodeFlow, finishOAuth, oauthMessage, type FinishDeps, type OAuthExchange, type OAuthFlow } from './oauth.ts';
+import { accountName, decodeFlow, enabledProviders, encodeFlow, finishOAuth, oauthMessage, refusalText, type FinishDeps, type OAuthExchange, type OAuthFlow } from './oauth.ts';
 
 const flow = (o: Partial<OAuthFlow> = {}): OAuthFlow => ({ p: 'google', next: null, intent: 'signin', again: false, state: 's1', t: Date.now(), ...o });
 
@@ -113,4 +113,9 @@ test('names and messages', () => {
   assert.match(oauthMessage('unverified', 'facebook')!, /Facebook did not confirm/);
   assert.equal(oauthMessage(null, 'google'), null);
   assert.equal(oauthMessage('nonsense', 'google'), null);
+});
+
+test('REQ-165: a refusal reason kept in site errors has no address and no token', () => {
+  const t = refusalText('server_error  Error getting user email for ann.lee@example.com code eyJhbGciOiJIUzI1NiIsInR5cCI6');
+  assert.equal(t, 'server_error Error getting user email for [email] code [token]');
 });
