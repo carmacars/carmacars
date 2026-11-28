@@ -136,7 +136,7 @@ select test.eq('5102: a car due back within 30 minutes is told once', test.rq50e
 select app.return_due_alerts(now() + interval '1 minute');
 select test.eq('5102: and not twice', test.rq50e_told(), 1);
 select app.return_due_alerts(now() + interval '21 minutes');
-select test.eq('5102: then at the return time', test.rq50e_told(), 2);
+select test.eq('5230 (REQ-146): no second alert at the return time: the heads-up was the one due-back alert', test.rq50e_told(), 1);
 
 -- ---------------------------------------------------------------- 9. one bug report per self-healing problem (5104)
 insert into heal_incidents (id, fingerprint, source, key, title, status, first_seen, last_seen) values
