@@ -1164,6 +1164,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-159",
+    "title": "Usage notices match the setup: SES email, company server",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 12:26",
+    "owner_quote": "\"If SES is working and the server switched to Cloudflare, then make sure the old emails and alerts and stuff on the portals are all reflecting that.\"",
+    "rule": "the site runs on the company server (not Cloudflare Workers) and email goes through Amazon SES first. Usage banners, alerts, digests and emails stop warning about Cloudflare Worker CPU, Cloudflare Email and Resend limits that no longer apply to live traffic; they track the services in use (SES sends and quota, the company server's health) and say where things run. Old open alerts about the replaced services are closed with a reason.",
+    "done_when": "Admin To do and Settings > Usage show no Worker CPU or Resend-limit warnings for traffic the company server and SES now carry; the usage alerts are based on SES and the server; old alerts of that kind are closed.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",

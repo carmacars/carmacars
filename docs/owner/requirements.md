@@ -863,6 +863,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: an Admin account has no "Working as: Admin / Field work" switch and no field shifts or field pages of its own (Admins look at the field portal through "view as"); the account menu items (Assistant, What's new, Guide, Guide me, Report a bug, Sign out) work on a phone and are visible buttons, not hidden behind the Account icon; the top dashboard tiles and buttons sit 3 or more side by side on a phone where they fit.
 - Done when: the owner's Admin account shows no Field work switch; on a 375px phone every account item opens with one tap and is visible without opening a menu; the To do tiles show at least 3 per row on a phone; e2e covers the taps on a phone.
 
+### REQ-159 Usage notices match the setup: SES email, company server
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 12:26
+- Owner: "If SES is working and the server switched to Cloudflare, then make sure the old emails and alerts and stuff on the portals are all reflecting that."
+- Rule: the site runs on the company server (not Cloudflare Workers) and email goes through Amazon SES first. Usage banners, alerts, digests and emails stop warning about Cloudflare Worker CPU, Cloudflare Email and Resend limits that no longer apply to live traffic; they track the services in use (SES sends and quota, the company server's health) and say where things run. Old open alerts about the replaced services are closed with a reason.
+- Done when: Admin To do and Settings > Usage show no Worker CPU or Resend-limit warnings for traffic the company server and SES now carry; the usage alerts are based on SES and the server; old alerts of that kind are closed.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
