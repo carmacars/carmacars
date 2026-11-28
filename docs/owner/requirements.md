@@ -771,6 +771,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included.
 - Done when: site_errors and the scheduled job runs show no repeating error for 24 hours after the release.
 
+### REQ-151 One clean design across every portal
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:14
+- Owner: "the UI across all the portals isn't the exact same. Like, this looks really hideous right now when it should look very clean, like the rest of the design styles that you've described."
+- Rule: every portal (Admin, staff, field, owner, renter, investor) uses the same components and tokens from docs/style-guide.md: cards, headings, form controls, fieldsets and legends, buttons, alerts and spacing look the same everywhere; no page-local styles that differ.
+- Done when: a phone and desktop screenshot pass over every portal's pages shows no page that departs from the style guide (the academy quiz first), and a visual check guards it.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
