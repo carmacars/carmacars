@@ -319,7 +319,26 @@ deploy_fn() { # slug job schedule timeout_ms token_name label
   rm -rf "$dir"
 }
 
-outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; }
+outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; ses_report; }
+
+# REQ-147 (Nov 28: "it seems like the emails still have not switched over to Amazon SES"): the deploy says whether the
+# sender it just called sends through SES, and names what is missing when not. Names only, never a value.
+ses_report() {
+  if [ -z "${AWS_SES_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SES_SECRET_ACCESS_KEY:-}" ]; then
+    warn "Amazon SES is off for the outbox: the GitHub secret(s) $( [ -z "${AWS_SES_ACCESS_KEY_ID:-}" ] && printf 'AWS_SES_ACCESS_KEY_ID ')$( [ -z "${AWS_SES_SECRET_ACCESS_KEY:-}" ] && printf 'AWS_SES_SECRET_ACCESS_KEY ')are not set: booking and system email goes through Resend"
+    return 0
+  fi
+  if [ "$DB_BACKEND" = vps ] && ! vps_is_live; then return 0; fi
+  local r
+  r=$(sbq "select s.email_ses_enabled as enabled, s.email_ses_daily_max as max, coalesce(e.ses_seen_at > now() - interval '10 minutes', false) as seen,
+              coalesce(e.ses_failed_at > now() - interval '15 minutes', false) as resting, left(coalesce(e.ses_error, ''), 200) as error, app.ses_email_left(now()) as left_today
+         from app.settings() s left join email_provider_state e on true limit 1") || { warn "Amazon SES: its state could not be read"; return 0; }
+  if [ "$(jq -r '.[0].enabled' <<<"$r")" != true ]; then warn "Amazon SES: the Program setting email_ses_enabled is off: booking and system email goes through Resend"
+  elif [ "$(jq -r '.[0].seen' <<<"$r")" != true ]; then warn "Amazon SES: the sender did not report its SES keys after this deploy: check the send-outbox secrets AWS_SES_ACCESS_KEY_ID and AWS_SES_SECRET_ACCESS_KEY"
+  elif [ "$(jq -r '.[0].resting' <<<"$r")" = true ]; then warn "Amazon SES refused the account in the last 15 minutes ($(jq -r '.[0].error' <<<"$r")): Resend sends until it rests"
+  else notice "Amazon SES: first for booking, payment, account, staff and owner email; $(jq -r '.[0].left_today' <<<"$r") of $(jq -r '.[0].max' <<<"$r") left today; Resend after it, and for marketing"
+  fi
+}
 
 # The automatic monthly owner debit (docs/changes/2026-10-14-owner-debit.md): the owner-debit Edge Function, its
 # secrets (a job token in the vault, the Stripe key) and the hourly pg_cron call. The function decides itself whether

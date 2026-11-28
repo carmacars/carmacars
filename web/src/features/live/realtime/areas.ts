@@ -44,6 +44,13 @@ export const TYPING_WAIT_MS = 8000;
 /** Refreshes closer together than this run once (the last change is never lost: a trailing refresh follows). */
 export const REFRESH_GAP_MS = 1500;
 
+/** REQ-148 (Nov 28: the Marketplace page failed 46 times in a minute): while the page shows its error panel, a live change
+ *  never renders it again. The panel tries again by itself, waiting longer each time (lib/client-error/ErrorPanel.tsx);
+ *  a live refresh every 1.5 seconds would send the failing page back to a busy server again and again. */
+export function refreshPaused(doc: { querySelector(s: string): unknown } | null | undefined): boolean {
+  return !!doc?.querySelector('[data-testid="error-panel"]');
+}
+
 type El = { tagName?: string; isContentEditable?: boolean; type?: string; readOnly?: boolean; disabled?: boolean } | null | undefined;
 /** Whether the focused element is a field someone is typing in. */
 export function typingIn(el: El): boolean {

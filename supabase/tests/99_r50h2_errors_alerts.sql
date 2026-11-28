@@ -72,24 +72,23 @@ select test.eq('5102: and no due alert yet', pg_temp.rq50a_alerts('booking_retur
 -- one minute before the return time: still not due
 select app.return_due_alerts(pg_temp.rq50a_ret_at('RQ50A-3') - interval '1 minute');
 select test.eq('5102: one minute before the return time: not due yet', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-3'), 0::bigint);
--- at the return time: the due alert, in Toronto time
+-- at the return time: no second alert (5230, REQ-146: one due-back alert a return; the heads-up already went)
 select app.return_due_alerts(pg_temp.rq50a_ret_at('RQ50A-3'));
-select test.eq('5102: at the return time (11:50 pm): the due alert', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-3'), 1::bigint);
-select test.ok('5102: it says the car is due back now, in Toronto time, not UTC',
-  exists (select 1 from app_events e where e.entity_id = test.id('booking:RQ50A-3') and e.payload ->> 'rule' = 'booking_return_due'
-             and e.payload ->> 'alert_title' = 'RQ50A-3 is due back now: 11:50 pm'));
+select test.eq('5230: at the return time (11:50 pm) the heads-up was the alert: no "due back now" as well', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-3'), 0::bigint);
 select app.return_due_alerts(pg_temp.rq50a_ret_at('RQ50A-3') + interval '1 minute');
-select test.eq('5102: a later run does not double it', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-3'), 1::bigint);
+select test.eq('5102: a later run adds nothing', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-3') + pg_temp.rq50a_alerts('booking_return_soon', 'RQ50A-3'), 1::bigint);
 -- the 2 hours later case: a run two hours after the return time raises nothing new for the car already told
 select app.return_due_alerts(pg_temp.rq50a_ret_at('RQ50A-3') + interval '2 hours');
-select test.eq('5102: two hours after the return time adds nothing', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-3'), 1::bigint);
+select test.eq('5102: two hours after the return time adds nothing', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-3'), 0::bigint);
 
--- a return just after midnight is told at 12:05 am, by the job that runs every few minutes (notify_booking_staff)
+-- a return just after midnight is told by the job that runs every few minutes (notify_booking_staff). The runs for
+-- RQ50A-3 above (11:50 pm) already gave RQ50A-4 (12:05 am) its heads-up, so it gets no "due back now" (5230, REQ-146)
 select app.notify_booking_staff(pg_temp.rq50a_ret_at('RQ50A-4'));
-select test.eq('5102: the reminders job tells a 12:05 am return at 12:05 am', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-4'), 1::bigint);
+select test.eq('5230: the 12:05 am return has one due-back alert, the heads-up',
+  pg_temp.rq50a_alerts('booking_return_soon', 'RQ50A-4') || '|' || pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-4'), '1|0');
 select test.ok('5102: with the time in Toronto, not UTC',
-  exists (select 1 from app_events e where e.entity_id = test.id('booking:RQ50A-4') and e.payload ->> 'rule' = 'booking_return_due'
-             and e.payload ->> 'alert_title' = 'RQ50A-4 is due back now: 12:05 am'));
+  exists (select 1 from app_events e where e.entity_id = test.id('booking:RQ50A-4') and e.payload ->> 'rule' = 'booking_return_soon'
+             and e.payload ->> 'alert_title' = 'RQ50A-4 is due back at 12:05 am'));
 -- a fresh return that nobody ran the job for until 2 hours later is not alerted as "due now" 2 hours late
 select app.return_due_alerts(pg_temp.rq50a_ret_at('RQ50A-5') + interval '2 hours');
 select test.eq('5102: the due alert is not raised 2 hours after the return time', pg_temp.rq50a_alerts('booking_return_due', 'RQ50A-5'), 0::bigint);

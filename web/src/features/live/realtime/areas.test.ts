@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { areasFor, topicsFor, typingIn } from './areas.ts';
+import { areasFor, refreshPaused, topicsFor, typingIn } from './areas.ts';
 
 // Live updates (release 41): which areas each portal screen watches, and when a refresh waits for typing.
 describe('live areas', () => {
@@ -45,5 +45,15 @@ describe('live areas', () => {
     assert.equal(typingIn({ tagName: 'BUTTON' }), false);
     assert.equal(typingIn({ tagName: 'INPUT', type: 'text', readOnly: true }), false);
     assert.equal(typingIn(null), false);
+  });
+});
+
+// REQ-148 (Nov 28): a page that failed (its error panel shown) is not rendered again by live changes; the panel retries itself
+describe('live refresh on a failed page', () => {
+  it('pauses while the error panel is shown, and runs otherwise', () => {
+    const page = (panel: boolean) => ({ querySelector: (s: string) => (panel && s === '[data-testid="error-panel"]' ? {} : null) });
+    assert.equal(refreshPaused(page(true)), true);
+    assert.equal(refreshPaused(page(false)), false);
+    assert.equal(refreshPaused(null), false);
   });
 });

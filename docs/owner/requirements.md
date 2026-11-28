@@ -747,31 +747,31 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: the owner, signed in as Admin, reaches the insurance dashboard in one tap from the menu.
 
 ### REQ-146 One due-back alert per return
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: 5230 (app.return_due_alerts: "due back now" only when "due back at" did not go for that return; "not back" of 0970 unchanged). Built and tested; live once deployed.
+- Test: supabase/tests/99_ops_alerts_tasks_ads.sql; supabase/tests/99_r50h2_errors_alerts.sql
 - Asked: Nov 28 11:04
 - Owner: "I got the due back alert twice"
 - Rule: a booking's return gives one alert at a time: "due back at" and "due back now" are not both sent for the same return.
 - Done when: a return produces one due-back alert per person, then "not back" only if it is late.
 
 ### REQ-147 Emails go through Amazon SES
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: live Nov 28: CC-10075's 05:01 UTC email went through Resend, its 12:00 UTC email through SES (the CI deploy of 11:24 UTC, run 46136681951, redeployed send-outbox with the AWS_SES_* secrets; before it the server's sender did not send through SES). Resend's daily count also counts Supabase Auth's sign-in emails (Auth SMTP is smtp.resend.com). Each deploy now says on its Supabase step whether SES sends and names a missing secret or setting (scripts/deploy/supabase.sh ses_report); the misleading "Cloudflare Email Service first, Resend after" deploy line is corrected.
+- Test: web/src/lib/email-ses.test.ts (REQ-147: with Resend's day used, every email but marketing still goes through SES first)
 - Asked: Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)
 - Owner: "it seems like the emails still have not switched over to Amazon SES"
 - Rule: booking, payment, account, staff and owner emails go through Amazon SES; Resend is only the fallback and marketing.
 - Done when: the live outbox shows SES as the provider for those emails, and the Resend daily count is not reached by them.
 
 ### REQ-148 No server errors after a release
-- Status: not started
-- Proof: none yet
-- Test: GAP
-- Asked: Nov 28 11:04
-- Owner: "it seems like there's server errors."
-- Rule: the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included.
-- Done when: site_errors and the scheduled job runs show no repeating error for 24 hours after the release.
+- Status: in progress
+- Proof: 5231 (app.raise_task gives way on its dedupe key: two jobs in the same minute no longer fail ops-watch; reproduced with two connections before the fix). 5232 (app.ads_facts reads each car's snapshot and photos once, 2900's photo step reads 2841's gallery once: test database 75 cars, ads_facts 32.4 s to 1.6 s, Marketplace read 1.6 s, Listings read 2.0 s, same photos for 116 of 116 cars; the ads job reads the facts only when it writes with them, so it records its run instead of timing out every 5 minutes). A page that shows its error panel is no longer rendered again by live updates every 1.5 s (web/src/features/live/realtime/areas.ts refreshPaused). Live once deployed.
+- Test: supabase/tests/99_ops_alerts_tasks_ads.sql; web/src/features/live/realtime/areas.test.ts
+- Asked: Nov 28 11:04, 11:17
+- Owner: "it seems like there's server errors." Nov 28 11:17: "It says our servers are busy when trying to open the marketing page."
+- Rule: the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included. The marketing pages (/admin/marketing/marketplace, /admin/marketing/listings) open fast, and a failed page never re-requests itself in a loop.
+- Done when: site_errors and the scheduled job runs show no repeating error for 24 hours after the release; the marketing pages open in under 2 s on the live data shape and a failure never loops.
 
 ### REQ-149 The connector changes a renter's phone and email
 - Status: in progress
