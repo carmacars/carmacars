@@ -11,7 +11,7 @@
 --   4. The Admin's Attendance card is the list the call filled (minutes, attended or not), no "mark" homework; a Correct
 --      action stays for a mistake (townhall_mark, now an override, logged as before).
 -- No applied migration is edited: call_event is patched in place (pg_get_functiondef), townhall_view is wrapped (_pre5263).
--- Tests: 99_r50h2_townhall_auto_attendance.
+-- Tests: 99_r50h2_townhall_auto_attendance. SCHEMA_MARKER 5263.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
