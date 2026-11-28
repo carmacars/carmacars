@@ -193,8 +193,22 @@ test.describe('a phone', () => {
     // a tap opens the car
     await c.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const m3 = (await box(page));
+    // what the tap did, named if the car does not open (CI 46193804064: Chromium 141 on the runner never opened it, twice;
+    // Chromium 153 here opens it every time, also under CPU throttling and in the order of the CI shard)
+    await page.evaluate((slug) => {
+      const log: string[] = ((window as unknown as { __tap: string[] }).__tap = []);
+      const t0 = performance.now(), at = () => Math.round(performance.now() - t0);
+      const card = () => document.querySelector<HTMLElement>(`.car-card[data-slug="${slug}"]`);
+      const state = () => { const c = card(); return c ? `card="${c.className}" drive=${c.dataset.drive ?? '-'} track=${c.querySelector('.car-card__track')?.scrollLeft}` : 'no card'; };
+      window.addEventListener('click', (e) => { const t = e.target as Element; log.push(`${at()} click on ${t.tagName}.${t.className} trusted=${e.isTrusted} ${state()}`); }, true);
+      window.addEventListener('click', (e) => { log.push(`${at()} click bubbled prevented=${e.defaultPrevented}`); window.setTimeout(() => log.push(`${at()} +300 ms ${state()} at ${location.pathname}`), 300); });
+      for (const k of ['pushState', 'replaceState'] as const) { const f = history[k]; history[k] = function (...a: Parameters<History['pushState']>) { log.push(`${at()} ${k} ${String(a[2])}`); return f.apply(this, a); }; }
+    }, car.slug);
     await page.touchscreen.tap(m3.x + m3.width / 2, m3.y + m3.height / 2);
-    await page.waitForURL(new RegExp(`/cars/${car.slug}`), { timeout: 15_000 });
+    await page.waitForURL(new RegExp(`/cars/${car.slug}`), { timeout: 15_000 }).catch(async (e: Error) => {
+      const log = await page.evaluate(() => (window as unknown as { __tap?: string[] }).__tap ?? []).catch(() => ['the page is gone']);
+      throw new Error(`${e.message}\nthe tap: ${log.join(' | ') || 'no click'}\nerrors: ${errors.join(' | ')}`);
+    });
     expect(errors).toEqual([]);
   });
 });
