@@ -3,7 +3,7 @@ import type { Photo } from '@/lib/types';
 import { photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
-import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
+import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, OPEN_FALLBACK_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
 
 // The car card's photos and drive-off (release 50, 5030; docs/changes/2026-11-25-r50-car-cards.md). One delegated listener
 // set for every card on the page, no hydration per card (Effects starts it once). With CarCard.tsx and styles/car-card.css.
@@ -222,7 +222,13 @@ export function cardPhotos(): () => void {
     e.preventDefault(); e.stopImmediatePropagation();
     if (!canDrive) { open(a); return; }
     drive(c);
-    window.setTimeout(() => open(a), DRIVE_NAV_MS);
+    // REQ-144: the car page always opens after the drive-off. If the link's own click did not navigate (seen on a phone
+    // in CI 46193804064 after a swipe), go there directly.
+    const here = location.href;
+    window.setTimeout(() => {
+      open(a);
+      window.setTimeout(() => { if (location.href === here) location.assign(a.href); }, OPEN_FALLBACK_MS);
+    }, DRIVE_NAV_MS);
   };
   // back to a page kept by the browser (back/forward cache): the cars are home again
   const onShow = (e: PageTransitionEvent) => { if (e.persisted) document.querySelectorAll('.car-card.is-driving, .car-card.is-back').forEach((el) => el.classList.remove('is-driving', 'is-back', 'is-snap')); };
