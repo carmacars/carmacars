@@ -107,7 +107,7 @@ function Quiz({ s, base, wait, setWait, onPassed }: { s: SectionView; base: stri
   return (
     <section className="pt-card stack ac-quiz" aria-labelledby="ac-quiz" data-testid="quiz">
       <h2 className="d4" id="ac-quiz">Quiz: {s.title}</h2>
-      <p className="small muted">{count} questions. Pass mark {pct(s.pass_bps)}.{s.passed ? ` Passed (best ${pct(s.best_bps)}).` : ''}{quiz?.tries_left !== undefined ? ` ${quiz.tries_left} ${quiz.tries_left === 1 ? 'try' : 'tries'} left today.` : ''}</p>
+      <p className="small muted">{count} questions. Pass mark {pct(s.pass_bps)}.{s.passed ? ` Passed (best ${pct(s.best_bps)}).` : ''}{typeof quiz?.tries_left === 'number' ? ` ${quiz.tries_left} ${quiz.tries_left === 1 ? 'try' : 'tries'} left today.` : ''}</p>
       {!quiz && (ready
         ? <div><button type="button" className="btn btn--primary" onClick={() => void start()} disabled={busy} data-testid="quiz-start">{busy ? 'Starting' : 'Start the quiz'}</button></div>
         : <p className="alert alert--warn" role="status" data-testid="quiz-wait"><span>{wait?.message}</span>{left ? <span> Opens in {left}.</span> : null}</p>)}
@@ -116,7 +116,7 @@ function Quiz({ s, base, wait, setWait, onPassed }: { s: SectionView; base: stri
           <span className="alert__title">Fix the ones marked wrong</span>
           <span>{fix.wrong.length} of {qs.length} {fix.wrong.length === 1 ? 'answer is' : 'answers are'} wrong. You can change only those, once. The next check counts.</span>
         </div>)}
-      <p className="small ac-honest" data-testid="quiz-honest">{HONEST_NOTE}</p>
+      <p className="small muted ac-honest" data-testid="quiz-honest">{HONEST_NOTE}</p>
       {voided && <p className="alert alert--warn" role="alert" data-testid="quiz-voided"><span className="alert__title">Attempt voided</span><span>{voided}</span></p>}
       {quiz && <form className="stack ac-guarded" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}
         onPasteCapture={(e) => { e.preventDefault(); watch.current?.paste(); }} onCopyCapture={(e) => { e.preventDefault(); watch.current?.copy(); }} onCutCapture={(e) => { e.preventDefault(); watch.current?.copy(); }}
@@ -127,7 +127,6 @@ function Quiz({ s, base, wait, setWait, onPassed }: { s: SectionView; base: stri
           return (
             <fieldset key={q.id} data-testid={`q-${qi}`} className={!res && fix ? (toFix.has(q.id) ? 'ac-fix' : 'ac-fix-ok') : undefined} data-fix={!res && fix ? (toFix.has(q.id) ? 'wrong' : 'right') : undefined}>
               <legend>{qi + 1}. {q.prompt}</legend>
-              <p className="small muted ac-honest" data-testid={`q-${qi}-honest`}>{HONEST_NOTE}</p>
               {!res && fix && (toFix.has(q.id)
                 ? <p className="small is-wrong" data-testid={`q-${qi}-fix`}>Marked wrong: choose again.</p>
                 : <p className="small muted">Right. Kept as you answered.</p>)}
