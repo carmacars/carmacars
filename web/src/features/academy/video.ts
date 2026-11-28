@@ -84,7 +84,7 @@ export function drawLesson(ctx: CanvasRenderingContext2D, title: string, scenes:
   const scene = scenes[index];
   if (!scene) return;
   const m = (s: string) => ctx.measureText(s).width;
-  const text = (s: string, x: number, y: number, size: number, color = C.ink, weight = 400, maxW = W - 2 * x, lines = 3, alpha = 1) => {
+  const text = (s: string, x: number, y: number, size: number, color: string = C.ink, weight = 400, maxW = W - 2 * x, lines = 3, alpha = 1) => {
     ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.font = `${weight} ${size}px ${weight >= 700 ? fonts.display : fonts.text}`;
     const out = wrap(s, maxW, m, lines);
     out.forEach((l, k) => ctx.fillText(l, x, y + k * size * 1.25));
