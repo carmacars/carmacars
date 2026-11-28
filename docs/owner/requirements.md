@@ -818,6 +818,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: Admin sees, per staff member and section, lessons done out of total (and skipped), and for each failed quiz the question and the answer they gave; shown compactly (one line per section, details on tap), not a wall of data.
 - Done when: Admin opens a staff member's academy view and sees per section "lessons x of y, z skipped" and, on tap, each wrong question with the answer given; checked on a phone.
 
+### REQ-156 Townhall attendance is automatic
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:35
+- Owner: "Townhall attendance shouldn't be manual. U can definitely figure that out urself"
+- Rule: attendance is taken from the in-site townhall call itself (who joined, when, for how long); a person counts as attended after being in the call for a set share of it; no Admin marking. Manual edits stay possible only to correct a mistake.
+- Done when: after a townhall, the attendance list fills itself from the call's join and leave records with no Admin action, and the Admin attendance screen has no "mark attended" homework.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
