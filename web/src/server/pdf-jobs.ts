@@ -7,6 +7,7 @@ import { workerToken } from '@/server/listing-worker';
 // r48 size: a static import, not import(): each import() left a loader listing the target's chunks in every chunk
 // that holds this module (hundreds of copies in the Worker, scripts/worker-size.mjs)
 import { attachSignedCopy } from '@/server/portal/agreement';
+import { attachPartnersSigned } from '@/server/portal/partner-agreements';
 
 // Signed copies in the background (migration 0077). Signing records the signatures in the database first; each
 // signed copy (a PDF with the signatures and the signature record) is a job in pdf_jobs, rendered in its own Worker
@@ -16,7 +17,7 @@ import { attachSignedCopy } from '@/server/portal/agreement';
 // in the same requests once the signed copies are done.
 const SR = { role: 'service_role' as const };
 
-export type PdfJobKind = 'owner_signed_copy' | 'sign_request_record' | 'renter_signed_copy' | 'amendment_signed_copy';
+export type PdfJobKind = 'owner_signed_copy' | 'sign_request_record' | 'renter_signed_copy' | 'amendment_signed_copy' | 'partner_signed_copy';
 export interface PdfJobInput { kind: PdfJobKind; ref: string; owner_id?: string | null; user_id?: string | null; payload?: unknown }
 export interface PdfJob { id: string; kind: PdfJobKind; ref: string; owner_id: string | null; user_id: string | null; payload: Record<string, unknown>; attempts: number }
 
@@ -61,6 +62,8 @@ async function handler(kind: PdfJobKind): Promise<Handler> {
   if (kind === 'renter_signed_copy') {
     return (j) => attachSignedCopy(j.ref, j.user_id!);
   }
+  // REQ-157 (5280): a partner agreement's signed copy that failed beside the rental agreement's, retried on its own
+  if (kind === 'partner_signed_copy') return (j) => attachPartnersSigned(j.ref, j.user_id!);
   const { attachSignedAmendment } = await import('@/server/portal/change');
   return (j) => attachSignedAmendment(j.ref, j.payload.request_id as string, j.user_id!);
 }

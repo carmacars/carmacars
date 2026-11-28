@@ -182,9 +182,16 @@ select test.ok('the audit trail: the partner agreement''s rows are logged', exis
 select test.throws('signed copy: not before the rental agreement is countersigned', format($s$select public.server_attach_partner_signed(%L, %L, %L)$s$,
   (select id from pa5_row2), 'bookings/' || test.pa5b('a') || '/partner-x-signed.pdf', repeat('d', 64)), '%countersigned%');
 update rental_agreements set status = 'completed', completed_at = now() where booking_id = test.pa5b('a') and status = 'signed';
+-- the signed agreement email, queued now: it waits for the partner's signed copy (the job retries for about 80 minutes)
+insert into notification_outbox (code, category, priority, audience, entity, entity_id, dedupe_key, booking_id) values
+  ('renter_agreement_signed', 'transactional', 2, 'renter', 'rental_agreement', (select rental_agreement_id from booking_partner_agreements where id = (select id from pa5_row2)), 'pa5:signed', test.pa5b('a'));
+select test.ok('the signed agreement email waits for the partner''s signed copy', (select send_after > now() + interval '90 minutes' from notification_outbox where dedupe_key = 'pa5:signed'));
+select test.eq('the signed copy''s own job is a pdf job kind (retries, then an Admin task)',
+  app.pdf_jobs_enqueue(jsonb_build_array(jsonb_build_object('kind', 'partner_signed_copy', 'ref', test.pa5b('a'), 'user_id', test.pa5u('a')))), 1);
 select test.throws('signed copy: a file outside the booking''s folder', format($s$select public.server_attach_partner_signed(%L, %L, %L)$s$,
   (select id from pa5_row2), 'bookings/' || test.pa5b('w') || '/partner-x-signed.pdf', repeat('d', 64)), '%needs its file%');
 create temp table pa5_signed as select public.server_attach_partner_signed((select id from pa5_row2), 'bookings/' || test.pa5b('a') || '/partner-x-ra1-signed.pdf', repeat('d', 64)) as doc;
+select test.ok('filed: the email goes now, with it', (select send_after <= now() from notification_outbox where dedupe_key = 'pa5:signed'));
 select test.eq('signed copy: filed once, the same document again', public.server_attach_partner_signed((select id from pa5_row2), 'bookings/' || test.pa5b('a') || '/partner-y-signed.pdf', repeat('e', 64)), (select doc from pa5_signed));
 select test.eq('signed copy: completed, its document the renter''s',
   (select c.status || '/' || (d.booking_id = test.pa5b('a'))::text || '/' || d.sha256 from booking_partner_agreements c join documents d on d.id = c.signed_document_id where c.id = (select id from pa5_row2)),
@@ -194,8 +201,6 @@ select test.eq('the booking''s list: completed, with the renter''s record',
   'completed/drawn/Example Partner Rentals Inc');
 
 -- ================================================================ 6. the emails carry it
-insert into notification_outbox (code, category, priority, audience, entity, entity_id, dedupe_key, booking_id) values
-  ('renter_agreement_signed', 'transactional', 2, 'renter', 'rental_agreement', (select rental_agreement_id from booking_partner_agreements where id = (select id from pa5_row2)), 'pa5:signed', test.pa5b('a'));
 select test.ok('the signed agreement email carries the signed partner agreement',
   exists (select 1 from jsonb_array_elements(app.outbox_attachments((select id from notification_outbox where dedupe_key = 'pa5:signed'))) x where x ->> 'key' = (select doc from pa5_signed)::text));
 -- a second booking, still open: the agreement to sign carries the unsigned PDF
@@ -220,6 +225,19 @@ select test.pa5_do('pa5_admin', 'partner_rental_save', jsonb_build_object('docum
   'pages', test.pa5_pages(), 'fields', test.pa5_fields(), 'bookings', jsonb_build_array((select booking_number from bookings where id = test.pa5b('w')))));
 select test.eq('chosen bookings: the booking named (another owner''s car) has it, the partner''s other booking does not',
   jsonb_array_length(public.server_partner_agreements_due(test.pa5b('w'), test.pa5u('w'))) || '/' || jsonb_array_length(public.server_partner_agreements_due(test.pa5b('c'), test.pa5u('c'))), '1/0');
+
+-- due, but its copy could not be opened: the renter cannot sign without it, and an Admin is told
+select test.eq('not ready: the booking lists the agreement due without its copy', public.server_partner_missing(test.pa5b('w')) ->> 0, 'Example Partner Rentals agreement');
+create temp table pa5_sess_w as select test.pa5_session(test.pa5_signer('w'), public.server_esign_signer(test.pa5b('w'), test.pa5u('w')) -> 'documents', 'bookings/w/sig.png') as id;
+select test.throws('not ready: the renter''s signature is refused, nothing is signed',
+  $$select public.renter_sign_agreement(test.pa5b('w'), test.pa5u('w'), 'I sign.', repeat('a', 64), test.pa5_consents(), null, 'bookings/w/sig.png', '203.0.113.7', 'test')$$, '%not ready to sign yet%');
+select test.eq('...the rental agreement is still open', (select status from rental_agreements where booking_id = test.pa5b('w') order by opened_at desc limit 1), 'open');
+select public.server_partner_open_failed(test.pa5b('w'), 'storage timeout');
+select public.server_partner_open_failed(test.pa5b('w'), 'storage timeout');
+select test.eq('not ready: one high-priority Admin task for the booking (the error in it)',
+  (select count(*) || '/' || max(priority) || '/' || bool_and(detail like '%storage timeout%') from tasks where task_type = 'partner_agreement_failed' and booking_id = test.pa5b('w') and status = 'open'), '1/high/true');
+select public.server_open_partner_agreement(test.pa5b('w'), test.pa5u('w'), test.pa5_pa(), 'bookings/' || test.pa5b('w') || '/partner-1.pdf', repeat('b', 64));
+select test.eq('opened: nothing missing any more', jsonb_array_length(public.server_partner_missing(test.pa5b('w'))), 0);
 
 -- ================================================================ 7. who reads what
 create function test.pa5_rows(p_user uuid) returns text language plpgsql as $$

@@ -22,7 +22,7 @@ import { blocksFor, openAgreement, unsignedBundle } from '@/server/portal/agreem
 import { keyTerms, loadBundle } from '@/server/agreements/bundle';
 import { viewAs } from '@/server/view-as';
 import { companionOf, openCompanionQuietly } from '@/server/portal/blindspot';
-import { openPartnersQuietly, partnersOf } from '@/server/portal/partner-agreements';
+import { openPartnersQuietly, partnersMissing, partnersOf } from '@/server/portal/partner-agreements';
 import { rpc } from '@/lib/db/repo';
 import { PUSH_BACK } from '@/server/portal/payment';
 import { accountGate, GATE_MESSAGE } from '@/server/sign-in-settings';
@@ -68,6 +68,8 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // REQ-157 (5280): the partner's own rental agreements of this car or booking, signed in the same session
   if (b.agreement?.status === 'open' && !va) await openPartnersQuietly(b.id, user.id);
   const partners = b.agreement?.status === 'open' ? (await partnersOf(b.id).catch(() => [])).filter((p) => p.status === 'open') : [];
+  // one that could not be prepared: no Sign button until it is (the database refuses the signature too; an Admin was told)
+  const partnerMissing = b.agreement?.status === 'open' ? await partnersMissing(b.id).catch(() => [] as string[]) : [];
   const signing = s.step === 'sign' && b.agreement?.status === 'open';
   const paying = s.step === 'pay';
   // hotfix 3420 (the owner, Nov 23: "make paying and booking easier, never harder"): the licence and the insurance pages
@@ -186,8 +188,9 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                   <h3 className="d4" id="pt-sign">Your signature</h3>
                   {needDetails && <p className="alert alert--warn" role="note"><span>Add your details above first, so the agreement shows them.</span></p>}
                   {charge && <p className="small" data-testid="sign-charge-note">Read and sign your rental agreement; your card is charged when you sign. We charge {money(charge.amount_cents, { cents: true })} to the card ending {charge.last4 ?? 'on file'} when you press Accept and sign.</p>}
+                  {partnerMissing.length > 0 ? <p className="alert alert--warn" role="alert" data-testid="sign-partner-missing"><span>The car owner&apos;s own agreement ({partnerMissing.join(', ')}) is not ready yet, so you cannot sign right now. We have been told and are fixing it. Reload this page in a few minutes.</span></p> : (
                   <SignForm number={b.booking_number} sha={b.agreement.document_sha256} companionSha={companion?.status === 'open' ? companion.document_sha256 : null} partnerShas={partners.map((p) => p.document_sha256)} consents={consents()} legalName={legal} fixNameHref="#pt-details" terms={bundle ? keyTerms(bundle) : []}
-                    button={charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`} />
+                      button={charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`} />)}
                   <p className="xs muted">We record the time, your IP address and device with your signature. CarmaCars countersigns {noPay ? 'as soon as you sign' : 'when you pay'}. <Link prefetch={false} className="link" href="/privacy">Privacy</Link></p>
                 </section>
               </>

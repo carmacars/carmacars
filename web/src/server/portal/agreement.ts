@@ -84,7 +84,13 @@ interface SigningRecord {
 export async function attachSignedCopy(bookingId: string, renterUserId: string): Promise<void> {
   await attachAgreementSignedCopy(bookingId, renterUserId);
   await attachCompanionSigned(bookingId, renterUserId);
-  await attachPartnersSigned(bookingId, renterUserId);
+  // REQ-157: the partner agreements' signed copies never fail this one; a failure becomes their own job (retries with
+  // backoff, then an Admin task) and the signed agreement email waits for it (5280, outbox_wait_partner)
+  try { await attachPartnersSigned(bookingId, renterUserId); } catch (e) {
+    console.error('partner signed copy', bookingId, e instanceof Error ? e.message : e);
+    await rpc('server_pdf_jobs_enqueue', { p: [{ kind: 'partner_signed_copy', ref: bookingId, user_id: renterUserId }] as unknown as Json }, SR)
+      .catch((x) => console.error('partner signed copy job', bookingId, x));
+  }
 }
 
 /** The signing sessions of the booking's live agreement (0154): the certificate of completion's signers. */

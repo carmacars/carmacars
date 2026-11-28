@@ -39161,8 +39161,10 @@ export type Database = {
       server_partner_feed: { Args: { p_partner: string }; Returns: Json };
       server_partner_invoice_by_token: { Args: { p_token: string }; Returns: Json };
       server_partner_invoices_of: { Args: { p_partner: string }; Returns: Json };
+      server_partner_missing: { Args: { p_booking: string }; Returns: Json };
       server_partner_notify_prefs: { Args: { p_partner: string }; Returns: Json };
       server_partner_notify_prefs_save: { Args: { p_partner: string; p: Json }; Returns: Json };
+      server_partner_open_failed: { Args: { p_booking: string; p_error: string }; Returns: string };
       server_partner_referral: { Args: { p: Json }; Returns: Json };
       server_passkey_challenge: { Args: { p_user: string; p_kind: string; p_ip?: string }; Returns: Json };
       server_passkey_challenge_read: { Args: { p_id: string; p_kind: string }; Returns: Json };

@@ -143,7 +143,7 @@ export function PartnerFields({ document: docId, version, saved, partners }: { d
   };
   const save = () => run(async () => {
     setMsg(null);
-    const r = await partnerAgreementSave({ document: docId, owner: owner || null, applies_to: applies, active, fields, pages, detected_by: by,
+    const r = await partnerAgreementSave({ document: docId, owner: owner || null, applies_to: applies, active, fields, detected_by: by,
       bookings: bookings.split(/[\s,;]+/).filter(Boolean) });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setMsg({ ok: true, text: r.data.active ? `Saved: ${r.data.fields} fields. Bookings it applies to now sign it with our agreement.` : `Saved: ${r.data.fields} fields. Turn on "Use for bookings" when it is ready.` });

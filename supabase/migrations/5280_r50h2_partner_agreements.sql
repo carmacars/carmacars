@@ -20,10 +20,15 @@
 --                      agreement, so the one signing session (code, reading, initials, consents, signature, IP address,
 --                      place) covers both; app.record_signature marks it signed with the renter's record, and refuses when
 --                      the session did not cover its SHA-256 (a page opened before it was added).
+--   never without it   a partner agreement due for the booking whose copy could not be opened blocks the renter's
+--                      signature (app.record_signature) with a clear message, and raises an Admin task
+--                      (server_partner_open_failed); the signing page says so instead of the Sign button.
 --   the signed copy    stamped by the server once the rental agreement is countersigned (the fields drawn on the partner's
---                      PDF, then the certificate of completion), filed once (server_attach_partner_signed).
+--                      PDF, checked against its SHA-256, then the certificate of completion), filed once
+--                      (server_attach_partner_signed). Its own pdf job (partner_signed_copy, 0077's retries and backoff,
+--                      then an Admin task), so a failed stamp never breaks the rental agreement's signed copy.
 --   emails             the renter's agreement to sign carries the partner PDF; the signed agreement email carries the signed
---                      copy (and waits for it, as for Blind Spot's, 0127).
+--                      copy and waits for it (up to two hours while the job retries; released as soon as it is filed).
 --   who                Admins only write and read the partner agreements; the renter reads their own booking's rows and
 --                      documents (renter_read). The door: admin_read partner_rental_agreement; admin_do partner_rental_save.
 set local check_function_bodies = off;
@@ -320,7 +325,41 @@ begin
           lower(btrim(p_sha256)), 'records_7y', b.renter_id, b.id)
   returning id into v_doc;
   update booking_partner_agreements set status = 'completed', completed_at = now(), signed_document_id = v_doc, signed_sha256 = lower(btrim(p_sha256)) where id = c.id;
+  -- the signed agreement email waited for it (outbox_wait_partner): it goes now when nothing else is still being stamped
+  if not exists (select 1 from booking_partner_agreements x where x.rental_agreement_id = c.rental_agreement_id and x.status = 'signed') then
+    update notification_outbox set send_after = now()
+     where code = 'renter_agreement_signed' and entity = 'rental_agreement' and entity_id = c.rental_agreement_id and status = 'queued' and send_after > now();
+  end if;
   return v_doc;
+end $$;
+
+-- the signed copy's own job (0077's queue: retries with backoff, then an Admin task)
+alter table pdf_jobs drop constraint if exists pdf_jobs_kind_check;
+alter table pdf_jobs add constraint pdf_jobs_kind_check
+  check (kind in ('owner_signed_copy', 'sign_request_record', 'renter_signed_copy', 'amendment_signed_copy', 'partner_signed_copy'));
+
+-- The partner agreements due for the booking's open rental agreement that have no copy beside it (their opening failed).
+create function public.server_partner_missing(p_booking uuid) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(jsonb_agg(d.title order by pa.created_at), '[]'::jsonb)
+    from app.partner_rental_due(p_booking) pa join company_documents d on d.id = pa.company_document_id
+   where exists (select 1 from rental_agreements a where a.id = (select x.id from rental_agreements x where x.booking_id = p_booking and x.status in ('open', 'signed', 'completed') order by x.opened_at desc limit 1) and a.status = 'open')
+     and not exists (select 1 from booking_partner_agreements c join rental_agreements a on a.id = c.rental_agreement_id
+                      where c.partner_agreement_id = pa.id and c.booking_id = p_booking and c.status <> 'superseded' and a.status = 'open')
+$$;
+
+-- The server could not copy a partner agreement for a booking: an Admin task (one a booking), never a silent skip.
+create function public.server_partner_open_failed(p_booking uuid, p_error text) returns uuid
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  b bookings;
+begin
+  select * into b from bookings where id = p_booking;
+  if b.id is null then return null; end if;
+  return app.raise_task(p_type => 'partner_agreement_failed', p_queue => 'admin', p_priority => 'high',
+    p_title => format('Booking %s: the partner rental agreement could not be prepared', b.booking_number),
+    p_detail => format('The renter cannot sign until it is: check the partner agreement in Admin > Company documents (its PDF and fields), then ask the renter to reload the signing page. Last error: %s', left(coalesce(p_error, 'unknown'), 500)),
+    p_booking => b.id, p_related_table => 'bookings', p_related_id => b.id, p_dedupe => 'partner_agreement_failed:' || b.id);
 end $$;
 
 -- ================================================================ 5. one signing session for both
@@ -355,8 +394,14 @@ declare
   s esign_sessions;
   c booking_partner_agreements;
 begin
-  v_rec := app.record_signature_pre5280(p_request, p_signer, p_typed_name, p_drawn_signature, p_ip, p_user_agent, p_consent_text, p_document_sha256, p_consents);
   select * into g from rental_agreement_signers where id = p_signer;
+  -- a partner agreement due for the booking without its copy: nothing is signed (the opening failed; an Admin was told).
+  -- Checked before the signature is recorded, while the rental agreement is still open.
+  if g.signer_role = 'renter' and jsonb_array_length(public.server_partner_missing((select a.booking_id from rental_agreements a where a.id = g.agreement_id))) > 0 then
+    raise exception 'The partner rental agreement of this car is not ready to sign yet, so nothing was signed. Reload the page in a minute; CarmaCars has been told'
+      using errcode = '40001';
+  end if;
+  v_rec := app.record_signature_pre5280(p_request, p_signer, p_typed_name, p_drawn_signature, p_ip, p_user_agent, p_consent_text, p_document_sha256, p_consents);
   if g.id is null or g.signer_role <> 'renter' then return v_rec; end if;
   select * into s from esign_sessions where context = 'rental_agreement' and signer_ref = p_signer and signature_record_id = v_rec order by signed_at desc nulls last limit 1;
   for c in select * from booking_partner_agreements where rental_agreement_id = g.agreement_id and status = 'open' order by created_at for update loop
@@ -412,7 +457,7 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if new.code = 'renter_agreement_signed' and new.entity = 'rental_agreement'
      and exists (select 1 from booking_partner_agreements c where c.rental_agreement_id = new.entity_id and c.status = 'signed') then
-    new.send_after := greatest(coalesce(new.send_after, now()), now() + interval '5 minutes');
+    new.send_after := greatest(coalesce(new.send_after, now()), now() + interval '2 hours');
   end if;
   return new;
 end $$;
@@ -594,7 +639,7 @@ begin
             where (n.nspname = 'app' and (p.proname like 'partner\_rental\_%' or p.proname = 'outbox_wait_partner'
                                           or (p.proname like '%\_pre5280' and p.prosecdef)))
                or (n.nspname = 'public' and p.proname in ('server_partner_agreements_due', 'server_open_partner_agreement', 'server_booking_partner_agreements',
-                                                          'server_attach_partner_signed', 'server_esign_signer')) loop
+                                                          'server_attach_partner_signed', 'server_esign_signer', 'server_partner_missing', 'server_partner_open_failed')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;

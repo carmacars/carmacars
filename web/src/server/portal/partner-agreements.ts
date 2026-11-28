@@ -46,8 +46,19 @@ export async function openPartnerAgreements(bookingId: string, by: string): Prom
   }
 }
 
+/** Never a silent skip: a partner agreement that could not be opened raises an Admin task, and the database refuses the
+ *  renter's signature until it is open (app.record_signature, server_partner_missing). */
 export async function openPartnersQuietly(bookingId: string, by: string): Promise<void> {
-  try { await openPartnerAgreements(bookingId, by); } catch (e) { console.error('partner agreement', bookingId, e instanceof Error ? e.message : e); }
+  try { await openPartnerAgreements(bookingId, by); } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error('partner agreement', bookingId, msg);
+    await rpc('server_partner_open_failed', { p_booking: bookingId, p_error: msg }, SR).catch((x) => console.error('partner agreement task', bookingId, x));
+  }
+}
+
+/** The partner agreements due for the booking that are not ready to sign (their copy could not be opened). */
+export async function partnersMissing(bookingId: string): Promise<string[]> {
+  return ((await rpc('server_partner_missing', { p_booking: bookingId }, SR)) as unknown as string[] | null) ?? [];
 }
 
 /** What the date, name and text fields print, from the booking. */
@@ -75,6 +86,8 @@ export async function attachPartnersSigned(bookingId: string, by: string): Promi
   for (const c of rows) {
     const unsigned = await s.get(c.document!.bucket as Bucket, c.document!.path);
     if (!unsigned) throw new Error(`The partner agreement of booking ${bookingId} is missing from storage`);
+    // the file stamped is the one the renter signed: its SHA-256 is the one their signing session covered
+    if ((await sha256Hex(unsigned)) !== c.document_sha256) throw new Error(`The partner agreement of booking ${bookingId} in storage does not match the SHA-256 signed`);
     const r = c.renter_record;
     const cert = sessions.find((x) => x.session_id === c.esign_session_id) ?? null;
     // the drawn signature: the signature record's image, else the session's drawing; typed: the name in the script hand
