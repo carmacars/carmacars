@@ -716,6 +716,60 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: the owner application never requires the plate (a car is often registered after the owner applies). A car without a real plate (empty or a placeholder such as XXXXXXXX) gets an "Add the plate" step for the owner (portal step, email first) and a To do for Fleet; the plate is required before the car is published or handed over, never at the application.
 - Done when: an owner can apply with no plate; the owner portal and Fleet see the missing-plate step; a car with no real plate cannot be published or handed over and says why; adding the plate clears the step.
 
+### REQ-143 More buttons on the portal top bar
+- Status: open
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:03
+- Owner: "Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."
+- Rule: the top bar shows the few most used actions as their own buttons (not only Alerts and Account), on phone and desktop, without crowding it (REQ of Nov 25: uncluttered).
+- Done when: each portal's top bar has a few direct buttons for its most used pages besides Alerts and Account, checked on a 375px phone and a desktop.
+
+### REQ-144 AI listing photos in the right order and angles
+- Status: open
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27)
+- Owner: "the AI photos are still not in the correct order and are still not generating in the right angles."
+- Rule: every car gets every standard angle rendered by AI from its own photos, in the same order as the sample photos (side view first), each render really showing the angle it is labelled with.
+- Done when: every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), and a car missing an angle gets it rendered.
+
+### REQ-145 The insurance dashboard can be found
+- Status: open
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:03
+- Owner: "I still don't see that insurance dashboard."
+- Rule: the insurance replacements dashboard is reachable from the Admin menu and top level navigation, on phone and desktop.
+- Done when: the owner, signed in as Admin, reaches the insurance dashboard in one tap from the menu.
+
+### REQ-146 One due-back alert per return
+- Status: open
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:04
+- Owner: "I got the due back alert twice"
+- Rule: a booking's return gives one alert at a time: "due back at" and "due back now" are not both sent for the same return.
+- Done when: a return produces one due-back alert per person, then "not back" only if it is late.
+
+### REQ-147 Emails go through Amazon SES
+- Status: open
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)
+- Owner: "it seems like the emails still have not switched over to Amazon SES"
+- Rule: booking, payment, account, staff and owner emails go through Amazon SES; Resend is only the fallback and marketing.
+- Done when: the live outbox shows SES as the provider for those emails, and the Resend daily count is not reached by them.
+
+### REQ-148 No server errors after a release
+- Status: open
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:04
+- Owner: "it seems like there's server errors."
+- Rule: the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included.
+- Done when: site_errors and the scheduled job runs show no repeating error for 24 hours after the release.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
