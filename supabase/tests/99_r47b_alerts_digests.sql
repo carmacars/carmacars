@@ -26,6 +26,8 @@ select test.eq('browsers in a few words',
   || app.ua_browser(null),
   'Samsung Internet 30 on Android|Safari 26 on iPhone|Edge 157 on Windows|unknown browser');
 
+-- one To do per error signature (5052, digits count as one): an open crash To do an earlier file left (r37b has the same signature) would take these reports
+update tasks set status = 'done', completed_at = now() where task_type = 'site_alert' and dedupe_key like 'client_error_sig:%' and status in ('open', 'in_progress', 'waiting');
 select public.server_client_error(jsonb_build_object('message', 'Failed to fetch', 'path', '/r47b/net'));
 select test.ok('noise: kept with its kind, no To do',
   exists (select 1 from client_errors where path = '/r47b/net' and kind = 'network')
