@@ -103,8 +103,9 @@ select test.ok('manual: a person who passed is assigned', test.r35t_ops('r35t_fl
 select test.eq('manual: assigned (and told)', (select assigned_to from field_jobs where id = (select id from r35t_job)) = test.id('r35t_ok2'), true);
 select test.eq('manual: the Admin can be assigned', (test.r35t_ops('r35t_admin', 'field_job_assign', jsonb_build_object('id', (select id from r35t_job), 'to', test.id('r35t_admin'))) ->> 'id') is not null, true);
 select test.eq('manual: the removed person was told about the change (a reassignment)', (select count(*) from app_events where code = 'staff_field_job_changed' and entity_id = (select id from r35t_job) and payload ->> 'recipient_user_id' = test.id('r35t_ok2')::text), 1::bigint);
-select test.eq('Admin: the field portal opens for the Admin who holds a job', (public.door(test.id('r35t_admin'), null, 'roles', null, '{}') ->> 'field')::boolean, true);
-select test.ok('Admin: the field jobs read answers', public.door(test.id('r35t_admin'), null, 'field_read', 'jobs', '{}') is not null);
+-- REQ-158 (5247): an Admin never has field work of his own, a job assigned to him included; he uses "view as"
+select test.eq('Admin: no field portal for the Admin who holds a job', coalesce((public.door(test.id('r35t_admin'), null, 'roles', null, '{}') ->> 'field')::boolean, false), false);
+select test.throws('Admin: his own field jobs read is refused', $$select public.door(test.id('r35t_admin'), null, 'field_read', 'jobs', '{}')$$, 'Only field staff may do this');
 
 -- ================================================================ 6. taking a job off
 select test.ok('unassign: a job is taken off (quietly)', test.r35t_ops('r35t_fleet', 'field_job_unassign', jsonb_build_object('id', (select id from r35t_job))) is not null);
