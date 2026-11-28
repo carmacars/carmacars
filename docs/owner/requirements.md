@@ -775,7 +775,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ### REQ-149 The connector changes a renter's phone and email
 - Status: in progress
-- Proof: branch r50-hotfix2 (not live yet): supabase/migrations/5245_r50h2_update_renter.sql (app.renter_contact_update, api_call wrapper, app.phone_outbox_put returns null for an empty number); web/src/features/api-access/tools.ts (update_renter); web/src/app/api/mcp/route.ts (a new email reaches the sign-in); docs/changes/2026-11-28-r50h2-update-renter.md. Live step: clear the owner's number from Ariyan Davani with update_renter after deploy
+- Proof: branch r50-hotfix2 (not live yet): supabase/migrations/5245_r50h2_update_renter.sql (app.renter_contact_update, api_call wrapper, app.phone_outbox_put returns null for an empty number); web/src/features/api-access/tools.ts (update_renter); web/src/app/api/mcp/route.ts (a new email reaches the sign-in); docs/changes/2026-11-28-r50h2-update-renter.md. Live step: clear the owner's number from Ariyan Davani with update_renter after deploy; 5246 (review fixes: hashed preview args, masked duplicate-email error, null-safe email check, empty mobile, confirm parse logged)
 - Test: supabase/tests/99_r50h2_update_renter.sql; web/src/features/api-access/tools.test.ts
 - Asked: Nov 28 11:10
 - Owner: "Remove my number from Ariyan davani. That's my phone number, abbas"

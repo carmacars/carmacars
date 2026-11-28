@@ -87,6 +87,40 @@ select test.eq('and it is cleared', (select email is null from renters where id 
 select test.eq('an unknown renter: 404', test.rc_do('{"booking": "CC-RC9999", "changes": {"phone": null}}') ->> 'status', '404');
 select test.eq('other fields are refused', test.rc_do('{"booking": "CC-RC0001", "changes": {"date_of_birth": "1990-01-01"}}') ->> 'error', 'Give changes with phone, email or legal_name, and only those');
 
+-- ================================================================ 5. review fixes (migration 5246)
+select test.eq('previews keep a hash, not the arguments: no phone or email in api_previews',
+  (select count(*) from api_previews v where v.tool = 'update_renter' and v.args::text ~ '416|555|@') || '/' || (select count(*) from api_previews v where v.tool = 'update_renter' and v.args ? 'sha256' and length(v.args ->> 'sha256') = 64), '0/' || (select count(*) from api_previews where tool = 'update_renter'));
+select test.ok('the hash does not depend on the order of the keys', app.renter_contact_args_hash('{"a": 1, "b": 2}') = app.renter_contact_args_hash('{"b": 2, "a": 1}')
+  and app.renter_contact_args_hash('{"a": 1}') <> app.renter_contact_args_hash('{"a": 2}'));
+select test.eq('a changed phone still fails the confirm (the hash differs)',
+  test.rc_do('{"booking": "CC-RC0001", "changes": {"phone": "416 555 0100"}}') #>> '{result,done}', 'true');
+-- the email of a user (a staff account) with no renter: refused for a renter with no sign-in, masked in the error and the log
+select test.mk_user('rc_staffmail', 'admin');
+update users set email = 'rc.staff@example.test' where id = test.id('rc_staffmail');
+select test.eq('a renter with no sign-in cannot take the email of a staff or user account',
+  test.rc_do(jsonb_build_object('renter_id', test.id('renter:rc_nolog'), 'changes', jsonb_build_object('email', 'RC.Staff@example.test'))) ->> 'status', '400');
+select test.eq('and its email stays empty', (select email is null from renters where id = test.id('renter:rc_nolog')), true);
+select test.throws('app.renter_edit itself refuses it too', format($$select app.renter_edit(%L, %L)$$, test.id('rc_admin'),
+  jsonb_build_object('renter', test.id('renter:rc_nolog'), 'email', 'rc.staff@example.test')::text), '%already on file%');
+select test.eq('the error masks the email: first letter and domain',
+  test.rc_do(jsonb_build_object('renter_id', test.id('renter:rc_nolog'), 'changes', jsonb_build_object('email', 'rc.staff@example.test'))) ->> 'error',
+  (select format('%s is already on file with %s: open that renter instead (or ask an Admin to merge the two)', u.full_name, app.esign_mask_email('rc.staff@example.test')) from users u where u.id = test.id('rc_staffmail')));
+select test.eq('no plain email in the log errors',
+  (select count(*) from api_calls c where c.tool like 'update_renter%' and (coalesce(c.error, '') || c.args::text) ~ 'rc\.staff@|rc_ari@|nolog@'), 0::bigint);
+create temp table rc_bad as select app.api_call(test.rch('cc_live_rc_full'), 'update_renter', '{"booking": "CC-RC0001", "changes": {"phone": null}, "confirm": "maybe"}', 'test') as r;
+select test.eq('a malformed confirm is logged as an error, not raised',
+  (select r ->> 'ok' from rc_bad) || '/' || (select count(*) from api_calls c where c.tool = 'update_renter' and not c.ok and c.error like '%boolean%'), 'false/1');
+-- an empty-string mobile counts as no phone for the signing text
+update renters set mobile = '' where id = test.id('renter:rc_ari');
+update users set phone = null where id = test.id('rc_ari');
+insert into documents (id, kind, title, storage_bucket, storage_path, booking_id) values (test.id('doc:rc-ra'), 'rental_agreement', 'Rental agreement RA-RC-1', 'documents', 'rc/ra.pdf', test.id('booking:CC-RC0001'));
+insert into signature_requests (id, document_id, provider, provider_envelope, status, sent_at) values (test.id('sr:rc-ra'), test.id('doc:rc-ra'), 'builtin', 'rc-ra', 'sent', now());
+insert into rental_agreements (booking_id, agreement_number, template_version, status, document_id, document_sha256, signature_request_id, countersigner_name)
+values (test.id('booking:CC-RC0001'), 'RA-RC-1', 'test', 'open', test.id('doc:rc-ra'), repeat('a', 64), test.id('sr:rc-ra'), 'CarmaCars');
+insert into rental_agreement_signers (agreement_id, signer_role, signer_name, signer_email) select a.id, 'renter', 'Rc Ari', 'x@example.test' from rental_agreements a where a.agreement_number = 'RA-RC-1';
+select test.throws('an empty mobile and no account phone: the renter has no mobile number (not a null status)',
+  format($$select app.signing_link_send(%L, jsonb_build_object('booking', %L::text, 'channel', 'text'))$$, test.id('rc_admin'), test.id('booking:CC-RC0001')), '%no mobile number%');
+
 select test.ok('the functions are for the server only', not has_function_privilege('authenticated', 'app.renter_contact_update(uuid, jsonb)', 'execute')
   and not has_function_privilege('anon', 'app.api_call_pre5245(text, text, jsonb, text)', 'execute'));
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from rc_ps s where p.id = s.id;
