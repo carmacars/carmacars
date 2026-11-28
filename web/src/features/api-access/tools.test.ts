@@ -398,3 +398,22 @@ test('r50 hotfix 2: search_console_queries is read only (admin:read) and runs in
   assert.match(SQL5160, /app\.api_key_check\(p_hash, 'admin:read', p_tool/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5160), 'search_path ends with pg_temp');
 });
+
+// r50 hotfix2 (5245, REQ-149): update_renter, previewed then confirmed, Admin only, masked in the logs
+const SQL5245 = readFileSync(new URL('../../../../supabase/migrations/5245_r50h2_update_renter.sql', import.meta.url), 'utf8');
+test('r50h2: update_renter is a write (admin:write) that runs in the database with preview and confirm', async () => {
+  const { RENTER_TOOLS } = await import('./tools.ts');
+  assert.deepEqual(RENTER_TOOLS.map((t) => t.name), ['update_renter']);
+  const t = RENTER_TOOLS[0]!;
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.ok(!toolsFor(['admin:read', 'bookings:write', 'owners:write']).includes(t), 'only an admin:write key sees it');
+  assert.equal(TOOLS.filter((x) => x.name === 'update_renter').length, 1);
+  const props = (t.inputSchema.properties as Record<string, { properties?: Record<string, { type?: unknown }> }>);
+  assert.deepEqual(Object.keys(props.changes!.properties!).sort(), ['email', 'legal_name', 'phone']);
+  assert.deepEqual(props.changes!.properties!.phone!.type, ['string', 'null']);
+  assert.match(SQL5245, /app\.api_call_pre5245\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5245, /api_key_check\(p_hash, 'admin:write'/);
+  assert.match(SQL5245, /pv\.args is distinct from v_args/);
+  assert.match(SQL5245, /app\.renter_edit\(p_by/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5245), 'search_path ends with pg_temp');
+});

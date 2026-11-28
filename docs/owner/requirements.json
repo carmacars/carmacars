@@ -1047,13 +1047,13 @@
     "id": "REQ-149",
     "title": "The connector changes a renter's phone and email",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 11:10",
     "owner_quote": "\"Remove my number from Ariyan davani. That's my phone number, abbas\"",
     "rule": "when the connector cannot do something, extend it. An Admin can set or clear a renter's phone and set or change the email (and the legal name) through the connector, with the usual preview and confirm. A renter with no phone keeps the bookings; texts to them are simply not sent.",
     "done_when": "an Admin connector tool changes a renter's phone and email (set or clear), with the usual two-step preview and confirm, logged before and after, Admin only.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "branch r50-hotfix2 (not live yet): supabase/migrations/5245_r50h2_update_renter.sql (app.renter_contact_update, api_call wrapper, app.phone_outbox_put returns null for an empty number); web/src/features/api-access/tools.ts (update_renter); web/src/app/api/mcp/route.ts (a new email reaches the sign-in); docs/changes/2026-11-28-r50h2-update-renter.md. Live step: clear the owner's number from Ariyan Davani with update_renter after deploy",
+    "test": "supabase/tests/99_r50h2_update_renter.sql; web/src/features/api-access/tools.test.ts"
   },
   {
     "id": "REQ-151",

@@ -121,6 +121,8 @@ export async function POST(req: Request) {
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'pay_link_cancel') r = await payLinkCancel(r.result as Record<string, unknown>);
       // r50 hotfix2 (5112): a setting changed through the connector reaches every page, as Admin > Settings does
       if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
+      // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does
+      if (r.ok && name === 'update_renter') r = await renterSignIn(r);
       // a bug report's pictures (2340): private files, given as links that expire in ten minutes
       if (r.ok && name === 'bug_report_get') r = { ...r, result: await signedShots(r.result) };
       // r50 (3870): files (a recording, ID images, a signed agreement, photos) as links signed for ten minutes
@@ -414,4 +416,15 @@ async function linkUntied(actor: string, p: { id: string; booking_number: string
   return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, untied: true, as: out.as, rental_cents: out.rental_cents, deposit_cents: out.deposit_cents,
     confirmed: (out as { confirmed?: boolean; rental?: { confirmed?: boolean } }).confirmed ?? (out as { rental?: { confirmed?: boolean } }).rental?.confirmed ?? null,
     stripe_metadata, charged: false, captured: false, refunded: false } };
+}
+
+/** r50 hotfix2 (5245): after a confirmed update_renter that changed the email of a renter who signs in, the sign-in takes it. */
+async function renterSignIn(r: { ok: boolean; result?: unknown; error?: string; status?: number }) {
+  const d = r.result as { done?: boolean; result?: { email_changed?: boolean; user_id?: string | null; email?: string | null } } | undefined;
+  const x = d?.done ? d.result : undefined;
+  if (!x?.email_changed || !x.user_id || !x.email) return r;
+  const { auth } = await import('@/lib/auth');
+  const a = await auth();
+  const s = a.adminSetEmail ? await a.adminSetEmail(x.user_id, x.email) : { ok: true as const, none: true };
+  return { ...r, result: { ...d, signin: s.ok ? ('none' in s && s.none ? 'none' : 'updated') : `not updated: ${s.message}` } };
 }

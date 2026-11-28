@@ -559,3 +559,12 @@ export const RENTAL_TOOLS: Tool[] = [
     ['vehicle_id', 'status', 'reason'], { vehicle_id: id('The car'), status: str('The new status, for example available'), reason: str('Why it changes') })
 ];
 TOOLS.push(...RENTAL_TOOLS);
+
+// r50 hotfix2 (5245, REQ-149): a renter's phone, email and legal name, as the Admin renter page corrects them
+export const RENTER_TOOLS: Tool[] = [
+  write('update_renter', 'Change a renter\'s phone or email', 'Change a renter\'s phone, email or legal name, as the Admin renter page does. Name the renter one way: booking (number), renter_id or renter_email. changes: phone (null or empty clears it: the bookings stay, texts to the renter are not sent), email (a valid email not on file with another person; it is cleared only for a renter with no sign-in), legal_name. Only what is given changes. Admins only; logged before and after.',
+    ['changes'], { booking: str('The booking number, for example CC-10482'), renter_id: id('The renter'), renter_email: { type: 'string', format: 'email', description: 'The renter\'s email on file' },
+      changes: { type: 'object', additionalProperties: false, minProperties: 1, properties: { phone: { type: ['string', 'null'], description: 'The new phone with its area code; null clears it' },
+        email: { type: ['string', 'null'], format: 'email' }, legal_name: str('The full legal name') } } })
+];
+TOOLS.push(...RENTER_TOOLS);
