@@ -35,8 +35,8 @@ create or replace function test.rq5h2_gallery(p_car text) returns text language 
 
 -- ---------------------------------------------------------------- 1. the standard and the order
 select test.eq('the standard is r48.4, as the web''s R48_SPEC', app.photo_r48_spec(), 'r48.4');
-select test.eq('REQ-001: exactly the sample photos'' angles in their order (studio.ts SHOTS: lead, side, rear34, front, rear, dash, seats, wheel)',
-  app.photo_render_order(), array['front_left', 'left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel']);
+select test.eq('REQ-001, REQ-144 (5270): exactly the sample photos'' angles in their order, the side profile first (studio.ts SHOTS: side, lead, rear34, front, rear, dash, seats, wheel)',
+  app.photo_render_order(), array['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel']);
 select test.ok('REQ-001: every one of them is a shot type of the site', (select count(*) = 8 from listing_shot_types st where st.code = any (app.photo_render_order()) and st.is_public));
 
 -- ---------------------------------------------------------------- 2. the references: listing photos, else check-in photos
@@ -140,8 +140,8 @@ create temp table rq5h2_r as select
   test.rq5h2_photo('rq5h2_a', 'left', true, test.rq5h2_live()) as side,
   test.rq5h2_photo('rq5h2_a', 'rear_left', true, test.rq5h2_live()) as r34,
   test.rq5h2_photo('rq5h2_a', 'front_left', true, test.rq5h2_live()) as lead;
-select test.eq('the live views in the sample order, the front three-quarter the cover', test.rq5h2_gallery('rq5h2_a'), 'front_left*,left,rear_left,dashboard');
-select test.eq('the studio cover is the front three-quarter, as the sample covers', (app.photo_r48_cover(test.id('vehicle:rq5h2_a'))).id, (select lead from rq5h2_r));
+select test.eq('the live views in the sample order, the side profile the cover (5270)', test.rq5h2_gallery('rq5h2_a'), 'left*,front_left,rear_left,dashboard');
+select test.eq('the studio cover is the side profile (5270, REQ-003)', (app.photo_r48_cover(test.id('vehicle:rq5h2_a'))).id, (select side from rq5h2_r));
 
 -- the extras: once every standard view is made or flagged, the car's real outside photos are cut out (listing_photo_r48_extras)
 select test.eq('not before the car''s standard views are all made or flagged', app.photo_r48_extra_queue(test.id('vehicle:rq5h2_a'), 10), 0);
@@ -168,11 +168,11 @@ select test.ok('its step''s reference is its one real photo; no drawing, no stoc
   (select c #> '{input,r45,refs}' = jsonb_build_array(jsonb_build_object('bucket', 'vehicle-originals', 'path', (select original_path from vehicle_photos where id = (select fl from rq5h2_real)),
              'shot', 'front_left', 'from', 'listing')) and c #> '{input,r45,guide}' is null and c #> '{input,r45,stock}' is null and c #>> '{input,r45,shot}' = 'studio_extra' from rq5h2_ctx));
 update vehicle_photos set processed_path = 'vehicles/rq5h2/extra.jpg', status = 'approved', is_public = true, r45 = test.rq5h2_live() where id = (select id from rq5h2_x);
-select test.eq('the real photo, cut out on the dealership, after every view', test.rq5h2_gallery('rq5h2_a'), 'front_left*,left,rear_left,dashboard,studio_extra');
+select test.eq('the real photo, cut out on the dealership, after every view', test.rq5h2_gallery('rq5h2_a'), 'left*,front_left,rear_left,dashboard,studio_extra');
 select test.ok('every public photo is a studio view once the car has its renders (the car''s own photo only as its cut-out)',
   (select bool_and(coalesce((e ->> 'generated')::boolean, false)) from jsonb_array_elements(app.public_listing_photos(test.id('vehicle:rq5h2_a'))) e));
 update vehicle_photos set replaced_at = now() where id = (select fl from rq5h2_real);
-select test.eq('its real photo replaced: the extra goes too', test.rq5h2_gallery('rq5h2_a'), 'front_left*,left,rear_left,dashboard');
+select test.eq('its real photo replaced: the extra goes too', test.rq5h2_gallery('rq5h2_a'), 'left*,front_left,rear_left,dashboard');
 select test.ok('a car''s progress counts its eight standard views only (REQ-001)', (app.photo_r48_car(test.id('vehicle:rq5h2_a')) ->> 'done')::int = 4);
 update program_settings set listing_photo_r48_extras = 6 where id = (select id from app.settings());
 update vehicle_photos ph set r45 = a.r45 from rq5h2_aside a where ph.id = a.id;
@@ -212,35 +212,37 @@ insert into vehicle_listings (vehicle_id, slug, headline, status, published_at) 
 select test.rq5h2_photo('rq5h2_c', 'front_left', false, null, 1);
 select app.photo_r48_queue(null, test.id('vehicle:rq5h2_c'), 'front_left', false);
 select app.photo_r48_queue(null, test.id('vehicle:rq5h2_c'), 'left', false);
-create or replace function test.rq5h2_made(p_photo uuid, p_shot text, p_cutout jsonb) returns jsonb language plpgsql as $$
+create or replace function test.rq5h2_made(p_photo uuid, p_shot text, p_cutout jsonb, p_crop jsonb default null) returns jsonb language plpgsql as $$
 declare v uuid := (select j.id from listing_jobs j where j.vehicle_photo_id = p_photo and j.kind = 'photo_r45' order by j.created_at desc limit 1);
 begin
   update listing_jobs set status = 'running', attempts = attempts + 1, locked_at = now(), locked_by = 'rq5h2', started_at = now() where id = v;
   return app.worker_listing_result(v, jsonb_build_object('ok', true, 'provider', 'ai', 'output', jsonb_build_object(
     'processed_path', 'vehicles/rq5h2/c-' || p_shot || '-r48.jpg', 'width', 1800, 'height', 1200, 'variants', '[]'::jsonb, 'preset_version', 'gemini_r48', 'flags', '[]'::jsonb,
-    'showroom', jsonb_build_object('provider', 'ai', 'mode', 'r48', 'spec', app.photo_r48_spec(), 'scene', 'showroom_dark', 'background', 'site/cutouts/room-r48.4.jpg', 'cutout', p_cutout),
+    'showroom', jsonb_build_object('provider', 'ai', 'mode', 'r48', 'spec', app.photo_r48_spec(), 'scene', 'showroom_dark', 'background', 'site/cutouts/room-r48.4.jpg', 'cutout', p_cutout, 'crop', p_crop),
     'r45', jsonb_build_object('pass', true, 'spec', app.photo_r48_spec(), 'generated', true, 'plates', '[]'::jsonb, 'view', p_shot, 'reasons', '[]'::jsonb,
       'gate', jsonb_build_object('pass', true, 'spec', app.photo_r48_spec(), 'reasons', '[]'::jsonb, 'at', now())))));
 end $$;
 select test.rq5h2_made((test.rq5h2_row('rq5h2_c', 'front_left')).id, 'front_left', jsonb_build_object('path', 'site/cutouts/' || test.id('vehicle:rq5h2_c') || '/front_left-abc123.png',
   'width', 1800, 'height', 1200, 'kind', 'matte', 'box', jsonb_build_object('x', 0.1, 'y', 0.3, 'w', 0.8, 'h', 0.5)));
+-- 5270: the side profile is the cover: its matte (the cards) and its crop (the home sections)
 select test.rq5h2_made((test.rq5h2_row('rq5h2_c', 'left')).id, 'left', jsonb_build_object('path', 'site/cutouts/' || test.id('vehicle:rq5h2_c') || '/left-abc124.png',
-  'width', 1400, 'height', 560, 'kind', 'cutout'));
-select test.eq('REQ-001: the passed views in the sample order, the front three-quarter the cover', test.rq5h2_gallery('rq5h2_c'), 'front_left*,left');
+  'width', 1800, 'height', 1200, 'kind', 'matte', 'box', jsonb_build_object('x', 0.1, 'y', 0.3, 'w', 0.8, 'h', 0.5)),
+  jsonb_build_object('path', 'site/cutouts/' || test.id('vehicle:rq5h2_c') || '/left-cut-abc125.png', 'width', 1400, 'height', 560, 'kind', 'cutout'));
+select test.eq('REQ-001: the passed views in the sample order, the side profile the cover (5270)', test.rq5h2_gallery('rq5h2_c'), 'left*,front_left');
 select test.eq('REQ-001: every view stands on the one identical room', (select string_agg(distinct ph.showroom ->> 'background', ',') from vehicle_photos ph
   where ph.vehicle_id = test.id('vehicle:rq5h2_c') and ph.r48 and ph.replaced_at is null), 'site/cutouts/room-r48.4.jpg');
 select test.eq('REQ-002: the cover''s cutout is kept, its plate the identical room, against the render it was cut from',
   (select k.kind || '|' || k.source_kind || '|' || k.plate_path || '|' || (k.source_path = (test.rq5h2_row('rq5h2_c', 'front_left')).processed_path)::text
      from site_cutouts k where k.vehicle_id = test.id('vehicle:rq5h2_c') and k.shot = 'front_left'), 'matte|studio|site/cutouts/room-r48.4.jpg|true');
-select test.eq('REQ-002: the side profile''s cutout, cropped to the car', (select k.kind || '|' || k.width || 'x' || k.height from site_cutouts k
-  where k.vehicle_id = test.id('vehicle:rq5h2_c') and k.shot = 'left'), 'cutout|1400x560');
+select test.eq('REQ-002: the side profile''s cutout, cropped to the car (5270: left_cut; its matte in left)', (select string_agg(k.shot || ':' || k.kind || '|' || k.width || 'x' || k.height, ',' order by k.shot) from site_cutouts k
+  where k.vehicle_id = test.id('vehicle:rq5h2_c') and k.shot in ('left', 'left_cut')), 'left:matte|1800x1200,left_cut:cutout|1400x560');
 select test.ok('REQ-002: a card that shows a sample car gets the real car''s cutout on the room, never its full photo',
   exists (select 1 from jsonb_array_elements(app.site_studio_covers(48)) e where (e ->> 'vehicle_id')::uuid = test.id('vehicle:rq5h2_c')
             and e ->> 'path' like 'site/cutouts/%.png' and e ->> 'plate' = 'site/cutouts/room-r48.4.jpg')
   and not exists (select 1 from jsonb_array_elements(app.site_studio_covers(48)) e where e ->> 'path' not like 'site/cutouts/%.png'), app.site_studio_covers(48)::text);
 select test.ok('REQ-002: the home hero and its sections get the side profile''s cutout only',
   exists (select 1 from jsonb_array_elements(app.site_cutouts('left', 24)) e where (e ->> 'vehicle_id')::uuid = test.id('vehicle:rq5h2_c')
-            and e ->> 'path' = 'site/cutouts/' || test.id('vehicle:rq5h2_c') || '/left-abc124.png'), app.site_cutouts('left', 24)::text);
+            and e ->> 'path' = 'site/cutouts/' || test.id('vehicle:rq5h2_c') || '/left-cut-abc125.png' and e ->> 'shot' = 'left'), app.site_cutouts('left', 24)::text);
 update vehicle_photos set r45 = r45 || '{"state": "flagged"}' where id = (test.rq5h2_row('rq5h2_c', 'left')).id;
 select test.ok('REQ-002: a cutout whose render is no longer live is not shown',
   not exists (select 1 from jsonb_array_elements(app.site_cutouts('left', 24)) e where (e ->> 'vehicle_id')::uuid = test.id('vehicle:rq5h2_c')));

@@ -10,7 +10,7 @@ const car = (id: string, o: Partial<CarRow> = {}): CarRow => ({
   luggage: null, home_area: null, allows_18_to_20: false, is_featured: false, taking_requests: true, model_hub_path: '/x', daily_rate_cents: 5000,
   weekend_rate_cents: 0, weekly_rate_cents: 0, monthly_rate_cents: 0, km_allowance_per_day: 200, overage_cents_per_km: 25, deposit_cents: 0,
   delivery_fee_cents: 0, pickup_fee_cents: 0, cover: { path: `vehicles/${id}/cover.jpg`, alt: '' }, published_at: null, updated_at: null, ...o });
-const cov = (id: string): StudioCover => ({ vehicle_id: id, path: `vehicles/${id}/front-left-r48.jpg`, width: 1800, height: 1200, alt: 'x' });
+const cov = (id: string, shot = 'left'): StudioCover => ({ vehicle_id: id, shot, path: `vehicles/${id}/${shot}-r48.jpg`, width: 1800, height: 1200, alt: 'x' });
 const SAMPLE = { path: '/sample-photos/studio/sedan/white/lead/X.svg', alt: '', sample: true };
 
 test('an example car (sample photo) shows real studio covers of the same body style, else the same class', () => {
@@ -18,11 +18,11 @@ test('an example car (sample photo) shows real studio covers of the same body st
   const covers = [cov('a'), cov('b'), cov('c')];
   const ex = car('s', { is_sample: true, cover: SAMPLE });
   const [row] = withStudio([ex], covers, fleet);
-  assert.deepEqual(row!.studio!.map((p) => p.path).sort(), ['vehicles/a/front-left-r48.jpg', 'vehicles/b/front-left-r48.jpg']);
+  assert.deepEqual(row!.studio!.map((p) => p.path).sort(), ['vehicles/a/left-r48.jpg', 'vehicles/b/left-r48.jpg']);
   assert.match(row!.studio![0]!.alt, /similar car/);
   // no car of that body style: the same class
   const van = car('v', { is_sample: true, cover: SAMPLE, body_style: 'van', class: 'suv', classes: ['suv'] });
-  assert.deepEqual(withStudio([van], covers, fleet)[0]!.studio!.map((p) => p.path), ['vehicles/c/front-left-r48.jpg']);
+  assert.deepEqual(withStudio([van], covers, fleet)[0]!.studio!.map((p) => p.path), ['vehicles/c/left-r48.jpg']);
   // nothing matches: the sample photo stays (no studio)
   const truck = car('t', { is_sample: true, cover: SAMPLE, body_style: 'truck', class: 'truck', classes: ['truck'] });
   assert.equal(withStudio([truck], covers, fleet)[0]!.studio, undefined);
@@ -32,7 +32,7 @@ test('a real car with no photo yet: only covers of the same make and model; a ca
   const fleet = [car('a'), car('b', { make: 'Honda', model: 'Civic' })];
   const covers = [cov('a'), cov('b')];
   const bare = car('n', { cover: SAMPLE, make: 'Honda', model: 'Civic' });
-  assert.deepEqual(withStudio([bare], covers, fleet)[0]!.studio!.map((p) => p.path), ['vehicles/b/front-left-r48.jpg']);
+  assert.deepEqual(withStudio([bare], covers, fleet)[0]!.studio!.map((p) => p.path), ['vehicles/b/left-r48.jpg']);
   assert.equal(withStudio([car('a')], covers, fleet)[0]!.studio, undefined, 'its own photo');
   // its own cover is never in its pool; covers of cars not on the site are left out
   assert.deepEqual(studioPool(car('a', { cover: SAMPLE }), [cov('a'), cov('zz')], new Map(fleet.map((x) => [x.vehicle_id, x]))), []);
@@ -48,4 +48,13 @@ test('at most a few covers a card, each card starting at another car', () => {
   assert.notEqual(a[0]!.studio![0]!.path, a[1]!.studio![0]!.path);
   assert.equal(cardKeyframes(1), '');
   assert.match(cardKeyframes(3), /@keyframes card-studio-3\{0%\{opacity:0\}6\.667%\{opacity:1\}33\.333%\{opacity:1\}40\.000%\{opacity:0\}100%\{opacity:0\}\}/);
+});
+
+test('REQ-144: a sample photo (a side profile) is replaced only by a real car\'s side profile, never another angle', () => {
+  const fleet = [car('a')];
+  const sample = car('s', { is_sample: true, cover: SAMPLE });
+  const byId = new Map(fleet.map((x) => [x.vehicle_id, x] as const));
+  assert.deepEqual(studioPool(sample, [cov('a', 'front_left'), cov('a', 'rear_left')], byId), []);
+  assert.deepEqual(studioPool(sample, [cov('a', 'front_left'), cov('a', 'left')], byId).map((p) => p.path), ['vehicles/a/left-r48.jpg']);
+  assert.deepEqual(studioPool(sample, [{ ...cov('a'), shot: null }], byId), [], 'no angle known: the sample stays');
 });

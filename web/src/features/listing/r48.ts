@@ -41,8 +41,9 @@ import { GATE_FEEDBACK, KEY, type GateReason, type KeyName } from './studio-gate
 
 /** The standard (app.photo_r48_spec() returns the same; keep the two equal). */
 export const R48_SPEC = 'r48.4';
-/** r48.4 (5080): the cover, the first view of app.photo_render_order() (the sample photos' lead); its cutout drives off the cards. */
-export const COVER_SHOT = 'front_left';
+/** REQ-003, REQ-144 (5270): the cover, the first view of app.photo_render_order(): the side profile (the owner, Nov 20 and
+ *  Nov 28: "side view first"). Its matte drives off the cards; its cutout stands in the home sections (all side profiles). */
+export const COVER_SHOT = 'left';
 /** r48.4 (5080): the one dealership room every outside view stands in, stored once (the cards' plate behind a cutout). Under
  *  site/cutouts/ (site_cutouts.plate_path allows only that folder), named by the standard so a new drawing gets a new file. */
 export const R48_ROOM_PATH = `site/cutouts/room-${R48_SPEC}.jpg`;
@@ -57,22 +58,24 @@ export const R48_MAX_BYTES = 12_000_000;
 // ================================================================ the angles: the target framing of each
 export type PlateFamily = 'front' | 'side' | 'rear';
 export interface AngleSpec { shot: string; label: string; exterior: boolean; family: PlateFamily | null; guide: string | null; framing: string }
-/** The sample photos' angles in the sample photos' order (features/car/studio.ts SHOTS: lead, side, rear34, front, rear, dash,
- *  seats, wheel), the front three-quarter always first (5080: the owner's spec, every car gets exactly this set). `guide` is
- *  the sample cars' drawing of the view (its SHOTS key). */
+/** The sample photos' angles in the sample photos' order (features/car/studio.ts SHOTS: side, lead, rear34, front, rear, dash,
+ *  seats, wheel), the side profile first (REQ-003, REQ-144). `guide` is the sample cars' drawing of the view (its SHOTS key),
+ *  sent only where the drawing shows that view: the sample "lead" and "rear34" drawings are side profiles (studio.ts carShot
+ *  draws carSide for both), so a three-quarter gets no drawing; its words alone set the camera (REQ-144, 5270). */
 // r48.4 (5080): the camera of each view only; the car's size and place in the frame are the site's (studio-composite.ts), and
 // the words of the key (keyRule) ask for the whole car with a margin, so no line here asks for a floor or a share of the frame.
+// REQ-144 (5270): each view says where the camera stands, its height, which way the nose points, what must and must not show.
 export const R48_ANGLES: readonly AngleSpec[] = [
-  { shot: 'front_left', label: 'Front three-quarter', exterior: true, family: 'front', guide: 'lead',
-    framing: 'front three-quarter of the driver (left) side, exactly as the composition guide: the car\'s nose points to the LEFT edge of the frame, turned about 30 degrees from a pure side profile towards the camera, so the whole left side and the front corner show; camera height about 0.9 m (headlight level); a 50 mm full-frame lens look from about 7 m (no wide-angle stretch, no fisheye); the whole car in the frame; the front wheels straight' },
   { shot: 'left', label: 'Side profile', exterior: true, family: 'side', guide: 'side',
-    framing: 'full side profile of the driver (left) side, the car\'s nose to the LEFT of the frame: the camera square to the side of the car (90 degrees), level with the door handles (about 0.9 m); a 50 mm full-frame lens look from about 8 m; the whole car from bumper to bumper, both wheels fully visible and round' },
-  { shot: 'rear_left', label: 'Rear three-quarter', exterior: true, family: 'rear', guide: 'rear34',
-    framing: 'rear three-quarter from the driver (left) side, the car\'s nose to the RIGHT of the frame: the camera turned 45 degrees from the car\'s centre line so the whole back and the whole left side show; camera height about 0.9 m (tail-light level); a 50 mm full-frame lens look from about 7 m; the whole car in the frame' },
+    framing: 'DRIVER SIDE PROFILE, 90 degrees: the camera square to the driver (left) side of the car, aimed at the middle of the car, level with the wheel hubs (about 0.6 m high), about 8 m away; the car\'s nose points to the LEFT edge of the frame; only the left side shows: no part of the front face (grille, the two headlights side by side) and no part of the back (the tail lights across the back) is visible; both wheels perfectly round and the same size; a 50 mm full-frame lens look; the whole car from bumper to bumper' },
+  { shot: 'front_left', label: 'Front three-quarter', exterior: true, family: 'front', guide: null,
+    framing: 'FRONT THREE-QUARTER from the driver side, 45 degrees: the camera at the front left corner of the car, halfway between straight in front of the car and square to its driver (left) side, about 7 m away, level with the headlights (about 0.7 m high); the car\'s nose points to the LEFT of the frame and towards the camera; the whole front face (the grille and both headlights) AND the whole driver side (both wheels) are visible, the front wheel nearer the camera larger than the rear wheel; not a side profile (the front face must show) and not a straight front view (the side must show); a 50 mm full-frame lens look; the whole car in the frame; the front wheels straight' },
+  { shot: 'rear_left', label: 'Rear three-quarter', exterior: true, family: 'rear', guide: null,
+    framing: 'REAR THREE-QUARTER from the driver side, 45 degrees: the camera at the rear left corner of the car, halfway between straight behind the car and square to its driver (left) side, about 7 m away, level with the tail lights (about 0.8 m high); the car\'s nose points to the RIGHT of the frame, away from the camera; the whole back (both tail lights) AND the whole driver side (both wheels) are visible; not a side profile (the back must show) and not a straight rear view (the side must show); a 50 mm full-frame lens look; the whole car in the frame' },
   { shot: 'front', label: 'Front', exterior: true, family: 'front', guide: 'front',
-    framing: 'straight front view: the camera on the car\'s centre line, square to the front; camera height about 0.8 m (headlight level); a 70 mm full-frame lens look from about 8 m; the whole front in the frame, both mirrors and both front tyres visible' },
+    framing: 'STRAIGHT FRONT VIEW, 0 degrees: the camera on the car\'s centre line, square to the front, level with the headlights (about 0.8 m high), about 8 m away; the car points straight at the camera; both headlights the same size, the sides of the car hidden except the mirrors; a 70 mm full-frame lens look; the whole front in the frame, both mirrors and both front tyres visible' },
   { shot: 'rear', label: 'Rear', exterior: true, family: 'rear', guide: 'rear',
-    framing: 'straight rear view: the camera on the car\'s centre line, square to the back; camera height about 0.8 m (tail-light level); a 70 mm full-frame lens look from about 8 m; the whole back in the frame, both rear tyres visible' },
+    framing: 'STRAIGHT REAR VIEW, 180 degrees: the camera on the car\'s centre line, square to the back, level with the tail lights (about 0.8 m high), about 8 m away; the car points straight away from the camera; both tail lights the same size, the sides of the car hidden except the mirrors; a 70 mm full-frame lens look; the whole back in the frame, both rear tyres visible' },
   { shot: 'dashboard', label: 'Dashboard', exterior: false, family: null, guide: 'dash',
     framing: 'the dashboard from the middle of the rear seat, between the front seats, at shoulder height: the steering wheel, the instrument cluster, the centre screen and the centre console, level and centred; a 24 mm full-frame lens look without distortion of straight lines' },
   { shot: 'front_seats', label: 'Front seats', exterior: false, family: null, guide: 'seats',
@@ -231,6 +234,18 @@ export function viewReasons(shot: string, view: string | null, nose: string | nu
   return out;
 }
 
+/** REQ-144 (5270): what each view name means, so the check names the view the render shows by the camera, not by the label
+ *  it was asked for (the example of the shape named front_left before, and the names had no meaning attached). */
+export const VIEW_WORDS = [
+  'left (a pure side profile of the driver side: no part of the front face or of the back visible, both wheels round)',
+  'right (the same of the passenger side)',
+  'front_left (the front face AND the driver side both clearly visible, the camera at the front left corner)',
+  'front_right (the front face and the passenger side both visible)',
+  'rear_left (the back AND the driver side both clearly visible, the camera at the rear left corner)',
+  'rear_right (the back and the passenger side both visible)',
+  'front (straight at the front, the sides hidden)', 'rear (straight at the back, the sides hidden)',
+  'dashboard', 'front_seats', 'rear_seats', 'trunk', 'wheel (a close-up of one wheel)', 'other'
+].join(', ');
 export const R48_CHECK_SYSTEM = 'You are a strict quality inspector for a car rental website\'s listing photos. You compare a generated photo with real photos of the same car and with the description of the wanted view, and answer with JSON only, in the shape asked.';
 export function r48CheckPrompt(o: { car: CarFacts; shot: string; key?: KeyName | null; plateEnd?: 'yes' | 'no' | null }): string {
   const a = r48Angle(o.shot);
@@ -255,10 +270,10 @@ export function r48CheckPrompt(o: { car: CarFacts; shot: string; key?: KeyName |
     `"real_plate": whether the real photos show a licence plate on the end of the car this view shows: "yes", "no" (for example a front bumper without a plate, common in Ontario) or "unsure"${plateEndOf(o.shot) ? '' : ' ("no" for a side profile or an inside view)'};`,
     '"blurry": the photo or a large part of it is blurred;',
     '"clutter": an interior shows loose objects that are not part of the car;',
-    '"view": the view the generated photo shows, one of front_left, front_right, front, left, right, rear_left, rear_right, rear, dashboard, front_seats, rear_seats, trunk, wheel, other;',
+    `"view": the view the generated photo REALLY shows, judged from the generated photo alone (never from the wanted view), one of: ${VIEW_WORDS};`,
     '"nose": where the car\'s front (nose) points in the frame: "left", "right", "camera" (straight at the camera), "away" (straight away), or "none" (an interior);',
     `"plates": ${PLATES_KEY};`,
-    'Example: {"wrong_colour": false, "wrong_model": false, "wrong_wheels": false, "parts_changed": false, "warped": false, "looks_cgi": false, "wrong_framing": false, "original_background": false, "text_elsewhere": false, "plate_readable": false, "plate_present": false, "plate_cover": false, "real_plate": "no", "blurry": false, "clutter": false, "view": "front_left", "nose": "left", "plates": []}'
+    'Example of the shape: {"wrong_colour": false, "wrong_model": false, "wrong_wheels": false, "parts_changed": false, "warped": false, "looks_cgi": false, "wrong_framing": false, "original_background": false, "text_elsewhere": false, "plate_readable": false, "plate_present": false, "plate_cover": false, "real_plate": "no", "blurry": false, "clutter": false, "view": "<the view it shows>", "nose": "<where the nose points>", "plates": []}'
   ].join(' ');
 }
 export const R48_CHECK_SCHEMA = {

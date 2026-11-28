@@ -1,4 +1,5 @@
 import type { CarRow, Photo } from './types.ts';
+import { SAMPLE_SLOT_SHOT } from './slot-cars.ts';
 
 // Release 48 (3040). The owner (Nov 15): "on the CarmaCars homepage and stuff, wherever there's a sample photo, we're going
 // to be rotating through real photos in all of the exact same angles as the sample photo so that it looks really clean."
@@ -10,7 +11,7 @@ import type { CarRow, Photo } from './types.ts';
 // No match: the sample photo stays. Pure (unit tested); the page reads the covers once when it is built.
 // R50 hotfix 2 (5080), the owner's spec: where a sample car is replaced by a real car, only the cutout. A cover is now the real
 // car's cutout (the car alone on transparency, its cover view's full frame) with `plate`, the one identical dealership room.
-export interface StudioCover { vehicle_id: string; path: string; plate?: string | null; variants?: Photo['variants']; width?: number; height?: number; alt?: string | null }
+export interface StudioCover { vehicle_id: string; path: string; /** REQ-144 (5270): the render's angle */ shot?: string | null; plate?: string | null; variants?: Photo['variants']; width?: number; height?: number; alt?: string | null }
 /** The most covers a card shows in turn. */
 export const STUDIO_MAX = 4;
 
@@ -19,7 +20,8 @@ const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
 /** The real covers for one card whose photo is a sample photo (none for a card with its own photo). */
 export function studioPool(c: CarRow, covers: readonly StudioCover[], byId: ReadonlyMap<string, CarRow>, max = STUDIO_MAX): Photo[] {
   if (!c.cover?.sample) return [];
-  const real = covers.filter((x) => x.vehicle_id !== c.vehicle_id && byId.has(x.vehicle_id));
+  // REQ-144 (5270): a sample photo is a side profile: only a real car's side profile stands in for it
+  const real = covers.filter((x) => x.vehicle_id !== c.vehicle_id && byId.has(x.vehicle_id) && x.shot === SAMPLE_SLOT_SHOT);
   const car = (x: StudioCover) => byId.get(x.vehicle_id)!;
   let pick: StudioCover[];
   if (!c.is_sample) {

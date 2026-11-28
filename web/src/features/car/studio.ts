@@ -211,9 +211,11 @@ const reflect = (inner: string, o: Place) => { // faint floor reflection
 };
 
 type Car = { year: number | string; name: string; model: string; colour: string; shape: string; paint: string };
+// REQ-003, REQ-144 (5270): the sample photos' order, the side profile first (the owner: "side view first"). The lead and
+// rear34 drawings are side profiles too (carShot draws carSide for both): they are no camera guide for a three-quarter.
 export const SHOTS: Array<{ key: string; label: string; alt: (c: Car) => string }> = [
-  { key: 'lead', label: 'Front three-quarter (lead)', alt: (c) => `${c.year} ${c.name} in ${c.colour}, front three-quarter view` },
   { key: 'side', label: 'Side profile', alt: (c) => `${c.name} side profile` },
+  { key: 'lead', label: 'Front three-quarter (lead)', alt: (c) => `${c.year} ${c.name} in ${c.colour}, front three-quarter view` },
   { key: 'rear34', label: 'Rear three-quarter', alt: (c) => `${c.name} rear three-quarter view` },
   { key: 'front', label: 'Front', alt: (c) => `${c.name} from the front` },
   { key: 'rear', label: 'Rear', alt: (c) => `${c.name} from the rear` },
@@ -284,7 +286,7 @@ export function studioLettering(name: string): { lines: Array<{ text: string; si
 }
 
 /** The shot keys, in gallery order, with the listing shot type each stands for (as the sample cars use them). */
-export const STUDIO_SHOT_TYPE: Record<string, string> = { lead: 'front_left', side: 'left', rear34: 'rear_left', front: 'front', rear: 'rear', dash: 'dashboard', seats: 'front_seats', wheel: 'wheel' };
+export const STUDIO_SHOT_TYPE: Record<string, string> = { side: 'left', lead: 'front_left', rear34: 'rear_left', front: 'front', rear: 'rear', dash: 'dashboard', seats: 'front_seats', wheel: 'wheel' };
 /** The lettering behind the car: the model's name, as the sample cars show it (letters, digits, spaces and - & . / only). */
 export const studioName = (s: string) => s.toUpperCase().replace(/[^A-Z0-9 &./-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
 /** The longest name lettered behind a car (characters), so it stays big enough to read and fits the wall. */

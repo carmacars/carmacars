@@ -5,7 +5,7 @@
 //   node --test --experimental-strip-types src/features/listing/r48.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HARD_REASONS, PLATE_FAMILIES, R48_ANGLES, R48_ROOM_PATH, R48_SPEC, REAL_PHOTO_RULE, feedbackLine, guidePath, imageRoles, judgePlate, judgeR48, plateEndOf, plateFamily, platePath, platePrompt,
+import { COVER_SHOT, HARD_REASONS, PLATE_FAMILIES, R48_ANGLES, R48_ROOM_PATH, R48_SPEC, REAL_PHOTO_RULE, feedbackLine, guidePath, imageRoles, judgePlate, judgeR48, plateEndOf, plateFamily, platePath, platePrompt,
   plateRule, r48Angle, r48CheckPrompt, r48ExtraPrompt, r48Prompt, viewReasons } from './r48.ts';
 import { SHOTS } from '../car/studio.ts';
 import { encodeJpeg } from './showroom.ts';
@@ -21,21 +21,32 @@ test('the owner\'s spec: exactly the sample photos\' angles in their order (stud
   assert.equal(R48_SPEC, 'r48.4');
   const map: Record<string, string> = { lead: 'front_left', side: 'left', rear34: 'rear_left', front: 'front', rear: 'rear', dash: 'dashboard', seats: 'front_seats', wheel: 'wheel' };
   assert.deepEqual(R48_ANGLES.map((a) => a.shot), SHOTS.map((s) => map[s.key]));
-  assert.deepEqual(R48_ANGLES.map((a) => a.guide), SHOTS.map((s) => s.key));
-  assert.equal(R48_ANGLES[0]!.shot, 'front_left');
+  // REQ-144: the sample lead and rear34 drawings are side profiles, never sent as the camera of a three-quarter
+  assert.deepEqual(R48_ANGLES.map((a) => a.guide), SHOTS.map((s) => (s.key === 'lead' || s.key === 'rear34' ? null : s.key)));
+  assert.deepEqual(R48_ANGLES.map((a) => a.shot), ['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel'], 'REQ-144: side view first');
+  assert.equal(COVER_SHOT, 'left');
   for (const a of R48_ANGLES) {
     assert.match(a.framing, /mm full-frame lens look/, `${a.shot}: a focal length`);
     assert.match(a.framing, /height|level/, `${a.shot}: a camera height`);
   }
-  assert.match(r48Angle('front_left')!.framing, /nose points to the LEFT edge of the frame/, 'the sample covers\' direction');
+  assert.match(r48Angle('front_left')!.framing, /nose points to the LEFT of the frame/, 'the sample covers\' direction');
+  // REQ-144: every outside view names where the camera stands, which way the nose points and what must and must not show
+  for (const a of R48_ANGLES.filter((x) => x.exterior)) {
+    assert.match(a.framing, /the camera (square|at|on)/, `${a.shot}: the camera position`);
+    assert.match(a.framing, /\d+ degrees/, `${a.shot}: the angle in degrees`);
+  }
+  assert.match(r48Angle('left')!.framing, /no part of the front face/);
+  assert.match(r48Angle('front_left')!.framing, /front left corner.*the whole front face.*AND the whole driver side.*not a side profile/);
+  assert.match(r48Angle('rear_left')!.framing, /rear left corner.*nose points to the RIGHT.*not a side profile/);
   assert.match(r48Angle('rear_left')!.framing, /45 degrees/);
   assert.match(r48Angle('left')!.framing, /90 degrees/);
 });
 
 test('the guide of each angle per body type; the plate words stay for the marketing studio', () => {
   assert.deepEqual(['front_left', 'front', 'left', 'rear_left', 'rear', 'dashboard', 'trunk'].map(plateFamily), ['side', 'side', 'side', 'side', 'side', null, null]);
-  assert.equal(guidePath('suv', 'front_left'), 'site/r48/guides/suv-lead.jpg');
-  assert.equal(guidePath(null, 'rear_left'), 'site/r48/guides/sedan-rear34.jpg');
+  assert.equal(guidePath('suv', 'front_left'), null, 'REQ-144: no side drawing for a three-quarter');
+  assert.equal(guidePath(null, 'rear_left'), null);
+  assert.equal(guidePath('suv', 'front'), 'site/r48/guides/suv-front.jpg');
   assert.equal(guidePath('../x', 'left'), 'site/r48/guides/sedan-side.jpg', 'a body key is never a path');
   assert.equal(guidePath('suv', 'trunk'), null);
   assert.match(platePath('front', 'ab12'), /^site\/r48\/plates\/[a-z0-9-]+\.jpg$/);
@@ -44,7 +55,7 @@ test('the guide of each angle per body type; the plate words stay for the market
 });
 
 test('r48.4 the words: the car alone on the key colour, every image numbered as sent, no room, no plate image, no sign asked', () => {
-  const p = r48Prompt({ car: CAR, shot: 'front_left', refs: 4, guide: true, stock: true, key: 'green' });
+  const p = r48Prompt({ car: CAR, shot: 'left', refs: 4, guide: true, stock: true, key: 'green' });
   assert.match(p, /Images 1 to 4 are real photos of THIS car/);
   assert.match(p, /Image 5 is a composition guide/);
   assert.match(p, /Image 6 is a stock photo of the same model/);
@@ -70,7 +81,7 @@ test('r48.4 the words: the car alone on the key colour, every image numbered as 
   assert.match(w, /no floor, no room and no background visible/);
   assert.doesNotMatch(w, /chroma-key|stock photo/);
   // the stock photo alone: it is image 1, the guide image 2 (the worker sends them in that order)
-  const s = r48Prompt({ car: CAR, shot: 'front_left', refs: 0, guide: true, stock: true, stockOnly: true, key: 'green' });
+  const s = r48Prompt({ car: CAR, shot: 'left', refs: 0, guide: true, stock: true, stockOnly: true, key: 'green' });
   assert.match(s, /Image 1 is a stock photo of this exact model/);
   assert.match(s, /Image 2 is a composition guide/);
   // an extra photo: the car as it is, on the key
@@ -147,12 +158,13 @@ function keyedCar(o: { bg?: [number, number, number]; x0?: number; x1?: number }
 const CAR_JPEG = encodeJpeg(keyedCar(), 95);
 type Out = { r45: { pass: boolean; spec: string; reasons: string[]; wait?: string; why?: string; generated?: boolean; refs?: number; handover_refs?: number; stock_only?: boolean; key?: string;
     gate?: { pass: boolean; measures: { win?: unknown; car?: { x: number; w: number } } } };
-  preset_version: string; processed_path: string; width: number; showroom: { mode: string; background?: string; cutout?: { path: string; kind: string; width: number } } };
+  preset_version: string; processed_path: string; width: number; showroom: { mode: string; background?: string; cutout?: { path: string; kind: string; width: number }; crop?: { path: string; kind: string; width: number } } };
 const out = (r: JobResult) => r.output as unknown as Out;
-function deps(over: Partial<WorkerDeps> = {}, answers: unknown[] = [OK]) {
+const OK_LEFT = { ...OK, view: 'left' };
+function deps(over: Partial<WorkerDeps> = {}, answers: unknown[] = [OK_LEFT]) {
   const priv = new Map<string, Uint8Array>([['vehicles/v1/original/fl.jpg', JPEG], ['vehicles/v1/original/rear.jpg', JPEG]]);
   const cond = new Map<string, Uint8Array>([['reports/r1/front_left.jpg', JPEG], ['reports/r1/rear.jpg', JPEG]]);
-  const pub = new Map<string, Uint8Array>([['site/r48/guides/sedan-lead.jpg', JPEG], ['seo-photos/mercedes-benz/cla/2020-2024-1280.webp', JPEG]]);
+  const pub = new Map<string, Uint8Array>([['site/r48/guides/sedan-side.jpg', JPEG], ['site/r48/guides/sedan-lead.jpg', JPEG], ['seo-photos/mercedes-benz/cla/2020-2024-1280.webp', JPEG]]);
   const asked: Array<{ images: number; prompt: string }> = [];
   const checks: Array<{ images: number; prompt: string }> = [];
   let k = 0;
@@ -171,8 +183,8 @@ function deps(over: Partial<WorkerDeps> = {}, answers: unknown[] = [OK]) {
 }
 const refs = [{ bucket: 'vehicle-originals', path: 'vehicles/v1/original/fl.jpg', from: 'listing' as const }, { bucket: 'vehicle-originals', path: 'vehicles/v1/original/rear.jpg', from: 'listing' as const }];
 const job = (over: Partial<JobContext> = {}, inp: Record<string, unknown> = {}): JobContext => ({ id: 'abcdef12-0000', kind: 'photo_r45', intake_id: 'i1', vehicle_id: 'v1', attempts: 1, max_attempts: 4,
-  input: { r45: { mode: 'r48', car: CAR, shot: 'front_left', refs, guide: 'site/r48/guides/sedan-lead.jpg', stock: 'seo-photos/mercedes-benz/cla/2020-2024-1280.webp', body: 'sedan', ...inp } },
-  photo: { id: 'p1', shot_type: 'front_left', angle: 'front_left', original_path: 'vehicles/v1/original/fl.jpg', processed_path: null, rebackground: true, is_public: false, file_base: 'cla-r48-front-left' }, ...over });
+  input: { r45: { mode: 'r48', car: CAR, shot: 'left', refs, guide: 'site/r48/guides/sedan-side.jpg', stock: 'seo-photos/mercedes-benz/cla/2020-2024-1280.webp', body: 'sedan', ...inp } },
+  photo: { id: 'p1', shot_type: 'left', angle: 'left', original_path: 'vehicles/v1/original/fl.jpg', processed_path: null, rebackground: true, is_public: false, file_base: 'cla-r48-left' }, ...over });
 const budget = { ai_neurons_today: 0, ai_neurons_limit: 1, transformations_month: 0, transformations_free: 1 };
 const PENDING = 'vehicles/v1/original/r48-pending-p1';
 
@@ -194,7 +206,7 @@ test('r48.4 pass: the photos, the guide and the stock photo go to Gemini as numb
   const g = o.r45.gate!;
   assert.equal(g.pass, true);
   assert.deepEqual(g.measures.win, { x: 0, y: 0, w: 1, h: 1 });
-  assert.ok(Math.abs(g.measures.car!.w - STUDIO_FRAME.front_left!.width) < 0.03, JSON.stringify(g.measures.car));
+  assert.ok(Math.abs(g.measures.car!.w - STUDIO_FRAME.left!.width) < 0.03, JSON.stringify(g.measures.car));
   assert.ok(!priv.has(PENDING), 'the kept render is dropped once judged');
 });
 
@@ -205,15 +217,22 @@ test('r48.4 one identical room for every view, stored once; the cover\'s cutout 
   assert.equal(r.showroom.background, R48_ROOM_PATH);
   assert.equal(R48_ROOM_PATH, 'site/cutouts/room-r48.4.jpg', 'in the folder site_cutouts.plate_path allows');
   assert.ok(cover.pub.has(R48_ROOM_PATH));
-  assert.match(String(r.showroom.cutout?.path), /^site\/cutouts\/v1\/front_left-[a-f0-9]+\.png$/);
+  // REQ-003, REQ-144: the cover is the side profile: its full-frame matte (the cards) and its crop (the home sections)
+  assert.match(String(r.showroom.cutout?.path), /^site\/cutouts\/v1\/left-[a-f0-9]+\.png$/);
   assert.equal(r.showroom.cutout?.kind, 'matte');
   assert.equal(r.showroom.cutout?.width, 1800);
-  const side = deps({}, [{ ...OK, view: 'left' }]);
-  const r2 = out(await runJob(side.d, job({ photo: { id: 'p1', shot_type: 'left', angle: 'left', original_path: 'x', processed_path: null, rebackground: true, is_public: false, file_base: 'cla-left' } }, { shot: 'left', guide: null }), budget));
+  assert.match(String(r.showroom.crop?.path), /^site\/cutouts\/v1\/left-cut-[a-f0-9]+\.png$/);
+  assert.equal(r.showroom.crop?.kind, 'cutout');
+  assert.ok((r.showroom.crop?.width ?? 1800) < 1800, 'cropped to the car');
+  const side = deps({}, [{ ...OK, view: 'front_left' }]);
+  const r2 = out(await runJob(side.d, job({ photo: { id: 'p1', shot_type: 'front_left', angle: 'front_left', original_path: 'x', processed_path: null, rebackground: true, is_public: false, file_base: 'cla-fl' } },
+    { shot: 'front_left', guide: 'site/r48/guides/sedan-lead.jpg' }), budget));
   assert.equal(r2.r45.pass, true, JSON.stringify(r2.r45));
   assert.equal(r2.showroom.background, R48_ROOM_PATH, 'the same room');
-  assert.equal(r2.showroom.cutout?.kind, 'cutout');
-  assert.ok((r2.showroom.cutout?.width ?? 1800) < 1800, 'cropped to the car');
+  assert.equal(r2.showroom.cutout, undefined, 'another view: no cutout');
+  assert.equal(side.asked[0]!.images, 3, 'REQ-144: the side drawing is not sent for a three-quarter');
+  assert.doesNotMatch(side.asked[0]!.prompt, /composition guide/);
+  assert.match(side.asked[0]!.prompt, /front left corner/);
   assert.deepEqual(side.pub.get(R48_ROOM_PATH), cover.pub.get(R48_ROOM_PATH), 'identical across cars');
   const green = deps({ angleAi: async () => ({ ok: true, bytes: encodeJpeg(keyedCar({ bg: [255, 0, 255] }), 95), contentType: 'image/jpeg', provider: 'ai', model: 'm' }) });
   const g = out(await runJob(green.d, job({}, { car: { ...CAR, colour: 'Olive Green' } }), budget));
@@ -236,7 +255,7 @@ test('r48.4 the gate runs first, free: a room instead of the key or a car cut of
 
 test('r48.4 a check that does not answer keeps the render: the next try checks it, Gemini is not paid twice', async () => {
   let up = false;
-  const s = deps({ checkPhoto: async () => (up ? { data: OK, model: 'm' } : null) });
+  const s = deps({ checkPhoto: async () => (up ? { data: OK_LEFT, model: 'm' } : null) });
   const r = out(await runJob(s.d, job(), budget));
   assert.equal(r.r45.wait, 'retry');
   assert.ok(s.priv.has(PENDING), 'kept');
@@ -248,14 +267,14 @@ test('r48.4 a check that does not answer keeps the render: the next try checks i
 });
 
 test('r48 refuse: nothing published, the render dropped, the reasons returned (the database tries again with them)', async () => {
-  const { d, pub, priv } = deps({}, [{ ...OK, looks_cgi: true, wrong_wheels: true }]);
+  const { d, pub, priv } = deps({}, [{ ...OK_LEFT, looks_cgi: true, wrong_wheels: true }]);
   const before = pub.size;
   const r = out(await runJob(d, job(), budget));
   assert.equal(r.r45.pass, false);
   assert.deepEqual(r.r45.reasons.sort(), ['looks_cgi', 'wrong_wheels']);
   assert.equal(pub.size, before, 'nothing stored');
   assert.ok(!priv.has(PENDING), 'a new render next time, told why');
-  const camera = deps({}, [{ ...OK, nose: 'camera' }]);
+  const camera = deps({}, [{ ...OK_LEFT, nose: 'camera' }]);
   assert.deepEqual(out(await runJob(camera.d, job(), budget)).r45.reasons, ['wrong_direction'], 'the words say MUST: the check refuses it, as the gate used to after both were paid');
 });
 
@@ -373,3 +392,17 @@ test('3040 the check: a blur or box where no plate is, a large cover, or an adde
   assert.deepEqual(judgeR48({ ...OK, view: 'dashboard', plates: [{ box_2d: [700, 440, 740, 560] }] }, { shot: 'dashboard' }).plates, []);
 });
 
+
+test('REQ-144: the check names the view by what the render shows: each view defined by its camera, no view suggested by the example', () => {
+  const c = r48CheckPrompt({ car: CAR, shot: 'front_left', key: 'green' });
+  assert.match(c, /judged from the generated photo alone \(never from the wanted view\)/);
+  assert.match(c, /left \(a pure side profile of the driver side: no part of the front face/);
+  assert.match(c, /front_left \(the front face AND the driver side both clearly visible/);
+  assert.doesNotMatch(c, /"view": "front_left"|"nose": "left"/, 'the example names no view');
+  // a side profile labelled front three-quarter is refused, always (hard), and the next try is told why
+  const v = judgeR48({ ...OK, view: 'left' }, { shot: 'front_left', tries: 2 });
+  assert.equal(v.pass, false);
+  assert.deepEqual(v.reasons, ['wrong_view']);
+  assert.deepEqual(viewReasons('left', 'front_left', 'left'), ['wrong_view'], 'a three-quarter is not a side profile');
+  assert.match(r48Prompt({ car: CAR, shot: 'front_left', refs: 2, guide: false, stock: false, key: 'green', feedback: ['wrong_view'] }), /REFUSED because it showed the wrong view/);
+});

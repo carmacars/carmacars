@@ -82,10 +82,10 @@ select test.ok('5080: one listing photo, inside only: for an outside view its ou
 update program_settings set listing_photo_r45_batch = least(200, greatest(1, (select count(*) from app.photo_r48_cars() c where jsonb_array_length(app.photo_r48_refs(c.vehicle_id, 'front_left')) > 0)::integer))
  where id = (select id from app.settings());
 create temp table rq48_run1 as select app.job_photo_r48() as msg, (select listing_photo_r45_batch from app.settings()) as room;
--- 5080: the cover is the front three-quarter again (the sample photos' order), so it comes first
-select test.ok('with room for one view a car, every car gets its cover (the front three-quarter) first',
-  (select count(*) > 0 and bool_and(ph.shot_type = 'front_left') from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id where j.kind = 'photo_r45' and j.status = 'queued')
-  and (test.rq48_row('rq48_a', 'front_left')).id is not null and (test.rq48_row('rq48_h', 'front_left')).id is not null and (test.rq48_row('rq48_c', 'front_left')).id is not null,
+-- 5270 (REQ-003, REQ-144): the cover is the side profile (the sample photos' order, side view first), so it comes first
+select test.ok('with room for one view a car, every car gets its cover (the side profile) first',
+  (select count(*) > 0 and bool_and(ph.shot_type = 'left') from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id where j.kind = 'photo_r45' and j.status = 'queued')
+  and (test.rq48_row('rq48_a', 'left')).id is not null and (test.rq48_row('rq48_h', 'left')).id is not null and (test.rq48_row('rq48_c', 'left')).id is not null,
   (select msg || ', room ' || room from rq48_run1) || '; queued: ' || coalesce((select string_agg(ph.shot_type || '/' || coalesce(v.fleet_number, left(v.id::text, 4)), ',') from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id
      join vehicles v on v.id = ph.vehicle_id where j.kind = 'photo_r45' and j.status = 'queued'), 'none'));
 update program_settings set listing_photo_r45_batch = 200 where id = (select id from app.settings());
@@ -93,9 +93,9 @@ update program_settings set listing_photo_r45_batch = 200 where id = (select id 
 insert into app.fleet_trend (vehicle_id, score) select test.id('vehicle:' || c), 99999999 from unnest(array['rq48_a', 'rq48_h', 'rq48_c']) c
   on conflict (vehicle_id) do update set score = excluded.score;
 select app.job_photo_r48();
-select test.eq('then the other seven angles of the car, in the sample photos'' order (5080 / REQ-001: the eight sample angles, the front three-quarter first)',
+select test.eq('then the other seven angles of the car, in the sample photos'' order (5270 / REQ-144: the eight sample angles, the side profile first)',
   (select string_agg(shot_type, ',' order by sort_order) from vehicle_photos where vehicle_id = test.id('vehicle:rq48_a') and r48 and replaced_at is null),
-  'front_left,left,rear_left,front,rear,dashboard,front_seats,wheel');
+  'left,front_left,rear_left,front,rear,dashboard,front_seats,wheel');
 select test.ok('each r48 view: ai_generated, off the site until it passes, one job photo_r45 in mode r48 with the car named',
   (select count(*) = 8 and bool_and(ph.ai_generated and not ph.is_public and ph.status = 'processing' and j.input #>> '{r45,mode}' = 'r48' and j.input #>> '{r45,car,make}' is not null)
      from vehicle_photos ph join listing_jobs j on j.vehicle_photo_id = ph.id and j.kind = 'photo_r45' and j.status = 'queued'
@@ -116,8 +116,8 @@ select test.ok('its check-in photos are never a listing photo nor on the site: o
 
 -- ---------------------------------------------------------------- 3. the worker's context
 create temp table rq48_ctx as select app.listing_job_context((test.rq48_job((test.rq48_row('rq48_h', 'front_left')).id)).id) as x;
-select test.ok('context: the references fresh (check-in photos for this car), the family, the guide, the body; no plate yet',
-  (select x #>> '{input,r45,family}' = 'side' and x #>> '{input,r45,guide}' like 'site/r48/guides/%-lead.jpg' and x #> '{input,r45,refs,0}' ->> 'bucket' = 'condition-photos'
+select test.ok('context: the references fresh (check-in photos for this car), the family, no side drawing for a three-quarter (5270), the body; no plate yet',
+  (select x #>> '{input,r45,family}' = 'side' and x #>> '{input,r45,guide}' is null and x #> '{input,r45,refs,0}' ->> 'bucket' = 'condition-photos'
           and x #>> '{input,r45,plate}' is null and x #>> '{input,r45,body}' is not null from rq48_ctx));
 select test.ok('an inside angle: no family and no stock photo',
   (select x #>> '{input,r45,family}' is null and x #>> '{input,r45,stock}' is null

@@ -57,8 +57,8 @@ create or replace function test.rq45p_refused(p_why text) returns jsonb language
 
 -- ---------------------------------------------------------------- 1. the order: the front three-quarter first, inside last
 select test.eq('the order of the shots: the standard set first, as r45.ts STANDARD_ANGLES', (select string_agg(s, ',' order by app.photo_rank(s), s) from unnest(array['trunk', 'dashboard', 'rear', 'front_left', 'front_seats', 'rear_left', 'left', 'rear_seats', 'other', 'front', 'right']) s),
-  'front_left,front,left,rear_left,rear,right,dashboard,front_seats,rear_seats,trunk,other');
-select test.eq('ranks as web/src/lib/photo-order.ts', (select string_agg(app.photo_rank(s)::text, ',') from unnest(array['front_left', 'front', 'left', 'rear_left', 'rear', 'front_right', 'right', 'rear_right', 'exterior_more', 'dashboard', 'trunk', 'other', null]) s), '0,1,2,3,4,5,6,7,8,20,23,30,30');
+  'left,front_left,rear_left,front,rear,right,dashboard,front_seats,rear_seats,trunk,other');
+select test.eq('ranks as web/src/lib/photo-order.ts', (select string_agg(app.photo_rank(s)::text, ',') from unnest(array['left', 'front_left', 'rear_left', 'front', 'rear', 'front_right', 'right', 'rear_right', 'exterior_more', 'dashboard', 'trunk', 'other', null]) s), '0,1,2,3,4,5,6,7,8,20,24,30,30');
 
 -- ---------------------------------------------------------------- 2. the photos made by Cloudflare are made again from the original
 create temp table rq45p_ap as select test.rq45p_up((select a from rq45p_i), 'front_left') as fl, test.rq45p_up((select a from rq45p_i), 'rear') as rear,

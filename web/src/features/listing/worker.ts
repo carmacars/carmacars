@@ -23,7 +23,7 @@ import { BACKGROUND_SAME, DEALERSHIP_PLACE, borderDiff, isDealership, type R48Sc
 import { chromaKey, gateKey, keyFor, type FBox, type GateMeasures } from './studio-gate.ts';
 import { composeStudio, cropBox } from './studio-composite.ts';
 import { STUDIO_MOVE_CHECK_SCHEMA, STUDIO_MOVE_CHECK_SYSTEM, judgeStudioMove, studioMoveCheckPrompt, studioMovePrompt } from './marketing-studio.ts';
-import { COVER_SHOT, R48_ROOM_PATH, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt } from './r48.ts';
+import { COVER_SHOT, R48_ROOM_PATH, r48Angle, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt } from './r48.ts';
 import { R45_PRESET, R45_SPEC, blurPlates, checkPrompt, CHECK_SCHEMA, CHECK_SYSTEM, isExterior, judgeCheck, promptFor, type CarFacts, type Verdict } from './r45.ts';
 import { imageSize } from '../drive-import/image-size.ts';
 
@@ -1113,7 +1113,8 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
     const m = b ? await refForModel(b) : null;
     return m && total + m.bytes.length <= R48_MAX_BYTES ? (total += m.bytes.length, m) : null;
   };
-  const guide = extra ? null : await pub(inp.guide);
+  // REQ-144 (5270): the sample drawing goes only where it shows the asked view (no drawing for a three-quarter: r48.ts R48_ANGLES)
+  const guide = extra || !r48Angle(shot)?.guide ? null : await pub(inp.guide);
   const stock = ext && !extra ? await pub(inp.stock) : null;
   // a car with no photo at all: its outside views from the stock photo of its model, in the car's own colour
   const stockOnly = !refs.length && !!stock;
@@ -1188,24 +1189,26 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   // the side profile cropped to the car (the home hero and sections, app.site_cutouts)
   let background: string | null = null;
   let cutout: { path: string; width: number; height: number; kind: 'matte' | 'cutout'; box?: FBox } | null = null;
+  let crop: { path: string; width: number; height: number; kind: 'cutout' } | null = null;
   if (backdrop && layer && carBox) {
     background = R48_ROOM_PATH;
     if (!(await d.files.hasPublic?.(R48_ROOM_PATH))) await d.files.putPublic(R48_ROOM_PATH, encodeJpeg(backdrop, 88), 'image/jpeg');
+    // REQ-003, REQ-144 (5270): the cover is the side profile: its full-frame matte (the cards and their drive-off) and the
+    // same car cropped to its edges (the home sections and the hero, whose sample cars are side profiles: lib/slot-cars.ts SAMPLE_SLOT_SHOT)
     if (shot === COVER_SHOT) {
       const lp = `site/cutouts/${j.vehicle_id}/${shot}-${tag}.png`;
       await d.files.putPublic(lp, await encodePng(layer), 'image/png');
       cutout = { path: lp, width: layer.width, height: layer.height, kind: 'matte', box: carBox };
-    } else if (shot === 'left') {
       const cut = cropBox(layer, carBox);
-      const lp = `site/cutouts/${j.vehicle_id}/${shot}-${tag}.png`;
-      await d.files.putPublic(lp, await encodePng(cut), 'image/png');
-      cutout = { path: lp, width: cut.width, height: cut.height, kind: 'cutout' };
+      const cp = `site/cutouts/${j.vehicle_id}/${shot}-cut-${tag}.png`;
+      await d.files.putPublic(cp, await encodePng(cut), 'image/png');
+      crop = { path: cp, width: cut.width, height: cut.height, kind: 'cutout' };
     }
   }
   await drop();
   const out = plates.map((b) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) }));
   return { pass: true, why: '', output: {
     processed_path: path, width: img.width, height: img.height, variants, preset_version: R48_PRESET, flags: [],
-    showroom: { provider: 'ai', ...(model ? { model } : {}), note: null, reason: null, mode: 'r48', spec: R48_SPEC, scene: 'showroom_dark', ...(background ? { background } : {}), ...(cutout ? { cutout } : {}) },
+    showroom: { provider: 'ai', ...(model ? { model } : {}), note: null, reason: null, mode: 'r48', spec: R48_SPEC, scene: 'showroom_dark', ...(background ? { background } : {}), ...(cutout ? { cutout } : {}), ...(crop ? { crop } : {}) },
     r45: { pass: true, spec: R48_SPEC, generated: true, plates: out, ...base, gate: { pass: true, reasons: [], measures, spec: R48_SPEC } } } };
 }

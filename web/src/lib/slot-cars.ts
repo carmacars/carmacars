@@ -11,12 +11,22 @@ import { SLOT_CARS, type SlotCarBox } from './slot-cars-data.ts';
 //   * Nothing matches (a section photo replaced in Site content, or no cutout yet): null, and the section shows its photo
 //     as before (the sample stays).
 // Pure (unit tested); the page reads the cutouts once when it is built.
-export interface SiteCutout { vehicle_id: string; path: string; width: number; height: number; facing: 'left' | 'right'; alt?: string | null }
+export interface SiteCutout { vehicle_id: string; path: string; width: number; height: number; facing: 'left' | 'right'; alt?: string | null;
+  /** REQ-144 (5270): the angle of the render the cutout was cut from (app.site_cutouts) */
+  shot?: string | null }
 export interface SceneCar { path: string; width: number; height: number; mirror: boolean; alt: string }
 export interface SceneFrame { width: number; height: number; plate: string; boxes: SlotCarBox[] }
 /** One section: the wide frame (48rem and up) and the tall frame, and for each position the cars it shows (in turn when
  *  more than one: the hero). */
 export interface SlotScene { slot: string; wide: SceneFrame; tall: SceneFrame; cars: SceneCar[][] }
+
+/** REQ-144 (5270), the owner (Nov 28): "The cutout photos should be going on the angles of the sample photos on the home
+ *  pages." The angle of the sample car in every section, the hero and the sample cards (features/car/studio.ts carShot and
+ *  the section stand-ins of slot-cars-data.ts are all drawn as side profiles; only the facing differs, and a cutout facing
+ *  the other way is mirrored). A real car stands in only with its render of this angle, never another angle. */
+export const SAMPLE_SLOT_SHOT = 'left';
+/** The angle of the sample car of one section, or null for a slot with no sample car. */
+export const slotShot = (slot: string): string | null => (SLOT_CARS[slot] ? SAMPLE_SLOT_SHOT : null);
 
 /** The most cars the hero shows in turn. */
 export const HERO_MAX = 6;
@@ -34,7 +44,8 @@ export function isStandIn(slot: string, p: SlotPhoto | null): boolean {
 export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], { rotate = false }: { rotate?: boolean } = {}): SlotScene | null {
   const place = SLOT_CARS[slot];
   if (!place || !p || !isStandIn(slot, p)) return null;
-  const pool = cutouts.filter((c) => c.path && c.width > 0 && c.height > 0);
+  // REQ-144: only cutouts of the sample car's angle
+  const pool = cutouts.filter((c) => c.path && c.width > 0 && c.height > 0 && c.shot === slotShot(slot));
   if (!pool.length) return null;
   const b = slot.replace('.', '-');
   const car = (c: SiteCutout): SceneCar => ({ path: c.path, width: c.width, height: c.height, mirror: c.facing !== place.facing, alt: c.alt ?? '' });

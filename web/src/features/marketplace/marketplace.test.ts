@@ -66,7 +66,7 @@ test('no "rent", "rental" or "for rent" anywhere a buyer reads (the owner, Novem
 test('the ten best photos: the cover, then the shots buyers look for; never a sample', () => {
   const p = bestPhotos(car().photos);
   assert.equal(p.length, 10);
-  assert.deepEqual(p.slice(0, 5).map((x) => x.shot), ['front_left', 'front', 'dashboard', 'front_seats', 'rear_seats']);
+  assert.deepEqual(p.slice(0, 5).map((x) => x.shot), ['left', 'front_left', 'front', 'dashboard', 'front_seats'], 'REQ-144: the cover is the side profile');
   assert.ok(!p.some((x) => x.shot === 'other'));
   const samples = buildKit(car({ photos: [{ path: '/sample-photos/sedan.jpg', sample: true }] }), rules, {}, settings, SITE, '2026-11-01');
   assert.deepEqual(samples.photos, []);

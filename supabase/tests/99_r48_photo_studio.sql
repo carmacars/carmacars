@@ -70,12 +70,12 @@ select i, v, 'photo_r45', 'queued', now() + interval '1 day', '{}'::jsonb, 4
   from (values ((select a from rs30_i), test.id('vehicle:rs30_a')), ((select b from rs30_i), test.id('vehicle:rs30_b'))) x(i, v);
 select test.eq('steps waiting until tomorrow are not due', app.photo_r48_due(), 0);
 create temp table rs30_run as select app.job_photo_r48() as msg;
--- 5080: the cover is the front three-quarter (the sample photos' order)
+-- 5270 (REQ-003, REQ-144): the cover is the side profile (the sample photos' order, side view first)
 select test.ok('the job still queues the covers when the batch is full of steps waiting far ahead',
-  (test.rs30_row('rs30_a', 'front_left')).id is not null and (test.rs30_row('rs30_b', 'front_left')).id is not null, (select msg from rs30_run));
+  (test.rs30_row('rs30_a', 'left')).id is not null and (test.rs30_row('rs30_b', 'left')).id is not null, (select msg from rs30_run));
 delete from listing_jobs where kind = 'photo_r45' and next_attempt_at > now() + interval '12 hours' and vehicle_photo_id is null;
 update program_settings set listing_photo_r45_batch = 200 where id = (select id from app.settings());
-select app.job_photo_r48();  -- the other views (the front three-quarter second)
+select app.job_photo_r48();  -- the other views (the side profile first, 5270)
 
 -- ---------------------------------------------------------------- 2. the job context: scene, tries, the plate of the scene
 -- 3701: every outside view stands in the scene's one 'side' plate
@@ -132,9 +132,10 @@ select test.ok('the real photos stay approved and public in their records',
 
 -- ---------------------------------------------------------------- 5. Admin: the set of a car, one angle, the scene
 create temp table rs30_set as select app.door(test.id('rs30_fleet'), 'aal2', 'ops_read', 'photo_r48_set', jsonb_build_object('vehicle', test.id('vehicle:rs30_a'))) as s;
-select test.ok('the set of a car: the eight sample angles (5080 / REQ-001), the generated view beside the originals of each',
-  (select jsonb_array_length(s -> 'angles') = 8 and s -> 'angles' -> 0 ->> 'shot' = 'front_left' and s -> 'angles' -> 0 #>> '{generated,path}' = 'vehicles/rs30/a-fl-r48.jpg'
-          and jsonb_array_length(s -> 'angles' -> 0 -> 'originals') = 1 and (s ->> 'studio_cover')::boolean from rs30_set));
+select test.ok('the set of a car: the eight sample angles, the side profile first (5270 / REQ-144), the generated view beside the originals of each',
+  (select jsonb_array_length(s -> 'angles') = 8 and s -> 'angles' -> 0 ->> 'shot' = 'left' and s -> 'angles' -> 1 ->> 'shot' = 'front_left'
+          and s -> 'angles' -> 1 #>> '{generated,path}' = 'vehicles/rs30/a-fl-r48.jpg'
+          and jsonb_array_length(s -> 'angles' -> 1 -> 'originals') = 1 and (s ->> 'studio_cover')::boolean from rs30_set));
 select app.door(test.id('rs30_fleet'), 'aal2', 'ops_do', 'photo_r48_angle', jsonb_build_object('vehicle', test.id('vehicle:rs30_a'), 'shot', 'rear', 'action', 'hide'));
 select test.ok('hide: the generated rear is off the site and out of the gallery',
   not (test.rs30_row('rs30_a', 'rear')).is_public and not exists (select 1 from jsonb_array_elements(app.public_listing_photos(test.id('vehicle:rs30_a'))) e where e ->> 'shot' = 'rear' and (e ->> 'generated')::boolean));

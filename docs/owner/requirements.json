@@ -987,13 +987,13 @@
     "id": "REQ-144",
     "title": "AI listing photos in the right order and angles",
     "area": "10. Staff portals and academy",
-    "status": "not started",
-    "asked": "Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27)",
+    "status": "in progress",
+    "asked": "Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27); Nov 28 11:10",
     "owner_quote": "\"the AI photos are still not in the correct order and are still not generating in the right angles.\"",
-    "rule": "every car gets every standard angle rendered by AI from its own photos, in the same order as the sample photos (side view first), each render really showing the angle it is labelled with.",
-    "done_when": "every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), and a car missing an angle gets it rendered.",
-    "proof": "none yet",
-    "test": "GAP"
+    "rule": "every car gets every standard angle rendered by AI from its own photos, in the same order as the sample photos (side view first), each render really showing the angle it is labelled with. On the home pages, heroes and every card that showed a sample car, the real car's cutout is its render in the same angle as the sample photo it replaces, never another angle and never the full photo.",
+    "done_when": "every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), a car missing an angle gets it rendered, and every home slot and sample card shows a cutout of the sample's angle.",
+    "proof": "branch r50-hotfix2 (not live yet): migration 5270_photo_angles_order.sql. Order: 5080 had put the front three-quarter first (app.photo_render_order), against REQ-003, and app.photo_rank (2841) had a third order; now one order everywhere, side profile first (app.photo_render_order, app.photo_rank, web lib/photo-order.ts, features/listing/r48.ts R48_ANGLES, features/car/studio.ts SHOTS), photos re-sorted once. Angles: the sample \"lead\" and \"rear34\" drawings are side profiles (studio.ts carShot draws carSide for both) and were sent as the camera of the three-quarters (\"copy exactly its camera position\"); no drawing for them now (app.photo_r48_guide, worker.ts makeR48), each view's words name the camera position, height, direction and what must and must not show (r48.ts R48_ANGLES), the references are the nearest angles (app.photo_angle_gap in app.photo_r48_refs), the check defines each view by its camera and no longer suggests front_left in its example (r48.ts VIEW_WORDS, r48CheckPrompt); wrong_view stays a hard refusal within the 3 tries a day, the 3-try flag and the cost guard. Once: the three-quarters made with the side drawing and every render whose checked view is not its label are made again (app.photo_r48_angle_redo), live until the new one passes. Home: the side profile is the cover; its matte serves the cards, its crop (site_cutouts left_cut) the sections and the hero; app.site_cutouts and app.site_studio_covers give the render's angle and the site places only the sample car's angle (lib/slot-cars.ts slotShot, lib/studio-covers.ts). Live check after deploy: every live car's gallery opens on the side profile in the sample order; the redo queue drains (Listings > Photo standard)",
+    "test": "supabase/tests/99_photo_angles_order.sql; web/src/lib/photo-order.test.ts; web/src/features/listing/r48.test.ts (order, camera words, no side drawing for a three-quarter, the check's view words); web/src/lib/slot-cars.test.ts and web/src/lib/studio-covers.test.ts (slot to angle match); the vision check on live renders: GAP until deployed (no Gemini key here)"
   },
   {
     "id": "REQ-145",
