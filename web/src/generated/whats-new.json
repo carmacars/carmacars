@@ -447,7 +447,8 @@
      "Academy: Guide me walkthroughs by staff member (started, completed, stopped) and the step people stop at most in each workflow",
      "Check-in visits (Cars): long rentals (28 days or more, long-term weekly, rideshare drivers) get a free monthly visit, on by default. Program settings: on or off, the length, the days between visits (30), the reminder lead (5 days), the office slots. Each booking has its own switch on its booking page; visits show on the booking timeline and the owner's car page.",
      "Onboarding steps on the owner page: each car's step and whose turn it is; Advance this step or Override a step (kept in the audit log). Owner pipeline (Marketing) shows every car by step",
-     "Settings > Incorporation referral: paste the affiliate link (off until then), see who was referred and record the commission"
+     "Settings > Incorporation referral: paste the affiliate link (off until then), see who was referred and record the commission",
+     "Claude can correct a renter's phone, email or legal name for you, previewed first; a renter with no phone keeps the bookings and simply gets no texts"
     ],
     "staff": [
      "Fleet and field staff: Add shifts, townhalls and interviews to Google Calendar (Field jobs, My shifts, Profile; field staff: Add my shifts and townhalls to Google Calendar) puts the shifts and the weekly townhall in your Google Calendar by a private link; Google updates it every few hours",
