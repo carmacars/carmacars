@@ -277,7 +277,7 @@ select test.eq('shipped: the status, the tracking, and its cost in the books (ac
 select test.eq('the owner''s tab shows Shipped', (select m #>> '{request,status}' from jsonb_array_elements(public.owner_portal_rewards(test.id('zrw_olga')) -> 'milestones') m where m ->> 'kind' = 'merch_kit'), 'shipped');
 select test.ok('the owner was told at each step (ready is not sent after redeeming)', (select count(*) from app_events where code = 'owner_reward_update' and entity_id = test.id('owner:zrw_olga') and payload ->> 'reward_title' in ('Your merch kit is on our list to ship', 'Your merch kit has shipped')) = 2);
 
--- refer an owner: $100 once their car has been live 30 days, a line on the statement, in the books
+-- refer an owner: $100 once they have been with us 180 days (6 months, 5250) with a car live, a line on the statement, in the books
 insert into owner_referral_links (referrer_owner_id, referred_owner_id) values (test.id('owner:zrw_olga'), test.id('owner:zrw_newo'));
 insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at) values (test.id('vehicle:zrw_other'), 'zrw-other-car', 'published', now() - interval '10 days', now() - interval '10 days')
 on conflict (vehicle_id) do update set status = 'published', first_published_at = now() - interval '10 days';
@@ -285,8 +285,11 @@ select app.owner_reward_sync(test.id('owner:zrw_olga'));
 select test.eq('live 10 days: no credit yet', (select count(*) from owner_reward_ledger where owner_id = test.id('owner:zrw_olga') and kind = 'refer_owner'), 0::bigint);
 update vehicle_listings set first_published_at = now() - interval '31 days' where vehicle_id = test.id('vehicle:zrw_other');
 select app.owner_reward_sync(test.id('owner:zrw_olga'));
+select test.eq('live 31 days: no credit yet (6 months, 5250)', (select count(*) from owner_reward_ledger where owner_id = test.id('owner:zrw_olga') and kind = 'refer_owner'), 0::bigint);
+update vehicle_listings set first_published_at = now() - interval '181 days' where vehicle_id = test.id('vehicle:zrw_other');
 select app.owner_reward_sync(test.id('owner:zrw_olga'));
-select test.eq('live 31 days: a $100 credit, once: an open statement credit and an expense',
+select app.owner_reward_sync(test.id('owner:zrw_olga'));
+select test.eq('live 181 days: a $100 credit, once: an open statement credit and an expense',
   (select count(*) || '|' || max(g.amount_cents) || '|' || max(c.kind) || '|' || max(c.status) || '|' || max(e.category) from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id join company_expenses e on e.id = g.expense_id
     where g.owner_id = test.id('owner:zrw_olga') and g.kind = 'refer_owner'), '1|10000|reward_credit|open|owner_reward');
 select test.ok('the credit''s words are the statement line', (select description like 'Owner rewards: you referred %($100.00 credit)' from owner_credits where owner_id = test.id('owner:zrw_olga') and kind = 'reward_credit'));

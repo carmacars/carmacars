@@ -1,8 +1,8 @@
 -- 99: R50 hotfix 2, Sales (migrations 5130 to 5137). Sample-car enquiries in Requests and offers with real cars to offer;
 -- duplicate leads merged by themselves (email, phone, name variants) with their history; the renter's notes on a request
 -- and "Who referred you?"; every salesperson in the sale and extension lists (Jamal: field staff with Sales); no
--- commission on an extension the salesperson did not start; lead generators (entry, no claims, the $100 credit when the
--- owner signs, Admin approval); recruit invite links; Admin approval of a salesperson's shift claim; texts with a phone
+-- commission on an extension the salesperson did not start; lead generators (entry, no claims, the $100 credit once the
+-- owner signs and their first insurance invoice is collected (5250), Admin approval); recruit invite links; Admin approval of a salesperson's shift claim; texts with a phone
 -- number blocked and calls flagged with the line. Fixtures start with "rss".
 select test.suite('99 r50 hotfix 2 sales');
 
@@ -137,11 +137,11 @@ select test.eq('lead gen: Eric sees his lead and where it is', (select x -> 'row
 update leads set pipeline_stage = 'agreement_sent' where id = (select (r ->> 'lead_id')::uuid from rss_ol);
 select test.eq('lead gen: no credit before the owner signs', (select count(*)::int from lead_gen_credits), 0);
 update leads set pipeline_stage = 'signed' where id = (select (r ->> 'lead_id')::uuid from rss_ol);
-select test.eq('lead gen: the owner signed: one credit of $100 waits for an Admin',
-  (select count(*)::int || '/' || max(amount_cents) || '/' || max(status) from lead_gen_credits where staff_id = test.id('rss_eric')), '1/10000/pending_approval');
+select test.eq('lead gen: the owner signed: one credit of $100 waits for the first insurance invoice (5250, REQ-153)',
+  (select count(*)::int || '/' || max(amount_cents) || '/' || max(status) from lead_gen_credits where staff_id = test.id('rss_eric')), '1/10000/waiting');
 update leads set pipeline_stage = 'car_onboarded' where id = (select (r ->> 'lead_id')::uuid from rss_ol);
 select test.eq('lead gen: one credit a lead, ever', (select count(*)::int from lead_gen_credits where staff_id = test.id('rss_eric')), 1);
-select test.ok('lead gen: Eric and the Admins are told', test.rss_alert('lead_gen_closed') >= 1 and test.rss_alert('lead_gen_credit_due') >= 1);
+select test.ok('lead gen: Eric is told (the Admins once it is due, 99_r50h2_referral_credits)', test.rss_alert('lead_gen_closed') >= 1);
 select app.door(test.id('rss_eric'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Rss Gail Owner", "phone": "416-555-0163", "email": "rss_gail@example.test", "_va": "sales"}');
 select test.mk_owner('rss_gail');
 update owners set phone = '416-555-0163' where id = test.id('owner:rss_gail');
@@ -149,10 +149,20 @@ update owner_agreements set status = 'sent' where owner_id = test.id('owner:rss_
 update owner_agreements set status = 'signed' where owner_id = test.id('owner:rss_gail');
 select test.eq('lead gen: an enrollment agreement signed by an owner with the lead''s email closes it too',
   (select count(*)::int from lead_gen_credits c join leads l on l.id = c.lead_id where l.email = 'rss_gail@example.test'), 1);
+-- Gail's credit is due: her first insurance invoice is collected and 8 days have passed since signing (5250)
+select test.mk_vehicle('rss_gail_car', 'rss_gail');
+set session_replication_role = replica;
+insert into owner_invoices (id, owner_id, vehicle_id, kind, period_month, days_billed, days_in_month, billing_date, status)
+values (test.id('inv:rss_gail'), test.id('owner:rss_gail'), test.id('vehicle:rss_gail_car'), 'monthly', date_trunc('month', current_date)::date, 30, 30, current_date, 'issued');
+insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents) values (test.id('inv:rss_gail'), 'insurance_fee', 'Insurance Fee', 45000, true, 5850);
+reset session_replication_role;
+update lead_gen_credits set signed_at = now() - interval '8 days' where lead_id = (select id from leads where email = 'rss_gail@example.test');
+update owner_invoices set status = 'paid' where id = test.id('inv:rss_gail');
+create temp table rss_gc as select c.id from lead_gen_credits c join leads l on l.id = c.lead_id where l.email = 'rss_gail@example.test' and c.status = 'pending_approval';
 select test.throws('lead gen: a credit is approved before it is paid', format($$select test.rss_admin('lead_gen_credit', jsonb_build_object('credit', %L, 'action', 'paid', 'reference', 'ET-1'))$$,
-  (select id from lead_gen_credits where staff_id = test.id('rss_eric') order by created_at limit 1)), '%Approve the credit%');
-select test.rss_admin('lead_gen_credit', jsonb_build_object('credit', (select id from lead_gen_credits where staff_id = test.id('rss_eric') order by created_at limit 1), 'action', 'approve'));
-select test.rss_admin('lead_gen_credit', jsonb_build_object('credit', (select id from lead_gen_credits where staff_id = test.id('rss_eric') order by created_at limit 1), 'action', 'paid', 'reference', 'ET-1'));
+  (select id from rss_gc)), '%Approve the credit%');
+select test.rss_admin('lead_gen_credit', jsonb_build_object('credit', (select id from rss_gc), 'action', 'approve'));
+select test.rss_admin('lead_gen_credit', jsonb_build_object('credit', (select id from rss_gc), 'action', 'paid', 'reference', 'ET-1'));
 select test.eq('lead gen: approved then paid, with the reference; Eric''s totals follow',
   (select x -> 'totals' ->> 'paid_cents' from (select app.door(test.id('rss_eric'), 'aal2', 'va_read', 'my_owner_leads', '{"_va": "sales"}') x) s), '10000');
 select test.eq('lead gen: Admin reads the people and the credits',

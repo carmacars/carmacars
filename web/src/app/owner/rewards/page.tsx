@@ -7,7 +7,7 @@ import { CopyLink } from '@/features/portal/CopyLink';
 import { QrSvg } from '@/features/referral/QrSvg';
 import { RedeemKit, UpgradeAsk, UpgradeCancel } from '@/features/owner-rewards/RewardActions';
 import { RewardsGame } from '@/features/rewards/RewardsGame';
-import { dollars, fmtDay, headline, milestoneFill, milestoneState, pct, type OwnerRewards } from '@/features/owner-rewards/model';
+import { dollars, fmtDay, headline, milestoneFill, milestoneState, pct, referLine, referLiveWords, type OwnerRewards } from '@/features/owner-rewards/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Rewards', path: '/owner/rewards', noindex: true, description: 'Your owner rewards: discounts, your friends and family code, credits and merch kits.' });
@@ -91,10 +91,10 @@ export default async function OwnerRewardsPage() {
         <section className="pt-card stack rw-card" aria-labelledby="or-ref" data-testid="or-refer">
           <p className="pu-eyebrow">Refer an owner</p>
           <h2 className="d3" id="or-ref">{dollars(ro.cents)} credit</h2>
-          <p className="small">When an owner you referred has had a car live for {ro.live_days} days, {dollars(ro.cents)} goes on your next statement.</p>
+          <p className="small">When an owner you referred has been with us {ro.live_words ?? referLiveWords(ro.live_days)} with a car live, {dollars(ro.cents)} goes on your next statement.{ro.from ? ` For owners referred from ${fmtDay(ro.from)} on.` : ''}</p>
           <div className="rw-code"><span className="rw-code__label">Link</span><code className="rw-code__value rw-code__value--link" data-testid="or-refer-link">{ro.link.replace(/^https?:\/\//, '')}</code><CopyLink url={ro.link} label="Copy the link" /></div>
           {ro.referred.length > 0 ? <ul className="rw-list" aria-label="Owners you referred">{ro.referred.map((x, i) => (
-            <li key={i} className="rw-list__row"><span className="rw-list__main"><b>{x.name}</b><small>{x.credited ? 'Credit added' : x.live_at ? `Car live since ${fmtDay(x.live_at)}` : 'Car not live yet'}</small></span></li>))}</ul>
+            <li key={i} className="rw-list__row"><span className="rw-list__main"><b>{x.name}</b><small>{referLine(x, ro.live_words ?? referLiveWords(ro.live_days), ro.from)}</small></span></li>))}</ul>
             : <p className="small muted">Nobody yet. The owners you refer show here.</p>}
         </section>
 

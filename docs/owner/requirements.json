@@ -1224,6 +1224,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-153",
+    "title": "Referral $100 credits: only new referrals; 6 months for owners, after the first insurance invoice for lead generators",
+    "area": "10. Staff portals and academy",
+    "status": "done",
+    "asked": "Nov 28 11:25, corrected Nov 28 11:27",
+    "owner_quote": null,
+    "rule": "both $100 credits, the owner-refers-owner credit (3262, owner_reward_refer_cents) and the lead generator's $100 (5134, lead_gen_flat_cents, Eric), are earned only for referrals and leads made on or after Program settings owner_refer_from (2026-11-28, Toronto). Owner refers owner: earned once the referred owner has been active with CarmaCars 6 months (owner_reward_refer_live_days = 180 days from the car going live, the car still listed and the owner still active). Lead generator: earned when the signed owner's first insurance invoice is paid, or lead_gen_wait_days (7) days after signing if that comes later; until then the credit shows as waiting. Past referrals and past leads earn nothing new. Credits already approved or paid stay as they are (never clawed back); a credit waiting for approval on a lead from before the cutoff is voided with the reason.",
+    "done_when": "a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say \"6 months\"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.",
+    "proof": "supabase/migrations/5250_r50h2_referral_credits.sql; web/src/app/admin/owners/rewards/page.tsx; web/src/app/owner/rewards/page.tsx; web/src/app/staff/my-owner-leads/page.tsx; web/src/app/admin/lead-generators/page.tsx",
+    "test": "supabase/tests/99_r50h2_referral_credits.sql; supabase/tests/99_r50s_sales.sql; supabase/tests/99_r48rw_rewards_calendar_notify.sql; web/src/features/owner-rewards/model.test.ts"
+  },
+  {
     "id": "REQ-164",
     "title": "Retire the old Cloudflare Workers setup and its paid plan",
     "area": "10. Staff portals and academy",

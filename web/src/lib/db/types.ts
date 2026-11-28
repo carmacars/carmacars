@@ -14467,6 +14467,7 @@ export type Database = {
           note: string | null;
           created_at: string;
           updated_at: string;
+          signed_at: string | null;
         };
         Insert: {
           id?: string;
@@ -14483,6 +14484,7 @@ export type Database = {
           note?: string | null;
           created_at?: string;
           updated_at?: string;
+          signed_at?: string | null;
         };
         Update: {
           id?: string;
@@ -14499,6 +14501,7 @@ export type Database = {
           note?: string | null;
           created_at?: string;
           updated_at?: string;
+          signed_at?: string | null;
         };
         Relationships: [];
       };
@@ -22957,6 +22960,8 @@ export type Database = {
           academy_answer_floor_seconds: number;
           phone_line_area_code: string;
           phone_line_message: string;
+          owner_reward_refer_from: string;
+          lead_gen_wait_days: number;
         };
         Insert: {
           id?: string;
@@ -23981,6 +23986,8 @@ export type Database = {
           academy_answer_floor_seconds?: number;
           phone_line_area_code?: string;
           phone_line_message?: string;
+          owner_reward_refer_from?: string;
+          lead_gen_wait_days?: number;
         };
         Update: {
           id?: string;
@@ -25005,6 +25012,8 @@ export type Database = {
           academy_answer_floor_seconds?: number;
           phone_line_area_code?: string;
           phone_line_message?: string;
+          owner_reward_refer_from?: string;
+          lead_gen_wait_days?: number;
         };
         Relationships: [];
       };
