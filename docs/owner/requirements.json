@@ -975,13 +975,13 @@
     "id": "REQ-143",
     "title": "More buttons on the portal top bar",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 11:03",
     "owner_quote": "\"Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly.\"",
     "rule": "the top bar shows the few most used actions as their own buttons (not only Alerts and Account), on phone and desktop, without crowding it (REQ of Nov 25: uncluttered).",
     "done_when": "each portal's top bar has a few direct buttons for its most used pages besides Alerts and Account, checked on a 375px phone and a desktop.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/features/top-bar/links.ts (Admin: To do, Bookings, Insurance, Visitors with its count; staff by function: customer service To do, Requests, Insurance, Visitors; Sales To do, Requests, Visitors, My sales; Fleet To do, Jobs, Map, Checks; Finance To do, Money, Insurance, Owners; field work Today, Shifts, My pay), web/src/features/top-bar/TopLinks.tsx, web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/styles/core.css (one row of equal cells at 320 and 375, a grid of three with the words in the desktop rail). The owner, renter and investor portals already show their menu as a row of icon buttons on top (features/portal-nav/PortalMenu.tsx). Live once r50-hotfix2 deploys",
+    "test": "web/src/features/top-bar/links.test.ts; web/tests/e2e/top-bar.spec.ts (375 and 1440); web/tests/e2e/phone-panels.spec.ts"
   },
   {
     "id": "REQ-144",
@@ -999,13 +999,13 @@
     "id": "REQ-145",
     "title": "The insurance dashboard can be found",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 11:03",
     "owner_quote": "\"I still don't see that insurance dashboard.\"",
     "rule": "the insurance replacements dashboard is reachable from the Admin menu and top level navigation, on phone and desktop.",
     "done_when": "the owner, signed in as Admin, reaches the insurance dashboard in one tap from the menu.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "cause: no flag hid it; it was the fifth item of Money's row (Money > Insurers > Replacements), two taps from the menu and never on the phone menu itself. Fix: an Insurance button on the top bar for Admin and for customer service and Finance (server/portal-access.ts STAFF_ONLY.insurance), and an Insurance link in the Admin menu's Bookings group (web/src/features/admin/AdminNav.tsx). Live once r50-hotfix2 deploys",
+    "test": "web/src/features/top-bar/links.test.ts; web/tests/e2e/top-bar.spec.ts"
   },
   {
     "id": "REQ-146",
@@ -1126,6 +1126,18 @@
     "done_when": "a partner PDF uploaded in Admin gets its fields detected, can be adjusted, and a renter on a booking of that partner's car signs both agreements in one flow and gets both signed PDFs.",
     "proof": "none yet",
     "test": "GAP"
+  },
+  {
+    "id": "REQ-150",
+    "title": "An Admin opens his own field shifts",
+    "area": "10. Staff portals and academy",
+    "status": "in progress",
+    "asked": "Nov 28 11:12",
+    "owner_quote": "\"I'm testing out the field stuff page and it seems like when I click on my shift it says the server is busy\"",
+    "rule": "an Admin who has field work of his own (a shift claimed or assigned, or a field job) is field staff for his own shifts: the field pages open for him with no error. An Admin without field work is told plainly, never \"server is busy\".",
+    "done_when": "the owner, as Admin, clicks his shift and the page opens with no error; a 99_ or e2e test covers an Admin opening /staff/field/shifts.",
+    "proof": "cause: an Admin with a field job is field staff for the portal (0880 app.admin_field_jobs), but my_shifts and the shift calls checked app.is_field_person (0880 line 447), so /staff/field/shifts raised \"Not permitted\". supabase/migrations/5241_admin_field_shifts.sql: a held shift also makes an Admin field staff; the door runs his own shift calls (my_shifts, take, give up, swap, standing) as a field person for himself only. The other field page reads were checked for an Admin with a field job: all open (my_availability refuses, the profile page catches it). An Admin without field work gets the No access page. Live once r50-hotfix2 deploys",
+    "test": "supabase/tests/99_admin_field_shifts.sql"
   },
   {
     "id": "REQ-070",

@@ -80,7 +80,8 @@ test('the shared pop-ups fit a phone in the Admin, staff and renter portals (375
 
 // R50 hotfix (the owner, Nov 25: "That bar at the top ... is just way too cluttered now"): the Admin's and a staff
 // member's top bar shows only the bell and the account menu; everything else is in the menu, which opens inside the screen.
-// At 320, 375, 768 and 1440: no overflow, at most 3 visible items on the bar, the menu's list fits the window.
+// At 320, 375, 768 and 1440: no overflow, the menu's list fits the window. REQ-143 (Nov 28, "it's too empty"): up to four
+// direct buttons join the bell and the account menu, so at most 6 visible items (tests/e2e/top-bar.spec.ts checks the row).
 test('the portal top bar keeps the essentials; the rest is in the account menu (320 to 1440)', async ({ browser }) => {
   test.skip(!isPhone(), 'one project is enough: the widths are set here');
   test.setTimeout(150_000);
@@ -94,7 +95,7 @@ test('the portal top bar keeps the essentials; the rest is in the account menu (
         await page.goto(home, { waitUntil: 'networkidle' });
         await noOverflow(page);
         const shown = await page.locator('.ad__who .gd-frame-links > *').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length);
-        expect(shown, `${home} at ${width}: items on the bar`).toBeLessThanOrEqual(3);
+        expect(shown, `${home} at ${width}: items on the bar`).toBeLessThanOrEqual(6);
         await openAccountMenu(page);
         const panel = page.getByTestId('account-menu-panel');
         await panelFits(page, panel);

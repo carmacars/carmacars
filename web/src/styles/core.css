@@ -404,6 +404,27 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .ad .ad__who .hd-more > .hd-more__btn { flex: 1 1 auto; }
 .ad .ad__who .hd-more.is-open { flex: 1 0 100%; }
 .ad .ad__who .hd-more.is-open .hd-more__panel { position: static; flex: 1 0 100%; width: 100%; max-width: none; min-width: 0; margin-top: 4px; box-shadow: none; }
+/* REQ-143 (Nov 28): the top bar's direct buttons (features/top-bar) with Alerts and Account, in Admin and staff alike: equal
+   cells, the icon above the word. A phone: one row (six cells fit 320px). A desktop: the rail is narrow, so a grid of three
+   with the words shown. The open Account menu takes its own row under them. */
+.ad .ad__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
+.ad .ad__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
+.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { flex: 1 0 100%; grid-column: 1 / -1; }
+.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 52px; margin: 0;
+  padding: 6px 1px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em;
+  text-align: center; text-decoration: none; white-space: nowrap; }
+.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act:hover, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn:hover { background: var(--grey-100); color: var(--text); }
+.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act svg, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn svg { width: 20px; height: 20px; }
+.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act .hd-lbl, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn .hd-lbl {
+  position: static; display: block; width: auto; height: auto; max-width: 100%; overflow: hidden; clip: auto; text-overflow: clip; white-space: nowrap; font-size: inherit; }
+.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
+.ad .ad__who .hd-go .al-bell__n, .ad .ad__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
+@media (max-width: 22rem) { .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+@media (min-width: 64rem) {
+  .ad .ad__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }
+}
 @media (max-width: 47.99rem) {
   dialog, .popover, .cpop, .toasts, .ad-toasts, .mo-toasts, .stk, .stk-panel, .vd, .ccg, .ccw-panel, .fp-sheet, .mcal__panel, .as-toast { overflow-wrap: break-word; }
   dialog :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }

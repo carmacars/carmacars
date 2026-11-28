@@ -21,6 +21,8 @@ export const GROUPS: NavGroup[] = [
     { href: '/admin', label: 'To do', key: 't' }, { href: '/admin/overview', label: 'Overview' }, { href: '/admin/tasks', label: 'Staff tasks', key: 'k' }, { href: '/admin/visitors', label: 'Visitors', key: 'l', also: ['/admin/chat', '/admin/live'] }] },
   { key: 'bookings', label: 'Bookings', links: [
     { href: '/admin/bookings', label: 'Bookings', key: 'b', section: 'Trips' }, { href: '/admin/requests', label: 'Requests and offers', key: 'r' }, { href: '/admin/calendar', label: 'Calendar', key: 'c' },
+    // REQ-145 (Nov 28, "I still don't see that insurance dashboard"): the insurer-paid rentals one tap from the menu (also Money > Insurers)
+    { ...hub('insurers'), label: 'Insurance' },
     { href: '/admin/reviews', label: 'Reviews', section: 'Customers' },
     { ...hub('problems'), section: 'Problems' }] },
   { key: 'cars', label: 'Cars', links: [sec('cars', 'v')] },

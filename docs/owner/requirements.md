@@ -720,9 +720,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: an owner can apply with no plate; the owner portal and Fleet see the missing-plate step; a car with no real plate cannot be published or handed over and says why; adding the plate clears the step.
 
 ### REQ-143 More buttons on the portal top bar
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/features/top-bar/links.ts (Admin: To do, Bookings, Insurance, Visitors with its count; staff by function: customer service To do, Requests, Insurance, Visitors; Sales To do, Requests, Visitors, My sales; Fleet To do, Jobs, Map, Checks; Finance To do, Money, Insurance, Owners; field work Today, Shifts, My pay), web/src/features/top-bar/TopLinks.tsx, web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/styles/core.css (one row of equal cells at 320 and 375, a grid of three with the words in the desktop rail). The owner, renter and investor portals already show their menu as a row of icon buttons on top (features/portal-nav/PortalMenu.tsx). Live once r50-hotfix2 deploys
+- Test: web/src/features/top-bar/links.test.ts; web/tests/e2e/top-bar.spec.ts (375 and 1440); web/tests/e2e/phone-panels.spec.ts
 - Asked: Nov 28 11:03
 - Owner: "Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."
 - Rule: the top bar shows the few most used actions as their own buttons (not only Alerts and Account), on phone and desktop, without crowding it (REQ of Nov 25: uncluttered).
@@ -738,9 +738,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), and a car missing an angle gets it rendered.
 
 ### REQ-145 The insurance dashboard can be found
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: cause: no flag hid it; it was the fifth item of Money's row (Money > Insurers > Replacements), two taps from the menu and never on the phone menu itself. Fix: an Insurance button on the top bar for Admin and for customer service and Finance (server/portal-access.ts STAFF_ONLY.insurance), and an Insurance link in the Admin menu's Bookings group (web/src/features/admin/AdminNav.tsx). Live once r50-hotfix2 deploys
+- Test: web/src/features/top-bar/links.test.ts; web/tests/e2e/top-bar.spec.ts
 - Asked: Nov 28 11:03
 - Owner: "I still don't see that insurance dashboard."
 - Rule: the insurance replacements dashboard is reachable from the Admin menu and top level navigation, on phone and desktop.
@@ -835,6 +835,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Owner: "we need an e-sign section so that we can use our whole e-signature tool on rental agreements that are provided to us from partners. So for example, if another car rental company that we are renting out their cars for them gives us a rental agreement to add on to ours, we should be able to add in their agreements and create an e-sign tool for it right away by uploading their agreement, and it detects the fields to e-sign into. And if it doesn't detect it properly, we should be able to adjust it and stuff like that."
 - Rule: Admin uploads a partner's agreement (PDF or Word); the site detects the fields to sign, initial, date and fill and places them; Admin can move, add, remove and relabel fields; the agreement can be attached to a partner's cars or bookings so the renter signs it with ours in the same e-sign flow (same identity checks, audit trail and signed PDF).
 - Done when: a partner PDF uploaded in Admin gets its fields detected, can be adjusted, and a renter on a booking of that partner's car signs both agreements in one flow and gets both signed PDFs.
+
+### REQ-150 An Admin opens his own field shifts
+- Status: in progress
+- Proof: cause: an Admin with a field job is field staff for the portal (0880 app.admin_field_jobs), but my_shifts and the shift calls checked app.is_field_person (0880 line 447), so /staff/field/shifts raised "Not permitted". supabase/migrations/5241_admin_field_shifts.sql: a held shift also makes an Admin field staff; the door runs his own shift calls (my_shifts, take, give up, swap, standing) as a field person for himself only. The other field page reads were checked for an Admin with a field job: all open (my_availability refuses, the profile page catches it). An Admin without field work gets the No access page. Live once r50-hotfix2 deploys
+- Test: supabase/tests/99_admin_field_shifts.sql
+- Asked: Nov 28 11:12
+- Owner: "I'm testing out the field stuff page and it seems like when I click on my shift it says the server is busy"
+- Rule: an Admin who has field work of his own (a shift claimed or assigned, or a field job) is field staff for his own shifts: the field pages open for him with no error. An Admin without field work is told plainly, never "server is busy".
+- Done when: the owner, as Admin, clicks his shift and the page opens with no error; a 99_ or e2e test covers an Admin opening /staff/field/shifts.
 
 ## 11. Townhall and weekly Admin call
 
