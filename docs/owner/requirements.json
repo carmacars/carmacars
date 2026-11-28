@@ -972,6 +972,78 @@
     "test": "supabase/tests/99_r51_plate_later.sql; web/src/features/vehicles/plate.test.ts; web/src/features/onboarding/steps.test.ts; web/src/features/owner/fleet-route.test.ts"
   },
   {
+    "id": "REQ-143",
+    "title": "More buttons on the portal top bar",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:03",
+    "owner_quote": "\"Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly.\"",
+    "rule": "the top bar shows the few most used actions as their own buttons (not only Alerts and Account), on phone and desktop, without crowding it (REQ of Nov 25: uncluttered).",
+    "done_when": "each portal's top bar has a few direct buttons for its most used pages besides Alerts and Account, checked on a 375px phone and a desktop.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-144",
+    "title": "AI listing photos in the right order and angles",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27)",
+    "owner_quote": "\"the AI photos are still not in the correct order and are still not generating in the right angles.\"",
+    "rule": "every car gets every standard angle rendered by AI from its own photos, in the same order as the sample photos (side view first), each render really showing the angle it is labelled with.",
+    "done_when": "every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), and a car missing an angle gets it rendered.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-145",
+    "title": "The insurance dashboard can be found",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:03",
+    "owner_quote": "\"I still don't see that insurance dashboard.\"",
+    "rule": "the insurance replacements dashboard is reachable from the Admin menu and top level navigation, on phone and desktop.",
+    "done_when": "the owner, signed in as Admin, reaches the insurance dashboard in one tap from the menu.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-146",
+    "title": "One due-back alert per return",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:04",
+    "owner_quote": "\"I got the due back alert twice\"",
+    "rule": "a booking's return gives one alert at a time: \"due back at\" and \"due back now\" are not both sent for the same return.",
+    "done_when": "a return produces one due-back alert per person, then \"not back\" only if it is late.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-147",
+    "title": "Emails go through Amazon SES",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)",
+    "owner_quote": "\"it seems like the emails still have not switched over to Amazon SES\"",
+    "rule": "booking, payment, account, staff and owner emails go through Amazon SES; Resend is only the fallback and marketing.",
+    "done_when": "the live outbox shows SES as the provider for those emails, and the Resend daily count is not reached by them.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-148",
+    "title": "No server errors after a release",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:04",
+    "owner_quote": "\"it seems like there's server errors.\"",
+    "rule": "the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included.",
+    "done_when": "site_errors and the scheduled job runs show no repeating error for 24 hours after the release.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",

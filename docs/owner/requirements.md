@@ -717,7 +717,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: an owner can apply with no plate; the owner portal and Fleet see the missing-plate step; a car with no real plate cannot be published or handed over and says why; adding the plate clears the step.
 
 ### REQ-143 More buttons on the portal top bar
-- Status: open
+- Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 28 11:03
@@ -726,7 +726,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: each portal's top bar has a few direct buttons for its most used pages besides Alerts and Account, checked on a 375px phone and a desktop.
 
 ### REQ-144 AI listing photos in the right order and angles
-- Status: open
+- Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27)
@@ -735,7 +735,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), and a car missing an angle gets it rendered.
 
 ### REQ-145 The insurance dashboard can be found
-- Status: open
+- Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 28 11:03
@@ -744,7 +744,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: the owner, signed in as Admin, reaches the insurance dashboard in one tap from the menu.
 
 ### REQ-146 One due-back alert per return
-- Status: open
+- Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 28 11:04
@@ -753,7 +753,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: a return produces one due-back alert per person, then "not back" only if it is late.
 
 ### REQ-147 Emails go through Amazon SES
-- Status: open
+- Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)
@@ -762,7 +762,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: the live outbox shows SES as the provider for those emails, and the Resend daily count is not reached by them.
 
 ### REQ-148 No server errors after a release
-- Status: open
+- Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 28 11:04
