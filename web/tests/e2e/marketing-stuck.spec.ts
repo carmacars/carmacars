@@ -75,7 +75,8 @@ for (const phone of [false, true]) {
     const other = await mkUser(sql, 'sales', 'Mk Other');
     const me = await mkUser(sql, 'sales', 'Mk Seller');
     const { car, model, paths } = await mkCar(sql, admin.id);
-    // a teammate already holds variant 2 of the car
+    // a teammate already holds variant 2 of the car, claimed before the photo order changed (REQ-144, 5270: the side profile
+    // first): its cover is the rear photo, the one variant 3 now takes by its place, so variant 3 must take another
     await sql`select app.mp_claim(${other.id}, ${sql.json({ vehicle: car, variant: 2, title: `2023 Toyota ${model} by the day or week, from $89/day`, cover: paths[1]!,
       body: 'Teammate copy. Daily and weekly bookings only, not for sale. Book it on carmacars.ca.' })})`;
     const page = await ctx(browser, phone);
@@ -104,6 +105,9 @@ for (const phone of [false, true]) {
       // (Your listings shows a claim as soon as it is made: wait for the Posted log itself)
       await expect.poll(async () => (await sql`select variant, status, poster_id from marketplace_claims where vehicle_id = ${car} and status <> 'ended' order by variant`)
         .map((r) => `${r.variant}:${r.status}:${r.poster_id === me.id ? 'me' : 'other'}`), { timeout: 30_000 }).toEqual(['2:claimed:other', '3:live:me']);
+      // two listings of the car never share a cover, and neither is variant 1's (the kit's first photo, the side profile)
+      const covers = (await sql`select cover from marketplace_claims where vehicle_id = ${car} and status <> 'ended' order by variant`).map((r) => r.cover as string);
+      expect(covers).toEqual([paths[1]!, paths[0]!]);
       const [log] = await sql`select kind, variant from marketplace_log where claim_id is not null and logged_by = ${me.id}`;
       expect(log).toMatchObject({ kind: 'posted', variant: 3 });
 

@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CarFacts, Rules } from '../ads/listing.ts';
 import { buildKit } from './kit.ts';
-import { freeVariant, teamPlan, type TeamCar, type TeamClaim } from './team.ts';
-import { MAX_VARIANT, NOT_FOR_SALE, variantCount, variantKit } from './variants.ts';
+import { freeVariant, takenCovers, teamPlan, type TeamCar, type TeamClaim } from './team.ts';
+import { MAX_VARIANT, NOT_FOR_SALE, variantCount, variantKit, variantPhotos } from './variants.ts';
 import { claudePrompt } from './prompt.ts';
 
 const rules: Rules = { min_age: 18, standard_min_age: 21, max_days: 30 };
@@ -40,6 +40,25 @@ test('every variant has its own title, description and cover; the wording rule h
 const now = '2026-11-02T15:00:00.000Z';
 const claim = (o: Partial<TeamClaim>): TeamClaim => ({ id: 'c', vehicle_id: 'v1', variant: 2, status: 'live', poster_id: 'me', poster: null, title: 't', cover: 'x', price_line: 'From $75 a day, plus HST.',
   url: 'https://www.facebook.com/marketplace/item/1/', claimed_at: now, posted_on: '2026-10-20', renewed_on: '2026-10-20', expires_at: '2026-11-19T04:59:00.000Z', ...o });
+// REQ-144 (5270 re-sorted every car's photos, the side profile first): a listing claimed before keeps the cover it was
+// claimed with, which can be the photo a later variant would take by its place; that variant takes the next free photo,
+// never variant 1's, so app.mp_claim never refuses it as "already live" (CI 46187175606, marketing-stuck.spec.ts)
+test('a variant never takes a cover another listing of the car already has', () => {
+  const ph = [{ path: 'left' }, { path: 'front_left' }, { path: 'rear' }];
+  assert.equal(variantPhotos(ph, 3)[0]!.path, 'rear', 'the n-th photo when it is free');
+  assert.equal(variantPhotos(ph, 3, new Set(['rear']))[0]!.path, 'front_left', 'the next free photo');
+  assert.equal(variantPhotos(ph, 2, new Set(['front_left']))[0]!.path, 'rear');
+  assert.equal(variantPhotos(ph, 2, new Set(['front_left', 'rear']))[0]!.path, 'front_left', 'never variant 1\'s cover: none free, the server refuses');
+  assert.deepEqual(variantPhotos(ph, 3, new Set(['rear'])).map((p) => p.path).sort(), ['front_left', 'left', 'rear'], 'every photo kept');
+  const team = [claim({ variant: 2, poster_id: 'other', cover: 'rear', status: 'claimed' }), claim({ id: 'm', variant: 4, poster_id: 'me', cover: 'mine' }),
+    claim({ id: 'e', variant: 5, poster_id: 'x', cover: 'gone', status: 'ended' }), claim({ id: 'w', vehicle_id: 'v2', poster_id: 'x', cover: 'v2' })];
+  assert.deepEqual([...takenCovers(team, 'v1', 'me', now)], ['rear'], 'other people\'s active listings of this car only');
+  const c = car({ photos: [{ path: 'c/left.jpg', shot: 'left' }, { path: 'c/fl.jpg', shot: 'front_left' }, { path: 'c/rear.jpg', shot: 'rear' }] });
+  const k = buildKit(c, rules, {}, settings, 'https://carmacars.ca', '2026-11-02');
+  assert.equal(variantKit(k, c, 3, new Set(['c/rear.jpg'])).cover, 'c/fl.jpg');
+  assert.equal(variantKit(k, c, 3, new Set(['c/rear.jpg'])).photos[0]!.path, 'c/fl.jpg', 'the cover leads the variant\'s photos');
+});
+
 const cars: TeamCar[] = [
   { vehicle_id: 'v1', name: 'Kia K5', blocked: false, featured: false, photos: 10, priceLine: 'From $75 a day, plus HST.' },
   { vehicle_id: 'v2', name: 'Honda CR-V', blocked: false, featured: true, photos: 10, priceLine: 'p' },
