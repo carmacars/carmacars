@@ -872,6 +872,33 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: the site runs on the company server (not Cloudflare Workers) and email goes through Amazon SES first. Usage banners, alerts, digests and emails stop warning about Cloudflare Worker CPU, Cloudflare Email and Resend limits that no longer apply to live traffic; they track the services in use (SES sends and quota, the company server's health) and say where things run. Old open alerts about the replaced services are closed with a reason.
 - Done when: Admin To do and Settings > Usage show no Worker CPU or Resend-limit warnings for traffic the company server and SES now carry; the usage alerts are based on SES and the server; old alerts of that kind are closed.
 
+### REQ-160 Fixes ship as hotfixes, no release names
+- Status: done
+- Proof: process rule; fixes go to r50-hotfix2 and deploy with one full test run each
+- Test: GAP
+- Asked: Nov 28 11:06-11:07
+- Owner: "Why are you making an entire new release? Can't you just do a hot fix?" and "Don't name it R52. Just do hot fixes and deploy them ASAP."
+- Rule: fixes to the live site are hotfixes on the live branch, deployed as soon as they pass the full checks; never a new release name or number for them.
+- Done when: no fix is held for a "release"; each passed batch is deployed.
+
+### REQ-161 Tips split between the salesperson and the handover staff
+- Status: in progress
+- Proof: to be checked against the tips code
+- Test: GAP
+- Asked: Nov 15 (recorded Nov 28 from the chat audit)
+- Owner: tips are split between the booking's salesperson and the staff member who did the handover; if the salesperson is CarmaCars itself, CarmaCars gets that share; a renter's overpayment is recorded as a tip.
+- Rule: each tip is split 50/50 between the booking's salesperson and the handover staff member; no salesperson means CarmaCars keeps that half.
+- Done when: a tip on a booking shows both shares on the two staff pay lines (or CarmaCars), with a 99_ test.
+
+### REQ-162 Monthly active users
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 12:31
+- Owner: "How many monthly active users do we have?"
+- Rule: the connector and Admin Visitors show unique visitors in the last 30 days (not a sum of weeks) and signed-in users active in the last 30 days, by type (renters, owners, staff).
+- Done when: one call gives both 30-day counts, matching the visitor records.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
@@ -916,6 +943,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Test: supabase/tests/99_r50h2ux_rewards_game.sql; web/src/features/rewards/game-model.test.ts
 - Asked: Nov 20
 - Rule: rewards per docs/blueprint and areas already built; discount games with points for every user type.
+- Owner rewards details (Nov 20, recorded Nov 28 from the chat audit): the 6-month merch kit is redeemed by the owner pressing a button, never shipped automatically; 12 months: a premium merch kit (not a free detail); no 24-month tier; $25 rental credit on the owner's birthday; referring an owner earns $100 (rules in REQ-153).
 - Done when: each user type has a rewards page.
 
 ### REQ-075 Tracker alerts
