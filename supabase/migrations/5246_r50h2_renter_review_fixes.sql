@@ -19,7 +19,7 @@ delete from api_previews where tool = 'update_renter';
 
 -- 2 and 3. app.renter_edit (0139) with the masked email and the null-safe check
 create or replace function app.renter_edit(p_by uuid, p jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   r renters;
   u users;
@@ -98,7 +98,7 @@ end $$;
 
 -- 4. the signing link by text (0130)
 create or replace function app.signing_link_send(p_by uuid, p jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
   a rental_agreements;
