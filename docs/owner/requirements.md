@@ -830,9 +830,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: Admin opens a staff member's academy view and sees per section "lessons x of y, z skipped" and, on tap, each wrong question with the answer given; checked on a phone.
 
 ### REQ-156 Townhall attendance is automatic
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch hotfix-academy (r50 hotfix 2): migration 5263 (Program settings townhall_attend_share_bps 5000; app.townhall_attended from the in-site call time over the call length; a call event clears an absence only at the share; townhall_attendance.override for a correction; the Admin list with minutes); Townhall.tsx Attendance card fills itself, Correct only to fix a mistake
+- Test: supabase/tests/99_r50h2_townhall_auto_attendance.sql; supabase/tests/99_r50_in_site_calls.sql
 - Asked: Nov 28 11:35
 - Owner: "Townhall attendance shouldn't be manual. U can definitely figure that out urself"
 - Rule: attendance is taken from the in-site townhall call itself (who joined, when, for how long); a person counts as attended after being in the call for a set share of it; no Admin marking. Manual edits stay possible only to correct a mistake.
