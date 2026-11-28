@@ -26740,9 +26740,9 @@
       "digest": false,
       "from": "CarmaCars <hello@carmacars.ca>",
       "reply_to": "contact@carmacars.ca",
-      "subject": "You are in: join the {{group_name}} WhatsApp group",
+      "subject": "You are in: join the {{group_name}} on WhatsApp",
       "preheader": "The team talks there every day.",
-      "sample_subject": "You are in: join the CarmaCars Team WhatsApp group",
+      "sample_subject": "You are in: join the Team group on WhatsApp",
       "variables": [
         {
           "name": "company_address",
@@ -26759,7 +26759,7 @@
         {
           "name": "group_name",
           "type": "string",
-          "sample": "CarmaCars Team"
+          "sample": "Team group"
         },
         {
           "name": "group_url",

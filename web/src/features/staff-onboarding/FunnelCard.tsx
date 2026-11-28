@@ -8,7 +8,7 @@ export interface Funnel {
   whatsapp_links_missing: string[];
   resends: { waiting: number; sent: number; reopened: number; skipped: number };
 }
-const LINK_NAME: Record<string, string> = { whatsapp_team_group_url: 'CarmaCars Team group', whatsapp_sales_group_url: 'Sales group (CARMA Closers)' };
+const LINK_NAME: Record<string, string> = { whatsapp_team_group_url: 'Team group', whatsapp_sales_group_url: 'Sales group' };
 
 export function FunnelCard({ f }: { f: Funnel | null }) {
   if (!f) return null;

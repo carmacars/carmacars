@@ -1068,6 +1068,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-142",
+    "title": "WhatsApp groups are named Team group and Sales group",
+    "area": "10. Staff portals and academy",
+    "status": "in progress",
+    "asked": "Nov 28 10:40",
+    "owner_quote": "\"The website has the old WhatsApp group chat names in it.\" Asked for the new names: \"Idk figure it out urself\"",
+    "rule": "the real names of the groups live only in WhatsApp, so the site never names a group by an old name. It says \"the Team group\" (all staff) and \"the Sales group\" in every page, email, guide, notice and To do. Internal docs history may keep the old names.",
+    "done_when": "no page, email, guide, notice or To do shows \"CARMA Closers\" or \"CarmaCars Team\" as a WhatsApp group name; they say Team group and Sales group.",
+    "proof": "supabase/migrations/5240_whatsapp_group_names.sql; web/src/features/staff-onboarding/FunnelCard.tsx",
+    "test": "supabase/tests/99_whatsapp_group_names.sql; web/src/features/staff-onboarding/model.test.ts; web/src/features/academy/gate.test.ts"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",

@@ -789,6 +789,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: each portal (Admin and every staff function first, then owner, renter, investor) has one place for each job: pages that show the same thing are merged, the menu is short and grouped by task, and old addresses redirect to the merged page. Nothing a person uses is lost.
 - Done when: a page inventory per portal shows no two pages for the same job, each portal menu fits on one phone screen per group, every removed address redirects, and the e2e crawl passes.
 
+### REQ-142 WhatsApp groups are named Team group and Sales group
+- Status: in progress
+- Proof: supabase/migrations/5240_whatsapp_group_names.sql; web/src/features/staff-onboarding/FunnelCard.tsx
+- Test: supabase/tests/99_whatsapp_group_names.sql; web/src/features/staff-onboarding/model.test.ts; web/src/features/academy/gate.test.ts
+- Asked: Nov 28 10:40
+- Owner: "The website has the old WhatsApp group chat names in it." Asked for the new names: "Idk figure it out urself"
+- Rule: the real names of the groups live only in WhatsApp, so the site never names a group by an old name. It says "the Team group" (all staff) and "the Sales group" in every page, email, guide, notice and To do. Internal docs history may keep the old names.
+- Done when: no page, email, guide, notice or To do shows "CARMA Closers" or "CarmaCars Team" as a WhatsApp group name; they say Team group and Sales group.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide

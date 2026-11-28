@@ -35,7 +35,7 @@ test('1060, 3198: the agreement first, then the academy, then access', () => {
   assert.equal(signHref('field'), '/staff/field/sign');
   assert.match(stepWords({ key: 'agreement', done: false, state: 'sent', waiting_for_academy: true }), /once the academy is passed/);
   assert.match(stepWords({ key: 'agreement', done: false, state: 'sent' }), /^Ready to sign/);
-  assert.match(stepWords({ key: 'team', done: false, open: true, groups: [{ key: 'team', name: 'CarmaCars Team', url: 'https://chat.whatsapp.com/x' }] }), /tick each group you joined/);
+  assert.match(stepWords({ key: 'team', done: false, open: true, groups: [{ key: 'team', name: 'Team group', url: 'https://chat.whatsapp.com/x' }] }), /tick each group you joined/);
   // r48 FE (3198): the agreement first: an unsigned person opens the sign pages, Welcome and the profile, not the academy
   assert.match(readFileSync(new URL('../../server/door.ts', import.meta.url), 'utf8'), /if \(roles\.agreement_locked\) \{ if \(!SIGN_FIRST_OPEN\.test\(next\)\) redirect\('\/staff\/welcome'\); \}/);
   for (const p of ['/staff/sign', '/staff/field/sign', '/staff/welcome', '/staff/profile', '/staff/documents/x']) assert.ok(opensBeforeSigning(p), p);
@@ -69,7 +69,7 @@ test('1151: not fully onboarded (academy, agreement, WhatsApp): the onboarding p
   for (const p of ['/staff/welcome', '/staff/academy', '/staff/sign', '/staff/profile', '/staff/field/pay']) assert.ok(opensWhileOnboarding(p), p);
   for (const p of ['/staff', '/staff/sales-leads', '/staff/bookings/CC-1', '/staff/renters', '/staff/tasks', '/staff/money', '/staff/field']) assert.ok(!opensWhileOnboarding(p), p);
   assert.match(readFileSync(new URL('../../server/door.ts', import.meta.url), 'utf8'), /onboarding_locked && !ONBOARDING_OPEN\.test\(next\)\) redirect\('\/staff\/welcome'\)/);
-  assert.match(stepWords({ key: 'team', done: false, open: true, groups: [{ key: 'sales', name: 'CARMA Closers', url: '' }, { key: 'team', name: 'CarmaCars Team', url: '' }] }), /CARMA Closers and CarmaCars Team/);
+  assert.match(stepWords({ key: 'team', done: false, open: true, groups: [{ key: 'sales', name: 'Sales group', url: '' }, { key: 'team', name: 'Team group', url: '' }] }), /Sales group and Team group/);
   assert.match(stepWords({ key: 'team', done: false, open: false }), /^Opens once the agreement is signed and the academy is passed/);
   assert.match(stepWords({ key: 'welcome', done: true }), /then the WhatsApp groups/);
 });
