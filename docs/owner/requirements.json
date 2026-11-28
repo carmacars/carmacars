@@ -620,8 +620,8 @@
     "owner_quote": "\"too much homework in the admin portal ... figure out on its own\"",
     "rule": "no \"to review\" or approval queue for anything the system can decide itself (academy content, guides, generated media, data fixes); it is applied automatically and only real decisions (money out, hiring calls, legal) reach the owner. Applies to every portal.",
     "done_when": "what the system can resolve is resolved without a task.",
-    "proof": "branch r50-hotfix2-errors (not on main)",
-    "test": "to be added with the work"
+    "proof": "branch hotfix-academy (r50 hotfix 2): migration 5262 (a republished guide chapter is logged against its academy sections, no review flag; the flags already set cleared and logged; the Admin guide text); /admin/academy has no To review card. Earlier part: branch r50-hotfix2-errors",
+    "test": "supabase/tests/99_r34n_academy_gate.sql (section 6); supabase/tests/99_r50h2_academy_answers.sql"
   },
   {
     "id": "REQ-050",

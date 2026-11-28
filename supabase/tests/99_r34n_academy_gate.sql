@@ -89,12 +89,13 @@ select test.eq('welcome: the hire ticks off their own first task', (select app.s
 insert into guide_sections (portal, kind, sort_order, slug, title, body_md, published_version)
 select 'va', 'chapter', 9990, 'texts-and-calls', 'Texts and calls', 'Text', 1 where not exists (select 1 from guide_sections where portal = 'va' and slug = 'texts-and-calls');
 update guide_sections set published_version = coalesce(published_version, 0) + 1 where portal = 'va' and slug = 'texts-and-calls';
-select test.eq('review: a guide chapter published again flags the sections written from it',
-  (select string_agg(slug, ',' order by slug) from academy_sections where review_due_at is not null and 'va/texts-and-calls' = any (guide_refs)), 'new-r34-caller-notes,new-r45-calls-in-the-browser,r48-cs-guide-cases');
-select test.ok('review: the note names the chapter', (select review_note like '%va/texts-and-calls%' from academy_sections where slug = 'new-r34-caller-notes'));
-select test.eq('review: Admin > Academy lists it', (select count(*) from jsonb_array_elements(app.door(test.id('zag_admin'), 'aal2', 'admin_read', 'academy_reviews', '{}'::jsonb)) x where x ->> 'slug' = 'new-r34-caller-notes'), 1::bigint);
-select app.door(test.id('zag_admin'), 'aal2', 'admin_do', 'academy_review_done', jsonb_build_object('id', 'new-r34-caller-notes'));
-select test.eq('review: marked reviewed, the flag clears', (select (review_due_at is null)::text || '/' || (reviewed_by = test.id('zag_admin'))::text from academy_sections where slug = 'new-r34-caller-notes'), 'true/true');
+-- 5262 (REQ-049): nothing is queued for an Admin; the change is logged against each section written from the chapter
+select test.eq('review: a guide chapter published again flags nothing', (select count(*)::int from academy_sections where review_due_at is not null), 0);
+select test.eq('review: it is logged against the sections written from it',
+  (select string_agg(s.slug, ',' order by s.slug) from academy_sections s where 'va/texts-and-calls' = any (s.guide_refs)
+      and exists (select 1 from audit_log l where l.action = 'academy_section_guide_changed' and l.entity_id = s.id::text and l.after ->> 'guide' = 'va/texts-and-calls')),
+  (select string_agg(slug, ',' order by slug) from academy_sections where 'va/texts-and-calls' = any (guide_refs)));
+select test.eq('review: Admin > Academy lists nothing to review', jsonb_array_length(app.door(test.id('zag_admin'), 'aal2', 'admin_read', 'academy_reviews', '{}'::jsonb)), 0);
 select test.eq('the door still answers what it did before', (select app.door(test.id('zag_cs'), 'aal2', 'ops_read', 'academy_home', '{}'::jsonb) ? 'paths'), true);
 
 -- leave no unprocessed events for the suites after this one (99_staff_alerts counts the Admin digest)

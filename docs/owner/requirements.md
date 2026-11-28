@@ -463,8 +463,8 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ### REQ-049 Less Admin homework
 - Status: in progress
-- Proof: branch r50-hotfix2-errors (not on main)
-- Test: to be added with the work
+- Proof: branch hotfix-academy (r50 hotfix 2): migration 5262 (a republished guide chapter is logged against its academy sections, no review flag; the flags already set cleared and logged; the Admin guide text); /admin/academy has no To review card. Earlier part: branch r50-hotfix2-errors
+- Test: supabase/tests/99_r34n_academy_gate.sql (section 6); supabase/tests/99_r50h2_academy_answers.sql
 - Asked: Nov 26 07:25
 - Owner: "too much homework in the admin portal ... figure out on its own"
 - Owner, Nov 28 11:28: "on the Academy page, there's still a massive to review section, which is irritating because I thought I told you to remove all of the shit that can be done by you across the whole portal, including all the review stuff and shit like that. It shows up in many sections where you're just giving me homework for things that realistically I don't really need to do, and you can figure it out."
