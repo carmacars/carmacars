@@ -845,6 +845,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: an Admin who has field work of his own (a shift claimed or assigned, or a field job) is field staff for his own shifts: the field pages open for him with no error. An Admin without field work is told plainly, never "server is busy".
 - Done when: the owner, as Admin, clicks his shift and the page opens with no error; a 99_ or e2e test covers an Admin opening /staff/field/shifts.
 
+### REQ-158 Admin account without field work; account menu works on phones
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 12:05
+- Owner: "You should remove the field staff, whatever, from my admin account, obviously." and "None of the buttons under account even work. Like, I can't press the what's new button, and also those buttons shouldn't be hidden like that. Anyways, you can fit more than 2 buttons side by side on the top dash."
+- Rule: an Admin account has no "Working as: Admin / Field work" switch and no field shifts or field pages of its own (Admins look at the field portal through "view as"); the account menu items (Assistant, What's new, Guide, Guide me, Report a bug, Sign out) work on a phone and are visible buttons, not hidden behind the Account icon; the top dashboard tiles and buttons sit 3 or more side by side on a phone where they fit.
+- Done when: the owner's Admin account shows no Field work switch; on a 375px phone every account item opens with one tap and is visible without opening a menu; the To do tiles show at least 3 per row on a phone; e2e covers the taps on a phone.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
