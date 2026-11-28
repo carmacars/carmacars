@@ -821,9 +821,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: after a render, every staff member opening that lesson sees the video, and every lesson has a video without a manual step. Every lesson video shows the CarmaCars logo, fonts and colours.
 
 ### REQ-155 Academy: see wrong answers and lessons done, simply
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch hotfix-academy (r50 hotfix 2): migration 5261 (academy_attempts.wrong kept as shown that day, door admin_read academy_detail: lessons, watched, skipped, tries, last 5 tries with wrong answers); /admin/academy/staff/[id] one line a section, tries and wrong answers on tap (model.ts sectionLine)
+- Test: supabase/tests/99_r50h2_academy_answers.sql; web/src/features/academy/model.test.ts
 - Asked: Nov 28 11:30
 - Owner: "I want to be able to see information about which specific question and which answer was given when staff are getting stuff wrong in the academy. And I want to see information as to how many lessons they actually did out of the lessons on each section, and how many they skipped, and stuff like that. But don't make it a clusterfuck with info."
 - Rule: Admin sees, per staff member and section, lessons done out of total (and skipped), and for each failed quiz the question and the answer they gave; shown compactly (one line per section, details on tap), not a wall of data.

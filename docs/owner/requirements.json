@@ -1107,13 +1107,13 @@
     "id": "REQ-155",
     "title": "Academy: see wrong answers and lessons done, simply",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 11:30",
     "owner_quote": "\"I want to be able to see information about which specific question and which answer was given when staff are getting stuff wrong in the academy. And I want to see information as to how many lessons they actually did out of the lessons on each section, and how many they skipped, and stuff like that. But don't make it a clusterfuck with info.\"",
     "rule": "Admin sees, per staff member and section, lessons done out of total (and skipped), and for each failed quiz the question and the answer they gave; shown compactly (one line per section, details on tap), not a wall of data.",
     "done_when": "Admin opens a staff member's academy view and sees per section \"lessons x of y, z skipped\" and, on tap, each wrong question with the answer given; checked on a phone.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "branch hotfix-academy (r50 hotfix 2): migration 5261 (academy_attempts.wrong kept as shown that day, door admin_read academy_detail: lessons, watched, skipped, tries, last 5 tries with wrong answers); /admin/academy/staff/[id] one line a section, tries and wrong answers on tap (model.ts sectionLine)",
+    "test": "supabase/tests/99_r50h2_academy_answers.sql; web/src/features/academy/model.test.ts"
   },
   {
     "id": "REQ-156",

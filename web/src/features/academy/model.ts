@@ -136,3 +136,17 @@ export function wrapLabel(text: string, max: number): string[] {
   return out;
 }
 
+
+/** REQ-155 (5261): one section of a person, for Admin: lessons watched, skipped (not watched although the quiz was taken),
+ *  tries and the last 5 attempts with their wrong answers as shown that day. */
+export interface DetailSection { id: string; slug: string; title: string; lessons: number; viewed: number; skipped: number; tries: number; best_bps: number | null; passed: boolean;
+  attempts: Array<{ at: string; score_bps: number; correct: number; total: number; passed: boolean; voided: boolean; wrong: Array<{ q: string; prompt: string; given: string | null; right: string }> }> }
+export interface DetailPath { code: string; title: string; sections: DetailSection[] }
+
+/** REQ-155: the one line of a section: "lessons 3 of 5, 2 skipped · passed, best 90%, 2 tries". */
+export function sectionLine(s: Pick<DetailSection, 'lessons' | 'viewed' | 'skipped' | 'tries' | 'best_bps' | 'passed'>): string {
+  const lessons = `lessons ${s.viewed} of ${s.lessons}${s.skipped ? `, ${s.skipped} skipped` : ''}`;
+  const tries = `${s.tries} ${s.tries === 1 ? 'try' : 'tries'}`;
+  const quiz = s.passed ? `passed, best ${pct(s.best_bps)}${s.tries ? `, ${tries}` : ''}` : s.tries ? `not passed, best ${pct(s.best_bps)}, ${tries}` : 'no quiz yet';
+  return `${lessons} · ${quiz}`;
+}
