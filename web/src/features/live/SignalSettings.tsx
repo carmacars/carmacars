@@ -68,7 +68,7 @@ export function SignalSettings({ initial }: { initial: SignalSettingsData }) {
           <div className="pt-card__head"><h2 className="d4" id={`ss-${g}`}>{GROUP_WORDS[g]}</h2></div>
           <ul className="ss-rules">{rules.filter((r) => r.grp === g).map((r) => (
             <li key={r.code} className="ss-rule" data-testid="rule">
-              <fieldset disabled={!can}>
+              <fieldset className="ss-rule__fs" disabled={!can}>
                 <legend className="vh">{r.label}</legend>
                 <div className="ss-rule__top">
                   <label className="check"><input type="checkbox" checked={r.enabled} onChange={(e) => set(r.code, { enabled: e.target.checked })} aria-label={`${r.label}: on`} /><b>{r.label}</b></label>

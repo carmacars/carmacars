@@ -8,7 +8,8 @@
 .va .ad__main { gap: var(--s-5); }
 .va .ad-head { padding-bottom: var(--s-3); border-bottom: 1px solid var(--grey-200); }
 .va .ad-head .d3 { font-family: var(--font-display); letter-spacing: -0.02em; font-size: var(--fs-d2); line-height: var(--lh-display); }
-.va .ad-scroll, .va .ad-empty, .va .ad-tile, .va .ad-card, .va .pt-card { border-radius: var(--pu-radius-sm); }
+.va .ad-scroll, .va .ad-empty, .va .ad-tile { border-radius: var(--ui-r-tile); }
+.va .ad-card, .va .pt-card { border-radius: var(--ui-r-card); } /* REQ-151: staff cards have the Admin card corner */
 .va .ad-scroll { box-shadow: var(--pu-shadow); }
 .va .ad-card, .va .pt-card { box-shadow: var(--pu-shadow); }
 .va .ad-tile { box-shadow: var(--pu-shadow); }
@@ -60,7 +61,7 @@
 .va-next__actions .btn--primary { min-height: 48px; padding-inline: var(--s-5); }
 .va-next--clear { border-color: var(--grey-200); }
 .va-next--clear::before { background: var(--pu-ok); }
-.va-next--clear .va-next__icon { background: #E6F4EA; color: var(--pu-ok); }
+.va-next--clear .va-next__icon { background: var(--ui-ok-bg); color: var(--pu-ok); }
 .va-next--clear .va-next__kicker { color: var(--pu-ok); }
 @media (min-width: 48rem) {
   .va-next { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -246,7 +247,7 @@
 .so-funnel b { font-family: var(--font-display); font-size: var(--fs-d4); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .so-funnel span { font-size: var(--fs-2xs); color: var(--text-2); line-height: 1.25; }
 .so-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
-.so-done { color: var(--ad-ok, #1F7A3A); }
+.so-done { color: var(--ad-ok, var(--ui-ok)); }
 .so-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .so-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
 .so-row__main { display: grid; min-width: 0; }
@@ -276,8 +277,8 @@
 .fj-board .ad-table td:has(.ad-actions) { min-width: 13rem; }
 .fj-board .ad-actions { flex-wrap: wrap; }
 .fj-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; list-style: none; }
-.fj-days li { border: 1px solid var(--border, #e5e5e5); border-radius: 10px; padding: var(--s-2) var(--s-3); display: grid; gap: 2px; }
-.fj-days li.is-empty { border-color: #b3261e; background: #fdf1f0; color: #7a1710; }
+.fj-days li { border: 1px solid var(--grey-200); border-radius: 10px; padding: var(--s-2) var(--s-3); display: grid; gap: 2px; }
+.fj-days li.is-empty { border-color: var(--red-700); background: var(--red-50); color: var(--red-700); }
 .fj-days b { font-size: var(--fs-sm); }
 
 /* ---------------------------------------------------------------- r48 ops: the onboarding screens, obvious
@@ -292,7 +293,7 @@
 /* done: quiet */
 [data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] { background: var(--grey-50); border-color: rgb(0 0 0 / 0.06); padding-block: var(--s-3); }
 [data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] > h2 { font-size: var(--fs-sm); color: var(--text-2); }
-[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] > h2 .ad-b { background: #E3F5E8; color: #0B5D27; }
+[data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] > h2 .ad-b { background: var(--ui-ok-bg); color: var(--ui-ok-strong); }
 [data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="true"] > p.small { display: none; }
 /* still to come: there, but not asking for anything yet */
 [data-testid="staff-welcome"] > ol > li.pt-card.ad-card[data-done="false"]:not(.pt-card--next) { border-style: dashed; border-color: rgb(0 0 0 / 0.2); }
@@ -311,7 +312,7 @@
 [data-testid="staff-welcome"] > ol > li.pt-card.ad-card.pt-card--next:not(:has([class*="btn"], button, input, .alert, [data-testid="welcome-waiting-approval"]))::after {
   content: "Nothing to press here yet. We are getting this step ready for you: it opens on its own, and we email you when it does. You can come back to this page any time.";
   padding: var(--s-3); border-radius: var(--ui-r-tile); background: var(--grey-50); font-size: var(--fs-sm); color: var(--text); }
-[data-testid="welcome-waiting-approval"] { justify-self: start; padding: var(--s-2) var(--s-3); border-radius: var(--ui-r-tile); background: #FFF1C7; color: #4A3300; font-weight: 600; }
+[data-testid="welcome-waiting-approval"] { justify-self: start; padding: var(--s-2) var(--s-3); border-radius: var(--ui-r-tile); background: var(--ui-warn-bg); color: var(--ui-warn); font-weight: 600; }
 /* the WhatsApp step: one tile a group (its Join button, then its member tag), then the one confirm button */
 [data-testid="welcome-groups"] { gap: var(--s-3); }
 [data-testid^="welcome-group-"] { padding: var(--s-3); border: 1px solid rgb(0 0 0 / 0.12); border-radius: var(--ui-r-tile); background: var(--grey-50); min-width: 0; }

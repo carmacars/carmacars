@@ -15,11 +15,11 @@
   --pu-line: var(--grey-200);
   --pu-accent: var(--red-600);
   --pu-accent-on-ink: var(--red-400);
-  --pu-radius: 18px;
-  --pu-radius-sm: 12px;
+  --pu-radius: var(--ui-r-card); /* REQ-151: one card corner in every portal */
+  --pu-radius-sm: var(--ui-r-tile);
   --pu-shadow: 0 1px 0 rgb(0 0 0 / 0.04), 0 18px 40px -28px rgb(0 0 0 / 0.35);
   --pu-shadow-hover: 0 1px 0 rgb(0 0 0 / 0.04), 0 26px 50px -26px rgb(0 0 0 / 0.45);
-  --pu-ok: #1F7A3A;        /* on white 5.4:1; used with a word, never alone */
+  --pu-ok: var(--ui-ok);        /* on white 5.4:1; used with a word, never alone */
   --pu-ok-on-ink: var(--ui-ok-on-ink); /* on black 10:1 */
   --pu-warn-on-ink: var(--ui-warn-on-ink);
 }
@@ -29,7 +29,7 @@
 .pu-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background:
   radial-gradient(120% 90% at 100% 0%, rgb(208 17 27 / 0.32), transparent 55%),
   radial-gradient(80% 60% at 0% 100%, rgb(255 255 255 / 0.06), transparent 60%); }
-.pu-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5; background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px); background-size: 32px 32px; mask-image: linear-gradient(180deg, #000, transparent 75%); }
+.pu-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5; background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px); background-size: 32px 32px; mask-image: linear-gradient(180deg, var(--black), transparent 75%); }
 .pu-hero__head { display: grid; gap: var(--s-2); min-width: 0; }
 .pu-hero__kicker { font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pu-on-ink-2); display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; }
 .pu-hero__kicker::before { content: ""; width: 1.4rem; height: 2px; background: var(--pu-accent); }
@@ -192,9 +192,9 @@ button.pu-bar { cursor: pointer; }
 /* ---------------------------------------------------------------- status pill */
 .pu-pill { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.6rem; border-radius: 999px; background: var(--grey-100); color: var(--text); white-space: nowrap; }
 .pu-pill::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: currentColor; }
-.pu-pill--live { background: #E6F4EA; color: var(--pu-ok); }
+.pu-pill--live { background: var(--ui-ok-bg); color: var(--pu-ok); }
 .pu-pill--ready { background: var(--grey-100); color: var(--black); }
-.pu-pill--service { background: #FFF4E0; color: #7A4B00; }
+.pu-pill--service { background: var(--ui-warn-bg); color: var(--ui-warn); }
 .pu-pill--accent { background: var(--red-50); color: var(--red-700); }
 .pu-pill--muted { background: var(--grey-100); color: var(--grey-700); }
 .pu-hero .pu-pill, .pu-on-ink .pu-pill { background: rgb(0 0 0 / 0.55); color: var(--white); backdrop-filter: blur(6px); }
@@ -278,7 +278,7 @@ button.pu-bar { cursor: pointer; }
    The photo hero, stat tiles, next step, quick actions, money card, trip cards, step header, empty state and skeletons of
    the renter portal, on the same tokens. Motion only under prefers-reduced-motion: no-preference. */
 :root {
-  --pu-canvas: #F4F4F5;
+  --pu-canvas: var(--grey-100);
   --pu-hair: rgb(0 0 0 / 0.08);
   --pu-hair-strong: rgb(0 0 0 / 0.14);
   --pu-muted: var(--grey-600);
@@ -301,7 +301,7 @@ button.pu-bar { cursor: pointer; }
 .pu-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pu-photo .sk-img { width: 100%; height: 100%; }
 .pu-photo--empty { display: grid; place-items: center; color: rgb(255 255 255 / 0.32);
-  background: radial-gradient(120% 90% at 80% 10%, #2A2A2E 0%, var(--pu-ink) 60%), var(--pu-ink); }
+  background: radial-gradient(120% 90% at 80% 10%, var(--grey-800) 0%, var(--pu-ink) 60%), var(--pu-ink); }
 .pu-photo--empty::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 22%; height: 2px; background: linear-gradient(90deg, transparent, var(--red-600), transparent); opacity: 0.75; }
 .pu-photo--empty svg { width: min(60%, 18rem); height: auto; }
 
@@ -607,8 +607,8 @@ a.pu-trip:hover { border-color: var(--pu-hair-strong); box-shadow: var(--pu-shad
 .sp-steps li::before { content: counter(sp); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid currentColor; font-size: .85rem; flex: none; }
 .sp-steps li[data-state="now"] { border-color: var(--pu-accent); color: var(--pu-accent); }
 .sp-steps li[data-state="done"] { color: var(--pu-ink-2); }
-.sp-steps li[data-state="done"]::before { content: "\2713"; background: var(--pu-ink); color: #fff; border-color: var(--pu-ink); }
-.sp-steps li[data-state="next"] { color: var(--grey-600, #666); }
+.sp-steps li[data-state="done"]::before { content: "\2713"; background: var(--pu-ink); color: var(--white); border-color: var(--pu-ink); }
+.sp-steps li[data-state="next"] { color: var(--grey-600); }
 .sp-left { display: grid; gap: var(--s-2); padding: var(--s-4); border-radius: var(--pu-radius); border: 2px solid var(--pu-accent); background: var(--pu-card); }
 .sp-left__title { margin: 0; font-size: 1.25rem; font-weight: 700; }
 .sp-left__text { margin: 0; font-size: 1.05rem; }

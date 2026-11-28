@@ -2,7 +2,7 @@
 .ob-steps { list-style: none; margin: 0; padding: 0; display: grid; }
 .ob-step { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-bottom: 1px solid var(--grey-200); }
 .ob-step:last-child { border-bottom: 0; }
-.ob-step__mark { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--grey-600, #555); justify-self: center; }
+.ob-step__mark { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--grey-600); justify-self: center; }
 .ob-step--done .ob-step__mark { background: var(--black); border-color: var(--black); }
 .ob-step--waiting .ob-step__mark { border-color: var(--red-600); }
 .ob-step--blocked .ob-step__mark { border-style: dashed; }
@@ -11,7 +11,7 @@
 .ob-step__text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 .ob-step__label { font-weight: 600; overflow-wrap: break-word; }
 .ob-step--done .ob-step__label { font-weight: 400; }
-.ob-step__why { font-size: 0.875rem; color: var(--grey-600, #555); overflow-wrap: break-word; }
+.ob-step__why { font-size: 0.875rem; color: var(--grey-600); overflow-wrap: break-word; }
 .ob-step__act { display: flex; justify-content: flex-end; }
 .ob-car + .ob-car { border-top: 1px solid var(--grey-200); padding-top: var(--s-3); }
 @media (max-width: 40rem) {
@@ -36,10 +36,10 @@ table.ad-table.ob-vins code { overflow-wrap: anywhere; word-break: break-all; }
 .gf-grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 62rem) { .gf-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 .gf-sig__box { padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: 0.5rem; }
-.gf-sig__img { max-width: 100%; height: auto; background: #fff; border: 1px dashed var(--grey-200); border-radius: 0.25rem; }
+.gf-sig__img { max-width: 100%; height: auto; background: var(--white); border: 1px dashed var(--grey-200); border-radius: 0.25rem; }
 .gf-sig__typed { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive; font-size: 1.75rem; margin: 0; overflow-wrap: break-word; }
 /* signing the forms on screen (owner) */
 .gf-sign { display: grid; gap: var(--s-4); }
 .gf-sign__form { display: grid; gap: var(--s-3); }
-.gf-sign__frame { width: 100%; height: min(70vh, 40rem); border: 1px solid var(--grey-200); border-radius: 0.5rem; background: #fff; }
+.gf-sign__frame { width: 100%; height: min(70vh, 40rem); border: 1px solid var(--grey-200); border-radius: 0.5rem; background: var(--white); }
 .gf-sign__values { width: 100%; }

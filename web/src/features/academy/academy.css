@@ -32,11 +32,9 @@
 .ac-speed { display: inline-flex; gap: .3rem; align-items: center; }
 .ac-speed .select { min-inline-size: 0; inline-size: auto; }
 .ac-lesson { display: grid; gap: .5rem; }
-.ac-quiz fieldset { border: 1px solid var(--k-border); border-radius: var(--r-2); padding: .7rem .9rem; margin: 0; }
-.ac-quiz legend { font-weight: 600; padding-inline: .3rem; }
-.ac-quiz .check { display: flex; gap: .5rem; align-items: flex-start; padding-block: .2rem; }
-.ac-quiz .is-right { color: var(--ui-ok); }
-.ac-quiz .is-wrong { color: var(--red-700); }
+/* REQ-151: each question is a .ui-group, each answer an .option (styles/core.css); only the feedback lines are coloured here */
+.ac-quiz p.is-right { color: var(--ui-ok); }
+.ac-quiz p.is-wrong { color: var(--red-700); }
 .ac-sections { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .ac-sections li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; border: 1px solid var(--k-border); border-radius: var(--r-2); padding: .6rem .8rem; }
 .ac-badge { font-size: var(--fs-2xs); font-weight: 600; padding: .1rem .5rem; border-radius: var(--ui-r-pill); background: var(--grey-100); color: var(--text); }
@@ -109,7 +107,6 @@
 .ac-quiz .is-joke { color: var(--text); }
 /* R50 hotfix 2 (5070): the one fix after a first check below the pass mark: the wrong questions stand out */
 .ac-quiz .ac-fix { border-color: var(--red-700); border-inline-start-width: 4px; }
-.ac-quiz .ac-fix-ok .check { cursor: default; }
 
 /* R51 (5199, REQ-130): the quiz answered on the page by the person: no selecting or copying the questions */
 .ac-guarded legend, .ac-guarded label { -webkit-user-select: none; user-select: none; }

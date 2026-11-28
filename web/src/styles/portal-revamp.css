@@ -79,13 +79,13 @@
 @media (min-width: 64rem) { .now { padding: var(--s-5) var(--s-6); grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--s-6); } .now__facts { grid-column: 1 / -1; } .now__actions { justify-content: end; } }
 
 /* ---------------------------------------------------------------- cards, panels, chips: the revamp's shapes */
-.pt--rv .pt-card { border-radius: 16px; padding: var(--s-4) var(--s-3); }
+.pt--rv .pt-card { border-radius: var(--ui-r-card); padding: var(--s-4) var(--s-3); }
 @media (min-width: 40rem) { .pt--rv .pt-card { padding: var(--s-5); } }
 .pt--rv .pt-card--next { border-top: 1px solid var(--grey-200); box-shadow: inset 4px 0 0 var(--red-600); }
 .pt--rv .pt-card > h2.d4, .pt--rv .pt-card__head h2 { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; letter-spacing: -0.015em; }
 .pt--rv .pt-empty { border-radius: 14px; border: 1px dashed var(--grey-300); background: var(--white); padding: var(--s-5) var(--s-4); }
 .pt--rv .attn li { border-radius: 12px; border-left: 0; box-shadow: inset 4px 0 0 var(--red-600); }
-.pt--rv .table-scroll.pt-card, .pt--rv .pt-table { border-radius: 14px; }
+.pt--rv .table-scroll.pt-card, .pt--rv .pt-table { border-radius: var(--ui-r-tile); }
 .pt--rv .ph h1 { letter-spacing: -0.022em; }
 .pt--rv .pt-more > summary { min-height: 44px; }
 .pt--rv .btn { min-height: 44px; }

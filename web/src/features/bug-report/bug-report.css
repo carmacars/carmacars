@@ -6,13 +6,13 @@
 .br-sev__opt { display: inline-flex; align-items: center; gap: .35rem; }
 .br-pics { list-style: none; padding: 0; margin: var(--s-2, .5rem) 0; display: flex; flex-wrap: wrap; gap: var(--s-2, .5rem); }
 .br-pics li { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
-.br-pics img { width: 8rem; height: 5rem; object-fit: cover; border: 1px solid var(--line, #ddd); border-radius: var(--r-1, 4px); }
+.br-pics img { width: 8rem; height: 5rem; object-fit: cover; border: 1px solid var(--line); border-radius: var(--r-1, 4px); }
 .br-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2, .5rem); }
 .br-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--s-3, .75rem); }
-.br-shots img { width: 100%; height: auto; border: 1px solid var(--line, #ddd); border-radius: var(--r-1, 4px); }
+.br-shots img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-1, 4px); }
 .br-pre { white-space: pre-wrap; word-break: break-word; font-size: .85rem; max-height: 24rem; overflow: auto; margin: 0; }
 .br-logs { width: 100%; font-size: .85rem; border-collapse: collapse; }
-.br-logs td, .br-logs th { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--line, #eee); vertical-align: top; word-break: break-word; }
+.br-logs td, .br-logs th { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; word-break: break-word; }
 /* r50 (3900): Report a bug while a pop-up is open: a copy of the button inside the pop-up (a native modal dialog) or above it */
 .br-float { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 2147483000;
   display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .35rem .75rem; margin: 0; white-space: nowrap; touch-action: manipulation;

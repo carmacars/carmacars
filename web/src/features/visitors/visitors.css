@@ -30,7 +30,7 @@
 /* Live now: the rows of Live visitors, roomier, with the icon on the left; no frame inside the panel's frame */
 .vs .lv { gap: var(--s-4, 16px); }
 .vs .lv > .pt-card { border: 0; padding: 0; box-shadow: none; background: none; }
-.vs .lv .lv-cols > .pt-card, .vs .lv > .pt-card[data-testid='most-viewed'] { border: 0; border-radius: 14px; background: var(--grey-100); padding: 16px; box-shadow: none; }
+.vs .lv .lv-cols > .pt-card, .vs .lv > .pt-card[data-testid='most-viewed'] { border: 0; border-radius: var(--ui-r-tile); background: var(--grey-100); padding: var(--s-4); box-shadow: none; }
 .vs-stats { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: var(--fs-sm); color: var(--grey-600); }
 .vs-stats b { color: var(--black); font-size: 1.15rem; margin-right: 4px; }
 .vs-stats span:first-child b { color: var(--red-600); }

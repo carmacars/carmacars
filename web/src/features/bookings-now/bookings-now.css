@@ -42,7 +42,7 @@
 .bn-red { color: var(--red-700); font-weight: 600; }
 .bn-unrec { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .bn-unrec .btn { min-height: 32px; }
-.bn-flag { display: inline-block; justify-self: start; padding: 2px 0.5rem; border-radius: 6px; background: #FFF4D6; color: #6B4A00; font-size: var(--fs-2xs); font-weight: 650; line-height: 1.4; }
+.bn-flag { display: inline-block; justify-self: start; padding: 2px 0.5rem; border-radius: 6px; background: var(--ui-warn-bg); color: var(--ui-warn); font-size: var(--fs-2xs); font-weight: 650; line-height: 1.4; }
 .bn-link { color: inherit; font-weight: 650; text-decoration: underline; text-decoration-color: var(--grey-300); text-underline-offset: 2px; }
 .bn-link:hover { color: var(--red-700); text-decoration-color: currentColor; }
 
@@ -60,7 +60,7 @@
 .bn-state { font-size: var(--fs-xs); font-weight: 650; }
 .bn-state--red { color: var(--red-700); }
 .bn-state--dark { color: var(--text); }
-.bn-state--ok { color: #1F7A3A; }
+.bn-state--ok { color: var(--ui-ok); }
 .bn-state--quiet { color: var(--text-2); }
 .bn-tag { display: inline-flex; align-items: center; justify-self: start; min-height: 1.5rem; padding: 0 0.55rem; border-radius: 6px; border: 1px solid var(--grey-300); font-size: var(--fs-2xs); font-weight: 650; color: var(--text); white-space: nowrap; }
 .bn-tag--dark { background: var(--black); border-color: var(--black); color: var(--white); }
@@ -136,8 +136,8 @@
 .bn-tick { display: inline-flex; align-items: center; gap: 4px; min-height: 1.6rem; padding: 0 0.5rem 0 0.3rem; border-radius: 999px; font-size: var(--fs-2xs); font-weight: 650; }
 .bn-tick__mark { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; }
 .bn-tick__mark svg { width: 0.75rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.bn-tick.is-ok { background: #EEF6F0; color: #1F5F31; }
-.bn-tick.is-ok .bn-tick__mark { background: #1F7A3A; color: var(--white); }
+.bn-tick.is-ok { background: var(--ui-ok-bg); color: var(--ui-ok-strong); }
+.bn-tick.is-ok .bn-tick__mark { background: var(--ui-ok); color: var(--white); }
 .bn-tick.is-no { background: var(--red-50); color: var(--red-700); }
 .bn-tick.is-no .bn-tick__mark { background: var(--red-600); color: var(--white); }
 .bn-tick.is-wait { background: var(--grey-100); color: var(--text); }
@@ -188,10 +188,10 @@
 .bn-bar__k { align-self: center; font-size: var(--fs-xs); font-weight: 650; color: var(--text-2); margin-right: 2px; }
 
 /* ended, never closed */
-.bn-stale { display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-3); border-radius: 16px; background: #FFF8E6; border: 1px solid var(--k-border); }
+.bn-stale { display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-3); border-radius: 16px; background: var(--ui-warn-bg); border: 1px solid var(--k-border); }
 @media (min-width: 40rem) { .bn-stale { padding: var(--s-4); } }
 .bn-stale h2 { margin: 0; display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; }
-.bn-stale .bn-sec__note { color: #5C4300; }
+.bn-stale .bn-sec__note { color: var(--ui-warn); }
 .bn-stale .bn-row { border-bottom-color: var(--k-border); }
 .bn-row--stale .btn { justify-self: start; grid-column: 2; }
 .bn-row--stale .bn-time { grid-row: span 4; }
@@ -200,10 +200,10 @@
 .bn-chip-s { display: inline-flex; align-items: center; gap: 4px; min-height: 1.4rem; padding: 0 0.55rem; border-radius: 999px; font-size: var(--fs-2xs); font-weight: 700; white-space: nowrap; background: var(--grey-100); color: var(--text); }
 .bn-chip-s--red { background: var(--red-600); color: var(--white); }
 .bn-chip-s--dark { background: var(--black); color: var(--white); }
-.bn-chip-s--amber { background: #FFF1CC; color: #5C4300; }
-.bn-chip-s--ok { background: #E7F3EA; color: #1F5F31; }
+.bn-chip-s--amber { background: var(--ui-warn-bg); color: var(--ui-warn); }
+.bn-chip-s--ok { background: var(--ui-ok-bg); color: var(--ui-ok-strong); }
 .bn-cd { font-variant-numeric: tabular-nums; font-weight: 650; }
-.bn-cd.is-near { color: #8A5A00; }
+.bn-cd.is-near { color: var(--ui-warn-line); }
 .bn-cd.is-over { color: var(--red-700); }
 
 /* ---------------------------------------------------------------- Requests and offers: one queue by urgency */

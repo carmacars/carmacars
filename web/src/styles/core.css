@@ -106,7 +106,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .site-search-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 44px; height: 44px; padding: 0 0.5rem; border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--ui-r-pill); background: transparent; color: var(--white); font: 600 var(--fs-sm)/1 var(--font-text, inherit); cursor: pointer; }
 .site-search-btn:hover, .site-search-btn:focus-visible { border-color: var(--white); }
 .site-search-btn__label, .site-search-btn__kbd { display: none; }
-.site-search-btn__kbd { font: 600 0.75rem/1 var(--font-mono, monospace); padding: 0.15rem 0.35rem; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 4px; color: var(--grey-300, #c9c9c9); }
+.site-search-btn__kbd { font: 600 0.75rem/1 var(--font-mono, monospace); padding: 0.15rem 0.35rem; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 4px; color: var(--grey-300); }
 @media (min-width: 90rem) { .site-search-btn { padding: 0 0.7rem; } .site-search-btn__label, .site-search-btn__kbd { display: inline; } }
 .ssr { --text: var(--black); --text-2: var(--grey-600); --line: var(--grey-200); width: min(44rem, 100vw); max-width: 100vw; max-height: 100dvh; margin: 0 auto; padding: 0; border: 0; background: transparent; color: var(--black); }
 .ssr::backdrop { background: rgb(0 0 0 / 0.6); }
@@ -121,7 +121,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .ssr__list { margin: 0; padding: var(--s-2) 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .ssr__opt { display: grid; gap: 0.15rem; padding: 0.6rem var(--s-4); cursor: pointer; border-left: 3px solid transparent; }
 .ssr__opt--first::before { content: attr(data-group); display: block; margin: var(--s-2) 0 0.35rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
-.ssr__opt.is-on { background: var(--grey-50, #f6f5f2); border-left-color: var(--red-600); }
+.ssr__opt.is-on { background: var(--grey-50); border-left-color: var(--red-600); }
 .ssr__label { font-weight: 600; overflow-wrap: break-word; }
 .ssr__sub { font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: break-word; }
 .ssr__foot { margin: 0; padding: var(--s-2) var(--s-4) var(--s-3); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-2); }
@@ -240,6 +240,15 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .option__title { font-weight: 600; }
 .option__body { grid-column: 2; font-size: var(--fs-sm); color: var(--grey-600); }
 .option__tag { position: absolute; top: var(--s-4); right: var(--s-4); }
+.option:has(input:disabled) { cursor: default; }
+.option.is-right { border-color: var(--ui-ok); box-shadow: inset 0 0 0 1.5px var(--ui-ok); }
+.option.is-wrong { border-color: var(--red-700); box-shadow: inset 0 0 0 1.5px var(--red-700); }
+
+/* REQ-151 (Nov 28): a group of controls (a quiz question, a set of choices). The legend is the group's heading inside the
+   box, never on the border line (the browser's fieldset look). */
+.ui-group { display: grid; gap: var(--s-2); min-width: 0; margin: 0; padding: var(--s-4); border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--white); }
+.ui-group > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--s-1); font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+.ui-group .option { padding: var(--s-3) var(--s-4); }
 
 /* segmented control */
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; gap: 3px; background: var(--ui-track); border-radius: var(--ui-r-pill); min-height: 50px; }
@@ -540,7 +549,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
   .car-card__media .car-card__studio img:first-of-type, .car-card__media .car-card__studio-plate + img { opacity: 1; }
 }
 .car-card__sample { position: absolute; left: var(--s-2); bottom: var(--s-2); padding: 2px 8px; background: rgba(0, 0, 0, 0.45); color: rgba(255, 255, 255, 0.82); font-size: var(--fs-2xs); font-weight: 500; letter-spacing: 0.02em; }
-.car-card__example { position: absolute; right: var(--s-2); top: var(--s-2); padding: 2px 8px; background: rgba(255, 255, 255, 0.92); color: var(--grey-900, #111); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.02em; border-radius: var(--ui-r-pill); }
+.car-card__example { position: absolute; right: var(--s-2); top: var(--s-2); padding: 2px 8px; background: rgba(255, 255, 255, 0.92); color: var(--grey-900); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.02em; border-radius: var(--ui-r-pill); }
 .car-card__hot { position: absolute; z-index: 1; left: var(--s-2); top: var(--s-2); padding: 3px 9px 3px 8px; background: var(--red-600); color: var(--white); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: var(--ui-r-pill); box-shadow: 0 6px 16px -8px rgb(208 17 27 / 0.9); }
 .car-card__body { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem var(--s-4); padding: var(--s-4) 0 0; align-items: start; }
 .car-card__name { font: 700 1.3125rem/1.1 var(--font-display); letter-spacing: -0.02em; }
@@ -703,7 +712,7 @@ a[href^="tel:"] { white-space: nowrap; }
 .vin-swatch { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); min-height: 40px; padding: 0.3rem 0.65rem 0.3rem 0.4rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: var(--fs-sm); background: var(--white); }
 .vin-swatch input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
 .vin-swatch__dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgb(0 0 0 / 0.25); flex: none; }
-.vin-swatch__dot--other { background: conic-gradient(#d0111b, #f2c81f, #2f6b3a, #1f4fa3, #5d3b8a, #d0111b); }
+.vin-swatch__dot--other { background: conic-gradient(var(--red-600), #f2c81f, #2f6b3a, #1f4fa3, #5d3b8a, var(--red-600)); }
 .vin-swatch.is-on { border-color: var(--black); box-shadow: inset 0 0 0 1px var(--black); font-weight: 600; }
 .vin-swatch:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -715,13 +724,13 @@ a[href^="tel:"] { white-space: nowrap; }
 .vscan--compact .vscan__actions { gap: var(--s-1); }
 .vscan--compact .vscan__btn { min-height: 36px; padding-inline: 0.6rem; font-size: var(--fs-sm); }
 .vscan__msg { margin: 0; color: var(--text-2); overflow-wrap: break-word; }
-.vscan__msg--warn { color: var(--warn-text, #8a5300); }
+.vscan__msg--warn { color: var(--ui-warn); }
 .vscan__dlg { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: var(--r-3); background: var(--black); color: var(--white); }
 .vscan__dlg::backdrop { background: rgb(0 0 0 / 0.7); }
 .vscan__dlg-in { display: grid; gap: var(--s-3); padding: var(--s-4); }
 .vscan__dlg .btn--quiet { color: var(--white); }
 .vscan__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-d4, 1.25rem); }
-.vscan__view { position: relative; aspect-ratio: 4 / 3; background: #000; border-radius: var(--r-2); overflow: hidden; }
+.vscan__view { position: relative; aspect-ratio: 4 / 3; background: var(--black); border-radius: var(--r-2); overflow: hidden; }
 .vscan__view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .vscan__frame { position: absolute; left: 8%; right: 8%; top: 38%; height: 24%; border: 2px solid var(--red-600); border-radius: 8px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35); }
 .pscan { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1px dashed var(--grey-300); border-radius: var(--r-3); background: var(--grey-50); }
@@ -747,11 +756,11 @@ a[href^="tel:"] { white-space: nowrap; }
 .pscan__val { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
 .pscan__row.is-missing .pscan__val { font-weight: 400; color: var(--grey-500); }
 .pscan__state { flex: none; font-size: var(--fs-2xs); font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--grey-100); color: var(--grey-700); }
-.pscan__row.is-ok .pscan__state { background: #e7f4ea; color: #1d6b34; }
-.pscan__row.is-check { background: #fff8e6; }
-.pscan__row.is-check .pscan__state { background: #fde7b0; color: #7a4b00; }
-.pscan__problems { margin: 0; padding: var(--s-3) var(--s-4) var(--s-3) 2.1rem; border-radius: var(--r-2); background: #fff8e6; border: 1px solid var(--k-border); font-size: var(--fs-sm); display: grid; gap: var(--s-1); grid-column: 1 / -1; }
-.field.is-from-permit .input, .field.is-from-permit .select { box-shadow: inset 3px 0 0 #1d6b34; }
+.pscan__row.is-ok .pscan__state { background: var(--ui-ok-bg); color: var(--ui-ok-strong); }
+.pscan__row.is-check { background: var(--ui-warn-bg); }
+.pscan__row.is-check .pscan__state { background: var(--ui-warn-bg); color: var(--ui-warn); }
+.pscan__problems { margin: 0; padding: var(--s-3) var(--s-4) var(--s-3) 2.1rem; border-radius: var(--r-2); background: var(--ui-warn-bg); border: 1px solid var(--k-border); font-size: var(--fs-sm); display: grid; gap: var(--s-1); grid-column: 1 / -1; }
+.field.is-from-permit .input, .field.is-from-permit .select { box-shadow: inset 3px 0 0 var(--ui-ok-strong); }
 /* The store app (migration 0390): <html data-shell="app"> is set before the first paint inside the CarmaCars app
    (lib/native/shell.ts). The site's long footer of place and make links and the giant wordmark are for search engines
    and browsers; in the app the footer keeps its contact, company and legal links. .web-only and .app-only for the rest. */
