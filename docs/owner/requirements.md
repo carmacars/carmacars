@@ -780,6 +780,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: every portal (Admin, staff, field, owner, renter, investor) uses the same components and tokens from docs/style-guide.md: cards, headings, form controls, fieldsets and legends, buttons, alerts and spacing look the same everywhere; no page-local styles that differ.
 - Done when: a phone and desktop screenshot pass over every portal's pages shows no page that departs from the style guide (the academy quiz first), and a visual check guards it.
 
+### REQ-152 Simpler portals: no redundant pages
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:21
+- Owner: "A lot of the portals are super overbuilt with very redundant pages within them, and it's just extremely confusing and hard to find what you're looking for within the portals. Not just in the admin, but across staff as well."
+- Rule: each portal (Admin and every staff function first, then owner, renter, investor) has one place for each job: pages that show the same thing are merged, the menu is short and grouped by task, and old addresses redirect to the merged page. Nothing a person uses is lost.
+- Done when: a page inventory per portal shows no two pages for the same job, each portal menu fits on one phone screen per group, every removed address redirects, and the e2e crawl passes.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide

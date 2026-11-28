@@ -1056,6 +1056,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-152",
+    "title": "Simpler portals: no redundant pages",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:21",
+    "owner_quote": "\"A lot of the portals are super overbuilt with very redundant pages within them, and it's just extremely confusing and hard to find what you're looking for within the portals. Not just in the admin, but across staff as well.\"",
+    "rule": "each portal (Admin and every staff function first, then owner, renter, investor) has one place for each job: pages that show the same thing are merged, the menu is short and grouped by task, and old addresses redirect to the merged page. Nothing a person uses is lost.",
+    "done_when": "a page inventory per portal shows no two pages for the same job, each portal menu fits on one phone screen per group, every removed address redirects, and the e2e crawl passes.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",
