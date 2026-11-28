@@ -33429,6 +33429,7 @@ export type Database = {
           dismissed_by: string | null;
           texted_at: string | null;
           text_note: string | null;
+          dismissed_reason: string | null;
         };
         Insert: {
           id?: string;
@@ -33444,6 +33445,7 @@ export type Database = {
           dismissed_by?: string | null;
           texted_at?: string | null;
           text_note?: string | null;
+          dismissed_reason?: string | null;
         };
         Update: {
           id?: string;
@@ -33459,6 +33461,7 @@ export type Database = {
           dismissed_by?: string | null;
           texted_at?: string | null;
           text_note?: string | null;
+          dismissed_reason?: string | null;
         };
         Relationships: [];
       };

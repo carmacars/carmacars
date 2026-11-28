@@ -50,10 +50,12 @@ describe('live areas', () => {
 
 // REQ-148 (Nov 28): a page that failed (its error panel shown) is not rendered again by live changes; the panel retries itself
 describe('live refresh on a failed page', () => {
-  it('pauses while the error panel is shown, and runs otherwise', () => {
-    const page = (panel: boolean) => ({ querySelector: (s: string) => (panel && s === '[data-testid="error-panel"]' ? {} : null) });
-    assert.equal(refreshPaused(page(true)), true);
-    assert.equal(refreshPaused(page(false)), false);
+  it('pauses while the server error panel is shown, and runs otherwise', () => {
+    // a tiny stand-in for the page: the error panel with its cause, or none
+    const page = (cause: string | null) => ({ querySelector: (s: string) => (cause && s === '[data-testid="error-panel"][data-cause="server"]' && cause === 'server' ? {} : null) });
+    assert.equal(refreshPaused(page('server')), true, 'the servers were busy: the panel retries, live updates wait');
+    assert.equal(refreshPaused(page('device')), false, 'a failure on the device: live updates go on');
+    assert.equal(refreshPaused(page(null)), false);
     assert.equal(refreshPaused(null), false);
   });
 });

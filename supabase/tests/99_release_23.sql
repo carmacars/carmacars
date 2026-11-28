@@ -69,6 +69,8 @@ select test.ok('the tick says whether the CPU guard is up', (app.server_jobs_due
 
 -- ================================================================ 2. usage alerts texted (0221)
 update users set phone = '+14165550123', phone_verified_at = now() where id = test.id('r23_admin');
+-- 5234: the Worker CPU figure is off (the website runs on the company server); on for this test, off again after it
+update usage_services set enabled = true where service = 'workers_cpu';
 delete from usage_alerts where service = 'workers_cpu';
 -- past the red line whatever the day of the month (the projection of the month so far is smaller later in the month)
 create temp table r23red as select id, usage_banner_red_usd r from program_settings;
@@ -89,6 +91,7 @@ select test.throws('only Admins read the banner', $$ select app.usage_banner(tes
 update program_settings p set usage_banner_red_usd = x.r from r23red x where x.id = p.id;
 select app.usage_put('workers_cpu', app.today(), 'cloudflare', (select v from r23cpu));
 select test.ok('a 70% level exists for the CPU time', (select warn_bps = 7000 from usage_services where service = 'workers_cpu'));
+update usage_services set enabled = false where service = 'workers_cpu';
 
 -- ================================================================ 3. Cloudflare email first (0222)
 update program_settings set cf_email_enabled = true, email_cloudflare_enabled = true;  -- off for the other suites (helpers.sql)

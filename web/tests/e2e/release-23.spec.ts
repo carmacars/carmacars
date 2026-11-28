@@ -97,6 +97,8 @@ test('admin: the usage banner on Today, Cars on sample photos on Listings', asyn
   const a = await mkAdmin(sql);
   // the Worker's CPU time far past its allowance this month: red at any day of the month (the projection to US$5 at 90M
   // ms only reached red in the first week)
+  // 5234 (REQ-159): the figure is off since the website runs on the company server; on for this test only
+  await sql`update usage_services set enabled = true where service = 'workers_cpu'`;
   await sql`select app.usage_put('workers_cpu', app.local_date(now()), 'cloudflare', 900000000)`;
   const page = await ctx(browser, phone);
   const errors = watch(page);
@@ -108,6 +110,7 @@ test('admin: the usage banner on Today, Cars on sample photos on Listings', asyn
   await expect(page.getByTestId('photos-needed')).toBeVisible();
   await check(page, 'listings');
   await sql`delete from usage_readings where service = 'workers_cpu' and source = 'cloudflare' and day = app.local_date(now())`;
+  await sql`update usage_services set enabled = false where service = 'workers_cpu'`;
   expect(quiet(errors)).toEqual([]);
   await sql.end();
 });

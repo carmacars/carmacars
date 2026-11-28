@@ -48,7 +48,8 @@ export const REFRESH_GAP_MS = 1500;
  *  never renders it again. The panel tries again by itself, waiting longer each time (lib/client-error/ErrorPanel.tsx);
  *  a live refresh every 1.5 seconds would send the failing page back to a busy server again and again. */
 export function refreshPaused(doc: { querySelector(s: string): unknown } | null | undefined): boolean {
-  return !!doc?.querySelector('[data-testid="error-panel"]');
+  // only a server failure (the panel then retries by itself); a page that failed on the device still refreshes
+  return !!doc?.querySelector('[data-testid="error-panel"][data-cause="server"]');
 }
 
 type El = { tagName?: string; isContentEditable?: boolean; type?: string; readOnly?: boolean; disabled?: boolean } | null | undefined;

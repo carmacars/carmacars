@@ -864,9 +864,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: the owner's Admin account shows no Field work switch; on a 375px phone every account item opens with one tap and is visible without opening a menu; the To do tiles show at least 3 per row on a phone; e2e covers the taps on a phone.
 
 ### REQ-159 Usage notices match the setup: SES email, company server
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: 5234: Website CPU time (Cloudflare Worker) is off; Worker requests are labelled as the inbound email forwarder and standby Worker; the Cloudflare Email figure is off while email_cloudflare_enabled is off; Resend's figures say they are the fallback, marketing and sign-in emails; new figures Emails today (Amazon SES, against email_ses_daily_max) and Company server disk used (the heal agent's report); the open alerts of the replaced figures are closed with dismissed_reason. Settings > Usage and the banner say "Amazon SES sends", with no "Cloudflare Email Service is turned off" warning (web/src/features/usage/model.ts). Live once deployed.
+- Test: supabase/tests/99_ops_usage_setup.sql; web/src/features/usage/usage.test.ts
 - Asked: Nov 28 12:26
 - Owner: "If SES is working and the server switched to Cloudflare, then make sure the old emails and alerts and stuff on the portals are all reflecting that."
 - Rule: the site runs on the company server (not Cloudflare Workers) and email goes through Amazon SES first. Usage banners, alerts, digests and emails stop warning about Cloudflare Worker CPU, Cloudflare Email and Resend limits that no longer apply to live traffic; they track the services in use (SES sends and quota, the company server's health) and say where things run. Old open alerts about the replaced services are closed with a reason.
