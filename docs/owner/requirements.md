@@ -827,6 +827,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: attendance is taken from the in-site townhall call itself (who joined, when, for how long); a person counts as attended after being in the call for a set share of it; no Admin marking. Manual edits stay possible only to correct a mistake.
 - Done when: after a townhall, the attendance list fills itself from the call's join and leave records with no Admin action, and the Admin attendance screen has no "mark attended" homework.
 
+### REQ-157 E-sign partner rental agreements
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:43
+- Owner: "we need an e-sign section so that we can use our whole e-signature tool on rental agreements that are provided to us from partners. So for example, if another car rental company that we are renting out their cars for them gives us a rental agreement to add on to ours, we should be able to add in their agreements and create an e-sign tool for it right away by uploading their agreement, and it detects the fields to e-sign into. And if it doesn't detect it properly, we should be able to adjust it and stuff like that."
+- Rule: Admin uploads a partner's agreement (PDF or Word); the site detects the fields to sign, initial, date and fill and places them; Admin can move, add, remove and relabel fields; the agreement can be attached to a partner's cars or bookings so the renter signs it with ours in the same e-sign flow (same identity checks, audit trail and signed PDF).
+- Done when: a partner PDF uploaded in Admin gets its fields detected, can be adjusted, and a renter on a booking of that partner's car signs both agreements in one flow and gets both signed PDFs.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide

@@ -1116,6 +1116,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-157",
+    "title": "E-sign partner rental agreements",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:43",
+    "owner_quote": "\"we need an e-sign section so that we can use our whole e-signature tool on rental agreements that are provided to us from partners. So for example, if another car rental company that we are renting out their cars for them gives us a rental agreement to add on to ours, we should be able to add in their agreements and create an e-sign tool for it right away by uploading their agreement, and it detects the fields to e-sign into. And if it doesn't detect it properly, we should be able to adjust it and stuff like that.\"",
+    "rule": "Admin uploads a partner's agreement (PDF or Word); the site detects the fields to sign, initial, date and fill and places them; Admin can move, add, remove and relabel fields; the agreement can be attached to a partner's cars or bookings so the renter signs it with ours in the same e-sign flow (same identity checks, audit trail and signed PDF).",
+    "done_when": "a partner PDF uploaded in Admin gets its fields detected, can be adjusted, and a renter on a booking of that partner's car signs both agreements in one flow and gets both signed PDFs.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",
