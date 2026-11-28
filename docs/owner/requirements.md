@@ -773,6 +773,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included.
 - Done when: site_errors and the scheduled job runs show no repeating error for 24 hours after the release.
 
+### REQ-149 The connector changes a renter's phone and email
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:10
+- Owner: "Remove my number from Ariyan davani. That's my phone number, abbas"
+- Rule: when the connector cannot do something, extend it. An Admin can set or clear a renter's phone and set or change the email (and the legal name) through the connector, with the usual preview and confirm. A renter with no phone keeps the bookings; texts to them are simply not sent.
+- Done when: an Admin connector tool changes a renter's phone and email (set or clear), with the usual two-step preview and confirm, logged before and after, Admin only.
+
 ### REQ-151 One clean design across every portal
 - Status: not started
 - Proof: none yet

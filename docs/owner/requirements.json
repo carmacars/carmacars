@@ -1044,6 +1044,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-149",
+    "title": "The connector changes a renter's phone and email",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:10",
+    "owner_quote": "\"Remove my number from Ariyan davani. That's my phone number, abbas\"",
+    "rule": "when the connector cannot do something, extend it. An Admin can set or clear a renter's phone and set or change the email (and the legal name) through the connector, with the usual preview and confirm. A renter with no phone keeps the bookings; texts to them are simply not sent.",
+    "done_when": "an Admin connector tool changes a renter's phone and email (set or clear), with the usual two-step preview and confirm, logged before and after, Admin only.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-151",
     "title": "One clean design across every portal",
     "area": "10. Staff portals and academy",
