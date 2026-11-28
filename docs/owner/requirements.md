@@ -809,6 +809,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: a lesson video rendered from the Academy dashboard is stored once and shown to every staff member on that lesson; the slideshow is only a fallback while no video exists. Lessons render on their own without the owner pressing anything.
 - Done when: after a render, every staff member opening that lesson sees the video, and every lesson has a video without a manual step.
 
+### REQ-155 Academy: see wrong answers and lessons done, simply
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:30
+- Owner: "I want to be able to see information about which specific question and which answer was given when staff are getting stuff wrong in the academy. And I want to see information as to how many lessons they actually did out of the lessons on each section, and how many they skipped, and stuff like that. But don't make it a clusterfuck with info."
+- Rule: Admin sees, per staff member and section, lessons done out of total (and skipped), and for each failed quiz the question and the answer they gave; shown compactly (one line per section, details on tap), not a wall of data.
+- Done when: Admin opens a staff member's academy view and sees per section "lessons x of y, z skipped" and, on tap, each wrong question with the answer given; checked on a phone.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
