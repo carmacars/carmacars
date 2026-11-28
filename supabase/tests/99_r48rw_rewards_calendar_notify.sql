@@ -278,7 +278,7 @@ select test.eq('the owner''s tab shows Shipped', (select m #>> '{request,status}
 select test.ok('the owner was told at each step (ready is not sent after redeeming)', (select count(*) from app_events where code = 'owner_reward_update' and entity_id = test.id('owner:zrw_olga') and payload ->> 'reward_title' in ('Your merch kit is on our list to ship', 'Your merch kit has shipped')) = 2);
 
 -- refer an owner: $100 once they have been with us 180 days (6 months, 5250) with a car live, a line on the statement, in the books
-insert into owner_referral_links (referrer_owner_id, referred_owner_id) values (test.id('owner:zrw_olga'), test.id('owner:zrw_newo'));
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps) values (test.id('owner:zrw_olga'), test.id('owner:zrw_newo'), 0);   -- a share above 0 earns no credit (5290)
 insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at) values (test.id('vehicle:zrw_other'), 'zrw-other-car', 'published', now() - interval '10 days', now() - interval '10 days')
 on conflict (vehicle_id) do update set status = 'published', first_published_at = now() - interval '10 days';
 select app.owner_reward_sync(test.id('owner:zrw_olga'));

@@ -20,10 +20,11 @@ select test.mk_vehicle('rfr_olga_car', 'rfr_olga');
 select test.mk_vehicle('rfr_newa_car', 'rfr_newa');
 select test.mk_vehicle('rfr_oldb_car', 'rfr_oldb');
 select test.mk_vehicle('rfr_gone_car', 'rfr_gone');
-insert into owner_referral_links (referrer_owner_id, referred_owner_id, created_at) values
-  (test.id('owner:rfr_olga'), test.id('owner:rfr_newa'), now()),
-  (test.id('owner:rfr_olga'), test.id('owner:rfr_oldb'), timestamptz '2026-11-20 12:00-05'),
-  (test.id('owner:rfr_olga'), test.id('owner:rfr_gone'), now());
+-- share_bps 0: a plain referral link (a share above 0 is a commission on the cars and earns no credit, 5290)
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps, created_at) values
+  (test.id('owner:rfr_olga'), test.id('owner:rfr_newa'), 0, now()),
+  (test.id('owner:rfr_olga'), test.id('owner:rfr_oldb'), 0, timestamptz '2026-11-20 12:00-05'),
+  (test.id('owner:rfr_olga'), test.id('owner:rfr_gone'), 0, now());
 insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at)
 select test.id('vehicle:' || x), replace(x, '_', '-'), 'published', now() - interval '31 days', now() - interval '31 days'
   from unnest(array['rfr_newa_car', 'rfr_oldb_car', 'rfr_gone_car']) x
@@ -44,7 +45,7 @@ select test.ok('refer: the owner is told in months', exists (select 1 from app_e
 -- a car that is no longer listed does not earn it
 select test.mk_owner('rfr_unl', 'RFRUNL01');
 select test.mk_vehicle('rfr_unl_car', 'rfr_unl');
-insert into owner_referral_links (referrer_owner_id, referred_owner_id) values (test.id('owner:rfr_olga'), test.id('owner:rfr_unl'));
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps) values (test.id('owner:rfr_olga'), test.id('owner:rfr_unl'), 0);
 insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at)
 values (test.id('vehicle:rfr_unl_car'), 'rfr-unl-car', 'unpublished', now() - interval '200 days', now() - interval '200 days')
 on conflict (vehicle_id) do update set status = 'unpublished', first_published_at = excluded.first_published_at;
@@ -132,3 +133,84 @@ select app.door(test.id('rfr_admin'), 'aal2', 'admin_do', 'lead_gen_credit', jso
 update leads set pipeline_stage = 'car_onboarded' where email = 'rfr_moe@example.test';
 select test.eq('lead gen: a voided credit is not made again',
   (select count(*)::int || '/' || max(c.status) from lead_gen_credits c join leads l on l.id = c.lead_id where l.email = 'rfr_moe@example.test'), '1/void');
+
+-- ================================================================ 3. 5290: no old refer-an-owner credit stays open; no credit with a commission on the cars
+-- Olga's old referrals (before the cutoff) with credits made before 5290: one open (voided), one paid (left as it is)
+select test.mk_owner('rfr_old1', 'RFROLD11');
+select test.mk_owner('rfr_old2', 'RFROLD21');
+select test.mk_vehicle('rfr_old1_car', 'rfr_old1');
+select test.mk_vehicle('rfr_old2_car', 'rfr_old2');
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps, created_at) values
+  (test.id('owner:rfr_olga'), test.id('owner:rfr_old1'), 0, timestamptz '2026-10-01 12:00-04'),
+  (test.id('owner:rfr_olga'), test.id('owner:rfr_old2'), 0, timestamptz '2026-10-01 12:00-04');
+select app.owner_reward_credit(test.id('owner:rfr_olga'), 'refer_owner', test.id('owner:rfr_old1')::text, 10000, 'you referred Old1 ($100.00 credit)');
+select app.owner_reward_credit(test.id('owner:rfr_olga'), 'refer_owner', test.id('owner:rfr_old2')::text, 10000, 'you referred Old2 ($100.00 credit)');
+update owner_credits set status = 'credited' where id = (select owner_credit_id from owner_reward_ledger where kind = 'refer_owner' and ref_key = test.id('owner:rfr_old2')::text);
+-- an older 0217 referral credit, due and not paid, and one paid
+insert into leads (id, kind, name, email, source, created_at) values
+  (test.id('lead:rfr_k1'), 'owner_program', 'Rfr K1 Owner', 'rfr_k1@example.test', 'referral', timestamptz '2026-10-02 12:00-04'),
+  (test.id('lead:rfr_k2'), 'owner_program', 'Rfr K2 Owner', 'rfr_k2@example.test', 'referral', timestamptz '2026-10-02 12:00-04');
+insert into owner_referral_credits (lead_id, referrer_owner_id, referred_owner_id, status, amount_cents, created_at) values
+  (test.id('lead:rfr_k1'), test.id('owner:rfr_olga'), test.id('owner:rfr_old1'), 'due', 5000, timestamptz '2026-10-02 12:00-04'),
+  (test.id('lead:rfr_k2'), test.id('owner:rfr_olga'), test.id('owner:rfr_old2'), 'paid', 5000, timestamptz '2026-10-02 12:00-04');
+create temp table rfr_audit_from as select coalesce(max(id), 0) as id from audit_log;
+select test.ok('void: some old credits voided', app.refer_owner_void_old() >= 2);
+select test.eq('void: the old unpaid credit is waived, its expense voided, the history says Voided with the reason',
+  (select c.status || '/' || (e.voided_at is not null) || '/' || g.amount_cents || '/' || (g.title like 'Voided:%') || '/' || (g.detail like '%made before %Nov 28, 2026%')
+     from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id join company_expenses e on e.id = g.expense_id
+    where g.kind = 'refer_owner' and g.ref_key = test.id('owner:rfr_old1')::text),
+  'waived/true/0/true/true');
+select test.eq('void: the old paid credit is untouched',
+  (select c.status || '/' || (e.voided_at is null) || '/' || g.amount_cents || '/' || (g.title like 'Voided:%')
+     from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id join company_expenses e on e.id = g.expense_id
+    where g.kind = 'refer_owner' and g.ref_key = test.id('owner:rfr_old2')::text),
+  'credited/true/10000/false');
+select test.eq('void: the older 0217 credit: due is void with the reason, paid stays paid',
+  (select string_agg(c.status || '=' || coalesce((c.note like 'Voided (REQ-153)%')::text, 'none'), ',' order by l.email) from owner_referral_credits c join leads l on l.id = c.lead_id where l.email in ('rfr_k1@example.test', 'rfr_k2@example.test')),
+  'void=true,paid=none');
+select test.ok('void: each change has an audit row', (select count(*) from audit_log a, rfr_audit_from f where a.id > f.id
+  and a.entity_table in ('owner_credits', 'company_expenses', 'owner_reward_ledger', 'owner_referral_credits') and a.action = 'UPDATE') >= 4);
+select test.eq('void: the credit made from Nov 28 for a counting referral stays open',
+  (select c.status from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id where g.kind = 'refer_owner' and g.ref_key = test.id('owner:rfr_newa')::text), 'open');
+select test.eq('void: run again, nothing more', app.refer_owner_void_old(), 0);
+
+-- a referrer who earns a commission on the cars (a referral share link, as Karan) earns no credit
+select test.mk_owner('rfr_karl', 'RFRKARL1');
+select test.mk_vehicle('rfr_karl_car', 'rfr_karl');
+select test.mk_owner('rfr_kref', 'RFRKREF1');
+select test.mk_vehicle('rfr_kref_car', 'rfr_kref');
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps) values (test.id('owner:rfr_karl'), test.id('owner:rfr_kref'), 1000);
+insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at)
+values (test.id('vehicle:rfr_kref_car'), 'rfr-kref-car', 'published', now() - interval '181 days', now() - interval '181 days')
+on conflict (vehicle_id) do update set status = 'published', first_published_at = excluded.first_published_at;
+select app.owner_reward_sync(test.id('owner:rfr_karl'));
+select test.eq('commission: a referral share on the cars: no credit after 181 days, the Rewards tab says it does not count',
+  (select count(*)::int from owner_reward_ledger where owner_id = test.id('owner:rfr_karl') and kind = 'refer_owner') || '/' ||
+  (select x ->> 'counts' from jsonb_array_elements(public.owner_portal_rewards(test.id('rfr_karl')) #> '{refer_owner,referred}') x limit 1), '0/false');
+-- a staff commission request of the referrer's own user for the referred owner: no credit either
+select test.mk_owner('rfr_sam', 'RFRSAM01');
+select test.mk_vehicle('rfr_sam_car', 'rfr_sam');
+select test.mk_owner('rfr_sref', 'RFRSREF1');
+select test.mk_vehicle('rfr_sref_car', 'rfr_sref');
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps) values (test.id('owner:rfr_sam'), test.id('owner:rfr_sref'), 0);
+insert into owner_recruit_requests (owner_id, staff_id, kind, amount_cents, status) values (test.id('owner:rfr_sref'), (select user_id from owners where id = test.id('owner:rfr_sam')), 'flat', 5000, 'pending');
+insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at)
+values (test.id('vehicle:rfr_sref_car'), 'rfr-sref-car', 'published', now() - interval '181 days', now() - interval '181 days')
+on conflict (vehicle_id) do update set status = 'published', first_published_at = excluded.first_published_at;
+select app.owner_reward_sync(test.id('owner:rfr_sam'));
+select test.eq('commission: a staff commission request for the owner: no credit',
+  (select count(*)::int from owner_reward_ledger where owner_id = test.id('owner:rfr_sam') and kind = 'refer_owner'), 0);
+-- a normal referrer (a link with no share) still earns it after 180 days
+select test.mk_owner('rfr_nora', 'RFRNORA1');
+select test.mk_vehicle('rfr_nora_car', 'rfr_nora');
+select test.mk_owner('rfr_nref', 'RFRNREF1');
+select test.mk_vehicle('rfr_nref_car', 'rfr_nref');
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps) values (test.id('owner:rfr_nora'), test.id('owner:rfr_nref'), 0);
+insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at)
+values (test.id('vehicle:rfr_nref_car'), 'rfr-nref-car', 'published', now() - interval '181 days', now() - interval '181 days')
+on conflict (vehicle_id) do update set status = 'published', first_published_at = excluded.first_published_at;
+select app.owner_reward_sync(test.id('owner:rfr_nora'));
+select test.eq('commission: a normal referrer still earns $100 after 180 days',
+  (select count(*)::int || '/' || max(amount_cents) from owner_reward_ledger where owner_id = test.id('owner:rfr_nora') and kind = 'refer_owner'), '1/10000');
+select test.eq('commission: the void run leaves the normal credit open', (select app.refer_owner_void_old()) || '/' ||
+  (select c.status from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id where g.owner_id = test.id('owner:rfr_nora') and g.kind = 'refer_owner'), '0/open');
