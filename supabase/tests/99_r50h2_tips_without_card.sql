@@ -1,7 +1,7 @@
 -- 99: the tip step with card payments off (migration 5255, REQ-163, REQ-161). The renter chooses a tip at the end of the
 -- booking whatever the method: it is pledged, sent with the e-Transfer (Finance's Confirm received records it as the tip,
 -- not as rental), or recorded by staff (cash at handover, an e-Transfer on its own); it is split as every tip (3053).
--- Fixtures start with "tpw"; example.test only.
+-- 5256: the review fixes (a tip part with no pledge left, no tip recorded twice). Fixtures start with "tpw"; example.test only.
 select test.suite('99 r50 hotfix 2 tips without card (5255)');
 
 select test.mk_user('tpw_admin', 'admin');
@@ -85,6 +85,32 @@ select test.eq('the rental is not overpaid by the tip', (select app.booking_part
 select test.eq('split as every tip: the salesperson''s half, CarmaCars'' half with no handover', test.tpw_shares('b1'), 'company:1000,sales:1001');
 select test.eq('the To do is done', (select string_agg(t.status, ',' order by t.created_at) from tasks t join tips x on x.id = t.related_id where t.related_table = 'tips' and x.booking_id = (test.tpwb('b1')).id), 'cancelled,done');
 select test.eq('the report lists the tip payment', (select cardinality(payment_ids) >= 2 from etransfer_reports where id = (test.tpwv('r1') ->> 'id')::uuid), true);
+
+-- 5256 C: staff cannot record the same e-Transfer tip again by hand, unless it is a second tip
+select test.throws('the tip from the renter''s e-Transfer is not recorded twice by staff', format($$select app.record_booking_payment(%L, jsonb_build_object('booking', %L, 'covers', 'tip', 'method', 'e_transfer', 'amount_cents', 2001, 'reference', 'TPWDUP1'))$$,
+  test.id('tpw_admin'), (test.tpwb('b1')).booking_number), '%already has a tip of $20.01%');
+select app.record_booking_payment(test.id('tpw_admin'), jsonb_build_object('booking', (test.tpwb('b1')).booking_number, 'covers', 'tip', 'method', 'e_transfer', 'amount_cents', 2001, 'reference', 'TPWDUP2', 'second', true));
+select test.eq('a second tip of the same amount is recorded when staff say so', test.tpw_tips('b1'), 'cancelled:e_transfer:1500,paid:e_transfer:2001,paid:e_transfer:2001');
+
+-- 5256 A: the pledge was cancelled by a staff tip before Finance confirmed: the tip part is still recorded
+select test.tpw_offer('b3', 'tina.tip3@example.test', interval '18 days');
+select public.server_tip_pledge((test.tpwb('b3')).id, test.tpwu('b3'), 1500, 0, 'checkout');
+insert into test.tpw select 's3', test.tpw_state('b3');
+insert into test.tpw select 'r3', test.tpw_report('b3', (test.tpwv('s3') ->> 'rental_cents')::bigint + (test.tpwv('s3') ->> 'deposit_cents')::bigint + 1500, 'both');
+select app.record_booking_payment(test.id('tpw_admin'), jsonb_build_object('booking', (test.tpwb('b3')).booking_number, 'covers', 'tip', 'method', 'cash', 'amount_cents', 700));
+select app.door(test.id('tpw_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('id', test.tpwv('r3') ->> 'id', 'decision', 'confirm'));
+select test.eq('the cash tip and the e-Transfer tip part are both recorded, nothing left out', test.tpw_tips('b3'), 'cancelled:e_transfer:1500,paid:cash:700,paid:e_transfer:1500');
+select test.eq('the rental is not overpaid', (app.booking_part_open((test.tpwb('b3')).id, 'rental') + app.booking_part_open((test.tpwb('b3')).id, 'fees'))::text
+  || '/' || (select sum(m.amount_cents) from manual_payments m where m.booking_id = (test.tpwb('b3')).id and m.covers = 'tip' and m.voided_at is null)::text, '0/2200');
+-- the same e-Transfer tip already recorded by staff: not recorded again
+select test.tpw_offer('b4', 'tina.tip4@example.test', interval '24 days');
+select public.server_tip_pledge((test.tpwb('b4')).id, test.tpwu('b4'), 1500, 0, 'checkout');
+insert into test.tpw select 's4', test.tpw_state('b4');
+insert into test.tpw select 'r4', test.tpw_report('b4', (test.tpwv('s4') ->> 'rental_cents')::bigint + (test.tpwv('s4') ->> 'deposit_cents')::bigint + 1500, 'both');
+select app.record_booking_payment(test.id('tpw_admin'), jsonb_build_object('booking', (test.tpwb('b4')).booking_number, 'covers', 'tip', 'method', 'e_transfer', 'amount_cents', 1500, 'reference', 'TPWREF4'));
+insert into test.tpw select 'd4', app.door(test.id('tpw_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('id', test.tpwv('r4') ->> 'id', 'decision', 'confirm'));
+select test.eq('staff already recorded that e-Transfer tip: one tip, the history says so',
+  test.tpw_tips('b4') || '/' || (test.tpwv('d4') ->> 'tip_already_recorded'), 'cancelled:e_transfer:1500,paid:e_transfer:1500/true');
 
 -- ================================================================ 3. cash: pledged, then recorded by staff at handover (never twice)
 select test.tpw_offer('b2', 'tina.tip2@example.test', interval '12 days');

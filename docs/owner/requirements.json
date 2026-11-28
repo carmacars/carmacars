@@ -1220,7 +1220,7 @@
     "owner_quote": "\"The tips seem to not be showing up as a final step when making a booking\"",
     "rule": "the tip step is the last step of every booking whatever the payment method: by card when cards are on, otherwise added to the e-Transfer amount (with the same e-Transfer instructions) or paid in cash at handover; tips split per REQ-161.",
     "done_when": "with cards off, a renter finishing a booking sees the tip step, can add a tip, and the tip is recorded and split once the e-Transfer or cash is recorded.",
-    "proof": "supabase/migrations/5255_r50h2_tips_without_card.sql; web/src/features/portal/TipPicker.tsx; web/src/features/money/EtransferPay.tsx; web/src/features/money/BookingTips.tsx; the checkout, booking and tip pages",
+    "proof": "supabase/migrations/5255_r50h2_tips_without_card.sql; supabase/migrations/5256_r50h2_tips_review_fixes.sql; web/src/features/portal/TipPicker.tsx; web/src/features/money/EtransferPay.tsx; web/src/features/money/BookingTips.tsx; the checkout, booking and tip pages",
     "test": "supabase/tests/99_r50h2_tips_without_card.sql; web/src/features/money/tips.test.ts; web/src/features/money/card-pay.test.ts"
   },
   {

@@ -22,7 +22,7 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged
   const router = useRouter();
   const [pending, run] = useTransition();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState<{ method: string; amount: string; reference: string; received_on: string }>({ method: pledged?.method ?? 'cash', amount: pledged ? (pledged.amount_cents / 100).toFixed(2) : '', reference: '', received_on: today() });
+  const [f, setF] = useState<{ method: string; amount: string; reference: string; received_on: string; second: boolean }>({ second: false, method: pledged?.method ?? 'cash', amount: pledged ? (pledged.amount_cents / 100).toFixed(2) : '', reference: '', received_on: today() });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const paid = tips.filter((t) => t.status === 'paid');
   const total = paid.reduce((a, t) => a + t.amount_cents, 0);
@@ -31,9 +31,9 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged
   const amount = cents(f.amount);
   const why = !amount || amount <= 0 ? 'Enter the amount of the tip first.' : f.method === 'e_transfer' && f.reference.trim().length < 3 ? 'Enter the e-Transfer reference first.' : '';
   const record = () => run(async () => {
-    const r = await offersDo<{ shares?: Array<{ role: string; amount_cents: number }> }>('record_booking_payment', { booking, covers: 'tip', method: f.method, amount_cents: amount, reference: f.reference, received_on: f.received_on });
+    const r = await offersDo<{ shares?: Array<{ role: string; amount_cents: number }> }>('record_booking_payment', { booking, covers: 'tip', method: f.method, amount_cents: amount, reference: f.reference, received_on: f.received_on, second: f.second });
     setMsg({ ok: r.ok, text: r.ok ? `Tip of ${fmt(amount ?? 0)} recorded. Thank you to the team!` : r.message });
-    if (r.ok) { setOpen(false); setF({ ...f, amount: '', reference: '' }); router.refresh(); }
+    if (r.ok) { setOpen(false); setF({ ...f, amount: '', reference: '', second: false }); router.refresh(); }
   });
   const split = (tip: TipRow, staffId: string | null, name: string) => run(async () => {
     const r = await offersDo('tip_split_set', { tip: tip.id, reason: `All to ${name} (Admin)`, shares: [{ staff_id: staffId, amount_cents: tip.amount_cents }] });
@@ -70,6 +70,7 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged
             <div className="field ad-field"><label className="label" htmlFor="bm-tref">Reference{f.method === 'e_transfer' ? '' : ' (optional)'}</label><input className="input" id="bm-tref" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} data-testid="bm-tref" /></div>
             <div className="field ad-field"><label className="label" htmlFor="bm-ton">Received on</label><DateInput className="input" id="bm-ton" type="date" value={f.received_on} max={today()} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></div>
           </div>
+          <label className="check" htmlFor="bm-tsecond"><input type="checkbox" id="bm-tsecond" checked={f.second} onChange={(e) => setF({ ...f, second: e.target.checked })} data-testid="bm-tsecond" /> <span>A second tip (the renter tipped again)</span></label>
           <button className="btn btn--primary btn--sm" type="submit" disabled={pending || !!why} aria-describedby={why ? 'bm-tip-why' : undefined} data-testid="bm-tip-go">{pending ? 'Working' : 'Record the tip'}</button>
           {why && <p className="hint" id="bm-tip-why" data-testid="bm-tip-why">{why}</p>}
         </form>)}

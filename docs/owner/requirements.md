@@ -901,7 +901,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ### REQ-163 Tip step shows at the end of every booking
 - Status: done
-- Proof: supabase/migrations/5255_r50h2_tips_without_card.sql; web/src/features/portal/TipPicker.tsx; web/src/features/money/EtransferPay.tsx; web/src/features/money/BookingTips.tsx; the checkout, booking and tip pages
+- Proof: supabase/migrations/5255_r50h2_tips_without_card.sql; supabase/migrations/5256_r50h2_tips_review_fixes.sql; web/src/features/portal/TipPicker.tsx; web/src/features/money/EtransferPay.tsx; web/src/features/money/BookingTips.tsx; the checkout, booking and tip pages
 - Test: supabase/tests/99_r50h2_tips_without_card.sql; web/src/features/money/tips.test.ts; web/src/features/money/card-pay.test.ts
 - Asked: Nov 28 13:12
 - Owner: "The tips seem to not be showing up as a final step when making a booking"
