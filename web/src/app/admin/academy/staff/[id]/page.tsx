@@ -44,11 +44,11 @@ export default async function AcademyPerson({ params }: { params: Promise<{ id: 
           <ul className="ac-sections" data-testid={`ap-${path.code}`}>{path.sections.map((r) => {
             const x = byId.get(r.id);
             const line = x ? sectionLine(x) : `lessons ${r.viewed} of ${r.lessons} · ${r.passed ? `passed, best ${pct(r.best_bps)}` : 'no quiz yet'}`;
-            const state = r.passed ? null : !r.open ? 'closed' : r.unlocked_early ? 'opened early' : null;
+            const state = r.passed ? null : !r.open ? 'Closed' : r.unlocked_early ? 'Opened early' : null;
             return (
               <li key={r.id} data-testid={`ap-row-${r.slug}`}>
                 <details>
-                  <summary><b>{r.title}</b>{state ? <span className="small muted"> ({state})</span> : null}<br /><span className="small" data-testid={`ap-line-${r.slug}`}>{line}</span></summary>
+                  <summary><b>{r.title}</b>{state ? <span className="small muted"> · {state}</span> : null}<br /><span className="small" data-testid={`ap-line-${r.slug}`}>{line}</span></summary>
                   <div className="stack-s small ac-tries">
                     {!x?.attempts.length && <p className="muted">No quiz yet.</p>}
                     {x?.attempts.map((a) => (
@@ -58,10 +58,11 @@ export default async function AcademyPerson({ params }: { params: Promise<{ id: 
                           <li key={w.q}>{w.prompt}<br /><span className="is-wrong">Gave: {w.given ?? 'no answer'}</span><br /><span className="is-right">Right: {w.right}</span></li>))}</ol>}
                       </div>))}
                     {!!r.flagged && <p className="muted">{r.flagged} {r.flagged === 1 ? 'try was' : 'tries were'} answered too fast.</p>}
-                    {!r.open && !r.passed && <Act action="academy_unlock" payload={{ user_id: id, section: r.id }} label="Open early" testId={`unlock-${r.slug}`} refresh={[here]}
-                      fields={[{ name: 'reason', label: 'Reason', required: true, placeholder: 'For example: experienced in this work' }]} done="Opened." />}
                   </div>
                 </details>
+                {/* a closed section opens early in one tap, without opening the details */}
+                {!r.open && !r.passed && <div className="ac-open-early"><Act action="academy_unlock" payload={{ user_id: id, section: r.id }} label="Open early" testId={`unlock-${r.slug}`} refresh={[here]}
+                  fields={[{ name: 'reason', label: 'Reason', required: true, placeholder: 'For example: experienced in this work' }]} done="Opened." /></div>}
               </li>); })}</ul>
         </Card>
       ))}

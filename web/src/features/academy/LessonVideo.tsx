@@ -69,7 +69,7 @@ async function recordAndSave(canvas: HTMLCanvasElement, row: { lesson: string; t
 }
 
 /** r50 hotfix 2 (REQ-154): the lesson as its stored video, the same file for every staff member; the slideshow player
- *  only while the lesson has no current video (the academy-videos job makes it), or when the person asks for it.
+ *  shows at once, and stays while the lesson has no current video (the academy-videos job makes it) or when asked for.
  *  Watched counts once the video has played to its end with most of it seen (seeking to the end does not count). */
 export function LessonPlayer({ lesson, onDone, testId = 'lesson-video', admin = false }: { lesson: Lesson; onDone?: () => void; testId?: string; admin?: boolean }) {
   const [video, setVideo] = useState<Video | undefined>(undefined);
@@ -79,7 +79,7 @@ export function LessonPlayer({ lesson, onDone, testId = 'lesson-video', admin = 
   useEffect(() => {
     void staffRead<{ lessons: Row[] }>('academy_videos', { lesson: lesson.id }).then((r) => { if (alive.current) setVideo(r.ok ? r.data.lessons[0]?.video ?? null : null); });
   }, [lesson.id]);
-  if (video === undefined) return <div aria-busy="true" style={{ aspectRatio: '16 / 9', background: 'var(--grey-100)', borderRadius: '6px' }} />;
+  // the slideshow at once while the read runs or when there is no video; the stored video replaces it once found
   if (!video || slides) return (
     <div className="stack">
       <ScenePlayer lesson={lesson} onDone={onDone} testId={testId.replace('lesson-video', 'player')} admin={admin} />
