@@ -22,6 +22,7 @@ import { blocksFor, openAgreement, unsignedBundle } from '@/server/portal/agreem
 import { keyTerms, loadBundle } from '@/server/agreements/bundle';
 import { viewAs } from '@/server/view-as';
 import { companionOf, openCompanionQuietly } from '@/server/portal/blindspot';
+import { openPartnersQuietly, partnersOf } from '@/server/portal/partner-agreements';
 import { rpc } from '@/lib/db/repo';
 import { PUSH_BACK } from '@/server/portal/payment';
 import { accountGate, GATE_MESSAGE } from '@/server/sign-in-settings';
@@ -64,6 +65,9 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // the second agreement (Blind Spot's, 0127): made here when the rental agreement was opened before it was in use
   let companion = b.agreement?.status === 'open' ? await companionOf(b.id) : null;
   if (b.agreement?.status === 'open' && !companion && !va) { await openCompanionQuietly(b.id, user.id); companion = await companionOf(b.id); }
+  // REQ-157 (5280): the partner's own rental agreements of this car or booking, signed in the same session
+  if (b.agreement?.status === 'open' && !va) await openPartnersQuietly(b.id, user.id);
+  const partners = b.agreement?.status === 'open' ? (await partnersOf(b.id).catch(() => [])).filter((p) => p.status === 'open') : [];
   const signing = s.step === 'sign' && b.agreement?.status === 'open';
   const paying = s.step === 'pay';
   // hotfix 3420 (the owner, Nov 23: "make paying and booking easier, never harder"): the licence and the insurance pages
@@ -171,12 +175,18 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                       <p className="small muted">We rent under Blind Spot Car Rental&apos;s insurance, so your rental also has their agreement, filled in with the same booking and details. Your one signature below signs both agreements.</p>
                     </div>
                   )}
+                  {partners.map((p) => (
+                    <div key={p.id} className="stack" data-testid="sign-partner">
+                      <div className="pt-card__head"><h4 className="d4">{p.title}</h4><a className="link" href={`/account/documents/${p.document_id}`} data-testid="partner-pdf">Download PDF</a></div>
+                      <p className="small muted">{p.partner ? `${p.partner} owns this car, so your rental also has their agreement.` : 'Your rental also has this agreement.'} Read it before you sign: your one signature below signs it too, in the boxes it asks for.</p>
+                    </div>
+                  ))}
                 </section>
                 <section className="pt-card" aria-labelledby="pt-sign">
                   <h3 className="d4" id="pt-sign">Your signature</h3>
                   {needDetails && <p className="alert alert--warn" role="note"><span>Add your details above first, so the agreement shows them.</span></p>}
                   {charge && <p className="small" data-testid="sign-charge-note">Read and sign your rental agreement; your card is charged when you sign. We charge {money(charge.amount_cents, { cents: true })} to the card ending {charge.last4 ?? 'on file'} when you press Accept and sign.</p>}
-                  <SignForm number={b.booking_number} sha={b.agreement.document_sha256} companionSha={companion?.status === 'open' ? companion.document_sha256 : null} consents={consents()} legalName={legal} fixNameHref="#pt-details" terms={bundle ? keyTerms(bundle) : []}
+                  <SignForm number={b.booking_number} sha={b.agreement.document_sha256} companionSha={companion?.status === 'open' ? companion.document_sha256 : null} partnerShas={partners.map((p) => p.document_sha256)} consents={consents()} legalName={legal} fixNameHref="#pt-details" terms={bundle ? keyTerms(bundle) : []}
                     button={charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`} />
                   <p className="xs muted">We record the time, your IP address and device with your signature. CarmaCars countersigns {noPay ? 'as soon as you sign' : 'when you pay'}. <Link prefetch={false} className="link" href="/privacy">Privacy</Link></p>
                 </section>

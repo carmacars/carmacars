@@ -6,6 +6,7 @@ import { Badge, Card, PageHead } from '@/features/admin/ui';
 import { AgreementView } from '@/features/agreement/AgreementView';
 import { CompanyDocUpload } from '@/features/admin/company-documents/CompanyDocUpload';
 import { CompanyDocFields, CompanyDocRetry, CompanyDocSign } from '@/features/admin/company-documents/CompanyDocSign';
+import { PartnerFields, type PartnerOption, type PartnerState } from '@/features/admin/company-documents/PartnerFields';
 import { bodyBlocks, fieldLabel, statusLabel, type CompanyDocAdmin, type CompanyDocPage, type CompanyDocs } from '@/features/company-documents/model';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,9 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
   const { read } = await page(`/admin/company-documents/${id}`);
   const [d, list] = await Promise.all([read<CompanyDocPage>('company_document', { document: id }).catch(() => null), read<CompanyDocs>('company_documents')]);
   if (!d) notFound();
+  // REQ-157 (5280): a partner's rental agreement, with the fields the renter signs
+  type PartnerRead = { version_id: string; has_file: boolean; agreement: (Omit<PartnerState, 'stale'> & { stale: boolean }) | null; partners: PartnerOption[] };
+  const partner = d.kind === 'partner_rental_agreement' ? await read<PartnerRead>('partner_rental_agreement', { document: id }).catch(() => null) : null;
   const admins: CompanyDocAdmin[] = list.admins;
   const v = d.current;
   const signable = v.file_kind === 'signable' && !!v.body_md;
@@ -55,6 +59,13 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
               <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} /></CompanyDocSign>
           : <div style={{ maxHeight: '60dvh', overflowY: 'auto' }} tabIndex={0} role="region" aria-label={d.title}><AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} /></div>}
         {d.me?.status === 'signed' && <p className="small" data-testid="cdoc-you-signed">You signed{d.me.signed_at ? ` on ${when(d.me.signed_at)}` : ''}.</p>}
+      </Card>
+    )}
+    {partner && (
+      <Card title="Fields to sign" testId="pa-card" aside={partner.agreement ? <Badge s={partner.agreement.active ? 'approved' : 'draft'}>{partner.agreement.active ? 'In use for bookings' : 'Not in use yet'}</Badge> : undefined}>
+        <p className="small muted">The renter signs this agreement with ours, in the same signing steps, on every booking it applies to. The site finds the places to sign, initial, date and fill; check each one, move or change it, then save.</p>
+        {partner.has_file ? <PartnerFields document={d.id} version={partner.version_id} saved={partner.agreement} partners={partner.partners} />
+          : <p className="small" data-testid="pa-no-file">Upload the partner&apos;s PDF below first. A Word file: save it as PDF in Word (File, Save as, PDF), then upload the PDF.</p>}
       </Card>
     )}
     <Card title="New version" testId="cdoc-new-version">

@@ -6,6 +6,8 @@ export interface SigningState {
   /** 0185: confirmed on a payment received another way before the renter signed */ paid_unsigned?: boolean;
   agreement: { id: string; status: string; document_id: string; document_sha256: string; agreement_number: string | null } | null;
   companion: { status: string; document_id: string; document_sha256: string } | null;
+  /** REQ-157 (5280): the partner agreements signed with the renter's signature */
+  partners?: Array<{ id: string; title: string; status: string; document_id: string; document_sha256: string }>;
   signers: Signer[];
 }
 export interface ReportPhoto { seq: number; shot: string; bucket: string; path: string; taken_at: string | null; latitude: number | null; longitude: number | null; damage_label: string | null; angle?: string | null; taken_by?: 'renter' | 'staff' | null; taken_by_name?: string | null;

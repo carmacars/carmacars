@@ -1131,13 +1131,13 @@
     "id": "REQ-157",
     "title": "E-sign partner rental agreements",
     "area": "10. Staff portals and academy",
-    "status": "not started",
-    "asked": "Nov 28 11:43",
+    "status": "in progress",
+    "asked": "Nov 28 11:43; Nov 28 11:49 \"Just do it as a hotfix\"",
     "owner_quote": "\"we need an e-sign section so that we can use our whole e-signature tool on rental agreements that are provided to us from partners. So for example, if another car rental company that we are renting out their cars for them gives us a rental agreement to add on to ours, we should be able to add in their agreements and create an e-sign tool for it right away by uploading their agreement, and it detects the fields to e-sign into. And if it doesn't detect it properly, we should be able to adjust it and stuff like that.\"",
     "rule": "Admin uploads a partner's agreement (PDF or Word); the site detects the fields to sign, initial, date and fill and places them; Admin can move, add, remove and relabel fields; the agreement can be attached to a partner's cars or bookings so the renter signs it with ours in the same e-sign flow (same identity checks, audit trail and signed PDF).",
     "done_when": "a partner PDF uploaded in Admin gets its fields detected, can be adjusted, and a renter on a booking of that partner's car signs both agreements in one flow and gets both signed PDFs.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "branch r50-hotfix2 (hotfix, not on main, not live): supabase/migrations/5280_r50h2_partner_agreements.sql (company document kind partner_rental_agreement; partner_agreements, partner_agreement_bookings, booking_partner_agreements; server_esign_signer lists the partner PDF in the renter's one signing session; app.record_signature signs it only when that session covered its SHA-256; signed copy filed after the countersignature; the agreement-to-sign and signed emails attach it; vision purpose agreement_fields, never Gemini); web src/features/partner-agreements/model.ts (field detection from the text layer, the vision answer's checks, the values) and stamp.ts (the fields drawn on the partner's PDF, then the certificate of completion); src/features/admin/company-documents/PartnerFields.tsx (Admin page preview: move by drag or arrow keys, resize, add, remove, relabel, partner, all cars or chosen bookings, on or off); src/server/portal/partner-agreements.ts (copied beside the rental agreement when it opens, signed copy); Sign and pay and the hand-over screen list it. Word files: the Admin saves them as PDF first (the page says how); no server converts Word yet",
+    "test": "supabase/tests/99_r50h2_partner_agreements.sql; web/src/features/partner-agreements/model.test.ts; web/tests/e2e/partner-agreements.spec.ts (phone; not run locally: GAP until CI runs it)"
   },
   {
     "id": "REQ-150",

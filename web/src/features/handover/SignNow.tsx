@@ -124,6 +124,7 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
         <p className="muted">{who.role === 'renter' ? 'Your rental agreement, filled in with your booking and your details.' : 'You are an additional driver on this booking. Read the agreement and accept it.'}</p></header>
       <details className="sg-docs" open><summary>Read the full rental agreement</summary>{agreement}</details>
       {who.role === 'renter' && s.companion && <p className="small" data-testid="sn-companion">We rent under Blind Spot Car Rental&apos;s insurance, so your rental also has their agreement, filled in with the same booking and details. Your one signature below signs both agreements.</p>}
+      {who.role === 'renter' && (s.partners ?? []).some((p) => p.status === 'open') && <p className="small" data-testid="sn-partner">Your rental also has the car owner&apos;s own agreement: {(s.partners ?? []).filter((p) => p.status === 'open').map((p) => p.title).join(', ')}. It is in your documents to read, and your one signature below signs it too.</p>}
       <fieldset className="pt-consents">
         <legend>Before you sign</legend>
         <label className="check pk-all"><input type="checkbox" checked={all} onChange={(e) => setTicked(e.target.checked ? new Set(consents.map((c) => c.code)) : new Set())} data-testid="sn-consents-all" />
@@ -132,7 +133,7 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
           <label key={c.code} className="check"><input type="checkbox" checked={ticked.has(c.code)} onChange={(e) => { const n = new Set(ticked); if (e.target.checked) n.add(c.code); else n.delete(c.code); setTicked(n); }} />
             <span><b>{c.n}. {c.title}.</b> {c.text}</span></label>))}</div>
       </fieldset>
-      <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} onReady={setSig} docsLabel={who.role === 'renter' && s.companion ? 'both agreements' : 'the agreement'} />
+      <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} onReady={setSig} docsLabel={who.role === 'renter' && (s.companion || (s.partners ?? []).some((p) => p.status === 'open')) ? 'all the agreements' : 'the agreement'} />
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         <button className="btn btn--primary btn--lg" type="button" disabled={pending} onClick={submit} data-testid="sn-sign">{pending ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'}</button>

@@ -685,3 +685,22 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .pb-wait { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .pb-wait > li { padding-bottom: var(--s-3); border-bottom: 1px solid rgb(0 0 0 / 0.08); }
 .rc-link { overflow-wrap: anywhere; word-break: break-all; }
+
+/* REQ-157 (5280): the partner agreement's field editor. A page is its canvas with the fields over it, each box placed in
+   percent of the page; a finger drags a field without scrolling the page (touch-action on the field only). */
+.pa-pages { overflow-x: hidden; }
+.pa-page { position: relative; max-width: 100%; background: var(--white); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); }
+.pa-canvas { display: block; width: 100%; height: auto; }
+.pa-page__n { position: absolute; right: var(--s-2); bottom: var(--s-1); }
+.pa-field { position: absolute; display: block; padding: 0; margin: 0; min-width: 12px; min-height: 10px; border: 2px solid rgb(217 30 24 / 0.75);
+  background: rgb(217 30 24 / 0.1); border-radius: var(--r-1); cursor: grab; touch-action: none; text-align: left; overflow: visible; }
+.pa-field--initials, .pa-field--date { border-color: rgb(20 90 200 / 0.75); background: rgb(20 90 200 / 0.1); }
+.pa-field--name, .pa-field--text { border-color: rgb(20 130 70 / 0.75); background: rgb(20 130 70 / 0.1); }
+.pa-field.is-on { box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35); }
+.pa-field:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
+.pa-field__label { position: absolute; left: 0; bottom: 100%; max-width: 14rem; padding: 0 var(--s-1); font-size: var(--fs-2xs); line-height: 1.4;
+  color: var(--white); background: rgb(0 0 0 / 0.7); border-radius: var(--r-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.pa-field__size { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--black);
+  border: 3px solid var(--white); cursor: nwse-resize; touch-action: none; }
+@media (pointer: coarse) { .pa-field__size { width: 30px; height: 30px; right: -15px; bottom: -15px; } }
+.pa-panel { padding: var(--s-3); border-radius: var(--r-2); background: var(--grey-50); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08); }

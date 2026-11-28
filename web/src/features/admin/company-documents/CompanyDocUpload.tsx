@@ -24,7 +24,8 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, sig
     form.set('signers', JSON.stringify(signers.map((s) => ({ user_id: s.user_id, role_label: s.role_label.trim() || 'Signer' }))));
     const r = await companyDocumentSave(form);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    if (r.data.file_kind === 'signable') { router.push(`/admin/company-documents/${r.data.document}`); return; }
+    // REQ-157: a new partner rental agreement opens on its page, where its fields are found and placed
+    if (r.data.file_kind === 'signable' || (!document && form.get('kind') === 'partner_rental_agreement')) { router.push(`/admin/company-documents/${r.data.document}`); return; }
     setMsg({ ok: true, text: `Saved as version ${r.data.version}.` });
     if (document) setOpen(false);
     router.refresh();

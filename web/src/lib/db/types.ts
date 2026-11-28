@@ -3288,6 +3288,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      booking_partner_agreements: {
+        Row: {
+          id: string;
+          booking_id: string;
+          rental_agreement_id: string;
+          partner_agreement_id: string;
+          title: string;
+          fields: Json;
+          pages: Json;
+          document_id: string;
+          document_sha256: string;
+          status: string;
+          renter_signed_at: string | null;
+          renter_record_id: string | null;
+          esign_session_id: string | null;
+          signed_document_id: string | null;
+          signed_sha256: string | null;
+          completed_at: string | null;
+          superseded_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          rental_agreement_id: string;
+          partner_agreement_id: string;
+          title: string;
+          fields?: Json;
+          pages?: Json;
+          document_id: string;
+          document_sha256: string;
+          status?: string;
+          renter_signed_at?: string | null;
+          renter_record_id?: string | null;
+          esign_session_id?: string | null;
+          signed_document_id?: string | null;
+          signed_sha256?: string | null;
+          completed_at?: string | null;
+          superseded_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          rental_agreement_id?: string;
+          partner_agreement_id?: string;
+          title?: string;
+          fields?: Json;
+          pages?: Json;
+          document_id?: string;
+          document_sha256?: string;
+          status?: string;
+          renter_signed_at?: string | null;
+          renter_record_id?: string | null;
+          esign_session_id?: string | null;
+          signed_document_id?: string | null;
+          signed_sha256?: string | null;
+          completed_at?: string | null;
+          superseded_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       booking_periods: {
         Row: {
           id: string;
@@ -19200,6 +19266,75 @@ export type Database = {
           voided_at?: string | null;
           voided_by?: string | null;
           void_reason?: string | null;
+        };
+        Relationships: [];
+      };
+      partner_agreement_bookings: {
+        Row: {
+          agreement_id: string;
+          booking_id: string;
+          added_by: string | null;
+          added_at: string;
+        };
+        Insert: {
+          agreement_id: string;
+          booking_id: string;
+          added_by?: string | null;
+          added_at?: string;
+        };
+        Update: {
+          agreement_id?: string;
+          booking_id?: string;
+          added_by?: string | null;
+          added_at?: string;
+        };
+        Relationships: [];
+      };
+      partner_agreements: {
+        Row: {
+          id: string;
+          company_document_id: string;
+          version_id: string;
+          owner_id: string | null;
+          applies_to: string;
+          active: boolean;
+          fields: Json;
+          pages: Json;
+          detected_by: string;
+          created_by: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_document_id: string;
+          version_id: string;
+          owner_id?: string | null;
+          applies_to?: string;
+          active?: boolean;
+          fields?: Json;
+          pages?: Json;
+          detected_by?: string;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_document_id?: string;
+          version_id?: string;
+          owner_id?: string | null;
+          applies_to?: string;
+          active?: boolean;
+          fields?: Json;
+          pages?: Json;
+          detected_by?: string;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -38719,6 +38854,7 @@ export type Database = {
       server_apply_booking_change: { Args: { p_request: string; p_by: string; p_processor?: Json; p_amount_cents?: number }; Returns: Json };
       server_attach_companion_signed: { Args: { p_companion: string; p_storage_path: string; p_sha256: string }; Returns: string };
       server_attach_owner_signed_copy: { Args: { p_request: string; p_path: string; p_sha256: string }; Returns: string };
+      server_attach_partner_signed: { Args: { p_row: string; p_storage_path: string; p_sha256: string }; Returns: string };
       server_attach_signed_amendment: { Args: { p_amendment: string; p_storage_path: string; p_sha256: string }; Returns: string };
       server_auth_sms: { Args: { p: Json }; Returns: Json };
       server_auth_sms_result: { Args: { p: Json }; Returns: Json };
@@ -38747,6 +38883,7 @@ export type Database = {
       server_booking_gift_state: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_booking_heard_about: { Args: { p_booking_number: string; p_value: string }; Returns: boolean };
       server_booking_licence_state: { Args: { p_numbers: string[] }; Returns: Json };
+      server_booking_partner_agreements: { Args: { p_booking: string }; Returns: Json };
       server_booking_payment_capture_failed: { Args: { p_booking: string; p_processor: Json; p_error: string }; Returns: undefined };
       server_booking_payment_captured: { Args: { p_booking: string; p_processor: Json }; Returns: number };
       server_booking_payment_facts: { Args: { p_booking: string }; Returns: Json };
@@ -38980,6 +39117,7 @@ export type Database = {
       server_open_agreement_companion: { Args: { p_booking: string; p_by: string; p_template: string; p_storage_path: string; p_sha256: string }; Returns: string };
       server_open_amendment: { Args: { p_request: string; p_by: string; p_sha256: string; p_storage_path: string; p_template_version: string }; Returns: Json };
       server_open_by_content: { Args: { p_by: string; p_keys: string[] }; Returns: Json };
+      server_open_partner_agreement: { Args: { p_booking: string; p_by: string; p_agreement: string; p_storage_path: string; p_sha256: string }; Returns: string };
       server_outbox_note_cf_fallback: { Args: { p_id: string; p_error: string }; Returns: undefined };
       server_outbox_note_ses_fallback: { Args: { p_id: string; p_error: string }; Returns: undefined };
       server_outbox_record_bounce: { Args: { p_provider_id: string; p_kind: string; p_detail?: string; p_email?: string }; Returns: string };
@@ -39013,6 +39151,7 @@ export type Database = {
       server_owner_schedule_change: { Args: { p_by: string; p_change: string }; Returns: Json };
       server_owner_schedule_changes: { Args: { p_by: string }; Returns: Json };
       server_owner_steps: { Args: never; Returns: Json };
+      server_partner_agreements_due: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_partner_crm_done: { Args: { p: Json }; Returns: Json };
       server_partner_crm_due: { Args: never; Returns: Json };
       server_partner_crm_job: { Args: { p_conn: string; p_by?: string; p_kind?: string }; Returns: Json };

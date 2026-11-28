@@ -11,7 +11,8 @@ import { useAct } from './useAct';
 // The rental agreement's signature: the four statements of Part 6 stay on screen word for word, and one tap on "All
 // four" ticks them; then the signature that holds up (0154): the code, the reading, the initials on the key terms, the
 // consents and the drawn signature (EsignFlow); one button.
-export function SignForm({ number, token, sha, companionSha, consents, legalName, button, onDone, terms }: { number?: string; token?: string; sha: string; companionSha?: string | null; consents: Consent[]; legalName: string; button: string; onDone?: () => void; fixNameHref?: string; terms: Clause[] }) {
+export function SignForm({ number, token, sha, companionSha, partnerShas = [], consents, legalName, button, onDone, terms }: { number?: string; token?: string; sha: string; companionSha?: string | null;
+  /** REQ-157: the partner agreements signed in the same session (their SHA-256; a change starts a new session) */ partnerShas?: string[]; consents: Consent[]; legalName: string; button: string; onDone?: () => void; fixNameHref?: string; terms: Clause[] }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [sig, setSig] = useState<EsignReady | null>(null);
   const [local, setLocal] = useState<Record<string, string>>({});
@@ -48,7 +49,8 @@ export function SignForm({ number, token, sha, companionSha, consents, legalName
       </fieldset>
       <div className={`field${err('signature') ? ' has-error' : ''}`}>
         {/* a re-rendered agreement (details saved) is a new document: its own session */}
-        <EsignFlow key={`${sha}:${companionSha ?? ''}`} ctx={token ? { kind: 'driver', token } : { kind: 'renter', number: number! }} terms={terms} docsLabel={companionSha ? 'both agreements' : 'the agreement'}
+        <EsignFlow key={`${sha}:${companionSha ?? ''}:${partnerShas.join(',')}`} ctx={token ? { kind: 'driver', token } : { kind: 'renter', number: number! }} terms={terms}
+          docsLabel={partnerShas.length || companionSha ? (partnerShas.length + (companionSha ? 1 : 0) > 1 ? 'all the agreements above' : 'both agreements') : 'the agreement'}
           onReady={(v) => { setSig(v); if (v) setLocal((l) => ({ ...l, signature: '' })); }} />
         <span className="vh">{legalName}</span>
         <p className="error" role="alert" id="pt-sig-err">{err('signature') ?? ''}</p>

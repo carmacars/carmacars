@@ -23,6 +23,8 @@ export function fakeVision(): VisionModel {
       if (req.purpose === 'receipt_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: {
         vendor: 'Example Quick Lube', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()), subtotal: 85, tax: 11.05, total: 96.05,
         what: 'Synthetic oil change', plate: 'ZZZZ 123', vin: null, confidence: 90 } };
+      // a scanned partner agreement (5280, REQ-157): one signature line low on the page
+      if (req.purpose === 'agreement_fields') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { fields: [{ kind: 'signature', label: 'Renter signature', x: 0.1, y: 0.8, w: 0.4, h: 0.05 }] } };
       // a VIN photo (release 28): the same synthetic VIN, read with an O for the 0 the reader corrects
       if (req.purpose === 'vin_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { vin: '3FAKEPRM5RTOOOO42', other: [] } };
       // a licence photo (release 31): the front, sharp and whole, nothing printed read (the back's barcode carries the
