@@ -38,7 +38,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Apply migrations to Supabase and deploy the web app to Cloudflare (runs the full suite first)
+        description: Apply migrations to Supabase and deploy (the Worker only while the site is on it; else the web goes out with deploy-vps.yml)
         type: boolean
         default: false
       full:
@@ -498,8 +498,8 @@ jobs:
       DB_BACKEND: ${{ vars.DB_BACKEND }}
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
       DEPLOY_ENV: ${{ inputs.environment }}
-      # r42: set to vps after the switch to the company's server (docs/hosting/off-cloudflare.md): the Worker is then
-      # deployed as a standby (no custom domains, no cron) and this job leaves the site's DNS and inbound mail alone
+      # r42: set to vps after the switch to the company's server (docs/hosting/off-cloudflare.md): this job then leaves the
+      # site's DNS and inbound mail alone; REQ-164 (Nov 28): and builds and deploys no Worker at all (was: a standby)
       # r48 (3070): no repository variable is needed: the step "Where the site is live" sets WEB_LIVE_ON from the input
       # web_live_on, the variable WEB_LIVE_ON, or the zone itself (carmacars.ca's A record on the server)
       WEB_LIVE_ON_VAR: ${{ vars.WEB_LIVE_ON }}
@@ -539,8 +539,21 @@ jobs:
           if [ "$DEPLOY_ENV" != production ]; then echo "WEB_LIVE_ON=worker" >> "$GITHUB_ENV"; exit 0; fi
           live=$(scripts/deploy/cf-site.sh live-on) || { echo "::error title=deploy::Where carmacars.ca is served could not be read from Cloudflare: run again with web_live_on worker or vps"; exit 1; }
           echo "WEB_LIVE_ON=$live" >> "$GITHUB_ENV"
-          echo "::notice title=deploy::carmacars.ca is served by the $([ "$live" = vps ] && echo "company's server: the Worker is deployed as a standby (no domains, no cron)" || echo "Worker")"
+          echo "::notice title=deploy::carmacars.ca is served by the $([ "$live" = vps ] && echo "company's server: the Worker is not deployed (REQ-164)" || echo "Worker")"
+      # REQ-164 (Nov 28): with the site on the company's server the Worker is retired: no Worker build, no Worker deploy, no
+      # R2, KV or D1 for it, no workers.dev subdomain, no DNS for its custom domains. The web goes out with deploy-vps.yml.
+      # Files stay in Supabase Storage on the server (as deploy-vps sets them); the free pieces (DNS and proxy, Turnstile,
+      # Email Routing and the forwarder Worker) are untouched. docs/changes/2026-11-28-cloudflare-retire.md
+      - name: The Worker is retired (WEB_LIVE_ON=vps)
+        if: env.WEB_LIVE_ON == 'vps'
+        env:
+          PHOTOS_URL: ${{ vars.NEXT_PUBLIC_VEHICLE_PHOTOS_URL }}
+        run: |
+          echo "STORAGE_PROVIDER=supabase" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_VEHICLE_PHOTOS_URL=${PHOTOS_URL:-$NEXT_PUBLIC_SUPABASE_URL/storage/v1/object/public/vehicle-public}" >> "$GITHUB_ENV"
+          echo "::notice title=deploy::carmacars.ca is served by the company's server: the Worker is not built or deployed (REQ-164); deploy the web with deploy-vps.yml"
       - name: Cloudflare token, page cache and file storage (R2, KV, D1), Turnstile, DNS for the custom domains
+        if: env.WEB_LIVE_ON != 'vps'
         env:
           # 0321: the photos' address when set as a repository variable (a CDN or another host); else the storage's own
           NEXT_PUBLIC_VEHICLE_PHOTOS_URL: ${{ vars.NEXT_PUBLIC_VEHICLE_PHOTOS_URL }}
@@ -579,6 +592,7 @@ jobs:
           done
           echo "::notice title=deploy::Database API ready after $(( $(date +%s) - t0 )) s (last read: $out, $ok fast in a row)"
       - name: Build the Worker
+        if: env.WEB_LIVE_ON != 'vps'
         working-directory: web
         run: |
           # Public and non-secret settings: inlined by next build and compiled into the Worker by OpenNext.
@@ -613,6 +627,7 @@ jobs:
           # loaded before this deploy keeps its scripts and styles (scripts/deploy/keep-assets.mjs; never fails the deploy)
           if [ "$DEPLOY_ENV" = production ]; then node ../scripts/deploy/keep-assets.mjs .open-next/assets https://carmacars.ca || true; fi
       - name: Deploy the Worker (with its secrets)
+        if: env.WEB_LIVE_ON != 'vps'
         working-directory: web
         run: |
           umask 077

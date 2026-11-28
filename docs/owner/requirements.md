@@ -919,9 +919,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say "6 months"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.
 
 ### REQ-164 Retire the old Cloudflare Workers setup and its paid plan
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch hotfix-cf-retire: ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory, deletion steps and the plan-cancel click path in docs/changes/2026-11-28-cloudflare-retire.md. Open: the owner's yes for the deletions, the deletions, the Workers Paid cancel, the next bill
+- Test: web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)
 - Asked: Nov 28 14:01
 - Owner: "If a server switch is complete, then do the appropriate steps to organize the old server. If the server switch is complete to our own server, then make sure the previous server with Cloudflare has been deassembled and that the subscription has been terminated."
 - Rule: once the company server carries all live traffic, nothing on the site depends on the paid Cloudflare Workers plan: the main Worker is no longer deployed or reachable, CI stops deploying it, paid-only pieces (Worker KV/D1 if unused, Workers AI if replaced) are moved or removed, and the Workers Paid subscription is cancelled. Free pieces that still serve the site stay (DNS and proxy, Email Routing, the free email forwarder Worker, Turnstile, R2 only if it still holds media, with a plan to move it). Deletions are listed and confirmed with the owner before they run; the cancel click is the owner's if billing asks for it.
