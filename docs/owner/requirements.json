@@ -1227,13 +1227,13 @@
     "id": "REQ-164",
     "title": "Retire the old Cloudflare Workers setup and its paid plan",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 14:01",
     "owner_quote": "\"If a server switch is complete, then do the appropriate steps to organize the old server. If the server switch is complete to our own server, then make sure the previous server with Cloudflare has been deassembled and that the subscription has been terminated.\"",
     "rule": "once the company server carries all live traffic, nothing on the site depends on the paid Cloudflare Workers plan: the main Worker is no longer deployed or reachable, CI stops deploying it, paid-only pieces (Worker KV/D1 if unused, Workers AI if replaced) are moved or removed, and the Workers Paid subscription is cancelled. Free pieces that still serve the site stay (DNS and proxy, Email Routing, the free email forwarder Worker, Turnstile, R2 only if it still holds media, with a plan to move it). Deletions are listed and confirmed with the owner before they run; the cancel click is the owner's if billing asks for it.",
     "done_when": "an inventory shows every Cloudflare piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next Cloudflare bill has no Workers overage.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "branch hotfix-cf-retire: ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory, deletion steps and the plan-cancel click path in docs/changes/2026-11-28-cloudflare-retire.md. Open: the owner's yes for the deletions, the deletions, the Workers Paid cancel, the next bill",
+    "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)"
   },
   {
     "id": "REQ-070",
