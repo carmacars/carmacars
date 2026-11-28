@@ -79,10 +79,10 @@ test('the shared pop-ups fit a phone in the Admin, staff and renter portals (375
 });
 
 // R50 hotfix (the owner, Nov 25: "That bar at the top ... is just way too cluttered now"): the Admin's and a staff
-// member's top bar shows only the bell and the account menu; everything else is in the menu, which opens inside the screen.
-// At 320, 375, 768 and 1440: no overflow, the menu's list fits the window. REQ-143 (Nov 28, "it's too empty"): up to four
-// direct buttons join the bell and the account menu, so at most 6 visible items (tests/e2e/top-bar.spec.ts checks the row).
-test('the portal top bar keeps the essentials; the rest is in the account menu (320 to 1440)', async ({ browser }) => {
+// member's top bar stays short. REQ-143 (Nov 28, "it's too empty"): up to four direct buttons join the bell, so at most 6
+// items. REQ-158 (Nov 28, "those buttons shouldn't be hidden like that"): the account items are their own row under the
+// bar, every one visible. At 320, 375, 768 and 1440: no overflow, the labels inside their buttons, the assistant works.
+test('the portal top bar keeps the essentials; the account items show as buttons (320 to 1440)', async ({ browser }) => {
   test.skip(!isPhone(), 'one project is enough: the widths are set here');
   test.setTimeout(150_000);
   const sql = db();
@@ -96,21 +96,16 @@ test('the portal top bar keeps the essentials; the rest is in the account menu (
         await noOverflow(page);
         const shown = await page.locator('.ad__who .gd-frame-links > *').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length);
         expect(shown, `${home} at ${width}: items on the bar`).toBeLessThanOrEqual(6);
-        await openAccountMenu(page);
-        const panel = page.getByTestId('account-menu-panel');
-        await panelFits(page, panel);
-        await expect(panel.getByTestId('guide-link')).toBeVisible();
+        const tools = page.getByTestId('account-tools');
+        await expect(tools.getByTestId('guide-link')).toBeVisible();
+        await expect(page.getByTestId('account-menu-button')).toHaveCount(0);
         await labelsInButtons(page);
         await noOverflow(page);
-        await page.keyboard.press('Escape');
-        await expect(page.getByTestId('account-menu-button')).toHaveAttribute('aria-expanded', 'false');
-        // a dialog an item opens works after the menu closes: the assistant takes a click and typing
+        // a dialog an item opens takes a tap and typing
         if (width === 375) {
-          await openAccountMenu(page);
-          const open = page.getByTestId('account-menu-panel').getByTestId('assistant-open').first();
+          const open = tools.getByTestId('assistant-open').first();
           if (await open.isVisible().catch(() => false)) {
             await open.click();
-            await expect(page.getByTestId('account-menu-button')).toHaveAttribute('aria-expanded', 'false');
             const dlg = page.getByTestId('assistant-panel');
             await expect(dlg).toBeVisible();
             const box = dlg.locator('textarea.as-input');

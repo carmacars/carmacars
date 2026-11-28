@@ -7,7 +7,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 // The closed panel is hidden with visibility (never display: none), so a dialog one of its items opens (the assistant,
 // What's new, Report a bug) still shows, and takes clicks, after the menu closes (core.css).
 // Keyboard: the button says it opens a menu; opening moves focus to the first item; Escape closes and returns focus to the
-// button, except while an item's dialog is open (Escape is the dialog's); focus leaving the menu closes it.
+// button, except while an item's dialog is open (Escape is the dialog's); focus moving to something outside closes it.
+// REQ-158 (Nov 28, "None of the buttons under account even work" on his phone): a tap on a phone (Safari) does not focus
+// the button tapped, so the focused first item lost focus to nothing (relatedTarget null) and the blur closed the menu
+// before the tap's click arrived: the click then fell on a hidden panel. Focus going nowhere no longer closes it; a tap
+// outside does (pointerdown, below).
 const ITEMS = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const dialogOpen = () => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
 
@@ -31,7 +35,7 @@ export function AccountMenu({ children, label = 'Account' }: { children: React.R
 
   return (
     <div ref={box} className={`hd-more${open ? ' is-open' : ''}`} data-testid="account-menu"
-      onBlur={(e) => { if (open && !(e.relatedTarget && box.current?.contains(e.relatedTarget as Node))) setOpen(false); }}>
+      onBlur={(e) => { if (open && e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <button ref={btn} type="button" className="btn btn--quiet btn--sm hd-act hd-more__btn" aria-haspopup="true" aria-expanded={open} aria-controls={id} title={label}
         onClick={() => setOpen((v) => !v)} data-testid="account-menu-button">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" /></svg>

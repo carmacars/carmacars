@@ -5,7 +5,8 @@ import { acceptCookies, db, noOverflow } from './helpers';
 
 // REQ-143 (Nov 28): the top bar of Admin and staff has direct buttons for the most used pages beside Alerts and Account,
 // on one row at 375 and with their words on a desktop. REQ-145: the insurance dashboard is one tap away (the top bar
-// button, and the Admin menu's Insurance link) for Admin, customer service and Finance.
+// button, and the Admin menu's Insurance link) for Admin, customer service and Finance. REQ-158: the account items left
+// the bar for their own row (account-tools.spec.ts), so the bar is the direct buttons and Alerts.
 const SHOTS = 'test-results/top-bar';
 const PW = 'correct horse battery';
 mkdirSync(SHOTS, { recursive: true });
@@ -53,9 +54,9 @@ test('Admin: To do, Bookings, Insurance and Visitors on the top bar; Insurance o
   await page.goto('/admin/bookings', { waitUntil: 'networkidle' });
   for (const t of ['todo', 'bookings', 'insurance', 'visitors']) await expect(page.getByTestId(`top-${t}`)).toBeVisible();
   await expect(page.getByTestId('alerts-bell')).toBeVisible();
-  await expect(page.getByTestId('account-menu-button')).toBeVisible();
+  await expect(page.getByTestId('account-tools')).toBeVisible();
   await expect(page.getByTestId('top-bookings')).toHaveAttribute('aria-current', 'page');
-  await oneRow(page, 6);
+  await oneRow(page, 5);
   await page.locator('.ad__who').screenshot({ path: `${SHOTS}/${test.info().project.name}-admin.png` });
   // one tap: the top bar button opens the insurance dashboard
   await page.getByTestId('top-insurance').click();
@@ -82,7 +83,7 @@ for (const [fn, buttons, insurance] of [['cs', ['todo', 'requests', 'insurance',
     await page.goto('/staff', { waitUntil: 'networkidle' });
     for (const t of buttons) await expect(page.getByTestId(`top-${t}`)).toBeVisible();
     await expect(page.getByTestId('top-todo')).toHaveAttribute('aria-current', 'page');
-    await oneRow(page, buttons.length + 2);
+    await oneRow(page, buttons.length + 1);
     if (insurance) {
       await page.getByTestId('top-insurance').click();
       await page.waitForURL(/\/staff\/insurance-replacements$/);

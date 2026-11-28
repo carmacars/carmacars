@@ -427,6 +427,23 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
   .ad .ad__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }
 }
+/* REQ-158 (Nov 28): the account items of Admin and staff as their own buttons under the top bar (components/PortalTools.tsx),
+   never hidden behind an Account icon. A phone: equal cells, the icon above the word (up to six a row, staff four), a
+   long word on two lines inside its cell. A desktop: the rail's grid of three, the words shown. */
+.ad .ad__who .hd-tools { display: grid; gap: 2px; width: 100%; min-width: 0; padding-top: var(--s-1); border-top: 1px solid var(--line);
+  grid-template-columns: repeat(auto-fit, minmax(max(44px, calc((100% - 10px) / 6 - 1px)), 1fr)); }
+.ad .ad__who .hd-tools--4 { grid-template-columns: repeat(auto-fit, minmax(max(44px, calc((100% - 6px) / 4 - 1px)), 1fr)); }
+.ad .ad__who .hd-tools > form, .ad .ad__who .hd-tools > .gm-anchor { display: grid; min-width: 0; }
+.ad .ad__who .hd-tools .hd-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 56px;
+  margin: 0; padding: 6px 1px; font-size: 0.6875rem; line-height: 1.1; letter-spacing: -0.01em; text-align: center; white-space: normal; }
+.ad .ad__who .hd-tools .hd-act .hd-lbl { position: static; display: block; width: auto; height: auto; max-width: 100%; overflow: visible; clip: auto; white-space: normal; overflow-wrap: break-word; hyphens: none; }
+@media (max-width: 22rem) { .ad .ad__who .hd-tools .hd-act { font-size: 0.625rem; letter-spacing: -0.02em; } }
+@media (min-width: 64rem) {
+  .ad .ad__who .hd-tools, .ad .ad__who .hd-tools--4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ad .ad__who .hd-tools .hd-act { min-height: 48px; font-size: var(--fs-2xs); }
+}
+/* Guide me's list opens over the page, never clipped by the rail (it scrolls); a phone keeps its own sheet (guide-me.css) */
+@media (min-width: 40.01rem) { .ad .ad__who .hd-tools .gm-menu { position: fixed; top: var(--s-6); left: max(16px, calc(50vw - 11rem)); right: auto; } }
 @media (max-width: 47.99rem) {
   dialog, .popover, .cpop, .toasts, .ad-toasts, .mo-toasts, .stk, .stk-panel, .vd, .ccg, .ccw-panel, .fp-sheet, .mcal__panel, .as-toast { overflow-wrap: break-word; }
   dialog :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
