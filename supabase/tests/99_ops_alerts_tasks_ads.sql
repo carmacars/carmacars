@@ -1,6 +1,6 @@
 -- 99: one due-back alert a return (5230, REQ-146), a To do raised by two jobs at once (5231, REQ-148), the ads job and the
--- marketing pages read each car's facts once (5232, REQ-148). Fixtures start with "opsq".
-select test.suite('99 ops: return alerts, To do race, ads facts (5230 to 5232)');
+-- marketing pages read each car's facts once (5232, REQ-148), the sitemap hubs build no photos (5233). Fixtures start with "opsq".
+select test.suite('99 ops: return alerts, To do race, ads facts, sitemap hubs (5230 to 5233)');
 
 select test.mk_owner('opsq_o');
 select test.mk_vehicle('OPSQV1', 'opsq_o');
@@ -99,6 +99,17 @@ select test.ok('REQ-148: the photos of every car are the same as the public site
   (select bool_and(coalesce(c -> 'photos', '[]'::jsonb) = coalesce((select jsonb_agg(jsonb_build_object('path', ph ->> 'path', 'label', ph ->> 'label', 'shot', ph ->> 'shot', 'alt', ph ->> 'alt',
       'sample', coalesce((ph ->> 'sample')::boolean, false))) from jsonb_array_elements(app.public_listing_photos((c ->> 'vehicle_id')::uuid)) ph), '[]'::jsonb))
      from opsq_facts, jsonb_array_elements(f -> 'cars') c));
+-- 5233: the sitemap's model pages come without building any car's photos (sitemap_hubs read sitemap_all again before)
+create function pg_temp.opsq_hub_calls() returns text language plpgsql as $$
+declare v jsonb := public.sitemap_hubs();
+begin
+  return coalesce((select calls from pg_stat_xact_user_functions where schemaname = 'app' and funcname = 'public_listing_photos'), 0) || '|' || jsonb_typeof(v);
+end $$;
+select test.eq('REQ-148: the sitemap hubs build no photo gallery', pg_temp.opsq_hub_calls(), '0|array');
+select test.ok('REQ-148: the hubs file keeps every model page of the site''s own list that the vehicle sitemaps do not list',
+  (select bool_and(exists (select 1 from jsonb_array_elements(public.sitemap_hubs()) h where h ->> 'path' = s.path))
+     from app.public_sitemap() s where s.kind = 'model_hub' and not public.vehicle_sitemap_tree('')) is not false);
+
 -- the job reads the facts only when it writes something with them (the settings are put back after)
 create temp table opsq_set as select id, ads_social_drafts_enabled d, social_cal_enabled c from program_settings;
 update program_settings set ads_social_drafts_enabled = false, social_cal_enabled = false where true;

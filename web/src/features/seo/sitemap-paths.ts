@@ -20,3 +20,14 @@ export function pagePaths(o: { trackers: boolean; careers: string[] }): string[]
 export function familiesOf<T extends { path: string; lastmod: string | null }>(fam: T[], places: Array<{ slug: string }>): Array<{ path: string; lastmod: string | null }> {
   return [...fam.filter((r) => !TRACKER_PATHS.includes(r.path)), ...places.map((x) => ({ path: `/trackers/install/${x.slug}`, lastmod: null }))];
 }
+
+/** REQ-148 (Nov 28: the live /sitemap.xml answered 503 with nothing in the site's errors): why a sitemap could not be
+ *  made, in one word, for the answer's x-carmacars-reason header (the deploy self-check prints it) and the error log.
+ *  timeout: the database's statement timeout or a call that gave up; database: another database error; error: the rest. */
+export function busyReason(e: unknown): 'timeout' | 'database' | 'error' {
+  const x = e as { message?: unknown; code?: unknown } | null;
+  const m = String(x?.message ?? e ?? '');
+  if (x?.code === '57014' || /statement timeout|canceling statement|gave up|timed? ?out|did not answer in time/i.test(m)) return 'timeout';
+  if (typeof x?.code === 'string' && /^([0-9A-Z]{5}|PGRST\d+)$/.test(x.code)) return 'database';
+  return 'error';
+}

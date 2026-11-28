@@ -8,6 +8,7 @@ import { standInSvg } from '../features/car/studio.ts';
 
 test('a 5xx or Cloudflare\'s Error 1101 is a failure; a 404 or a redirect is not', () => {
   assert.equal(serverFailure(503, ''), 'answered 503');
+  assert.equal(serverFailure(503, '', new Headers({ 'x-carmacars-reason': 'timeout' })), 'answered 503 (reason: timeout)', 'REQ-148: the site\'s reason is named');
   assert.match(serverFailure(200, '<h1>Error 1101</h1> Worker threw exception') ?? '', /1101/);
   assert.equal(serverFailure(404, 'Not found'), null);
   assert.equal(serverFailure(307, ''), null);

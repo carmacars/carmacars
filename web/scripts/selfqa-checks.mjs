@@ -2,8 +2,10 @@
 // each takes what a page answered. Tested by src/lib/selfqa-checks.test.ts.
 
 /** A server failure: any 5xx, or Cloudflare's "Error 1101" (the Worker threw) on a page that otherwise answered. */
-export function serverFailure(status, body) {
-  if (status >= 500) return `answered ${status}`;
+export function serverFailure(status, body, headers) {
+  // REQ-148: the site's own reason for a 503 (x-carmacars-reason: timeout, database or error), when it gives one
+  const why = headers && typeof headers.get === 'function' ? headers.get('x-carmacars-reason') : null;
+  if (status >= 500) return `answered ${status}${why ? ` (reason: ${why})` : ''}`;
   if (/Error 1101|Worker threw exception/i.test(String(body ?? '').slice(0, 20000))) return 'Error 1101 (the Worker threw)';
   return null;
 }

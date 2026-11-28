@@ -57,7 +57,7 @@ async function selfQa() {
   if (slug) KEY.push(`/cars/${slug}`);
   await pool(KEY, 6, async (p) => {
     const r = await get(p);
-    const why = r.status === 0 ? `did not answer (${r.error})` : serverFailure(r.status, r.body);
+    const why = r.status === 0 ? `did not answer (${r.error})` : serverFailure(r.status, r.body, r.headers);
     if (why) fails.push({ check: 'http_5xx', detail: `${p} ${why}` });
   });
   // 2. the stand-ins: a listed car on one while it has a real photo (the database knows the photos), lettering off its wall

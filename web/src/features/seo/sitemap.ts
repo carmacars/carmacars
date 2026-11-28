@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
-import { familiesOf, FIXED, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
+import { busyReason, familiesOf, FIXED, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
 
 // The sitemaps read as the server (public paths only), not as a visitor: a file walks thousands of pages, which the
@@ -154,11 +154,19 @@ export const PRIORITY_CHUNK = 10_000;
 
 /** A sitemap that cannot be read now (the database busy): 503 with Retry-After, never a 500 (a crawler slows down and
  *  comes back; a 500 counts against the site's crawl rate and is reported as an error). */
-export function busyXml(retryAfter = 120): Response {
-  return new Response('Busy, try again shortly', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': String(retryAfter) } });
+export function busyXml(retryAfter = 120, reason?: string): Response {
+  return new Response('Busy, try again shortly', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': String(retryAfter),
+    ...(reason ? { 'x-carmacars-reason': reason } : {}) } });
 }
-export async function guarded(make: () => Promise<Response>): Promise<Response> {
-  try { return await make(); } catch { return busyXml(); }
+// REQ-148: a sitemap that cannot be made answers 503 (Google tries again) and is logged with its reason in the site's
+// errors (server_error_log, as instrumentation.ts logs a page): before, the 503 of /sitemap.xml left no trace.
+export async function guarded(make: () => Promise<Response>, path = '/sitemap'): Promise<Response> {
+  try { return await make(); } catch (e) {
+    const reason = busyReason(e);
+    await rpc('server_error_log', { p: { path, message: `GET sitemap ${path}: ${reason}: ${String((e as Error)?.message ?? e)}`.replace(/\s+/g, ' ').slice(0, 500) } }, { ...SR, skipViewAs: true })
+      .catch(() => {});
+    return busyXml(120, reason);
+  }
 }
 /** An old sitemap address (before 0124), moved for good to its root name. */
 export const moved = (to: string) => new Response(null, { status: 301, headers: { location: to, 'cache-control': 'public, max-age=86400' } });
