@@ -1212,6 +1212,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-163",
+    "title": "Tip step shows at the end of every booking",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 13:12",
+    "owner_quote": "\"The tips seem to not be showing up as a final step when making a booking\"",
+    "rule": "the tip step is the last step of every booking whatever the payment method: by card when cards are on, otherwise added to the e-Transfer amount (with the same e-Transfer instructions) or paid in cash at handover; tips split per REQ-161.",
+    "done_when": "with cards off, a renter finishing a booking sees the tip step, can add a tip, and the tip is recorded and split once the e-Transfer or cash is recorded.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",

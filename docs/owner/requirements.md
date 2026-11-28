@@ -899,6 +899,16 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: the connector and Admin Visitors show unique visitors in the last 30 days (not a sum of weeks) and signed-in users active in the last 30 days, by type (renters, owners, staff).
 - Done when: one call gives both 30-day counts, matching the visitor records.
 
+### REQ-163 Tip step shows at the end of every booking
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 13:12
+- Owner: "The tips seem to not be showing up as a final step when making a booking"
+- Cause found: the tip picker on the checkout page, the receipt and the tip link only shows when card payments are on (web/src/app/account/bookings/[number]/checkout/page.tsx:234 `tips && !cardOff`); cards are off since Stripe closed, so nobody sees it.
+- Rule: the tip step is the last step of every booking whatever the payment method: by card when cards are on, otherwise added to the e-Transfer amount (with the same e-Transfer instructions) or paid in cash at handover; tips split per REQ-161.
+- Done when: with cards off, a renter finishing a booking sees the tip step, can add a tip, and the tip is recorded and split once the e-Transfer or cash is recorded.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
