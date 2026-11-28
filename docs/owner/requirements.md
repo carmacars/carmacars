@@ -467,6 +467,8 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Test: to be added with the work
 - Asked: Nov 26 07:25
 - Owner: "too much homework in the admin portal ... figure out on its own"
+- Owner, Nov 28 11:28: "on the Academy page, there's still a massive to review section, which is irritating because I thought I told you to remove all of the shit that can be done by you across the whole portal, including all the review stuff and shit like that. It shows up in many sections where you're just giving me homework for things that realistically I don't really need to do, and you can figure it out."
+- Rule: no "to review" or approval queue for anything the system can decide itself (academy content, guides, generated media, data fixes); it is applied automatically and only real decisions (money out, hiring calls, legal) reach the owner. Applies to every portal.
 - Done when: what the system can resolve is resolved without a task.
 
 ### REQ-050 Guide changes need no owner review
@@ -797,6 +799,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Owner: "The website has the old WhatsApp group chat names in it." Asked for the new names: "Idk figure it out urself"
 - Rule: the real names of the groups live only in WhatsApp, so the site never names a group by an old name. It says "the Team group" (all staff) and "the Sales group" in every page, email, guide, notice and To do. Internal docs history may keep the old names.
 - Done when: no page, email, guide, notice or To do shows "CARMA Closers" or "CarmaCars Team" as a WhatsApp group name; they say Team group and Sales group.
+
+### REQ-154 Academy videos render once, for everyone
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 11:27
+- Owner: "When I render the videos in the Academy dashboard, shouldn't that render it for everybody? Because it seems like it's not rendering it for anybody, and everybody still sees the weird slideshow thing instead of the videos."
+- Rule: a lesson video rendered from the Academy dashboard is stored once and shown to every staff member on that lesson; the slideshow is only a fallback while no video exists. Lessons render on their own without the owner pressing anything.
+- Done when: after a render, every staff member opening that lesson sees the video, and every lesson has a video without a manual step.
 
 ## 11. Townhall and weekly Admin call
 

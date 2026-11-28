@@ -618,7 +618,7 @@
     "status": "in progress",
     "asked": "Nov 26 07:25",
     "owner_quote": "\"too much homework in the admin portal ... figure out on its own\"",
-    "rule": null,
+    "rule": "no \"to review\" or approval queue for anything the system can decide itself (academy content, guides, generated media, data fixes); it is applied automatically and only real decisions (money out, hiring calls, legal) reach the owner. Applies to every portal.",
     "done_when": "what the system can resolve is resolved without a task.",
     "proof": "branch r50-hotfix2-errors (not on main)",
     "test": "to be added with the work"
@@ -1078,6 +1078,18 @@
     "done_when": "no page, email, guide, notice or To do shows \"CARMA Closers\" or \"CarmaCars Team\" as a WhatsApp group name; they say Team group and Sales group.",
     "proof": "supabase/migrations/5240_whatsapp_group_names.sql; web/src/features/staff-onboarding/FunnelCard.tsx",
     "test": "supabase/tests/99_whatsapp_group_names.sql; web/src/features/staff-onboarding/model.test.ts; web/src/features/academy/gate.test.ts"
+  },
+  {
+    "id": "REQ-154",
+    "title": "Academy videos render once, for everyone",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 11:27",
+    "owner_quote": "\"When I render the videos in the Academy dashboard, shouldn't that render it for everybody? Because it seems like it's not rendering it for anybody, and everybody still sees the weird slideshow thing instead of the videos.\"",
+    "rule": "a lesson video rendered from the Academy dashboard is stored once and shown to every staff member on that lesson; the slideshow is only a fallback while no video exists. Lessons render on their own without the owner pressing anything.",
+    "done_when": "after a render, every staff member opening that lesson sees the video, and every lesson has a video without a manual step.",
+    "proof": "none yet",
+    "test": "GAP"
   },
   {
     "id": "REQ-070",
