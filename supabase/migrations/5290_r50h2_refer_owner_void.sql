@@ -6,7 +6,7 @@
 --      a. an owner referral link (0543) from the referrer to the referred owner with a share above 0: the referrer gets a
 --         "Referral share" of every rental of the referred owner's cars (Karan's case);
 --      b. a staff commission request (0340, owner_recruit_requests) of the referrer's own user for the referred owner that
---         is pending or approved: a flat or percent commission on the owner's cars.
+--         is approved: a flat or percent commission on the owner's cars.
 --    app.owner_referral_counts (5250) is replaced: it also says no for these, so app.owner_reward_sync never credits them
 --    and the Rewards tab marks them as not counting.
 -- 2. Old credits. Every refer-an-owner credit not yet paid out is voided with the reason when its referral was made before
@@ -29,9 +29,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select exists (select 1 from owner_referral_links k
                   where k.referrer_owner_id = p_referrer and k.referred_owner_id = p_referred and k.share_bps > 0)
       or exists (select 1 from owner_recruit_requests q join owners ro on ro.id = p_referrer
-                  where q.owner_id = p_referred and q.staff_id = ro.user_id and q.status in ('pending', 'approved'))
+                  where q.owner_id = p_referred and q.staff_id = ro.user_id and q.status = 'approved')
 $$;
-comment on function app.owner_referral_has_commission(uuid, uuid) is 'REQ-153 (5290): true when the referrer earns a commission on the referred owner''s cars (a referral share link above 0, or a pending or approved staff commission request of the referrer''s user). Such a referrer earns no refer-an-owner credit.';
+comment on function app.owner_referral_has_commission(uuid, uuid) is 'REQ-153 (5290): true when the referrer earns a commission on the referred owner''s cars (a referral share link above 0, or an approved staff commission request of the referrer''s user). Such a referrer earns no refer-an-owner credit.';
 
 create or replace function app.owner_referral_counts(p_referrer uuid, p_referred uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$

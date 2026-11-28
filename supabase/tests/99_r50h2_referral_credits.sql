@@ -193,7 +193,7 @@ select test.mk_vehicle('rfr_sam_car', 'rfr_sam');
 select test.mk_owner('rfr_sref', 'RFRSREF1');
 select test.mk_vehicle('rfr_sref_car', 'rfr_sref');
 insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps) values (test.id('owner:rfr_sam'), test.id('owner:rfr_sref'), 0);
-insert into owner_recruit_requests (owner_id, staff_id, kind, amount_cents, status) values (test.id('owner:rfr_sref'), (select user_id from owners where id = test.id('owner:rfr_sam')), 'flat', 5000, 'pending');
+insert into owner_recruit_requests (owner_id, staff_id, kind, amount_cents, status, a_kind, a_amount_cents, decided_at) values (test.id('owner:rfr_sref'), (select user_id from owners where id = test.id('owner:rfr_sam')), 'flat', 5000, 'approved', 'flat', 5000, now());
 insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at)
 values (test.id('vehicle:rfr_sref_car'), 'rfr-sref-car', 'published', now() - interval '181 days', now() - interval '181 days')
 on conflict (vehicle_id) do update set status = 'published', first_published_at = excluded.first_published_at;
