@@ -4,6 +4,7 @@ import { door, sessionAal } from '@/server/door';
 import { storage } from '@/integrations/storage';
 import { LESSON_MAX_BYTES } from '@/features/academy/video';
 import { foreignOrigin } from '@/lib/security/same-origin';
+import { byteRange } from '@/lib/byte-range';
 
 // Release 37 (2301): an academy lesson's video file. GET ?lesson=<id>[&download=1]: the lesson's current video from the
 // private documents bucket, for whoever may watch the lesson (the database decides: app.academy_may_watch). POST (form:
@@ -31,8 +32,12 @@ export async function GET(req: Request) {
   const body = await (await storage()).get('documents', v.path).catch(() => null);
   if (!body) return new NextResponse('The file could not be read.', { status: 404 });
   const ext = v.path.split('.').pop();
-  const headers: Record<string, string> = { 'content-type': v.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff',
+  const headers: Record<string, string> = { 'content-type': v.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'accept-ranges': 'bytes',
     'content-disposition': `${q.get('download') ? 'attachment' : 'inline'}; filename="lesson-${lesson.slice(0, 8)}.${ext}"` };
+  // REQ-154: the player asks for byte ranges (Safari on iPhone plays a video only that way)
+  const range = byteRange(req.headers.get('range'), body.byteLength);
+  if (range === 'bad') return new NextResponse(null, { status: 416, headers: { ...headers, 'content-range': `bytes */${body.byteLength}` } });
+  if (range) return new NextResponse(body.slice(range[0], range[1] + 1) as unknown as BodyInit, { status: 206, headers: { ...headers, 'content-range': `bytes ${range[0]}-${range[1]}/${body.byteLength}` } });
   return new NextResponse(body as unknown as BodyInit, { headers });
 }
 

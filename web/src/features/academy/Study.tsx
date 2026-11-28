@@ -3,8 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
-import { ScenePlayer } from './ScenePlayer';
-import { LessonVideo } from './LessonVideo';
+import { LessonPlayer } from './LessonVideo';
 import { HONEST_NOTE, IntegrityWatch, cdpProbe, markersOf } from './integrity';
 import { ownJokeQuip, pct, waitLeft, type QuizFix, type QuizFixResult, type QuizResult, type QuizStart, type QuizVoided, type QuizWait, type SectionView } from './model';
 
@@ -28,9 +27,8 @@ export function Study({ s, base }: { s: SectionView; base: string }) {
       {s.lessons.map((l, i) => (
         <section key={l.id} className="pt-card ac-lesson" aria-labelledby={`ac-l-${i}`} data-testid={`lesson-${i}`}>
           <h2 className="d4" id={`ac-l-${i}`}>{i + 1}. {l.title} {viewed[l.id] && <span className="ac-badge ac-badge--ok">Watched</span>}</h2>
-          <ScenePlayer lesson={l} onDone={() => seen(l.id)} testId={`player-${i}`} admin={base.startsWith('/admin')} />
-          {/* r37 (2301): the lesson as a real video file, to watch or download */}
-          <LessonVideo lesson={l.id} title={l.title} scenes={l.scenes} testId={`lesson-video-${i}`} />
+          {/* r50 hotfix 2 (REQ-154): the stored video for everyone; the slideshow while none exists */}
+          <LessonPlayer lesson={l} onDone={() => seen(l.id)} testId={`lesson-video-${i}`} admin={base.startsWith('/admin')} />
         </section>
       ))}
       <Quiz s={s} base={base} wait={wait} setWait={setWait} onPassed={() => router.refresh()} />

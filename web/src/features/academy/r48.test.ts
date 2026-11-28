@@ -73,7 +73,7 @@ test('2990: guide links for staff and Admins, the screenshot address and its box
   assert.deepEqual(fitBox(390, 645, 1152, 400), { w: 242, h: 400 });
   assert.deepEqual(fitBox(0, 0, 10, 10), { w: 0, h: 0 });
   const shot = (img?: string) => ({ caption: 'c', visual: { kind: 'shot' as const, heading: 'h', guide: 'renter/your-offer', ...(img ? { img } : {}) } });
-  assert.deepEqual(lessonImages([shot('a.jpg'), shot('a.jpg'), shot(), { caption: 'x', visual: { kind: 'title', heading: 'h' } }]), ['/guides/img/a.jpg']);
+  assert.deepEqual(lessonImages([shot('a.jpg'), shot('a.jpg'), shot(), { caption: 'x', visual: { kind: 'title', heading: 'h' } }]), ['/brand/carma-logo-white.svg', '/guides/img/a.jpg'], 'REQ-154: the logo first, on every video');
 });
 
 test('2990: the due date of new sections for staff already working', () => {

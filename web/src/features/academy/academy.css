@@ -3,7 +3,8 @@
 .ac-player { border: 1px solid var(--k-border); border-radius: var(--ui-r-tile); overflow: hidden; background: var(--surface); outline-offset: 2px; }
 .ac-player:focus-visible { outline: 2px solid var(--red-600); }
 .ac-stage { position: relative; aspect-ratio: 16 / 9; background: var(--grey-950); color: var(--white); overflow: hidden; display: grid; }
-.ac-stage::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(circle at 30% 30%, rgb(200 16 46 / .35), transparent 45%), radial-gradient(circle at 75% 70%, rgb(255 255 255 / .08), transparent 40%); }
+.ac-stage::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(circle at 30% 30%, rgb(208 17 27 / .35), transparent 45%), radial-gradient(circle at 75% 70%, rgb(255 255 255 / .08), transparent 40%); }
+.ac-logo { position: absolute; inset-block-start: clamp(.5rem, 2vw, 1rem); inset-inline-end: clamp(.6rem, 2.5vw, 1.25rem); inline-size: clamp(72px, 14vw, 120px); block-size: auto; z-index: 1; opacity: .95; }
 .ac-cover, .ac-scene { position: relative; padding: clamp(.8rem, 4vw, 2rem); display: flex; flex-direction: column; justify-content: center; gap: .5rem; min-inline-size: 0; }
 .ac-cover__kicker, .ac-scene__kicker { font: 600 var(--fs-2xs)/1.2 var(--font-text, inherit); letter-spacing: .14em; text-transform: uppercase; color: var(--red-400); margin: 0; }
 .ac-cover__title, .ac-scene__big { font: 700 clamp(1.2rem, 4.5vw, 2.4rem)/1.1 var(--font-display, inherit); margin: 0; }
@@ -113,3 +114,12 @@
 /* R51 (5199, REQ-130): the quiz answered on the page by the person: no selecting or copying the questions */
 .ac-guarded legend, .ac-guarded label { -webkit-user-select: none; user-select: none; }
 .ac-honest { margin: 0; }
+
+/* REQ-155 (5261): a staff member's sections for Admin, one line each, the tries on tap */
+.ac-sections { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.ac-sections > li { border-block-end: 1px solid var(--line); padding-block: var(--s-2); min-inline-size: 0; }
+.ac-sections summary { cursor: pointer; overflow-wrap: anywhere; }
+.ac-tries { padding-block-start: var(--s-2); padding-inline-start: var(--s-3); }
+.ac-wrong { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: var(--s-2); overflow-wrap: anywhere; }
+.ac-tries .is-wrong { color: var(--red-700); }
+.ac-tries .is-right { color: var(--text); font-weight: 600; }

@@ -810,13 +810,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: no page, email, guide, notice or To do shows "CARMA Closers" or "CarmaCars Team" as a WhatsApp group name; they say Team group and Sales group.
 
 ### REQ-154 Academy videos render once, for everyone
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch hotfix-academy (r50 hotfix 2): migration 5260 (server_academy_videos_missing, server_academy_video_save, render_version); .github/workflows/academy-videos.yml and web/scripts/academy-videos.mjs render every lesson without a current video on the server every 3 hours (headless Chromium, ffmpeg, MP4) and store it once through /api/jobs/academy-video; LessonVideo.tsx LessonPlayer plays the stored video for every staff member, the slideshow only while none exists; video.ts BRAND, LESSON_FONTS and the logo (Nov 28 12:09), LESSON_RENDER_VERSION 2 makes the old-look videos again; ScenePlayer shows the logo. Why staff saw the slideshow: the page showed it first and hid the video behind Watch as video, every content migration made the earlier renders stale, and rendering needed an open browser tab
+- Test: supabase/tests/99_r50h2_academy_videos_job.sql; web/src/features/academy/video.test.ts (playedEnough, brand tokens); web/src/features/academy/r48.test.ts
 - Asked: Nov 28 11:27
 - Owner: "When I render the videos in the Academy dashboard, shouldn't that render it for everybody? Because it seems like it's not rendering it for anybody, and everybody still sees the weird slideshow thing instead of the videos."
+- Owner, Nov 28 12:09: "It seems like the Academy videos don't follow the same design kit and like the brand styling as the business."
 - Rule: a lesson video rendered from the Academy dashboard is stored once and shown to every staff member on that lesson; the slideshow is only a fallback while no video exists. Lessons render on their own without the owner pressing anything.
-- Done when: after a render, every staff member opening that lesson sees the video, and every lesson has a video without a manual step.
+- Rule (Nov 28 12:09): the lesson videos and the slideshow fallback use the CarmaCars brand: the style guide's fonts (Inter Display, Inter), colours (black, white, CarmaCars red), the logo, the spacing and the card look (docs/style-guide.md, web/src/styles/tokens.css); videos made with the old look are made again on the next run.
+- Done when: after a render, every staff member opening that lesson sees the video, and every lesson has a video without a manual step. Every lesson video shows the CarmaCars logo, fonts and colours.
 
 ### REQ-155 Academy: see wrong answers and lessons done, simply
 - Status: not started

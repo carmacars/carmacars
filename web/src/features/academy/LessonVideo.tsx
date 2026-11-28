@@ -1,13 +1,14 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { staffRead } from '@/server/actions/staff-tools';
-import type { Scene } from './model';
-import { LESSON_BITRATE, LESSON_FPS, LESSON_H, LESSON_MAX_BYTES, LESSON_W, drawLesson, lessonImages, pickMime, timeline } from './video';
+import { ScenePlayer } from './ScenePlayer';
+import type { Lesson, Scene } from './model';
+import { LESSON_BITRATE, LESSON_FPS, LESSON_H, LESSON_MAX_BYTES, LESSON_FONTS, LESSON_W, drawLesson, lessonImages, pickMime, playedEnough, timeline } from './video';
 
-// Release 37 (2301): an academy lesson as a real video file (MP4 or WebM), free: the first person to press "Watch as video"
-// records it in their browser while it plays (the scenes drawn on a canvas, MediaRecorder), and it is saved to the site's
-// private storage for everyone after; an Admin renders the missing ones in one go (RenderAllVideos). A changed lesson makes
-// its video stale, so the next press records it again.
+// Release 37 (2301): an academy lesson as a real video file (MP4 or WebM), stored once for everyone. Since r50 hotfix 2
+// (5260, REQ-154) the academy-videos job renders every lesson without a current video on the server (a new or changed
+// lesson), and the lesson page plays it (LessonPlayer). An Admin can still render the missing ones in this browser now
+// (RenderAllVideos) instead of waiting for the job.
 type Video = { id: string; mime: string; seconds: number; bytes: number; at: string } | null;
 type Row = { lesson: string; title: string; scenes: Scene[]; video: Video };
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
@@ -33,7 +34,11 @@ async function recordAndSave(canvas: HTMLCanvasElement, row: { lesson: string; t
   if (!ctx) throw new Error('This browser cannot draw the video.');
   const tl = timeline(row.scenes);
   const images = await loadImages(row.scenes);
-  drawLesson(ctx, row.title, row.scenes, tl, 0, images);
+  // REQ-154: the brand's fonts as the page serves them (next/font names them), loaded before drawing
+  const css = getComputedStyle(document.documentElement);
+  const fonts = { display: css.getPropertyValue('--font-display').trim() || LESSON_FONTS.display, text: css.getPropertyValue('--font-text').trim() || LESSON_FONTS.text };
+  await document.fonts.ready;
+  drawLesson(ctx, row.title, row.scenes, tl, 0, images, fonts);
   const stream = canvas.captureStream(LESSON_FPS);
   const rec = new MediaRecorder(stream, { mimeType: mime.mime, videoBitsPerSecond: LESSON_BITRATE });
   const chunks: Blob[] = [];
@@ -44,7 +49,7 @@ async function recordAndSave(canvas: HTMLCanvasElement, row: { lesson: string; t
   await new Promise<void>((res) => {
     const tick = () => {
       const t = (performance.now() - t0) / 1000;
-      drawLesson(ctx, row.title, row.scenes, tl, Math.min(t, tl.total - 0.001), images);
+      drawLesson(ctx, row.title, row.scenes, tl, Math.min(t, tl.total - 0.001), images, fonts);
       onProgress(Math.min(1, t / tl.total));
       if (t >= tl.total) { res(); return; }
       requestAnimationFrame(tick);
@@ -63,43 +68,36 @@ async function recordAndSave(canvas: HTMLCanvasElement, row: { lesson: string; t
   if (!r.ok || !j.ok) throw new Error(j.message ?? 'The video was not saved.');
 }
 
-/** "Watch as video" under a lesson's player, for everyone who studies it (Admin and every staff portal). */
-export function LessonVideo({ lesson, title, scenes, testId = 'lesson-video' }: { lesson: string; title: string; scenes: Scene[]; testId?: string }) {
+/** r50 hotfix 2 (REQ-154): the lesson as its stored video, the same file for every staff member; the slideshow player
+ *  only while the lesson has no current video (the academy-videos job makes it), or when the person asks for it.
+ *  Watched counts once the video has played to its end with most of it seen (seeking to the end does not count). */
+export function LessonPlayer({ lesson, onDone, testId = 'lesson-video', admin = false }: { lesson: Lesson; onDone?: () => void; testId?: string; admin?: boolean }) {
   const [video, setVideo] = useState<Video | undefined>(undefined);
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<number | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const [slides, setSlides] = useState(false);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
-  const load = useCallback(() => staffRead<{ lessons: Row[] }>('academy_videos', { lesson }).then((r) => { if (alive.current) setVideo(r.ok ? r.data.lessons[0]?.video ?? null : null); }), [lesson]);
-  useEffect(() => { void load(); }, [load]);
-  if (video === undefined || !scenes.length) return null;
-  const watch = async () => {
-    setOpen(true); setMsg(null);
-    if (video) return;
-    setBusy(0);
-    // the canvas is in the page once open: record on it
-    await new Promise((r) => requestAnimationFrame(r));
-    try {
-      if (!canvas.current) throw new Error('The video could not be drawn.');
-      await recordAndSave(canvas.current, { lesson, title, scenes }, (p) => { if (alive.current) setBusy(p); });
-      await load();
-    } catch (e) { if (alive.current) setMsg(e instanceof Error ? e.message : 'The video could not be made.'); }
-    if (alive.current) setBusy(null);
+  useEffect(() => {
+    void staffRead<{ lessons: Row[] }>('academy_videos', { lesson: lesson.id }).then((r) => { if (alive.current) setVideo(r.ok ? r.data.lessons[0]?.video ?? null : null); });
+  }, [lesson.id]);
+  if (video === undefined) return <div aria-busy="true" style={{ aspectRatio: '16 / 9', background: 'var(--grey-100)', borderRadius: '6px' }} />;
+  if (!video || slides) return (
+    <div className="stack">
+      <ScenePlayer lesson={lesson} onDone={onDone} testId={testId.replace('lesson-video', 'player')} admin={admin} />
+      {video && <p className="small"><button type="button" className="link" onClick={() => setSlides(false)} data-testid={`${testId}-back`}>Back to the video</button></p>}
+    </div>);
+  const src = `/api/academy/video?lesson=${lesson.id}`;
+  const ended = (e: SyntheticEvent<HTMLVideoElement>) => {
+    const v = e.currentTarget;
+    const ranges = Array.from({ length: v.played.length }, (_, i) => [v.played.start(i), v.played.end(i)] as const);
+    if (playedEnough(ranges, v.duration)) onDone?.();
   };
-  const src = `/api/academy/video?lesson=${lesson}`;
   return (
     <div className="stack" data-testid={testId}>
-      <p className="row" style={{ gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        {!open && <button type="button" className="btn btn--ghost btn--sm" onClick={() => void watch()} data-testid={`${testId}-watch`}>Watch as video</button>}
-        {video && <a className="btn btn--ghost btn--sm" href={`${src}&download=1`} download data-testid={`${testId}-download`}>Download video ({video.mime === 'video/mp4' ? 'MP4' : 'WebM'}, {mb(video.bytes)})</a>}
-        {!video && !open && <span className="small muted">The first time, the video is made in your browser while you watch it, then saved for everyone.</span>}
+      <video src={src} controls playsInline preload="metadata" onEnded={ended} style={{ inlineSize: '100%', background: '#000', borderRadius: '6px' }} aria-label={`Lesson video: ${lesson.title}`} data-testid={`${testId}-player`} />
+      <p className="row small" style={{ gap: '0.75rem', flexWrap: 'wrap' }}>
+        <button type="button" className="link" onClick={() => setSlides(true)} data-testid={`${testId}-slides`}>Play as slides with voice</button>
+        <a className="link" href={`${src}&download=1`} download data-testid={`${testId}-download`}>Download ({mb(video.bytes)})</a>
       </p>
-      {open && video && <video src={src} controls playsInline preload="metadata" style={{ inlineSize: '100%', background: '#000', borderRadius: '6px' }} aria-label={`Lesson video: ${title}`} />}
-      {open && !video && <canvas ref={canvas} width={LESSON_W} height={LESSON_H} style={{ inlineSize: '100%', background: '#000', borderRadius: '6px' }} aria-label={`Lesson video: ${title}`} />}
-      {busy !== null && <p className="small" role="status">Making the video: {Math.round(busy * 100)}%. Keep this tab open and in front until it is done.</p>}
-      {msg && <p className="alert alert--error" role="alert"><span>{msg}</span></p>}
     </div>
   );
 }
@@ -134,8 +132,8 @@ export function RenderAllVideos() {
   return (
     <section className="pt-card ad-card stack" aria-labelledby="rv-h" data-testid="render-videos">
       <h2 className="d4" id="rv-h">Lesson videos</h2>
-      <p className="small">{rows.length - missing.length} of {rows.length} lessons have a current video (MP4 or WebM, downloadable from each lesson). {missing.length > 0 && <>Making the other {missing.length} takes about {Math.ceil(seconds / 60)} minutes: they play here, in this browser, for free.</>}</p>
-      {missing.length > 0 && !at && <p><button type="button" className="btn btn--primary btn--sm" onClick={() => void run()} data-testid="render-videos-run">Render videos</button></p>}
+      <p className="small">{rows.length - missing.length} of {rows.length} lessons have a current video (MP4 or WebM, downloadable from each lesson). {missing.length > 0 && <>The other {missing.length} render on the server by themselves within a few hours. To make them now instead, render them here (about {Math.ceil(seconds / 60)} minutes, this tab in front).</>}</p>
+      {missing.length > 0 && !at && <p><button type="button" className="btn btn--primary btn--sm" onClick={() => void run()} data-testid="render-videos-run">Render now in this browser</button></p>}
       {at && <><p className="small" role="status">Making {at.i + 1} of {missing.length}: {missing[at.i]?.title} ({Math.round(at.p * 100)}%). Keep this tab open and in front.</p>
         <canvas ref={canvas} width={LESSON_W} height={LESSON_H} style={{ inlineSize: '100%', maxInlineSize: '640px', background: '#000', borderRadius: '6px' }} aria-label="The lesson video being made" /></>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}

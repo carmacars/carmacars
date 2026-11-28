@@ -64,6 +64,7 @@ export type Database = {
           voided: boolean;
           void_reasons: string[];
           integrity: Json | null;
+          wrong: Json | null;
         };
         Insert: {
           id?: string;
@@ -80,6 +81,7 @@ export type Database = {
           voided?: boolean;
           void_reasons?: string[];
           integrity?: Json | null;
+          wrong?: Json | null;
         };
         Update: {
           id?: string;
@@ -96,6 +98,7 @@ export type Database = {
           voided?: boolean;
           void_reasons?: string[];
           integrity?: Json | null;
+          wrong?: Json | null;
         };
         Relationships: [];
       };
@@ -141,6 +144,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           removed_at: string | null;
+          render_version: number;
         };
         Insert: {
           id?: string;
@@ -153,6 +157,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           removed_at?: string | null;
+          render_version?: number;
         };
         Update: {
           id?: string;
@@ -165,6 +170,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           removed_at?: string | null;
+          render_version?: number;
         };
         Relationships: [];
       };
@@ -22965,6 +22971,7 @@ export type Database = {
           phone_line_message: string;
           owner_reward_refer_from: string;
           lead_gen_wait_days: number;
+          townhall_attend_share_bps: number;
         };
         Insert: {
           id?: string;
@@ -23991,6 +23998,7 @@ export type Database = {
           phone_line_message?: string;
           owner_reward_refer_from?: string;
           lead_gen_wait_days?: number;
+          townhall_attend_share_bps?: number;
         };
         Update: {
           id?: string;
@@ -25017,6 +25025,7 @@ export type Database = {
           phone_line_message?: string;
           owner_reward_refer_from?: string;
           lead_gen_wait_days?: number;
+          townhall_attend_share_bps?: number;
         };
         Relationships: [];
       };
@@ -31988,6 +31997,7 @@ export type Database = {
           joined_at: string | null;
           left_at: string | null;
           seconds: number;
+          override: boolean | null;
         };
         Insert: {
           meeting_at: string;
@@ -31999,6 +32009,7 @@ export type Database = {
           joined_at?: string | null;
           left_at?: string | null;
           seconds?: number;
+          override?: boolean | null;
         };
         Update: {
           meeting_at?: string;
@@ -32010,6 +32021,7 @@ export type Database = {
           joined_at?: string | null;
           left_at?: string | null;
           seconds?: number;
+          override?: boolean | null;
         };
         Relationships: [];
       };
@@ -38617,6 +38629,8 @@ export type Database = {
       seo_links: { Args: never; Returns: Json };
       seo_page: { Args: { p_slug: string }; Returns: Json };
       seo_pages_public: { Args: never; Returns: Json };
+      server_academy_video_save: { Args: { p: Json }; Returns: Json };
+      server_academy_videos_missing: { Args: { p?: Json }; Returns: Json };
       server_accident_card: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_account_deletion_state: { Args: { p_user: string }; Returns: Json };
       server_account_email_change_check: { Args: { p_user: string; p_email: string }; Returns: Json };
