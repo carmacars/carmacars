@@ -1010,6 +1010,24 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Owner: "do a thorough check of carmacars.ca" / "describe any issues and how to fix them and how to make it better. do a deep dive on security"
 - Done when: each finding of that audit (car pages noindex and missing from the sitemap, share-preview images, car-page date picker, copy fixes, staff two-step) is checked against the live site and fixed or struck with a reason.
 
+### REQ-175 Rent to own is an offering (long-term renters)
+- Status: in progress
+- Proof: to be added with the work
+- Test: GAP
+- Asked: Nov 28 20:19
+- Owner: "Like yes, we've given long term renters the car before after a long time of renting it."
+- Rule: rent to own is listed as an offering: a long-term renter may be offered the car after a long rental, case by case (no promised price or term). It replaces migration 0115's "not offered" wording everywhere (offerings module, landing page, schema, FAQ, chat answers).
+- Done when: /car-rental/rent-to-own (or the existing page) and every offerings list show it with that wording, and the chat answers it the same way.
+
+### REQ-176 SEO decisions of Nov 28
+- Status: done
+- Proof: Cloudflare custom rule "Challenge fake browsers on SEO pages" (Managed Challenge on /car-rental/, /cars/, /t/, /buy/, /body-shop/, /detailing/, /places for every non-verified-bot request; 54.9k challenges, 6.7% solved) disabled Nov 28 20:25, kept for re-enable; checked after: /car-rental/toronto and /cars answer 200, Mexico and Manitoba pages answer 404. Pruning: not done, by the owner's decision.
+- Test: GAP (the uptime check of a car page should turn green)
+- Asked: Nov 28 20:19
+- Owner: "1. No 2. Yes" (1: take the 9.45M vehicle tier URLs out of the sitemaps and noindex places beyond delivery reach: no. 2: change Cloudflare so Google and real visitors are not challenged: yes)
+- Rule: vehicle tier pages stay in the sitemaps; no Cloudflare rule challenges real visitors or verified crawlers on public pages.
+- Done when: done.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
