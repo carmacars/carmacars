@@ -9163,6 +9163,12 @@ export type Database = {
           signer_user_id: string | null;
           owner_id: string | null;
           signed_refs: string[];
+          full_name: string | null;
+          ip_place: Json | null;
+          id_match: string | null;
+          id_match_reason: string | null;
+          id_match_at: string | null;
+          redraw_asked_at: string | null;
         };
         Insert: {
           id?: string;
@@ -9203,6 +9209,12 @@ export type Database = {
           signer_user_id?: string | null;
           owner_id?: string | null;
           signed_refs?: string[];
+          full_name?: string | null;
+          ip_place?: Json | null;
+          id_match?: string | null;
+          id_match_reason?: string | null;
+          id_match_at?: string | null;
+          redraw_asked_at?: string | null;
         };
         Update: {
           id?: string;
@@ -9243,6 +9255,12 @@ export type Database = {
           signer_user_id?: string | null;
           owner_id?: string | null;
           signed_refs?: string[];
+          full_name?: string | null;
+          ip_place?: Json | null;
+          id_match?: string | null;
+          id_match_reason?: string | null;
+          id_match_at?: string | null;
+          redraw_asked_at?: string | null;
         };
         Relationships: [];
       };
@@ -20876,6 +20894,7 @@ export type Database = {
           last_error: string | null;
           created_at: string;
           done_at: string | null;
+          sweep_count: number;
         };
         Insert: {
           id?: string;
@@ -20893,6 +20912,7 @@ export type Database = {
           last_error?: string | null;
           created_at?: string;
           done_at?: string | null;
+          sweep_count?: number;
         };
         Update: {
           id?: string;
@@ -20910,6 +20930,7 @@ export type Database = {
           last_error?: string | null;
           created_at?: string;
           done_at?: string | null;
+          sweep_count?: number;
         };
         Relationships: [];
       };
