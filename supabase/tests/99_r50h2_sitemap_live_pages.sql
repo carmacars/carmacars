@@ -67,6 +67,8 @@ create temp table h48l_car as
 update vehicle_listings set status = 'unpublished' where vehicle_id = (select vehicle_id from h48l_car);
 create temp table h48l_landing as select slug, '/car-rental/' || slug path from seo_pages where is_active order by slug limit 1;
 update seo_pages set is_active = false where slug = (select slug from h48l_landing);
+-- an active landing page with no text yet (its page answers 404: app.public_seo_page needs copy)
+insert into seo_pages (slug, kind, name, is_active) values ('h48l-no-copy', 'location', 'H48l No Copy', true);
 select app.place_roots_refresh(), app.place_directory_refresh(), app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.sitemap_rows_refresh();
 
 -- every sitemap source, generated
@@ -94,6 +96,7 @@ select test.ok('a synonym term (it answers 301 to its group) is in no sitemap',
                and (u.path like app.place_hub_path(t.vertical, t.slug, '') || '%' or u.path like '/t/' || t.slug || '/%')));
 select test.ok('an unpublished car is in no sitemap', not exists (select 1 from h48l_urls u join h48l_car c on c.path = u.path));
 select test.ok('a landing page switched off is in no sitemap', not exists (select 1 from h48l_urls u join h48l_landing l on l.path = u.path));
+select test.ok('an active landing page with no text (it answers 404) is in no sitemap', not exists (select 1 from h48l_urls where path ~ '(^|/)h48l-no-copy(/|$)'));
 
 -- and every address against its page's own read (the place pages by the hub's own rule, 25 of them by the full page)
 select test.eq('every listed address answers 200 and is indexed',
@@ -113,4 +116,5 @@ delete from vehicle_catalog_years where make_slug = 'h48lmk';
 delete from vehicle_catalog_models where make_slug = 'h48lmk';
 delete from vehicle_catalog_makes where slug = 'h48lmk';
 delete from places where slug like 'h48l-%';
+delete from seo_pages where slug = 'h48l-no-copy';
 select app.place_roots_refresh(), app.place_directory_refresh(), app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.sitemap_rows_refresh();
