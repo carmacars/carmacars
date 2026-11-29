@@ -5040,7 +5040,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Rule: The owner earnings calculator includes maintenance, insurance, parking, cleaning and financing costs. Items 3 and 5 of the competitor list are approved; the item numbers refer to the assistant's report and are not mapped to REQs yet.
 - Done when: the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.
 
-### Declined (no Done when)
+Declined (no Done when):
 Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews and inflated booking counts per car. These were declined and are not built. Reviews and booking counts show only real, cited data (the rule above: only real, cited data on public pages). A real-review import tool was built instead.
 
 ## One-off actions from the audit
