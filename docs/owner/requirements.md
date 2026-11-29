@@ -1029,7 +1029,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: vehicle tier pages stay in the sitemaps; no Cloudflare rule challenges real visitors or verified crawlers on public pages.
 - Done when: done.
 
-### REQ-177 Additional drivers stepper is broken on the booking form
+### REQ-179 Additional drivers stepper is broken on the booking form
 - Status: in progress
 - Proof: fix on branch h61d-drivers (web/src/features/booking/RequestWizard.tsx, drivers-stepper.ts)
 - Test: web/src/features/booking/drivers-stepper.test.ts

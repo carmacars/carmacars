@@ -1380,7 +1380,7 @@
     "test": "GAP (the uptime check of a car page should turn green)"
   },
   {
-    "id": "REQ-177",
+    "id": "REQ-179",
     "title": "Additional drivers stepper is broken on the booking form",
     "area": "10. Staff portals and academy",
     "status": "in progress",
