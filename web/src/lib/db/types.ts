@@ -8451,6 +8451,7 @@ export type Database = {
           created_at: string;
           variant: string;
           alerts_sent: number[];
+          due_at: string | null;
         };
         Insert: {
           id?: string;
@@ -8472,6 +8473,7 @@ export type Database = {
           created_at?: string;
           variant?: string;
           alerts_sent?: number[];
+          due_at?: string | null;
         };
         Update: {
           id?: string;
@@ -8493,6 +8495,7 @@ export type Database = {
           created_at?: string;
           variant?: string;
           alerts_sent?: number[];
+          due_at?: string | null;
         };
         Relationships: [];
       };
@@ -9243,6 +9246,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      etransfer_receipts: {
+        Row: {
+          id: string;
+          receipt_number: string;
+          source: string;
+          ref: string;
+          sender_name: string | null;
+          amount_cents: number;
+          memo: string | null;
+          bank_reference: string | null;
+          sent_at: string | null;
+          verified: boolean;
+          status: string;
+          booking_id: string | null;
+          report_id: string | null;
+          match_how: string | null;
+          ignore_reason: string | null;
+          decided_by: string | null;
+          todo_task_ids: string[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          receipt_number?: string;
+          source: string;
+          ref: string;
+          sender_name?: string | null;
+          amount_cents: number;
+          memo?: string | null;
+          bank_reference?: string | null;
+          sent_at?: string | null;
+          verified?: boolean;
+          status?: string;
+          booking_id?: string | null;
+          report_id?: string | null;
+          match_how?: string | null;
+          ignore_reason?: string | null;
+          decided_by?: string | null;
+          todo_task_ids?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          receipt_number?: string;
+          source?: string;
+          ref?: string;
+          sender_name?: string | null;
+          amount_cents?: number;
+          memo?: string | null;
+          bank_reference?: string | null;
+          sent_at?: string | null;
+          verified?: boolean;
+          status?: string;
+          booking_id?: string | null;
+          report_id?: string | null;
+          match_how?: string | null;
+          ignore_reason?: string | null;
+          decided_by?: string | null;
+          todo_task_ids?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       etransfer_reports: {
         Row: {
           id: string;
@@ -9252,9 +9321,9 @@ export type Database = {
           covers: string;
           sender_name: string | null;
           note: string | null;
-          proof_document_id: string;
+          proof_document_id: string | null;
           status: string;
-          reported_by: string;
+          reported_by: string | null;
           reported_at: string;
           decided_by: string | null;
           decided_at: string | null;
@@ -9265,6 +9334,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           tip_cents: number;
+          receipt_id: string | null;
         };
         Insert: {
           id?: string;
@@ -9274,9 +9344,9 @@ export type Database = {
           covers: string;
           sender_name?: string | null;
           note?: string | null;
-          proof_document_id: string;
+          proof_document_id?: string | null;
           status?: string;
-          reported_by: string;
+          reported_by?: string | null;
           reported_at?: string;
           decided_by?: string | null;
           decided_at?: string | null;
@@ -9287,6 +9357,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           tip_cents?: number;
+          receipt_id?: string | null;
         };
         Update: {
           id?: string;
@@ -9296,9 +9367,9 @@ export type Database = {
           covers?: string;
           sender_name?: string | null;
           note?: string | null;
-          proof_document_id?: string;
+          proof_document_id?: string | null;
           status?: string;
-          reported_by?: string;
+          reported_by?: string | null;
           reported_at?: string;
           decided_by?: string | null;
           decided_at?: string | null;
@@ -9309,6 +9380,58 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           tip_cents?: number;
+          receipt_id?: string | null;
+        };
+        Relationships: [];
+      };
+      etransfer_requests: {
+        Row: {
+          id: string;
+          booking_id: string;
+          rental_cents: number;
+          deposit_cents: number;
+          total_cents: number;
+          e_transfer_email: string;
+          message: string;
+          source: string;
+          status: string;
+          sent_at: string;
+          closed_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          rental_cents?: number;
+          deposit_cents?: number;
+          total_cents: number;
+          e_transfer_email: string;
+          message: string;
+          source: string;
+          status?: string;
+          sent_at?: string;
+          closed_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          rental_cents?: number;
+          deposit_cents?: number;
+          total_cents?: number;
+          e_transfer_email?: string;
+          message?: string;
+          source?: string;
+          status?: string;
+          sent_at?: string;
+          closed_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -23107,6 +23230,7 @@ export type Database = {
           owner_reward_refer_from: string;
           lead_gen_wait_days: number;
           townhall_attend_share_bps: number;
+          exit_notice_months: number;
         };
         Insert: {
           id?: string;
@@ -24134,6 +24258,7 @@ export type Database = {
           owner_reward_refer_from?: string;
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
+          exit_notice_months?: number;
         };
         Update: {
           id?: string;
@@ -25161,6 +25286,7 @@ export type Database = {
           owner_reward_refer_from?: string;
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
+          exit_notice_months?: number;
         };
         Relationships: [];
       };
@@ -33922,6 +34048,10 @@ export type Database = {
           closes_by: string | null;
           closed_on: string | null;
           created_at: string;
+          requested_by: string | null;
+          note: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
         };
         Insert: {
           id?: string;
@@ -33938,6 +34068,10 @@ export type Database = {
           closes_by?: string | null;
           closed_on?: string | null;
           created_at?: string;
+          requested_by?: string | null;
+          note?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
         };
         Update: {
           id?: string;
@@ -33954,6 +34088,10 @@ export type Database = {
           closes_by?: string | null;
           closed_on?: string | null;
           created_at?: string;
+          requested_by?: string | null;
+          note?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
         };
         Relationships: [];
       };
@@ -38973,6 +39111,7 @@ export type Database = {
       server_dispute_evidence_pre3292: { Args: { p_pack: string }; Returns: Json };
       server_dispute_evidence_pre3293: { Args: { p_pack: string }; Returns: Json };
       server_dispute_evidence_pre3320: { Args: { p_pack: string }; Returns: Json };
+      server_dispute_evidence_pre5350: { Args: { p_pack: string }; Returns: Json };
       server_dispute_pack: { Args: { p_pack: string }; Returns: Json };
       server_dispute_pack_built: { Args: { p_pack: string; p: Json }; Returns: undefined };
       server_dispute_pack_submitted: { Args: { p_pack: string; p_by: string; p_error?: string }; Returns: undefined };
