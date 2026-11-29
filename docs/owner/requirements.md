@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 2515-2914 (seventh pass), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 2915-3019, 3145-4269 and 4447-5519.
+Turns read: 0-1771 (earlier audit), 2515-2914 (seventh pass), 2915-3019 and 3145-3377 (eighth pass, REQ-442 to REQ-482), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 3378-4269 and 4447-5519.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -2272,6 +2272,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Have you fixed the website so that it can take 20 photos? And so that not every single photo needs to be in a defined position. And just make sure the background is removed on every single photo. | And why would you list photos with the Almash watermark? It just makes sense to hold for clean photos."
 - Rule: One drop zone takes up to 30 photos with no required slots; angles are auto-detected; every exterior photo gets the studio background; interior photos lose watermarks and plates; a listing goes live at 10 approved photos with a cover. No listing publishes with a source watermark (hold or clean it first). Extends REQ-001 and REQ-144.
 - Done when: A test listing with 25 unsorted photos publishes at 10 approved with a cover and no watermark.
+- Amended (seventh audit, Nov 29): the owner later asked for no cap. "i have more than that amount of photos in each folder and photos help cars get booked, we should be able to use all photos" (turn 2968) | "we should be able to add all of the photos I have for each car because not every single photo must fit into one of the categories that you give" (turn 3244). See REQ-445.
+- Needs owner answer: the 30 photo cap above conflicts with these asks. Is there any cap (for example a high safety limit of 100), or none?
 ### REQ-250 Every text goes from our company number through Quo
 - Status: not started
 - Proof: none yet
@@ -4031,6 +4033,376 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.
 - Done when: a site-wide test fails on 1 px of overflow and passes on every page.
 
+### REQ-442 Staff portals follow every Admin update; Sales gets live map, visitors, history, marketplace tool and marketing tab
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 5 (chat turns 2921, 2923, 2925; date inferred)
+- Owner: "Why don't the portals for each staff member match the portal updates we did for admin? These things we're doing should update each relevant staff members portal too. For example the live map/visitors/history should be applied to sales for sure" | "I shouldn't be giving u examples, u should be discovering this on ur own." | "Live chat belongs with visitors. Call and text must go through Quo." (turns 2921 and 2923 are from the audit file, not re-pulled) | "Sales should have access to the fb marketplace listing tool and auto responder setup and what not that ur gonna do for me, they should have their own marketing tab with everything you've given me so they can do it too but u need to make sure that none of us are posting the exact same ad/copy twice. They can use their own Claude to execute it with instructions that u put into there, maybe in the academy." (turn 2925)
+- Rule: Every Admin tool is decided for each staff role in a written matrix. Sales gets the live map, visitors, history, live chat beside visitors, the marketplace tool, the auto responder and its own marketing tab with no duplicate ad copy, and its own Claude instructions (academy). Every call and text from a portal goes through Quo. Extends REQ-107 and REQ-329.
+- Done when: a role-by-role matrix lists every Admin tool and its decision per role; Sales shows each tool above; a test fails when an Admin feature has no decision for a role.
+
+### REQ-443 A stuck-help pop-up in every portal that links to the exact guide or academy spot and returns the user
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 5 (chat turn 2925; date inferred)
+- Owner: "whenever anyone is stuck on any portal for too long, it should have a pop up for asking them if they want to be directed to the part of the guide or the academy that references this part of the portal and if they click either the guide or the academy, it takes it to that exact spot and once that's completed, they can go back to what they were doing."
+- Rule: Every portal page shows the pop-up after a set time of no progress (a setting). It links to that page's own guide section or academy lesson. After the lesson the user returns to the same page and form state. Also ported to every Almash build.
+- Done when: every portal shows the pop-up; each page links to its own guide or academy spot; the return lands on the same page with the form kept; a test lists every portal page with its guide link.
+
+### REQ-444 Five live marketplace listings per car across the whole team; guides and academy checked for accuracy
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 5 (chat turn 2927; date inferred)
+- Owner: "Let's increase it to 5 live listings across the team for each car. Make sure the academy and guide is all accurate and as thorough as can be for each thing." (from the audit file, not re-pulled)
+- Rule: The marketplace tool allows up to 5 live listings per car across all team members (not per member); the limit is a setting. Each academy lesson and guide is checked against the live feature. The existing limit was not checked against the code.
+- Done when: a car holds 5 live listings across the team and a 6th is refused with a clear message; the limit is a setting; each lesson and guide is checked against the live feature.
+
+### REQ-445 Every photo is used and none is skipped; the first photos match the sample look; backgrounds can be fixed by hand
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turns 3244, 3248, 3333; also 2968 about Nov 5; dates inferred)
+- Owner: "Every single photo should match the same vibes as the sample photos for the first few photos at at least. And we should be able to add all of the photos I have for each car because not every single photo must fit into one of the categories that you give. Fix that ASAP." (turn 3244) | "Why are there so many photos skipped? That needs to be fixed. Not a single one should be skipped." (turn 3333) | "haven't cropped the backgrounds perfectly. Is there a way for us to manually go in there and edit it or figure out how to move the background" (turn 3248) | "i have more than that amount of photos in each folder and photos help cars get booked, we should be able to use all photos" (turn 2968, from the audit file)
+- Rule: A car shows all its photos with no cap and no required category; none is skipped. The first photos match the sample background, light and angle. Staff can fix a cut-out by hand (move or redo the background). Photo folders for five cars were given. Amends REQ-249 (its 30 photo cap).
+- Done when: a car with 40 photos shows all 40; no photo is skipped; the first photos match the samples; staff move a cut-out background in Admin; a test covers each.
+
+### REQ-446 The model name sits behind the car in the primary photo, like the samples
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3246; date inferred)
+- Owner: "the model of the car such as C CLASS is no longer in the background behind the car in the primary photo for the vehicles. Like what u have for the sample photos"
+- Rule: Every primary photo shows the model name in the background behind the car, as the sample photos do.
+- Done when: every car's primary photo shows the model name behind the car; an image or e2e check compares it with the sample.
+
+### REQ-447 Interior photos lose the background; Luup, RideAlike and Turo are search synonyms
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 5 (chat turn 2974; date inferred)
+- Owner: "More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms." (from the audit file, not re-pulled)
+- Rule: Interior photos have the background removed or replaced like the exterior ones; each car shows more interior photos. Pages and answer text name Luup, RideAlike and Turo as alternatives (REQ-211 covers Turo complaints only).
+- Done when: interior photos have the background treated; each car shows more interior photos; a page check finds the three names in the alternatives copy.
+
+### REQ-448 Custom owner tiers: $580 a month or $200 troubled car; the tier is chosen on onboarding and never switches
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turns 3174 to 3184; later 3248, 3361; dates inferred)
+- Owner: "[The fleet-lease owner's] details per car are either 580 a month, paid after a month on the 10th OR a troubled car that needs work at 200 a month." (turn 3176) | "Can't switch tiers. It stays as troubled car at 200/month that we pay [him]. He doesn't pay insurance or management fees. When we onboard one of his cars, it should be categorized as one of the two tiers for him." (turn 3178) | "Yes that's his insurance fee." (turn 3184) | "Also the agreements, such as [this owner] and idk who else. Don't forget this shit" (turn 3174) | "He'll mark his own cars as 200 or 580" (turn 3248, later: the owner marks the tier on his own portal)
+- Rule: Builds on REQ-193 (amounts only). Each car of this owner is tier $580 or tier $200 (the owner marks it on his portal, later quote wins). A troubled car never moves to $580. The $580 is paid on the 10th after the first month. No insurance fee and no management fee is charged to him. Every other custom owner agreement is listed.
+- Done when: onboarding one of his cars forces a tier; a $200 car cannot become $580; the $580 pays on the 10th after month one; no insurance or management fee is charged; the list of custom owner agreements is published.
+
+### REQ-449 An owner's insurance figure is set per owner; the owner audits all owners and sends the figures
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3244; date inferred)
+- Owner: "[An owner] should be paying a different figure for insurance. I'm going to do a full audit for all the owners myself and get back to you with the figures."
+- Rule: Insurance is stored per owner and per car, and the owner sends the new figures. A per-owner terms list is ready for his audit. The figure is not written in this repo.
+- Done when: each owner shows his own insurance figure in Admin once sent; a per-owner terms list exists; no figure is hard-coded.
+
+### REQ-450 The fleet-lease owner's portal is ready: agreements signed in the portal, VIN entry, pre-filled forms
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turns 3244, 3248, 3358; dates inferred)
+- Owner: "Is [his] portal ready completely with his agreements and ready for him to input vins and it'll give me pre filled service Ontario forms or do u have questions for me?" (turn 3244) | "As for any car, he needs to make his own account and it'll ask him which route and depending on his route, it'll give him the docs he needs and requests the info we need. But the moment he signs up, have u set up his structure of car owner as a portal?" | "He's gonna sign his agreements on the portal not on paper with us so put that in there" (turn 3248) | "[He] is ready to create an account right" (turn 3358)
+- Rule: He signs up himself, picks his route, sees his own agreements, signs them on the portal (not on paper), enters VINs, and staff get pre-filled Service Ontario forms. His owner structure exists at sign-up. Open questions go to the owner in one list. Related: REQ-193, REQ-448, REQ-451.
+- Done when: a test account for this owner signs up, sees and signs his agreements on the portal, enters VINs and staff see the pre-filled forms; open questions are listed.
+
+### REQ-451 Service Ontario forms: made automatically, exactly the official forms with only the boxes filled, editable, easy to find
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turns 3252, 3327, 3358, 3362, 3365; dates inferred)
+- Owner: "The service Ontario forms get filled out automatically right?" (turn 3252) | "i have no idea how to see the service ontario forms" | "make sure service ontario forms are actually being generated automatically" (turn 3327) | "The Service Ontario form stuff is done right" (turn 3358) | "Make sure the government forms are as editable as the rental agreementS" (turn 3362) | "The government forms have to be exactly from Service Ontario with only the boxes filled in" (turn 3365)
+- Rule: Builds on REQ-355. The forms are the official Service Ontario forms with only the boxes filled in from owner and car data, generated automatically when an owner adds a car, editable like rental agreements, and easy for staff and Admin to find from the car and owner pages.
+- Done when: adding a car makes the official forms with only the boxes filled; staff edit them as they edit a rental agreement; Admin finds them in two clicks; a test opens each.
+
+### REQ-452 A booking whose primary licence is not from Ontario moves that person to additional driver and asks for an Ontario licence
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turns 3146, 3148; date inferred)
+- Owner: "Primary driver needs to be Ontario license should that detect that and make them an additional driver and request an Ontario license for the primary driver" (from the audit file, not re-pulled)
+- Rule: The system reads the licence region. A non-Ontario primary licence moves that person to additional driver and asks for an Ontario licence for the primary driver.
+- Done when: a booking with a non-Ontario primary licence moves that person to additional driver and sends the Ontario licence request; a test covers the case.
+
+### REQ-453 Fewer tabs, pages and filters in every portal
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turns 3150, 3153, 3156; date inferred)
+- Owner: "Combine as many tabs and portal pages as possible. Make shit simple to do" | "It's about combining the filters or reducing them" | "Just try to reduce filters so there's no need for a more filters panel" (from the audit file, not re-pulled)
+- Rule: Merge tabs and pages where one does the job of two. No page has a "More filters" panel; each remaining filter has a count of uses. Extends REQ-151.
+- Done when: a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.
+
+### REQ-454 The CarmaCars logo appears as a small corner watermark on every car photo and in more places
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3200; date inferred)
+- Owner: "I think the logo isn't shown in enough places, for example there should be a small watermark on the corner of every car photo. And I'm sure there's places u can put the icon or the other versions of the logo"
+- Rule: Every published car photo carries our logo in one corner (and no source watermark, REQ-249). The icon and other logo versions are added in more places. Extends REQ-192.
+- Done when: a sample of published photos shows the logo in one corner and no source watermark; a list names the new logo places.
+
+### REQ-455 The web app menu is not broken; bloated sections such as Rental agreement are shortened
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3200; date inferred)
+- Owner: "The menu almost looks broken on the Web app" | "There's still a lot of just bloat that can be made cleaner/more organized. Such as the screenshot of the 'rental agreement' section."
+- Rule: The web app menu is checked at phone and desktop width. The Rental agreement section is shortened and collapsed; other bloated sections follow the same pattern. Extends REQ-151.
+- Done when: screenshots at 375 px and desktop show a clean menu; the rental agreement section is shorter and collapsed.
+
+### REQ-456 Driver's licence is requested in the offer and again on a returned request; signed-in renters upload licence and proof of insurance; coverage checker link
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turns 3200, 3202; date inferred)
+- Owner: "the drivers license should get requested during the offer. Period and also should get requested after the request is sent back to them and they should be able to sign in and just upload the drivers license." (turn 3200) | "They should also be able to sign in and upload their proof of insurance. And there should be a quick link when you sign in to see the credit card coverage checker or something." (turn 3202, from the audit file)
+- Rule: The offer asks for the licence. A returned request asks again. A signed-in renter uploads licence and proof of insurance, and sees a link to the credit card coverage checker (REQ-209). Related: REQ-332.
+- Done when: the offer and a returned request each ask for the licence; a signed-in renter uploads both documents; the signed-in view links to the coverage checker; a test covers it.
+
+### REQ-457 Rental and fees are one card charge
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3222; date inferred)
+- Owner: "why do fees and rental charges get billed separately that should just be combined into one charge"
+- Rule: One card charge covers the rental and its fees; the receipt shows each line; refunds still work per line.
+- Done when: a booking with fees shows one charge on the card and each line on the receipt; a per-line refund works; a 99_ test covers it.
+
+### REQ-458 Alerts, texts and emails go out within seconds; every alert type fires
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turns 3200, 3224, 3327; dates inferred)
+- Owner: "Why are the alerts and texts and emails delayed by a few mins" (turn 3224, from the audit file) | "Did my alerts go away or has Traffic just decrease significantly? But there a visit to signals from today so it must be the alerts" (turn 3200) | "r u sure all alerts are working rn? i see a visitor in vaughan on the website rn and they're looking at a car and they have the came back for the same car signal. shouldnt i have been alerted for that? that seems like a pretty good signal" (turn 3327)
+- Rule: Find the cause of the delay (queue timing, cron period or provider) and measure time-to-send. Alerts, texts and emails go out within seconds. A returning visitor on the same car fires its alert. A test fires every alert type in the registry (REQ-279).
+- Done when: a measured time-to-send under 10 seconds; a returning-visitor test fires the alert; a test fires every alert type.
+
+### REQ-459 Marking a return is one step; overdue rentals do not stay stuck
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3229; date inferred)
+- Owner: "Marking returns for rentals needs to be easier. The overdue ones r just stuck rn and it's annoying"
+- Rule: Staff mark a rental returned in one step from the overdue list. No overdue rental stays open after return. Related: REQ-242. The audit says confirm with the owner before building.
+- Done when: one step from the overdue list marks the return; no returned rental stays in the overdue list; a test covers it.
+
+### REQ-460 No paper signatures for anybody; a privacy update forces everyone to accept new terms
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3261; date inferred)
+- Owner: "Block paper signatures for EVERYBODY and make it so that a \"privacy update\" or whatever, forces them to agree to new terms in agreements"
+- Rule: No flow accepts an uploaded paper signature for any account type (renter, driver, owner, staff, investor, partner). Admin can publish a terms update that forces each user to accept it before they continue. Extends REQ-178.
+- Done when: a test for each account type shows a paper upload is refused; a published terms update blocks a test user until accepted.
+
+### REQ-461 Form D needs both partners' signatures
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3261; date inferred)
+- Owner: "1. Keep it. 2. He needs it, add me and [the partner]'s signatures 3. Yes 4. I believe they are right but u can confirm urself." (numbered answers to questions not in this file; the audit file reads item 2 as Form D)
+- Rule: Form D shows signature lines for the owner and the partner and cannot complete without both.
+- Needs owner answer: the quote is item 2 of a numbered answer list whose questions are not in this file. Confirm item 2 means Form D.
+- Done when: Form D shows both signers and cannot complete without both signatures.
+
+### REQ-462 Deposit kept: a dropdown of reasons; billing for mileage overage
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3293; date inferred)
+- Owner: "[a renter] has to be billed for mileage overage from his booking. there should be a dropdown of reasons to keep deposits as well as other"
+- Rule: Keeping any part of a deposit needs a reason from a list (plus Other with text). Mileage overage is billed to the booking it came from. The first renter's overage is a one-off (see the one-off list). Related: REQ-204.
+- Done when: the keep-deposit action refuses without a reason; overage is charged to its booking; a 99_ test covers both.
+
+### REQ-463 Customer service gets a live caller pop-up with the renter's file and notes
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3293; date inferred)
+- Owner: "when customers call, customer service should get a popup for whos on the phone on their portal so they can see everything live and they should also be able to keep notes to update on each situation with each renter"
+- Rule: An incoming call shows a pop-up in the customer service portal with the caller's renter file live, and staff keep dated notes per renter and situation. Related: REQ-013 and the sales caller pop-up (REQ-265).
+- Done when: an incoming test call opens the pop-up with the renter's bookings; a note saved on one call shows on the next.
+
+### REQ-464 Debit deposits add the card processor's fee; the deposit flow is simple
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3295; date inferred)
+- Owner: "debit deposits should charge customers the stripe fees we'll have to pay directly to them for the fact that it is a debit and we can't do a hold, right?" | "and i went ahead and did that but damn thats confusing, u need to make that simpler. and thats just a bad process to follow."
+- Rule: A debit deposit (no hold possible) adds the processor fee for the customer, shown as its own line. The staff flow has one clear path with fewer steps. Builds on REQ-034.
+- Done when: a debit deposit adds the fee line; staff finish the flow in one path; a test covers it.
+
+### REQ-465 Hidden-from-owner bookings only for insurance replacements
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3327; date inferred)
+- Owner: "there are bookings hidden from owners, remove that setting for all bookings that are NOT insurance replacements rn"
+- Rule: The hidden-from-owner setting shows only on insurance replacement bookings, and is switched off now on every other booking.
+- Done when: no non-insurance booking is hidden from its owner; the setting shows only on insurance replacements; a test covers it.
+
+### REQ-466 Many places still say 100 emails a day; the limit is 300
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3358; date inferred)
+- Owner: "There's many spots on the website that still say we only have 100 emails to be able to use per day"
+- Rule: No site copy, guide or setting names a 100 per day email limit; the limit is 300 (REQ-258).
+- Done when: a search of site copy, guides and settings finds no 100-per-day text.
+
+### REQ-467 Owner portals show correct balances; no one-page balance per owner
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turn 3278; date inferred)
+- Owner: "i dont need a one page balance per owner, i need u to update the portals and apply what i just told u and make sure everything is done accurately" | "[an owner company's] new pricing logic is in place right?"
+- Rule: Owner portals show balances computed from the terms the owner gave; no one-page balance email is sent. The new pricing logic for one owner company is checked against the terms.
+- Done when: each owner portal balance equals the statement computed from his terms; no balance-page email is sent.
+
+### REQ-468 Old expired offers become leads; duplicate expired offers and requests are archived
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turns 3278, 3283; date inferred)
+- Owner: "old offers need to expire or something and become leads or something because rn its a mess seeing a bunch of expired offers that are really old" (turn 3278) | "duplicate offers/requests that are expired should probably be deleted/archived/hidden" (turn 3283)
+- Rule: After a set age an expired offer becomes a lead and leaves the offers list. Duplicate expired offers and requests are archived (hidden, not deleted). Related: REQ-255.
+- Done when: an offer expired past the limit shows as a lead; duplicates are archived; the offers list shows only current ones.
+
+### REQ-469 ID review: the Approve all count is right
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turn 3283; date inferred)
+- Owner: "when reviewing id's it says approve all (4) but theres only 3 things there and after clicking approve all it still says approve all (1)"
+- Rule: The Approve all button counts only the items shown, and after it runs the count is zero.
+- Done when: a test with 3 items shows Approve all (3), then none left after the click.
+
+### REQ-470 An offer can become a booking at once: Admin accepts for staff, payment is taken and the agreement is signed right away
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turn 3283; date inferred)
+- Owner: "we need a way for us to be able to send an offer and it becomes a booking right away instead of waiting for a renter's approval of the offer. this should be accepted by admin if a staff is doing this, and payment must be taken and rental agreement should be signed right away in these cases when approving offer"
+- Rule: Builds on REQ-208 (Book it now needs Admin approval). When staff send an offer that becomes a booking at once, Admin accepts it, payment is taken and the rental agreement is signed in the same step.
+- Done when: a staff-sent offer becomes a booking only after Admin approval, payment and signature in one flow; a test covers a refusal at each step.
+
+### REQ-471 Manual pickup and return entry lets staff and Admin override a block when the trip must start
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 6 (chat turn 3283; date inferred)
+- Owner: "manually entering the vehicle pickups / returns still doesnt let staff / admin override stuff when we absolutely need the trip to start, thats not correct."
+- Rule: Manual pickup and return entry accepts an override with a reason for staff and Admin, logged, so a trip starts when needed.
+- Done when: a pickup with a missing check starts with an override reason; the override shows in the log; a test covers it.
+
+### REQ-472 Printable incident cards for every car, with our insurance slip
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3327; date inferred)
+- Owner: "we need incident cards to be able to print and laminate and put in all of the cars, use turo's thing for inspiration, put our insurance slip on it"
+- Rule: A printable incident card (print and laminate) per car: what to do after an incident, contacts, and our insurance slip. REQ-289 covers only the card on Admin bookings.
+- Done when: Admin prints a card per car as a PDF that fits a laminate sleeve and shows the insurance slip.
+
+### REQ-473 Every portal user can change their email, password, phone and name
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3327; date inferred)
+- Owner: "is [an owner] currently able to change his email? are all portal people able to change their emails/passwords/numbers/names?"
+- Rule: Every portal user (renter, owner, staff, investor, partner) changes their own email, password, phone and name, with a confirmation step on email and password changes.
+- Done when: a test for each portal type changes each field.
+
+### REQ-474 Owner onboarding: photos can be changed; the onboarding screens are clear; owners can upload a VIN list
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3327; date inferred)
+- Owner: "[the partner] fucked up his photos for onboarding, need a way for the photos to be changed. and the owner portal is insanely confusing for onboarding, for staff and admin and even the owner themself." | "also car owners should have the option to upload a list of VINs for easier workload"
+- Rule: Onboarding photos are replaceable by the owner, staff and Admin. The onboarding screens are simplified for staff, Admin and the owner. An owner uploads a list of VINs to add many cars at once (see REQ-194).
+- Done when: photos are replaced in onboarding; a usability pass by one new person finishes onboarding unaided; a VIN list upload creates the cars.
+
+### REQ-475 Subscriptions are recorded as expenses; no unnecessary subscription renews
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3313, 3327, 3358; dates inferred)
+- Owner: "also make sure that we dont pay another month of onlinejobs or any other subscriptions that arent necessary" (turn 3313) | "subscriptions, go ahead and do those things. but make sure to note those expenses in the website" (turn 3327)
+- Rule: Every subscription is an expense line in Admin with its renewal date. Unnecessary ones are cancelled before they renew; the OnlineJobs auto responder is off; the downgrade of the owner's AI subscription is done in the one-off list.
+- Done when: the subscription list shows each with its renewal date; none unnecessary renews.
+
+### REQ-476 AI photo editing tool on the website: all angles, clean plate removal, new environments, missing angles, social content
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3327, 3360; dates inferred)
+- Owner: "The goal is to generate photos at each angle with background removed for each car and be able to adjust the edits of the photos if needed. And to hide license plates cleanly (not a huge box, just edit it out). And to have the ability to edit the car into different environments." | "My budget is $50 per month." | "it would be nice to be able to have it generate social media content as well, including photos and videos." | "if a photo has not been taken in a specific angle then it should be able to generate a photo of the car in the angle." (turn 3360)
+- Rule: Choose and connect an AI photo tool within $50 a month: each angle with the background removed and adjustable, plates edited out cleanly, a car placed in other environments, missing angles generated, and social photos and videos. Extends REQ-001. The assistant had not found a tool by turn 3360.
+- Done when: a named tool is connected within budget; a test car shows each capability on a sample.
+
+### REQ-477 Renter messages and history tab become one usage log with small filters
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3358; date inferred)
+- Owner: "Our renters message and history tab needs to be just combined with all website usage messages calls everything maybe with small little filters for each type of usage, but having everything as one big log as default"
+- Rule: One log per renter shows messages, calls, texts and website usage together, newest first, with small filters per type. No separate history tab.
+- Done when: a renter's page shows one log of every type with filters; the old tab is gone.
+
+### REQ-478 The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3358; date inferred)
+- Owner: "updated investor portal to reflect the terms and numbers outlined in the shorter pitch deck that I've sent you and make sure that pitch deck is also live on the investor portal itself"
+- Rule: The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).
+- Done when: each portal number matches the deck; the deck opens from the investor portal.
+
+### REQ-479 Host fees are charged on the 15th; first fees come from the first payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3362, 3365; dates inferred)
+- Owner: "I told you any of the owners have to have the fees taken out of the first payout. Did you set that up accurately?" (turn 3362) | "every host is supposed to be charged their fees on the 15th. I clearly outlined to who is paying their first set of fees out of their revenue. But regularly, after the first month, they will be paying their fees on the 15th. Any missed payment gets taken out of revenue on the next month." | "The new owner default should be to bank debit. Do not change that." (turn 3365)
+- Rule: Fees are charged on the 15th. The first set of fees comes out of the owner's first payout. A missed payment is taken from the next month's revenue. The default method for a new owner is bank debit. Extends REQ-280.
+- Done when: a test owner's first fees deduct from the first payout; a 15th run charges the rest; a missed one is deducted next month; a new owner defaults to bank debit.
+
+### REQ-480 The favicon and app icon use the red background icon
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3331; date inferred)
+- Owner: "Use the red background icon for the favicon. And app"
+- Rule: The favicon and the app icon use the red-background icon on every page and portal.
+- Done when: every page and the app show the red-background icon.
+
+### REQ-481 The partner and the owner control the platform through an AI session (API access); hiring onboarding is easy
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 7 (chat turn 3261; date inferred)
+- Owner: "I think a lot of things that we have discussed have been dropped. For example, the API access for [the partner] and I to control the platform through an ai session" | "I'm going to pick who I'm hiring very shortly, so please make sure that the on boarding process is easy for me to do with you"
+- Rule: The two owners each get API access to run the platform from an AI session (admin tools, with the money rule that payouts are only prepared). Hiring a person onboards in a few steps with Claude. The owner also said items were dropped; a list of dropped items is made from the chat audit.
+- Done when: each owner connects an AI session and reads and writes through the admin tools; one test hire onboards in a few steps.
+
+### REQ-482 Shareholder cars sit under only two owner accounts
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3358; date inferred)
+- Owner: "The only 2 owners accounts for shareholder cars are [the partner]'s and mine." | "Has every owner been updated to the details that I provided you"
+- Rule: Shareholder cars belong only to the two shareholder owner accounts. Every owner record is checked against the terms the owner provided (REQ-092).
+- Done when: no other owner account holds a shareholder car; a list shows each owner's terms matched.
+
 ## One-off actions from the audit
 
 These are customer or account actions, not standing rules. "Checked" means a read-only CarmaCars connector call on Nov 29.
@@ -4068,3 +4440,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AE. Turns 2589 to 2606 (Oct 31): "add an owner ... im an owner so im at 90/10 split. i keep 90, carmacars takes 10. no insurance cost" for the owners' own cars (four Mercedes and a 2003 Honda Accord), "price the amg gtc at 850 per day", then "listed". Open: the Accord is added as a draft (no VIN known); the four Mercedes are listed with 90/10 terms; the AMG GT C daily rate is $850. VINs not written here.
 - AF. Turns 2812 and 2814 (Nov 1): "remember the doc that u made for onboarding car owners ... can u remake that pls and also add on there that people can do it just for the purpose of having cheaper insurance on their own cars, make the doc 2-4 pages, shorter the better" | "it should be a pdf not a doc". Open: a 2 to 4 page branded PDF covering both options and the personal and corporation routes with costs; the insurance-only pitch is flagged for the insurer and the lawyer.
 - AG. Turns 2515 and 2572 (Oct 31): "also do those cloudflare things for me" and "whatever u think is best" (DMARC to p=none). Past setup; email now goes through SES (REQ-159). Turn 2585 "go ahead and mark it as confirmed" was one booking. Deploy approvals (turns 2529, 2567, 2635, 2646, 2648, 2679) and questions (2522, 2560, 2698) need no REQ.
+- AH. Turn 3159 (Nov 6): "Why r we all the way at 32 rn. Merge them or something" and turn 3210 "Keep it as part of 32". Process only: fewer numbered releases, each listing its REQs. The first helper to touch the release plan decides.
+- AI. Turns 3293 and 3327 (Nov 7 to 8): "[a renter] has to be billed for mileage overage from his booking." Open: bill that renter's booking for the overage (rule: REQ-462).
+- AJ. Turn 3295 (Nov 7): "the car was picked up and also returned, just do that for me". Open: record the pickup and return on that booking (REQ-464 covers the deposit flow).
+- AK. Turns 3327 and 3358 (Nov 8): "[a contract worker] is ready to pay, if the thing is fixed for sure then send her whatever she needs to pay" and "[She] can pay now right?". Open: confirm her pay details are verified and she can be paid; send what she needs.
+- AL. Turn 3327 (Nov 8): "[a new hire] should be in group 4, go ahead and send off all those emails but make sure that there is a smooth workflow to them starting their work on their portals, academy should be mandatory". Open: place the hire in group 4 and send the emails. The academy rule is REQ-067.
+- AM. Turns 3329 and 3358 (Nov 8): "I think the online jobs auto responder can be turned off now lol" and "go ahead and downgrade the subscription on my account for me". Open: turn the OnlineJobs auto responder off (it lives in the owner's Claude account, per turn 3358); downgrade the AI subscription. Rule: REQ-475.
+- AN. Turn 3358 (Nov 8): "You emailed every VA that should've been scheduled for a call to have the exact same call time, you fucked up. They need schedule times to fix that." Open: give each VA applicant their own call time and send the correction.
+- AO. Turn 3283 and 3327 (Nov 6 to 8): "i just wanna confirm, we can deduct stuff before returning deposits right?", "also need the shareholder agreement and whatever other agreement and the slide deck", "Look at the emails to respond to people about what you sent them" (turn 3365). Operational and questions; no rule beyond REQ-310 and REQ-462.
