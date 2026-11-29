@@ -19,4 +19,9 @@ One current list of the laptop work: what Abbas clicks, and what Claude does on 
 4. Close every tab opened for these items when done.
 
 ## Almash builds
-No clicks yet. The 9 repos hold the Nov 28 port checklists (merged to main), but no item is built yet, so nothing waits on a click. Expected once the builds run: Amazon SES domain verification (DNS records) and inbound email for tokenrocket.ca, boook.ca, buybackprogram.ca and adrunners. Claude adds each here, taken to the last step, as it comes up.
+The 4 simple sites (tokenrocket.ca, boook.ca, buybackprogram.ca, adrunners) have a database, Admin portal and SES email built (branch admin-db-email, merged after a security review). To go live, per site, Claude opens each page and fills it; Abbas clicks:
+1. Supabase: create the project (Claude runs the migration and adds the Admin row).
+2. Supabase Auth: Abbas sets his own Admin password.
+3. Amazon SES: verify the domain (Claude adds the DNS records) and the IAM key with ses:SendEmail (Abbas copies the secret into Vercel).
+4. Vercel: Claude sets the other env vars; for boook.ca the old public admin password variables are removed.
+cleanguys and almash: the Admin sign-in is being made unforgeable (branch admin-auth-fix); once merged, Abbas sets his Admin password in Supabase Auth.
