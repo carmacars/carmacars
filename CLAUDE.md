@@ -9,6 +9,7 @@ This file is read at the start of every Claude Code session and by every helper 
 3. Every helper brief quotes the relevant REQ items verbatim (id, quote, Done when). Every commit message names the REQ ids it touches.
 4. Update status, Proof and Test in the same commit as the work. "done" needs a Proof and a Test; a missing test is recorded as `Test: GAP` and counts as an open item.
 5. The not-done items feed the weekly Admin call deck through `docs/owner/requirements.json`.
+6. A chat audit (Nov 28: SEO page content was asked many times and never recorded) is a search of every claude.ai chat since Oct 1 (conversation_search, read_conversation), each owner instruction checked against this file; anything not recorded is added before the audit is reported. Never report an audit from memory of the current session alone.
 
 ## CI (REQ-117, Nov 27)
 
