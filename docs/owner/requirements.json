@@ -1071,13 +1071,13 @@
     "id": "REQ-152",
     "title": "Simpler portals: no redundant pages",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 11:21",
     "owner_quote": "\"A lot of the portals are super overbuilt with very redundant pages within them, and it's just extremely confusing and hard to find what you're looking for within the portals. Not just in the admin, but across staff as well.\"",
     "rule": "each portal (Admin and every staff function first, then owner, renter, investor) has one place for each job: pages that show the same thing are merged, the menu is short and grouped by task, and old addresses redirect to the merged page. Nothing a person uses is lost.",
     "done_when": "a page inventory per portal shows no two pages for the same job, each portal menu fits on one phone screen per group, every removed address redirects, and the e2e crawl passes.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "docs/changes/2026-11-29-portal-simplify.md; web/src/features/admin/hubs.ts (Owners tabs); web/src/app/staff/leads/page.tsx, web/src/app/staff/owner-leads/page.tsx, web/src/app/admin/owners/page.tsx (redirects); web/src/features/sales-leads/LeadList.tsx (Lead type chips)",
+    "test": "web/src/features/sales-leads/model.test.ts (REQ-152 test); web/tests/e2e/r26-sales-owners.spec.ts (the old address opens Leads)"
   },
   {
     "id": "REQ-142",

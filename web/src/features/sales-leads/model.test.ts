@@ -154,3 +154,16 @@ test('lead phone: masked, and who Show the phone goes to', () => {
   assert.match(readFileSync(join(import.meta.dirname, '../admin/todo/registry.tsx'), 'utf8'), /lead_phone_ask:/);
   assert.match(readFileSync(join(import.meta.dirname, '../../app/admin/renters/ExpiredOfferLeads.tsx'), 'utf8'), /<LeadPhoneAccess /);
 });
+
+test('REQ-152: the merged lead pages open All leads, the type chip set and the old filters kept', async () => {
+  const { movedLeads } = await import('./model.ts');
+  assert.equal(movedLeads('/admin/sales-leads', { view: 'leads', q: 'Jane', status: 'new' }, 'owner'), '/admin/sales-leads?type=owner&q=Jane&status=new');
+  assert.equal(movedLeads('/staff/sales-leads', {}), '/staff/sales-leads');
+  assert.equal(movedLeads('/staff/sales-leads', { tab: 'x', type: 'renter' }, 'owner'), '/staff/sales-leads?type=owner');
+  const { STAFF_HUBS, ADMIN_HUBS } = await import('../admin/hubs.ts');
+  const hrefs = [...STAFF_HUBS, ...ADMIN_HUBS].flatMap((h) => h.tabs.map((t) => t.href));
+  for (const gone of ['/staff/leads', '/staff/owner-leads', '/admin/owners?view=leads']) assert.ok(!hrefs.includes(gone), gone);
+  const t = { id: 't', task_type: 'owner_intake' } as unknown as Task;
+  assert.equal(taskHref(t), '/staff/owner-pipeline');
+  assert.equal(taskHref({ ...t, task_type: 'lost_property' }), '/staff/sales-leads');
+});

@@ -33,7 +33,9 @@ export function taskHref(t: Task): string {
   if (t.task_type === 'owner_unfinished_application') return '/staff/my-sales#owners';
   // r35 (0950): a task about a lead (a new owner program enquiry, a website enquiry, a game lead, an expired offer) opens that lead
   if (t.related_table === 'leads' && t.related_id) return `/staff/sales-leads/${t.related_id}`;
-  if (['owner_intake', 'check_owner_document', 'enquiry', 'lost_property'].includes(t.task_type)) return '/staff/leads';
+  // REQ-152: /staff/leads was merged: owners onboarding are on the Owner pipeline, enquiries on Leads
+  if (['owner_intake', 'check_owner_document'].includes(t.task_type)) return '/staff/owner-pipeline';
+  if (['enquiry', 'lost_property'].includes(t.task_type)) return '/staff/sales-leads';
   if (['turo_expiry', 'safety_certificate_window', 'plate_renewal', 'book_registry'].includes(t.task_type)) return '/staff/fleet#expiry';
   // maintenance (0089): the car's Maintenance with the record pop-up open
   if (['maintenance_due', 'maintenance_backfill'].includes(t.task_type) && t.vehicle_id) return `/staff/vehicles/${t.vehicle_id}?tab=maintenance&record=1`;

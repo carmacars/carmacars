@@ -796,9 +796,10 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: a phone and desktop screenshot pass over every portal's pages shows no page that departs from the style guide (the academy quiz first), and a visual check guards it.
 
 ### REQ-152 Simpler portals: no redundant pages
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Note: page inventory and merges done (docs/changes/2026-11-29-portal-simplify.md); the e2e crawl runs in the release's CI (no e2e on the shared machine).
+- Proof: docs/changes/2026-11-29-portal-simplify.md; web/src/features/admin/hubs.ts (Owners tabs); web/src/app/staff/leads/page.tsx, web/src/app/staff/owner-leads/page.tsx, web/src/app/admin/owners/page.tsx (redirects); web/src/features/sales-leads/LeadList.tsx (Lead type chips)
+- Test: web/src/features/sales-leads/model.test.ts (REQ-152 test); web/tests/e2e/r26-sales-owners.spec.ts (the old address opens Leads)
 - Asked: Nov 28 11:21
 - Owner: "A lot of the portals are super overbuilt with very redundant pages within them, and it's just extremely confusing and hard to find what you're looking for within the portals. Not just in the admin, but across staff as well."
 - Rule: each portal (Admin and every staff function first, then owner, renter, investor) has one place for each job: pages that show the same thing are merged, the menu is short and grouped by task, and old addresses redirect to the merged page. Nothing a person uses is lost.

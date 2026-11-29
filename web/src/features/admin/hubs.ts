@@ -50,7 +50,8 @@ export const ADMIN_HUBS: Hub[] = [
   // the owner: "People -> Owners (tabs: Applications, Owners, Owner forms, Paid and signed; Add a car for an owner as a button)"
   { key: 'owners', label: 'Owners', tabs: [
     { href: '/admin/applications', label: 'Applications' }, { href: '/admin/owners', label: 'Owners' }, { href: '/admin/owner-forms', label: 'Owner forms' },
-    { href: '/admin/owners?view=checklist', label: 'Paid and signed' }, { href: '/admin/owners?view=leads', label: 'Leads' },
+    // REQ-152 (Nov 28): owner leads are All leads with the Owner chip (People > Renters > All leads); /admin/owners?view=leads redirects
+    { href: '/admin/owners?view=checklist', label: 'Paid and signed' },
     // r48 (3262): merch kits to ship, upgrades to approve, credits
     { href: '/admin/owners/rewards', label: 'Owner rewards' }],
     actions: [{ href: '/admin/owners/add-car', label: 'Add a car for an owner' }] },
@@ -103,7 +104,9 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/partners', label: 'Rental partners', fns: 'finance' }, { href: '/staff/referral-partners', label: 'Referral partners', fns: 'finance' }] },
   { key: 'leads', label: 'Leads', tabs: [{ href: '/staff/sales-leads', label: 'All leads', fns: 'cs sales' }, { href: '/staff/sales-leads?mine=1', label: 'Mine', fns: 'cs sales' }] },
   { key: 'renters', label: 'Renters', tabs: [{ href: '/staff/messages', label: 'Messages', fns: 'cs' }, { href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' }, { href: '/staff/game-leads', label: 'Leads', fns: 'cs sales' }] },
-  { key: 'owners', label: 'Owners', tabs: [{ href: '/staff/owners', label: 'Owners', fns: 'cs fleet' }, { href: '/staff/owner-leads', label: 'Leads', fns: 'cs sales' }, { href: '/staff/leads', label: 'Owner and buyer leads', fns: 'cs sales' }, { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs sales fleet' },
+  { key: 'owners', label: 'Owners', tabs: [{ href: '/staff/owners', label: 'Owners', fns: 'cs fleet' },
+    // REQ-152 (Nov 28): Leads and Owner and buyer leads showed the leads of Leads > All leads again: they redirect there
+    { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs sales fleet' },
     // r50 hotfix 2 (5134): the owners a lead generator found
     { href: '/staff/my-owner-leads', label: 'Owners I found', fns: 'sales' },
     { href: '/staff/owner-forms', label: 'Owner forms', fns: 'cs' }, { href: '/staff/government-forms', label: 'Government forms', fns: 'fleet' }], actions: [{ href: '/staff/owners/add-car', label: 'Add a car for an owner', fns: 'cs fleet' }] },
