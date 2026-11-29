@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519 and 5679-6279.
+Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519 and 5679-5879.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -739,6 +739,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."
 - Rule: the top bar shows the few most used actions as their own buttons (not only Alerts and Account), on phone and desktop, without crowding it (REQ of Nov 25: uncluttered).
 - Done when: each portal's top bar has a few direct buttons for its most used pages besides Alerts and Account, checked on a 375px phone and a desktop.
+- Needs owner answer: conflict. Nov 28 11:03 (above): "We need a couple more buttons here." Nov 25 (turn 6269): "That bar at the top, when you sign into a staff account, is just too big now ... It's just way too cluttered now." See REQ-325. Ask which buttons stay and the maximum count; do not add or remove buttons before he answers.
 
 ### REQ-144 AI listing photos in the right order and angles
 - Status: in progress
@@ -1237,6 +1238,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 26, Nov 20
 - Rule: each Instagram reel the owner sent is watched in his browser and applied.
 - Done when: each reel has written rules and shipped changes.
+- Needs owner answer: conflict. Nov 26 and Nov 20 (above): each reel is applied. Nov 25 (turn 6264): "Leave out that tool from the reel if it's that expensive". See REQ-326 and REQ-328. Ask which tool and confirm the drop.
 
 ## 15. Infrastructure and quality
 
@@ -1578,6 +1580,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "I mean to remind them through notifications and through the actual staff portal."
 - Rule: Remind everyone, including the owner, about the town hall and interviews by notifications and the staff portal, not WhatsApp or calendar. Google Calendar connect must work.
 - Done when: Reminders arrive in the portal and as notifications.
+- Needs owner answer: conflict. Nov 12 (above): "not WhatsApp or calendar". Nov 24 to 25 (turns 6083, 6273): "make sure everyone is being emailed iCal calendar invites" and "why aren't interviews and town halls in everyone's google calendars". See REQ-322. Until he answers, REQ-322 holds the newer instruction and this line stays as written.
 
 ### REQ-111 Hiring alerts and tough interviews
 - Status: in progress
@@ -1852,6 +1855,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Also I believe the refunds aka deposit returns aren’t working because stripe paid out those funds into our account. Shouldn’t those funds just stay with stripe instead of getting deposited to us and then we have to upload the funds back? Fix this. Also make sure we have as low fees as possible on deposit collections."
 - Rule: deposits are held as authorizations or kept in the processor so a return does not need funds sent back from the company account, and deposit collection uses the lowest-fee method available.
 - Done when: a deposit return completes with no manual top-up, and the fee per deposit collected is documented and the lowest of the options tested.
+- Needs owner answer: conflict. Early Nov (above): deposit refunds stay with Stripe. Nov 24 (turn 6049): "Put everything on helcim. Nothing on stripe at all". See REQ-300. Ask whether this rule moves to Helcim.
 
 ### REQ-205 Google review points
 - Status: in progress
@@ -2172,6 +2176,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "17. Didn't you tell me there's a way to get holds for longer than seven days such as 30 days? | 17. You need to do this for me."
 - Rule: Stripe IC+ pricing and extended authorization are requested or enabled, and the site places and releases holds up to 30 days. Until then it re-holds every 7 days.
 - Done when: Stripe IC+ and extended authorization are requested or enabled, and a deposit hold lasts up to 30 days (7-day re-hold until then), checked on a test booking.
+- Needs owner answer: conflict. Nov 6 (above): Stripe IC+ and extended authorization. Nov 24 (turn 6049): "Put everything on helcim. Nothing on stripe at all". See REQ-300. Ask whether the 30-day hold moves to Helcim.
+
 ### REQ-242 Overdue messages continue until the car is returned; staff confirm or deny a reported return
 - Status: not started
 - Proof: none yet
@@ -2595,6 +2601,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "the payment processor issue still hasnt been solved, i need a payment processor that allows car rentals and can do 30 day holds and has a good api access and in person reader that connects to my website"
 - Rule: REQ-031 (cards off while no processor) and the deposit REQ (authorizations, not funds sent back) exist, but none states the processor needs. The processor must accept car rental, hold a card authorization for 30 days, have a full API and have an in-person reader that works with the website.
 - Done when: a written comparison of processors meeting those four needs exists, the owner picks one, checkout, the deposit hold and the reader work on it, and the REQ-031 switch is turned on.
+- Needs owner answer: conflict. Nov 27 (above): the processor is still to be chosen against four needs. Nov 24 (turns 5920, 6049): "Put everything on helcim. Nothing on stripe at all". See REQ-300. Ask whether Helcim is the final choice.
 
 ### REQ-293 A car swap keeps the booked price
 - Status: not started
@@ -2604,6 +2611,327 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte." / "Put 10600 into the ford Taurus at the exact same rate" / "Exact same price though"
 - Rule: changing a booking's car keeps rental, protection and total as booked unless the owner says otherwise. (On CC-10600 the Protection Plan had to be reset by hand.)
 - Done when: a 99_ test shows a car change leaves rental, protection and total unchanged.
+
+## Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)
+
+### REQ-294 Renters can always pay; documents move to before handover
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 (chat turns 5888, 5890)
+- Owner: "A few renters are telling me that when they go to pay, that the payment information box ... is not showing up." / "You need to make it easier for customers to pay and book, not harder."
+- Rule: The payment box (card, or e-Transfer when cards are off) always shows on Sign and pay for every renter. Licence and insurance checks run at handover with an Admin override and a reason. Missing documents show as a short "Upload before pickup" list beside the payment. Signed-in renters with details on file sign and pay on one page. Applies to every Almash build with checkout. Note: REQ-290 records that the pickup gate (approved licence and selfie before pickup) is still an open owner question; this rule moves checks to handover, so Admin should confirm it does not conflict.
+- Done when: the payment box shows for every renter on Sign and pay, missing documents show as an Upload before pickup list, handover checks have an Admin override with a reason, and a 99_ test and an e2e spec cover it.
+
+### REQ-295 Alerts and notification choices never switch themselves off
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 (chat turn 5886)
+- Owner: "The alerts also just keep turning off. It just happened again."
+- Rule: A user's alert and push settings persist across saves, deploys, sign-ins on the same phone and failed deliveries. A refused delivery is logged and the subscription is kept.
+- Done when: settings persist through each of those cases, proven by a 99_ test.
+
+### REQ-296 Date picker opens above every dialog; staff offers can start now
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 (chat turn 5896)
+- Owner: "I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please."
+- Rule: The calendar opens in front of every dialog that holds a date field (reopen, extend, propose a change, offer form). Staff and Admin offers allow a pickup from now; the 120-minute lead stays for online self-serve only. Applies to every build with a DateInput inside a dialog. REQ-254 and REQ-255 cover offer expiry and reopen, not this layering.
+- Done when: the calendar opens in front of each of those dialogs, a staff offer can start now, and an e2e test covers reopen.
+
+### REQ-297 Attach untied Stripe or Tap to Pay payments to a booking
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 to 24 (chat turns 5907, 6011, 6013)
+- Owner: "U can't do it for me?" / "Idk which booking each of them belongs to tbh. U need to try ur best to figure it out" / "Can't u match emails"
+- Rule: The Admin connector lists payments with no booking (with payer email, name, phone and card fingerprint) and links one to a booking by preview then confirm. Matching uses email, name, phone and card fingerprint.
+- Done when: every untied payment is attributed to a booking or listed with a reason.
+
+### REQ-298 Sales report an e-Transfer; Finance and Admin confirm in one tap
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 (chat turn 5910)
+- Owner: "Also... I cant record an e-transfer payment, I can only send payment links, I need someone from finance or admin to do it for me" (a Sales staff message, passed on by the owner)
+- Rule: Sales has "Renter sent an e-Transfer" with a required screenshot. It changes no money and alerts Finance and Admin. One tap "Confirm received" records the payment; "Not received" returns it to Sales with a reason. Sales can never mark anything paid. Audit rows record each step.
+- Done when: the flow works for Sales, Finance and Admin as written, Sales cannot mark paid, and a 99_ test covers it.
+
+### REQ-299 Field staff say whose money an expense used
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turn 5920)
+- Owner: "When field staff spend money and upload it, they should be able to clarify if it was spent with their money on ours."
+- Rule: Every expense upload asks "my own money (pay me back)" or "company card or cash". Own-money expenses become a reimbursement that Finance or Admin approve or decline with a reason. It shows on the staff member's pay list, Finance and the staff member are notified, and the Admin connector exposes the field. Applies to every Almash build with expense uploads.
+- Done when: the question is asked on every upload, an own-money expense reaches approval and the pay list, and a 99_ test covers it.
+
+### REQ-300 Helcim is the card processor; nothing on Stripe
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 5920, 6016, 6049)
+- Owner: "Stripe closed our account, u need to come up with everything they need and u need to setup helcim for us ASAP as collecting payments with stripe won't work" / "Put everything on helcim. Nothing on stripe at all"
+- Rule: Production PAYMENTS_PROVIDER is helcim. Pay links, deposit holds, refunds, card on file and webhooks run on Helcim, with keys from env only. No Stripe checkout, pay link or payout path remains (read-only Stripe history may stay). With no Helcim keys, cards are off and e-Transfer shows (REQ-031). The Helcim sign-up and keys go on the Chrome list. Applies to every Almash build that takes cards.
+- Needs owner answer: this conflicts with REQ-292 (Nov 27: "i need a payment processor that allows car rentals and can do 30 day holds and has a good api access and in person reader", processor still to be picked), REQ-204 (deposit refunds stay with Stripe) and REQ-241 (Stripe extended authorization). Either Helcim is the final choice and those three are rewritten for Helcim, or the Nov 27 search replaces Helcim. Helcim holds and card-rental acceptance are not checked.
+- Done when: production runs on Helcim, no Stripe payment path remains, and the owner has answered which processor stands.
+
+### REQ-301 Stripe closure: an evidence pack for every rental
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 5920, 5988, 5992, 5999, 6007, 6011, 6036, 6038, 6040, 6042)
+- Owner: "I'm about to open up the Stripe stuff so you can generate every single dispute pack thoroughly, including invoices and proof of payments and messages and call transcripts into every single rental that we've ever done so far ... You don't have to show the messages and transcripts after the rental, just show them up until the point the cars were received ... extremely thorough and clear and well organized into folders. And whatever else Stripe requires, you're gonna have to prepare all of that for me." / "The main rental that really needs documentation is the one that got disputed. Include ALL communication and interactions with our business for her." / "Leave the handovers out. Mark those as signed in person. Link them to bookings. Don't leave things in there that need to be added, just warn me of things to add or give me a clean list and how to get that stuff." / "Just make sure they know we have these things"
+- Rule: A pack exists for every rental: invoice, proof of payment, agreement, communications up to the car being received, activity log. Calls and texts come from the platform's own records (list_comms, get_call_recording). The disputed rental CC-10468 gets full communications plus a rebuttal. No handover pages and no placeholders in the zips. The 7 paper-signed agreements are marked signed in person. A letter explains Stripe was the only processor. A separate clean to-add list exists. Stripe is told the licence and selfie are on file (see REQ-290: state only what each record shows). Submission before Dec 7. REQ-037 and REQ-290 cover the disputed rental and the review upload set.
+- Done when: every rental has a pack as described, CC-10468 is submitted before Dec 7, and the to-add list is clean.
+
+### REQ-302 Quote Desk shows current quotes
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turn 5920)
+- Owner: "U need to get me back on made in China asap and update the quote desk and also the rental desk"
+- Rule: The Quote Desk artifact is refreshed with current quotes once the Made-in-China account is restored (an Almash task). The Rental Desk refresh is REQ-284.
+- Done when: the Quote Desk shows current quotes after the Made-in-China account is back.
+
+### REQ-303 Owners sign agreements first; one clear owner path with next steps
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 5937, 6061)
+- Owner: "The agreements should be signed before cars get transferred over. What are you talking about? You have to make this process for owners much more straightforward." / "when owners are trying to go through the process of getting started, it's not a simple accept or deny type of thing. They have to actually transfer the ownerships to our company's name. The process isn't intelligent or smooth enough yet. It needs very clear next steps and actions to take for salespeople as well as for owners."
+- Rule: The master agreement is made and e-signed before any car is added or approved. A stage tracker per owner and car (application, terms, agreements, documents, ServiceOntario transfer, registration, plate and insurance, inspection, listed) shows one next action per stage for the owner, Sales and Admin. Sales have a pipeline board with nudges and call scripts. Stall alerts fire. Admin can advance a stage with an audit entry. Applies to Almash EJAR and Boook listers.
+- Done when: an owner cannot get a car added before signing, each stage shows its next action to each role, and a 99_ test covers the order.
+
+### REQ-304 Incorporation referral for owners who need a corporation
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turn 6061)
+- Owner: "we need a referral setup of some sort, or affiliate setup of some sort, with a company that gives referral money for incorporations, so that whenever an owner needs to go the route of getting an incorporation, we are referring them to that website and getting a kickback or getting a bonus of some sort."
+- Rule: An Admin setting holds the provider and affiliate link (off until the owner pastes it). The owner pipeline shows "Incorporate now" with a tracked link. Each referral is recorded for commission reconciliation. The affiliate sign-up goes on the Chrome list.
+- Done when: the setting, the tracked link and the referral record work, and the affiliate sign-up is done.
+
+### REQ-305 A booking whose pickup was never recorded counts as out; owner portal amounts are stable
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 5941, 5943)
+- Owner: "he's asking about in Cambridge is the one that ends with license plate 702." / "He also sent me all of this" (an owner's portal complaints, passed on)
+- Rule: A confirmed booking past its pickup time with no return counts as presumed on rent: it blocks availability and new offers, shows in the owner portal and alerts Admin and Fleet. The owner portal shows the agreed rental charge plus "collected so far", and the numbers do not change between views. REQ-190 and REQ-289 cover how a confirmed booking shows and recording a past pickup. The Cambridge booking itself is a one-off (see below).
+- Done when: both rules work and a 99_ test covers each.
+
+### REQ-306 Renters choose Instant book or Request to book
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turn 5981)
+- Owner: "Customers can pick whether they're doing instant booking or request."
+- Rule: The car page and booking flow show two clear options. Instant is offered only where allowed (and uses e-Transfer while cards are off). Requests go to the existing queue. The choice is stored on the booking. REQ-012 covers only an instant-booking filter. Applies to EJAR, Boook and CleanGuys.
+- Done when: both options show and work, the choice is stored, and a test covers it.
+
+### REQ-307 Optional Guide me for everyone
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 5981, 6021)
+- Owner: "There should be a way for staff to get a guided way to do bookings or other workflows, step by step kind of like a tutorial or guide AS YOU DO IT. But it should be optional." / "The guided step-by-step should probably exist for all types of staff, all types of owners and renters and investors and pretty much everybody for everything possible and it should just be optional kind of like a little button somewhere or something"
+- Rule: A small Guide me button sits in every portal and the public booking flow, off by default, with step files for every workflow per role. It advances when the person completes each step. A coverage doc lists each role's workflows. REQ-283 covers only the "Need a hand?" placement. Applies to every Almash build.
+- Done when: the button is in every portal, each role's workflows have steps, and the coverage doc shows no gap.
+
+### REQ-308 Monthly check-in visits for long-term renters
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 6019, 6021)
+- Owner: "add-in a way for us to tell renters or just instruct renters to come back for monthly visits so we can check in on a car. This is specifically for the very, very long-term renters that are paying installments and doing rideshare ... just a suggestion ... so we can make sure everything is good with the car, and there's no damages, and if there's any maintenance."
+- Rule: Rentals of 28 days or more and installment plans get a suggested check-in about every 30 days, with reminders, a renter self-booking page and a staff checklist (photos, odometer, damage, service due) that raises maintenance To dos or claim drafts. Settings hold the interval and lead. No fee, not mandatory. Applies to EJAR and Boook. REQ-021 is only the check-in email wording.
+- Done when: a 28+ day rental gets the suggestion, the renter books a visit, the checklist raises To dos, and a 99_ test covers it.
+
+### REQ-309 Academy: relevant joke answers and visuals
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 6028, 6108, 6110)
+- Owner: "Include some jokes or something in the academy but as EXTRA multiple choice options, don't replace questions. And add visuals to the academy not just text, like real examples of what shit looks like or icons and stuff" / "Joke answers for academy should be relevant to each question" / "No to do list to add jokes. Thats dumb. Figure it out. And not every quiz question needs a joke answer."
+- Rule: Questions that suit it get one extra, obviously wrong, funny option that fits the question; the real options and answer stay. Not every question needs one. No To do is raised for jokes. Every Academy section has at least one visual with alt text. Applies to every Almash build with an Academy.
+- Done when: jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.
+
+### REQ-310 Shareholder agreement is thorough, signable in Admin and listed there
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 to 25 (chat turns 6030, 6226, 6229, 6231)
+- Owner: "Did u finish the shareholder agreement shit btw and is it available for us to sign on the admin portal" / "shareholder agreement for mahad and i hasnt been signed yet, u need to make it signable for us and make the entire agreement thorough (make sure he cant sell my cars and i cant sell his aka my amg gtc lol and the cars that are owned by the corp we must both agree to sell)" / "signable for us on the admin portal that is" / "dont forget to make sure the shareholder agreement is in the carmacars admin page and the tasks in there have been cleaned up, along with the alerts"
+- Rule: The full shareholder agreement is filled from the owner's answers (holding companies, date, investment, spending limits, notice addresses) and kept as a company document that only the two shareholders e-sign, in a private Admin page. It holds the personal-car clause (neither partner can sell the other's personal car) and the joint-sale clause (corporation cars sell only if both agree). Admin To do and alerts hold no stale items. State when recorded: draft only, 40 blanks, no signing page. REQ-092 holds only the money split; REQ-157 is partner rental agreements.
+- Done when: both Admins can sign it in Admin, the two clauses are in the text, and Admin To do and alerts show no stale items.
+
+### REQ-311 Investor portal documents and updates for every business
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 6052, 6058)
+- Owner: "Every single business's business plan, as well as financial forecast and investor pitch deck and feature decks and what's new / updates of the features being implemented have to all be available in the investor portals for each business." / "There's nothing to build from, but you know every detail about every single business."
+- Rule: Each business's investor portal has a versioned Documents library (business plan, forecast, pitch deck, feature decks) with investor notifications and a what's new feed. Each portal shows only its own business. The documents are written and uploaded. REQ-252 covers only the updates page. Applies to CarmaCars and every Almash business.
+- Done when: each portal shows its own documents and feed, investors are notified of new versions, and the documents exist.
+
+### REQ-312 Town hall 100% ready: deck content, call method
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 6069, 6075)
+- Owner: "make sure the town hall is 100% ready to go for tomorrow." / "has every single thing we've discussed about the town hall been implemented, such as talking about the new cars added that week, cars removed, top incident that happened that week, disputes/chargebacks, average number of visitors per week, and if it's gone up or down, how the socials are doing, new staff, birthdays, performance of salespeople, kpis hit by staff ... is the townhall call and interviews being done right on the website with the presentation visible for everyone"
+- Rule: The deck has slides for cars added and removed by name, the top incident (Admin can override), disputes and chargebacks, visitors per day with week over week change, socials, new staff, birthdays, sales performance, and a KPI line for every active staff member. The meeting link is set. The deck is visible to all staff on the Townhall page, and the call and interviews run on the site. Checked before 1 pm Wednesday. See REQ-110 and the Town hall section.
+- Done when: each slide above exists with real data, the link is set and the deck shows for all staff.
+
+### REQ-313 One release; new owner requests join it only if its test run fails
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turns 5935, 5983, 6021, 6054)
+- Owner: "Just do one release. Don't split this into multiple releases." / "If it fails tests then add it to 50" / "Nah fuck doing r51, include it in r50." / "I need you to hurry up on everything and only implement new features if a test run fails on the current deploy."
+- Rule: Process rule. New owner requests go into the open release only while its test run is failing; otherwise they queue for the next one. No separate small releases. Note: later work used branches such as r51-staff; the owner has not said whether that conflicts.
+- Done when: the queue and release practice follow the rule, checked at the next release.
+
+### REQ-314 Drag down from the top to refresh a page
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6153)
+- Owner: "There also needs to be a way u can drag down from the top to refresh a page on the app and website, super common thing in many websites and apps"
+- Rule: Dragging down from the top refreshes the current page in the app and on phone web. Applies to CarmaCars and the Almash apps.
+- Done when: pull to refresh works in the app and on phone web, with a test on each portal.
+
+### REQ-315 Staff can resign from their portal
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6155)
+- Owner: "Add a way for staff to resign lol"
+- Rule: A staff member can resign from their own portal, Admin is told, and access ends on the set date. REQ-135 mentions a resign button only as bad UI.
+- Done when: resigning works end to end and a 99_ test covers it.
+
+### REQ-316 Games pop-up shows to signed-in visitors and works
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6161)
+- Owner: "It should show to people signed in too, why not?" / "I haven't seen the games pop up for a while, make sure they're working"
+- Rule: The games pop-up shows to signed-in and signed-out visitors, and it works.
+- Done when: an e2e check proves it shows for both.
+
+### REQ-317 Card and button animations that work
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turns 6161, 6163)
+- Owner: "U still haven't nailed the animations for the cars and the scrolling through pictures by swiping when on mobile and the scrolling through pictures when hovering or the car driving away thing" / "There were other animation ideas we had discussed, like the button presses and the confirmation thingies and error nudges and a BUNCH more shit like that"
+- Rule: Card swipe, hover photo scroll, drive-away, button press, confirmation and error nudge motion each work, and each is listed with a test. REQ-003 covers only the drive-off hover. Applies to CarmaCars and the Almash builds.
+- Done when: each motion works on phone and desktop and has a listed test.
+
+### REQ-318 Response time budget on phone
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6165)
+- Owner: "And website/app is still far too slow with responding"
+- Rule: Each page has a measured response budget (for example p75 under a set number of ms, number to be chosen from a measurement) met on phone. Applies to the site and the app.
+- Done when: the budget is written per page, met on phone, and checked by a test.
+
+### REQ-319 Website address change
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6169)
+- Owner: "Change the address on the website from [the old Midland address] to [the new office address the owner gave]" (address not copied here)
+- Rule: No page, email, PDF, schema or listing shows the old Midland address; all show the new office address from the owner's message. The address text is not written in this file.
+- Done when: a scan of the site, emails, PDFs, schema and listings finds no old address, and a check keeps it so.
+
+### REQ-320 Working rules live in CLAUDE.md and memory, in both repos
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turns 6167, 6233, 6235)
+- Owner: "Implement what u can from here so ur smarter" / "make sure ur following the shit in that tiktok i sent" / "why dont u just add all that stuff to ur memory or something"
+- Rule: The ten working rules sit in CLAUDE.md and in memory, and the Almash repo carries them too. CLAUDE.md has them for CarmaCars; this REQ holds the instruction.
+- Done when: both repos' CLAUDE.md and memory hold the rules.
+
+### REQ-321 An approved document is never asked for again
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 (chat turn 6115)
+- Owner: "Why was it even saying they need to submit more docs when they already submitted it and we approved it, there's another bug there too"
+- Rule: Once a document is approved, no prompt, To do or email asks for it again.
+- Done when: a 99_ test shows an approved document raises no request.
+
+### REQ-322 iCal invites by email for town hall, interviews and shifts
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273)
+- Owner: "why aren't interviews and town halls in everyone's google calendars" / "employee shifts should get added to the carmacars admin google calendar automatically ... admin is getting absolutely spammed with emails" / "I still don't see the interview or townhall in my calendar!" / "make sure everyone is being emailed iCal calendar invites"
+- Rule: Every staff member and Admin gets an iCal invite by email for the town hall, their interviews and their shifts. Invites are never held in a digest, and the feed link holds them too.
+- Needs owner answer: this conflicts with REQ-110 (Nov 12: remind "through notifications and through the actual staff portal", "not WhatsApp or calendar"). The Nov 24 to 25 words reverse it for calendar invites. Also the Admin email spam complaint (turn 6217) limits how many invite emails Admin gets: ask whether invites go once per event.
+- Done when: each person receives one iCal invite per event, none sits in a digest, and the feed holds them.
+
+### REQ-323 Interview calls at 5:30 pm and town hall at 6:30 pm
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6275)
+- Owner: "Move future interview calls to 5:30pm and townhall at 6:30pm."
+- Rule: Future interview slots are 5:30 pm and the town hall is 6:30 pm. Invites and the Join button show those times.
+- Done when: the Townhall setting reads 6:30 pm, interview slots read 5:30 pm, and invites and Join show those times.
+
+### REQ-324 Cards and heroes show the logo and vehicle name on the dealership background
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6267, also 6280)
+- Owner: "the logo isn't on the dealership background anymore either, or the name of the vehicle"
+- Rule: Every card and hero shows the car cutout on the dealership background with the logo and the vehicle name. REQ-002 says cutout only and does not name the logo or the vehicle name.
+- Done when: every card and hero shows cutout, logo and name, with an e2e check.
+
+### REQ-325 Staff top bar shows only essentials
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6269)
+- Owner: "That bar at the top, when you sign into a staff account, is just too big now ... not all that stuff has to be visible on that bar at all times. It's just way too cluttered now."
+- Rule: The staff top bar shows only essentials and the rest sits in the Account menu, with a width limit on the bar.
+- Needs owner answer: this conflicts with REQ-143 (Nov 28 11:03: "We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."). The Nov 25 words say too cluttered, the Nov 28 words say too empty. Ask which buttons stay and the maximum count.
+- Done when: the owner has chosen the button set and a width limit, and the bar meets it at 320, 375 and desktop.
+
+### REQ-326 Drop the paid phone-testing tool from the reel list
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6264)
+- Owner: "Leave out that tool from the reel if it's that expensive"
+- Rule: The paid phone-testing tool is dropped from R51 and tests use the Android emulator. REQ-086 is amended with this line.
+- Needs owner answer: REQ-086 says each reel the owner sent is applied; this drops one tool from a reel. The tool's name and price are not in the audit notes; ask which tool and confirm the drop.
+- Done when: REQ-086 notes the drop and tests run on the Android emulator.
+
+### REQ-327 Quo credit warning clears itself
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6275)
+- Owner: "I topped up quo credits yesterday; that quo warning shouldn't still be there"
+- Rule: The Quo credits warning clears as soon as a send works. The recovery of held texts is covered in the Comms section (Quo credits return); the warning is not.
+- Done when: after a successful send the warning is gone, proven by a test.
+
+### REQ-328 Each reel and each brand's design language checked on every surface
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turns 6159, 6161)
+- Owner: "make sure every one of those reels I've sent and the design language we've discussed for the website is accurate EVERYWHERE and the same goes for the design language for each business"
+- Rule: Each reel and each brand's design language has a written rule and a check for every surface. REQ-086 and Almash REQ-016 are one line each, with no per-brand check.
+- Done when: each brand has a rule per surface, and a check shows each surface matches.
 
 ## One-off actions from the audit
 
@@ -2628,3 +2956,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Q. Turn 6791 (Nov 28 about 13:20): "Add those people to the rental desk". Done at turn 6792: CC-10673 (Paresh Vakil) and CC-10674 (Dost Muhammad) added, CC-10608 (Mike Samis) updated, CC-10137 and CC-10468 already there. Open: whether Paresh and Dost have their cars (record the pickup so the calendar blocks them); close the trips of CC-10137 and CC-10468 and record the return of CC-10608 once he answers.
 - R. Turns 6573 and 6575 (Nov 27): "10661 and 10665 need to be sent out as invoices and rental agreements ASAP to that email. Unavailable info gets left empty." / "U can't send the CAA rentals rn? It's urgent. Insurance closes at 5pm." Open: CC-10665 is draft insurer invoice INS-5008, CC-10661 has no insurer invoice. Send both invoices and agreements to the insurer address he gave, from blindspotcarrental@ (REQ-137), blank where unknown, and log it.
 - S. Turn 6533 (Nov 27): "Get the WhatsApp business number id for me." Open: give him the number id (or the exact screen to read it) and store it as a secret, never in the repo.
+- T. Turns 5957, 5959 and 5961 (Nov 24): "Is the 2018 Porsche cayenne platinum owned by Mahad and I on the website? If not then add it" / "Leave plate and odometer. That's an old ownership. Add this to the site ASAP". Open: add the 2018 Cayenne the owner gave (VIN from his photo, not written here) under the CarmaCars company fleet with default rates, no plate and no odometer.
+- U. Turns 5941 and 5943 (Nov 24): "he's asking about in Cambridge is the one that ends with license plate 702." Open: the Cambridge booking on the car with plate 702 is presumed on rent until its pickup and return are recorded; Admin records the true state. The rule is REQ-305.
+- V. Turns 5943, 5947 and 5949 (Nov 24): "He also sent me all of this" (Karan's four document problems), then "Fix these permanently across all vehicles not just this owner". Open: the countersignature never shows the owner's signature; insurance fees never print "plus HST"; the onboarding method matches how the car is held (no default Co-Registrant) and Admin can change it (set_onboarding_method); the title under a signature must be a role; first and last follows the program rule. Audit every owner and car, regenerate unsigned documents, reissue affected signed ones with the owner notified, and give Admin a Document check that lists anything inconsistent.
