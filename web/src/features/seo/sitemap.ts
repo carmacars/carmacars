@@ -46,6 +46,17 @@ const own = (d: string | null) => (d ? new Date(d).toISOString() : null);
 // reads already do (src/lib/db/repo.ts), so an Admin switch shows in the sitemaps at once; the database's own stored
 // lists follow a switch at once too (0119).
 const memo = (key: string, load: () => Promise<unknown>) => (env().DATA_BACKEND === 'local' ? load() : sharedRead(key, load));
+// 5430 (REQ-148): the lists the job stores every 10 minutes with the rows (app.sitemap_rows_refresh), one keyed read each.
+// sitemap_families read every Ontario city's distance on each call (over the 8 s limit on production volume: the
+// timeouts of /sitemap.xml and every /sitemap-index-<n>.xml on Nov 29). Not stored yet (the migration stores them, so only
+// if the store is emptied): the fallback, which is cheap for the index (a file listed with no date, or none); a single
+// file reads its list live where that is fast, and the families file answers 503 at once (its live read takes seconds).
+// The local stack reads live.
+async function storedOr<T>(name: string, live: () => Promise<T>, fallback: () => Promise<T> = live): Promise<T> {
+  if (env().DATA_BACKEND === 'local') return live();
+  const v = (await (memo(`stored_${name}`, () => rpc('sitemap_read', { p_name: name }, SR)) as Promise<unknown>).catch(() => null)) as T | null;
+  return v != null ? v : fallback();
+}
 async function rows(): Promise<Row[]> {
   await loadEpoch();
   // 5321 (REQ-148): the rows the job stores every 10 minutes, not sitemap_all, which builds every car's photos on each call
@@ -81,9 +92,10 @@ async function priorityRows(): Promise<Prio> {
 }
 // 0128: the hubs file is the model pages of the fleet's cars the vehicle sitemaps do not list, and the make pages of the
 // fleet's makes the catalog does not cover (/cars/bmw); before 0128 is applied, the model pages as sitemap_all lists them
-async function hubRows(all: Row[]): Promise<Prio> {
-  try { return ((await memo('sitemap_hubs', () => rpc('sitemap_hubs', {}, SR))) ?? []) as unknown as Prio; }
-  catch { return all.filter((r) => r.kind === 'model_hub'); }
+async function hubRows(all: Row[], index = false): Promise<Prio> {
+  const fromRows = all.filter((r) => r.kind === 'model_hub');
+  try { return ((await storedOr<unknown>('sitemap_hubs', () => memo('sitemap_hubs', () => rpc('sitemap_hubs', {}, SR)), index ? async () => fromRows : undefined)) ?? []) as unknown as Prio; }
+  catch { return fromRows; }
 }
 
 type Entry = { loc: string; lastmod: string | null; images?: string[]; alternates?: Array<[string, string]> };
@@ -92,14 +104,18 @@ type Langs = { languages: Array<{ code: string; hreflang: string }>; pages: Prio
 // r50 hotfix 2: a failed read throws (guarded answers 503 with Retry-After, and Google tries again). It answered an
 // empty file before: Search Console showed /sitemap-families.xml with an error and 0 addresses (Nov 26), so the tracker
 // pages were in no sitemap. The tracker's own pages are in the pages file now (familiesOf), only its install pages here.
-async function familyRows(): Promise<Fam> {
-  const fam = ((await memo('sitemap_families', () => rpc('sitemap_families', {}, SR))) ?? []) as unknown as Fam;
+async function familyRows(index = false): Promise<Fam> {
+  const fam = ((await storedOr<unknown>('sitemap_families', () => memo('sitemap_families', () => rpc('sitemap_families', {}, SR)),
+    async () => { if (index) return []; throw new Error('sitemap_families is not stored yet (5430)'); })) ?? []) as unknown as Fam;
   if (!fam.some((r) => r.path === '/trackers')) return fam;
-  const places = ((await memo('tracker_install_places', () => rpc('tracker_install_places', { p_limit: 200 }, SR)).catch(() => [])) ?? []) as unknown as Array<{ slug: string }>;
+  // not stored yet: no install pages for now (the live read takes seconds)
+  const places = ((await storedOr<unknown>('tracker_install_places', () => memo('tracker_install_places', () => rpc('tracker_install_places', { p_limit: 200 }, SR)), async () => []).catch(() => [])) ?? []) as unknown as Array<{ slug: string }>;
   return familiesOf(fam, places);
 }
-async function languageRows(): Promise<Langs> {
-  try { return ((await memo('sitemap_languages', () => rpc('sitemap_languages', {}, SR))) ?? { languages: [], pages: [] }) as unknown as Langs; } catch { return { languages: [], pages: [] }; }
+const NO_LANGS: Langs = { languages: [], pages: [] };
+const languagesRead = (index = false) => storedOr<unknown>('sitemap_languages', () => memo('sitemap_languages', () => rpc('sitemap_languages', {}, SR)), index ? async () => NO_LANGS : undefined) as Promise<Langs>;
+async function languageRows(index = false): Promise<Langs> {
+  try { return (await languagesRead(index)) ?? NO_LANGS; } catch { return NO_LANGS; }
 }
 /** The language versions: each ready language's page, with every version (English, x-default and each language) as its alternates. */
 export function languageEntries(l: Langs, base: string, lastmod: (d: string | null) => string | null): Entry[] {
@@ -208,8 +224,9 @@ const vIndex = async (offset: number, limit: number): Promise<VIndex> => numberF
 
 // the place pages (0095): one file per term and range of places, listed by the database without reading the pages
 type PlaceFile = { file: string; vertical: string; term: string; page: number; lastmod: string | null };
-async function placeFiles(): Promise<PlaceFile[]> {
-  try { return ((await memo('place_sitemap_files', () => rpc('place_sitemap_files', {}, SR))) ?? []) as unknown as PlaceFile[]; } catch { return []; }
+const placeFilesRead = (index = false) => storedOr<unknown>('place_sitemap_files', () => memo('place_sitemap_files', () => rpc('place_sitemap_files', {}, SR)), index ? async () => [] : undefined);
+async function placeFiles(index = false): Promise<PlaceFile[]> {
+  try { return ((await placeFilesRead(index)) ?? []) as unknown as PlaceFile[]; } catch { return []; }
 }
 const lastOf = (e: Array<{ lastmod: string | null }>) => e.map((x) => x.lastmod).filter(Boolean).sort().pop();
 const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${esc(loc)}</loc>${last ? `<lastmod>${last}</lastmod>` : ''}</sitemap>`;
@@ -218,8 +235,8 @@ const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${es
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
   const core = await coreScope();
-  const [all, places, prio, fam, langs] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(), priorityRows(), familyRows(), languageRows()]);
-  const hubs = await hubRows(all);
+  const [all, places, prio, fam, langs] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true)]);
+  const hubs = await hubRows(all, true);
   return [...SITEMAPS.flatMap((name) => {
     const e = entries(name, all, prio, hubs, core, fam, langs);
     if (name === 'languages' && !e.length) return [];
@@ -263,7 +280,7 @@ export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promi
   const all = await rows();
   // REQ-167: the languages file answers 404 only when the read worked and no language is ready (the index leaves it out
   // too); a failed read throws, and guarded answers 503 so Google comes back (a 404 is kept by the CDN for 10 minutes)
-  const langs = name === 'languages' ? await languagesFile(() => memo('sitemap_languages', () => rpc('sitemap_languages', {}, SR)) as Promise<Langs>,
+  const langs = name === 'languages' ? await languagesFile(() => languagesRead(),
     (l) => languageEntries(l ?? { languages: [], pages: [] }, siteUrl(), own).length) : undefined;
   if (langs === null) return NOT_FOUND();
   const fam = name === 'families' ? await familyRows() : [];
@@ -342,7 +359,7 @@ export async function placeSitemapFile(file: string): Promise<Response> {
   // REQ-167: a file the index no longer lists (a term or vertical switched off, a range of places in regions that are off)
   // answers 404, so Google drops it, instead of an empty list it keeps reading
   // (a failed read of the list checks nothing: the database busy is not a reason to drop a file)
-  const listed = await (memo('place_sitemap_files', () => rpc('place_sitemap_files', {}, SR)) as Promise<unknown>).catch(() => null) as Array<{ file: string }> | null;
+  const listed = await (placeFilesRead() as Promise<unknown>).catch(() => null) as Array<{ file: string }> | null;
   if (listed && !listedPlaceFile(listed, file)) return NOT_FOUND();
   await loadEpoch();
   const rowsP = ((await rpc('place_sitemap', { p_vertical: m[1]!, p_term: m[2]!, p_page: Number(m[3]) }, SR)) ?? []) as unknown as Array<{ path: string; lastmod: string | null }>;

@@ -39570,6 +39570,7 @@ export type Database = {
       sitemap_hubs: { Args: never; Returns: Json };
       sitemap_languages: { Args: never; Returns: Json };
       sitemap_priority: { Args: never; Returns: Json };
+      sitemap_read: { Args: { p_name: string }; Returns: Json };
       sitemap_rows: { Args: never; Returns: { path: string; kind: string; lastmod: string }[] };
       staff_accept_card_name: { Args: { p_by: string; p_booking: string; p_reason: string }; Returns: Json };
       stock_photos_generic: { Args: { p_slot: string }; Returns: Json };

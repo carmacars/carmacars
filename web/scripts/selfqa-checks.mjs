@@ -62,6 +62,14 @@ export function noindex(html, headers) {
   return false;
 }
 
+/** 5430 (REQ-148): why a sitemap read past the CDN fails the deploy, or null: not 200 (404 allowed where the file may not
+ *  exist, an index part on a small site) or slower than the limit. /sitemap.xml and every index part timed out on Nov 29. */
+export function sitemapSlow(status, ms, { limitMs = 5000, allow404 = false } = {}) {
+  if (status === 404 && allow404) return null;
+  if (status !== 200) return status === 0 ? 'did not answer' : `answered ${status}`;
+  return ms > limitMs ? `took ${Math.round(ms)} ms (limit ${limitMs} ms)` : null;
+}
+
 /** A sitemap's addresses (<loc>) and whether it is an index of other sitemaps. */
 export function sitemapLocs(xml) {
   const s = String(xml ?? '');

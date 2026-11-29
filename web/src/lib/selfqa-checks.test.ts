@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error the checks are plain JavaScript (the script runs without a build)
-import { letteringOverflow, noindex, serverFailure, sitemapLocs, standinSlugs, standinUrls } from '../../scripts/selfqa-checks.mjs';
+import { letteringOverflow, noindex, serverFailure, sitemapLocs, sitemapSlow, standinSlugs, standinUrls } from '../../scripts/selfqa-checks.mjs';
 import { standInSvg } from '../features/car/studio.ts';
 
 test('a 5xx or Cloudflare\'s Error 1101 is a failure; a 404 or a redirect is not', () => {
@@ -47,4 +47,13 @@ test('a sitemap\'s addresses and whether it is an index', () => {
     { index: true, locs: ['https://carmacars.ca/sitemap-cars.xml'] });
   assert.deepEqual(sitemapLocs('<urlset></urlset>'), { index: false, locs: [] });
   assert.deepEqual(sitemapLocs('<urlset><url><loc> https://carmacars.ca/cars?a=1&amp;b=2 </loc></url></urlset>').locs, ['https://carmacars.ca/cars?a=1&b=2']);
+});
+
+test('5430: a sitemap past the CDN fails the self-check when it is slow or not 200', () => {
+  assert.equal(sitemapSlow(200, 900), null);
+  assert.equal(sitemapSlow(200, 8100), 'took 8100 ms (limit 5000 ms)');
+  assert.equal(sitemapSlow(503, 8000), 'answered 503');
+  assert.equal(sitemapSlow(0, 20000), 'did not answer');
+  assert.equal(sitemapSlow(404, 50), 'answered 404');
+  assert.equal(sitemapSlow(404, 50, { allow404: true }), null);
 });

@@ -54,5 +54,7 @@ test('REQ-167: the languages file: a failed read answers 503 (it throws to guard
   assert.equal(await languagesFile(async () => ({ languages: [] }), (l) => l.languages.length), null);
   assert.deepEqual(await languagesFile(async () => ({ languages: ['fr'] }), (l) => l.languages.length), { languages: ['fr'] });
   const src = (await import('node:fs')).readFileSync(new URL('./sitemap.ts', import.meta.url), 'utf8');
-  assert.match(src, /languagesFile\(\(\) => memo\('sitemap_languages', \(\) => rpc\('sitemap_languages'/, 'the file reads without a catch that would turn an error into 404');
+  assert.match(src, /languagesFile\(\(\) => languagesRead\(\),/, 'the file reads without a catch that would turn an error into 404');
+  // 5430: the stored list first; not stored, the live read, which throws on a failure (no catch)
+  assert.match(src, /const languagesRead = \(index = false\) => storedOr<unknown>\('sitemap_languages', \(\) => memo\('sitemap_languages', \(\) => rpc\('sitemap_languages', \{\}, SR\)\), index \? async \(\) => NO_LANGS : undefined\)/);
 });
