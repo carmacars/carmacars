@@ -1227,8 +1227,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 
 ### REQ-083 Countdown and progress
 - Status: in progress
-- Proof: merge 32e867b2 (r50-hotfix2-ux); web/src/features/portal/PickupCountdown.tsx; web/src/features/portal/AddToCalendar.tsx; web/src/components/portal-ui/Milestones.tsx
-- Test: web/tests/e2e/r50h2-ux.spec.ts; web/src/features/portal/booking-ics.test.ts
+- Proof: merge 32e867b2 (r50-hotfix2-ux); Nov 29 amendment: migration 5472 and the Add to my calendar card on the Admin, staff and field profiles (REQ-322); web/src/features/portal/PickupCountdown.tsx; web/src/features/portal/AddToCalendar.tsx; web/src/components/portal-ui/Milestones.tsx
+- Test: web/tests/e2e/r50h2-ux.spec.ts; web/src/features/portal/booking-ics.test.ts; supabase/tests/99_req322_calendar_invites.sql; web/tests/e2e/req322-calendar-swap.spec.ts
 - Asked: Nov 26 07:00
 - Rule: renter countdown to pickup, add to calendar, celebratory progress; progress trackers for booking, owner application, staff closing, loyalty.
 - Amended Nov 29 13:25 (see REQ-322): "Staff shifts and townhall and interviews and admin calls are still not on my calendar. Fix that". Add to calendar also covers staff and Admin events: each portal's profile has one "Add to my calendar" button for the person's feed.
@@ -2659,8 +2659,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-293 A car swap keeps the booked price, or the price can be adjusted
 - Status: in progress
-- Proof: another helper is building it (Nov 29 13:25 ask); the branch and migration are added here when it merges
-- Test: GAP
+- Proof: branch r50-hotfix2 (not live until deployed): migration 5473 (app.car_change: price keep, the default, or adjust with the rate sheet or a typed rental; keep refuses if the total would move; the choice in the audit log and the history; a lower price only prepares the refund for approval and its To do; app.car_change_preview); web features/booking-page/CarChange.tsx on the booking page (Admin and staff)
+- Test: supabase/tests/99_req293_car_swap_price.sql (also the Edit booking car change); web/src/features/booking-page/car-change.test.ts; web/tests/e2e/req322-calendar-swap.spec.ts (second test; not run locally yet: GAP until it runs)
 - Asked: Nov 27 to 28 (chat turns 6589, 6594, 6662, 6668, 6670)
 - Owner: "make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte." / "Put 10600 into the ford Taurus at the exact same rate" / "Exact same price though"
 - Owner (Nov 29 13:25): "u should be able to keep the same price or adjust the price"
@@ -2929,8 +2929,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-322 iCal invites by email for town hall, interviews and shifts
 - Status: in progress
-- Proof: none yet
-- Test: GAP
+- Proof: branch r50-hotfix2 (not live until deployed): migration 5472 (app.staff_calendar_sweep: a shift invite to the person on it, an interview invite to each active Admin, one per event, SEQUENCE up only on a new time, METHOD:CANCEL once; never digested; no email before its template is loaded; every staff member has a feed, the Admin feed has the Admin call; the Admin call invite of Nov 28 that went with a file name for a body goes again); emails staff_calendar_invite and staff_calendar_cancelled (with an in-app notice); send-outbox waits for a template that is still a file name; web ShiftFeedCard on the Admin, staff and field profiles with Add to my calendar (Google, Apple, Outlook)
+- Test: supabase/tests/99_req322_calendar_invites.sql; web/src/features/shift-feed/links.test.ts; web/tests/e2e/req322-calendar-swap.spec.ts (first test; not run locally yet: GAP until it runs)
 - Asked: Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273); again Nov 29 13:25
 - Owner: "why aren't interviews and town halls in everyone's google calendars" / "employee shifts should get added to the carmacars admin google calendar automatically ... admin is getting absolutely spammed with emails" / "I still don't see the interview or townhall in my calendar!" / "make sure everyone is being emailed iCal calendar invites"
 - Owner (Nov 29 13:25): "Staff shifts and townhall and interviews and admin calls are still not on my calendar. Fix that"

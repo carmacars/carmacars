@@ -8,6 +8,8 @@ import { BookingInsurer, type BookingInsurerData } from '@/features/insurers/Boo
 import { InsurerClaimEdit, type AdjusterOpt } from '@/features/insurers/InsurerClaimEdit';
 import { StaffDocUpload } from '@/features/admin/StaffDocUpload';
 import { Act } from '@/features/admin/Act';
+import { CarChange } from './CarChange';
+import type { CarOptions } from './car-change';
 import { DepositSettle } from '@/features/admin/DepositSettle';
 import { depositChip, depositPendingLine, depositStatus, type DepositPending } from '@/features/money/deposit-words';
 import { DocumentReview } from '@/features/admin/DocumentReview';
@@ -117,8 +119,6 @@ const ARRANGING = ['requested', 'offered', 'pending_payment'];
 const none = <T,>(v: T) => () => v;
 type NoShiftDay = { leg: string; day: string; work_day: string | null };
 // 0910: Change the car: the free cars, each with its new total and the difference
-type CarOptions = { refusal: string | null; total_cents: number; cars: Array<{ vehicle_id: string; name: string; plate: string | null; total_cents: number; difference_cents: number }> };
-const carChoice = (v: CarOptions['cars'][number]) => `${v.name}${v.plate ? `, ${v.plate}` : ''}: ${money(v.total_cents, { cents: true })} (${v.difference_cents === 0 ? 'same price' : `${v.difference_cents > 0 ? '+' : '-'}${money(Math.abs(v.difference_cents), { cents: true })}`})`;
 type BookingChain = { replaced_by: { number: string } | null; replaces: Array<{ number: string }> };
 /** "Replaced by #N" on the old booking and "Replaces #M" on the new one, with links (the same on the Admin and staff pages). */
 function ReplacedNote({ chain, portal }: { chain: BookingChain | null; portal: string }) {
@@ -337,10 +337,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           { name: 'channel', label: 'Received by', type: 'select', required: true, options: [['email', 'Email'], ['portal', 'Portal'], ['phone', 'Phone']], value: 'email' },
           { name: 'at', label: 'Received at', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'note', label: 'Note', type: 'text' }]} refresh={refresh} />}
         {can.admin && ['confirmed', 'pending_payment'].includes(b.status) && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
-        {carOpts && !carOpts.refusal && <Act ops action="car_change" payload={P} label="Change the car" testId="car-change" refresh={refresh} done="Car changed. The renter gets one email."
-          title="Change the car before pickup" confirm="The price comes from the new car's rate sheet. More to pay is left open for the renter (Pay the balance or a pay link); less goes back as a refund for approval. An offer is sent again."
-          fields={[{ name: 'vehicle', label: 'The new car (free for these dates)', type: 'select', required: true, options: [['', carOpts.cars.length ? 'Choose the car' : 'No other car is free for these dates'],
-            ...carOpts.cars.map((v) => [v.vehicle_id, carChoice(v)] as [string, string])] }, { name: 'reason', label: 'Why the car changes', type: 'text', required: true }]} />}
+        {/* REQ-293: keep the same price (the default) or adjust it, with the new total previewed */}
+        {carOpts && !carOpts.refusal && <CarChange booking={b.id} opts={carOpts} refresh={refresh} />}
         {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap vehicle" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
         {can.admin && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && b.bill_to !== 'renter' && <Act action="draft_insurer_invoice" payload={P} label="Draft insurer invoice" refresh={['/admin/insurer-invoices']} />}
         {can.admin && b.status === 'returned' && <Act action="issue_booking_statement" payload={P} label="Issue final statement" confirm="Issue the Check-out statement from the assessed lines and settle the deposit plan." refresh={refresh} />}

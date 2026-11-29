@@ -1592,8 +1592,8 @@
     "owner_quote": null,
     "rule": "renter countdown to pickup, add to calendar, celebratory progress; progress trackers for booking, owner application, staff closing, loyalty.",
     "done_when": "each shows for its user.",
-    "proof": "merge 32e867b2 (r50-hotfix2-ux); web/src/features/portal/PickupCountdown.tsx; web/src/features/portal/AddToCalendar.tsx; web/src/components/portal-ui/Milestones.tsx",
-    "test": "web/tests/e2e/r50h2-ux.spec.ts; web/src/features/portal/booking-ics.test.ts"
+    "proof": "merge 32e867b2 (r50-hotfix2-ux); Nov 29 amendment: migration 5472 and the Add to my calendar card on the Admin, staff and field profiles (REQ-322); web/src/features/portal/PickupCountdown.tsx; web/src/features/portal/AddToCalendar.tsx; web/src/components/portal-ui/Milestones.tsx",
+    "test": "web/tests/e2e/r50h2-ux.spec.ts; web/src/features/portal/booking-ics.test.ts; supabase/tests/99_req322_calendar_invites.sql; web/tests/e2e/req322-calendar-swap.spec.ts"
   },
   {
     "id": "REQ-084",
@@ -3488,8 +3488,8 @@
     "owner_quote": "\"make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte.\" / \"Put 10600 into the ford Taurus at the exact same rate\" / \"Exact same price though\"",
     "rule": "changing a booking's car keeps rental, protection and total as booked by default, and staff can instead adjust the price in the same step (reason recorded). (On CC-10600 the Protection Plan had to be reset by hand.) The car swap (Admin and staff) offers \"Keep the same price\" (the default) or \"Adjust the price\", with a preview of the new total, written to the booking with an audit log and a renter notice. Money out is never automatic: a lower price that leaves a refund only prepares the existing refund To do.",
     "done_when": "a 99_ test shows a car change leaves rental, protection and total unchanged by default and that the price can be adjusted in the same step.",
-    "proof": "another helper is building it (Nov 29 13:25 ask); the branch and migration are added here when it merges",
-    "test": "GAP"
+    "proof": "branch r50-hotfix2 (not live until deployed): migration 5473 (app.car_change: price keep, the default, or adjust with the rate sheet or a typed rental; keep refuses if the total would move; the choice in the audit log and the history; a lower price only prepares the refund for approval and its To do; app.car_change_preview); web features/booking-page/CarChange.tsx on the booking page (Admin and staff)",
+    "test": "supabase/tests/99_req293_car_swap_price.sql (also the Edit booking car change); web/src/features/booking-page/car-change.test.ts; web/tests/e2e/req322-calendar-swap.spec.ts (second test; not run locally yet: GAP until it runs)"
   },
   {
     "id": "REQ-294",
@@ -3836,8 +3836,8 @@
     "owner_quote": "\"why aren't interviews and town halls in everyone's google calendars\" / \"employee shifts should get added to the carmacars admin google calendar automatically ... admin is getting absolutely spammed with emails\" / \"I still don't see the interview or townhall in my calendar!\" / \"make sure everyone is being emailed iCal calendar invites\"",
     "rule": "Every shift, town hall, interview and Admin call lands on the calendars of the people in it, the owner included. (a) A private per-person iCal subscription feed (https and webcal .ics, a secret token, revocable) in each portal's profile, with one \"Add to my calendar\" button for Google, Apple and Outlook. (b) An emailed .ics invite (METHOD:REQUEST, a stable UID, SEQUENCE up on each change, METHOD:CANCEL on a cancel) for each event the person is added to. No spam: one invite per event per person, an update only when the time changes. Invites are never held in a digest.",
     "done_when": "each person in a shift, town hall, interview or Admin call has it in the profile feed and gets one emailed invite per event (an update only on a time change, a cancel on a cancel), none sits in a digest; a 99_ test, a unit test and an e2e show it.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "branch r50-hotfix2 (not live until deployed): migration 5472 (app.staff_calendar_sweep: a shift invite to the person on it, an interview invite to each active Admin, one per event, SEQUENCE up only on a new time, METHOD:CANCEL once; never digested; no email before its template is loaded; every staff member has a feed, the Admin feed has the Admin call; the Admin call invite of Nov 28 that went with a file name for a body goes again); emails staff_calendar_invite and staff_calendar_cancelled (with an in-app notice); send-outbox waits for a template that is still a file name; web ShiftFeedCard on the Admin, staff and field profiles with Add to my calendar (Google, Apple, Outlook)",
+    "test": "supabase/tests/99_req322_calendar_invites.sql; web/src/features/shift-feed/links.test.ts; web/tests/e2e/req322-calendar-swap.spec.ts (first test; not run locally yet: GAP until it runs)"
   },
   {
     "id": "REQ-323",

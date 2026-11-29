@@ -55,7 +55,7 @@
       "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
     }
   ],
-  "count": 311,
+  "count": 313,
   "emails": [
     {
       "code": "account_password_reset",
@@ -26331,6 +26331,114 @@
       ],
       "template_html": "templates/staff_agreement_reminder.html",
       "template_text": "templates/staff_agreement_reminder.txt"
+    },
+    {
+      "code": "staff_calendar_cancelled",
+      "audience": "staff_field",
+      "category": "transactional",
+      "trigger": "REQ-322 (5472): a calendar cancellation (an .ics file, METHOD:CANCEL) of an event the person had an invite for: the field shift is cancelled or no longer theirs, or the interview call is cancelled, released or moved off its slot. Once per event per person. Sent by app.staff_calendar_sweep.",
+      "timing": "Immediate, once, when the event is off",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{cancel_subject}}",
+      "preheader": "{{event_when}} is off your calendar.",
+      "sample_subject": "Cancelled: field shift, Tuesday, December 1",
+      "variables": [
+        {
+          "name": "cancel_subject",
+          "type": "string",
+          "sample": "Cancelled: field shift, Tuesday, December 1"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "event_title",
+          "type": "string",
+          "sample": "Field shift"
+        },
+        {
+          "name": "event_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/staff/field/shifts"
+        },
+        {
+          "name": "event_when",
+          "type": "string",
+          "sample": "Tuesday, December 1, 9:00 am to 5:00 pm Toronto time"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        }
+      ],
+      "template_html": "templates/staff_calendar_cancelled.html",
+      "template_text": "templates/staff_calendar_cancelled.txt"
+    },
+    {
+      "code": "staff_calendar_invite",
+      "audience": "staff_field",
+      "category": "transactional",
+      "trigger": "REQ-322 (5472): a calendar invite (an .ics file, METHOD:REQUEST, Toronto time) for one event the person is in: a field shift they claimed or were given (to that person), or a booked interview call (to every active Admin). One email per event per person; an update only when the start or the end changes. Sent by app.staff_calendar_sweep (the townhall job every 15 minutes, and at once when a shift or an interview changes).",
+      "timing": "Immediate: once per event, and again only when its time changes",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{invite_subject}}",
+      "preheader": "{{event_when}}. Open the invite to add it to your calendar.",
+      "sample_subject": "Field shift: Tuesday, December 1, 9:00 am",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "event_title",
+          "type": "string",
+          "sample": "Field shift"
+        },
+        {
+          "name": "event_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/staff/field/shifts"
+        },
+        {
+          "name": "event_what",
+          "type": "string",
+          "sample": "Your field shift: 2 tasks given to you"
+        },
+        {
+          "name": "event_when",
+          "type": "string",
+          "sample": "Tuesday, December 1, 9:00 am to 5:00 pm Toronto time"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "invite_subject",
+          "type": "string",
+          "sample": "Field shift: Tuesday, December 1, 9:00 am"
+        },
+        {
+          "name": "is_update",
+          "type": "boolean",
+          "sample": false
+        }
+      ],
+      "template_html": "templates/staff_calendar_invite.html",
+      "template_text": "templates/staff_calendar_invite.txt"
     },
     {
       "code": "staff_data_check",

@@ -44,7 +44,7 @@ export default async function VaProfile() {
         {si && <SignInSettings state={si} className="pt-card stack" />}
         {nc && <NotifyChannelCard reach={nc} className="pt-card stack" />}
         <StaffDigestChoice userId={user.id} ops refresh={['/staff/profile']} className="pt-card stack" />
-        <ShiftFeedCard userId={user.id} call="ops_read" />
+        <ShiftFeedCard userId={user.id} call="ops_read" primary />
         <PushAlerts userId={user.id} portal="staff" className="pt-card stack" />
         {/* r48 (3260): each kind of notification by channel, quiet hours, instant or a summary */}
         <NotifyPanel userId={user.id} portal="staff" idp="np-staff" />

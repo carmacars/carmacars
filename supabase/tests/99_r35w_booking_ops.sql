@@ -52,7 +52,8 @@ select test.throws('offer: Fleet does not change an offer',
 select test.throws('offer: the reason is asked',
   format($$select test.rw_do('rw_sales', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L))$$, test.b('rwA'), test.id('vehicle:RWB')), 'Say why');
 insert into test.rw_mark values ('a', clock_timestamp());
-create temp table rw_a as select test.rw_do('rw_sales', 'car_change', jsonb_build_object('booking', test.b('rwA'), 'vehicle', test.id('vehicle:RWB'), 'reason', 'Renter wants the bigger car')) r;
+-- REQ-293 (5473): keep the same price is the default now; these changes ask for the new car's rate sheet (adjust)
+create temp table rw_a as select test.rw_do('rw_sales', 'car_change', jsonb_build_object('booking', test.b('rwA'), 'vehicle', test.id('vehicle:RWB'), 'price', 'adjust', 'reason', 'Renter wants the bigger car')) r;
 select test.eq('offer: Sales moves it; a new offer version at the new car''s rates (150 a day)',
   (select status::text || ':' || (vehicle_id = test.id('vehicle:RWB')) || ':' || current_offer_version || ':' || daily_rate_cents || ':' || km_allowance_per_day from bookings where id = test.b('rwA')),
   'offered:true:2:15000:150');
@@ -76,7 +77,7 @@ select test.throws('confirmed: Sales does not change a confirmed booking',
 select test.throws('confirmed: Finance does not change the car',
   format($$select test.rw_do('rw_fin', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Car A has a warning light'))$$, test.b('rwB'), test.id('vehicle:RWB')), 'changes the car');
 insert into test.rw_mark values ('b', clock_timestamp());
-create temp table rw_b as select test.rw_do('rw_fleet', 'car_change', jsonb_build_object('booking', test.b('rwB'), 'vehicle', test.id('vehicle:RWB'), 'reason', 'Car A has a warning light')) r;
+create temp table rw_b as select test.rw_do('rw_fleet', 'car_change', jsonb_build_object('booking', test.b('rwB'), 'vehicle', test.id('vehicle:RWB'), 'price', 'adjust', 'reason', 'Car A has a warning light')) r;
 select test.eq('confirmed: Fleet moves it: still confirmed, on the new car, its rates and km terms',
   (select status::text || ':' || (vehicle_id = test.id('vehicle:RWB')) || ':' || daily_rate_cents || ':' || overage_cents_per_km || ':' || km_allowance_total from bookings where id = test.b('rwB')),
   'confirmed:true:15000:50:300');
@@ -110,7 +111,7 @@ select test.throws('confirmed: the same car again is refused',
 -- ---------------------------------------------------------------- 3. a confirmed and paid booking: the price goes down
 select test.rq_new('rwC', 'rw_p', 'RWA', test.rw_local(interval '15 days'), test.rw_local(interval '18 days'));
 select test.op_confirm('rwC', 'rw_p');
-create temp table rw_c as select test.rw_do('rw_cs', 'car_change', jsonb_build_object('booking', test.b('rwC'), 'vehicle', test.id('vehicle:RWC'), 'reason', 'Renter asked for a smaller car')) r;
+create temp table rw_c as select test.rw_do('rw_cs', 'car_change', jsonb_build_object('booking', test.b('rwC'), 'vehicle', test.id('vehicle:RWC'), 'price', 'adjust', 'reason', 'Renter asked for a smaller car')) r;
 select test.ok('cheaper: the difference is negative', (select (r ->> 'difference_cents')::bigint < 0 from rw_c));
 select test.eq('cheaper: a refund of the difference waits for approval, with a Finance To do',
   (select status || ':' || (amount_cents = -(select (r ->> 'difference_cents')::bigint from rw_c)) from refunds where booking_id = test.b('rwC'))

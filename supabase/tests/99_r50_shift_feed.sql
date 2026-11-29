@@ -17,8 +17,9 @@ update staff_profiles set functions = array['sales'] where user_id = test.id('sf
 select test.eq('an Admin gets every shift', app.shift_feed_scopes(test.id('sfd_admin')), array['all']);
 select test.eq('Fleet gets every shift', app.shift_feed_scopes(test.id('sfd_fleet')), array['all']);
 select test.eq('a field person gets their own', app.shift_feed_scopes(test.id('sfd_field')), array['mine']);
-select test.eq('Sales gets none', cardinality(app.shift_feed_scopes(test.id('sfd_sales'))), 0);
-select test.throws('Sales cannot read a feed', $$select app.shift_feed_state(test.id('sfd_sales'))$$, '%Only Admins, Fleet and field staff%');
+-- REQ-322 (5472, Nov 29): every staff member has a calendar now, Sales too (their own: the townhall)
+select test.eq('Sales gets their own feed', array_to_string(app.shift_feed_scopes(test.id('sfd_sales')), ','), 'mine');
+select test.throws('someone who is not staff cannot read a feed', $$select app.shift_feed_state(gen_random_uuid())$$, '%Only staff and Admins%');
 select test.throws('a field person cannot make the all-shifts feed', $$select app.shift_feed_set(test.id('sfd_field'), '{"scope":"all","action":"create"}')$$, '%not yours%');
 select test.throws('an unknown action is refused', $$select app.shift_feed_set(test.id('sfd_admin'), '{"scope":"all","action":"delete"}')$$, '%Create, regenerate%');
 
@@ -50,7 +51,7 @@ select 'detail', test.id('vehicle:SFDV'), (select a1 from sfd_s) + interval '1 h
 
 create temp table sfd_ics as select public.server_shift_feed((select tok from sfd_t)) as t;
 select test.ok('a calendar answers', (select t from sfd_ics) like E'BEGIN:VCALENDAR\r\n%' and (select t from sfd_ics) like E'%END:VCALENDAR\r\n');
-select test.ok('METHOD:PUBLISH with its name', (select t from sfd_ics) like '%METHOD:PUBLISH%X-WR-CALNAME:CarmaCars shifts%townhalls and interviews%');
+select test.ok('METHOD:PUBLISH with its name', (select t from sfd_ics) like '%METHOD:PUBLISH%X-WR-CALNAME:CarmaCars shifts%townhalls%interviews and Admin calls%');
 select test.ok('Toronto time with its zone', (select t from sfd_ics) like '%BEGIN:VTIMEZONE%TZID:America/Toronto%'
   and (select t from sfd_ics) like '%DTSTART;TZID=America/Toronto:' || app.ics_local((select a1 from sfd_s)) || '%');
 select test.ok('the local start is 10:00', app.ics_local((select a1 from sfd_s)) like '%T100000');

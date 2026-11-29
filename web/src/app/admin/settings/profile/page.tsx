@@ -9,6 +9,7 @@ import { SignInSettings } from '@/features/portal/SignInSettings';
 import { signInState } from '@/server/sign-in-settings';
 import { selfProfile } from '@/server/self-profile';
 import { SelfProfile } from '@/features/portal/SelfProfile';
+import { ShiftFeedCard } from '@/features/shift-feed/ShiftFeedCard';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'My profile', path: '/admin/settings/profile', noindex: true, description: 'How To do and the assistant greet you.' });
@@ -31,6 +32,8 @@ export default async function MyProfile() {
       </Card>
       {sp && <SelfProfile data={sp} />}
       {si && <SignInSettings state={si} />}
+      {/* REQ-322: the Admin's own calendar: shifts, townhalls, interviews and Admin calls */}
+      <ShiftFeedCard userId={user.id} call="admin_read" primary />
       <StaffDigestChoice userId={user.id} refresh={['/admin/settings/profile']} />
       {/* r48 (3260): each kind of notification by channel, quiet hours, instant or a summary */}
       <NotifyPanel userId={user.id} portal="admin" idp="np-admin" />
