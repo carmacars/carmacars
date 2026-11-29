@@ -3358,5 +3358,53 @@
     "done_when": "A test tracker crossing the Ontario line and the border each raises one alert with evidence, and the agreement carries the clause.",
     "proof": "none yet",
     "test": "GAP"
+  },
+  {
+    "id": "REQ-283",
+    "title": "Guide me sits inside the \"Need a hand?\" prompt",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 29 04:11 (chat turn 6969)",
+    "owner_quote": "\"the guide me button makes more sense to be on the need a hand thing\"",
+    "rule": "the Guide me action is part of the \"Need a hand?\" stuck-help prompt and starts Guide me for that page's job. The account-menu entry stays.",
+    "done_when": "tapping Guide me in the \"Need a hand?\" prompt starts Guide me on every portal page; the e2e spec, the guides and the copy match.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-284",
+    "title": "Open owner questions and missed booking items go to the Rental Desk artifact",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 28 21:35 (chat turn 6898) and Nov 29 04:50 (turn 6981)",
+    "owner_quote": "\"For F, those questions should all be in the rental desk artifact that you've created.\" / \"build everything thats been missed and any booking shit thats been missed should go to the rental desk artifact\"",
+    "rule": "every open owner question about a booking, invoice or rental, and every booking item an audit finds undone, is a row in the Rental Desk artifact with the question in its note, not only in chat.",
+    "done_when": "after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.",
+    "proof": "none yet (the Rental Desk artifact holds rows for CC-10600, CC-10674, INS-drafts and AUDIT-1129 as of Nov 29)",
+    "test": "GAP (a manual step)"
+  },
+  {
+    "id": "REQ-285",
+    "title": "Sitemaps are resubmitted to Search Console after every sitemap change",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 28 about 21:10 (chat turn 6893)",
+    "owner_quote": "\"Have you submitted new sitemap links to the Search Console?\"",
+    "rule": "after a deploy that changes any sitemap, all sitemaps are resubmitted to Search Console with full resubmission, the result is read back, and the owner is told what Google reports. The 3-hourly job keeps resubmitting.",
+    "done_when": "the run after each sitemap deploy succeeds and its result (sitemaps accepted, errors) is reported to the owner.",
+    "proof": "none yet (the gsc.yml submit job runs every 3 hours; it failed at 12:32 and 18:40 on Nov 28 because /sitemap.xml timed out)",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-286",
+    "title": "Laptop clicks: one numbered list with the exact tab, button and file",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "in progress",
+    "asked": "Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)",
+    "owner_quote": "\"laptop is on, get the clicks ready for me with instructions\" / \"ur instructions r unclear as to what to press and what to do for me\" / \"tell me all the clicks u need me to do\" / \"You're not being clear enough, but where to click or what to do\"",
+    "rule": "when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.",
+    "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
+    "proof": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked",
+    "test": "GAP"
   }
 ]

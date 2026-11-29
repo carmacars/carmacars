@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678. NOT yet read: 1915-3019, 3145-4269, 4447-5519, 5679-6984.
+Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519, 5679-6839.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -644,6 +644,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Proof: none yet
 - Test: to be added with the work
 - Asked: Nov 27 01:19, 05:04
+- Owner (Nov 29 04:11, chat turn 6969): "all of the earlier generated academy videos dont have carmacars branding and colours and also it seems like none of these videos have audio which is not good"
 - Rule: check rendered videos have audio, then cheapest animated option.
 - Done when: videos have audio.
 
@@ -776,6 +777,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "it seems like the emails still have not switched over to Amazon SES"
 - Owner (Nov 12, chat turn 4435): "We're going to stop paying for Cloudflare though. The goal was to have every single email go through Amazon and to also cancel a resend."
 - Needs owner answer: the rule above keeps Resend as fallback and marketing sender; the Nov 12 line says cancel Resend. The audit did not read his reply to the assistant's marketing question. Until he answers, do not cancel the Resend account; once he does, write his decision here and cancel it or keep it for marketing only.
+- Owner (Nov 29 04:27, chat turn 6973): "make sure amazon ses emails r working for carmacars"
+- Added Rule (Nov 29 04:27): a live read-only check shows which provider sent the last 50 emails, any bounces or failures, and that SES is out of the sandbox.
 - Rule: booking, payment, account, staff and owner emails go through Amazon SES; Resend is only the fallback and marketing.
 - Done when: the live outbox shows SES as the provider for those emails, and the Resend daily count is not reached by them.
 
@@ -833,6 +836,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 28 11:27
 - Owner: "When I render the videos in the Academy dashboard, shouldn't that render it for everybody? Because it seems like it's not rendering it for anybody, and everybody still sees the weird slideshow thing instead of the videos."
 - Owner, Nov 28 12:09: "It seems like the Academy videos don't follow the same design kit and like the brand styling as the business."
+- Owner (Nov 29 04:11, chat turn 6969): "all of the earlier generated academy videos dont have carmacars branding and colours and also it seems like none of these videos have audio which is not good"
+- Added Rule (Nov 29 04:11): every existing lesson video is made again with the CarmaCars logo, fonts and colours and an audio track; a test fails on a lesson video with no audio track or no brand.
 - Rule: a lesson video rendered from the Academy dashboard is stored once and shown to every staff member on that lesson; the slideshow is only a fallback while no video exists. Lessons render on their own without the owner pressing anything.
 - Rule (Nov 28 12:09): the lesson videos and the slideshow fallback use the CarmaCars brand: the style guide's fonts (Inter Display, Inter), colours (black, white, CarmaCars red), the logo, the spacing and the card look (docs/style-guide.md, web/src/styles/tokens.css); videos made with the old look are made again on the next run.
 - Done when: after a render, every staff member opening that lesson sees the video, and every lesson has a video without a manual step. Every lesson video shows the CarmaCars logo, fonts and colours.
@@ -1672,6 +1677,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 29 09:27
 - Owner: "meishya's pdf thing still doesnt show her actual signature but she mustve signed on the website, everyone does..." "make sure everyone is actually signing out their name for the esignatures and it puts a signature on the contract"
+- Owner (Nov 29 04:36, chat turn 6976): "every esignature must draw their signature and it must look similar to the signature on their id and location and time and IP address and device all must be there"
+- Added Rule (Nov 29 04:36): the signature is drawn by hand (no typed-name signature; the typed full name is a separate required field). Each drawn signature is compared with the signature on the signer's ID image; a clear mismatch asks the signer to redraw once, an unsure or mismatch result is flagged to Admin as a To do, and a signer with no ID on file is marked "no ID available" on the audit page. Location (with consent, else IP city labelled as such), time, IP address and device are stored and printed on the signed PDF and its audit page. Past click-only acceptances are marked "electronic acceptance (click)", never given an invented signature.
 - Rule: every e-sign flow (renter, owner, staff, investor, partner agreements, lead generator terms) makes the signer type or draw their full name before they can sign, stores it with the time, IP address and location, and prints that signature on the signed PDF next to their name and date. Signing by only clicking a Sign button is not allowed. Signatures already on file without a name image are listed to the Admin so the signer can be asked to sign again.
 - Done when: a new signature on each agreement type shows the signer's name as a signature on the PDF page, the signed PDF of CC-10468 (RA-20038) is regenerated with it or its signer is asked to sign again, and a test fails when a signed agreement has no signature name.
 
@@ -2486,6 +2493,44 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Leaving Ontario alerts Admin, Fleet and the owner in real time. Leaving Canada raises an urgent Fleet To do and alerts the owner and renter, with an agreement clause that written approval is needed to leave Canada. One alert per crossing with an evidence record, and a preferences entry. Extends REQ-075.
 - Done when: A test tracker crossing the Ontario line and the border each raises one alert with evidence, and the agreement carries the clause.
 
+## Added by the Nov 29 chat audit, third pass (turns 6840 to the end)
+
+### REQ-283 Guide me sits inside the "Need a hand?" prompt
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 29 04:11 (chat turn 6969)
+- Owner: "the guide me button makes more sense to be on the need a hand thing"
+- Rule: the Guide me action is part of the "Need a hand?" stuck-help prompt and starts Guide me for that page's job. The account-menu entry stays.
+- Done when: tapping Guide me in the "Need a hand?" prompt starts Guide me on every portal page; the e2e spec, the guides and the copy match.
+
+### REQ-284 Open owner questions and missed booking items go to the Rental Desk artifact
+- Status: not started
+- Proof: none yet (the Rental Desk artifact holds rows for CC-10600, CC-10674, INS-drafts and AUDIT-1129 as of Nov 29)
+- Test: GAP (a manual step)
+- Asked: Nov 28 21:35 (chat turn 6898) and Nov 29 04:50 (turn 6981)
+- Owner: "For F, those questions should all be in the rental desk artifact that you've created." / "build everything thats been missed and any booking shit thats been missed should go to the rental desk artifact"
+- Rule: every open owner question about a booking, invoice or rental, and every booking item an audit finds undone, is a row in the Rental Desk artifact with the question in its note, not only in chat.
+- Done when: after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.
+
+### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
+- Status: not started
+- Proof: none yet (the gsc.yml submit job runs every 3 hours; it failed at 12:32 and 18:40 on Nov 28 because /sitemap.xml timed out)
+- Test: GAP
+- Asked: Nov 28 about 21:10 (chat turn 6893)
+- Owner: "Have you submitted new sitemap links to the Search Console?"
+- Rule: after a deploy that changes any sitemap, all sitemaps are resubmitted to Search Console with full resubmission, the result is read back, and the owner is told what Google reports. The 3-hourly job keeps resubmitting.
+- Done when: the run after each sitemap deploy succeeds and its result (sitemaps accepted, errors) is reported to the owner.
+
+### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
+- Status: in progress
+- Proof: docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked
+- Test: GAP
+- Asked: Nov 28 about 22:30, 23:00 and Nov 29 03:18 (chat turns 6916, 6924, 6961)
+- Owner: "laptop is on, get the clicks ready for me with instructions" / "ur instructions r unclear as to what to press and what to do for me" / "tell me all the clicks u need me to do" / "You're not being clear enough, but where to click or what to do"
+- Rule: when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.
+- Done when: every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.
+
 ## One-off actions from the audit
 
 These are customer or account actions, not standing rules. "Checked" means a read-only CarmaCars connector call on Nov 29.
@@ -2501,3 +2546,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - I. Turn 4376 (Nov 12): "That photo stuff that needs a person, just do it for me through Claude Chrome." Open: every listing photo marked No plate visible or the plate covered, checked by screenshot, nothing published or deleted. Needs the CarmaCars Chrome profile.
 - J. Turn 5622 (Nov 20): "Cancel 10579". Checked: CC-10579 (Karan vakil, 2021 Volkswagen Jetta) has status "declined", not "cancelled". Open: Admin confirms whether declined satisfies the cancel, or cancels it with the usual notices.
 - K. Turns 5565 to 5580 (Nov 20), one-off lines with no rule: "Publish it. And then book it for him", "Give Jamal his access too btw", "Karan still can't book his sonata". Open: not checked.
+- L. Turn 6924 (Nov 28 about 23:00): "respond to the stripe dispute email regarding meiysha and the email i screenshotted and sent u about their decision ... (include the massive zip in the response in that email too)". Done: the assistant rewrote the reply using the owner's earlier appeal (turn 6969) and the owner sent it (turn 6973 "stripe reply sent").
+- M. Turn 6924: "respond to the made in china email too". Done: the owner sent it (turn 6965 "made in china email sent").
+- N. Turns 6965 and 6973: "i added the pdfs to the stripe dispute but u didnt upload the customer signature, do that and make sure the customer information is accurate" (CC-10468). Open: the dispute has no signature image (RA-20038 was accepted by click on Nov 13, 23:08 UTC, no IP stored); the signed PDF with audit page is in Downloads, CarmaCars-Stripe, FINAL-2026-11-28. Tracked in REQ-037 and REQ-186; Due Dec 7.
