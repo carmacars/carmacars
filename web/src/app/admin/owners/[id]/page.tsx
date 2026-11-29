@@ -43,6 +43,7 @@ import type { Stages } from '@/features/owner-stages/model';
 import type { SignStatus } from '@/features/owner-path/path';
 import { OnboardingMethod } from '@/features/owner-path/OnboardingMethod';
 import { ForecastPanel } from '@/features/owner/Forecast';
+import { LeavingCard, type LeavingData } from '@/features/admin/LeavingCard';
 import type { OwnerForecast } from '@/features/owner/forecast';
 
 export const dynamic = 'force-dynamic';
@@ -125,6 +126,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   const calls = await door<PhoneTimelineData>(user.id, 'admin_read', 'phone_timeline', { owner_id: id }).catch(() => null);
   const forecast = await door<OwnerForecast>(user.id, 'ops_read', 'owner_forecast', { owner_id: id }).catch(() => null);
   const reach = await door<Reach>(user.id, 'admin_read', 'notify_reach', { owner_id: id }).catch(() => null);
+  // REQ-172 (5322): exit notices and buyout requests with the end of their notice
+  const leaving = await door<LeavingData>(user.id, 'admin_read', 'owner_leaving', { owner_id: id }).catch(() => null);
   const [checklist, paper, manual] = await Promise.all([
     door<OwnerChecklistRow[]>(user.id, 'ops_read', 'owner_checklists', { owner: id }).then((r) => r[0] ?? null).catch(() => null),
     door<PaperRow[]>(user.id, 'ops_read', 'paper_signatures', { owner: id }).catch(() => [] as PaperRow[]),
@@ -212,6 +215,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             <p className="small">The first and last month amount agreed on each car&apos;s terms, with HST, one invoice per vehicle whose terms are set. For other amounts or to choose what is sent, use the Invoices tab. The Tracker Install Fee is a separate invoice, issued per vehicle when trackers arrive{d.trackers_available ? '' : ' (trackers are not available yet)'}. Registry costs are never billed.</p>
             <IssueInvoices ownerId={o.id} count={issuable} />
           </section>
+          {leaving && <LeavingCard data={leaving} refresh={here} />}
           <section className="pt-card" aria-labelledby="ad-owner"><h2 className="d4" id="ad-owner">Owner</h2>
             <Dl rows={[['Address', [o.address_line1, o.city, o.province, o.postal_code].filter(Boolean).join(', ')], ['Corporation', o.corporation_name ? `${String(o.corporation_name)}, no. ${String(o.corporation_number ?? '')}` : ''], ['HST number', String(o.hst_number ?? '')], ['Licence', o.private?.licence_number ? `${o.private.licence_number} (${o.private.licence_province ?? 'ON'})` : ''], ['Date of birth', o.private?.date_of_birth ?? ''], ['Sign-in', o.user_email ?? 'No account'], ['Agreements', `Enrollment ${d.signing.enrollment ?? 'not prepared'}, title ${d.signing.title_holding ?? 'not prepared'}`]]} />
           </section>

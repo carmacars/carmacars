@@ -55,7 +55,7 @@
       "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
     }
   ],
-  "count": 308,
+  "count": 311,
   "emails": [
     {
       "code": "account_password_reset",
@@ -13210,6 +13210,208 @@
       "template_text": "templates/owner_booking_confirmed.txt"
     },
     {
+      "code": "owner_buyout_decided",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-172 (migration 5322): an Admin accepts or declines an owner's buyout request (Admin > Owners > the owner, Leaving and buyouts), or the request lapses with no answer by the end of the notice (app.job_buyouts_lapse). Accepted needs the Canadian Black Book value on the request; the price is that value plus the Buyout Premium (10%).",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "Your buyout request for your {{vehicle_name}}: {{decision_word}}",
+      "preheader": "{{decision_lead}}",
+      "sample_subject": "Your buyout request for your 2021 Toyota Camry: accepted",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "decide_by",
+          "type": "string",
+          "sample": "Thu, Jan 28, 2027"
+        },
+        {
+          "name": "decision_lead",
+          "type": "string",
+          "sample": "We accept your offer to sell us your 2021 Toyota Camry."
+        },
+        {
+          "name": "decision_next",
+          "type": "string",
+          "sample": "The sale closes by the end of the notice, as is, with clear title. Any lender or lease company is paid from the price first. We send you the papers to sign."
+        },
+        {
+          "name": "decision_word",
+          "type": "string",
+          "sample": "accepted"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "portal_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/owner/vehicles/00000000-0000-4000-8000-000000000001#leaving"
+        },
+        {
+          "name": "premium_pct",
+          "type": "string",
+          "sample": "10%"
+        },
+        {
+          "name": "price_text",
+          "type": "string",
+          "sample": "$26,400.00, plus any sales tax"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "value_text",
+          "type": "string",
+          "sample": "$24,000.00"
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota Camry",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/owner_buyout_decided.html",
+      "template_text": "templates/owner_buyout_decided.txt"
+    },
+    {
+      "code": "owner_buyout_requested",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-172 (migration 5322): the owner asks CarmaCars to buy one of their cars, in the owner portal on the car page (Leaving). The request starts the notice (2 months on the new agreement, 30 days until the owner accepts it); an Admin gets the To do \"Buyout request\" and the email staff_buyout_requested at the same moment.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "We have your buyout request for your {{vehicle_name}}",
+      "preheader": "Our answer comes by {{decide_by}}, the end of the notice.",
+      "sample_subject": "We have your buyout request for your 2021 Toyota Camry",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "decide_by",
+          "type": "string",
+          "sample": "Thu, Jan 28, 2027"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "portal_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/owner/vehicles/00000000-0000-4000-8000-000000000001#leaving"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "requested_on",
+          "type": "string",
+          "sample": "Sat, Nov 28, 2026"
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "value_note",
+          "type": "string",
+          "sample": "Canadian Black Book value plus 10%, plus any sales tax. We look up the value and tell you the price."
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota Camry",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/owner_buyout_requested.html",
+      "template_text": "templates/owner_buyout_requested.txt"
+    },
+    {
       "code": "owner_car_cost_added",
       "audience": "owner",
       "category": "transactional",
@@ -20061,6 +20263,65 @@
       ],
       "template_html": "templates/staff_approval_needed.html",
       "template_text": "templates/staff_approval_needed.txt"
+    },
+    {
+      "code": "staff_buyout_requested",
+      "audience": "staff_admin",
+      "category": "transactional",
+      "trigger": "REQ-172 (migration 5322): an owner asks CarmaCars to buy one of their cars (owner portal, the car page, Leaving). Sent to the Admins at once, with the To do \"Buyout request\" due at the end of the notice.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Buyout request: {{owner_name}}, {{vehicle_name}}, decide by {{decide_by}}",
+      "preheader": "Enter the Canadian Black Book value, then accept or decline.",
+      "sample_subject": "Buyout request: Jordan Lee, 2021 Toyota Camry, decide by Thu, Jan 28, 2027",
+      "variables": [
+        {
+          "name": "admin_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/admin/owners/00000000-0000-4000-8000-000000000002#leaving"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "decide_by",
+          "type": "string",
+          "sample": "Thu, Jan 28, 2027"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "sample": "Moving abroad"
+        },
+        {
+          "name": "owner_name",
+          "type": "string",
+          "sample": "Jordan Lee"
+        },
+        {
+          "name": "requested_on",
+          "type": "string",
+          "sample": "Sat, Nov 28, 2026"
+        },
+        {
+          "name": "value_note",
+          "type": "string",
+          "sample": "No Canadian Black Book value on file yet"
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota Camry",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/staff_buyout_requested.html",
+      "template_text": "templates/staff_buyout_requested.txt"
     },
     {
       "code": "staff_digest_eod_admin",

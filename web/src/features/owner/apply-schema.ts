@@ -208,3 +208,7 @@ export function vehiclePayload(v: ApplyVehicle) {
     ...(v.permit_number ? { permit_number: v.permit_number } : {}), ...(v.sticker_expires_on ? { sticker_expires_on: v.sticker_expires_on } : {})
   };
 }
+
+/** REQ-173 (Oct 5): "a leased vehicle can follow the same instructions as a financed vehicle but there should be a warning
+ *  that it is not advised". Shown wherever a car is entered as leased; the paths without permission stay open. */
+export const LEASED_NOT_ADVISED = 'Not advised. A leased car belongs to the lease company, and most leases forbid renting it out or changing its registration. The lease company may end the lease or take the car back. You can still go ahead the same way as a financed car: get the lease company\'s written permission first.';

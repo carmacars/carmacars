@@ -10,6 +10,7 @@ import { addCarFacts, pickOwner, staffAddOwnerCar } from '@/server/actions/owner
 import { InvoiceChoice, inv, type Inv } from './ApproveStep';
 import { dollars, pctOf, toCents } from './shared';
 import { PermitScan } from '@/features/vehicles/PermitScan';
+import { LEASED_NOT_ADVISED } from '@/features/owner/apply-schema';
 import type { PermitRead } from '@/features/vehicles/permit-read';
 import { TypedInput } from '@/components/DateInput';
 
@@ -190,6 +191,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
           <div className="field"><label className="label" htmlFor={`${uid}-ts`}>It is</label>
             <select className="select" id={`${uid}-ts`} value={v.title_status} onChange={(e) => setV({ ...v, title_status: e.target.value })} data-testid="addcar-title_status"><option value="owned_outright">Owned outright</option><option value="financed">Financed</option><option value="leased">Leased</option></select></div>
           {v.title_status !== 'owned_outright' && f('finance_party_name', v.title_status === 'leased' ? 'Lease company' : 'Lender', { req: true })}
+          {v.title_status === 'leased' && <div className="ow-warn" role="note" data-testid="addcar-leased-warning"><b>Leased car</b><span>{LEASED_NOT_ADVISED}</span></div>}
           <div className="field"><label className="label" htmlFor={`${uid}-mm`}>How it is rented</label>
             <select className="select" id={`${uid}-mm`} value={v.management_mode} onChange={(e) => setV({ ...v, management_mode: e.target.value })}><option value="managed">Managed</option><option value="self_managed">Self-Managed</option><option value="turo_only">Turo-Only</option></select></div>
           </>}

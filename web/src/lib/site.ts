@@ -110,7 +110,7 @@ async function makeTokens(fleet: CarRow[]): Promise<Tokens> {
     c1: pct(c.grace_bps), c2: pct(c.early_bps), c3: pct(c.mid_bps), cGrace: String(c.grace_hours), cEarly: String(c.early_hours), cLate: String(c.late_hours),
     offerHours: String(f.offer_expiry_hours), verifyHours: String(f.verification_due_hours_before_pickup),
     callHours: String(extra.accident_call_hours ?? ''), reportHours: String(f.incident_report_hours), hiddenHours: String(f.damage_late_report_hours),
-    payoutDay: ordinal(f.payout_day), billDay: ordinal(f.billing_day), noticeDays: String(f.notice_period_days), referralPct: pct(f.kickback_bps),
+    payoutDay: ordinal(f.payout_day), billDay: ordinal(f.billing_day), noticeDays: String(f.notice_period_days), exitNotice: exitNoticeText(f.exit_notice_months), referralPct: pct(f.kickback_bps),
     // r35 UX (1108): add-ons not returned (the FAQ, Payment and deposit)
     unretCharger: money(f.unreturned?.ev_charger_cents ?? 15000), unretMount: money(f.unreturned?.phone_mount_cents ?? 7500), unretSeat: money(f.unreturned?.child_seat_cents ?? 45000),
     unretBooster: money(f.unreturned?.booster_seat_cents ?? 20000), unretTimes: String(Number(f.unreturned?.other_times ?? 3)), unretMin: money(f.unreturned?.other_min_cents ?? 10000),
@@ -121,6 +121,11 @@ async function makeTokens(fleet: CarRow[]): Promise<Tokens> {
 }
 
 /** The late fee per started hour (0480): "17.5% of the daily rate, at least $25" (a flat amount before it). */
+/** REQ-172 (5322): the notice an owner gives to take a car back or sell it to us (Program settings exit_notice_months). */
+export function exitNoticeText(months: number | undefined): string {
+  const n = months ?? 2;
+  return `${n} month${n === 1 ? '' : 's'}`;
+}
 export function lateHourly(f: Pick<SiteFacts, 'late_fee_hourly_bps' | 'late_fee_hourly_min_cents'>, flat: string): string {
   if (!f.late_fee_hourly_bps) return flat;
   return `${pct(f.late_fee_hourly_bps)} of the daily rate, at least ${money(f.late_fee_hourly_min_cents ?? 0)}`;

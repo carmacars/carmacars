@@ -6,6 +6,7 @@ import { vinListCreate, vinListPreview, type VinListResult, type VinRow } from '
 import { parseVinList, VIN_LIST_MAX } from './vin-list';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { LEASED_NOT_ADVISED } from '@/features/owner/apply-schema';
 // Add cars from a list of VINs (r34, 0824): paste them or upload a CSV or text file; Preview decodes each VIN (year, make
 // and model) and checks it; the table shows what will be made and what will not, and why; Add makes every good car in
 // one step. Each car then waits for the terms to be approved, like any new car. The owner portal (Cars > Add cars) and
@@ -73,6 +74,7 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
                   <select className="select select--sm" id={`${id}-s-${i}`} value={r.title_status ?? 'owned_outright'} onChange={(e) => set(r.vin, 'title_status', e.target.value)}>{TITLE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                   {r.title_status && r.title_status !== 'owned_outright' && <><label className="vh" htmlFor={`${id}-l-${i}`}>{r.title_status === 'leased' ? 'Lease company' : 'Lender'}: {r.vin}</label>
                     <input className="input input--sm" id={`${id}-l-${i}`} placeholder={r.title_status === 'leased' ? 'Lease company' : 'Lender'} value={r.finance_party_name ?? ''} onChange={(e) => set(r.vin, 'finance_party_name', e.target.value)} /></>}
+                  {r.title_status === 'leased' && <span className="small ob-bad" title={LEASED_NOT_ADVISED} data-testid="vinlist-leased-warning">Leased: not advised. Needs the lease company&apos;s written permission.</span>}
                 </span> : <span className="small">{TITLE.find(([k]) => k === r.title_status)?.[1] ?? ''}</span>}</td>
                 <td role="cell" data-label="Result" className={r.ok ? undefined : 'ob-bad'}>{r.ok ? (made ? 'Added' : 'Will be added') : r.why}</td>
               </tr>))}</tbody>
