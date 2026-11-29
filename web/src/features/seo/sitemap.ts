@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
-import { busyReason, familiesOf, FIXED, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
+import { busyReason, familiesOf, FIXED, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
 
 // The sitemaps read as the server (public paths only), not as a visitor: a file walks thousands of pages, which the
@@ -48,7 +48,10 @@ const own = (d: string | null) => (d ? new Date(d).toISOString() : null);
 const memo = (key: string, load: () => Promise<unknown>) => (env().DATA_BACKEND === 'local' ? load() : sharedRead(key, load));
 async function rows(): Promise<Row[]> {
   await loadEpoch();
-  const all = ((await memo('sitemap_all', () => rpc('sitemap_all', {}, SR))) ?? []) as unknown as Row[];
+  // 5321 (REQ-148): the rows the job stores every 10 minutes, not sitemap_all, which builds every car's photos on each call
+  // (1.5 to 3.1 s, past the 8 s limit when many Workers start at once after a deploy); live on the local stack and while
+  // 5321 is not applied yet
+  const all = ((await memo('sitemap_all', () => (env().DATA_BACKEND === 'local' ? rpc('sitemap_all', {}, SR) : rpc('sitemap_all_stored', {}, SR).catch(() => rpc('sitemap_all', {}, SR))))) ?? []) as unknown as Row[];
   // 0173: the careers page and each open role, only while a role is open (in the pages file)
   const roles = ((await memo('hiring_roles_public', () => rpc('hiring_roles_public', {}, SR)).catch(() => [])) ?? []) as unknown as Array<{ slug: string; posted_on: string | null }>;
   const careers: Row[] = roles.length ? [{ path: '/careers', kind: 'careers', lastmod: null, images: null }, ...roles.map((r) => ({ path: `/careers/${r.slug}`, kind: 'careers', lastmod: r.posted_on, images: null }))] : [];
@@ -163,7 +166,7 @@ export function busyXml(retryAfter = 120, reason?: string): Response {
 export async function guarded(make: () => Promise<Response>, path = '/sitemap'): Promise<Response> {
   try { return await make(); } catch (e) {
     const reason = busyReason(e);
-    await rpc('server_error_log', { p: { path, message: `GET sitemap ${path}: ${reason}: ${String((e as Error)?.message ?? e)}`.replace(/\s+/g, ' ').slice(0, 500) } }, { ...SR, skipViewAs: true })
+    await rpc('server_error_log', { p: { path: path.slice(0, 200), message: `GET sitemap ${path}: ${reason}: ${String((e as Error)?.message ?? e)}`.replace(/\s+/g, ' ').slice(0, 500) } }, { ...SR, skipViewAs: true })
       .catch(() => {});
     return busyXml(120, reason);
   }
@@ -259,7 +262,10 @@ export async function sitemapIndex(n = 1): Promise<Response> {
 export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promise<Response> {
   const all = await rows();
   const [fam, langs] = await Promise.all([name === 'families' ? familyRows() : Promise.resolve([]), name === 'languages' ? languageRows() : Promise.resolve(undefined)]);
-  return urlset(entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn()), name === 'cars');
+  const e = entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn());
+  // REQ-167: no ready language, no languages file (the index leaves it out too): 404, not an empty list
+  if (name === 'languages' && !e.length) return NOT_FOUND();
+  return urlset(e, name === 'cars');
 }
 /** Part n of the priority sitemap (/sitemap-priority-<n>.xml, 0124); 404 past the last part. */
 export async function prioritySitemapFile(n: number): Promise<Response> {
@@ -331,6 +337,11 @@ export async function vehicleSitemapFile(file: string): Promise<Response> {
 export async function placeSitemapFile(file: string): Promise<Response> {
   const m = /^(rental|sale|detailing|bodyshop)\.([a-z0-9-]+)\.(\d{1,6})\.xml$/.exec(file);
   if (!m || (await coreScope())) return NOT_FOUND();
+  // REQ-167: a file the index no longer lists (a term or vertical switched off, a range of places in regions that are off)
+  // answers 404, so Google drops it, instead of an empty list it keeps reading
+  // (a failed read of the list checks nothing: the database busy is not a reason to drop a file)
+  const listed = await (memo('place_sitemap_files', () => rpc('place_sitemap_files', {}, SR)) as Promise<unknown>).catch(() => null) as Array<{ file: string }> | null;
+  if (listed && !listedPlaceFile(listed, file)) return NOT_FOUND();
   await loadEpoch();
   const rowsP = ((await rpc('place_sitemap', { p_vertical: m[1]!, p_term: m[2]!, p_page: Number(m[3]) }, SR)) ?? []) as unknown as Array<{ path: string; lastmod: string | null }>;
   const base = siteUrl();

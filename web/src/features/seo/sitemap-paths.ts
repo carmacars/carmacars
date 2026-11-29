@@ -31,3 +31,6 @@ export function busyReason(e: unknown): 'timeout' | 'database' | 'error' {
   if (typeof x?.code === 'string' && /^([0-9A-Z]{5}|PGRST\d+)$/.test(x.code)) return 'database';
   return 'error';
 }
+
+/** REQ-167: a place sitemap file ("rental.car-rental.1.xml") answers only while the database lists it (place_sitemap_files). */
+export const listedPlaceFile = (files: Array<{ file: string }>, name: string): boolean => files.some((f) => `${f.file}.xml` === name);

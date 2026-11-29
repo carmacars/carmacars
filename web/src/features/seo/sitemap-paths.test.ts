@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { busyReason, familiesOf, FIXED, pagePaths, SOFTWARE_PATH } from './sitemap-paths.ts';
+import { busyReason, familiesOf, FIXED, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths.ts';
 import { TRACKER_PATHS } from '../trackers/pages.ts';
 
 test('r50 hotfix 2: the tracker pages are in the pages file while the product is on, never twice across files', () => {
@@ -21,4 +21,29 @@ test('REQ-148: a sitemap that cannot be made names why: timeout, database or err
   assert.equal(busyReason({ message: 'relation does not exist', code: '42P01' }), 'database');
   assert.equal(busyReason(new TypeError('x is undefined')), 'error');
   assert.equal(busyReason(null), 'error');
+});
+
+test('REQ-148: every sitemap route logs a failure under its own file name, never the bare /sitemap', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const app = new URL('../../app/', import.meta.url);
+  const routes = readdirSync(app, { recursive: true }).map(String).filter((f) => f.startsWith('sitemap') && f.endsWith('route.ts'));
+  assert.ok(routes.length >= 15, `found ${routes.length} sitemap routes`);
+  for (const f of routes) {
+    const src = readFileSync(new URL(f, app), 'utf8');
+    for (const call of src.match(/guarded\([\s\S]*?\);/g) ?? []) assert.match(call, /,\s*[`'"]\/[^`'"]*[`'"]\)\s*;$/, `${f}: ${call}`);
+  }
+});
+
+test('REQ-148: the sitemap rows come from the stored rows outside the local stack', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./sitemap.ts', import.meta.url), 'utf8');
+  assert.match(src, /rpc\('sitemap_all_stored'/);
+});
+
+test('REQ-167: a place sitemap file the database no longer lists is not answered', () => {
+  const files = [{ file: 'rental.car-rental.1' }, { file: 'detailing.car-detailing.2' }];
+  assert.ok(listedPlaceFile(files, 'rental.car-rental.1.xml'));
+  assert.ok(!listedPlaceFile(files, 'rental.car-rental.3.xml'), 'a range of places in regions that are off');
+  assert.ok(!listedPlaceFile(files, 'rental.car-hire.1.xml'), 'a synonym term or a term switched off');
+  assert.ok(!listedPlaceFile([], 'rental.car-rental.1.xml'));
 });
