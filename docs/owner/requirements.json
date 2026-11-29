@@ -1359,13 +1359,13 @@
     "id": "REQ-175",
     "title": "Rent to own is an offering (long-term renters)",
     "area": "10. Staff portals and academy",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 28 20:19",
     "owner_quote": "\"Like yes, we've given long term renters the car before after a long time of renting it.\"",
     "rule": "rent to own is listed as an offering: a long-term renter may be offered the car after a long rental, case by case (no promised price or term). It replaces migration 0115's \"not offered\" wording everywhere (offerings module, landing page, schema, FAQ, chat answers).",
     "done_when": "/car-rental/rent-to-own (or the existing page) and every offerings list show it with that wording, and the chat answers it the same way.",
-    "proof": "to be added with the work",
-    "test": "GAP"
+    "proof": "migration 5320_r50h2_rent_to_own_offered.sql sets the rent-to-own-cars page note and question (replaces 0115/2000 \"not offered\"); web/src/features/seo/offerings.ts holds the one wording; used in landing-ld.ts (business block row \"Rent to own\"), HubPage.tsx (Service data on the page), chat/agent.ts (facts line and no-model answer). Checked: tsc, check-seo-copy.mjs. Needs the migration applied and a deploy to show live.",
+    "test": "web/src/features/seo/offerings.test.ts; web/src/features/chat/reply-path.test.ts"
   },
   {
     "id": "REQ-176",

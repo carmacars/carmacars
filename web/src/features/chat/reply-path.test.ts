@@ -84,6 +84,11 @@ describe('the reply path with the fake AI provider', () => {
 
 describe('answers from the facts (no model call)', () => {
   it('answers the deposit, age, booking, cancellation, hours and delivery questions from the facts', () => {
+    const rto = faqReply(FACTS, 'Do you do rent to own?')!;
+    assert.equal(rto.topic, 'rent_to_own');
+    assert.match(rto.reply, /case by case/);
+    assert.doesNotMatch(rto.reply, /\$|\d/);
+    assert.match(factsText(FACTS), /Rent to own: Rent to own is offered case by case/);
     assert.equal(faqReply(FACTS, 'How does the deposit work?')!.topic, 'deposit');
     assert.match(faqReply(FACTS, 'how old do I need to be')!.reply, /21 or older/);
     assert.equal(faqReply(FACTS, 'How do I book?')!.topic, 'booking');

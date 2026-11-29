@@ -2,6 +2,8 @@
 // Every value comes from the page's own data (the live cars, the delivery fee, the business address); a value that is
 // missing is left out, never filled in.
 
+import { RENT_TO_OWN_ROW } from './offerings.ts';
+
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 
 /** The Service node of a landing page (/car-rental/<slug>): what we rent there, who provides it (#business), where, and
@@ -44,6 +46,7 @@ export function businessInfoRows(b: BusinessInfoIn): Array<[string, string]> {
     ['Rates from', rates ? `${rates}, before HST${p.hst ? ` (${p.hst})` : ''}` : null],
     ['Delivery', p.deliveryCents ? `Delivered to you from ${money(p.deliveryCents)}, or pick up at our location` : 'Delivered to you, or pick up at our location'],
     ['Who can rent', b.minAge ? `Drivers ${b.minAge} and up${b.licence ? `, ${b.licence}` : ''}` : null],
+    RENT_TO_OWN_ROW,
     ['How to book', 'Send a request online with no payment. You pay once we confirm the car and the price.']
   ];
   return rows.filter((r): r is [string, string] => !!r[1]);

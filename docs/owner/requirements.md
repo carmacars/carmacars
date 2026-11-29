@@ -1011,9 +1011,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: each finding of that audit (car pages noindex and missing from the sitemap, share-preview images, car-page date picker, copy fixes, staff two-step) is checked against the live site and fixed or struck with a reason.
 
 ### REQ-175 Rent to own is an offering (long-term renters)
-- Status: in progress
-- Proof: to be added with the work
-- Test: GAP
+- Status: done
+- Proof: migration 5320_r50h2_rent_to_own_offered.sql sets the rent-to-own-cars page note and question (replaces 0115/2000 "not offered"); web/src/features/seo/offerings.ts holds the one wording; used in landing-ld.ts (business block row "Rent to own"), HubPage.tsx (Service data on the page), chat/agent.ts (facts line and no-model answer). Checked: tsc, check-seo-copy.mjs. Needs the migration applied and a deploy to show live.
+- Test: web/src/features/seo/offerings.test.ts; web/src/features/chat/reply-path.test.ts
 - Asked: Nov 28 20:19
 - Owner: "Like yes, we've given long term renters the car before after a long time of renting it."
 - Rule: rent to own is listed as an offering: a long-term renter may be offered the car after a long rental, case by case (no promised price or term). It replaces migration 0115's "not offered" wording everywhere (offerings module, landing page, schema, FAQ, chat answers).

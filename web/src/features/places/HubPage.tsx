@@ -31,6 +31,7 @@ import { hubAnswerLead } from '@/features/seo/landing-ld';
 import { getServiceFacts } from '@/features/services/data';
 import '@/styles/seo.css';
 import '@/styles/vehicles.css';
+import { RENT_TO_OWN_SLUG, rentToOwnServiceLd } from '@/features/seo/offerings';
 
 // One hub page (migration 0095): a place and a term, from real data only. Rentals come first on every page: the
 // detailing, body shop and buying pages lead with a rental offer for the same place.
@@ -101,6 +102,7 @@ export async function HubPage({ h }: { h: Hub }) {
   // never on the mechanical work we arrange (0121): we do not perform it
   if ((v === 'detailing' || v === 'bodyshop') && h.service && !auto) graph.push({ '@type': 'Service', name: `${h.term.title}`, serviceType: h.service.name, description: h.service.description,
     provider: { '@id': `${siteUrl()}/#business` }, areaServed: { '@type': wide ? 'AdministrativeArea' : 'Place', name: where } });
+  if (h.term.slug === RENT_TO_OWN_SLUG) graph.push(rentToOwnServiceLd(siteUrl()));
   const src = h.place.sources;
   return (
     <div className="p-landing p-hub-place" data-page="place-hub" data-vertical={v} data-indexable={h.indexable ? 'yes' : 'no'}>

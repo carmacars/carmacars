@@ -4,6 +4,7 @@
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
 import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
 export interface ChatFacts {
@@ -96,6 +97,7 @@ export function factsText(f: ChatFacts, focus?: { car?: string | null; text?: st
     `Company: ${f.site.brand ?? 'CarmaCars'}, car rental in ${f.site.service_area ?? f.site.city ?? 'Toronto'}. Phone ${f.site.phone ?? ''}. Hours: ${f.site.hours ?? ''}. Replies to requests ${f.site.reply ?? 'quickly'}.`,
     `How booking works (request to book): the visitor sends a booking request on the car's page (Book this car). We check it and send an offer by email within ${f.site.reply ?? 'a short time'}. The offer is valid ${r.offer_hours ?? 24} hours. The renter approves the offer, signs the rental agreement online and pays by credit card; only then is the car booked. Nothing is booked or held before payment.`,
     `Requirements: age ${r.min_age ?? 18}+ (${r.standard_min_age ?? 21}+ for every car; drivers 18 to 20 only on cars marked so, with a young driver fee), a full Ontario licence (classes ${(r.licences ?? ['G']).join(', ')}; others reviewed by staff), a credit card in the renter's name, a licence photo and a selfie checked by our staff before pickup. Up to ${r.max_additional_drivers ?? 4} additional drivers. Rentals up to ${r.max_days ?? 30} days; book at least ${Math.round((r.notice_minutes ?? 120) / 60)} hours ahead.`,
+    `Rent to own: ${RENT_TO_OWN_SENTENCE}`,
     `Deposit: a hold on the credit card, the amount per car below, released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`,
     `Cancellation: full refund less 5% within ${c.grace_hours ?? 24} hours of booking (if pickup is more than ${c.early_hours ?? 48} hours away); ${pct(c.early_bps)} refund ${c.early_hours ?? 48}+ hours before pickup; ${pct(c.mid_bps)} refund ${c.late_hours ?? 24} to ${c.early_hours ?? 48} hours before; ${pct(c.late_bps)} under ${c.late_hours ?? 24} hours. A non-refundable booking is ${pct(r.non_refundable_discount_bps)} cheaper and is never refunded.`,
     `Delivery: pickup at our location or delivery for a fee shown in the quote; airports: ${(r.airports ?? []).map((a) => a.name).join(', ')}.`,
@@ -115,6 +117,7 @@ export function faqReply(f: ChatFacts, text: string): { topic: string; reply: st
   if (carsNamed(f, text).length || codesIn(text).length) return null;
   const r = f.rules, c = r.cancellation ?? {};
   const topics: Array<[string, RegExp, () => string]> = [
+    ['rent_to_own', RENT_TO_OWN_ASK, () => RENT_TO_OWN_FAQ.answer],
     ['deposit', /\bdeposit\b/, () => `The deposit is a hold on your credit card, not a charge. Each car shows its deposit on its page, and the hold is released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`],
     ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with a full Ontario licence (${(r.licences ?? ['G']).join(', ')}) and a credit card in your name. We check a licence photo and a selfie before pickup.`],
     ['booking', /\b(how (do|can) i (book|rent|reserve)|how does (it|booking|renting) work|how to (book|rent))\b/, () => `Send a booking request on the car's page (Book this car). We check it and email you an offer, valid ${r.offer_hours ?? 24} hours. You approve it, sign online and pay by credit card; only then is the car booked.`],
