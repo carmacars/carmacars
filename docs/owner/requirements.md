@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519 and 5679-5879.
+Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 2115-3019, 3145-4269 and 4447-5519.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -163,6 +163,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 26 17:38
 - Owner: "Why am I not getting notified for requests, only when expiring"
 - Rule: notify on every new request, not only when it is about to expire.
+- Owner (about Oct 27, chat turns 2092, 2101, added Nov 29 audit; date inferred): "It should go to admin and customer service and fleet Va first before it goes to commission staff. But if we don't answer it should go to commission staff"
+- Needs owner answer: that Oct 27 routing (REQ-349) conflicts with this item's "right roles at once" and with REQ-166's "a new request still alerts every Sales person on duty". The Nov 26 and Nov 28 asks are later. Which routing governs? No change is built until he answers.
 - Done when: a new request notifies the right roles at once.
 
 ### REQ-017 Sample car inquiries become requests
@@ -971,6 +973,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 28 19:57 (screenshot: three "Not opened: New request CC-10675" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)
 - Owner: "Why is a request being sent to multiple people and notifying me multiple times"
 - Rule: a new request still alerts every Sales person on duty (REQ-016), so the fastest one answers. The "Not opened" escalation to Admins is one per request: it names everyone it was sent to, and none is raised once any of them opened it or the request was answered.
+- Owner (about Oct 27, chat turns 2092, 2101, added Nov 29 audit; date inferred): "It should go to admin and customer service and fleet Va first before it goes to commission staff. But if we don't answer it should go to commission staff"
+- Needs owner answer: see REQ-016 and REQ-349. The rule above (alert every Sales person on duty at once) conflicts with salaried staff first for 15 minutes. Which governs?
 - Done when: a request sent to three people that nobody opens gives the Admin exactly one "Not opened" alert naming all three; one opened by anyone gives none; a 99_ test proves both.
 
 ### REQ-168 SEO, AEO and GEO check
@@ -1132,6 +1136,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 20
 - Rule: rewards per docs/blueprint and areas already built; discount games with points for every user type.
 - Owner rewards details (Nov 20, recorded Nov 28 from the chat audit): the 6-month merch kit is redeemed by the owner pressing a button, never shipped automatically; 12 months: a premium merch kit (not a free detail); no 24-month tier; $25 rental credit on the owner's birthday; referring an owner earns $100 (rules in REQ-153).
+- Owner (about Oct 27, chat turn 2112, added Nov 29 audit; date inferred): "future release should include a royalty program or rewards program for renters"
+- Added Rule: this status "done" covers the rewards pages and discount games only; points or credit earned on completed rentals is REQ-352 (not started).
 - Done when: each user type has a rewards page.
 
 ### REQ-075 Tracker alerts
@@ -1184,7 +1190,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Test: to be added with the work
 - Asked: Nov 20
 - Owner (Nov 20, chat turn 5666, CONFLICTS with the monthly fee above): "The trackers should be free for all owners but only have the installation cost. But for non owners, make the trackers free for first 100 pre orders but they must install it with us (in reality allow it for 250 orders) and then after that it should be $90 for pre orders and then the regular rate will be $175."
-- Needs owner answer: the rule below (monthly $25, $20, $15 for everyone) and the Nov 20 quote disagree. If the Nov 20 quote governs: owners free plus $150 install; non-owners free for the first 100 shown (250 real) with install with us, then $90 pre-order, then $175 regular, with no fake spots-left counter, on settings, /trackers pages, Product JSON-LD, waitlist form and email, llms.txt and guides. No change is built until he answers.
+- Owner (Nov 20 about 18:50, chat turn 5681, answers the conflict above): "Monthly fee applies to everybody everybody"
+- Answered (Nov 29 audit): the monthly fee ($25, $20, $15 by car count) applies to everyone. Owners pay the $150 install plus the monthly fee; non-owners follow the Nov 20 pre-order rule (turn 5666). The monthly fee was built in r48-seo. A test must pin both prices (Test: GAP until then).
 - Rule: dedicated tracker product page and cluster; prices Owners free tracker with $150 install; monthly fee $25, $20, $15 by car count for everyone; waitlist wording, no in-stock claims.
 - Done when: pages match these prices.
 
@@ -1277,6 +1284,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner (Oct 24 to 25, chat turns 1805 to 1811, 1845, 1887, 1889): "OK can u hurry up with ur builds? We have a lot to do" | "Run ur builds in parallel and with a bunch of agents so they get done ASAP" | "Man that's a long time. Let's aim to get this done sooner" | "No I want everything done ASAP. I'm trying to figure out how to make this more efficient with Claude usage limits as well as time"
 - Added Rule: build in parallel with several helpers, give timelines on request, and cut time and usage waste (machine limits, retries) as a standing aim.
 - Rule: GitHub is the source of truth for code and database; one combined CI run per release; full checks before every deploy; helpers do not run CI; queue new requests into the unreleased release; cheaper model for routine work; post an update in the Team WhatsApp group when a release goes live; push finished work without asking; watch for and fix machine limits.
+- Owner (Nov 20 about 19:00, chat turns 5689, 5699, 5701, 5703, added Nov 29 audit; date inferred from the backlog log): "Make sure that Fable doesn't get used again, and now you're back to being efficient about the weekly limit and usage. You can even use Sonnet when necessary sometimes." / "I'm not saying use Sonnet instead of Opus all the time. I'm just saying be a little bit mindful of when you use each model." / "Make sure to memorize that structure and stay loyal to it. Use 4 or 5 helpers it's fine"
+- Added Rule (model split): Opus for new features, money, security, privacy and tricky debugging; Sonnet for merges, test fixes, guides, small bugs and routine browser checks; Haiku for trivial lookups; Fable never; 4 or 5 helpers at once. Almash REQ-015 holds the same rule. Added to Done when: CLAUDE.md or the helper brief names this split.
 - Done when: each release follows these.
 
 ### REQ-091 Review everything
@@ -1506,6 +1515,11 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: ~Oct 22 to 25 (T1306, T2012, T2013)
 - Owner: "People that win a prize should be able to play again"
 - Rule: Re-show after 60 s on site or the 2nd page view; at most 3 a visit and 6 a day; never in checkout; one code per person per day and per booking; codes expire in 7 days; "Play again after claiming" default cooldown 1 day; all admin settings.
+- Owner (about Oct 25, chat turn 1992, added Nov 29 audit; date inferred): "It should pop up again and one of the prizes should actually be to play again"
+- Owner (about Oct 27, turn 2078): "why is the carmacars giveaway popup full screen showing your '5% off is still waiting' every single time u open a car page rather than letting u play again like what we agreed on"
+- Owner (about Oct 27, turn 2080): "why not with release 17"
+- Needs owner answer: the limit above (at most 3 re-shows a visit) conflicts with these asks. The audit reads them as: "Play again" is one of the prizes (never a loop: the second play always ends in a code); a visitor with a won, unclaimed prize sees one compact pop-up per visit with Play again and Get my code and keeps the better prize; never on every car page; on a phone the small bottom card, never full screen; Play again from a saved prize once per visit and once per day. Which limit governs? Related: REQ-338 (Get my code).
+- Added Done when (if the reading above is confirmed): a second car page in the same visit shows only the badge; e2e at 375 and 1440 prove it.
 - Done when: The game follows each limit.
 
 ### REQ-103 SEO page multipliers
@@ -2528,6 +2542,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 28 21:35 (chat turn 6898) and Nov 29 04:50 (turn 6981)
 - Owner: "For F, those questions should all be in the rental desk artifact that you've created." / "build everything thats been missed and any booking shit thats been missed should go to the rental desk artifact"
 - Rule: every open owner question about a booking, invoice or rental, and every booking item an audit finds undone, is a row in the Rental Desk artifact with the question in its note, not only in chat.
+- Owner (Nov 21, chat turn 5816, added Nov 29 audit; date inferred): "Make sure both deposit desk and quote desk r filled out fully". The full-fill rule for both desks is in REQ-302.
 - Done when: after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
@@ -2694,6 +2709,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 24 (chat turn 5920)
 - Owner: "U need to get me back on made in China asap and update the quote desk and also the rental desk"
 - Rule: The Quote Desk artifact is refreshed with current quotes once the Made-in-China account is restored (an Almash task). The Rental Desk refresh is REQ-284.
+- Owner (Nov 21, chat turns 5784, 5792, 5816, 5825, added Nov 29 audit; date inferred from the backlog log): "update the quote sheet and then also update the deposit sheet" / "Quotes and deposit sheets are artifacts." / "Make sure both deposit desk and quote desk r filled out fully" / "Just describe everything clearly in the artifact and I'll look through it with Mahad"
+- Added Rule: the Supplier Quote Desk shows every supplier chat read, EXW price only, best price per item, unverified prices labelled. The Rental Desk (REQ-284) shows every booking's held, kept, released and owed amounts from booking and Stripe records, a plain-English fact and next step, and a footer with today's check date. Both are refreshed whenever the owner asks, not only after the Made-in-China account returns. Almash REQ-037 cites this REQ.
+- Added Done when: both desks are filled in full and carry the check date.
 - Done when: the Quote Desk shows current quotes after the Made-in-China account is back.
 
 ### REQ-303 Owners sign agreements first; one clear owner path with next steps
@@ -2933,6 +2951,235 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Each reel and each brand's design language has a written rule and a check for every surface. REQ-086 and Almash REQ-016 are one line each, with no per-brand check.
 - Done when: each brand has a rule per surface, and a check shows each surface matches.
 
+## Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)
+
+### REQ-329 Staff and app users show on the live map
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 20 about 18:53 (chat turn 5683; date inferred)
+- Owner: "Staff's location and any users on the app's locations should show up on the map as well."
+- Rule: Admin and Fleet see staff (only on shift or on a job, after they accept the Ontario electronic-monitoring policy) and app users (only with OS permission, precise only around an active booking, pickup or return) as a People layer with role filters. Everyone can switch it off except staff on an active job. Only the latest position and job points are kept. Other staff see only what their portal map shows. The Expo app shares location with the background-permission text. Built as r48-map and r48-loc (not verified).
+- Done when: the People layer shows staff and app users under those limits; a staff member off shift never shows; a 99_ test covers the row limits; checked at 375 and 1440.
+
+### REQ-330 Owners are told most new bookings fall through
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 20 about 23:50 (chat turn 5762; date inferred)
+- Owner: "Give owners a little message or something or disclaimer when they turn in new booking or confirmed that majority of bookings do fall through due to lack of proper payment or coverage."
+- Rule: Turning on owner_new_booking or owner_booking_confirmed shows a note in the owner portal and the app, and the new-booking email ends with "Not confirmed until payment and coverage are complete." Built on branch r48-note (portal and Expo; the email line not yet added).
+- Done when: turning either alert on shows the note in the portal and the app, the email carries the closing line, and it is checked at 320 and 375 px.
+
+### REQ-331 Date fields accept typing and open on today
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 (chat turns 5858, 5863; date inferred)
+- Owner: "when they're trying to put in their expiry date on the calendar, they're unable to put in the numbers by hand. And when they click on the calendar, it goes all the way to 2030" / "please fix the date picker thing in the future as well. It should allow things to be manually typed in there."
+- Rule: Every date field on the site (insurance expiry, licence expiry, staff, Admin) accepts typed dates on iPhone and desktop, and the calendar opens on the current value or today. Insurance expiry allows today to +3 years; licence expiry today to +10 years. Fix on branch hotfix-date (DateInput), not released. REQ-296 covers only the picker opening above dialogs.
+- Done when: every date field accepts typed dates on iPhone and desktop, opens on the value or today, keeps those ranges, and a test proves it.
+
+### REQ-332 Insurance upload works; Admin can approve coverage without the renter upload
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 (chat turns 5858, 5863, booking CC-10599; date inferred)
+- Owner: "I have no way right now to click any sort of buttons ... to approve the booking" / "It wasn't letting me upload it myself ... Please make sure this is fixed for the future."
+- Rule: Staff "Upload a document" works for an insurance policy on any booking. An Admin can mark coverage approved with a reason (audited) without the renter uploading. "Book it now" is not blocked by missing coverage: only payment is, until coverage is approved. Fix BR-3 on hotfix-signin (not released).
+- Done when: staff can upload a policy on any booking, an Admin can approve coverage with an audited reason, Book it now waits only on payment, and a test covers each.
+
+### REQ-333 Field staff bugs and the sign-in red line
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 23 (chat turn 5863; date inferred)
+- Owner: "there were a few bugs reported by field staff, and also the sign-ins aren't working right now. Red line."
+- Rule: Fix BR-1 (photo-shoot job page cannot submit overview photos) and BR-2 (text unreadable on /staff/field). Sign-in codes and booking emails always go first under the daily email cap, never starved by marketing or hiring email. An alert email and Admin To do fire on 3 text failures or when the cap is hit. Google sign-in works with the current OAuth secret (refreshed outside the repo). The sign-in page offers password sign-in when codes cannot be sent. REQ-042 and the Quo fallback already cover part of this.
+- Done when: BR-1 and BR-2 are fixed and checked at 375 and 1440; codes go first under the cap; the alert fires on 3 text failures or the cap; Google sign-in works; the password option shows when codes fail.
+
+### REQ-334 Recover the tracker supplier from Made-in-China
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 21 (chat turn 5805; date inferred)
+- Owner: "That made in China tab is extremely important because that's where the tracker supplier was. U need to make sure I get back in there"
+- Rule: The tracker supplier's company and contact are recovered from the account or from Made-in-China notification emails in the owner's Almash mailbox and recorded, whatever the appeal outcome. Almash REQ-037 holds the appeal.
+- Done when: the tracker supplier's company and contact are written in the tracker plan (REQ-075, REQ-080) without waiting for the appeal.
+
+### REQ-335 Field staff review renter licences on their own jobs
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 25 (chat turn 1942; date inferred)
+- Owner: "License review should be done by field staff as well."
+- Rule: Field staff review the renter licence photos (approve all, or reject with a reason) for bookings on their own field jobs, from the field portal and the job page, with the same audit trail as customer service marked as reviewed by field staff. Built as migration 0162 in Release 10 (not verified).
+- Done when: a field user can approve or reject a licence on a booking of their own job and cannot on another booking; booking history shows the reviewer role; a 99_ test proves both.
+
+### REQ-336 Sales approve licences (not coverage proof)
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 25 (chat turn 1979; date inferred)
+- Owner: "Sales should approve licenses ya"
+- Rule: The Sales function gets the same licence review as customer service for licence front, back and selfie only. Coverage proof and the Protection Plan stay with Admin and customer service. Built as 0169 in Release 13 (not verified).
+- Done when: a Sales user can approve or reject a licence upload and cannot review coverage proof; history shows reviewer role sales; a 99_ test proves it.
+
+### REQ-337 See 01 Motors live inventory and availability
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 25 (chat turn 1942; date inferred)
+- Owner: "Once we do the 01 motors calendar sync for our inventory to theirs, we will also need to be able to see their live inventory and availability"
+- Rule: The inbound side of the 01 Motors sync: their cars, rates, photos and booked dates come in and show in Admin (Settings, Partners, 01 Motors), and their booked dates block those cars on our calendar. REQ-101 covers only the outbound side (never partner cars).
+- Done when: with their token and Location ID set, Admin shows their live cars, availability and last sync time, and a test covers the inbound read.
+
+### REQ-338 Saved prize "Get my code" works and game leads are easy to find
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 25 (chat turn 1990; date inferred)
+- Owner: "Why is the game broken? When clicking onto the website it just says the discount is saved and when u click get my code, nothing happens. And it never pops up again after that, which isn't right. And how do I see the game leads?"
+- Rule: A prize a visitor already won can always be claimed from the saved badge, even if the visitor is known by email or has a request in progress; if the saved prize is gone the badge disappears. Game leads are at Admin, Renter leads (/admin/leads) and for customer service and Sales at My work, Game leads. Built as 0170 in Release 14. The pop-up limits are in REQ-102.
+- Done when: a visitor who won, typed an email and closed the card can press Get my code and claim it (99_game_saved_claim.sql exists); the leads path is in the Admin guide.
+
+### REQ-339 A training module for each employee type, with objection videos
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turn 2036; deferral turn 2106; date inferred)
+- Owner: "also we will eventually need a full training manual for each employee portal with quizzes for each section that u must do before you proceed to the next section, fully training each employee with videos that explain what to do with each objection, each situation, everything. this is not to replace the guide, but instead its meant to be a training module for each type of employee."
+- Rule: REQ-067 and REQ-068 cover sections, quiz gating and videos with audio. This adds: a module for every employee type (customer service, Sales in person, Sales remote, Finance, Fleet, Field, Admin); a video per section that walks through each objection and situation; the module is separate from the guides.
+- Done when: every employee type has an ordered module; each section has a video with objection and situation scripts and a quiz that must pass before the next unlocks (server-enforced); a new hire gets their role module on hire; the module is not the guide.
+
+### REQ-340 List the fleet on rental sites; automated owner recruitment; GPS dashboard
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turn 2036; deferral turn 2106; date inferred)
+- Owner: "yes all of those next releases are what im talking about" (answering the list: listing CarmaCars on rental marketplace sites, automated campaigns to recruit car owners, phone apps, GPS tracker dashboard)
+- Rule: (1) List the fleet on every rental marketplace that takes independent companies: a Channels page, inventory feeds, per-channel booking tracking. (2) Owner recruitment campaigns by email and text with a CASL consent log and unsubscribe, sending only after the lawyer confirms. (3) Phone apps are REQ-084. (4) A GPS tracker dashboard, once the trackers and the supplier documents arrive (REQ-075 covers alerts only).
+- Done when: the Channels page and feeds are live and bookings show per channel; owner outreach sends only with consent and honours unsubscribe; the GPS dashboard exists once trackers arrive.
+
+### REQ-341 Hire VAs from OnlineJobs.ph
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turn 2036; date inferred)
+- Owner: "also i need ur help with hiring from onlinejobs.ph for va's. my filipino recruiter is taking too long."
+- Rule: Claude posts the VA roles on OnlineJobs.ph, screens applicants and runs them through the same scoring and ranking as Indeed hires (REQ-342). The four VA roles were built closed with one switch each; OnlineJobs.ph needs the owner signed in on Chrome. Almash REQ-024 is a different, central Almash careers page.
+- Done when: the VA roles are open on OnlineJobs.ph with the apply link ?src=onlinejobs, applicants are scored, and the owner has a ranked list.
+
+### REQ-342 Indeed hiring runs on our own site
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turns 2036, 2040, 2042, 2046, 2050, 2064, 2066; date inferred)
+- Owner (2036): "and i need ur help with automating my hiring process from indeed. we need to get back to every single person and give them a set of screening questions and feed it into a rubric and then give them a schedule for booking in a call (every call all on one day) and then give me a rubric to fill out with rankings during the call so that we hire the highest ranking staff. lets use google forms that lead into a google sheets and then lets use calendly or google meets to schedule this. each call should be like 15-20 mins and these calls need to happen asap."
+- Owner (2046, 2050): "ok wait just use the own site rather than google, its probably easier" / "lets just do it on our own website"
+- Owner (2064, 2066): "dont update it, just let me know when this is all done as well as everything else that needed claude chrome" / "i think its best to send just 1 round of mass messages once u have the sites ready" / "can u just undo the google hiring version"
+- Rule: Every Indeed applicant gets one round of messages with the apply link for their role. The site scores the screening answers against a rubric; qualified people book a 15 to 20 minute call (all calls on one day, Thursday Oct 29); the owner scores each call on a rubric and the site ranks by role; Hire creates the staff account. No Google Forms or Sheets (the Google version was undone). The Indeed post text is not edited. REQ-110, REQ-111 and REQ-244 cover reminders, alerts and AI interviews, not this pipeline. Built as 0173 in Release 17 (not verified).
+- Done when: /careers roles are live; one Indeed message round goes to all applicants; a booked slot, the call rubric and the ranked shortlist work; the owner is told when it and the Chrome work are finished.
+
+### REQ-343 Field applicants who do not qualify are referred to Sales
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turn 2050; date inferred)
+- Owner: "anyone that doesnt qualify for field should get referred a job doing sales"
+- Rule: A Field applicant who fails a hard requirement or the pass mark gets a friendly referral with a pre-filled Sales application link, not a decline. REQ-063 says only that a referral to Sales is one click and pre-filled.
+- Done when: a Field knock-out gets the referral email and the two applications show as linked; a DB test and an e2e cover it.
+
+### REQ-344 Sales and VA roles do not need Canada
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turns 2052, 2054; date inferred)
+- Owner (2052): "sales applicants dont even have to be in canada"
+- Owner (2054): "do the same for the other va roles too btw as we will need that soon"
+- Rule: No right-to-work-in-Canada question or knock-out on Sales or any VA role; where the applicant is based is information only. All four VA roles are built to the same standard as Field and Sales (scoring, test task, call guide, times in Toronto and Manila) and stay closed until the owner opens them, one switch each.
+- Done when: no Sales or VA form asks for a right to work in Canada; the four VA roles exist, closed, with one switch each.
+
+### REQ-345 Sales work modes: in person and remote
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turns 2056, 2060, 2062; date inferred)
+- Owner (2056): "the filipino sales staff are getting the same commission as the in person sales people but the in person sales people are arguably doing more work and have a lower cost of living, there should be something that the filipino sales team has to do thats more work than the in person sales team"
+- Owner (2060): "in person sales has no base. only commission. and theres no extra pay. and they have the same dashboard thats been built no?"
+- Owner (2062): "how would i differentiate anything across in person or remote if they share the same dashboard? and i think remote must be doing something extra thats more than in person and they should also be getting 5% less than in person across each tier"
+- Rule: One Sales dashboard; a work mode on each staff profile. In person: commission only, 10% under 50 rental days a month, 15% from 50, 20% from 100, no base, no bonus. Remote: commission only at 5%, 10%, 15%, plus extra duties (20 hours a week of Thursday to Sunday afternoons Toronto time with a 15 minute reply target, a daily lead-generation checklist, and credit only for rentals they source). Wording is in person versus remote, never nationality. The staff agreement Schedule A needs the lawyer. Built as 0174 in Release 18 (not verified).
+- Needs owner answer: the assistant, not the owner, chose 400 logged touches a month with a tier drop if missed, and a 2.5% floor. Keep, change or remove them?
+
+- Done when: a hired Sales person has a mode; statements apply the mode's rates; the remote card, touches and minimum show; a 99_ test covers rates, the drop and the credit rules.
+
+### REQ-346 Create bookings through an API, not Claude in Chrome
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 to 27 (chat turns 2038, 2068; date inferred)
+- Owner (2038): "why dont u add bookings through our api or through our backend"
+- Owner (2068): "i just wanna make sure u have an api or someway to add bookings directly to the website without using claude chrome, so that i can give that api to my business partner and what not"
+- Rule: Keys are created in Admin per person or tool with chosen permissions; every call is logged under its key; keys are revocable; a call creates bookings and offers under the same rules as Add a rental. REQ-028 covers only Mahad's key creating insurer rentals. The assistant said no such keys API exists yet.
+- Done when: an Admin creates a key, a call with it creates a rental that passes the same checks as the form and shows in the audit log under the key, a revoked key is refused, and a 99_ test proves it.
+
+### REQ-347 Type after-tax amounts without doing the math
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 27 (chat turn 2072; date inferred)
+- Owner: "it should be easier to put after tax values without having to do that math btw"
+- Rule: One switch at the top of the price table, "Amounts I type: Before tax | After tax", for every line, plus a "Total the renter pays" box that back-solves the rental line. The preview total always equals the saved total; "No deposit" reads "No deposit". Also in Send an offer and Edit the offer, and the staff assistant understands "$320 after tax". REQ-227 says only that every line is editable with an (i) tip. Built on branch taxincl in Release 18 (not verified).
+- Done when: typing $270 and $50 after tax gives a saved total of exactly $320.00; unit tests cover penny rounding; e2e at 375 and 1440.
+
+### REQ-348 Only one person can answer a request
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 27 (chat turn 2088; date inferred)
+- Owner: "make sure that multiple sales people and staff cant send an offer back for the same request"
+- Rule: The database lets only the first send, decline or ask-info through for a request; a second gets "Already answered by name at time". An opened request carries a visible claim ("Being answered by name", 20 minutes, renewable; Admin can take over; anyone after it expires). A stale edit cannot overwrite a newer offer. REQ-166 (one Not opened alert) and REQ-225 (offer history) do not cover this. Built as 0177 in Release 18 (not verified).
+- Done when: two staff pressing Send at once give one offer and one clear refusal; a 99_ test with two connections and an e2e prove it.
+
+### REQ-349 Requests go to salaried staff first, then to commission staff
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 27 (chat turns 2092, 2101; date inferred)
+- Owner (2092): "It should go to admin and customer service and fleet Va first before it goes to commission staff. But if we don't answer it should go to commission staff"
+- Owner (2101): "Admin and non commission staff can always take it after 15 mins from other sales staff though if they're not claiming it already"
+- Rule: For the first 15 minutes (a setting) only Admin, customer service and fleet can claim or answer a new request; after that Sales (in person and remote) can too and are notified. After the window Admin, CS and Fleet can still claim an unclaimed request; nobody takes a request another person is actively claiming except Admin. Server-enforced.
+- Needs owner answer: (a) this conflicts with REQ-016 and REQ-166 (alert every Sales person on duty at once); which governs? (b) The assistant found Fleet VAs cannot send offers today and asked whether that should change; no answer is recorded.
+
+- Done when: a new request cannot be claimed by Sales for 15 minutes and can after; CS can still claim an unclaimed request after the window; a 99_ test proves all three cases.
+
+### REQ-350 Answer your own questions; founder mentality
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 26 (chat turn 2042; date inferred)
+- Owner: "answer ur own questions, have founder mentality. sign into my indeed and see the roles being hired for"
+- Rule: Do not hand the owner multiple-choice questions the agent can decide from evidence: look it up (sign in, read the page) and choose. Ask only for what needs the owner (passwords, money, legal, identity). Applies to every business.
+- Done when: a helper brief says this, and status reports list decisions made, not questions that could have been answered.
+
+### REQ-351 Add a booking to Apple Wallet and Google Wallet
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 27 (chat turn 2114; date inferred)
+- Owner: "another future release should be the ability to add the booking to your native calendar and to your apple wallet"
+- Rule: An Add to Apple Wallet pass (and Google Wallet) for a booking that updates when the booking changes. REQ-083 already has the calendar button. Apple Wallet needs the Apple Developer account.
+- Done when: the booking page and the confirmation email carry the Wallet pass and the pass updates after a change.
+
+### REQ-352 Renter rewards: points or credit on completed rentals
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: about Oct 27 (chat turn 2112; date inferred)
+- Owner: "future release should include a royalty program or rewards program for renters"
+- Rule: Renters earn points or credit on completed, fully paid rentals, with perks at higher tiers. REQ-074 (done) covers the rewards pages and discount games, not earning on rentals. If its page already does this, record the proof and close this item.
+- Done when: a renter earns a stated reward on each completed, fully paid rental, sees balance and tier, and redeems it on a booking; a 99_ test covers earning, refund reversal and redemption.
+
 ## One-off actions from the audit
 
 These are customer or account actions, not standing rules. "Checked" means a read-only CarmaCars connector call on Nov 29.
@@ -2941,7 +3188,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - B. Turn 1781: "Chidera Anih has a bunch of broken bookings, they actually paid 1200 for rental cash / 480 for insurance cash / 75 for delivery cash / 500 for deposit e-transfer / Plus tax on all". Open: not checked (no booking number given; search by renter).
 - C. Turn 1785: "2021 Kia ... 367.25 for 3 days with tax ... just waive it" (CC-10012) and "320$ Porsche for 3 days, $90 a day ... rest as a protection plan ... make sure it's done accurately". Checked: CC-10012 (2021 Kia Forte) is returned, total due 423.75, not 367.25, so the waive is not confirmed: open. Porsche booking: open, not found by number.
 - D. Turns 1787 and 1789: "Gla booking 630 rental charge, 343 insurance charge, 70$ additional/international driver, all plus tax, 1000$ deposit ... Yasir said he didn't get any emails" and "Go ahead and delete them or don't it's fine. I'll make it private in the future when the GitHub action minutes reset. Go ahead and send them their rental agreement, through the site or not." (CC-10013). Checked: CC-10013 is cancelled with do_not_email true, deposit 1000.00. Open: whether the agreement was sent; and make the public GitHub repo private when the Actions minutes reset.
-- E. Turn 1850: Porsche booking for Wasitt Izaz, +1 647 232 7881, 5:30 today for 3 days, 320 after tax, Porsche Macan. Open: needs the owner's laptop and Chrome; not checked.
+- E. Turn 1850: Porsche booking for Wasitt Izaz, +1 647 232 7881, 5:30 today for 3 days, 320 after tax, Porsche Macan. Nov 29 update: turn 2070 (about Oct 27) "just add the booking i dont care how anymore"; the booking was added in chat as CC-10022 (per the audit, not re-checked in the connector).
 - F. Turns 1777 and 1801: "I'll give u the photos later along with the Claude chrome access" and "Add the Google Maps thing to the list of stuff u need to do once I give u Claude chrome". Open: upload the owner's fleet photos to each car's page and set up the Google Maps listing (see the review REQ above).
 - G. Turn 4331 and 4336 (Nov 12): OnlineJobs hiring ads, "You don't have to post the online jobs list things again from scratch just activate the one that was previously there or edit it." Done at turn 4394 per the audit file; not checkable from the connector.
 - H. Turns 4312, 4359 and 4393 (Nov 12): "I gave u the details for Patricia and ngoc. Input them and I'll click enter or whatever." / "Make sure both rentals don't block calendars and also don't show up for owner revenue ever" / "2. Record them". Checked: Patricia Knuckle (CC-10140, CAA, 2020 Mercedes CLA250) and Ngoc Thai (CC-10141, CAA, 2025 Hyundai Elantra) are both recorded as insurer rentals, returned, invoices INS-5003 and INS-5004 in draft. Open: off-calendar and never-on-owner-statement are not shown by the connector rows; Admin to confirm. The Boshi terms (60% of the referred rental before tax, no HST on commission, Darren sourced-by at 10%) are not in any REQ and the owner's own words are in earlier turns not read: open.
@@ -2959,3 +3206,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - T. Turns 5957, 5959 and 5961 (Nov 24): "Is the 2018 Porsche cayenne platinum owned by Mahad and I on the website? If not then add it" / "Leave plate and odometer. That's an old ownership. Add this to the site ASAP". Open: add the 2018 Cayenne the owner gave (VIN from his photo, not written here) under the CarmaCars company fleet with default rates, no plate and no odometer.
 - U. Turns 5941 and 5943 (Nov 24): "he's asking about in Cambridge is the one that ends with license plate 702." Open: the Cambridge booking on the car with plate 702 is presumed on rent until its pickup and return are recorded; Admin records the true state. The rule is REQ-305.
 - V. Turns 5943, 5947 and 5949 (Nov 24): "He also sent me all of this" (Karan's four document problems), then "Fix these permanently across all vehicles not just this owner". Open: the countersignature never shows the owner's signature; insurance fees never print "plus HST"; the onboarding method matches how the car is held (no default Co-Registrant) and Admin can change it (set_onboarding_method); the title under a signature must be a role; first and last follows the program rule. Audit every owner and car, regenerate unsigned documents, reissue affected signed ones with the owner notified, and give Admin a Document check that lists anything inconsistent.
+- W. Turn 2106 (about Oct 27, date inferred): "Ya we'll do the rest of the stuff after the usage limit for the week resets so we don't get stuck without usage". Paused the training academy, marketplace listings, owner recruitment, phone apps, Wallet and rewards until the owner said the usage had reset. Superseded: the academy was built in Nov (REQ-067); the other items are REQ-340, REQ-351, REQ-352 and REQ-084, still not started; start them on the owner's word.
