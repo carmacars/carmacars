@@ -23,5 +23,5 @@ The 4 simple sites (tokenrocket.ca, boook.ca, buybackprogram.ca, adrunners) have
 1. Supabase: create the project (Claude runs the migration and adds the Admin row).
 2. Supabase Auth: Abbas sets his own Admin password.
 3. Amazon SES: verify the domain (Claude adds the DNS records) and the IAM key with ses:SendEmail (Abbas copies the secret into Vercel).
-4. Vercel: Claude sets the other env vars; for boook.ca the old public admin password variables are removed.
+4. Vercel: Claude sets the other env vars (including a new random LEAD_IP_SALT for the form limit); for boook.ca the old public admin password variables are removed.
 cleanguys and almash: the Admin sign-in is being made unforgeable (branch admin-auth-fix); once merged, Abbas sets his Admin password in Supabase Auth.
