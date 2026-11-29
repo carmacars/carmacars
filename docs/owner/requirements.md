@@ -334,6 +334,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Proof: branch h57e-money (not on main, not live): migration 5350 (dispute_packs.due_at; app.dispute_pack_view with the checklist: the renter's licence front and back, the selfie, other IDs, the signed agreement, built, submitted; app.dispute_pack_prepare raises the Admin To do "Submit the dispute pack" due at the deadline, alerts 5, 2 and 1 days before; app.dispute_pack_add_id adds the partner's ID on legal hold and rebuilds the pack; public.server_dispute_evidence prints it beside the licence and selfie; app.dispute_pack_mark_submitted, Admins only); web DisputePack.tsx on the Agreement card, the To do on Today, connector tools dispute_pack, dispute_pack_prepare, dispute_pack_mark_submitted; guide 5351 (Admin, Requests, offers and bookings). Left after deploy: an Admin uploads the partner's ID on CC-10468 and prepares the pack due Dec 7; the owner submits it in the Stripe Dashboard and presses Mark submitted
 - Test: supabase/tests/99_h57e_money.sql (section 5)
 - Asked: Nov 25 17:37
+- Owner (Nov 29 08:42): "i added the pdfs to the stripe dispute but u didnt upload the customer signature, do that and make sure the customer information is accurate"
 - Rule: pack for CC-10468 with renter ID, selfie and partner ID; deadline Dec 7.
 - Done when: the pack is complete and submitted by the owner.
 
@@ -736,6 +737,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Test: supabase/tests/99_photo_angles_order.sql; web/src/features/marketplace/team.test.ts (a variant never takes a taken cover); web/tests/e2e/marketing-stuck.spec.ts (covers of the two listings differ); web/src/lib/photo-order.test.ts; web/src/features/listing/r48.test.ts (order, camera words, no side drawing for a three-quarter, the check's view words); web/src/lib/slot-cars.test.ts and web/src/lib/studio-covers.test.ts (slot to angle match); the vision check on live renders: GAP until deployed (no Gemini key here); supabase/tests/99_req144_facing_size.sql (facing recorded, mirror, cutouts turn, redo once and live, box on the cover); web/src/lib/car-fit.test.ts (the fit for several boxes, mirrored, the sample box from studio.ts); web/src/features/listing/r48.test.ts (facing words); 99_req144_facing_size.sql also runs a redo pass through the worker result (nose recorded, the cached card cover loses its mirror); web/src/lib/studio-covers.test.ts (studio covers keep mirror and box); supabase/tests/99_render_queue_moves.sql (5370: under the production settings a queued view is claimed and a stubbed Gemini answer makes it done and live; the queue state and the ops-watch To do)
 - Asked: Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27); Nov 28 11:10
 - Owner: "the AI photos are still not in the correct order and are still not generating in the right angles."
+- Owner (Nov 29 04:11): "the photos are still not set up properly, car is still facing the wrong way and the cars arent generated in the correct angles and the cutouts arent in the home page, we've discussed this plenty of times."
 - Owner (Nov 28 11:10): "The cutout photos should be going on the angles of the sample photos on the home pages. That's something we've discussed many times."
 - Owner, Nov 28 22:15 (screenshot of /cars on a phone: the white 2020 A-Class faces right while the others and the sample Palisade face left; the cars are different sizes): "The white A-class is facing the wrong way, and also the cars should be the same size as the sample vehicle."
 - Owner, Nov 28 22:21: "The AI-generated photos of the correct angles are still not being done yet. I'm kind of confused why this hasn't been implemented." (live Nov 29 03:20 UTC: every car r48.done 0, 46 views queued, 24 steps due, no render answer since Nov 28 08:29 UTC)
@@ -1258,6 +1260,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Test: to be added with the work
 - Asked: Nov 27 07:00
 - Owner: "Review every single thing I've discussed"
+- Owner (Nov 29 09:27): "make sure the audit of the entire chat is complete and youve done everything ive described to u"
 - Rule: nothing the owner asked is dropped; the ledger and this file list all of it.
 - Done when: every item here is Done or has a named owner and date.
 
@@ -1276,6 +1279,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Test: GAP
 - Asked: Nov 27 12:36
 - Owner: "Setup amazon ses and the switch to the server ASAP"
+- Owner (Nov 29 09:27): "make sure amazon ses emails r working for carmacars"
 - Rule: site emails send through Amazon SES, and carmacars.ca is served from the company server.
 - Done when: site emails send through SES (SES account ca-central-1 is out of sandbox, 50,000 a day, 0 sent so far) and carmacars.ca is served from the company server.
 
@@ -1575,6 +1579,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Test: to be added with the work
 - Asked: Nov 12 (T4413)
 - Owner: "There are way too many tabs open. This is a mess."
+- Owner (Nov 29 04:11): "the tabs are all a mess still, use what u were previously using and close out the tabs that ur done with"
 - Rule: Close tabs when finished; use the CarmaCars Chrome profile for CarmaCars work.
 - Done when: No stray tabs remain after a browser task.
 
@@ -1620,6 +1625,8 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Test: GAP
 - Asked: Nov 29 03:18
 - Owner: "Remove my name from the public website page. It shouldn't be anywhere public at all. That's unacceptable."
+- Owner (Nov 29 08:42): "my name shows up on privacy policy and idk where else"
+- Owner (Nov 29 04:11): "remove my name from everywhere asap"
 - Rule: no owner or director name (Abbas Al-Mashita, Mahad Hussain or their first names) on any public page, structured data, sitemap, llms file, public PDF or public repository. Signed agreements shown only to their own parties may name the signing officer.
 - Done when: the page the owner saw no longer shows the name, a build check fails if an owner name reaches a public page or the public build output, and the repository is private or holds no owner name.
 
@@ -1630,3 +1637,385 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Asked: Nov 29 03:18
 - Owner: "Apparently, we can submit our business to ChatGPT so that they have a business profile for us"
 - Done when: the CarmaCars listing is claimed and verified in ChatGPT Business Hub with the correct address, hours, phone, website and services, and the same is done for each Almash business with a public website.
+
+## Added by the Nov 29 full chat audit
+
+These items were found in the owner's chat (turns read and sampled are listed in the audit note) and were not in this file. Their dates are approximate (the chat turn is named). Status "in progress" with Proof "none yet" means the build state is not verified.
+
+### REQ-185 Sitemap routes never time out
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: Nov 29 04:11 (repeats REQ-148, REQ-167)
+- Owner: "fix the sitemap timeout"
+- Rule: every sitemap route (/sitemap, /sitemap.xml, the index and each index file) answers from stored rows or stored counts, keyed and limited, with no request-time scan over the large tables. A cold or empty cache answers from a cheap fallback, never a timeout. The vehicle tier sitemaps are not pruned (Nov 28 20:19 decision).
+- Done when: site_errors shows no statement timeout on any sitemap route for 24 hours after the deploy, EXPLAIN ANALYZE at production scale (about 10M rows) shows each route under 1 s, and a test or self-check fails on a slow sitemap.
+
+### REQ-186 Every e-signature carries the signer's own signature
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: Nov 29 09:27
+- Owner: "meishya's pdf thing still doesnt show her actual signature but she mustve signed on the website, everyone does..." "make sure everyone is actually signing out their name for the esignatures and it puts a signature on the contract"
+- Rule: every e-sign flow (renter, owner, staff, investor, partner agreements, lead generator terms) makes the signer type or draw their full name before they can sign, stores it with the time, IP address and location, and prints that signature on the signed PDF next to their name and date. Signing by only clicking a Sign button is not allowed. Signatures already on file without a name image are listed to the Admin so the signer can be asked to sign again.
+- Done when: a new signature on each agreement type shows the signer's name as a signature on the PDF page, the signed PDF of CC-10468 (RA-20038) is regenerated with it or its signer is asked to sign again, and a test fails when a signed agreement has no signature name.
+
+### REQ-187 Owner terms: engine, transmission and major suspension problems are not covered
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "Need to include engine blowups and tranny problems and major suspension problems to terms with owners as things that we do not cover."
+- Rule: the owner agreement and the owner terms on the site list engine failures, transmission failures and major suspension problems as not covered by CarmaCars, next to the other exclusions.
+- Done when: the owner agreement text, the owner portal terms and the public owner page all list the three exclusions, and the agreement version is bumped so owners accept the new terms (REQ-178).
+
+### REQ-188 Host vehicle pickups have a photo section
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "Need to include a section for host vehicle pickups so we can document photos of the vehicle when we picked it up from the host."
+- Rule: when staff pick up a car from its owner (host), the field job has a photo section that records the car's condition at that pickup, kept on the car and visible to Admin and the owner.
+- Done when: a pickup from a host shows a photo step, the photos appear on the car's record, and a test covers the step.
+
+### REQ-189 Photos upload from the camera roll, several at a time; renters first, then staff
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "Also photos for pickups and returns need to be a thing where u can upload from camera roll and multiple at a time. Not one per angle. Maybe show a suggestion of angles or something but ya that shit is annoying. And u need to be asking renters to do these photos and if they don’t do it then we do it. Also we should be able to add onto the renters photos."
+- Rule: pickup and return photo steps accept many photos at once from the camera roll or camera, with the angles only as a suggestion. Renters are asked to take them first; when they do not, staff take them; staff can add photos to the renter's set.
+- Done when: a renter and a staff member each upload five photos in one action on a phone, staff add to the renter's set, and the angle list is a hint that does not block saving.
+
+### REQ-190 A booking shows as booked before payment or pickup is recorded
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "And it’s still really weird with the bookings that come through and then they don’t show up as booked or whatever cuz payment hasn’t been recorded or pickup hasn’t been done. That’s not a good workflow and it fucks up our operations."
+- Rule: a booking that comes through shows as booked on the calendar, the car's availability and the Today board from the moment it is confirmed, with payment and pickup shown as its own open steps. It never disappears or looks unbooked while it waits for payment or pickup.
+- Done when: a confirmed booking with no payment and no pickup shows on the calendar and Today with two open steps, and a 99_ test covers it.
+
+### REQ-191 Renters check themselves out; no non-return emails for returned cars
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "Renters are complaining that they returned cars and they’re getting spammed with non return emails cuz of the trip not being marked as completed. They should be able to do their own checkout and it’s still too complicated and weird to do the check-ins and checkouts for either party."
+- Rule: a renter can finish their own checkout in a few taps; a return the renter reports stops all non-return emails and texts; check-in and checkout are simple for renters and staff.
+- Done when: a renter who reports the return receives no further non-return message, and the check-in and checkout take no more than three screens each at 375 px.
+
+### REQ-192 The logo is used everywhere
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "I attached the file for the logo in all formats. Please apply it everywhere applicable. And I mean everywhere. Even as profile pics where necessary and emails and everything."
+- Rule: the CarmaCars logo files the owner supplied are used on every page, portal, email, PDF, profile picture, app icon, social image and share preview where a logo belongs.
+- Done when: a check lists every surface (pages, portals, emails, PDFs, favicons, app icons, profile pictures, share images) and each shows the supplied logo.
+
+### REQ-193 A custom fleet-lease agreement for the owner with 30+ cars
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "I have a vehicle owner named Andrew who is going to be giving us 30+ cars but under a very custom structure which is defined below. . We need a contract an agreement for him specifically." "Vehicles transferred to a numbered corporation and leased to our company." "Regular vehicle payment: $580/month per vehicle." "Troubled vehicles: $200/month per vehicle." "All vehicles must be well-maintained and in good condition upon delivery." "Engine and transmission: His responsibility." "Tires, brakes, oil changes and ball joints: Our responsibility." "Shocks and rustproofing: His responsibility." "Non-claim-related refurbishment: His responsibility." "Insurance claims: 20% claim split to him." "Monthly payments remain consistent during claims." "Write-off under 18 months: 100% of payout to him." "Write-off after 18 months: 50% of payout to him."
+- Rule: one agreement for this owner with exactly those terms, built on the fleet lease flow (fleet_lease_car_set), and his cars paid at those monthly amounts and claim splits.
+- Done when: the agreement exists with those terms, is signed, and a test or statement shows the $580, $200, 20% and write-off rules applied to his cars.
+
+### REQ-194 VIN entry by camera or photo everywhere a VIN is typed
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "I also want to confirm. Have you added the ability to add vins by photo detection/camera detection across the whole website every single place that vins need to be entered?"
+- Rule: every VIN field on the site (owner, Admin, staff, field) has a camera or photo option that reads the VIN and fills the field.
+- Done when: each VIN field on a phone shows the camera option, reads a VIN photo, and a list of every VIN field is checked in a test.
+
+### REQ-195 A referred owner keeps the 10% upcharge and sees the cars' performance
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "The owner listed as max should be at 40% management fee and $350 per month per car. However the 10% upcharge from 30% management fees should go to the vehicle owner, Karan. He referred the deal and wants to keep that margin for him and he wants visibility into any car under max’s performance."
+- Rule: the owner listed as max pays a 40% management fee and $350 per month per car; the 10% above the normal 30% goes to the referring owner as a referral payout, who can see the performance of every car under max.
+- Done when: max's cars carry the 40% and $350 terms, the 10% appears as a payout line to the referrer, and the referrer's portal shows max's cars' performance, read only.
+
+### REQ-196 The website heals itself and learns from earlier fixes
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "The website should be self healing during any issues. And it should be learning from all previous fixes so that it can fix itself."
+- Rule: known failures are matched against a stored library of earlier fixes and the fix is applied automatically, without Claude or the owner; each new manual fix adds a library entry (the heal agent and heal_status are the base).
+- Done when: a failure of a known kind is repaired with no human step and logged, and every fix shipped adds a library entry or a recorded reason it cannot.
+
+### REQ-197 Hero and sample photos rotate through our own cars
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "The sample photos you’ve used across the website such as in the hero and what not should maintain the same backgrounds as what exists on there now, it looks good.  but rotate through a collection of different vehicles of ours as the vehicle in there instead of the sample vehicle, and it can show a sample vehicle if no car loads."
+- Rule: hero and sample-photo slots keep today's backgrounds and show our own cars in turn; the sample vehicle shows only when no car loads. Related to REQ-002 and REQ-144.
+- Done when: the hero and home sections show a different one of our cars on a refresh, on the same background, and the sample car appears only when none loads.
+
+### REQ-198 Emails never name a software provider
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "The emails still say we’re with supabase. Fix that"
+- Rule: no email, banner or notice names a vendor such as Supabase, Resend or Cloudflare to staff or customers unless the page is about that service's own usage.
+- Done when: a build check fails when an email template contains a vendor name, and the live emails show none.
+
+### REQ-199 Search across the whole website
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "There should be a way to search the whole website for stuff, for example when investors want to find their portal"
+- Rule: a site search finds pages, portals and help for the signed-in role and for visitors, for example an investor finding the investor portal.
+- Done when: searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.
+
+### REQ-200 Agreement changes do not force a new signature
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "Changes to rental agreements should not force renters to sign again. Put it in the terms somewhere that we can change the agreements without needing a resignature. Because this is effecting extensions and adjustments to rentals. So to clarify, when changing something to a rental or an agreement, the agreement should just stay signed but with the new terms in place."
+- Rule: the terms say CarmaCars can change a rental's terms without a new signature; an extension or adjustment keeps the signed agreement and shows the new terms in place, with no re-sign step.
+- Done when: extending a signed rental leaves it signed with the new dates and price on the agreement, the terms carry the sentence, and no re-sign request is sent.
+
+### REQ-201 The Blind Spot rental agreement is filled in completely
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "Fuel levels and kms and every single detail like that needs to be filled in on the blindspot car rental agreement, it’s important." "the line with an x right below box 2 should have the renter's signature" "the line with an x in box 40 should have the renter's signature" "the per hour late needs to be filled out with the hourly late fee" "VLF should exist in box 43 as a total and to the left of 43 as its daily rate, NOT in the pre adjustment (48) box" "i assume i dont have to reexplain this for u for the underage fee and CDW and winter tires and LDW and T&LDW and PAP/PEC and Waiver Saver" "fuel out and fuel in need to be filled out" "total charges have to be accurate" "Some other fields r confusing about which car goes in, such as “insured vehicle information” being the car that was getting driven and replaced by a rental car during an insurer billed rental" "There should be a way to type directly into the agreement and it updates your data."
+- Rule: the Blind Spot rental agreement form is filled as listed (signatures in box 2 and 40, hourly late fee, VLF in box 43 with its daily rate, each fee in its own box, fuel and kms out and in, accurate totals, insured vehicle versus rental car in the right boxes) and Admin can type into it and the data updates.
+- Done when: a generated agreement for an insurer rental and for a direct rental has every listed box correct and matches the booking totals, and typing in the form updates the booking.
+
+### REQ-202 Cleaning fee for excessively dirty cars or smoking is 300
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "also our cleaning fee for excessively dirty cars or smoking should be updated to 300"
+- Rule: the cleaning and smoking fee is 300 in settings, the agreement, the fee list and every public page.
+- Done when: settings, the agreement text and the fee page all show 300 and no old amount remains.
+
+### REQ-203 The offer preview sits under the Send the offer button
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "When submitting an offer, the “offer as the renter sees it” is way below at the bottom instead of being below “send the offer”"
+- Rule: on the offer form, the 'offer as the renter sees it' preview sits directly below the Send the offer button.
+- Done when: at 375 and 1440 the preview is the next block under the button.
+
+### REQ-204 Deposit refunds stay with Stripe; deposit fees as low as possible
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3002)
+- Owner: "Also I believe the refunds aka deposit returns aren’t working because stripe paid out those funds into our account. Shouldn’t those funds just stay with stripe instead of getting deposited to us and then we have to upload the funds back? Fix this. Also make sure we have as low fees as possible on deposit collections."
+- Rule: deposits are held as authorizations or kept in the processor so a return does not need funds sent back from the company account, and deposit collection uses the lowest-fee method available.
+- Done when: a deposit return completes with no manual top-up, and the fee per deposit collected is documented and the lowest of the options tested.
+
+### REQ-205 Google review points
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 2400 to 2404)
+- Owner: "Keep the Google review thing" "Do not put a disclosure" "Lawyer signed off."
+- Rule: renters earn 100 points once per completed rental for leaving a Google review, on by default, with an 'I posted my review' claim and an Admin list of claimed reviews that can be reversed. Points never depend on rating or wording. No disclosure line is shown (the owner's lawyer signed off).
+- Done when: the Rewards page and the review email show the action when the Google review link setting is filled, points are granted on the claim, and Admin can reverse an entry.
+
+### REQ-206 Late fee 17.5% of the daily rate per hour; fixed extension options
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 2906)
+- Owner: "Ok do 17.5% and implement all this into r27" "And make the quick extensions as 1 hour and 3 hours and then go to 1 day and 3 days and then 1 week and then 1 month."
+- Rule: the hourly late fee is 17.5% of the daily rate with a $25 minimum per hour (late_fee_hourly_bps 1750); the extend options are exactly 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month.
+- Done when: an $850 per day car shows $148.75 per hour late, an $80 per day car shows the $25 minimum, and the extend panel lists the six options.
+
+### REQ-207 Quiz guard against click-through and a higher pass mark
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3700 and 3701)
+- Owner: "We need some sort of safety guard to make sure that staff are not just clicking every single button and try quizzes again and again and make the percentage pass for each quiz higher please" "Make Jamal safy redo his two academy things"
+- Rule: the academy detects click-through and repeated quick attempts and voids them, and each quiz needs a higher pass percentage than before; the named staff member redoes his two academy items.
+- Done when: a click-through attempt is voided, the pass percentage per quiz is higher than the old value in settings, and the named staff member has his two items reset.
+
+### REQ-208 Book it now needs Admin approval; owner bookings are labelled
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3707 and 3708)
+- Owner: "The book it now option on the request for staff to send back as an offer has to be a gate kept a little bit through an admin approval or something because it’s a bit too powerful" "When an owner is booking their own car, we need some sort of notification or something so we recognize that. Like I know it because I know who the owner is but a normal sales person would be very confused by there’s a zero dollar booking."
+- Rule: Book it now on a request needs Admin approval or an Admin-set permission; a booking an owner makes of their own car shows an 'Owner booking' label and notice to staff.
+- Done when: a Sales user cannot book it now without approval, and an owner's zero-dollar booking shows the label on the booking, calendar and request.
+
+### REQ-209 Coverage choice is clear on the request page; credit card coverage is checked
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3706 and 3709)
+- Owner: "And needs to be more clear on our request page what kind of coverage the renter wants to book with" "If a customer selecting credit card coverage, then they should be selecting what credit card they have and you should be checking it across your credit card coverage database and seeing if it does actually have coverage if it doesn’t, then it should notify them so they can move onto different kind of credit card coverage option. Also, since not every single credit card covers the value of the car you should be declining it as a protection option for certain vehicles as well." "And when a customer says, they want to use their own insurance policy such as using OPCF 27, then you’d have to be requesting the policy to be uploaded"
+- Rule: the request page shows which coverage the renter chose; credit card coverage asks which card, checks it against a credit-card coverage list and tells the renter when it has none; credit card coverage is declined for cars above the card limits; OPCF 27 asks for the policy upload (REQ-096).
+- Done when: a card with no rental coverage shows the notice and offers other options, a high-value car does not offer credit card coverage, and OPCF 27 requires the upload.
+
+### REQ-210 SEO pages: every language, always a positive message, first-page relevance
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3710 and 3711)
+- Owner: "Add to multiply for all the SUO pages for every single language" "Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives."
+- Rule: every SEO page multiplier (REQ-103) exists in every supported language; no SEO page says a car or service is unavailable: it shows similar cars or a request form; the copy is positive.
+- Done when: a crawl of every SEO page in every language finds no 'not available' or 'we don't' wording, and each page shows similar cars or a request form when the car is not in the fleet.
+
+### REQ-211 First Google result for Turo complaints; steer traffic off an over-requested car
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3712 and 3713)
+- Owner: "I want to be the first Google result every single time somebody complains about Turo" "Why is the Cadillac 2015 CTS the hottest car on my website it’s getting absolutely ridiculous. How many people keep requesting it please somehow fix that because I want Traffic directed to other cars."
+- Rule: SEO pages and answers target people who complain about Turo; the page for the over-requested 2015 Cadillac CTS and its internal links give way to other cars so traffic spreads.
+- Done when: pages for Turo complaint searches exist and rank in Search Console data, and the CTS share of requests drops in the Visitors report after the change.
+
+### REQ-212 Part sourcing tool for claims (later)
+- Status: not started
+- Proof: none yet. The owner said not to build it yet
+- Test: GAP
+- Asked: early Nov (chat turn 3714)
+- Owner: "Don’t build this yet, but I want to build a part sourcing tool every time my car is in a claim, but don’t build it yet. Just remember that I want that."
+- Rule: do not build now. When it is built: every car in a claim gets a part sourcing tool.
+- Done when: built only after the owner says to start; until then this item stays open and unbuilt.
+
+### REQ-213 A page for every major Toronto event
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3715)
+- Owner: "For every major event that happens in Toronto, I want to have an SCO page/blog page about that event and how you might want to rent a car. For example, when somebody comes to Toronto for veld, they might type in veld Rent-A-Car and I want to rank for that so include that for every single major event happening in Toronto and the great Toronto area."
+- Rule: every major event in Toronto and the Greater Toronto Area has an SEO page that explains renting a car for it.
+- Done when: a list of the year's major events each has a live page in the sitemap, in every language.
+
+### REQ-214 SEO pages carry rich, sourced car and area data
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3718 to 3724)
+- Owner: "Make sure the vehicle tracker features and pricing and details are not hard coded but also offered as a page and on every single seo page and are very detailed" "Another thing to show on all the SCO pages as well as all the transit stops nearby is parking lots nearby as well as parking options for street parking" "Add more things to the SCO pages such as Park ability of cars a amount of suitcases you can fit into a car amount of passengers you can fit into a car amount of seats if it has a sunroof ranking, each feature out of 10. Charging speed full tank range type of gas. It takes type of light for the headlight how long there wide they are how tall they are how many of them have been produced how many of them are in North America and brainstorm more data points that we can get and put into these pages so that they are more interest to Google when indexing and ranking our website. Make sure to follow a writing kit for all of his data and source all of the data for free." "Also include things on the SCO pages like what kind of charging cable can be put into a car whether has CarPlay or not. Years of production, where they were made where they were sold common problems, average price point MSRP recalls."
+- Rule: SEO pages show the tracker details from settings, nearby parking lots and street parking beside transit stops, and, per car, the listed data points (parkability, suitcases, passengers, seats, sunroof, scores out of 10, charging, range, fuel, lights, size, production counts, charging cable, CarPlay, years and places built and sold, common problems, price, MSRP, recalls), all from free cited sources and written to the writing kit. Never an invented value.
+- Done when: a car page and an area page show the listed blocks with a source for each value, and a test fails on a value without a source.
+
+### REQ-215 Lead intent signals from calls, notes, messages and site activity
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3720)
+- Owner: "Make sure that call transcripts and notes and messages and also generate signals for leads and also the website signals generate an INTENT for each renter and signals like budget and car classes and duration and things like that"
+- Rule: call transcripts, notes, messages and website activity produce signals for each lead and renter: intent, budget, car class and duration, shown on the lead.
+- Done when: a lead with a recorded call and site visits shows intent, budget, class and duration chips, with their sources.
+
+### REQ-216 Own Canadian address data instead of the Google Maps API
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3721)
+- Owner: "Download all the addresses from Canada so that we don’t have to use a Google Maps api anymore"
+- Rule: address search and validation use a stored Canadian address dataset on our own server, so the Google Maps API is not needed for addresses.
+- Done when: address entry works with the Google key removed, and the dataset covers Ontario first, then Canada.
+
+### REQ-217 Delivery price by distance, $75 base
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3722)
+- Owner: "Deliveries should probably be auto calculated using distance with $75 as a base and then increasing price based off distance from our address"
+- Rule: delivery fees are computed from distance to the delivery address, starting at $75 and rising with distance from our address.
+- Done when: two addresses at different distances show different delivery fees starting from $75, and Admin can change the base and rate.
+
+### REQ-218 Sending back an offer is simple
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3725)
+- Owner: "The thing to send back offers is still too complicated and cluttered for the average stupid sales person to figure out the process has to be made simpler and smoother because right now it feels very buggy"
+- Rule: the send-back-offer flow has few fields, clear steps and no clutter, usable by a new Sales person without training.
+- Done when: a new Sales user sends an offer in under one minute on a phone with no help, and the e2e test covers the flow.
+
+### REQ-219 VAs are paid every two weeks and each VA has KPIs
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3692)
+- Owner: "Set up biweekly billing for the VA to pay them out" "Set up KPI’s for each VA"
+- Rule: each VA's pay is computed and prepared for payout every two weeks, and each VA role has KPIs shown to the VA, their manager and Admin.
+- Done when: a biweekly pay run lists each VA's hours and amount as an Admin To do, and each VA has KPI tiles.
+
+### REQ-220 RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3692 and 3507)
+- Owner: "Use my chrome browser to set up the affiliate API with rental cover. The markup is allowed. We’re a rental company lol this is legal we have the licenses." "No just use the Canadian black book or use ai to figure out value from online when trying to figure out vehicle eligibility for rentalcover" "1. whatever rentalcover shows"
+- Rule: the RentalCover affiliate API is connected with our markup allowed; vehicle eligibility is set from the Canadian Black Book value or an AI estimate of online value; the Protection Plan details shown to renters are whatever RentalCover shows.
+- Done when: a renter can buy RentalCover on a booking at our marked-up price, eligibility is decided by value, and the plan details match RentalCover's.
+
+### REQ-221 A new salesperson needs approval after joining the WhatsApp chat
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3693)
+- Owner: "There are sales people in the portal that are working with customers when they’re not in the WhatsApp chat, and I’ve never spoken to them. It’s very problematic. When a new sales person does the on boarding process and checks off that they have joined the WhatsApp chat, admins and fleet va should get a notification to approve their on boarding before they get any sort of access anywhere. Implement this for all previous sales people and anybody with the staff portal at all."
+- Rule: after a staff member says they joined the WhatsApp chat, Admins and Fleet VAs are notified and must approve them before any access; this applies to all existing staff with a staff portal.
+- Done when: a new staff member has no access until approval, existing staff were re-checked, and a test covers the approval.
+
+### REQ-222 Staff working schedules
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3695)
+- Owner: "Customer service : Your schedule is 6 days a week and 10 hours per day. 8am to 6pm. Your day off is every tuesday. And your breaks are up to your discretion, just be reasonable please" "Finance: Hey so your days are Monday Wednesday and Friday as well as every 10th and 15th. If you have overflow work, then it is suggested that you come into work one more day that week. You start on Wednesday. Your hours are 10am to 7pm. Breaks are up to your discretion; just be reasonable" "Fleet: 6 days a week, Sunday off. Your hours can be 11am to 9pm Toronto time. Breaks are flexible, just be reasonable"
+- Rule: these schedules are the stored schedule for each role, used in welcome messages, the staff agreement, the shift and attendance views and the careers page.
+- Done when: each role's page and agreement show its schedule exactly as written.
+
+### REQ-223 Owner statements never show zero for rented cars
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3696)
+- Owner: "Owner statements keep showing zero for everything and it’s very confusing because I have definitely been rentals on multiple of these cars"
+- Rule: an owner statement shows every rental, payout and fee of the period for the owner's cars; zero is shown only when there was none.
+- Done when: statements for owners with rentals in the period show the rentals, and a test compares statement totals with bookings.
+
+### REQ-224 A rebooking lead goes to the agent who booked the renter first
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3697)
+- Owner: "When a renter wants to rebook by default, give that lead to the same agent that booked them originally, but the release it after the normal release rules for leads"
+- Rule: a rebooking lead is assigned to the agent who booked that renter before, then released under the normal lead release rules.
+- Done when: a returning renter's new lead goes to the earlier agent and is released on the normal timer.
+
+### REQ-225 Staff see the renter's original request and the history of offers
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 3698)
+- Owner: "Sales people and other staff should be able to see the original request that has been submitted by the customer as well as a history of offers so we can revert back to those"
+- Rule: the request page shows the customer's original request and every offer sent, with a way to go back to an earlier offer.
+- Done when: a request with three offers lists all three and the original request, and reverting to one works.
+
+### REQ-226 All merch and promo items are CarmaCars
+- Status: in progress
+- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Test: GAP
+- Asked: early Nov (chat turn 4802)
+- Owner: "Merch is all carmacars."
+- Rule: every merch and promo-item supplier thread and order (pens, caps, stickers, air fresheners, labels, business cards, plate frames) is for CarmaCars and signed as CarmaCars.
+- Done when: no merch message goes out under another brand.
