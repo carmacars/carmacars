@@ -55,6 +55,9 @@ select app.raise_task(p_type => 'api_prepared_money', p_title => 'R5ac: refund o
 select app.raise_task(p_type => 'r5ac_other', p_title => 'R5ac: second decision', p_dedupe => 'r5ac:todo2', p_queue => 'admin');
 
 -- the job builds it in the day before, then alerts an hour before
+-- a deck another file's job built for this week stands until the three hours before (from Saturday 7 pm Toronto, the
+-- day before the call, 99_r35k_rates_location's job_townhall(now()) builds it): this file builds its own (REQ-117, run 46211755281)
+delete from admin_call_decks where week_of = app.admin_call_week((select at from r5ac_at));
 select app.job_admin_call((select at from r5ac_at) - interval '20 hours');
 select test.eq('the job built this week''s deck', (select count(*) from admin_call_decks where week_of = app.admin_call_week((select at from r5ac_at))), 1::bigint);
 select test.eq('with the 14 sections', (select array_agg(x ->> 'key' order by o) from admin_call_decks d, jsonb_array_elements(d.slides) with ordinality t(x, o) where d.week_of = app.admin_call_week((select at from r5ac_at))),

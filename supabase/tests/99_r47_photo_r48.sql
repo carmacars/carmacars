@@ -79,7 +79,13 @@ select test.ok('5080: one listing photo, inside only: for an outside view its ou
      from (select app.photo_r48_refs(test.id('vehicle:rq48_c'), 'rear') e) t));
 
 -- ---------------------------------------------------------------- 2. the job: the front three-quarter of every car first
-update program_settings set listing_photo_r45_batch = least(200, greatest(1, (select count(*) from app.photo_r48_cars() c where jsonb_array_length(app.photo_r48_refs(c.vehicle_id, 'front_left')) > 0)::integer))
+-- the room is the cars that take a side profile now: a car whose side profile another file left made or flagged takes none,
+-- and its room would go to a second view of another car (REQ-117, run 46211755281: 99_photo_angles_order's cars)
+update program_settings set listing_photo_r45_batch = least(200, greatest(1, (select count(*) from app.photo_r48_cars() c join vehicles v on v.id = c.vehicle_id
+   where not coalesce(v.is_sample, true)
+     and (jsonb_array_length(app.photo_r48_refs(c.vehicle_id, 'left')) > 0 or app.photo_r48_stock(c.vehicle_id) is not null)
+     and coalesce((select ph.r45 ->> 'state' from vehicle_photos ph where ph.vehicle_id = c.vehicle_id and ph.r48 and ph.shot_type = 'left' and ph.replaced_at is null
+                    order by ph.created_at desc limit 1), '') not in ('done', 'flagged'))::integer))
  where id = (select id from app.settings());
 create temp table rq48_run1 as select app.job_photo_r48() as msg, (select listing_photo_r45_batch from app.settings()) as room;
 -- 5270 (REQ-003, REQ-144): the cover is the side profile (the sample photos' order, side view first), so it comes first
