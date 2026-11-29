@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COVER_SHOT, HARD_REASONS, PLATE_FAMILIES, R48_ANGLES, R48_ROOM_PATH, R48_SPEC, REAL_PHOTO_RULE, feedbackLine, guidePath, imageRoles, judgePlate, judgeR48, plateEndOf, plateFamily, platePath, platePrompt,
-  plateRule, r48Angle, r48CheckPrompt, r48ExtraPrompt, r48Prompt, viewReasons } from './r48.ts';
+  plateRule, r48Angle, r48CheckPrompt, VIEW_WORDS, FACING, r48ExtraPrompt, r48Prompt, viewReasons } from './r48.ts';
 import { SHOTS } from '../car/studio.ts';
 import { encodeJpeg } from './showroom.ts';
 import { STUDIO_FRAME } from './studio-gate.ts';
@@ -396,7 +396,7 @@ test('3040 the check: a blur or box where no plate is, a large cover, or an adde
 test('REQ-144: the check names the view by what the render shows: each view defined by its camera, no view suggested by the example', () => {
   const c = r48CheckPrompt({ car: CAR, shot: 'front_left', key: 'green' });
   assert.match(c, /judged from the generated photo alone \(never from the wanted view\)/);
-  assert.match(c, /left \(a pure side profile of the driver side: no part of the front face/);
+  assert.match(c, /left \(a pure side profile of the driver side, the nose pointing to the LEFT of the frame: no part of the front face/);
   assert.match(c, /front_left \(the front face AND the driver side both clearly visible/);
   assert.doesNotMatch(c, /"view": "front_left"|"nose": "left"/, 'the example names no view');
   // a side profile labelled front three-quarter is refused, always (hard), and the next try is told why
@@ -405,4 +405,14 @@ test('REQ-144: the check names the view by what the render shows: each view defi
   assert.deepEqual(v.reasons, ['wrong_view']);
   assert.deepEqual(viewReasons('left', 'front_left', 'left'), ['wrong_view'], 'a three-quarter is not a side profile');
   assert.match(r48Prompt({ car: CAR, shot: 'front_left', refs: 2, guide: false, stock: false, key: 'green', feedback: ['wrong_view'] }), /REFUSED because it showed the wrong view/);
+});
+
+test('REQ-144 (Nov 28 22:15): the check names the facing of every side view, so a car facing the wrong way is refused', () => {
+  for (const [view, face] of [['left', 'LEFT'], ['right', 'RIGHT'], ['front_left', 'LEFT'], ['front_right', 'RIGHT'], ['rear_left', 'RIGHT'], ['rear_right', 'LEFT']] as const) {
+    assert.match(VIEW_WORDS, new RegExp(`${view} \\([^)]*the nose pointing to the ${face} of the frame`), view);
+  }
+  for (const [shot, face] of Object.entries(FACING)) assert.match(VIEW_WORDS, new RegExp(`${shot} \\([^)]*${face.toUpperCase()}`), shot);
+  const p = r48CheckPrompt({ car: CAR, shot: 'left' });
+  assert.match(p, /a side profile whose nose points to the right is the view "right", never "left"/);
+  assert.deepEqual(viewReasons('left', 'left', 'right'), ['wrong_direction'], 'the A-Class side render facing right is refused');
 });

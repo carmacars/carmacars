@@ -12,6 +12,8 @@
 .car-card__slide.is-on { opacity: 1; }
 .car-card__slide > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .car-card__slide:empty { background: var(--grey-950); }
+/* REQ-144: a render shown at the sample car's size (lib/car-fit.ts) may leave the frame's edge: the studio's dark shows there */
+.car-card__slide:has(> img[style*="transform"]) { background: var(--grey-950); overflow: hidden; }
 .car-card__media > span:not(.car-drive) { z-index: 3; pointer-events: none; }
 
 /* the dots: where you are (fixed size, so nothing shifts) */
@@ -45,7 +47,7 @@
 .car-card.is-driving .car-drive { visibility: visible; }
 .car-card.is-driving .car-card__dots { opacity: 0; }
 .car-drive img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.car-drive__floor, .car-drive__lift, .car-drive__car, .car-drive__body, .car-drive__ghost { position: absolute; inset: 0; }
+.car-drive__fit, .car-drive__floor, .car-drive__lift, .car-drive__car, .car-drive__body, .car-drive__ghost { position: absolute; inset: 0; }
 .car-drive__body, .car-drive__ghost { -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; mask: var(--m) 0 0 / 100% 100% no-repeat; }
 .car-drive__floor { -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor;
   mask: var(--m) 0 0 / 100% 100% no-repeat, linear-gradient(var(--black) 0 0); mask-composite: exclude; }

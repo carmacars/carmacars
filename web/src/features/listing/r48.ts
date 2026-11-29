@@ -237,12 +237,12 @@ export function viewReasons(shot: string, view: string | null, nose: string | nu
 /** REQ-144 (5270): what each view name means, so the check names the view the render shows by the camera, not by the label
  *  it was asked for (the example of the shape named front_left before, and the names had no meaning attached). */
 export const VIEW_WORDS = [
-  'left (a pure side profile of the driver side: no part of the front face or of the back visible, both wheels round)',
-  'right (the same of the passenger side)',
-  'front_left (the front face AND the driver side both clearly visible, the camera at the front left corner)',
-  'front_right (the front face and the passenger side both visible)',
-  'rear_left (the back AND the driver side both clearly visible, the camera at the rear left corner)',
-  'rear_right (the back and the passenger side both visible)',
+  'left (a pure side profile of the driver side, the nose pointing to the LEFT of the frame: no part of the front face or of the back visible, both wheels round)',
+  'right (the same of the passenger side, the nose pointing to the RIGHT of the frame)',
+  'front_left (the front face AND the driver side both clearly visible, the camera at the front left corner, the nose pointing to the LEFT of the frame)',
+  'front_right (the front face and the passenger side both visible, the nose pointing to the RIGHT of the frame)',
+  'rear_left (the back AND the driver side both clearly visible, the camera at the rear left corner, the nose pointing to the RIGHT of the frame)',
+  'rear_right (the back and the passenger side both visible, the nose pointing to the LEFT of the frame)',
   'front (straight at the front, the sides hidden)', 'rear (straight at the back, the sides hidden)',
   'dashboard', 'front_seats', 'rear_seats', 'trunk', 'wheel (a close-up of one wheel)', 'other'
 ].join(', ');
@@ -271,7 +271,7 @@ export function r48CheckPrompt(o: { car: CarFacts; shot: string; key?: KeyName |
     '"blurry": the photo or a large part of it is blurred;',
     '"clutter": an interior shows loose objects that are not part of the car;',
     `"view": the view the generated photo REALLY shows, judged from the generated photo alone (never from the wanted view), one of: ${VIEW_WORDS};`,
-    '"nose": where the car\'s front (nose) points in the frame: "left", "right", "camera" (straight at the camera), "away" (straight away), or "none" (an interior);',
+    '"nose": where the car\'s front (nose) points in the frame: "left", "right", "camera" (straight at the camera), "away" (straight away), or "none" (an interior); judge it from the generated photo alone: a side profile whose nose points to the right is the view "right", never "left";',
     `"plates": ${PLATES_KEY};`,
     'Example of the shape: {"wrong_colour": false, "wrong_model": false, "wrong_wheels": false, "parts_changed": false, "warped": false, "looks_cgi": false, "wrong_framing": false, "original_background": false, "text_elsewhere": false, "plate_readable": false, "plate_present": false, "plate_cover": false, "real_plate": "no", "blurry": false, "clutter": false, "view": "<the view it shows>", "nose": "<where the nose points>", "plates": []}'
   ].join(' ');

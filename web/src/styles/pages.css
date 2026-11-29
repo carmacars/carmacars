@@ -240,6 +240,7 @@
 .gallery__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 3 / 2; background: var(--black); overscroll-behavior-x: contain; }
 .gallery__track::-webkit-scrollbar { display: none; }
 .gallery__track > li { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.gallery__track > li:has(> img[style*="transform"]) { background: var(--grey-950); overflow: hidden; } /* REQ-144: a render at the sample car's size */
 .gallery__track img { width: 100%; height: 100%; object-fit: cover; }
 .gallery__track:focus-visible { outline-offset: -4px; }
 .gallery__ui { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--gutter); font-size: var(--fs-sm); color: var(--grey-400); }

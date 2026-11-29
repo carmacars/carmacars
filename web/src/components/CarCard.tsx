@@ -29,7 +29,7 @@ export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked 
       data-facing={matte ? matte.facing : undefined}>
       <div className="car-card__media photo photo--32" data-wm={real ? '' : undefined}>
         <div className="car-card__track" data-testid="card-track">
-          <div className="car-card__slide is-on"><CarImage p={c.cover} /></div>
+          <div className="car-card__slide is-on"><CarImage p={c.cover} fit={real} /></div>
           {/* the other photos: filled by card-photos.ts, never by React (an empty innerHTML React leaves alone) */}
           {Array.from({ length: n - 1 }, (_, i) => <div key={i} className="car-card__slide" data-i={i + 1} dangerouslySetInnerHTML={{ __html: '' }} />)}
         </div>

@@ -2,6 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Photo } from '@/lib/types';
 import { photoUrl } from '@/lib/photo';
+import { carFitOf } from '@/lib/car-fit';
+
+// REQ-144: a render at the sample car's size and facing; the zoom then keeps to the centre (its origin would move the fit)
+const fitStyle = (g: Photo) => { const f = carFitOf(g); return f ? { transform: f.css, transformOrigin: '50% 50%' } : undefined; };
 import { emitTrack } from '@/lib/track/emit';
 import { photoLocked, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate, useGatePassed } from '@/features/phone-gate/usePhoneGate';
@@ -93,7 +97,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
           <li key={g.path} aria-label={`${i + 1} of ${photos.length}`} data-wm={g.sample ? undefined : ""}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photoUrl(g.path)} srcSet={srcSetOf(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt={g.alt} sizes="(min-width: 64rem) 62vw, 100vw"
-              loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" />
+              loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" style={fitStyle(g)} />
             {g.placeholder && <span className="gallery__sample" data-testid="photos-coming-soon">Photos coming soon</span>}
           </li>
         ))}
@@ -109,7 +113,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         {photos.map((g, i) => (
           <li key={g.path}><button type="button" aria-label={`Photo ${i + 1}: ${g.label ?? ''}`} aria-current={i === cur} onClick={() => go(i)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl(g.path)} srcSet={srcSetOf(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt="" sizes="120px" loading="lazy" decoding="async" />
+            <img src={photoUrl(g.path)} srcSet={srcSetOf(g)} width={g.width ?? 1800} height={g.height ?? 1200} alt="" sizes="120px" loading="lazy" decoding="async" style={fitStyle(g)} />
           </button></li>
         ))}
       </ul>
