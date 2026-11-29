@@ -1613,3 +1613,20 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Owner: "every hour at :30 several Delivery Status Notification (Failure) bounces arrive for verify-admin@carmacars.ca" in the rent@carmacars.ca mailbox (test accounts must never be sent real email, SMS or push; a bounce stops repeat sends)
 - Rule: Test accounts (verify-* addresses, Resend test inboxes) are excluded where the outbox row is written, not per email. An address on the email suppression list (bounce, complaint, manual) is never queued again, whichever job writes the row.
 - Done when: the hourly Admin digest, any other outbox insert, a text and a push to a test account are not sent, and a bounced address gets no repeat.
+
+### REQ-181 The owners' names never appear anywhere public
+- Status: not started
+- Proof: none yet. Live check Nov 29 03:20: /, /about, /terms, /privacy, /cancellation-policy, /contact, /owners, /investors, /careers and /llms.txt show no owner name; the page the owner saw is not identified yet. The public GitHub repository holds the names (0052 signing officer, test data, docs).
+- Test: GAP
+- Asked: Nov 29 03:18
+- Owner: "Remove my name from the public website page. It shouldn't be anywhere public at all. That's unacceptable."
+- Rule: no owner or director name (Abbas Al-Mashita, Mahad Hussain or their first names) on any public page, structured data, sitemap, llms file, public PDF or public repository. Signed agreements shown only to their own parties may name the signing officer.
+- Done when: the page the owner saw no longer shows the name, a build check fails if an owner name reaches a public page or the public build output, and the repository is private or holds no owner name.
+
+### REQ-182 A ChatGPT business profile for CarmaCars
+- Status: in progress
+- Proof: Business Hub (chatgpt.com/business-hub, launched Nov 10 2026) opened in the CarmaCars Chrome; claiming needs the owner's ChatGPT sign-in, then verification (domain TXT record recommended), then a Persona identity check by the person managing it.
+- Test: GAP (live check: the CarmaCars profile shows in ChatGPT with the verified check)
+- Asked: Nov 29 03:18
+- Owner: "Apparently, we can submit our business to ChatGPT so that they have a business profile for us"
+- Done when: the CarmaCars listing is claimed and verified in ChatGPT Business Hub with the correct address, hours, phone, website and services, and the same is done for each Almash business with a public website.

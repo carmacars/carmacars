@@ -2158,5 +2158,29 @@
     "done_when": "the hourly Admin digest, any other outbox insert, a text and a push to a test account are not sent, and a bounced address gets no repeat.",
     "proof": "supabase/migrations/5380_req180_no_mail_to_test_accounts.sql: trigger zzz_no_test_no_suppressed on notification_outbox, phone_outbox and push_outbox. Sender found: app.admin_email_digests (supabase/migrations/5051_r50_admin_email_quiet.sql:261) inserted the hourly staff_digest_hourly row as 'queued' for verify-admin@carmacars.ca, skipping the suppression check of 0018:877.",
     "test": "supabase/tests/99_req180_no_mail_to_test_accounts.sql"
+  },
+  {
+    "id": "REQ-181",
+    "title": "The owners' names never appear anywhere public",
+    "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
+    "status": "not started",
+    "asked": "Nov 29 03:18",
+    "owner_quote": "\"Remove my name from the public website page. It shouldn't be anywhere public at all. That's unacceptable.\"",
+    "rule": "no owner or director name (Abbas Al-Mashita, Mahad Hussain or their first names) on any public page, structured data, sitemap, llms file, public PDF or public repository. Signed agreements shown only to their own parties may name the signing officer.",
+    "done_when": "the page the owner saw no longer shows the name, a build check fails if an owner name reaches a public page or the public build output, and the repository is private or holds no owner name.",
+    "proof": "none yet. Live check Nov 29 03:20: /, /about, /terms, /privacy, /cancellation-policy, /contact, /owners, /investors, /careers and /llms.txt show no owner name; the page the owner saw is not identified yet. The public GitHub repository holds the names (0052 signing officer, test data, docs).",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-182",
+    "title": "A ChatGPT business profile for CarmaCars",
+    "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
+    "status": "in progress",
+    "asked": "Nov 29 03:18",
+    "owner_quote": "\"Apparently, we can submit our business to ChatGPT so that they have a business profile for us\"",
+    "rule": null,
+    "done_when": "the CarmaCars listing is claimed and verified in ChatGPT Business Hub with the correct address, hours, phone, website and services, and the same is done for each Almash business with a public website.",
+    "proof": "Business Hub (chatgpt.com/business-hub, launched Nov 10 2026) opened in the CarmaCars Chrome; claiming needs the owner's ChatGPT sign-in, then verification (domain TXT record recommended), then a Persona identity check by the person managing it.",
+    "test": "GAP (live check: the CarmaCars profile shows in ChatGPT with the verified check)"
   }
 ]
