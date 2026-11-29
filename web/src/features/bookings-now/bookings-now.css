@@ -203,7 +203,7 @@
 .bn-chip-s--amber { background: var(--ui-warn-bg); color: var(--ui-warn); }
 .bn-chip-s--ok { background: var(--ui-ok-bg); color: var(--ui-ok-strong); }
 .bn-cd { font-variant-numeric: tabular-nums; font-weight: 650; }
-.bn-cd.is-near { color: var(--ui-warn-line); }
+.bn-cd.is-near { color: var(--ui-warn); }
 .bn-cd.is-over { color: var(--red-700); }
 
 /* ---------------------------------------------------------------- Requests and offers: one queue by urgency */

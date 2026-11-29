@@ -54,7 +54,9 @@ const MERGED: Array<[string, string, Array<[string, string]>]> = [
   ['/admin/insurers', 'Insurers', [['rates', 'Rates'], ['invoices', 'Invoices']]],
   ['/admin/damages', 'Damage and claims', [['damage', 'Damage'], ['incidents', 'Incidents'], ['claims', 'Claims']]],
   ['/admin/logs', 'Logs', [['emails', 'Emails'], ['blocked', 'Blocked addresses'], ['changes', 'Changes'], ['access', 'Data access']]],
-  ['/admin/renters', 'Renters', [['renters', 'Renters'], ['leads', 'Leads']]]
+  // REQ-152: the renter leads are a tab of Leads (Sales and marketing), on the same address
+  ['/admin/renters', 'Renters', [['renters', 'Renters']]],
+  ['/admin/renters', 'Leads', [['leads', 'Renter leads']]]
 ];
 // old address, where it goes (path and query)
 const MOVED: Array<[string, string]> = [
@@ -105,7 +107,11 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
   if (phone()) await page.getByTestId('nav-menu').click();
 
   // every merged page, each tab: its own address, the tab row with the current tab, axe and no overflow
+  // REQ-152: two groups can share an address (/admin/money: Payments and Deposits); the address alone opens the first group's
+  const opened = new Set<string>();
   for (const [path, group, tabs] of MERGED) {
+    const first = !opened.has(path);
+    opened.add(path);
     for (const [i, [key, label]] of tabs.entries()) {
       const res = await page.goto(`${path}?tab=${key}`, { waitUntil: 'networkidle' });
       expect(res?.status(), `${path}?tab=${key}`).toBe(200);
@@ -114,8 +120,8 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
       // the revamped look (features/admin/revamp): on every page of the group
       await expect(page.locator('[data-revamp]')).toHaveCount(1);
       await check(page, `${path}?tab=${key}`);
-      if (i === 0) {
-        await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${group.toLowerCase().replace(/\W+/g, '-')}.png`, fullPage: true });
+      if (i === 0) await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${group.toLowerCase().replace(/\W+/g, '-')}.png`, fullPage: true });
+      if (i === 0 && first) {
         // the address alone opens the first tab
         await page.goto(path, { waitUntil: 'networkidle' });
         await tabRow(page, group, label);
@@ -224,9 +230,9 @@ test('staff Finance: Money with Admin\'s tabs and Owner money, each at its own a
   await sql.end();
 });
 
-// r50 (4000): customer service's group has Check-in visits, so the cs menu is eight links (five in its own group)
+// REQ-152: a role's group lists its pages: customer service 7 and Fleet 6, with To do, Bookings and Me
 // the r27 audit: each role's own group is always open, its jobs one tap away; a page group shows only the role's tabs
-for (const [fn, links, hub] of [['cs', 8, ['/staff/messages', 'Renters', 'Messages']], ['fleet', 8, ['/staff/checks', 'Checks', 'Daily checks']]] as const) {
+for (const [fn, links, hub] of [['cs', 10, ['/staff/messages', 'Renters', 'Messages']], ['fleet', 9, ['/staff/checks', 'Checks', 'Daily checks']]] as const) {
   test(`staff ${fn}: a short menu, the role's group open, page groups with the role's tabs`, async ({ browser }) => {
     test.setTimeout(120_000);
     const sql = db();
