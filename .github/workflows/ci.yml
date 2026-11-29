@@ -743,6 +743,16 @@ jobs:
       - name: Sign-in check (Google provider and secret, the reset email; the company server, production only)
         if: inputs.environment == 'production'
         run: $RUN "Sign-in check" scripts/deploy/supabase.sh authcheck
+      # REQ-541 (Nov 29): the Admin alert path (scripts/deploy/supabase.sh alertcheck). Its own step after every other one, so
+      # it never stops the migrations, the functions or the Worker. It fails only when nothing can send an alert (the
+      # send-outbox job missing or paused, no pg_cron, no Admin who gets alert emails); delays are warnings. An emergency
+      # run checks once, without the 10-minute wait.
+      - name: Admin alerts check (the send-outbox job and an Admin who gets alert emails; outbox and digest delays are warnings)
+        if: ${{ !cancelled() && inputs.deploy && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        env:
+          ALERT_CHECK_WAIT: ${{ inputs.emergency && '0' || '10' }}
+        timeout-minutes: 14
+        run: $RUN "Admin alerts" scripts/deploy/supabase.sh alertcheck
       # 0466: the Admins get a staff alert when a deploy finishes or fails (Alerts, and the phone; never fails the deploy).
       # Runs only once the Secrets step gave this job the database address and its server key.
       - name: Tell the Admins (staff alert deploy_result)

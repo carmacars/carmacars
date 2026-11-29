@@ -7,8 +7,9 @@
 #   scripts/deploy/supabase.sh migrate   apply only the migrations not yet applied, through the Management API
 #   scripts/deploy/supabase.sh templates load the email templates into the catalogue (the sender renders them)
 #   scripts/deploy/supabase.sh auth      redirect URLs and the invitation email link (Supabase Auth)
-#   scripts/deploy/supabase.sh outbox    deploy the send-outbox Edge Function and schedule it every minute, then fail
-#                                        the deploy if the Admin alert path is off (alert_check, REQ-541)
+#   scripts/deploy/supabase.sh outbox    deploy the send-outbox Edge Function and schedule it every minute
+#   scripts/deploy/supabase.sh alertcheck the Admin alert path after a deploy (REQ-541; its own last CI step): fails only
+#                                        when nothing can send an alert, warns on delays
 #   scripts/deploy/supabase.sh debit     deploy the owner-debit Edge Function (the automatic monthly owner debit) and
 #                                        schedule it hourly
 #   scripts/deploy/supabase.sh calsync   deploy the calendar-sync Edge Function (Turo and other calendar links) and
@@ -390,26 +391,39 @@ deploy_fn() { # slug job schedule timeout_ms token_name label
   rm -rf "$dir"
 }
 
-outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; ses_report; alert_check; }
+outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; ses_report; }
 
-# REQ-541 (Nov 29: "the notifications have turned off automatically with the new deploy yet again"): the deploy fails
-# when the Admin alert path is off (app.admin_alert_check, 5470): no Admin who gets alert emails, the send-outbox job
-# missing or paused, due email waiting with nothing sent, or Admin digest lines held past their digest. A problem that
-# clears by itself (the sender catching up after the deploy) gets ALERT_CHECK_MINUTES (default 10) before it fails.
-alert_check() {
-  if [ "$DB_BACKEND" = vps ] && ! vps_is_live; then return 0; fi
-  local minutes="${ALERT_CHECK_MINUTES:-10}" r deadline
-  deadline=$(( $(date +%s) + minutes * 60 ))
+# REQ-541 (Nov 29: "the notifications have turned off automatically with the new deploy yet again"): the Admin alert
+# path after a deploy (app.admin_alert_check, 5470, 5471). Its own CI step, the last before "Tell the Admins", so it never
+# stops another step. It fails the deploy only when nothing can send an alert: the send-outbox pg_cron job missing or
+# paused (no_sender_job), no pg_cron (no_scheduler), and, in production, no Admin who gets alert emails (no_admin).
+# Due email waiting with nothing sent (outbox_stalled) and Admin digest lines held past their digest (digest_held, or
+# the backlog from before 5471) are warnings: the check waits up to ALERT_CHECK_WAIT minutes (default 10; 0 on an
+# emergency run) for them to clear first. A failed query is tried again twice.
+alert_query() { # minutes
+  local i r
+  for i in 1 2 3; do
+    r=$(sbq "select app.admin_alert_check($1) as c") && { printf '%s' "$r"; return 0; }
+    [ "$i" = 3 ] || { warn "Admin alerts: the check query failed (try $i of 3), trying again in 10 seconds"; sleep 10; }
+  done
+  return 1
+}
+alertcheck() {
+  if [ "$DB_BACKEND" = vps ] && ! vps_is_live; then notice "Admin alerts: not checked (the company server is not live yet)"; return 0; fi
+  local minutes="${ALERT_CHECK_MINUTES:-10}" wait="${ALERT_CHECK_WAIT:-10}" r hard soft deadline
+  local blocking='["no_sender_job", "no_scheduler"]'
+  [ "${DEPLOY_ENV:-production}" = production ] && blocking='["no_sender_job", "no_scheduler", "no_admin"]'
+  deadline=$(( $(date +%s) + wait * 60 ))
   while :; do
-    r=$(sbq "select app.admin_alert_check($minutes) as c") || die "Admin alerts: the check could not run"
-    if [ "$(jq -r '.[0].c.ok' <<<"$r")" = true ]; then
-      # 5471: digest lines held from before the digest fix are a warning, never a failure
-      [ "$(jq -r '.[0].c.warnings // [] | length' <<<"$r")" = 0 ] || warn "Admin alerts: $(jq -r '.[0].c.warnings | join("; ")' <<<"$r")"
-      notice "Admin alerts: on ($(jq -r '.[0].c.admins' <<<"$r") Admin(s) get alert emails; the outbox sent $(jq -r '.[0].c.sent_recent' <<<"$r") in the last $minutes minutes)"
-      return 0
-    fi
-    [ "$(date +%s)" -lt "$deadline" ] || die "Admin alerts are off after this deploy: $(jq -r '.[0].c.problems | join("; ")' <<<"$r")"
-    sleep 30
+    r=$(alert_query "$minutes") || die "Admin alerts: the check could not run (3 tries)"
+    hard=$(jq -r --argjson b "$blocking" '.[0].c | [.keys, .problems] | transpose | map(select(.[0] as $k | $b | index($k))) | map(.[1]) | join("; ")' <<<"$r")
+    [ -z "$hard" ] || die "Admin alerts are off after this deploy: $hard"
+    soft=$(jq -r --argjson b "$blocking" '.[0].c | [.keys, .problems] | transpose | map(select(.[0] as $k | $b | index($k) | not)) | map(.[1]) | join("; ")' <<<"$r")
+    [ -n "$soft" ] && [ "$(date +%s)" -lt "$deadline" ] && { sleep 30; continue; }
+    [ -z "$soft" ] || warn "Admin alerts: $soft"
+    [ "$(jq -r '.[0].c.warnings // [] | length' <<<"$r")" = 0 ] || warn "Admin alerts: $(jq -r '.[0].c.warnings | join("; ")' <<<"$r")"
+    notice "Admin alerts: on ($(jq -r '.[0].c.admins' <<<"$r") Admin(s) get alert emails; the outbox sent $(jq -r '.[0].c.sent_recent' <<<"$r") in the last $minutes minutes)"
+    return 0
   done
 }
 

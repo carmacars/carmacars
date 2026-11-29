@@ -86,6 +86,12 @@ update staff_email_digest_items set digested_at = now() where line = 'Aon held l
 
 -- 5471: a line held from before the digest fix is the old backlog: a warning, never a failure, and it goes at the next
 -- digest run whatever the hour
+-- a database with nothing held when 5471 ran (this one) has no cut: no backlog path, the 7:00 gate for every line
+select test.ok('no lines held at migration time: no cut', app.admin_digest_backlog_cut() is null);
+-- production had lines held since Nov 25: the cut is when 5471 ran (here: now, put back after)
+create temp table aon_cutdef as select pg_get_functiondef('app.admin_digest_backlog_cut()'::regprocedure) as d;
+do $d$ begin execute format($f$create or replace function app.admin_digest_backlog_cut() returns timestamptz language sql immutable
+  set search_path = public, app, pg_temp as $q$ select %L::timestamptz $q$ $f$, now()); end $d$;
 select test.mk_user('aon_admin3', 'admin');
 insert into staff_email_digest_items (user_id, audience, code, line, url, created_at)
 values (test.id('aon_admin3'), 'staff_admin', 'staff_review_received', 'Aon backlog line', null, app.admin_digest_backlog_cut() - interval '2 days');
@@ -96,6 +102,8 @@ select app.admin_email_digests(((app.today() + 2)::timestamp + time '03:00') at 
 select test.ok('the backlog goes at the next run, at 3:00 too', (select digested_at is not null from staff_email_digest_items where line = 'Aon backlog line'));
 select test.ok('in a digest of its own key', exists (select 1 from notification_outbox where recipient_user_id = test.id('aon_admin3') and dedupe_key like 'staff\_digest\_hourly|%'));
 select test.eq('then no warning', (app.admin_alert_check(10) ->> 'digest_backlog')::integer, 0);
+do $d$ begin execute (select d from aon_cutdef); end $d$;
+select test.ok('the cut is put back', app.admin_digest_backlog_cut() is null);
 select test.eq('the cut is the server''s only', has_function_privilege('authenticated', 'app.admin_digest_backlog_cut()', 'execute'), false);
 
 -- no Admin gets alert emails

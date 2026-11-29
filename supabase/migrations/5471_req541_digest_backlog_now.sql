@@ -1,8 +1,10 @@
 -- 5471 (REQ-541, Nov 29): the Admin digest lines held since Nov 25 go now, and they never fail a deploy.
 -- 5470 made the daily digest go again, but the lines held since Nov 25 would wait for the next 7:00 Toronto run, and the
 -- deploy's self-check (app.admin_alert_check, digest_held) would fail every deploy until then.
---   1. app.admin_digest_backlog_cut(): the time this migration ran. A line older than it is the backlog of the bug 5470
---      fixed.
+--   1. app.admin_digest_backlog_cut(): the time this migration ran when Admin digest lines were held then (production:
+--      the lines since Nov 25), else null. A line older than it is the backlog of the bug 5470 fixed. Null (a database
+--      with nothing held, such as a fresh test database) turns the backlog path off, so no other test's backdated line
+--      depends on when its database was built (review of 5cf1ee44).
 --   2. app.admin_email_digests sends an Admin's digest that holds backlog lines at the next run, whatever the hour, and
 --      this migration runs it once at once: the held lines (the resignation of Nov 29 among them) go now.
 --   3. app.admin_alert_check names backlog lines still waiting as a warning (warnings, digest_backlog), not a failure.
@@ -20,18 +22,24 @@ begin
 end $f$;
 
 -- ================================================================ 1. the time this migration ran
-do $d$ begin
+do $d$
+declare v_cut timestamptz;
+begin
+  if exists (select 1 from staff_email_digest_items x where x.digested_at is null
+              and exists (select 1 from user_roles r where r.user_id = x.user_id and r.role = 'admin')) then
+    v_cut := now();
+  end if;
   execute format($f$create or replace function app.admin_digest_backlog_cut() returns timestamptz
-    language sql immutable set search_path = public, app, pg_temp as $q$ select %L::timestamptz $q$ $f$, now());
+    language sql immutable set search_path = public, app, pg_temp as $q$ select %L::timestamptz $q$ $f$, v_cut);
 end $d$;
-comment on function app.admin_digest_backlog_cut() is 'REQ-541 (5471): when 5471 ran. Admin digest lines older than this are the backlog of the digest bug 5470 fixed.';
+comment on function app.admin_digest_backlog_cut() is 'REQ-541 (5471): when 5471 ran, if Admin digest lines were held then; else null (no backlog path). Admin digest lines older than this are the backlog of the digest bug 5470 fixed.';
 revoke all on function app.admin_digest_backlog_cut() from public, anon, authenticated;
 grant execute on function app.admin_digest_backlog_cut() to service_role;
 
 -- ================================================================ 2. the backlog goes at the next run, whatever the hour
 select pg_temp.patch_fn('app.admin_email_digests(timestamptz)'::regprocedure,
   $o$if u.pref = 'daily' and (v_local::time < time '07:00'$o$,
-  $n$if u.pref = 'daily' and u.first_at >= app.admin_digest_backlog_cut() and (v_local::time < time '07:00'$n$);
+  $n$if u.pref = 'daily' and u.first_at >= coalesce(app.admin_digest_backlog_cut(), '-infinity'::timestamptz) and (v_local::time < time '07:00'$n$);
 
 -- ================================================================ 3. the self-check: the backlog is a warning
 create or replace function app.admin_alert_check(p_minutes integer default 10, p_now timestamptz default now()) returns jsonb
@@ -81,7 +89,7 @@ begin
                                        v_due, extract(epoch from v_window)::integer / 60, app.fmt_at(v_oldest));
   end if;
   -- an Admin's digest lines go with their digest; the lines held before 5471 are the old backlog (a warning)
-  select count(*) filter (where x.created_at >= v_cut), count(*) filter (where x.created_at < v_cut) into v_held, v_backlog
+  select count(*) filter (where x.created_at >= coalesce(v_cut, '-infinity'::timestamptz)), count(*) filter (where x.created_at < v_cut) into v_held, v_backlog
     from staff_email_digest_items x join users u on u.id = x.user_id
    where x.digested_at is null and u.staff_email_digest <> 'off'
      and x.created_at < p_now - case when u.staff_email_digest = 'hourly' then interval '2 hours' else interval '31 hours' end
@@ -101,5 +109,5 @@ end $$;
 revoke all on function app.admin_alert_check(integer, timestamptz) from public, anon, authenticated;
 grant execute on function app.admin_alert_check(integer, timestamptz) to service_role;
 
--- ================================================================ the held lines go now
-select app.admin_email_digests(now());
+-- ================================================================ the held lines go now (only when there are any)
+select app.admin_email_digests(now()) where app.admin_digest_backlog_cut() is not null;
