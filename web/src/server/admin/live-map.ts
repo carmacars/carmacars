@@ -1,6 +1,7 @@
 import 'server-only';
 import { door } from '@/server/door';
 import { env } from '@/lib/env';
+import { caught } from '@/server/caught';
 import { CACHE_MS } from '@/features/live-map/config';
 import { MAP_PARTS, mergeParts, toView, type FleetCar, type MapPart, type MapView, type RawMap } from '@/features/live-map/model';
 import { stateOf, withDemo, type Fleet } from '@/features/tracking/model';
@@ -15,10 +16,11 @@ let kept: { at: number; data: RawMap } | null = null;
 async function readParts(userId: string, call: 'admin_read' | 'va_read', aal?: 'aal1' | 'aal2' | null): Promise<RawMap> {
   const parts = await Promise.all(MAP_PARTS.map((part: MapPart) => door<RawMap>(userId, call, 'live_map', { part }, aal)
     .then((value) => ({ part, ok: true as const, value }), (error: unknown) => ({ part, ok: false as const, error }))));
-  for (const x of parts) if (!x.ok) console.error(`live map: the ${x.part} layer`, x.error);
   // a refusal (not an Admin, two-step sign-in) is the same for every layer: the caller sees it
   const refused = parts.find((x) => !x.ok && /only|two-step|second|Admin/i.test(x.error instanceof Error ? x.error.message : ''));
   if (refused && !refused.ok) throw refused.error;
+  // REQ-542: each failed layer is kept in the site's errors (BR-442: the 503 of Nov 29 left no trace)
+  for (const x of parts) if (!x.ok) caught('/api/staff/live-map', `live map ${x.part} layer`, null)(x.error);
   return mergeParts(parts);
 }
 let pending: Promise<RawMap> | null = null;

@@ -7,6 +7,7 @@ import { historyParams, type HistoryData } from '@/features/visitors/history';
 import type { PhoneInboxData } from '@/features/phone/client';
 import { VisitorsPage } from '@/features/visitors/VisitorsPage';
 import { viewOf } from '@/features/visitors/tabs';
+import { caught } from '@/server/caught';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Visitors', path: '/admin/visitors', noindex: true, description: 'Who is on the site now, the chats and texts with them, and who came before.' });
@@ -24,10 +25,10 @@ export default async function Visitors({ searchParams }: { searchParams: Promise
   // failed the whole page (React #441)
   const [map, live, hist, chat, phone, counts] = await Promise.all([
     view === 'chat' ? Promise.resolve(null) : liveMap(user.id, false).catch(() => null),
-    view === 'live' ? read<LiveData>('live_visitors').then(liveWithoutContact).catch(() => null) : Promise.resolve(null),
-    view === 'history' ? read<HistoryData>('visitor_history', historyParams(sp)).catch(() => null) : Promise.resolve(null),
-    view === 'chat' && sp.inbox !== 'phone' ? read<Inbox>('chat_inbox').catch(() => null) : Promise.resolve(null),
-    view === 'chat' ? read<PhoneInboxData>('phone_inbox').catch(() => null) : Promise.resolve(null),
+    view === 'live' ? read<LiveData>('live_visitors').then(liveWithoutContact).catch(caught('/admin/visitors', 'live_visitors', null)) : Promise.resolve(null),
+    view === 'history' ? read<HistoryData>('visitor_history', historyParams(sp)).catch(caught('/admin/visitors', 'visitor_history', null)) : Promise.resolve(null),
+    view === 'chat' && sp.inbox !== 'phone' ? read<Inbox>('chat_inbox').catch(caught('/admin/visitors', 'chat_inbox', null)) : Promise.resolve(null),
+    view === 'chat' ? read<PhoneInboxData>('phone_inbox').catch(caught('/admin/visitors', 'phone_inbox', null)) : Promise.resolve(null),
     read<{ waiting: number; hot?: number }>('chat_counts').catch(() => ({ waiting: 0, hot: 0 }))
   ]);
   return <VisitorsPage portal="admin" view={view} sp={sp} kicker="Today" openId={id}
