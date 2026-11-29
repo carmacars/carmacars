@@ -943,9 +943,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path.
 
 ### REQ-166 One "Not opened" alert per request, not one per salesperson
-- Status: in progress
-- Proof: to be added with the work
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5300_req166_one_not_opened.sql (escalation loop of app.job_staff_alerts groups by the source event, skips the group once any recipient opened it or the booking left requested, raises one alert naming everyone, deduped on the first notification of the group)
+- Test: supabase/tests/99_not_opened_once.sql
 - Asked: Nov 28 19:57 (screenshot: three "Not opened: New request CC-10675" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)
 - Owner: "Why is a request being sent to multiple people and notifying me multiple times"
 - Rule: a new request still alerts every Sales person on duty (REQ-016), so the fastest one answers. The "Not opened" escalation to Admins is one per request: it names everyone it was sent to, and none is raised once any of them opened it or the request was answered.
