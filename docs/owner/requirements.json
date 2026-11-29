@@ -5772,6 +5772,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-525",
+    "title": "A field person who quits loses their shifts after the day they asked to quit",
+    "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
+    "status": "in progress",
+    "asked": "Nov 29 14:31",
+    "owner_quote": "\"Make sure there's some sort of logic built in for when somebody quits this field stuff, their shifts get deleted for the days after the request to quit.\"",
+    "rule": "When a field staff member resigns (the resignation is recorded or ended), every shift of theirs after the day of the request, published or still planned, is taken off them and goes back to the Admin's Sunday shift plan as a shift with nobody on it; their jobs on those days go back to the queue. The same happens from now on when an Admin ends their access early. The Admins get one notice listing the freed shifts. Nobody puts a person with a pending resignation on a new shift. Relates to REQ-315 and REQ-483.",
+    "done_when": "a resignation frees every shift after the request day (not only after the last day) and an access ended early frees every shift still to come; the shifts show with nobody on the shift plan; the Admins get one notice listing them; a 99_ test covers both paths; the live data is put right by the migration (anyone already resigned or ended keeps no future shift).",
+    "proof": "branch hr9-shifts-interviews (work in hand)",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-484",
     "title": "Staff portals open in strict order: academy, agreement, WhatsApp, approval; 10 days without sign-in locks the account",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",

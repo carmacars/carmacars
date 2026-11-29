@@ -4436,6 +4436,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Older quotes (Nov 8, chat turns 3380, 3386, 3382, 3423; replaced by this rule): "Fleet staff need to be “taking shifts” off a schedule, ideally a week before. And they’ll get assigned tasks on their work days." / "Make sure to turn on automatic task assignment again after you build the task assignment thing with shifts" / "And if there are days without anybody working, for example, if there are no shifts available on Wednesday, that means that the work for Wednesday has to either get done on Tuesday the day before or if a task came in on Wednesday then it has to get added to the Thursday day workload" / "If they ever need to cancel the shift, there should be a workflow to offer it to other people."
 - Needs owner answer: with no automatic shifts, how does work on a day with no shift get done (the turn 3382 rule: move it to the day before or the next working day)? The Admin's Sunday plan can cover it, but the owner has not said so.
 
+### REQ-525 A field person who quits loses their shifts after the day they asked to quit
+- Status: in progress
+- Proof: branch hr9-shifts-interviews (work in hand)
+- Test: GAP
+- Asked: Nov 29 14:31
+- Owner: "Make sure there's some sort of logic built in for when somebody quits this field stuff, their shifts get deleted for the days after the request to quit."
+- Rule: When a field staff member resigns (the resignation is recorded or ended), every shift of theirs after the day of the request, published or still planned, is taken off them and goes back to the Admin's Sunday shift plan as a shift with nobody on it; their jobs on those days go back to the queue. The same happens from now on when an Admin ends their access early. The Admins get one notice listing the freed shifts. Nobody puts a person with a pending resignation on a new shift. Relates to REQ-315 and REQ-483.
+- Done when: a resignation frees every shift after the request day (not only after the last day) and an access ended early frees every shift still to come; the shifts show with nobody on the shift plan; the Admins get one notice listing them; a 99_ test covers both paths; the live data is put right by the migration (anyone already resigned or ended keeps no future shift).
+
 ## Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)
 
 The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 were not read in this pass (read cap); 3524 to 3557 were extracted without a REQ-text dedupe of every line.
