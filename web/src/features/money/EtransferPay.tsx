@@ -70,6 +70,7 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
         <>
           {s.declined && <p className="alert alert--warn" role="alert" data-testid="etp-declined"><span><b>We could not find your e-Transfer of {fmt(s.declined.amount_cents)} yet.</b> {s.declined.reason}. Send it again, or upload a clearer screenshot below.</span></p>}
           {parts.total > 0 && <>
+            {s.request && <p className="small" data-testid="etp-request-sent">We emailed you these details {when(s.request.sent_at)}. Your booking is held while the e-Transfer arrives.</p>}
             <ol className="etp__steps">
               <li><b>Send an Interac e-Transfer</b> from your bank&apos;s app.</li>
               <li><b>Upload the screenshot</b> of the confirmation below.</li>

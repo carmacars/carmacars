@@ -21,10 +21,10 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 .tags .m{background:#D0111B;border-color:#D0111B;color:#fff}.tags .d{background:#000;color:#fff}
 .ln a{font-size:13px;font-weight:700;color:#111;margin-right:12px}
 </style></head><body>
-<header><div class="wm">Carma<b>Cars</b></div><p>306 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
-<nav><a href="#renter">Renter <span>114</span></a><a href="#owner">Owner <span>68</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>29</span></a><a href="#staff_va_finance">Staff: finance <span>17</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>18</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
+<header><div class="wm">Carma<b>Cars</b></div><p>308 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
+<nav><a href="#renter">Renter <span>115</span></a><a href="#owner">Owner <span>68</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>29</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>18</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
 <main>
-<h2 id="renter">Renter (114)</h2>
+<h2 id="renter">Renter (115)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/account_password_reset.html"><img loading="lazy" src="../shots/account_password_reset.desktop.png" alt="Screenshot of account_password_reset"></a><div class="b">
 <div class="code">account_password_reset</div><div class="sub">Reset your CarmaCars password</div>
@@ -277,6 +277,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">Hotfix 3650: Finance or an Admin pressed Not received on an e-Transfer the renter reported, with the reason. Nothing was recorded; the renter can send it again or upload a clearer screenshot. Once per report.</div>
 <div class="ln"><a href="../dist/renter_etransfer_declined.html">HTML</a><a href="../dist/renter_etransfer_declined.txt">Text</a><a href="../shots/renter_etransfer_declined.desktop.png">Desktop</a><a href="../shots/renter_etransfer_declined.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/renter_etransfer_request.html"><img loading="lazy" src="../shots/renter_etransfer_request.desktop.png" alt="Screenshot of renter_etransfer_request"></a><div class="b">
+<div class="code">renter_etransfer_request</div><div class="sub">Send $1,240.50 by e-Transfer for booking CC-10482</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5350, REQ-127): a renter pays by e-Transfer (card payments are paused, or they pressed Pay by e-Transfer instead on Sign and pay). The exact amount, the company e-Transfer email and the booking number as the message. Once per amount: new amounts replace the request and send it again.</div>
+<div class="ln"><a href="../dist/renter_etransfer_request.html">HTML</a><a href="../dist/renter_etransfer_request.txt">Text</a><a href="../shots/renter_etransfer_request.desktop.png">Desktop</a><a href="../shots/renter_etransfer_request.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_extension_approved.html"><img loading="lazy" src="../shots/renter_extension_approved.desktop.png" alt="Screenshot of renter_extension_approved"></a><div class="b">
 <div class="code">renter_extension_approved</div><div class="sub">Extension available. Pay $226.00 by 10:00 am to confirm</div>
@@ -1326,7 +1332,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/staff_weekly_summary.html">HTML</a><a href="../dist/staff_weekly_summary.txt">Text</a><a href="../shots/staff_weekly_summary.desktop.png">Desktop</a><a href="../shots/staff_weekly_summary.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="staff_va_finance">Staff: finance (17)</h2>
+<h2 id="staff_va_finance">Staff: finance (18)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/staff_balance_overdue_digest.html"><img loading="lazy" src="../shots/staff_balance_overdue_digest.desktop.png" alt="Screenshot of staff_balance_overdue_digest"></a><div class="b">
 <div class="code">staff_balance_overdue_digest</div><div class="sub">2 renter balances overdue, $680.40</div>
@@ -1363,6 +1369,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">Release 49 (3610): a Sales rep reports on a booking waiting for payment that the renter sent an e-Transfer (Renter sent an e-Transfer, with the amount, what it covers, the sender and a screenshot). Nothing is recorded: a Check e-Transfer To do is raised for Finance and the Admins. Immediate, once per report, to Finance and the Admins.</div>
 <div class="ln"><a href="../dist/staff_etransfer_reported.html">HTML</a><a href="../dist/staff_etransfer_reported.txt">Text</a><a href="../shots/staff_etransfer_reported.desktop.png">Desktop</a><a href="../shots/staff_etransfer_reported.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/staff_etransfer_unmatched.html"><img loading="lazy" src="../shots/staff_etransfer_unmatched.desktop.png" alt="Screenshot of staff_etransfer_unmatched"></a><div class="b">
+<div class="code">staff_etransfer_unmatched</div><div class="sub">Match e-Transfer: $1,240.50 from Maya Okafor</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5350, REQ-038): an e-Transfer arrived (the bank email or an Interac text to the Quo line) and no booking was found by itself, or Finance sent its Check e-Transfer back. A Match e-Transfer To do is raised for Finance and the Admins. Immediate, once each time it needs a match.</div>
+<div class="ln"><a href="../dist/staff_etransfer_unmatched.html">HTML</a><a href="../dist/staff_etransfer_unmatched.txt">Text</a><a href="../shots/staff_etransfer_unmatched.desktop.png">Desktop</a><a href="../shots/staff_etransfer_unmatched.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_expense_submitted.html"><img loading="lazy" src="../shots/staff_expense_submitted.desktop.png" alt="Screenshot of staff_expense_submitted"></a><div class="b">
 <div class="code">staff_expense_submitted</div><div class="sub">Approve $64.20 spent by Marco Reyes: Their own money (pay them back)</div>

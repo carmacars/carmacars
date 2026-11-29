@@ -30,6 +30,7 @@ import { renterDetails } from '@/server/portal/renter-details';
 import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
 import { TipPicker } from '@/features/portal/TipPicker';
 import { EtransferPay } from '@/features/money/EtransferPay';
+import { EtransferChoose } from '@/features/money/EtransferChoose';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { cardPayments } from '@/server/card-provider';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
@@ -81,7 +82,12 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const card = await cardPayments();
   const cardOff = !cardOn(card);
   if (cardOff && paying && !va) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
-  const et = cardOff && s.pay_after ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
+  // 5350 (REQ-127): paying by e-Transfer emails the renter the request (the exact amount, the e-Transfer email, the booking
+  // number as the message) once per amount; the booking waits for it
+  if (cardOff && paying && !va) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  const etAll = s.pay_after ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
+  // card payments on: the e-Transfer box once the renter chose it (an open request), else the card form with the choice
+  const et = cardOff || etAll?.request ? etAll : null;
   const [bundle, photos, rd, gate, debitOk, debitDeposit, offline, depState, tips] = await Promise.all([
     signing ? loadBundle(b.id, user.id) : Promise.resolve(null), myTripPhotos(user), renterDetails(b, user.id),
     paying ? accountGate(user.id, 'pay') : Promise.resolve(null),
@@ -208,7 +214,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
               <div className="pt-card pt-card--next" role="alert" data-testid="pay-pushed-back"><h3 className="d4">Nothing to pay</h3><p>{PUSH_BACK}</p></div>
             ) : (
               <div className="pt-split">
-                {cardOff && et ? (
+                {et ? (
                   <div className="stack" data-testid="pay-card-off">
                     <EtransferPay s={et} />
                     <p className="small muted">{depositLine}</p>
@@ -225,7 +231,8 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                 ) : (
                   <section className="pt-card" aria-labelledby="pt-pay"><h3 className="d4" id="pt-pay">Card</h3>
                     {detailsMissing.length > 0 ? <CompleteDetails number={b.booking_number} missing={detailsMissing} known={rd.known} then="pay" />
-                      : gate?.ok ? <GiftPay number={b.booking_number} state={gift} depositCents={b.deposit_cents} coverageOption={b.coverage_option} debitOk={debitOk} />
+                      : gate?.ok ? <><GiftPay number={b.booking_number} state={gift} depositCents={b.deposit_cents} coverageOption={b.coverage_option} debitOk={debitOk} />
+                        {!va && b.status === 'pending_payment' && (etAll?.rental_cents ?? 0) > 0 && <EtransferChoose number={b.booking_number} />}</>
                       : gate?.reason === 'email_needed' ? <ReceiptEmail path={bookingPath(b.booking_number, 'checkout')} />
                       : <p className="alert alert--error" role="alert" data-testid="pay-unconfirmed"><span>{GATE_MESSAGE} <Link prefetch={false} className="link" href="/account/profile">Profile</Link></span></p>}
                   </section>)}

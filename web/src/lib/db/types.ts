@@ -39017,6 +39017,7 @@ export type Database = {
       server_esign_step: { Args: { p_session: string; p_kind: string; p_detail: Json; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_use_saved: { Args: { p_session: string; p_part: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_view: { Args: { p_session: string }; Returns: Json };
+      server_etransfer_receive: { Args: { p: Json }; Returns: Json };
       server_extension_payment_facts: { Args: { p_extension: string; p_by: string }; Returns: Json };
       server_file_access: { Args: { p_user: string; p_kind: string; p_key: string }; Returns: boolean };
       server_file_record: { Args: { p_kind: string; p_key: string; p_bucket: string; p_path: string; p_sha256: string; p_title: string }; Returns: string };
@@ -39265,6 +39266,7 @@ export type Database = {
       server_renter_ask_reopen: { Args: { p_number: string; p_by?: string; p_pickup?: string }; Returns: Json };
       server_renter_coverage: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_renter_etransfer_report: { Args: { p_user: string; p: Json }; Returns: Json };
+      server_renter_etransfer_request: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_renter_etransfer_state: { Args: { p_booking: string; p_user: string }; Returns: Json };
       server_renter_handover_report: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_renter_readings: { Args: { p_booking: string; p_by: string }; Returns: Json };

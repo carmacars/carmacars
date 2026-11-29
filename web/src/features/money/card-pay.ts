@@ -21,6 +21,8 @@ export interface RenterEtransfer {
   tip_cents?: number;
   open: { report_number: string; amount_cents: number; covers: 'rental' | 'deposit' | 'both'; reported_at: string } | null;
   declined: { report_number: string; amount_cents: number; reason: string; decided_at: string } | null;
+  /** 5350 (REQ-127): the e-Transfer request emailed to the renter, while it waits */
+  request?: { total_cents: number; rental_cents: number; deposit_cents: number; sent_at: string } | null;
 }
 
 /** Card payments are on unless the state says off; no state (a read that failed) keeps the card as before. */

@@ -1,0 +1,32 @@
+CarmaCars  |  e-Transfer {{etransfer_receipt}}
+
+========================================
+
+[Match e-Transfer]
+{{etransfer_amount}} from {{etransfer_sender}}
+
+{{etransfer_source}} shows an e-Transfer that is not on a booking yet. It is not recorded until you match it and confirm it.
+
+Amount: {{etransfer_amount}}
+Sender: {{etransfer_sender}}
+Message: {{etransfer_memo}}
+Received: {{etransfer_receipt}}
+Why: {{unmatched_reason}}
+
+Match it on Today:
+https://carmacars.ca/admin
+
+One step
+Match it to its booking: it becomes a Check e-Transfer you confirm in one tap. Or mark it not a booking payment, with the reason.
+
+Only the amount, the sender, the message and the reference are kept, never the email or text itself.
+
+----------------------------------------
+
+If this notice looks wrong, tell an admin.
+
+Internal CarmaCars notice. It may contain customer information. Do not forward it.
+
+CarmaCars
+{{#if company_address}}{{company_address}}
+{{/if}}https://carmacars.ca/

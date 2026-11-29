@@ -46,3 +46,16 @@ export async function renterReportEtransfer(form: FormData): Promise<R<{ report_
     } catch (e) { await s.remove('documents', key).catch(() => undefined); throw e; }
   } catch (e) { return fail(e instanceof DbError ? e.message : 'Something went wrong. Please try again or call us.'); }
 }
+
+/** 5350 (REQ-127): Pay by e-Transfer instead (or Sign and pay with card payments paused): the renter is emailed the exact
+ *  amount, the e-Transfer email and the booking number as the message; the booking waits for it. */
+export async function renterRequestEtransfer(number: string): Promise<R<{ sent: boolean }>> {
+  try {
+    const user = await requireUser(bookingPath(number, 'checkout'));
+    const b = await findBooking(user, number);
+    if (!b) return fail('Booking not found.');
+    const r = (await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR)) as unknown as { sent: boolean };
+    revalidatePath(bookingPath(b.booking_number)); revalidatePath(bookingPath(b.booking_number, 'checkout'));
+    return { ok: true, data: { sent: !!r.sent } };
+  } catch (e) { return fail(e instanceof DbError ? e.message : 'Something went wrong. Please try again or call us.'); }
+}

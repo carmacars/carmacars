@@ -68,7 +68,10 @@ test('the database refuses every staff call that starts a card payment while pau
 
 test('the pages that took a card show e-Transfer while paused', () => {
   const checkout = read('../../app/account/bookings/[number]/checkout/page.tsx');
-  assert.match(checkout, /cardOff && et \? \([\s\S]*<EtransferPay s=\{et\} \/>/);
+  // 5350 (REQ-127): the e-Transfer box while paused, or once the renter chose e-Transfer (an open request)
+  assert.match(checkout, /const et = cardOff \|\| etAll\?\.request \? etAll : null;/);
+  assert.match(checkout, /\{et \? \([\s\S]*<EtransferPay s=\{et\} \/>/);
+  assert.match(checkout, /server_renter_etransfer_request/);
   assert.match(checkout, /server_card_off_prepare/);
   assert.match(read('../../app/pay/[token]/page.tsx'), /paylink-card-off/);
   assert.match(read('../../server/actions/portal.ts'), /if \(!\(await cardPaymentsOn\(\)\)\) return fail\(CARD_OFF_RENTER, 'card_off'\)/);

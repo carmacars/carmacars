@@ -49,6 +49,14 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
   if (!ev) return { status: 200, body: { ignored: 'not an event' } };
   const r = (await rpc('server_phone_event', { p: ev as unknown as Json }, SR)) as unknown as { ok: boolean; send?: Send[]; duplicate?: boolean; ignored?: string };
   if (r.send?.length) await sendTexts(r.send);
+  // 5350 (REQ-038): an Interac text to the Quo line that money arrived is matched to its booking for Finance (only the
+  // parsed fields; nothing is recorded without Finance's tap)
+  if (ev.type === 'message.received' && ev.direction === 'in' && ev.text && !r.duplicate) {
+    const { parseEtransferNotice } = await import('@/features/money/etransfer-notice');
+    const n = parseEtransferNotice('', ev.text);
+    if (n) await rpc('server_etransfer_receive', { p: { source: 'quo_sms', ref: (ev.quo_id ?? ev.event_id ?? `${ev.at}|${n.amount_cents}`).slice(0, 200), ...n, sent_at: ev.at } as unknown as Json }, SR)
+      .catch((e: unknown) => console.error('quo e-Transfer notice', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
+  }
   // r36 (2110): a text that came in (once, not a retry) may get the FAQ's answer, after Quo has its 200
   const asked = ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored;
   const followUp = asked ? async () => {

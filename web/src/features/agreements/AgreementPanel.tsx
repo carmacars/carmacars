@@ -8,6 +8,7 @@ import { CLAUSES, standardText } from '@/features/agreement/wording';
 import { blindSpotBoxes } from './BlindSpotBoxes';
 import { BlindSpotBoxesForm } from './BlindSpotBoxesForm';
 import { ToolPane, ToolsProvider } from '@/features/admin/MoreMenu';
+import { DisputePack, type DisputePackView } from '@/features/disputes/DisputePack';
 
 // The booking page's Agreement card (migration 0154), for an Admin and the assistants: the current version of the two
 // rental agreements and every earlier one (what changed, both PDFs, who signed or countersigned), a version waiting for
@@ -42,6 +43,8 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
   const current = s.versions.find((v) => v.status !== 'superseded' && v.status !== 'awaiting_signature') ?? s.versions[0];
   const refresh = [base];
   const bsBoxes = openDocs ? await blindSpotBoxes(s.booking_id, userId) : null;
+  // 5350 (REQ-037): the dispute pack with its deadline and checklist, for an Admin or Finance
+  const pack = finance || s.is_admin ? await door<DisputePackView>(userId, 'ops_read', 'dispute_pack_view', { booking: b.id }, aal).catch(() => null) : null;
   return (
     <Card title="Rental agreements" testId="agreement-panel" tone={s.waiting || required.length ? 'warn' : undefined}>
       <ToolsProvider><div className="stack">
@@ -79,6 +82,8 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
         {bsBoxes && <ToolPane id="blindspot"><BlindSpotBoxesForm booking={s.booking_id} boxes={bsBoxes} refresh={refresh} /></ToolPane>}
         <AgreementActions booking={s.booking_id} refresh={refresh} waiting={!!s.waiting} finance={finance || s.is_admin} disputes={s.disputes} docBase={openDocs ? docBase : ''}
           edit={!!s.current} wording={!!s.wording?.is_admin} blindspot={!!bsBoxes} />
+        {pack && (pack.pack ? <DisputePack v={pack} refresh={refresh} docBase={openDocs ? docBase : ''} />
+          : <details data-testid="dispute-pack-closed"><summary className="link small">Dispute evidence pack (deadline, IDs)</summary><DisputePack v={pack} refresh={refresh} docBase={openDocs ? docBase : ''} /></details>)}
       </div></ToolsProvider>
     </Card>
   );

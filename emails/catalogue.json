@@ -55,7 +55,7 @@
       "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
     }
   ],
-  "count": 306,
+  "count": 308,
   "emails": [
     {
       "code": "account_password_reset",
@@ -4291,6 +4291,102 @@
       ],
       "template_html": "templates/renter_etransfer_declined.html",
       "template_text": "templates/renter_etransfer_declined.txt"
+    },
+    {
+      "code": "renter_etransfer_request",
+      "audience": "renter",
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5350, REQ-127): a renter pays by e-Transfer (card payments are paused, or they pressed Pay by e-Transfer instead on Sign and pay). The exact amount, the company e-Transfer email and the booking number as the message. Once per amount: new amounts replace the request and send it again.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <billing@carmacars.ca>",
+      "reply_to": "billing@carmacars.ca",
+      "subject": "Send {{etransfer_amount}} by e-Transfer for booking {{booking_number}}",
+      "preheader": "To {{e_transfer_email}}, with {{etransfer_message}} as the message.",
+      "sample_subject": "Send $1,240.50 by e-Transfer for booking CC-10482",
+      "variables": [
+        {
+          "name": "booking_number",
+          "type": "string",
+          "sample": "CC-10482",
+          "note": "Agreement and booking number shown to the customer."
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "e_transfer_email",
+          "type": "string",
+          "sample": "pay@example.test"
+        },
+        {
+          "name": "etransfer_amount",
+          "type": "string",
+          "sample": "$1,240.50"
+        },
+        {
+          "name": "etransfer_deposit",
+          "type": "string",
+          "sample": "$500.00"
+        },
+        {
+          "name": "etransfer_message",
+          "type": "string",
+          "sample": "CC-10482"
+        },
+        {
+          "name": "etransfer_rental",
+          "type": "string",
+          "sample": "$740.50"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Maya",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/renter_etransfer_request.html",
+      "template_text": "templates/renter_etransfer_request.txt"
     },
     {
       "code": "renter_extension_approved",
@@ -22285,6 +22381,62 @@
       ],
       "template_html": "templates/staff_etransfer_reported.html",
       "template_text": "templates/staff_etransfer_reported.txt"
+    },
+    {
+      "code": "staff_etransfer_unmatched",
+      "audience": "staff_va_finance",
+      "also_sent_to": [
+        "staff_admin"
+      ],
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5350, REQ-038): an e-Transfer arrived (the bank email or an Interac text to the Quo line) and no booking was found by itself, or Finance sent its Check e-Transfer back. A Match e-Transfer To do is raised for Finance and the Admins. Immediate, once each time it needs a match.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <billing@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Match e-Transfer: {{etransfer_amount}} from {{etransfer_sender}}",
+      "preheader": "{{unmatched_reason}}",
+      "sample_subject": "Match e-Transfer: $1,240.50 from Maya Okafor",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "etransfer_amount",
+          "type": "string",
+          "sample": "$1,240.50"
+        },
+        {
+          "name": "etransfer_memo",
+          "type": "string",
+          "sample": "car rental"
+        },
+        {
+          "name": "etransfer_receipt",
+          "type": "string",
+          "sample": "ER-1001"
+        },
+        {
+          "name": "etransfer_sender",
+          "type": "string",
+          "sample": "Maya Okafor"
+        },
+        {
+          "name": "etransfer_source",
+          "type": "string",
+          "sample": "The bank email"
+        },
+        {
+          "name": "unmatched_reason",
+          "type": "string",
+          "sample": "No booking number in its message and no open e-Transfer request of this amount from this sender"
+        }
+      ],
+      "template_html": "templates/staff_etransfer_unmatched.html",
+      "template_text": "templates/staff_etransfer_unmatched.txt"
     },
     {
       "code": "staff_expense_submitted",

@@ -330,17 +330,17 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: fee types and agreement clauses exist.
 
 ### REQ-037 Stripe dispute pack
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch h57e-money (not on main, not live): migration 5350 (dispute_packs.due_at; app.dispute_pack_view with the checklist: the renter's licence front and back, the selfie, other IDs, the signed agreement, built, submitted; app.dispute_pack_prepare raises the Admin To do "Submit the dispute pack" due at the deadline, alerts 5, 2 and 1 days before; app.dispute_pack_add_id adds the partner's ID on legal hold and rebuilds the pack; public.server_dispute_evidence prints it beside the licence and selfie; app.dispute_pack_mark_submitted, Admins only); web DisputePack.tsx on the Agreement card, the To do on Today, connector tools dispute_pack, dispute_pack_prepare, dispute_pack_mark_submitted. Left after deploy: an Admin uploads the partner's ID on CC-10468 and prepares the pack due Dec 7; the owner submits it in the Stripe Dashboard and presses Mark submitted
+- Test: supabase/tests/99_h57e_money.sql (section 5)
 - Asked: Nov 25 17:37
 - Rule: pack for CC-10468 with renter ID, selfie and partner ID; deadline Dec 7.
 - Done when: the pack is complete and submitted by the owner.
 
 ### REQ-038 Record e-Transfers
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch h57e-money (not on main, not live): migration 5350 (etransfer_receipts: each bank e-Transfer email and Interac text to the Quo line once; app.etransfer_receive matches the booking by its number in the message or by the one open request of that amount from that renter into the Check e-Transfer of 3610; no match: the Finance To do "Match e-Transfer" and staff_etransfer_unmatched; sent back by Finance: open to match again); web /api/inbound/etransfer, features/money/etransfer-notice.ts, the Quo webhook (server/phone.ts), scripts/turo-gmail.gs, the To do on Today, connector tools etransfer_receipts, etransfer_receipt_match. Recording stays Finance's one tap (an email or a text can be forged). Left after deploy: run "setup" of the Apps Script in the mailbox that gets the e-Transfer emails
+- Test: supabase/tests/99_h57e_money.sql (sections 2 to 4, 6); web/src/features/money/etransfer-notice.test.ts
 - Asked: Nov 25 23:13
 - Rule: e-Transfers paid are recorded on their bookings from Quo and bank emails.
 - Done when: no paid e-Transfer is unrecorded.
@@ -1351,9 +1351,9 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: the installed app (Add to Home Screen) and every redirect on carmacars.ca stay on the public host; no response sends a browser to localhost.
 
 ### REQ-127 E-Transfer requests for renters who pay by e-Transfer
-- Status: not started
-- Proof: none yet (open, next release)
-- Test: GAP
+- Status: in progress
+- Proof: branch h57e-money (not on main, not live): migration 5350 (etransfer_requests; app.etransfer_request_send emails renter_etransfer_request with the exact amount, the e-Transfer email and the booking number as the message, once per amount; the unpaid hold runs at least 24 hours from the request; the received e-Transfer is matched by itself as in REQ-038 and the request is paid on Finance's confirm); web checkout page (sent with card payments paused; "Pay by e-Transfer instead" with cards on: EtransferChoose.tsx), EtransferPay.tsx shows the request
+- Test: supabase/tests/99_h57e_money.sql (sections 1 to 3); web/src/features/money/card-pay.test.ts
 - Asked: Nov 27 15:55
 - Owner: "Need to implement e-transfer requests when someone wants to pay via e-transfer"
 - Rule: open, next release.

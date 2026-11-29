@@ -39,6 +39,21 @@ export const TASK_PROMPTS: Record<string, (p: Prompt) => ReactNode> = {
       <Act ops action="etransfer_decide" payload={{ id: p.related_id, decision: 'decline' }} label="Not received" fields={[{ name: 'reason', label: 'Why (the rep sees it)', type: 'text', required: true }]} refresh={['/admin']} testId={`todo-act-${p.key}-decline`} done="Sent back to the rep." />
       {p.booking_number && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/bookings/${encodeURIComponent(p.booking_number)}?tab=money`} data-testid={`todo-act-${p.key}-open`}>See the screenshot</Link>}
     </span>) : null),
+  // 5350 (REQ-038): an e-Transfer arrived and no booking was found by itself: match it (it becomes a Check e-Transfer), or
+  // mark it not a booking payment with the reason
+  etransfer_match: (p) => (p.related_id ? (
+    <span className="ad-actions">
+      <Act ops action="etransfer_receipt_decide" payload={{ receipt: p.related_id, decision: 'match' }} label="Match to a booking" variant="primary"
+        fields={[{ name: 'booking', label: 'Booking number', type: 'text', required: true, placeholder: 'CC-10482' }]} refresh={['/admin']} testId={`todo-act-${p.key}-match`} done="Matched: confirm it in Check e-Transfer." />
+      <Act ops action="etransfer_receipt_decide" payload={{ receipt: p.related_id, decision: 'ignore' }} label="Not a booking payment" fields={[{ name: 'reason', label: 'What it is (kept in the log)', type: 'text', required: true }]} refresh={['/admin']} testId={`todo-act-${p.key}-ignore`} done="Marked." />
+    </span>) : null),
+  // 5350 (REQ-037): the owner submits the dispute pack in the Stripe Dashboard, then marks it here
+  dispute_pack_submit: (p) => (p.booking_number ? (
+    <span className="ad-actions">
+      <Link prefetch={false} className="btn btn--primary btn--sm" href={`/admin/bookings/${encodeURIComponent(p.booking_number)}?tab=documents`} data-testid={`todo-act-${p.key}-open`}>Open the pack</Link>
+      <Act ops action="dispute_pack_mark_submitted" payload={{ booking: p.booking_number }} label="Mark submitted" refresh={['/admin']} testId={`todo-act-${p.key}-submitted`}
+        confirm="Only after you submitted the pack in the Stripe Dashboard." done="Marked submitted." />
+    </span>) : null),
   override_approve: (p) => (p.related_id ? (
     <span className="ad-actions">
       <Act ops action="override_decide" payload={{ id: p.related_id, decision: 'approve' }} label="Approve" variant="primary" refresh={['/admin']} testId={`todo-act-${p.key}-approve`} done="Approved." />

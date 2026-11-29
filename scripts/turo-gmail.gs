@@ -4,8 +4,12 @@
 // the car's calendar. Each email is sent once (its id is remembered). Nothing in Gmail is changed or deleted.
 // R51 (5204): bounce emails (mailer-daemon, postmaster: emails that an insurer's server refused) go to /api/inbound/bounce
 // the same way, so the site marks the send failed and tells an Admin. After updating, Run "setup" once again.
+// 5350 (REQ-038): the e-Transfer emails (from Interac or the bank) go to /api/inbound/etransfer the same way, so the site
+// matches each to its booking for Finance. Run this script in the mailbox that gets the e-Transfer emails (the company
+// e-Transfer email of Program settings), or forward those emails to rent@. After updating, Run "setup" once again.
 const ENDPOINT = 'https://carmacars.ca/api/inbound/turo';
 const BOUNCES = 'https://carmacars.ca/api/inbound/bounce';
+const ETRANSFERS = 'https://carmacars.ca/api/inbound/etransfer';
 const TOKEN = 'PASTE_TOKEN_HERE';
 const MAILBOX = 'rent@carmacars.ca';
 
@@ -18,6 +22,7 @@ function setup() {
 function syncTuro() {
   sync_('from:turo.com newer_than:3d');
   sync_('from:(mailer-daemon OR postmaster) newer_than:3d', BOUNCES, /mailer-daemon|postmaster/i);
+  sync_('"e-Transfer" ("sent you" OR deposited) newer_than:3d', ETRANSFERS, /interac|e-?transfer|bank|rbc|td|cibc|bmo|scotia|tangerine|desjardins|simplii|eq/i);
 }
 
 function sync_(query, endpoint, fromRe) {
