@@ -5,7 +5,7 @@ This file is read at the start of every Claude Code session and by every helper 
 ## Owner requirements (read first)
 
 1. Before any work, read `docs/owner/requirements.md`. It holds every owner instruction as a standing rule (REQ-###, status, proof, Done when).
-2. Any new or changed owner instruction is added to that file BEFORE work on it starts, with his words, the date and a Done when line. Then run `node scripts/check-requirements.mjs --export`.
+2. Any new or changed owner instruction is added to that file BEFORE work on it starts, with his words, the date and a Done when line. Then run `node scripts/check-requirements.mjs --export`. A helper takes the next free REQ number only after fetching origin/r50-hotfix2, and checks again before pushing (Nov 28: two helpers both used REQ-166, then REQ-177).
 3. Every helper brief quotes the relevant REQ items verbatim (id, quote, Done when). Every commit message names the REQ ids it touches.
 4. Update status, Proof and Test in the same commit as the work. "done" needs a Proof and a Test; a missing test is recorded as `Test: GAP` and counts as an open item.
 5. The not-done items feed the weekly Admin call deck through `docs/owner/requirements.json`.
