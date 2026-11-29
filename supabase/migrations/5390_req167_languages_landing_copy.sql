@@ -25,5 +25,7 @@ begin
   execute n;
 end $$;
 
--- the stored rows (5321) follow now, not at the next 10-minute run
-select app.sitemap_rows_refresh();
+-- the stored rows (5321): drop only the landing pages with no copy now (bounded); the 10-minute job rebuilds the rest.
+-- A full app.sitemap_rows_refresh() here would rebuild about 9.6M rows inside the deploy's migration transaction.
+delete from app.sitemap_rows_cache c
+where c.kind = 'landing' and c.path in (select app.seo_page_path(p.slug) from seo_pages p where p.copy = '{}'::jsonb);
