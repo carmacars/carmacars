@@ -20,14 +20,15 @@ select test.eq('and a Resend test inbox', test.nmt_mail(null, 'delivered+x@resen
 select test.eq('a real customer with +verify- in the address is queued', test.nmt_mail(null, 'jane+verify-x@gmail.com', 'j'), 'queued:');
 select test.eq('a real address is queued', test.nmt_mail('nmt_real', 'nmt_real@example.test', 'd'), 'queued:');
 
--- the hourly Admin digest (the sender of the :30 bounces) writes nothing that can send
+-- the hourly Admin digest (the sender of the :30 bounces) writes nothing that can send; its own row has the key
+-- staff_digest_hourly| (5470: the rows above, made with its code, no longer count as a digest that went)
 insert into staff_email_digest_items (user_id, audience, code, line, url, created_at) values (test.id('nmt_admin'), 'staff_admin', 'staff_review_received', 'A review', '/admin', now() - interval '2 hours');
 insert into staff_email_digest_items (user_id, audience, code, line, url, created_at) values (test.id('nmt_real'), 'staff_admin', 'staff_review_received', 'A review', '/admin', now() - interval '2 hours');
 update users set staff_email_digest = 'hourly' where id in (test.id('nmt_admin'), test.id('nmt_real'));
 select app.admin_email_digests(now());
-select test.eq('the digest row for the test Admin is suppressed', (select status from notification_outbox where code = 'staff_digest_hourly' and recipient_user_id = test.id('nmt_admin')), 'suppressed');
+select test.eq('the digest row for the test Admin is suppressed', (select status from notification_outbox where code = 'staff_digest_hourly' and recipient_user_id = test.id('nmt_admin') and dedupe_key like 'staff\_digest\_hourly|%'), 'suppressed');
 select test.eq('nothing of the test Admin can be claimed', (select count(*) from notification_outbox where recipient_user_id = test.id('nmt_admin') and status in ('queued', 'sending')), 0::bigint);
-select test.eq('the real Admin''s digest is queued', (select status from notification_outbox where code = 'staff_digest_hourly' and recipient_user_id = test.id('nmt_real')), 'queued');
+select test.eq('the real Admin''s digest is queued', (select status from notification_outbox where code = 'staff_digest_hourly' and recipient_user_id = test.id('nmt_real') and dedupe_key like 'staff\_digest\_hourly|%'), 'queued');
 
 -- a bounce: the address is suppressed and no job queues it again
 insert into email_suppressions (email, scope, reason, detail) values ('nmt_gone@example.test', 'all', 'bounce', 'test');

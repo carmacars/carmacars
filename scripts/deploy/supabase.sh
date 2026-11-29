@@ -7,7 +7,8 @@
 #   scripts/deploy/supabase.sh migrate   apply only the migrations not yet applied, through the Management API
 #   scripts/deploy/supabase.sh templates load the email templates into the catalogue (the sender renders them)
 #   scripts/deploy/supabase.sh auth      redirect URLs and the invitation email link (Supabase Auth)
-#   scripts/deploy/supabase.sh outbox    deploy the send-outbox Edge Function and schedule it every minute
+#   scripts/deploy/supabase.sh outbox    deploy the send-outbox Edge Function and schedule it every minute, then fail
+#                                        the deploy if the Admin alert path is off (alert_check, REQ-541)
 #   scripts/deploy/supabase.sh debit     deploy the owner-debit Edge Function (the automatic monthly owner debit) and
 #                                        schedule it hourly
 #   scripts/deploy/supabase.sh calsync   deploy the calendar-sync Edge Function (Turo and other calendar links) and
@@ -389,7 +390,26 @@ deploy_fn() { # slug job schedule timeout_ms token_name label
   rm -rf "$dir"
 }
 
-outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; ses_report; }
+outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; ses_report; alert_check; }
+
+# REQ-541 (Nov 29: "the notifications have turned off automatically with the new deploy yet again"): the deploy fails
+# when the Admin alert path is off (app.admin_alert_check, 5470): no Admin who gets alert emails, the send-outbox job
+# missing or paused, due email waiting with nothing sent, or Admin digest lines held past their digest. A problem that
+# clears by itself (the sender catching up after the deploy) gets ALERT_CHECK_MINUTES (default 10) before it fails.
+alert_check() {
+  if [ "$DB_BACKEND" = vps ] && ! vps_is_live; then return 0; fi
+  local minutes="${ALERT_CHECK_MINUTES:-10}" r deadline
+  deadline=$(( $(date +%s) + minutes * 60 ))
+  while :; do
+    r=$(sbq "select app.admin_alert_check($minutes) as c") || die "Admin alerts: the check could not run"
+    if [ "$(jq -r '.[0].c.ok' <<<"$r")" = true ]; then
+      notice "Admin alerts: on ($(jq -r '.[0].c.admins' <<<"$r") Admin(s) get alert emails; the outbox sent $(jq -r '.[0].c.sent_recent' <<<"$r") in the last $minutes minutes)"
+      return 0
+    fi
+    [ "$(date +%s)" -lt "$deadline" ] || die "Admin alerts are off after this deploy: $(jq -r '.[0].c.problems | join("; ")' <<<"$r")"
+    sleep 30
+  done
+}
 
 # REQ-147 (Nov 28: "it seems like the emails still have not switched over to Amazon SES"): the deploy says whether the
 # sender it just called sends through SES, and names what is missing when not. Names only, never a value.
