@@ -19,9 +19,4 @@ One current list of the laptop work: what Abbas clicks, and what Claude does on 
 4. Close every tab opened for these items when done.
 
 ## Almash builds
-The 4 simple sites (tokenrocket.ca, boook.ca, buybackprogram.ca, adrunners) have a database, Admin portal and SES email built (branch admin-db-email, merged after a security review). To go live, per site, Claude opens each page and fills it; Abbas clicks:
-1. Supabase: create the project (Claude runs the migration and adds the Admin row).
-2. Supabase Auth: Abbas sets his own Admin password.
-3. Amazon SES: verify the domain (Claude adds the DNS records) and the IAM key with ses:SendEmail (Abbas copies the secret into Vercel).
-4. Vercel: Claude sets the other env vars (including a new random LEAD_IP_SALT for the form limit); for boook.ca the old public admin password variables are removed.
-cleanguys and almash: the Admin sign-in is being made unforgeable (branch admin-auth-fix); once merged, Abbas sets his Admin password in Supabase Auth.
+Owner, Nov 28 19:33: no Vercel, no Supabase cloud; every Almash business moves to the same setup as CarmaCars (OVH server, Cloudflare, Amazon SES, Resend, Quo); OpenClaw removed. The go-live list per business is being written in almashdev/almash, branch almash-rebuild, docs/handoff/OWNER_STEPS.md. Its clicks are added here, taken to the last step, once the move is built.
