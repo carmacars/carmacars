@@ -1404,6 +1404,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-178",
+    "title": "New terms: one tap to accept at sign-in, for every account type",
+    "area": "10. Staff portals and academy",
+    "status": "in progress",
+    "asked": "Nov 28 22:27",
+    "owner_quote": "\"whenever somebody signs in, there's a new agreement for any of the accounts across renter, staff, owners, investor, or anything. Then the new agreement should just be a simple tap here to accept new terms type of thing, right?\"",
+    "rule": "when a new version of any agreement or terms that a person's account is bound by is published (renter terms, staff agreements, owner agreements and the 2-month notice, investor documents, lead generator terms, and any other), that person sees one screen at their next sign-in: what changed in plain words, a link to the full text, and one \"Accept new terms\" button. Acceptance is recorded with the version, time and person, and the signed copy is kept. Nothing else is asked. A legal document that needs a real signature (a new car's Schedule A, a power of attorney) keeps its signing flow.",
+    "done_when": "publishing a new version of any account type's terms shows the one-tap screen at the next sign-in for those accounts, the acceptance is stored and shown in Admin, and the owner 2-month notice applies to an owner from the moment they accept it (owners on the old version keep 30 days until they do).",
+    "proof": "to be added with the work",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",

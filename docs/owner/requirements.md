@@ -1047,6 +1047,16 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: a later task, not started until the owner says. An AI receptionist answers calls to the business line (questions, bookings, routing to staff), costing less per month and per minute than Quo's Sona, keeping the Quo number and staff routing.
 - Done when: a cost comparison against Sona is written, the owner picks an option, and the receptionist answers live calls at a lower cost.
 
+### REQ-178 New terms: one tap to accept at sign-in, for every account type
+- Status: in progress
+- Proof: to be added with the work
+- Test: GAP
+- Asked: Nov 28 22:27
+- Owner: "whenever somebody signs in, there's a new agreement for any of the accounts across renter, staff, owners, investor, or anything. Then the new agreement should just be a simple tap here to accept new terms type of thing, right?"
+- Rule: when a new version of any agreement or terms that a person's account is bound by is published (renter terms, staff agreements, owner agreements and the 2-month notice, investor documents, lead generator terms, and any other), that person sees one screen at their next sign-in: what changed in plain words, a link to the full text, and one "Accept new terms" button. Acceptance is recorded with the version, time and person, and the signed copy is kept. Nothing else is asked. A legal document that needs a real signature (a new car's Schedule A, a power of attorney) keeps its signing flow.
+- Owner, Nov 28 22:27, on staff two-step sign-in: "No need for an authenticator app." Rule: staff sign-in does not require an authenticator app.
+- Done when: publishing a new version of any account type's terms shows the one-tap screen at the next sign-in for those accounts, the acceptance is stored and shown in Admin, and the owner 2-month notice applies to an owner from the moment they accept it (owners on the old version keep 30 days until they do).
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
