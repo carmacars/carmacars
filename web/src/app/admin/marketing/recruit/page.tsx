@@ -22,7 +22,7 @@ export default async function Recruit({ searchParams }: { searchParams: Promise<
   const status = sp.status ?? 'open';
   const r = await read<{ enabled: boolean; rows: Lead[]; counts: { all: number; open: number; do_not_contact: number } }>('recruit_leads', { status: status === 'all' ? '' : status, q: sp.q });
   return (<>
-    <PageHead kicker="Marketing" title="Owner recruitment" purpose="Prospective owners from classified ads. Phone them first; email or text only with consent in the log.">
+    <PageHead kicker="Sales and marketing" title="Owner recruitment" purpose="Prospective owners from classified ads. Phone them first; email or text only with consent in the log.">
       <Act action="recruit_lead_save" label="Add a lead" variant="primary" testId="rc-add" go="/admin/marketing/recruit/{id}" done="Added."
         fields={[{ name: 'listing_url', label: 'The classified ad\'s address (https://...)', type: 'text', wide: true },
           { name: 'contact_kind', label: 'Who is selling', type: 'select', options: CONTACT_KINDS, value: 'private_seller', required: true },

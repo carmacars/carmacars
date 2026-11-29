@@ -84,7 +84,7 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
   const page = await ctx.newPage();
   await signIn(page, admin.email, '/admin');
 
-  // the menu (r27, second cut): seven groups, 20 links; Cars, People, Marketing, Money and Settings are one link each
+  // the menu (r27, second cut): seven groups, 20 links; Cars, People, Sales and marketing, Money and Settings are one link each
   await page.goto('/admin/owner-money', { waitUntil: 'networkidle' });
   const nav = page.getByTestId('admin-nav');
   if (phone()) await page.getByTestId('nav-menu').click();
@@ -94,7 +94,7 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
   }
   // 20 since r27 (other branches may shorten Today and Bookings further, never lengthen them)
   expect(await nav.locator('.gn__links a, a.gn__single').count()).toBeLessThanOrEqual(20);
-  for (const l of ['Cars', 'People', 'Marketing', 'Money', 'Settings', 'Damage and claims', 'Reviews'])
+  for (const l of ['Cars', 'People', 'Sales and marketing', 'Money', 'Settings', 'Damage and claims', 'Reviews'])
     await expect(nav.getByRole('link', { name: new RegExp(`^${l}\\s*\\d*$`) })).toHaveCount(1);
   // Money is current on Owner money; the rows on top: Money's pages, then Owner money's tabs
   await expect(nav.locator('a[aria-current="page"]')).toHaveText(/^Money/);
