@@ -132,6 +132,11 @@ export function refusalText(reason: string): string {
   return reason.replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[token]').replace(/\s+/g, ' ').trim().slice(0, 400);
 }
 
+/** REQ-165: a refused reset request goes to site errors only when the auth server failed (5xx) or did not answer (0). */
+export function resetRefusalLogged(status: number): boolean {
+  return status === 0 || status >= 500;
+}
+
 /** REQ-165: the site error line of a reset email the auth server refused (its status, code and reason). */
 export function resetRefusalMessage(status: number, err: { message?: string; code?: string } | null | undefined): string {
   return `POST action /reset-password: the auth server did not send the reset email (${status || 'no answer'}${err?.code ? ` ${err.code}` : ''}): ${refusalText(err?.message ?? 'no reason given')}`;

@@ -3,7 +3,7 @@
 //   node --test --experimental-strip-types src/lib/auth/oauth.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountName, decodeFlow, enabledProviders, encodeFlow, finishOAuth, oauthMessage, refusalText, resetRefusalMessage, type FinishDeps, type OAuthExchange, type OAuthFlow } from './oauth.ts';
+import { accountName, decodeFlow, enabledProviders, encodeFlow, finishOAuth, oauthMessage, refusalText, resetRefusalLogged, resetRefusalMessage, type FinishDeps, type OAuthExchange, type OAuthFlow } from './oauth.ts';
 
 const flow = (o: Partial<OAuthFlow> = {}): OAuthFlow => ({ p: 'google', next: null, intent: 'signin', again: false, state: 's1', t: Date.now(), ...o });
 
@@ -124,4 +124,9 @@ test('REQ-165: a refused reset email is kept in site errors with the status, the
   const m = resetRefusalMessage(500, { code: 'unexpected_failure', message: 'Error sending recovery email to frank@example.com' });
   assert.equal(m, 'POST action /reset-password: the auth server did not send the reset email (500 unexpected_failure): Error sending recovery email to [email]');
   assert.match(resetRefusalMessage(0, { message: 'fetch failed' }), /\(no answer\): fetch failed/);
+});
+
+test('REQ-165: only a failed auth server (5xx) or no answer is logged; 400, 422, 429 and 200 are not', () => {
+  for (const s of [0, 500, 502, 504]) assert.equal(resetRefusalLogged(s), true, String(s));
+  for (const s of [200, 400, 422, 429]) assert.equal(resetRefusalLogged(s), false, String(s));
 });

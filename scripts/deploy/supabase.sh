@@ -266,11 +266,21 @@ auth_server() {
   notice "Auth on the company server: updated $(jq -r 'keys - ["smtp_pass", "smtp_user", "external_google_secret"] + (if has("external_google_secret") then ["the Google client secret"] else [] end) | join(", ")' <<<"$patch")"
   if [ -n "${old:-}" ] && jq -e 'has("smtp_host")' <<<"$patch" > /dev/null; then
     sb_keys || die "auth: the anon or service_role key was not returned"
-    if r=$(sb_auth_get | SB_URL="$SB_URL" SB_ANON_KEY="$SB_ANON_KEY" SB_SERVICE_KEY="$SB_SERVICE_KEY" APP_URL="$APP_URL" node "$HERE/auth-check.mjs" check --recover-only); then
+    # only "recover 200" proves SES sends; a 429 (a probe in the last minute) is not a test: wait out GoTrue's
+    # per-address minute once and try again, then go back to the previous SMTP settings
+    local try sent=""
+    for try in 1 2; do
+      r=$(sb_auth_get | SB_URL="$SB_URL" SB_ANON_KEY="$SB_ANON_KEY" SB_SERVICE_KEY="$SB_SERVICE_KEY" APP_URL="$APP_URL" node "$HERE/auth-check.mjs" check --recover-only) || true
+      if jq -e '.notes | any(startswith("recover 200"))' <<<"$r" > /dev/null 2>&1; then sent=1; break; fi
+      jq -e '.warns | any(test("answered 429"))' <<<"$r" > /dev/null 2>&1 && [ "$try" = 1 ] || break
+      log "auth: the probe reset email was rate limited (429); trying again in 65 s"
+      sleep 65
+    done
+    if [ -n "$sent" ]; then
       notice "Auth emails: Amazon SES SMTP ($(jq -r '.notes | join("; ")' <<<"$r"))"
     else
       sb_auth_patch "$old" > /dev/null
-      warn "Auth emails: Amazon SES SMTP refused the probe reset email ($(jq -r '.fails | join("; ")' <<<"$r" 2>/dev/null)); the previous SMTP settings are back. The SES key needs ses:SendRawEmail"
+      warn "Auth emails: Amazon SES SMTP did not send the probe reset email ($(jq -r '(.fails + .warns) | join("; ")' <<<"$r" 2>/dev/null)); the previous SMTP settings are back. The SES key needs ses:SendRawEmail"
     fi
   fi
 }

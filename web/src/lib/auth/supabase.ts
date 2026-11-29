@@ -5,7 +5,7 @@ import { required } from '@/lib/env';
 import { readSession } from './session-cookie';
 import { verifyAccessToken } from './jwt-verify';
 import type { AuthAdapter, AuthResult, PhoneCodeResult, SessionUser } from './types';
-import { OAUTH_PROVIDERS, resetRefusalMessage } from './oauth';
+import { OAUTH_PROVIDERS, resetRefusalLogged, resetRefusalMessage } from './oauth';
 import { mobileToken } from '@/server/mobile/context';
 
 // Who is signed in, per server render, from the session cookie: the access token is verified with the project's
@@ -133,8 +133,9 @@ export function supabaseAuth(): AuthAdapter {
       const r = await gotrue('/recover', { email: email.trim().toLowerCase() }, { query: { redirect_to: redirectTo } })
         .catch((e: unknown) => ({ ok: false, status: 0, err: { message: String((e as Error)?.message ?? e) } as { message: string; code?: string } }));
       // REQ-165: the person always sees the same answer (no hint whether the address has an account); a reset email the
-      // auth server did not send is kept in site errors with its reason
-      if (!r.ok) await logResetRefusal(r.status, r.err);
+      // auth server failed to send (5xx, or no answer) is kept in site errors with its reason. 400, 422 and 429 are the
+      // person's own input or pace, not a fault
+      if (resetRefusalLogged(r.status)) await logResetRefusal(r.status, r.err);
     },
     async resendConfirmation(email, redirectTo) {
       const r = await gotrue('/resend', { type: 'signup', email: email.trim().toLowerCase() }, { query: { redirect_to: redirectTo } }).catch(() => null);
