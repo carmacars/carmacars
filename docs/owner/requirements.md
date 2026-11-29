@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519, 5679-6679.
+Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 6680-6841 (fourth pass), 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519 and 5679-6279.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -341,8 +341,10 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Test: supabase/tests/99_h57e_money.sql (section 5)
 - Asked: Nov 25 17:37
 - Owner (Nov 29 08:42): "i added the pdfs to the stripe dispute but u didnt upload the customer signature, do that and make sure the customer information is accurate"
-- Rule: pack for CC-10468 with renter ID, selfie and partner ID; deadline Dec 7.
-- Done when: the pack is complete and submitted by the owner.
+- Owner (Nov 27, chat turn 6295 to 6315): "go ahead and include the renter's ID and selfie and stuff for the disputed charge. And make sure that Stripe knows that we do that for every rental."
+- Owner (Nov 27, chat turns 6567, 6643 to 6650): "Don't accept the decision, try to keep appealing it." / "Include in the email that we're recording all customer calls and getting customers to send ids and selfies with their id and we log their ip and location when they sign the rental agreement and we log all interactions with our website ... we see the customer in person and they rent a real physical item, a car. And we insure them." / "Send me the stripe dispute pack and the stripe unban doc or zip or whatever."
+- Rule: pack for CC-10468 with renter ID, selfie and partner ID; deadline Dec 7. A lost decision is never accepted: the appeal is sent again and states each point (call recordings, ID and selfie, IP and location at signing, site interaction log, in-person physical rental, insured), and the unban document or zip is delivered to the owner. The statement about checks for every rental is limited to what each booking's record shows (see REQ-290).
+- Done when: the pack is complete and submitted by the owner, an appeal that states each point above has been sent and no decision has been accepted, and the unban document is delivered to him.
 
 ### REQ-038 Record e-Transfers
 - Status: in progress
@@ -1251,6 +1253,10 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Proof: merge 38c7572a (r50-hotfix2-infra); .github/workflows/deploy-vps.yml; Done when needs the live site after the combined deploy (builds on GitHub runners)
 - Test: GAP
 - Asked: Nov 25 21:58
+- Owner (Nov 27, chat turn 6479): "But the CI runs fail often, don't they? What if I just use the Cloudflare server to do the work that the GitHub minutes work is doing"
+- Owner (Nov 27, chat turns 6481 to 6488): "or just do the tests only at night from like 2am to 7am no? also laptop is on" / "keep the repo public until u switch to the server, i dont wait to get stuck not having github minutes cuz u cant figure out how to switch to the server"
+- Rule (added): CI and test jobs move to the Almash server, or run only from 2am to 7am Toronto, so GitHub minutes stay above zero. The repository stays public until that runner is proven (this holds REQ-181 private until then, by the owner's choice). Cloudflare as CI host was asked, not decided.
+- Done when (added): CI and test jobs run on the Almash server, or only 2am to 7am Toronto; the runner is proven on a full run; GitHub minutes stay above zero; then the repository is made private.
 - Done when: tests and builds run on GitHub runners.
 
 ### REQ-089 Full test of every portal
@@ -1648,6 +1654,9 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner (Nov 29 08:42): "my name shows up on privacy policy and idk where else"
 - Owner (Nov 29 04:11): "remove my name from everywhere asap"
 - Rule: no owner or director name (either owner's full name or first name) on any public page, structured data, sitemap, llms file, public PDF or public repository. Signed agreements shown only to their own parties may name the signing officer.
+- Owner (Nov 27, chat turns 6474 and 6476): "you have not made my GitHub repo private yet, when you should have." / "The solution is to make it public when we are testing things out and doing a deploy, and then put it back to private when we are not doing anything or just building."
+- Rule (added): the repositories are made private. The owner's toggle proposal (public during deploys) was advised against: a full CI run uses 510 minutes, the free plan has 2,000 a month, a full run costs about US$4. His decision on public windows, a GitHub billing cap or CI elsewhere is recorded with his answer (see REQ-088).
+- Done when (added): carmacars/carmacars and every almashdev repository are private, checked with `gh api`, and his decision on the CI cost is recorded.
 - Done when: the page the owner saw no longer shows the name, a build check fails if an owner name reaches a public page or the public build output, and the repository is private or holds no owner name.
 
 ### REQ-182 A ChatGPT business profile for CarmaCars
@@ -2466,6 +2475,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 20 (chat turn 5628)
 - Owner: "And you're mapping all notifications and emails and texts and pretty much all types of data that is necessary to build, right?"
 - Rule: One registry lists each event with recipients, channels, template, locked or optional, and test, plus each record type with who can see or edit it. A check fails a build that adds an event or field without an entry. The Almash half is in the Almash requirements file.
+- Owner (Nov 27, chat turn 6450): "I think you need a thorough review of every single notification sent out as many are missing"
+- Rule (added): the registry starts from an audit of what fires today. docs/notifications/matrix.md lists every event by recipient (renter, owner, staff by function, Admin, insurer) and channel (bell, push, email, text, calendar invite) as present, added or fixed. Each missing notification is added in CarmaCars voice.
+- Done when (added): the matrix exists, each missing notification is added, and a DB test fails when a catalogued event has no recipient or channel.
 - Done when: The registry file exists and a check fails a build that adds an event with no entry.
 ### REQ-280 Fees on an owner's own booking are billed at once, then invoiced, then deducted
 - Status: not started
@@ -2548,6 +2560,51 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: after each deploy the running build is checked at once and again after 30 minutes; a short database-busy blip never rolls the site back to an older build; a fix or release is reported live only after a check on the live site (in his Chrome when the page needs it); a stuck run is reported with its next action, not left silent.
 - Done when: a deploy report names the running build at deploy and at 30 minutes, a blip test shows no rollback, and no "done" is sent without the live check.
 
+### REQ-289 Past pickup, pay later, coverage choice and the incident card on Admin bookings
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 26 to 27 (chat turns 6393, 6409, 6431, 6433, 6435, 6441)
+- Owner: "Paresh Vakil got the car, he's gonna pay credit card once we figure out a payment processor but he already took the car. Make sure to update that" / "It's an opcf27 coverage booking. Prioritize inputting that as a rental asap because he's driving the car rn" / "I'm kind of confused because pickup means that the car was received by the renter. The pickup time was passed because they got the car on time ... What do you mean by you'll record the pickup once it passes?" / "Paresh is an opcf27 booking right? Did they upload their policy? Do they have an incident card to download?"
+- Rule: REQ-190 covers only how a confirmed booking shows. An Admin (and the connector) can create a booking with its real past pickup time and record the pickup in the same step. An Admin can confirm "pay later" with a reason, which records the pickup, the deposit owed and the card-later payment. create_offer and the Admin form take the coverage choice (Protection Plan or OPCF 27) and ask the renter to upload the policy. The renter's digital incident card is available whenever the renter has the car, paid or not.
+- Done when: each rule above works in Admin and the connector and a 99_ test covers each.
+
+### REQ-290 Stripe account-review pack: both directors' IDs, full checklist, no overclaim
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turns 6295, 6303, 6313, 6315)
+- Owner: "I gave you more stuff than that, like my driver's license and my business partner's driver's license. You didn't put that in there, did you? Why not?" / "U can't fuck this stripe pack up. It's extremely important" / "Were there more things that I've given you, or was it just the IDs missing?" / "go ahead and include the renter's ID and selfie and stuff for the disputed charge. And make sure that Stripe knows that we do that for every rental."
+- Rule: the account-review upload set has 9 files and includes both directors' licences as file 8 (front; back if Stripe asks). The checklist lists every document the owner supplied as included or missing. The letter and rental pages state only what each booking's record shows: records showed 17 of 44 rentals fully checked before pickup, so "every rental" was replaced by a truthful process description. The owner's wording becomes true only if he approves requiring an approved licence and selfie before a pickup can be recorded (offered in turn 6320, not yet answered).
+- Done when: the 9-file set includes both directors' licences, the checklist shows each owner document as included or missing, the letter makes no claim the record does not show, the CC-10468 evidence includes her licence and selfie, and the owner has answered the pickup-gate offer.
+
+### REQ-291 One App Store listing for CarmaCars
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 25 (chat turn 6280)
+- Owner: "Only one app listing for CarmaCars on that page. Don't forget that."
+- Rule: the CarmaCars page in Apple App Store Connect holds exactly one app record. The same rule applies when listings are made for the Almash apps (Almash REQ-003 covers per-brand accounts).
+- Done when: the page shows exactly one CarmaCars app record, checked before and after any change.
+
+### REQ-292 A card processor that allows car rentals, 30 day holds, a full API and an in-person reader
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 27 (chat turn 6498)
+- Owner: "the payment processor issue still hasnt been solved, i need a payment processor that allows car rentals and can do 30 day holds and has a good api access and in person reader that connects to my website"
+- Rule: REQ-031 (cards off while no processor) and the deposit REQ (authorizations, not funds sent back) exist, but none states the processor needs. The processor must accept car rental, hold a card authorization for 30 days, have a full API and have an in-person reader that works with the website.
+- Done when: a written comparison of processors meeting those four needs exists, the owner picks one, checkout, the deposit hold and the reader work on it, and the REQ-031 switch is turned on.
+
+### REQ-293 A car swap keeps the booked price
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 27 to 28 (chat turns 6589, 6594, 6662, 6668, 6670)
+- Owner: "make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte." / "Put 10600 into the ford Taurus at the exact same rate" / "Exact same price though"
+- Rule: changing a booking's car keeps rental, protection and total as booked unless the owner says otherwise. (On CC-10600 the Protection Plan had to be reset by hand.)
+- Done when: a 99_ test shows a car change leaves rental, protection and total unchanged.
+
 ## One-off actions from the audit
 
 These are customer or account actions, not standing rules. "Checked" means a read-only CarmaCars connector call on Nov 29.
@@ -2569,3 +2626,5 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - O. Turns 6725 and 6727 (Nov 28 11:10): "Remove [his number] from Ariyan davani. That's my phone number, abbas" and "You do it". Done at turn 6758: the phone was cleared in Admin on CC-10004 and the connector showed no phone. Tracked in REQ-149.
 - P. Turn 6763 (Nov 28 about 12:00): "You should remove the field staff, whatever, from my admin account, obviously." Built as REQ-158 (migration 5247). Open: check his Admin account shows no Field work switch after the deploy.
 - Q. Turn 6791 (Nov 28 about 13:20): "Add those people to the rental desk". Done at turn 6792: CC-10673 (Paresh Vakil) and CC-10674 (Dost Muhammad) added, CC-10608 (Mike Samis) updated, CC-10137 and CC-10468 already there. Open: whether Paresh and Dost have their cars (record the pickup so the calendar blocks them); close the trips of CC-10137 and CC-10468 and record the return of CC-10608 once he answers.
+- R. Turns 6573 and 6575 (Nov 27): "10661 and 10665 need to be sent out as invoices and rental agreements ASAP to that email. Unavailable info gets left empty." / "U can't send the CAA rentals rn? It's urgent. Insurance closes at 5pm." Open: CC-10665 is draft insurer invoice INS-5008, CC-10661 has no insurer invoice. Send both invoices and agreements to the insurer address he gave, from blindspotcarrental@ (REQ-137), blank where unknown, and log it.
+- S. Turn 6533 (Nov 27): "Get the WhatsApp business number id for me." Open: give him the number id (or the exact screen to read it) and store it as a secret, never in the repo.

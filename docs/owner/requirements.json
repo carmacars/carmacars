@@ -438,8 +438,8 @@
     "status": "in progress",
     "asked": "Nov 25 17:37",
     "owner_quote": null,
-    "rule": "pack for CC-10468 with renter ID, selfie and partner ID; deadline Dec 7.",
-    "done_when": "the pack is complete and submitted by the owner.",
+    "rule": "pack for CC-10468 with renter ID, selfie and partner ID; deadline Dec 7. A lost decision is never accepted: the appeal is sent again and states each point (call recordings, ID and selfie, IP and location at signing, site interaction log, in-person physical rental, insured), and the unban document or zip is delivered to the owner. The statement about checks for every rental is limited to what each booking's record shows (see REQ-290).",
+    "done_when": "the pack is complete and submitted by the owner, an appeal that states each point above has been sent and no decision has been accepted, and the unban document is delivered to him.",
     "proof": "branch h57e-money (not on main, not live): migration 5350 (dispute_packs.due_at; app.dispute_pack_view with the checklist: the renter's licence front and back, the selfie, other IDs, the signed agreement, built, submitted; app.dispute_pack_prepare raises the Admin To do \"Submit the dispute pack\" due at the deadline, alerts 5, 2 and 1 days before; app.dispute_pack_add_id adds the partner's ID on legal hold and rebuilds the pack; public.server_dispute_evidence prints it beside the licence and selfie; app.dispute_pack_mark_submitted, Admins only); web DisputePack.tsx on the Agreement card, the To do on Today, connector tools dispute_pack, dispute_pack_prepare, dispute_pack_mark_submitted; guide 5351 (Admin, Requests, offers and bookings). Left after deploy: an Admin uploads the partner's ID on CC-10468 and prepares the pack due Dec 7; the owner submits it in the Stripe Dashboard and presses Mark submitted",
     "test": "supabase/tests/99_h57e_money.sql (section 5)"
   },
@@ -3428,6 +3428,66 @@
     "owner_quote": "\"None of the new features are live\" / \"Make sure the bug fixes are done.\" / \"feel free to use my laptop to not only make sure everything is working as it should, but also to read through the Claude chat, make sure every single thing that we've discussed has been done\" / \"You seem stuck, hurry up\"",
     "rule": "after each deploy the running build is checked at once and again after 30 minutes; a short database-busy blip never rolls the site back to an older build; a fix or release is reported live only after a check on the live site (in his Chrome when the page needs it); a stuck run is reported with its next action, not left silent.",
     "done_when": "a deploy report names the running build at deploy and at 30 minutes, a blip test shows no rollback, and no \"done\" is sent without the live check.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-289",
+    "title": "Past pickup, pay later, coverage choice and the incident card on Admin bookings",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 26 to 27 (chat turns 6393, 6409, 6431, 6433, 6435, 6441)",
+    "owner_quote": "\"Paresh Vakil got the car, he's gonna pay credit card once we figure out a payment processor but he already took the car. Make sure to update that\" / \"It's an opcf27 coverage booking. Prioritize inputting that as a rental asap because he's driving the car rn\" / \"I'm kind of confused because pickup means that the car was received by the renter. The pickup time was passed because they got the car on time ... What do you mean by you'll record the pickup once it passes?\" / \"Paresh is an opcf27 booking right? Did they upload their policy? Do they have an incident card to download?\"",
+    "rule": "REQ-190 covers only how a confirmed booking shows. An Admin (and the connector) can create a booking with its real past pickup time and record the pickup in the same step. An Admin can confirm \"pay later\" with a reason, which records the pickup, the deposit owed and the card-later payment. create_offer and the Admin form take the coverage choice (Protection Plan or OPCF 27) and ask the renter to upload the policy. The renter's digital incident card is available whenever the renter has the car, paid or not.",
+    "done_when": "each rule above works in Admin and the connector and a 99_ test covers each.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-290",
+    "title": "Stripe account-review pack: both directors' IDs, full checklist, no overclaim",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 25 (chat turns 6295, 6303, 6313, 6315)",
+    "owner_quote": "\"I gave you more stuff than that, like my driver's license and my business partner's driver's license. You didn't put that in there, did you? Why not?\" / \"U can't fuck this stripe pack up. It's extremely important\" / \"Were there more things that I've given you, or was it just the IDs missing?\" / \"go ahead and include the renter's ID and selfie and stuff for the disputed charge. And make sure that Stripe knows that we do that for every rental.\"",
+    "rule": "the account-review upload set has 9 files and includes both directors' licences as file 8 (front; back if Stripe asks). The checklist lists every document the owner supplied as included or missing. The letter and rental pages state only what each booking's record shows: records showed 17 of 44 rentals fully checked before pickup, so \"every rental\" was replaced by a truthful process description. The owner's wording becomes true only if he approves requiring an approved licence and selfie before a pickup can be recorded (offered in turn 6320, not yet answered).",
+    "done_when": "the 9-file set includes both directors' licences, the checklist shows each owner document as included or missing, the letter makes no claim the record does not show, the CC-10468 evidence includes her licence and selfie, and the owner has answered the pickup-gate offer.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-291",
+    "title": "One App Store listing for CarmaCars",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 25 (chat turn 6280)",
+    "owner_quote": "\"Only one app listing for CarmaCars on that page. Don't forget that.\"",
+    "rule": "the CarmaCars page in Apple App Store Connect holds exactly one app record. The same rule applies when listings are made for the Almash apps (Almash REQ-003 covers per-brand accounts).",
+    "done_when": "the page shows exactly one CarmaCars app record, checked before and after any change.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-292",
+    "title": "A card processor that allows car rentals, 30 day holds, a full API and an in-person reader",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 27 (chat turn 6498)",
+    "owner_quote": "\"the payment processor issue still hasnt been solved, i need a payment processor that allows car rentals and can do 30 day holds and has a good api access and in person reader that connects to my website\"",
+    "rule": "REQ-031 (cards off while no processor) and the deposit REQ (authorizations, not funds sent back) exist, but none states the processor needs. The processor must accept car rental, hold a card authorization for 30 days, have a full API and have an in-person reader that works with the website.",
+    "done_when": "a written comparison of processors meeting those four needs exists, the owner picks one, checkout, the deposit hold and the reader work on it, and the REQ-031 switch is turned on.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-293",
+    "title": "A car swap keeps the booked price",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 27 to 28 (chat turns 6589, 6594, 6662, 6668, 6670)",
+    "owner_quote": "\"make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte.\" / \"Put 10600 into the ford Taurus at the exact same rate\" / \"Exact same price though\"",
+    "rule": "changing a booking's car keeps rental, protection and total as booked unless the owner says otherwise. (On CC-10600 the Protection Plan had to be reset by hand.)",
+    "done_when": "a 99_ test shows a car change leaves rental, protection and total unchanged.",
     "proof": "none yet",
     "test": "GAP"
   }
