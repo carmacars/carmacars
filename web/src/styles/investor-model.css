@@ -26,8 +26,8 @@
 
 .im-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); }
 .im-head p { margin: 0.25rem 0 0; }
-.im-toggle { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--grey-100); }
-.im-toggle a { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); padding: 0.45rem 0.9rem; border-radius: 999px; min-height: 36px; display: inline-flex; align-items: center; text-decoration: none; }
+.im-toggle { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--ui-r-pill); background: var(--grey-100); }
+.im-toggle a { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); padding: 0.45rem 0.9rem; border-radius: var(--ui-r-pill); min-height: 36px; display: inline-flex; align-items: center; text-decoration: none; }
 .im-toggle a:hover { color: var(--text); }
 .im-toggle a[aria-current="true"] { background: var(--white); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
 .im-toggle a:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
@@ -47,7 +47,7 @@
 .im-table tr.is-strong > * { font-weight: 700; }
 .im-table tbody th[scope="row"] { font-weight: 500; }
 .im-table--lines tbody th[scope="row"] { position: sticky; left: 0; background: var(--white); white-space: normal; min-width: 12rem; }
-.im-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.25rem 0.55rem; border-radius: 999px; background: var(--grey-100); color: var(--text); }
+.im-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.25rem 0.55rem; border-radius: var(--ui-r-pill); background: var(--grey-100); color: var(--text); }
 .im-pill::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; opacity: 0.8; }
 .im-pill.is-paid { background: var(--ui-ok-bg); color: var(--pu-ok); }
 .im-pill.is-due { background: var(--red-50); color: var(--red-700); }
@@ -89,7 +89,7 @@
 .im-chart .neg-f { fill: var(--red-100); }
 .im-chart .cash { fill: none; stroke: var(--red-600); stroke-width: 2.5; }
 .im-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--text-2); margin: 0; padding: 0; list-style: none; }
-.im-legend i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -0.1rem; }
+.im-legend i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: var(--r-1); margin-right: 0.35rem; vertical-align: -0.1rem; }
 .im-grid th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--white); min-width: 15rem; white-space: normal; }
 .im-grid thead th:first-child { left: 0; z-index: 2; }
 .im-grid .is-f { color: var(--text-2); }

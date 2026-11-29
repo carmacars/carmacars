@@ -3,8 +3,8 @@
    Every pair passes AA: black and var(--ui-warn) and red-700 on white, white and amber and red-400 on black. */
 .pu-timer { display: inline-grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 0.15rem 0.4rem; font-variant-numeric: tabular-nums; min-width: 0; }
 .pu-timer__clock { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); line-height: 1.1; letter-spacing: -0.01em; color: var(--text); }
-.pu-timer__tag { font-size: var(--fs-2xs); font-weight: 700; color: var(--red-700); background: var(--red-50); border-radius: 999px; padding: 0.05rem 0.45rem; }
-.pu-timer__bar { grid-column: 1 / -1; display: block; width: 100%; min-width: 3.5rem; height: 3px; border-radius: 3px; background: var(--grey-200); overflow: hidden; }
+.pu-timer__tag { font-size: var(--fs-2xs); font-weight: 700; color: var(--red-700); background: var(--red-50); border-radius: var(--ui-r-pill); padding: 0.05rem 0.45rem; }
+.pu-timer__bar { grid-column: 1 / -1; display: block; width: 100%; min-width: 3.5rem; height: 3px; border-radius: var(--r-1); background: var(--grey-200); overflow: hidden; }
 .pu-timer__bar > span { display: block; height: 100%; width: 100%; background: var(--black); transform-origin: left; transition: transform 1s linear; } /* design-allow: the countdown's progress bar */
 .pu-timer--soon .pu-timer__clock { color: var(--ui-warn); }
 .pu-timer--soon .pu-timer__bar > span { background: var(--ui-warn-line); }

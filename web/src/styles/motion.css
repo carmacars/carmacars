@@ -187,7 +187,7 @@
 /* Show / Hide on password fields (PasswordInput): the button sits inside the field on the right */
 .pw { position: relative; display: block; }
 .pw > .input { width: 100%; padding-right: 4.25rem; }
-.pw__btn { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); min-height: 44px; min-width: 44px; padding: 0 0.6rem; border: 0; background: transparent; color: var(--black); font: inherit; font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; border-radius: var(--r-2, 6px); }
+.pw__btn { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); min-height: 44px; min-width: 44px; padding: 0 0.6rem; border: 0; background: transparent; color: var(--black); font: inherit; font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; border-radius: var(--r-2); }
 .pw__btn:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
 .field--float > .pw > .input { min-height: 56px; padding-top: 1.45rem; padding-bottom: 0.45rem; }
 .field--float:has(> .pw > .input:not(:placeholder-shown)) > .label,
@@ -247,13 +247,13 @@
    Played once over the page, each move 300 ms or less, never blocking it; nothing at all under reduced motion. */
 .mo { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
 .mo-toasts { position: fixed; right: 16px; top: 72px; z-index: 2147483001; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
-.mo-toast { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #111114; color: #fff; text-decoration: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: .92rem; }
-.mo-toast__dot { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #D0111B; }
+.mo-toast { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--ui-r-tile); background: var(--grey-950); color: var(--white); text-decoration: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: .92rem; }
+.mo-toast__dot { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--red-600); }
 .mo-toast.is-out { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .mo { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .mo--sent .mo-plane { position: absolute; left: 50%; top: 55%; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); animation: mo-plane 300ms var(--ease-out) forwards; }
-  .mo--sent .mo-trail { position: absolute; left: 50%; top: calc(55% + 28px); height: 3px; width: 0; border-radius: 3px; background: linear-gradient(90deg, rgba(208, 17, 27, 0), #D0111B); transform-origin: right; animation: mo-trail 300ms var(--ease-out) forwards; }
+  .mo--sent .mo-trail { position: absolute; left: 50%; top: calc(55% + 28px); height: 3px; width: 0; border-radius: var(--r-1); background: linear-gradient(90deg, rgba(208, 17, 27, 0), var(--red-600)); transform-origin: right; animation: mo-trail 300ms var(--ease-out) forwards; }
   @keyframes mo-plane { 0% { transform: translate(-50%, 0) scale(.6) rotate(0); opacity: 0; } 18% { opacity: 1; transform: translate(-50%, -6px) scale(1) rotate(-4deg); } 100% { transform: translate(45vw, -45vh) scale(.7) rotate(-18deg); opacity: 0; } }
   @keyframes mo-trail { 0% { width: 0; opacity: 0; transform: translateX(-60%); } 30% { width: 30vw; opacity: .9; } 100% { width: 50vw; opacity: 0; transform: translate(10vw, -30vh) rotate(-28deg); } }
   .mo--confirmed .mo-check, .mo--offer .mo-check { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: mo-pop 300ms var(--ease-spring) forwards; }
@@ -262,8 +262,8 @@
   @keyframes mo-tick { to { stroke-dashoffset: 0; } }
   .mo--confirmed .mo-keys { position: absolute; left: calc(50% + 46px); top: 30%; opacity: 0; animation: mo-keys 300ms 60ms var(--ease-spring) forwards; }
   @keyframes mo-keys { 0% { opacity: 0; transform: translateY(-40px) rotate(-40deg); } 40% { opacity: 1; transform: translateY(18px) rotate(12deg); } 75% { opacity: 1; transform: translateY(14px) rotate(-6deg); } 100% { opacity: 0; transform: translateY(20px) rotate(0); } }
-  .mo-bit { position: absolute; left: var(--x); top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: mo-fall 300ms var(--d) cubic-bezier(.25, .6, .4, 1) forwards; }
-  .mo-bit--red { background: #D0111B; } .mo-bit--white { background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); } .mo-bit--grey { background: #8a8c92; }
+  .mo-bit { position: absolute; left: var(--x); top: -12px; width: 8px; height: 14px; border-radius: var(--r-1); opacity: 0; animation: mo-fall 300ms var(--d) cubic-bezier(.25, .6, .4, 1) forwards; }
+  .mo-bit--red { background: var(--red-600); } .mo-bit--white { background: var(--white); box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); } .mo-bit--grey { background: var(--grey-500); }
   @keyframes mo-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(var(--r)); } 100% { opacity: 0; transform: translate(var(--dx), 70vh) rotate(calc(var(--r) + 540deg)); } }
   .mo--offer .mo-ring { position: absolute; left: 50%; top: 42%; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 3px solid var(--red-600); opacity: 0; animation: mo-ring 300ms var(--ease-out) forwards; }
   @keyframes mo-ring { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(3.2); } }
@@ -284,17 +284,17 @@
   @keyframes mo-star { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-120px) scale(1); } }
   .mo-toast { animation: mo-toast-in .3s var(--ease-spring); transition: opacity .25s; }
   @keyframes mo-toast-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
-  .mo-toast__dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #D0111B; animation: mo-pulse 300ms var(--ease-out) 3; }
+  .mo-toast__dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--red-600); animation: mo-pulse 300ms var(--ease-out) 3; }
   @keyframes mo-pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(3); opacity: 0; } }
 }
 
 /* ---------- r36: booking and renter portal polish ---------- */
 /* a checklist's progress: "2 of 4 done" with its bar (ChecklistProgress, features/motion/Progress.tsx) */
 .ck-progress { display: grid; gap: 6px; margin-bottom: var(--s-3); }
-.ck-progress__bar { position: relative; height: 6px; border-radius: 999px; background: var(--grey-200, #e6e6e9); overflow: hidden; }
-.ck-progress__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--red-600, #D0111B); transform-origin: left; transform: scaleX(var(--p, 0)); }
-.ck-progress[data-complete] .ck-progress__fill { background: var(--black, #111); }
-.ck-progress__text { margin: 0; color: var(--grey-600, #666); font-weight: 600; }
+.ck-progress__bar { position: relative; height: 6px; border-radius: var(--ui-r-pill); background: var(--grey-200); overflow: hidden; }
+.ck-progress__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--red-600); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.ck-progress[data-complete] .ck-progress__fill { background: var(--black); }
+.ck-progress__text { margin: 0; color: var(--grey-600); font-weight: 600; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* the bar fills from empty to where the checklist is, once, when the page shows */
@@ -312,14 +312,14 @@
   @keyframes sp-now { 0% { transform: scale(0.97); opacity: 0.6; } 40% { transform: scale(1.02); opacity: 1; } 100% { transform: none; } }
   /* the panel that says it worked (Booking confirmed, Paid, Booking updated): rises in, its top rule draws across */
   .pt-ok { position: relative; animation: step-in 300ms var(--ease-out) backwards; }
-  .pt-ok::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 4px; background: var(--red-600, #D0111B); transform-origin: left; transform: scaleX(0); animation: pt-ok-rule 300ms 200ms var(--ease-out) forwards; pointer-events: none; }
+  .pt-ok::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 4px; background: var(--red-600); transform-origin: left; transform: scaleX(0); animation: pt-ok-rule 300ms 200ms var(--ease-out) forwards; pointer-events: none; }
   @keyframes pt-ok-rule { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
 }
 
 /* ---------- r40: the renter's Do this next card and step tracker (shared pieces: .now, .pt-steps, .ck-progress) ---------- */
 /* the stage to do now: the red ring of the portals' accent, its words bold; "your turn" under it */
 .pt-steps li.is-now { font-weight: 700; }
-.pt-steps li.is-now::before { border-color: var(--red-600, #D0111B); box-shadow: 0 0 0 3px rgb(208 17 27 / 0.18); }
+.pt-steps li.is-now::before { border-color: var(--red-600); box-shadow: 0 0 0 3px rgb(208 17 27 / 0.18); }
 .pt-steps li small { display: block; color: var(--text-2); font-size: var(--fs-xs); font-weight: 500; }
 @media (prefers-reduced-motion: no-preference) {
   /* a stage done since the last visit: its tick pops in after the bar has moved (ck-tick, as the checklists) */

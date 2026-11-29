@@ -15,7 +15,7 @@ export function Traction({ t, today, portal = false }: { t: DeckTraction | null;
             <dd className="d3 num" data-testid={`traction-${m.code}`}>{figure(h!.value, m.unit)} <span className="small muted">{m.unit}</span></dd>
             <dd className="small">{change(h!.changePct)}{h!.current !== null ? `${h!.changePct !== null ? '. ' : ''}So far this month: ${figure(h!.current, m.unit)}` : ''}</dd>
             {m.months.length > 1 && <dd aria-hidden="true" style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 40, marginTop: 'var(--s-2)' }}>
-              {bars(m).map((b, i) => <span key={m.months[i]!.month} style={{ flex: 1, height: `${Math.max(3, b)}%`, background: 'var(--accent, currentColor)', opacity: 0.8, borderRadius: 2 }} />)}</dd>}
+              {bars(m).map((b, i) => <span key={m.months[i]!.month} style={{ flex: 1, height: `${Math.max(3, b)}%`, background: 'var(--accent, currentColor)', opacity: 0.8, borderRadius: 'var(--r-1)' }} />)}</dd>}
           </div>))}
       </dl>
       <p className="small muted">{rows.map(({ m }) => m.note).filter(Boolean).join(' ')}</p>

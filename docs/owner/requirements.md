@@ -786,9 +786,10 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: an Admin connector tool changes a renter's phone and email (set or clear), with the usual two-step preview and confirm, logged before and after, Admin only.
 
 ### REQ-151 One clean design across every portal
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Note: the code and its guard are done; the phone and desktop screenshot pass runs in the release's CI (no e2e on the shared machine).
+- Proof: web/src/styles/tokens.css (status, corner and mono tokens); web/src/styles/core.css (.ui-group, .option.is-right/.is-wrong); every portal sheet on kit colours and corners (branch hotfix-design); docs/style-guide.md "REQ-151"
+- Test: web/src/styles/ui-kit.test.ts (REQ-151 tests: kit colours, kit corners, no non-kit token names, no inline colours or corners)
 - Asked: Nov 28 11:14
 - Owner: "the UI across all the portals isn't the exact same. Like, this looks really hideous right now when it should look very clean, like the rest of the design styles that you've described."
 - Rule: every portal (Admin, staff, field, owner, renter, investor) uses the same components and tokens from docs/style-guide.md: cards, headings, form controls, fieldsets and legends, buttons, alerts and spacing look the same everywhere; no page-local styles that differ.

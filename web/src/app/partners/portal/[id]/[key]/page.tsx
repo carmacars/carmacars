@@ -67,7 +67,7 @@ export default async function PartnerPortal({ params }: { params: Promise<{ id: 
       </section>}
       <section className="stack" aria-labelledby="pp-rows">
         <h2 className="d3" id="pp-rows">Your referrals</h2>
-        {d.rows.length === 0 ? <p className="pt-empty muted" style={{ borderRadius: 14, border: '1px dashed var(--grey-300)', padding: 'var(--s-4)' }}>No referrals yet. Your first one shows here as soon as a customer sends a request with your link or code.</p> : (
+        {d.rows.length === 0 ? <p className="pt-empty muted" style={{ borderRadius: 'var(--ui-r-tile)', border: '1px dashed var(--grey-300)', padding: 'var(--s-4)' }}>No referrals yet. Your first one shows here as soon as a customer sends a request with your link or code.</p> : (
           <ul className="rp__rows" data-testid="portal-rows">{d.rows.map((r, i) => (
             <li key={i} className="rp__row">
               <b>{r.first_name || 'Customer'}</b>

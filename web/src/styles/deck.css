@@ -99,7 +99,7 @@
 .dk-shot img { width: 100%; height: auto; display: block; }
 .dk-shot--desktop { flex: 1 1 auto; max-height: 30rem; }
 .dk-shot--desktop img { object-fit: cover; object-position: top left; max-height: 30rem; }
-.dk-shot--phone { flex: 0 1 12rem; border-radius: 14px; }
+.dk-shot--phone { flex: 0 1 12rem; border-radius: var(--ui-r-card); }
 .dk-shot--phone img { object-fit: cover; object-position: top; max-height: 26rem; }
 /* a feature with no screen: how it works, as numbered steps on a dark panel (2026-11-01) */
 .dk-how { background: var(--black); color: var(--white); border-radius: var(--r-2); padding: var(--s-4) var(--s-5); display: grid; align-content: center; gap: var(--s-3); }
@@ -114,7 +114,7 @@
 .dk-chart { width: 100%; height: auto; display: block; }
 .dk-chart text { font-family: var(--font-text); fill: currentColor; }
 .dk-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--text-2); }
-.dk-legend i { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 2px; margin-right: 0.4em; vertical-align: -0.1em; }
+.dk-legend i { display: inline-block; width: 0.9em; height: 0.9em; border-radius: var(--r-1); margin-right: 0.4em; vertical-align: -0.1em; }
 
 /* calculator */
 .dk-calc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }

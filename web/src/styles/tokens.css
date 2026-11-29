@@ -40,6 +40,7 @@
   /* type */
   --font-display: var(--ff-display), "Inter Display", var(--ff-text), "Inter", "SF Pro Display", "Helvetica Neue", Helvetica, "Segoe UI", Roboto, Arial, sans-serif;
   --font-text: var(--ff-text), "Inter", "Helvetica Neue", Helvetica, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --fs-hero: clamp(2.375rem, 1.1rem + 5.6vw, 6rem);
   --fs-d1:   clamp(2.25rem, 1.5rem + 3.2vw, 4.5rem);

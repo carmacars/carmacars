@@ -5,7 +5,7 @@
 .al-head h2 { margin: 0; }
 .al-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .al-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.al-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--grey-300); border-radius: 999px; font-size: 0.85rem;
+.al-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--grey-300); border-radius: var(--ui-r-pill); font-size: 0.85rem;
   color: var(--text); text-decoration: none; background: var(--white); }
 .al-chip:hover { border-color: var(--grey-700); }
 .al-chip[aria-current] { background: var(--grey-900); border-color: var(--grey-900); color: var(--white); }
@@ -18,7 +18,7 @@
 .al-item time { font-size: 0.85rem; color: var(--grey-700); padding-top: 2px; }
 .al-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }  /* one track no wider than the item: a long text wraps (375px overflowed by 200px) */
 .al-main p { margin: 0; }
-.al-type { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: var(--grey-100); font-size: 0.75rem; font-weight: 600; color: var(--grey-800); }
+.al-type { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: var(--ui-r-pill); background: var(--grey-100); font-size: 0.75rem; font-weight: 600; color: var(--grey-800); }
 .al-item.is-in .al-type { background: var(--red-50); color: var(--red-700); }
 .al-body { white-space: pre-line; }
 .al-more { display: flex; flex-wrap: wrap; gap: 8px; }

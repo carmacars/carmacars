@@ -1059,13 +1059,13 @@
     "id": "REQ-151",
     "title": "One clean design across every portal",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 11:14",
     "owner_quote": "\"the UI across all the portals isn't the exact same. Like, this looks really hideous right now when it should look very clean, like the rest of the design styles that you've described.\"",
     "rule": "every portal (Admin, staff, field, owner, renter, investor) uses the same components and tokens from docs/style-guide.md: cards, headings, form controls, fieldsets and legends, buttons, alerts and spacing look the same everywhere; no page-local styles that differ.",
     "done_when": "a phone and desktop screenshot pass over every portal's pages shows no page that departs from the style guide (the academy quiz first), and a visual check guards it.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/styles/tokens.css (status, corner and mono tokens); web/src/styles/core.css (.ui-group, .option.is-right/.is-wrong); every portal sheet on kit colours and corners (branch hotfix-design); docs/style-guide.md \"REQ-151\"",
+    "test": "web/src/styles/ui-kit.test.ts (REQ-151 tests: kit colours, kit corners, no non-kit token names, no inline colours or corners)"
   },
   {
     "id": "REQ-152",

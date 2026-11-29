@@ -11,9 +11,9 @@ export function ChannelChart({ rows, money }: { rows: ChannelRow[]; money: (c: n
         {rows.map((r) => (
           <li key={r.channel} style={{ display: 'grid', gridTemplateColumns: 'minmax(7rem, 11rem) 1fr', gap: '0.75rem', alignItems: 'center' }}>
             <span className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-            <span style={{ position: 'relative', display: 'block', height: '1.4rem', background: 'var(--grey-100)', borderRadius: '4px' }}>
-              <span style={{ position: 'absolute', inset: '0 auto 0 0', width: `${(r.requests / max) * 100}%`, background: 'var(--grey-300)', borderRadius: '4px' }} />
-              <span style={{ position: 'absolute', inset: '0 auto 0 0', width: `${(r.bookings / max) * 100}%`, background: 'var(--black)', borderRadius: '4px' }} />
+            <span style={{ position: 'relative', display: 'block', height: '1.4rem', background: 'var(--grey-100)', borderRadius: 'var(--r-1)' }}>
+              <span style={{ position: 'absolute', inset: '0 auto 0 0', width: `${(r.requests / max) * 100}%`, background: 'var(--grey-300)', borderRadius: 'var(--r-1)' }} />
+              <span style={{ position: 'absolute', inset: '0 auto 0 0', width: `${(r.bookings / max) * 100}%`, background: 'var(--black)', borderRadius: 'var(--r-1)' }} />
               <span className="small" style={{ position: 'absolute', right: '0.4rem', top: '0.1rem' }}>{r.bookings} of {r.requests}</span>
             </span>
           </li>))}

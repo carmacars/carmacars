@@ -100,3 +100,21 @@ rules 9 to 18 of the definition of done (`docs/blueprint/00-overview.md`, sectio
 
 Kept as they are, on purpose: the "are you sure" questions before actions that email someone or cannot be taken back
 (issuing an invoice, revoking a key, merging renters); an undo toast fits only actions the server can hold back.
+
+## REQ-151 (Nov 28): one kit, guarded
+
+The owner: "the UI across all the portals isn't the exact same ... it should look very clean, like the rest of the design styles."
+
+- Colours: every portal sheet reads the tokens in `styles/tokens.css`. A raw hex value is allowed only where a token is
+  defined (`--name: #hex`). One shade per status: `--ui-ok`, `--ui-ok-bg`, `--ui-ok-strong`, `--ui-warn`, `--ui-warn-bg`,
+  `--ui-warn-line`. The made-up names some sheets read (`--c-ink`, `--muted`, `--r-md`, `--fs-md` and the like) are gone.
+- Corners: only the kit's: `--ui-r-pill` (999px), `--ui-r-card` (16px), `--ui-r-tile` (12px), `--r-2` (6px, inputs),
+  `--r-1` (4px, small marks), 0 or 50%. The one-off 8, 10 and 14px corners now snap to the nearest of these.
+- Groups of controls (a quiz question, a set of choices): `.ui-group` with its legend inside the box, `.option` for each
+  choice, `.option.is-right` / `.is-wrong` for a marked answer. The academy quiz uses it.
+- `--font-mono` is a token now; no sheet keeps its own monospace stack.
+- Inline styles in pages take tokens too: no hex colour and no corner of their own.
+- The guard: `web/src/styles/ui-kit.test.ts` (the REQ-151 tests) fails the unit run on any of these. Exempt on purpose:
+  the games' art, the dark live map and tracker screens, the portable kit shared with other brands, Google's sign-in
+  button, the colour swatch, the crash screens (they draw without the site's sheets), chart series colours and the card
+  form's appearance object (Stripe reads plain values).

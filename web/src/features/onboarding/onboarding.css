@@ -19,7 +19,7 @@
   .ob-step__act { grid-column: 2; justify-content: flex-start; }
 }
 .ob-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.ob-photo { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: 0.5rem; }
+.ob-photo { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--r-2); }
 .ob-photo__head { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: space-between; align-items: center; }
 .ob-photo__acts { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .ob-photo__acts input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -35,11 +35,11 @@ table.ad-table.ob-vins code { overflow-wrap: anywhere; word-break: break-all; }
 /* r35 (1000): the owner's signature beside a government form, never on it */
 .gf-grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 62rem) { .gf-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
-.gf-sig__box { padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: 0.5rem; }
-.gf-sig__img { max-width: 100%; height: auto; background: var(--white); border: 1px dashed var(--grey-200); border-radius: 0.25rem; }
+.gf-sig__box { padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--r-2); }
+.gf-sig__img { max-width: 100%; height: auto; background: var(--white); border: 1px dashed var(--grey-200); border-radius: var(--r-1); }
 .gf-sig__typed { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive; font-size: 1.75rem; margin: 0; overflow-wrap: break-word; }
 /* signing the forms on screen (owner) */
 .gf-sign { display: grid; gap: var(--s-4); }
 .gf-sign__form { display: grid; gap: var(--s-3); }
-.gf-sign__frame { width: 100%; height: min(70vh, 40rem); border: 1px solid var(--grey-200); border-radius: 0.5rem; background: var(--white); }
+.gf-sign__frame { width: 100%; height: min(70vh, 40rem); border: 1px solid var(--grey-200); border-radius: var(--r-2); background: var(--white); }
 .gf-sign__values { width: 100%; }
