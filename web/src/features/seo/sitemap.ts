@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
-import { busyReason, familiesOf, FIXED, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
+import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
 
 // The sitemaps read as the server (public paths only), not as a visitor: a file walks thousands of pages, which the
@@ -261,11 +261,13 @@ export async function sitemapIndex(n = 1): Promise<Response> {
 
 export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promise<Response> {
   const all = await rows();
-  const [fam, langs] = await Promise.all([name === 'families' ? familyRows() : Promise.resolve([]), name === 'languages' ? languageRows() : Promise.resolve(undefined)]);
-  const e = entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn());
-  // REQ-167: no ready language, no languages file (the index leaves it out too): 404, not an empty list
-  if (name === 'languages' && !e.length) return NOT_FOUND();
-  return urlset(e, name === 'cars');
+  // REQ-167: the languages file answers 404 only when the read worked and no language is ready (the index leaves it out
+  // too); a failed read throws, and guarded answers 503 so Google comes back (a 404 is kept by the CDN for 10 minutes)
+  const langs = name === 'languages' ? await languagesFile(() => memo('sitemap_languages', () => rpc('sitemap_languages', {}, SR)) as Promise<Langs>,
+    (l) => languageEntries(l ?? { languages: [], pages: [] }, siteUrl(), own).length) : undefined;
+  if (langs === null) return NOT_FOUND();
+  const fam = name === 'families' ? await familyRows() : [];
+  return urlset(entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn()), name === 'cars');
 }
 /** Part n of the priority sitemap (/sitemap-priority-<n>.xml, 0124); 404 past the last part. */
 export async function prioritySitemapFile(n: number): Promise<Response> {

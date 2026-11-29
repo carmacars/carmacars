@@ -8,9 +8,10 @@
 -- tier slice 31 ms, place_sitemap_files 300 ms, sitemap_priority 121 ms, sitemap_hubs 226 ms). On the base test database it
 -- took 3.1 s (5233), and many cold Workers at once take it past the 8 s limit.
 -- Now the job stores sitemap_all's rows every 10 minutes (app.sitemap_rows_refresh) and public.sitemap_all_stored reads
--- them: a few milliseconds, the same rows. Before the first refresh it reads them live (a fresh database). A page that
--- changes shows in the sitemaps within 10 minutes (the CDN keeps a sitemap for 6 hours anyway).
--- Re-run safe: if not exists, create or replace, unschedule before schedule.
+-- them: a few milliseconds, the same rows. Before the first refresh, or when the last refresh is over an hour old (the job
+-- failing), it reads them live, and ops-watch raises an Admin To do (sitemap_rows_stale) until the job stores them again.
+-- A page that changes shows in the sitemaps within 10 minutes (the CDN keeps a sitemap for 6 hours anyway).
+-- Re-run safe: if not exists, create or replace, unschedule before schedule, the ops-watch patch skips when applied.
 
 create table if not exists app.sitemap_rows_cache (
   path text primary key,
@@ -30,15 +31,15 @@ revoke all on app.sitemap_rows_cache_state from public, anon, authenticated;
 
 -- the job: the live rows into the store; only changed rows are written
 create or replace function app.sitemap_rows_refresh() returns integer
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare n integer;
 begin
   perform set_config('statement_timeout', '120s', true);
   create temp table if not exists _srs (path text primary key, kind text, lastmod timestamptz, images jsonb) on commit drop;
-  truncate _srs;
-  insert into _srs select s.path, s.kind, s.lastmod, s.images from public.sitemap_all() s on conflict (path) do nothing;
-  delete from app.sitemap_rows_cache c where not exists (select 1 from _srs x where x.path = c.path);
-  insert into app.sitemap_rows_cache (path, kind, lastmod, images) select path, kind, lastmod, images from _srs
+  truncate pg_temp._srs;
+  insert into pg_temp._srs select s.path, s.kind, s.lastmod, s.images from public.sitemap_all() s on conflict (path) do nothing;
+  delete from app.sitemap_rows_cache c where not exists (select 1 from pg_temp._srs x where x.path = c.path);
+  insert into app.sitemap_rows_cache (path, kind, lastmod, images) select path, kind, lastmod, images from pg_temp._srs
     on conflict (path) do update set kind = excluded.kind, lastmod = excluded.lastmod, images = excluded.images
     where (app.sitemap_rows_cache.kind, app.sitemap_rows_cache.lastmod, app.sitemap_rows_cache.images)
           is distinct from (excluded.kind, excluded.lastmod, excluded.images);
@@ -48,19 +49,52 @@ begin
   return n;
 end $$;
 
--- what the sitemap files read: the stored rows, in sitemap_all's order; live before the first refresh
+-- the stored rows are fresh: refreshed within the hour (the job runs every 10 minutes)
+create or replace function app.sitemap_rows_fresh(p_now timestamptz default now()) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select exists (select 1 from app.sitemap_rows_cache_state st where st.refreshed_at > p_now - interval '1 hour')
+$$;
+
+-- what the sitemap files read: the stored rows, in kind and path order; live when they are missing or stale
 create or replace function public.sitemap_all_stored() returns table (path text, kind text, lastmod timestamptz, images jsonb)
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
-  if not exists (select 1 from app.sitemap_rows_cache_state) then
+  if not app.sitemap_rows_fresh() then
     return query select s.path, s.kind, s.lastmod, s.images from public.sitemap_all() s;
     return;
   end if;
   return query select c.path, c.kind, c.lastmod, c.images from app.sitemap_rows_cache c order by c.kind, c.path;
 end $$;
 
-revoke all on function app.sitemap_rows_refresh(), public.sitemap_all_stored() from public, anon, authenticated;
-grant execute on function app.sitemap_rows_refresh(), public.sitemap_all_stored() to service_role;
+revoke all on function app.sitemap_rows_refresh(), app.sitemap_rows_fresh(timestamptz), public.sitemap_all_stored() from public, anon, authenticated;
+grant execute on function app.sitemap_rows_refresh(), app.sitemap_rows_fresh(timestamptz), public.sitemap_all_stored() to service_role;
+
+-- ops-watch (every 15 minutes): an Admin To do while the stored rows are stale, closed by itself once they are fresh
+insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, procedure_no, completion_rule, description)
+values ('sitemap_rows_stale', 'admin', 'Sitemap rows not refreshed', 'high', 'none', null, null, null,
+        'The job carmacars-sitemap-rows has not stored the sitemap rows for over an hour: the sitemaps read them live (slow, up to the 8 s limit). Tell your developer; it closes by itself once the job runs again')
+on conflict (task_type) do nothing;
+create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $f$
+declare d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_new in d) > 0 then return; end if;
+  if position(p_old in d) = 0 then raise exception '5321: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  execute replace(d, p_old, p_new);
+end $f$;
+select pg_temp.patch_fn('app.job_ops_watch(timestamptz)'::regprocedure,
+  '  select count(*) - v_before into v_made from tasks;',
+  '  -- 5321: the stored sitemap rows (REQ-148)
+  if exists (select 1 from app.sitemap_rows_cache_state) and not app.sitemap_rows_fresh(p_now) then
+    perform app.raise_task(p_type => ''sitemap_rows_stale'', p_title => ''Sitemap rows not refreshed for over an hour'',
+        p_detail => format(''Last stored %s (Toronto). The sitemaps read them live until the job carmacars-sitemap-rows runs again.'',
+                           (select to_char(refreshed_at at time zone ''America/Toronto'', ''YYYY-MM-DD HH24:MI'') from app.sitemap_rows_cache_state)),
+        p_due_at => p_now, p_dedupe => ''sitemap_rows_stale'', p_queue => ''admin'');
+  elsif app.sitemap_rows_fresh(p_now) then
+    update tasks set status = ''done'', completed_at = p_now, completion_note = ''Closed by itself: the sitemap rows are stored again''
+     where task_type = ''sitemap_rows_stale'' and status in (''open'', ''in_progress'', ''waiting'');
+  end if;
+
+  select count(*) - v_before into v_made from tasks;');
 
 do $$
 begin
@@ -78,7 +112,7 @@ select app.sitemap_rows_refresh();
 -- the test database: 10 of 123 language addresses answered 404. The places are now the ones app.vpage_place finds, as
 -- the page does. Otherwise the same as before.
 create or replace function app.vehicle_language_paths() returns table (path text, lastmod timestamptz)
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   with s as (select * from app.settings()),
   cars as (select c.make_slug, c.model_slug, c.year, c.trim_slug, vc.slug colour, coalesce(c.content_updated_at, c.first_published_at) m
              from app.vpage_cars() c join vehicles v on v.id = c.vehicle_id

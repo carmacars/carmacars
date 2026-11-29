@@ -34,3 +34,10 @@ export function busyReason(e: unknown): 'timeout' | 'database' | 'error' {
 
 /** REQ-167: a place sitemap file ("rental.car-rental.1.xml") answers only while the database lists it (place_sitemap_files). */
 export const listedPlaceFile = (files: Array<{ file: string }>, name: string): boolean => files.some((f) => `${f.file}.xml` === name);
+
+/** REQ-167: the languages sitemap's read. Its value when it lists something; null (the file answers 404) when the read
+ *  worked and lists nothing; a failed read throws (the route answers 503 and Google tries again). */
+export async function languagesFile<T>(read: () => Promise<T>, count: (v: T) => number): Promise<T | null> {
+  const v = await read();
+  return count(v) > 0 ? v : null;
+}

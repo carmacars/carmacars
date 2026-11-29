@@ -95,6 +95,28 @@ select test.ok('the stored rows are for the server only',
   not has_function_privilege('anon', 'public.sitemap_all_stored()', 'execute') and not has_function_privilege('authenticated', 'public.sitemap_all_stored()', 'execute')
   and not has_function_privilege('anon', 'app.sitemap_rows_refresh()', 'execute') and has_function_privilege('service_role', 'public.sitemap_all_stored()', 'execute'));
 
+-- stale stored rows (the job stopped): the files read the live rows, and ops-watch raises one Admin To do until the job runs
+update vehicle_listings set status = 'unpublished' where vehicle_id = (select v.id from vehicles v where v.plate = 'HSQ0001');
+update app.sitemap_rows_cache_state set refreshed_at = now() - interval '61 minutes';
+select test.ok('stale: the stored rows are not fresh', not app.sitemap_rows_fresh());
+select test.ok('stale: the files read the live rows (the car unpublished since the last refresh is gone)',
+  not exists (select 1 from public.sitemap_all_stored() s join vehicle_listings l on '/cars/' || l.slug = s.path join vehicles v on v.id = l.vehicle_id where v.plate = 'HSQ0001')
+  and exists (select 1 from app.sitemap_rows_cache c join vehicle_listings l on '/cars/' || l.slug = c.path join vehicles v on v.id = l.vehicle_id where v.plate = 'HSQ0001')
+  and (select count(*) from public.sitemap_all_stored()) = (select count(*) from public.sitemap_all()));
+select app.job_ops_watch(now());
+select app.job_ops_watch(now());
+select test.eq('stale: ops-watch raises one Admin To do', (select count(*) || '|' || min(queue) from tasks where task_type = 'sitemap_rows_stale' and status = 'open'), '1|admin');
+select app.sitemap_rows_refresh();
+select app.job_ops_watch(now());
+select test.ok('fresh again: the stored rows are read and the To do closes by itself', app.sitemap_rows_fresh()
+  and not exists (select 1 from tasks where task_type = 'sitemap_rows_stale' and status = 'open')
+  and exists (select 1 from tasks where task_type = 'sitemap_rows_stale' and status = 'done'));
+delete from app.sitemap_rows_cache_state;
+select test.ok('never refreshed: the files read the live rows', (select count(*) from public.sitemap_all_stored()) = (select count(*) from public.sitemap_all()));
+select test.ok('the stored-row functions keep pg_temp last on their search path',
+  (select bool_and(proconfig @> array['search_path=public, app, pg_temp']) from pg_proc
+    where oid in ('app.sitemap_rows_refresh()'::regprocedure, 'public.sitemap_all_stored()'::regprocedure, 'app.vehicle_language_paths()'::regprocedure, 'app.sitemap_rows_fresh(timestamptz)'::regprocedure)));
+
 -- the fixtures go, and the stores follow
 delete from vehicle_photos where vehicle_id in (select id from vehicles where plate like 'HSQ%');
 delete from vehicle_listings where vehicle_id in (select id from vehicles where plate like 'HSQ%');
@@ -105,4 +127,5 @@ delete from vehicle_catalog_models where make_slug like 'h48smk%';
 delete from vehicle_catalog_makes where slug like 'h48smk%';
 delete from places where slug like 'h48s-p%';
 select app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.place_directory_refresh(), app.place_roots_refresh(), app.sitemap_rows_refresh();
+delete from tasks where task_type = 'sitemap_rows_stale';
 select test.ok('the job drops a car that left the site', not exists (select 1 from app.sitemap_rows_cache where path like '/cars/%' and path not in (select path from public.sitemap_all())));

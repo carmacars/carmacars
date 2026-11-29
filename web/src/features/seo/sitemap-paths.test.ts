@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { busyReason, familiesOf, FIXED, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths.ts';
+import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths.ts';
 import { TRACKER_PATHS } from '../trackers/pages.ts';
 
 test('r50 hotfix 2: the tracker pages are in the pages file while the product is on, never twice across files', () => {
@@ -46,4 +46,13 @@ test('REQ-167: a place sitemap file the database no longer lists is not answered
   assert.ok(!listedPlaceFile(files, 'rental.car-rental.3.xml'), 'a range of places in regions that are off');
   assert.ok(!listedPlaceFile(files, 'rental.car-hire.1.xml'), 'a synonym term or a term switched off');
   assert.ok(!listedPlaceFile([], 'rental.car-rental.1.xml'));
+});
+
+test('REQ-167: the languages file: a failed read answers 503 (it throws to guarded), 404 only when no language is ready', async () => {
+  const busy = Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
+  await assert.rejects(languagesFile(() => Promise.reject(busy), () => 1), (e) => busyReason(e) === 'timeout');
+  assert.equal(await languagesFile(async () => ({ languages: [] }), (l) => l.languages.length), null);
+  assert.deepEqual(await languagesFile(async () => ({ languages: ['fr'] }), (l) => l.languages.length), { languages: ['fr'] });
+  const src = (await import('node:fs')).readFileSync(new URL('./sitemap.ts', import.meta.url), 'utf8');
+  assert.match(src, /languagesFile\(\(\) => memo\('sitemap_languages', \(\) => rpc\('sitemap_languages'/, 'the file reads without a catch that would turn an error into 404');
 });
