@@ -33,6 +33,8 @@ test('the sender is checked only by the first Authentication-Results header, add
   assert.equal(senderChecked(ok), true);
   const forged = 'Authentication-Results: mx.google.com; dkim=fail header.i=@example.test\nAuthentication-Results: mx.google.com; dkim=pass header.i=@payments.interac.ca\n\nbody';
   assert.equal(senderChecked(forged), false);
+  assert.equal(senderChecked('Authentication-Results: mx.google.com; dkim=pass header.i=@payments.interac.ca.evil.example.test;\n\nbody'), false, 'a longer domain is not Interac');
+  assert.equal(senderChecked('Authentication-Results: mx.google.com; dkim=pass header.d=interac.ca\n\nbody'), true);
   assert.equal(senderChecked('Authentication-Results: evil.example.test; dkim=pass header.i=@payments.interac.ca\n\nbody'), false);
   assert.equal(senderChecked('From: x@example.test\n\nAuthentication-Results: mx.google.com; dkim=pass header.i=@payments.interac.ca'), false);
 });

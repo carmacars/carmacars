@@ -42,5 +42,5 @@ export function senderChecked(raw: string, domains: string[] = ['payments.intera
   if (!m) return false;
   const v = m[1]!.replace(/\s+/g, ' ');
   if (!/^\s*mx\.google\.com\b/i.test(v)) return false;
-  return domains.some((d) => new RegExp(`dkim=pass[^;]*header\\.(?:i|d)=@?(?:[a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}\\b`, 'i').test(v));
+  return domains.some((d) => new RegExp(`dkim=pass[^;]*header\\.(?:i|d)=@?(?:[a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}(?=[\\s;]|$)`, 'i').test(v));
 }

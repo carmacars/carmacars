@@ -241,17 +241,18 @@ select pg_temp.patch_fn('app.unpaid_hold_until(bookings)'::regprocedure,
   $n$    then greatest((select q.sent_at + interval '24 hours' from etransfer_requests q where q.booking_id = b.id and q.status = 'open'),$n$);
 
 -- ================================================================ 3. B: the match
--- two names share a word of three letters or more ("Nora Card" and "CARD NORA L")
+-- the sender's full name is the renter's: at least two words of the sender, each of two letters or more, all in the
+-- renter's name ("NORA FIELDSTONE" and "Nora L Fieldstone"; not "Nora F" or a shared first name alone)
 create or replace function app.etransfer_names_match(a text, b text) returns boolean
 language sql immutable set search_path = public, app, pg_temp as $$
-  select coalesce(a, '') <> '' and coalesce(b, '') <> '' and exists (
-    select 1 from regexp_split_to_table(lower(a), '[^[:alpha:]]+') w
-     where length(w) >= 3 and w = any (regexp_split_to_array(lower(b), '[^[:alpha:]]+')))
+  select coalesce(a, '') <> '' and coalesce(b, '') <> ''
+     and (select count(*) >= 2 and bool_and(w = any (regexp_split_to_array(lower(b), '[^[:alpha:]]+')))
+            from regexp_split_to_table(lower(a), '[^[:alpha:]]+') w where length(w) >= 2)
 $$;
 
 create or replace function app.etransfer_source_words(p_source text) returns text
 language sql immutable set search_path = public, app, pg_temp as $$
-  select case p_source when 'bank_email' then 'The bank email' when 'quo_sms' then 'An Interac text to the Quo line' else 'A bank notice' end
+  select case p_source when 'bank_email' then 'The bank email' when 'quo_sms' then 'An Interac text to the Quo line (unverified: any phone can send it)' else 'A bank notice' end
 $$;
 
 -- no booking found: Finance's To do and the notice
@@ -265,7 +266,8 @@ declare
   v_detail text;
 begin
   select * into r from etransfer_receipts where id = p_receipt for update;
-  v_title := format('Match e-Transfer: %s from %s', app.fmt_money(r.amount_cents), coalesce(r.sender_name, 'an unknown sender'));
+  -- the receipt number in the title: two e-Transfers of the same amount and sender are two To dos (0325 merges same titles)
+  v_title := format('Match e-Transfer: %s from %s (%s)', app.fmt_money(r.amount_cents), coalesce(r.sender_name, 'an unknown sender'), r.receipt_number);
   v_detail := format('%s (%s): %s from %s, message "%s"%s. %s. Match it to its booking, or mark it not a booking payment with the reason.',
     app.etransfer_source_words(r.source), r.receipt_number, app.fmt_money(r.amount_cents), coalesce(r.sender_name, 'an unknown sender'), coalesce(r.memo, 'none'),
     coalesce(', reference ' || r.bank_reference, ''), p_reason);
@@ -404,7 +406,13 @@ begin
   v_num := substring(upper(coalesce(r.memo, '')) from 'CC[^0-9A-Z]{0,2}([0-9]{4,7})');
   if v_num is not null then
     select id into v_b from bookings where booking_number = 'CC-' || v_num;
-    if v_b is not null then v_how := format('booking number %s in the e-Transfer message', 'CC-' || v_num); end if;
+    if v_b is not null then
+      v_how := format('booking number %s in the e-Transfer message', 'CC-' || v_num);
+      if r.sender_name is not null and not exists (select 1 from bookings x join renters rr on rr.id = x.renter_id left join users u on u.id = rr.user_id
+                                                     where x.id = v_b and app.etransfer_names_match(r.sender_name, concat_ws(' ', rr.legal_name, u.full_name))) then
+        v_how := v_how || '; the sender name does not match the renter';
+      end if;
+    end if;
   end if;
   -- 2. else the one open request of exactly this amount whose renter has the sender's name
   if v_b is null then
@@ -501,6 +509,7 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   v jsonb := app.etransfer_decide_pre5350(p_by, p, p_aal);
   r etransfer_reports;
+  k record;
 begin
   select * into r from etransfer_reports where id = nullif(v ->> 'id', '')::uuid;
   if r.id is null then return v; end if;
@@ -508,10 +517,20 @@ begin
     if (app.etransfer_owed(r.booking_id) ->> 'total_cents')::bigint <= 0 then
       update etransfer_requests set status = 'paid', closed_at = now() where booking_id = r.booking_id and status = 'open';
     end if;
-    update etransfer_receipts set status = 'recorded' where report_id = r.id and status = 'matched';
-  elsif r.status = 'declined' and r.receipt_id is not null then
-    perform app.etransfer_receipt_unmatched(r.receipt_id, format('Finance sent %s back on %s: %s', r.report_number,
-      (select x.booking_number from bookings x where x.id = r.booking_id), r.decline_reason));
+    -- recorded: the receipt the report was made from, and a joined one that is the same transfer (same amount, same
+    -- sender: the bank email and the Quo text of one e-Transfer); any other joined receipt goes back to be matched
+    update etransfer_receipts e set status = 'recorded' where e.report_id = r.id and e.status = 'matched'
+       and (e.id = r.receipt_id or (e.amount_cents = r.amount_cents
+            and (r.sender_name is null or e.sender_name is null or app.etransfer_names_match(e.sender_name, r.sender_name) or app.etransfer_names_match(r.sender_name, e.sender_name))));
+    for k in select e.id from etransfer_receipts e where e.report_id = r.id and e.status = 'matched' loop
+      perform app.etransfer_receipt_unmatched(k.id, format('Finance confirmed %s on %s for %s, which is not this e-Transfer (another amount or sender): match it again', r.report_number,
+        (select x.booking_number from bookings x where x.id = r.booking_id), app.fmt_money(r.amount_cents)));
+    end loop;
+  elsif r.status = 'declined' then
+    for k in select e.id from etransfer_receipts e where e.report_id = r.id and e.status = 'matched' loop
+      perform app.etransfer_receipt_unmatched(k.id, format('Finance sent %s back on %s: %s', r.report_number,
+        (select x.booking_number from bookings x where x.id = r.booking_id), r.decline_reason));
+    end loop;
   end if;
   return v;
 end $$;
