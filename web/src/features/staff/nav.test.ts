@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { heldFunctions, staffHome, staffHubs, staffNav, staffSections } from './nav.ts';
-import { STAFF_ACTIONS, placeOf, sectionItems } from '../admin/hubs.ts';
+import { STAFF_ACTIONS, placeOf } from '../admin/hubs.ts';
 
 // the menu's own links (one tap), and every page one tap from a link (a section's or a group's other pages, r27)
 const hrefs = (fns: string[]) => staffNav(fns).flatMap((g) => g.links.map((l) => l.href));
