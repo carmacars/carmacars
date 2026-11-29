@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 2515-2914 (seventh pass), 2915-3019 and 3145-3377 (eighth pass, REQ-442 to REQ-482), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 3378-4269 and 4447-5519.
+Turns read: 0-1771 (earlier audit), 3378-3484, 3558-3577 and 3578-3777 (ninth pass, REQ-484 to REQ-524), 2515-2914 (seventh pass), 2915-3019 and 3145-3377 (eighth pass, REQ-442 to REQ-482), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 3485-3523 (the read cap ran out; 3524-3557 were extracted without a full REQ-text dedupe), 3778-4269 and 4447-5519.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -443,6 +443,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "i need all staff to have a dedicated twilio line that corresponds with an extension number that is on quo, so that all staff can get incoming calls to their portals and their apps via their extension numbers that forward to their twilio phone numbers (nobody will ever know what those numbers are)"
 - Rule: each staff member has an extension number and their own Twilio number. A call to that number rings only that person's portal and app (the browser phone). Nobody else rings; a missed call is logged and alerts that person. The Twilio number is never shown to staff or renters; Admin sees its last 4 digits only. Buying a number costs money: only an Admin buys one, with a button that shows the monthly cost and asks for confirmation; tests and jobs never buy numbers. Quo's API cannot create a phone menu option or a forward, so the owner adds each extension in Quo by hand (steps in the change doc).
 - Done when: an Admin gets a line for a staff member after confirming the cost shown; a call to that line rings only that person's portal or app; no screen, email or read gives the full number to anyone; the Quo steps are in the change doc.
+- Needs owner answer: the Nov 8 rule (chat turns 3445, 3451, 3468) says "Incoming calls should go to quo, don’t change around the menus or set up forwarding" and "we’ll build the quo replacement down the line". This REQ (Nov 27) forwards each extension to a Twilio line. The newer rule stands until the owner says otherwise (see REQ-495).
 
 ### REQ-136 Insurer emails that bounce are caught, retried and never silent
 - Status: in progress
@@ -776,6 +777,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "I got the due back alert twice"
 - Rule: a booking's return gives one alert at a time: "due back at" and "due back now" are not both sent for the same return.
 - Done when: a return produces one due-back alert per person, then "not back" only if it is late.
+- Older quote (Nov 8, chat turn 3475): "I just got 4 alerts for the same thing, a renter that is returning a car." Merged in REQ-485.
 
 ### REQ-147 Emails go through Amazon SES
 - Status: in progress
@@ -894,6 +896,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "You should remove the field staff, whatever, from my admin account, obviously." and "None of the buttons under account even work. Like, I can't press the what's new button, and also those buttons shouldn't be hidden like that. Anyways, you can fit more than 2 buttons side by side on the top dash."
 - Rule: an Admin account has no "Working as: Admin / Field work" switch and no field shifts or field pages of its own (Admins look at the field portal through "view as"); the account menu items (Assistant, What's new, Guide, Guide me, Report a bug, Sign out) work on a phone and are visible buttons, not hidden behind the Account icon; the top dashboard tiles and buttons sit 3 or more side by side on a phone where they fit.
 - Done when: the owner's Admin account shows no Field work switch; on a 375px phone every account item opens with one tap and is visible without opening a menu; the To do tiles show at least 3 per row on a phone; e2e covers the taps on a phone.
+- Older quote (Nov 8, chat turn 3412): "Why do I now have access to admin customer service and fleet? I should only be admin." The owner's account holds only the Admin function.
 
 ### REQ-159 Usage notices match the setup: SES email, company server
 - Status: in progress
@@ -1907,6 +1910,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Amended Nov 29 (seventh pass), Nov 1 to Nov 2 (chat turns 2889, 2891, 2893): extension prices, savings and availability are in REQ-439. The owner said "1 hour and 3 hour and 6 hour" there, "1 hour and 3 hours" here.
 - Needs owner answer: is a 6 hour option in the extend list, or only the six options above?
 - Owner (Nov 29 13:41): extension prices are the renter's all-in daily average, no discount ("a", see REQ-439). The owner did not answer the 6 hour option; it stays open.
+- Older quotes (Nov 8, chat turns 3581, 3585; amended in REQ-507): "u need to factor in all fees for late returns, not just the daily rate for the rental" / "always price late returns that way". The hourly fee stays 17.5% of the daily rate; each started extra day uses every fee. Extension prices follow the all-in daily average (REQ-508).
 
 ### REQ-207 Quiz guard against click-through and a higher pass mark
 - Status: in progress
@@ -2034,6 +2038,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 29 13:41, answer to "50k cap and which cars?"): "it should be 50k but don't be firm on this. All O1 cars should not accept rental cover. However, you can accept it on all of the other cars for now. But keep that as a feature that we can turn on later." O1 means 01 Motors partner cars. No separate 50k cap item exists in this file; the cap is recorded here.
 - Rule: the RentalCover affiliate API is connected with our markup allowed; vehicle eligibility is set from the Canadian Black Book value or an AI estimate of online value, with a vehicle value cap of $50,000 that is a setting, not firm (the owner: do not be firm on it); the Protection Plan details shown to renters are whatever RentalCover shows. RentalCover is NOT accepted on any 01 Motors partner car and IS accepted on every other car for now. A switch per car or per partner turns it on or off, so it can be turned on later for the 01 Motors cars (or any car) without code. 01 Motors cars start off.
 - Done when: a renter can buy RentalCover on a booking of an accepted car at our marked-up price, eligibility is decided by value with the editable $50,000 cap, 01 Motors cars never offer RentalCover until the switch is turned on for them, the switch works per car or per partner, and the plan details match RentalCover's; a test covers each.
+- Older quotes (Nov 9 and Nov 11, chat turns 3686, 3755, 3757): "rental cover only covers up to 50k per incident, so only offer it for cars that are worth under 50k, otherwise only opcf27 or credit card coverage works" / "No, don’t give renters access to rental cover. Keep it as a thing with our pricing logic. But apply for the rental cover API key. And build it so that it’s ready for the API key whenever we get it." The Nov 29 answer above is newer: the 50k cap stays soft, O1 cars never accept it, other cars may accept it later through a setting. The Nov 11 "no renter access" holds until the owner turns that setting on.
 
 ### REQ-221 A new salesperson needs approval after joining the WhatsApp chat
 - Status: in progress
@@ -3123,6 +3128,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "anyone that doesnt qualify for field should get referred a job doing sales"
 - Rule: A Field applicant who fails a hard requirement or the pass mark gets a friendly referral with a pre-filled Sales application link, not a decline. REQ-063 says only that a referral to Sales is one click and pre-filled.
 - Done when: a Field knock-out gets the referral email and the two applications show as linked; a DB test and an e2e cover it.
+- Older quote (Nov 8, chat turn 3547): "the hires i didnt go with tonight should all be referred to sales btw". See REQ-503.
 
 ### REQ-344 Sales and VA roles do not need Canada
 - Status: not started
@@ -4028,6 +4034,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The ending-soon message and the portal show extend prices at the renter's all-in daily average, with no extension discount and no "you save" line (Nov 29 13:41, "a"). Extending works after the return time while the car is out (priced from the original return). Short options are priced under the late fee. Unavailable options show with the reason. Related: REQ-206.
 - Needs owner answer (still open, not answered Nov 29 13:41): REQ-206 fixes the options at 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month. This owner message also asks for a 6 hour option. Is the 6 hour option in?
 - Done when: the message and portal show the options at the all-in daily average with no discount; an extension after the end time works; unavailable options show a reason; a test covers each.
+- Older quotes (Nov 8 to 9, chat turns 3579, 3684; amended in REQ-508): "if ur extending bookings make sure that the rates stay the exact same for that set of time ... dont lower that weekly rate" / "when renters extend, it should be based on the rates they’re already paying (including all fees and taxes) but averaged out per day for each day that they extend". Both say no discount, which matches the Nov 29 answer "a".
 
 ### REQ-440 90-minute buffer between bookings of the same car
 - Status: not started
@@ -4326,6 +4333,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "we need incident cards to be able to print and laminate and put in all of the cars, use turo's thing for inspiration, put our insurance slip on it"
 - Rule: A printable incident card (print and laminate) per car: what to do after an incident, contacts, and our insurance slip. REQ-289 covers only the card on Admin bookings.
 - Done when: Admin prints a card per car as a PDF that fits a laminate sleeve and shows the insurance slip.
+- Amended Nov 29 (ninth pass): the per-car card is replaced by one generic printable card with a QR and a digital card per booking: see REQ-499.
 
 ### REQ-473 Every portal user can change their email, password, phone and name
 - Status: not started
@@ -4425,6 +4433,464 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "I told you to stop offering field staff shifts automatically, and this should be a thing that we do manually on Sundays during the admin call, but you have not done that."
 - Rule: Nothing offers, claims or assigns a field shift by itself: no template or covering slots, no standing weekly claims, no "claim your shifts" To do, push or text, no given-up shift offered to other staff, no open shifts for staff to claim. An Admin plans next week's shifts by hand in one screen, reached from a "Plan next week's shifts" step on the Sunday Admin call deck: it lists next week's pickups and returns that need field staff, and the Admin adds shifts and puts people on them. Staff see a shift and get its notice only after the Admin publishes the week. Jobs still reach the person on a held shift (REQ-054).
 - Done when: no job, trigger or setting creates a slot, a claim, an offer or a shift reminder by itself (a test turns every old switch on and sees nothing made); the Admin call deck has the step; the Admin assigns next week in one screen; a staff member sees and is told of the shift only after Publish; DB, unit and e2e tests cover it.
+- Older quotes (Nov 8, chat turns 3380, 3386, 3382, 3423; replaced by this rule): "Fleet staff need to be “taking shifts” off a schedule, ideally a week before. And they’ll get assigned tasks on their work days." / "Make sure to turn on automatic task assignment again after you build the task assignment thing with shifts" / "And if there are days without anybody working, for example, if there are no shifts available on Wednesday, that means that the work for Wednesday has to either get done on Tuesday the day before or if a task came in on Wednesday then it has to get added to the Thursday day workload" / "If they ever need to cancel the shift, there should be a workflow to offer it to other people."
+- Needs owner answer: with no automatic shifts, how does work on a day with no shift get done (the turn 3382 rule: move it to the day before or the next working day)? The Admin's Sunday plan can cover it, but the owner has not said so.
+
+## Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)
+
+The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 were not read in this pass (read cap); 3524 to 3557 were extracted without a REQ-text dedupe of every line.
+
+### REQ-484 Staff portals open in strict order: academy, agreement, WhatsApp, approval; 10 days without sign-in locks the account
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 to 11 (chat turns 3378, 3390, 3543, 3549, 3569, 3581, 3672, 3674; dates inferred)
+- Owner: "Woah why are check-ins being assigned to staff that literally just signed up. Stop that. They haven’t done the academy and they haven’t been assigned shifts yet." (3378)
+- Owner: "All staff accounts that currently exist have to get locked out until they finish the academy" (3390)
+- Owner: "make it so that staff need to do their academy and then do their agreement and then they have access." (3543)
+- Owner: "links to the respective chat(s) should be put on the portals after training and agreements are complete. make sure all sales are part of the team chat" (3549)
+- Owner: "make sure staff accounts that dont get signed into for 10 days+ get locked out" (3569)
+- Owner: "staff access should be suspended / locked if not signed in for 10 days right" / "lock staff portals until academy is done and then agreements are signed and then whatsapp groups are joined and they confirm they joined it" (3674)
+- Owner: "we need to make sure that staff that are onboarded only have access to everything if they have signed the agreement and if they have confirmed that they have joined the whatsapp ... a lead was given to [a staff member who was not onboarded] and that lead should be opened back up" (3672)
+- Rule: The portal opens only after, in this order: academy passed, agreement signed, WhatsApp join confirmed, then Admin approval (REQ-221). The database enforces the order. No job, check-in or lead goes to a person who has not finished it. WhatsApp links show on the portal only after the academy and agreements are done; Sales staff get both group links. A staff account with no sign-in for 10 days is suspended and an Admin can restore it. A lead held by a person who was not onboarded returns to the previous holder. Builds on REQ-067 and REQ-221.
+- Done when: a new hire cannot open the portal or get a job before each step; a 99_ test shows an account with no sign-in for 10 days is suspended and an Admin restores it; a lead held by a non-onboarded person returns to the previous holder.
+
+### REQ-485 Notifications within 2 minutes merge into one; held quiet-hours notifications arrive together
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3394, 3398, 3452, 3475; dates inferred)
+- Owner: "There seems to be a lot of repetitive messages and emails for renters" (3394)
+- Owner: "can’t u just merge notifications ( emails and texts) when they’re within a couple mins of each other" (3398)
+- Owner: "If any staff member turns on their quiet hours for notifications, they should get the notifications all at once once the quiet hours are done" (3452)
+- Owner: "I just got 4 alerts for the same thing, a renter that is returning a car." (3475)
+- Rule: Messages to one person (email and text, renter or staff) sent within about 2 minutes of each other are merged into one message. Four alerts for one event never go out; one event gives one alert. A staff member who sets quiet hours gets everything held in one digest when the quiet hours end. Related: REQ-146, REQ-258, REQ-415.
+- Done when: a test sends 4 alerts for one return and 3 renter messages within 2 minutes and sees one message each; a staff member with quiet hours gets one digest at the end.
+
+### REQ-486 Renter texts pause from 1 am to 5 am and go out at 5 am
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turn 3663; date inferred)
+- Owner: "Make the quiet hours for texts 1am to 5am. And make sure the texts held during quiet hours get sent after"
+- Rule: No automated text goes to a renter between 01:00 and 05:00 Toronto time. Held texts go at 05:00 in order; a text that is stale by then is dropped. The hours are a setting.
+- Done when: a test shows no automated renter text between 01:00 and 05:00, held texts go at 05:00 in order, and a stale one is dropped.
+
+### REQ-487 Foreign licence: allowed only as an additional driver when the primary driver has an Ontario licence
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turn 3663; date inferred)
+- Owner: "we can rent to foreign licenses if the primary driver is an Ontario license. The foreign license must be an additional driver."
+- Rule: A booking whose primary driver has a foreign licence is blocked at the request, the offer and the Admin booking. A foreign-licence driver can be added as an additional driver when the primary driver holds an Ontario licence. The rule shows on the requirements page and the FAQ.
+- Done when: a foreign-licence primary driver is blocked in all three places; an additional foreign-licence driver passes; the requirements page and FAQ say so; tests cover each.
+
+### REQ-488 Field staff check-in and check-out of a shift records their location
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3406; date inferred)
+- Owner: "When field staff check in to a shift, it should take their location or something and same with checkout of a shift"
+- Rule: Checking in to and out of a shift saves the phone's location and time on the shift. Admin sees it. If location is refused, the check-in still works and shows "no location".
+- Done when: a field user checks in and out on a phone; both rows hold a location; a refused location still saves the check-in.
+
+### REQ-489 Check-in and check-out photos record the odometer and fuel level; fuel and kilometre charges are automatic
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 and Nov 10 to 11 (chat turns 3429, 3731; dates inferred)
+- Owner: "The check-in photos and check out photos should document the current odometer and the current gas level and ask the renter or the staff to confirm if it is accurate. If the photos can’t pull this data, then the customer or the employee has to input the correct gas level and the current odometer manually. And when that gets done on the checkout as well that should compare the gas levels and compare the odometer so we can see how many kilometres were driven. This allows us to generate a charge for fuel usage, as well as for additional kilometers. And all of this should be automatic." (3429)
+- Owner: "You should automatically do the math as to how much each fuel return that’s below the proper return amount should be and then charge a fee on top. ... multiply the price of fuel at a slightly inflated rate check the fuel tank size and then multiply it by what’s missing and add a bit of a multiplier or fee or something on top." (3731)
+- Rule: Each photo set reads the odometer and fuel gauge and asks the person to confirm or type them. Check-out compares them with check-in and works out the kilometres driven and the fuel missing. The fuel charge is missing fuel (tank size) at a slightly inflated fuel price plus a fee; the extra-kilometre charge follows the booking's allowance (REQ-462). Both are drafted without a person typing, and money moves only through Settle (REQ-236).
+- Done when: a test with a check-in at 3/4 tank and a check-out at 1/4 shows the fuel charge and the kilometres driven; a missing reading is typed in by hand; both charges are drafted automatically.
+
+### REQ-490 Renters with several accounts are merged; one sign-in works with Gmail, iCloud or phone number
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3432; date inferred)
+- Owner: "When renters have multiple accounts, there should be a way for you to just merge them automatically so they can sign in with either Gmail or iCloud or phone number"
+- Rule: Accounts that belong to one renter (same verified email, phone or licence) merge into one, keeping all bookings and documents. After a merge the renter signs in with Gmail, iCloud or phone number. The merge is logged and an Admin can see it.
+- Done when: two test accounts for one renter merge, keep every booking and document, and sign in through each method.
+
+### REQ-491 Renters can report an accident from their portal
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3454; date inferred)
+- Owner: "Renters should be able to report an accident too btw"
+- Rule: A renter on an active booking can report an accident from the portal. The report asks what happened, takes photos and the other party's details, opens a claim draft and alerts Admin and Fleet. It shows the incident card steps first.
+- Done when: a renter reports an accident on a test booking; a claim draft opens with the photos; Admin and Fleet are alerted.
+
+### REQ-492 No HST on owner insurance payments
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3483; date inferred)
+- Owner: "No don’t charge HST on insurance payments"
+- Rule: Owner insurance payments and their invoices carry no HST. This replaces any HST on those charges; a late fee on an unpaid insurance invoice (REQ in section 4) keeps its own rule.
+- Done when: an owner insurance invoice shows no HST line; a test covers the invoice and the statement.
+
+### REQ-493 A confirmed booking plays a celebration on the visitor map, which also shows the sales leaderboard and working staff
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3575, 3577; date inferred)
+- Owner: "why doesnt the visitor map load" (3575)
+- Owner: "also whenever a booking is confirmed, there should be a little celebration animation happening on the visitor map and also the sales leaderboard should be on that screen too as well as the currently working staff members" (3577)
+- Rule: The visitor map loads for Admin. When a booking is confirmed it plays a short celebration. The same screen shows the sales leaderboard and the staff who are working now. Related: REQ-406, REQ-407.
+- Done when: a test booking confirmation plays the animation on the map; the leaderboard and working staff show; the map loads in a browser.
+
+### REQ-494 No ended booking stays active: returned bookings close with their real times
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3417, 3564, 3567; dates inferred)
+- Owner: "There are a ton of bookings that still show as active, but they’ve obviously ended and been returned. Most of them are actually returned on time and picked up on time. Fix that." (3417)
+- Owner: "after reviewing all the messages, are you able to mark off all the car rentals as returned and on time or not and return back deposits too?" (3564)
+- Owner: "u should definitely be able to record returns, u literally built it. and u can definitely process deposit shit, u built this shit urself. if return times arent in the messages, then itll be in the call transcripts" (3567)
+- Rule: A booking past its end time with a return in the messages or call transcripts is closed as returned, on time or late, from that evidence, with the source recorded. Deposits settle through the two-step review (REQ-236). A booking still on rent (weekly payers, insurer billed) stays active. Related: REQ-459, REQ-361.
+- Done when: a test booking with a return message closes as returned with the evidence; an on-rent booking stays active; no ended booking is left active in the overdue list.
+
+### REQ-495 Fleet collects payments and takes calls separately from Customer service; Sales never see a lead's phone number
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3415, 3440, 3443, 3445, 3451, 3468, 3470, 3472; dates inferred)
+- Owner: "the fleet Va being hired will be able to collect payments and stuff right? And they’ll be able to take calls and make calls too right? But they’re separate from customer service" (3415)
+- Owner: "I want to avoid paying for more seats. I also don’t want to switch out of quo. Come up with a better solution." (3443)
+- Owner: "Incoming calls should go to quo, don’t change around the menus or set up forwarding. Outgoing calls let’s set that up I like that." (3445)
+- Owner: "Use the call button build thing for now. But we’re going to rebuild quo using twilio on our own platform." (3451)
+- Owner: "Let’s do it that way for now, we’ll build the quo replacement down the line" (3468)
+- Owner: "sales rep should probably have the customer’s phone number hidden so that they don’t call them with their own phone number and instead they can only call them through the platform" (3470)
+- Owner: "Customer service and fleet gets access completely to quo so there’s no need to hide phone numbers" (3472)
+- Rule: Fleet staff collect payments (online or terminal) and make and take calls; Fleet and Customer service are separate roles. Customer service and Fleet use Quo directly and see numbers. Sales reps do not use Quo: they see no customer phone number and call and text only through the site (REQ-265). Incoming calls stay on Quo with no menu change; outgoing calls from the site use Twilio. The Quo replacement on Twilio is a later build. Related: REQ-046, REQ-132, REQ-177.
+- Done when: a Fleet user takes a payment and a call; a Sales user sees no customer number and calls through the site; Customer service and Fleet see numbers.
+- Needs owner answer: REQ-132 (Nov 27) gives each staff member an extension that forwards to their Twilio line, while the Nov 8 rule above says no forwarding or menu changes on incoming Quo calls. The newer REQ-132 stands until the owner says otherwise.
+
+### REQ-496 Leads are never auto-assigned: any Sales person claims from one lead list, with a claim hold, pacing and a cap that grows
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 and 9 (chat turns 3434, 3436, 3438, 3676, 3678; dates inferred)
+- Owner: "When clicking this lead, it goes to renter leads but I can’t see anything. And there’s no way to see the owner leads" (3434)
+- Owner: "There needs to be an extremely comprehensive lead list which sales people can claim from and work through. And claim rules have to be input where a lead can only be claimed for a certain amount of time" (3436)
+- Owner: "Claiming leads should hold it for like 10 to 15 minutes. And they should be able to unclaimed lead as well. The dashboard for all sales people should also show how many leads have been claimed, and the percentage of claim leads that have been closed on." (3438)
+- Owner: "why is it automatically being sent to staff accounts? shouldnt it just be open for any sales person to take? and they should only be able to take like one lead every 5 mins or something and if they have too many theyve taken without closing, it should limit them from taking more until the leads get released back to the lead list" (3676)
+- Owner: "give them 3 open leads per person but it should increase as they close more leads, like they get more and more leeway" (3678)
+- Rule: One comprehensive lead list (renter leads and owner leads) that any Sales person can claim from. New leads arrive unassigned. A claim holds the lead for a set time (setting, 10 to 15 minutes) and the person can unclaim it. One claim per 5 minutes. Open cap 3, plus 1 per 5 wins in 30 days, up to 10 (settings). The Sales dashboard shows leads claimed and the percentage closed. Extends REQ-264.
+- Done when: a new lead shows unassigned in every Sales portal; a claim holds it and a second claim inside 5 minutes is refused; the cap grows with wins; owner leads show in the list; tests cover each.
+- Needs owner answer: the claim hold is "10 to 15 minutes" (turn 3438) and the claim pace is "one lead every 5 mins or something" (turn 3676). The settings start at a 15 minute hold and a 5 minute pace until the owner picks exact numbers.
+
+### REQ-497 Field staff duties, portal and work history: prep, service, expenses, delivery, add-ons, on-the-spot help
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3408, 3419, 3421, 3423, 3425, 3443; dates inferred)
+- Owner: "Field stuff when they’re working, I have to make sure every single vehicle is clean and every single vehicle is checked in and checked out out of all bookings. And with extra time they should be taking listing photos of vehicles that don’t have them. They also need to be taken care of the vehicles that need service/are not roadworthy. Every time my vehicle gets serviced or maintained or get any work done to it. They must input it into the vehicle and also tell fleet and finance. (or you can build up an automation for that.) if they spend any money on gas or anything else like that, they must input it into the website right away. And when a booking requires a delivery, they must take care of that. And if any bookings require any add-ons, there must make sure the vehicle has the add-on in the car for the check in time" (3419)
+- Owner: "Make sure the field stuff portal is very well designed and easy to use and organized, and not confusing and whenever necessary things are combined" (3421)
+- Owner: "they should also see everything that they’ve done on a previous shift as well as see everything I have to do on an upcoming shift. If they ever need to cancel the shift, there should be a workflow to offer it to other people. And they should have the option to do sales as well if they want to." (3423)
+- Owner: "They also need to be able to help customers with bookings on the spot such as taking payment either online or through a payment terminal, checking ID, making sure agreement assigned or letting the rental agreement be signed in person, etc" (3425)
+- Owner: "Field staff should also be responsible for doing everything that’s necessary to prep a car when we’re onboarding it from an owner, such as getting a safety and doing any required maintenance. Fleet should assign this work to them." (3443)
+- Owner: "Need to clarify to the field staff that they’re not working their first shift tomorrow necessarily. That email is confusing. There getting access to the portal so that they can do their online training and claim shifts online." (3408)
+- Rule: The Field portal lists the duties: clean cars, check-in and check-out on every booking, listing photos with spare time, service and roadworthiness, delivery, add-ons in the car by check-in time, owner-car prep (safety, maintenance, assigned by Fleet). Service and spend are entered at once and tell Fleet and Finance by automation. Field staff see past and upcoming shift work, may also do Sales, and can take payment, check ID and have the agreement signed on the spot. The welcome email does not say they work the first shift.
+- Done when: a field user sees past and upcoming work, enters a service and an expense that alert Fleet and Finance, and takes a payment and an ID check on a test booking; the welcome email makes no first-shift claim.
+- Conflicts with REQ-483 (Nov 29), which wins: the turn 3423 wish that a cancelled shift is offered to other people and the turn 3408 "claim shifts online" are replaced by the Sunday manual plan. Turns 3380 and 3386 (Nov 8: "Fleet staff need to be taking shifts off a schedule, ideally a week before", "turn on automatic task assignment again after you build the task assignment thing with shifts") are also replaced by REQ-483.
+
+### REQ-498 Field staff give their legal name, email, phone and payment details before they are paid
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3404; date inferred)
+- Owner: "Field staff need to give us their sin numbers and void cheque and full legal name and email and phone number so that we can pay them."
+- Rule: Staff onboarding collects full legal name, email, phone and the payment details the owner named, stored only in the protected profile fields, never in the repo or in chat. No payout is released until an Admin verifies them. Related: REQ-067, REQ-472 pay-detail checks.
+- Done when: a field hire cannot be paid until the details are given and verified; the fields are never shown to other staff; a test covers it.
+
+### REQ-499 One generic printable incident card with a QR code; a digital card per booking shows the renter's own coverage
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 to 9 (chat turns 3406, 3672, 3674; dates inferred)
+- Owner: "Does every booking see the incident report card somewhere on their profile? It shouldn’t show our insurance slip, instead it should display their own insurance policy if they went with opcf27 or they should display their credit card rental coverage if they went with that option or if they purchased coverage from us, it should show the rentalcover policy." (3406)
+- Owner: "we need a printable incident card to put in every single vehicle that has instructions on what to show (should describe each of the 3 coverage options) and it should have our insurance slip printed on it as well and a scannable qr code that takes u to the renter portal that shows the digital incident card which includes the valid coverage for that booking (one of the 3 coverage options) as well as the booking details and the rental contract" (3672)
+- Owner: "printable card should be something we print 100 copies of for every single car, not car or renter specific. digital one should be car and renter specific and is accessed on the renter portal or by scanning the qr code" (3674)
+- Rule: Replaces the per-car card in REQ-472. One print-ready generic card (describes the 3 coverage options, shows our insurance slip, one QR). The QR and the renter portal open the digital card for that renter's current booking: the valid coverage proof (the renter's own policy for OPCF 27, their credit-card coverage, or the coverage bought from us), the booking details and the signed contract. The digital card never shows our slip when the renter uses their own coverage.
+- Done when: the PDF prints at laminate size with the QR; scanning it on a test booking opens the digital card with the right coverage proof, details and contract for each of the three coverages.
+- Needs owner answer: the Nov 8 wording (turn 3406) says the digital card shows the renter's own policy and not our insurance slip; the Nov 9 wording (turn 3672) puts our insurance slip on the printed card. Both are built: the printed card has our slip and the digital card shows only the booking's own coverage.
+
+### REQ-500 Renters upload check-in photos from the camera roll; one selfie with the car is taken with the device camera
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3427, 3432; dates inferred)
+- Owner: "Customer should be able to do the check-in by themselves for the photos. [A renter] is struggling to check in right now because he doesn’t have the option to upload the check-in photos himself." (3427)
+- Owner: "For checking and checkout, make sure to let people upload photos from their camera roll. Except for the photo that is required, which is a selfie of the individual in front of the car that must be taken with their devices camera." (3432)
+- Rule: A renter checks in and out and uploads the photos themselves, from the camera roll. The one required photo, a selfie of the person in front of the car, must come from the device camera live (no camera-roll upload). Extends REQ-189 and REQ-191.
+- Done when: a renter uploads photos from the camera roll; the selfie step accepts only a live camera photo; the check-in completes on a phone.
+
+### REQ-501 Dealership listing background: simple, dark, bigger logo, the same car; image tools cost less
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3404, 3406, 3528, 3533, 3567; dates inferred)
+- Owner: "let’s set it up so that the photos look like they’re taken in a dealership or something with the Carma cars logo behind instead of just a black background with the cars floating. Can u use the nano banana api key thing" (3404)
+- Owner: "Keep the dealership background very simple and dark" / "don’t forget to put the vehicle model behind the car in the first pic" (3406)
+- Owner: "do more than 25 photos a day, try to do like 100" (3528)
+- Owner: "shouldnt we just stop using the cloudflare thing unless absolutely necessary and switch to nano banana?" (3533)
+- Owner: "the carmacars logo has to be bigger on the background and u can feel free to let the ai thing adjust how the car looks and the angle its on and stuff, as long as its not a completely different car" (3567)
+- Rule: Listing photos use one simple, dark dealership background with a larger CarmaCars logo; the first photo shows the vehicle model name behind the car. The image model may adjust the look and angle but never changes the car into a different car. Generate up to about 100 photos a day. Use the cheaper image model instead of Cloudflare image transforms where possible. Builds on REQ-324.
+- Done when: a rendered car keeps its make, model and colour; the logo is bigger than before; the first photo shows the model name; a day's job makes up to 100 photos.
+
+### REQ-502 Staff and renter sign-up asks for a preferred name and accepts any country's phone number
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3551, 3553; dates inferred)
+- Owner: "also ask each person for their preferred name and then save their contact as that . [a new hire] said it wont let him start academy btw" (3553)
+- Owner: "the filipinos are saying theyre only able to put in a canadian number and for that reason its not letting them make an account, fix that asap" (3551)
+- Rule: Sign-up asks each person for a preferred name and saves their contact under it. A phone number with any country code saves as a contact number without a texted code. Staff abroad finish the profile step and reach the academy. A new hire can start the academy.
+- Done when: a number with a non-Canadian code saves; the contact shows the preferred name; a new hire starts the academy; 99_ tests cover each.
+
+### REQ-503 Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3541, 3589; dates inferred)
+- Owner: "everyone that applies for sales that scores high enough should be auto hired, for both in person and for va. make sure ai interviews work for every single role." (3541)
+- Owner: "use ai interviews for all future applications. sales applicants that pass the ai interviews get the job right away. field applicants that pass the screening need to be scheduled in for calls, make the hiring interviews as 10 mins each and 1 hour right before the weekly townhall calls." (3589)
+- Owner: "also a bunch of people are applying for jobs, make sure that workflow is setup so that they can become salespeople" (3573)
+- Owner: "the hires i didnt go with tonight should all be referred to sales btw" (3547)
+- Rule: Every role uses the AI interview. A Sales applicant at or above the pass mark is hired in one step with an Admin alert. A Field applicant who passes the screening books a 10 minute call slot in the hour before the weekly townhall. Applicants Admin declines for Field are referred to Sales (REQ-343, REQ-395) and the Sales path works end to end.
+- Done when: a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.
+
+### REQ-504 Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3541, 3543; dates inferred)
+- Owner: "give the customer service and fleet and finance va's clock in and clock out functions too" (3543)
+- Owner: "finance va needs to be able to access everything under partners, just wanna conifrm they have that access" (3543)
+- Owner: "[a hire] for customer service at 350/month / [a hire] for fleet at 400/month / [a hire] for finance at 200/month ... also make sure anyone else that has a staff account has signed their agreements too, the agreements should be easy to sign for every portal and could maybe be part of the account registration." (3541)
+- Rule: Customer service, Fleet and Finance staff clock in and out, hours show on pay, with a reminder at the start time. Finance opens every Partners page (rental and referral partners) with Admin's actions. Starting pay is stored per role: Customer service 350 a month, Fleet 400, Finance 200. Every staff account has its role's agreement signed, and signing is part of first sign-in.
+- Done when: a Customer service user clocks in and out and the hours reach pay; Finance opens each Partners page; the three role pays are stored; an unsigned account is asked to sign at sign-in.
+
+### REQ-505 Hired staff alerts open a useful page
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3479; date inferred)
+- Owner: "I keep getting alerts for offer accepted and set their function and first day. I click it and it goes nowhere. I don’t understand what this means. Shouldn’t this just be them doing their sales training?"
+- Rule: An alert about a hired person says in plain words what to do and opens the page that does it. For a Sales hire the first step is the training, so no "set function and first day" To do is made for a hire whose role is already set.
+- Done when: a test hire creates no dead-link alert; each hiring alert opens the right page.
+
+### REQ-506 The weekly townhall: one fixed weekday at 1 pm, every staff member invited and on the deck, 30 minute deck, recording, lockout after 2 missed
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 to 10 (chat turns 3589, 3646, 3732, 3735, 3736, 3737, 3738, 3743; dates inferred)
+- Owner: "lets do the weekly townhalls on the least busy day of the week and lets make sure that ALL staff are attending and are featured somewhere on the deck" (3589)
+- Owner: "No just tell me the day of the week and then make the townhall that same day every week. And do like 1pm" (3646)
+- Owner: "Include something in the weekly Townhall for new hires that week. Also include something the beginning that asks everybody to turn their cameras on. Make it very simple for staff to see the link for the weekly Townhall. It should be right on the portal or something." (3732)
+- Owner: "Lockout staff when they don’t attend 2 town halls in a row" (3735)
+- Owner: "Add in a section for the Townhall for craziest story that week. Also, add in in a section for how many leads were generated that week how many I’ve been contacted how many submitted offers how many got request back how many were closed And include growth of social media metrics" (3736)
+- Owner: "Include additions or reductions to the fleet week by week into the Townhall. And progress on getting investors. And owner stats not only just renter stats. Include slides as to the most popular vehicle by lead and most popular vehicles by occupancy and by revenue Include stats for insurer billed rentals Keep the entire Townhall deck to a length of 30 minutes" (3737)
+- Owner: "And make sure the Townhall deck is recorded so that it can be watched later" (3738)
+- Owner: "Include stuff in the investor deck like our numbers and metrics on the Google search console" (3743)
+- Rule: The townhall runs one fixed weekday at 13:00 Toronto time (an Admin setting). Every active staff member is invited and appears on the deck. The deck has: new hires of the week, a cameras-on opener, the craziest story, the lead funnel (generated, contacted, offers, requests back, closed), social growth, fleet additions and reductions, investor progress, owner and renter stats, most popular vehicles by leads, occupancy and revenue, insurer-billed rentals, a 30 minute cap. The link sits on every staff portal. The meeting is recorded with a stored link. Two missed townhalls in a row lock the account (an Admin restores it). Investor deck includes the Search Console numbers. Extends REQ-070, REQ-156 and REQ-312.
+- Done when: the deck builds with each slide from real data and a 30 minute cap; the portal shows the link; a recording link is stored; a test locks an account after two missed townhalls.
+- Needs owner answer: the chosen weekday (the assistant picked Wednesday) is not confirmed by the owner.
+
+### REQ-507 Late returns are priced with every fee, not only the daily rate
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3581, 3585; dates inferred)
+- Owner: "for [a renter], we charged way more than that per day after fees. u need to factor in all fees for late returns, not just the daily rate for the rental" (3581)
+- Owner: "always price late returns that way" (3585)
+- Rule: Each started extra day costs the rental after discounts plus every per-day or per-trip fee prorated (Protection Plan, young driver; delivery excluded) plus HST, then the hourly late fee (REQ-206) for the part day. The deposit decision uses the same rule.
+- Done when: a test booking late by 1 day and 1 hour shows the all-in extra day plus the hourly fee; the deposit decision shows the same figure.
+
+### REQ-508 Extensions keep the renter's own all-in daily average; plan changes never alter the total or the amount paid
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 to 9 (chat turns 3579, 3583, 3585, 3684; dates inferred)
+- Owner: "if ur extending bookings make sure that the rates stay the exact same for that set of time. for example hes paying roughly 525 per week but hes gonna be renting for like 2 months but dont lower that weekly rate" (3579)
+- Owner: "when renters extend, it should be based on the rates they’re already paying (including all fees and taxes) but averaged out per day for each day that they extend" (3684)
+- Owner: "dont fuck around with how much [a renter]’s booking costs and how much she already paid" (3583)
+- Owner: "shes paying every 2 weeks and it should be 1550 every 2 weeks" / "dont forget to fix that deposit issue for her" (3585)
+- Rule: An extension charge = booking all-in total (rental, every fee, HST) / booked days x extra days. No extension discount anywhere (matches the owner's Nov 29 answer in REQ-439). The per-day figure shows before the renter confirms. The rule holds for renter extend, Admin Edit dates, staff and plan roll-on. Admin can set a fixed amount per payment on a payment plan (the last payment takes the remainder). Changing a plan never changes the booking total or the payments already made. Amends REQ-439.
+- Done when: a test checks the extension charge on the renter, Admin and plan paths; a fixed 2-week amount of 1550 splits a plan correctly; a plan change leaves total and paid unchanged.
+
+### REQ-509 In-person Sales roles need a location check; staff outside the area go to remote Sales
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turn 3587; date inferred)
+- Owner: "we’re getting va’s applying for in person sales roles. u need to confirm their locations and also during the onboarding, u have to make sure to differentiate between the 2 by getting their location"
+- Rule: In-person applications and onboarding ask city and country. A person outside the GTA area moves to remote Sales (REQ-345). Admin sees a mismatch flag.
+- Done when: an in-person applicant outside the area moves to remote Sales; Admin sees the flag; a test covers each path.
+
+### REQ-510 Field staff missing from the Team chat get one follow-up, then lose access
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turns 3569, 3661; dates inferred)
+- Owner: "someone named [a person] joined the whatsapp chat and then left after." (3569)
+- Owner: "Field staff that isn’t in the group are probably people that don’t want the job right, maybe give them one follow up and then just revoke their access after." (3661)
+- Rule: A staff member who is not in the Team group gets one follow-up with a deadline, then access ends. An Admin "joined chat" flag shows who is missing, and a person who leaves the group is flagged. Related: REQ-142, REQ-221.
+- Done when: a test staff member outside the group gets one follow-up, then loses access at the deadline; the flag shows in Admin.
+
+### REQ-511 Sales can request payment, edit and withdraw offers and verify ID; add-on commission matches; portals share one style
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turns 3667, 3670, 3682; dates inferred)
+- Owner: "sales people should be able to request payment, edit offers, and verify id and basically do everything to make sure a renter is good to go for a rental" (3667)
+- Owner: "sales people should get the same commission rates on the add-ons too" (3670)
+- Owner: "sales people seem to not have the ability to edit offers or withdraw them or extend them" (3682)
+- Owner: "make all the buttons on the portals and what not have the same style, like the visitors tab. and make sure styling of everything matches everywhere." (3667)
+- Owner: "theres a lot of very nice styling stuff on the bookings page but it doesnt match the requests page. make sure design styling is coherent across every portal and every page and every staff member. take the appealing features you've built from each part and add it all to a style guide and then apply it everywhere" (3670)
+- Rule: Sales can request payment, edit, withdraw and extend offers, and verify ID. Add-ons earn the same commission rates. Every portal and page follows the one style guide (docs/style-guide.md), taken from the best parts of each page. Related: REQ-151.
+- Done when: a Sales user does each action on a test offer; add-on commission matches rental commission; a style check passes on every portal.
+
+### REQ-512 Insurer invoices read as Blind Spot, itemise fees, and show direct deposit and e-Transfer details
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turns 3667, 3670; dates inferred)
+- Owner: "the invoices that are being generated through the website for rentals are super ugly formatting and if its for insurer billing then it can’t say carmacars or have the carmacars logo, it needs to say blindspotcarrental. also instead of it saying fees charged at booking in the description, it needs to say what fees are being charged. and why is the claim number on the right but everything else on the left. this needs to look professional and clean" (3667)
+- Owner: "invoices also need to have the direct deposit info on the bottom of the invoice as well as the etransfer details" (3670)
+- Owner: "make sure to include somewhere discrete and hidden for renters how much renters have to pay for not returning the addon stuff like a charger, make it expensive" (3667)
+- Rule: An insurer-billed invoice has no CarmaCars name or logo; it says Blind Spot. It lists each fee by name, aligns the claim number with the other details, and ends with direct deposit and e-Transfer details. The renter-facing terms state a high price for an unreturned add-on such as a charger, in a quiet place. Related: REQ-029, REQ-036.
+- Done when: a test insurer invoice has no CarmaCars brand, lists fees by name, and shows both payment methods; the add-on price shows in the terms.
+
+### REQ-513 Field staff see which add-ons each rental needs; Sales, Fleet and Customer service see the preparation progress
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turns 3667, 3670; dates inferred)
+- Owner: "it should be clear to field staff what add ons are necessary to prepare for each rental" (3667)
+- Owner: "i think sales and fleet and customer service should also be able to see the field staff’s progress on preparing each rental (when they click the car or something idk)" (3670)
+- Rule: Each rental shows the add-ons that must be in the car and a prep checklist for the field person. Sales, Fleet and Customer service see the checklist progress on the booking or car.
+- Done when: a booking with a child seat shows it on the field checklist; ticking it shows in the Sales, Fleet and Customer service views.
+
+### REQ-514 Offer prices never fall for a longer stay; the renter portal lists what is still needed; renters edit their own details
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turns 3680, 3682, 3684; dates inferred)
+- Owner: "some of the pricing logic for sending back offers is broken, its like not calculating the prices accurately and lowering the price for increasing the time. u need to take a look at this when ur usage limits reset" (3680)
+- Owner: "renters have the ability to extend rentals and to adjust all of the details on their profile right? like dob and email and phone number and name right" (3682)
+- Owner: "renter’s portal needs to be super clear about things that are still needed from them, especially during requests and bookings that arent 100% complete yet" (3684)
+- Rule: An offer total equals the checkout quote and never falls as the days rise (checked from 1 to 60 days). Renters edit their date of birth until the licence is verified, plus email, phone and name. Every incomplete request or booking shows a checklist of what the renter still has to do. Related: REQ-389.
+- Done when: a test over 1 to 60 days shows a non-decreasing offer equal to the quote; a renter edits their details; an incomplete booking lists what is needed.
+
+### REQ-515 A renter can check in at any time, even after the trip has started
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (chat turn 3749; date inferred)
+- Owner: "The renter should be able to check in even after the trip has started. They should always be able to check in."
+- Rule: Self check-in is offered before, at and after pickup. Photos added later join the pickup report.
+- Done when: a test renter checks in after the trip starts and the photos join the pickup report.
+
+### REQ-516 Owner statements run on a fixed cutoff; one owner's invoices start on a confirmed date
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (chat turn 3774; date inferred)
+- Owner: "So for the statements that had to be paid out on the 10th it should be from the start of this business until October 7. And the next statement on December 10 should be from October 7 until December 7. Delay [an owner]’s first and last invoice and any other invoice for the Hyundai palisade to not be applicable until October 15."
+- Rule: The statement cutoff day is a setting (the 7th), with payout on the 10th. The first statement runs from the start of the business. Invoices for the owner's Palisade start on the date the owner confirms. Related: REQ-223.
+- Done when: a test shows the first statement covers the business start to the cutoff and the next covers cutoff to cutoff; the Palisade owner's invoices start on the confirmed date.
+- Needs owner answer: the quote says "until October 7" for a payout on the 10th and then "from October 7 until December 7" for December 10. The assistant read the first date as November 7 and asked; no answer is on record. Which cutoff dates are right?
+
+### REQ-517 SEO: 5 million Google clicks a month, regular Search Console review, resubmit pages, longer pages with more data
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 to 11 (chat turns 3601, 3607, 3611, 3723, 3724, 3733; dates inferred)
+- Owner: "Don’t forget to look into the programmatic seo and the Google search console regularly to make sure that as many pages as possible or indexing try to build a workflow with a Google search console seo api so that we are regularly submitting more pages for indexing so we can have as many pages index as possible. My goal is to have 5 million clicks from Google per month. Add 01 motors to one of the seo multipliers like Turo" (3601)
+- Owner: "Don’t take out empty pages just fill them up." / "It’s not the pages that are the problem it’s the submission of pages. Just resubmit shit or something." / "And I think the seo pages need to be longer with more basic data." (3607)
+- Owner: "Include things like tire size rim size price of maintenance fuel, efficiency features, and every other stat that you think might be useful. Include all paint colours that come from OEM. Include performance stats. Include the name of a bunch of hotels and transit stops in Ontario" (3611)
+- Owner: "There are still so many damn links for the site map that are indexing very low quantity of pages. We have an impressive amount of pages index, but not impressive enough. I want to be on the first page every single time someone searches up any of these cars." (3733)
+- Rule: The goal is 5 million Google clicks a month. A workflow checks Search Console regularly and resubmits pages for indexing. No page is pruned; thin pages are filled. Pages are longer with sourced data per car: tire and rim size, maintenance cost, fuel efficiency, OEM paint colours, performance, parking and size, nearby hotels and transit stops (REQ-214). 01 Motors is added as an SEO multiplier next to Turo. Related: REQ-079, REQ-285.
+- Done when: the workflow resubmits pages on a schedule; a car page shows the listed data with sources; no page is pruned; Admin sees the click count against the 5 million goal.
+
+### REQ-518 Car photos show no plate box: no front plate, a realistic CARMA plate at the rear
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 9 (chat turns 3620, 3622, 3624; dates inferred)
+- Owner: "Make the plates a subtle edit out of the plate or a blur of the plate or a realistic CARMA plate rather than putting a box over it" (3620)
+- Owner: "Make it look like every car doesn’t have a front plate and for the rear make it a realistic CARMA plate" (3622)
+- Owner: "Copy the official Ontario numbering it’s fine. We own the CARMA plate anyways" (3624)
+- Rule: No photo shows a box over a plate. Front plates are removed; the rear shows a CARMA plate in the Ontario style. The same applies to the sample photos.
+- Done when: a rendered car shows no front plate and a CARMA rear plate; no box covers a plate; sample photos match.
+
+### REQ-519 Sample cars match the showroom, stay published; booking steps get animations
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 to 10 (chat turns 3595, 3598, 3734; dates inferred)
+- Owner: "make sure all of the sample cars and sample photos or whatever or all following the same background and design language. Also, [add] animations were possible for things like sending a request or confirming your booking or receiving a request so that the whole process is less dull and more engaging" (3595)
+- Owner: "Keep them" (3598, the 8 sample cars stay published)
+- Owner: "Do we need more cool animations when doing the booking process or using the renter portal." (3734)
+- Rule: The 8 sample cars stay published and use the same background and design language as the real cars. Sending a request, confirming a booking and receiving a request show a short animation, as do other booking and renter-portal steps where they help. Related: REQ-317, REQ-420.
+- Done when: the sample cars show the showroom background; each named step plays its animation.
+
+### REQ-520 Marketplace listings may use a model photo or a flyer as the first photo (adult, fully clothed, nothing explicit)
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 10 to 11 (chat turns 3717, 3747, 3749; dates inferred)
+- Owner: "put the pictures with the girls in them as an option for a first photo. Also include the option for the first photo to have text in it and be more like a flyer or banner" (3749)
+- Rule: A listing's first photo can be set to a car-with-a-model image or a flyer or banner with text. Model images show adult models, fully clothed, nothing explicit, and never a real person's likeness. This is the agreed limit; anything beyond it is not built.
+- Done when: an Admin switches a test listing's first photo between the normal photo, a model image and a flyer; the model image passes the limit above.
+
+### REQ-521 Renter optional second contact method; rideshare documents on request; the academy is always open
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 10 to 11 (chat turns 3726, 3727, 3728; dates inferred)
+- Owner: "We had a problem today with not being able to reach a renter because their phone was broken. Maybe we should add a thing that’s optional to add in a secondary contact method for every single renter." (3726)
+- Owner: "On the rental portal, renters should be able to request documents that are necessary for doing rideshare and they should input what platforms they will be on and they get the documents. This won’t be a common request for renters so don’t make it a very easy thing to access or find." (3727)
+- Owner: "the academy should always be accessible. Also, every single detail about the business, and the workflows, and why every single button that they have to click has to be in the academy for everybody. Make it idiot proof." (3728)
+- Rule: Each renter can add an optional second contact method. The renter portal has a hard-to-find Rideshare documents request that asks which platforms and then provides the documents. The academy stays open to everyone at all times and explains every workflow and button and why. Related: REQ-067, REQ-134.
+- Done when: a renter adds a second contact; a rideshare request returns the documents; staff open the academy after passing it.
+
+### REQ-522 Secrets use SOPS; urgent hotfixes deploy at once; the partner handoff doc is kept complete
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 10 to 11 (chat turns 3705, 3741, 3745, 3765, 3770; dates inferred)
+- Owner: "Let’s use sops for GitHub secrets" (3705)
+- Owner: "No, don’t wait until 8 AM. This shit is urgent." (3770)
+- Owner: "Make sure you put every single thing that I’ve just described above into the document for [the partner] as well. And the stuff that is currently being worked on to be implemented." (3741)
+- Owner: "Make sure the [handoff] doc knows to work as a team with me" (3765)
+- Rule: GitHub secrets are kept with SOPS. An urgent hotfix deploys at once, not at the scheduled hour (REQ-424 covers the normal deploy). The partner handoff doc (REQ-432) holds every instruction described to date and the work in hand, is kept current, and tells the partner's AI session to work as a team with the owner.
+- Done when: secrets are encrypted with SOPS in the repo workflow; an urgent hotfix deploys on pass; the handoff doc lists the current work and the teamwork line.
+
+### REQ-523 Every WhatsApp and Quo message gets a reply that fits the conversation, including opened and ignored ones
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 8 (chat turns 3557, 3559, 3561, 3571; dates inferred)
+- Owner: "make sure every single whatsapp and quo message ever has been responded to" (3557)
+- Owner: "make sure ur responses are in line with the context of the conversations btw" (3559)
+- Owner: "and dont filter for unread because some of them have been opened and ignored" (3561)
+- Owner: "do another round of responses on whatsapp and quo" (3571)
+- Rule: A sweep of WhatsApp and Quo threads finds every thread whose last message is from the customer, including messages that were opened and ignored (never filter on unread), and answers it in line with the whole conversation. Money actions are listed for the owner, not done (REQ-132 money rule).
+- Done when: a sweep lists every thread with an unanswered customer message, read or unread, and each reply cites the thread context.
+
+### REQ-524 When somebody calls us on WhatsApp, tell them to call the regular phone line
+- Status: in progress
+- Proof: none yet; done by hand now
+- Test: GAP
+- Asked: Nov 29 14:07
+- Owner: "Anytime somebody calls us on WhatsApp, tell them to call us back on the regular phone line."
+- Rule: A WhatsApp call gets a reply that points the caller to the regular phone line, 289-312-5991. Until it is automatic, staff do it by hand.
+- Done when: a WhatsApp call gets an automatic reply pointing to 289-312-5991, or the staff playbook says so.
 
 ## One-off actions from the audit
 
@@ -4471,3 +4937,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AM. Turns 3329 and 3358 (Nov 8): "I think the online jobs auto responder can be turned off now lol" and "go ahead and downgrade the subscription on my account for me". Open: turn the OnlineJobs auto responder off (it lives in the owner's Claude account, per turn 3358); downgrade the AI subscription. Rule: REQ-475.
 - AN. Turn 3358 (Nov 8): "You emailed every VA that should've been scheduled for a call to have the exact same call time, you fucked up. They need schedule times to fix that." Open: give each VA applicant their own call time and send the correction.
 - AO. Turn 3283 and 3327 (Nov 6 to 8): "i just wanna confirm, we can deduct stuff before returning deposits right?", "also need the shareholder agreement and whatever other agreement and the slide deck", "Look at the emails to respond to people about what you sent them" (turn 3365). Operational and questions; no rule beyond REQ-310 and REQ-462.
+- AP. Turn 3388 (Nov 8): "Idk do whatever u think is best, I don’t think they still rent them tho." (14 01 Motors folders left off). Open: decide about the 14 left-off folders and record it.
+- AQ. Turn 3408 (Nov 8): the field welcome email says the first shift is tomorrow and confuses people. Open: send a correction that says they are getting portal access to do the training; shifts follow REQ-483.
+- AR. Turn 3410 (Nov 8): "1. Use the free trial for now. 2. Done". Open: confirm which trial was started and when it ends.
+- AS. Turn 3481 (Nov 8): "What’s the total amount per month? I’m receiving for insurance from all car owners." Open: answer from the owner statements.
+- AT. Turns 3559 and 3567 (Nov 8): "that car isnt available, we can have another car delivered to him for the morning". The owner's booking statuses: one renter is still on rent and pays weekly for a couple of months, the insurer-billed rentals are still on rent, one renter still has the car, one returned a day late, others returned on time or are believed returned, and one returned with what he owes coming out of his deposit. Open: apply these to the bookings (rule: REQ-494).
+- AU. Turn 3571 (Nov 8): "charge [a renter] for 1 more day and then a 1 hour late fee" and "check the chat with [another renter] to know if he returned it". Open: prepare the charge as a To do (REQ-132 money rule) and check that renter's chat.
+- AV. Turn 3716 (Nov 10): "Look through yorent to see what other features we should implement. Look at every single major competitors website to see how we can compete with them. And tell me what you would implement from their stuff." Open: write the competitor research report.
+- AW. Turns 3704 and 3753 (Nov 10 to 11): "Let’s make sure to fix everything on the current releases and then move to Claude projects ASAP." Open: finish the current releases, then move the work to the Claude project session the owner made.
+- AX. Turns 3751 and 3757 (Nov 11): the partner's AI session asked for more connector tools and its own key; the owner asked "Thoughts?" and said to apply for the RentalCover API key. Open: answer the connector request and apply for the key.
+- AY. Turns 3549, 3589 and 3551 (Nov 8): make one Sales person Sales-only (turn 3549), hire a staff member at 350 a month, send that hire a WhatsApp message, send an email to a contact and remove an unknown number from the chat. Open: do each and record it (role-level here, no names kept).
