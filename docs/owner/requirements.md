@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 2515-3019, 3145-4269 and 4447-5519.
+Turns read: 0-1771 (earlier audit), 2515-2914 (seventh pass), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 2915-3019, 3145-4269 and 4447-5519.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -471,6 +471,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "permanent fix, I keep having to tell you"
 - Rule: the site heals itself from a built-in database of fixes; resolved items close; no "jobs locked and left behind" noise; deduplicate.
 - Done when: the open alert count falls to real items only and stays there.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2681, date inferred): "why do I have 380 items outstanding". Added Done when: the Admin To do headline counts only items that need Admin, with one quiet line per team.
 
 ### REQ-049 Less Admin homework
 - Status: in progress
@@ -1122,6 +1123,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "2015 RDX beats a 2025 CR-V"
 - Rule: 80% occupancy about $1,200 a month, floor $800, higher for better cars; rough-estimate disclaimer.
 - Done when: a 2015 RDX never beats a 2025 CR-V.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2818, date inferred): "when people go to list their car, u should make them a calculator of some sort for how much they can make per month on their car. and also i just wanna confirm that u ask them if they own the car personally or by a corp and then u show them the routes they can take, right?" Added rule: /list-your-car and the start of /list-your-car/apply show a client-side monthly and yearly estimate from real class rates (no invented prices; fees only when set) with an "Apply with this car" hand-off, and the apply wizard asks personal or corporation, then shows the routes and costs. Added Done when: both pages show the estimate and the wizard asks the ownership question, checked live. Related: REQ-173.
 
 ### REQ-073 Ownership documents
 - Status: done
@@ -1290,6 +1292,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Added Rule (model split): Opus for new features, money, security, privacy and tricky debugging; Sonnet for merges, test fixes, guides, small bugs and routine browser checks; Haiku for trivial lookups; Fable never; 4 or 5 helpers at once. Almash REQ-015 holds the same rule. Added to Done when: CLAUDE.md or the helper brief names this split.
 - Done when: each release follows these.
 - Amended Nov 29 (sixth pass): Oct 30 (turns 2333 to 2365, date inferred): "Them be efficient with the usage" and "Go ahead and build everything, but be efficient about your usage". Oct 24 to 25 (above): "Run ur builds in parallel and with a bunch of agents so they get done ASAP". Needs owner answer: does parallel building stay, or is efficient usage first? See the combined-release item in the sixth pass.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turns 2860, 2862, date inferred): "Your usage is through the roof. Is there any way to be more efficient with it so that we can do more work every week and faster?" | "Ok just make sure to remember these efficiency things ur saying cuz we've discussed this before but u don't stick to it But I don't want functionality to get fucked up or builds to be broken or bad". Rules the assistant listed and the owner accepted: at most 3 helpers, one short report each, helpers never dispatch CI, one combined CI per release, a cheaper model for routine work, screenshots only when a look changed, owner requests queued into the next release, a fresh session per release; and no check is weakened to save usage. Added Done when: CLAUDE.md, memory and the helper rules file hold these rules.
+- Needs owner answer (added Nov 29, seventh pass): the list says at most 3 helpers, the model-split rule above says 4 or 5 helpers at once. Which count stands?
 
 ### REQ-091 Review everything
 - Status: in progress
@@ -1525,6 +1529,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Needs owner answer: the limit above (at most 3 re-shows a visit) conflicts with these asks. The audit reads them as: "Play again" is one of the prizes (never a loop: the second play always ends in a code); a visitor with a won, unclaimed prize sees one compact pop-up per visit with Play again and Get my code and keeps the better prize; never on every car page; on a phone the small bottom card, never full screen; Play again from a saved prize once per visit and once per day. Which limit governs? Related: REQ-338 (Get my code).
 - Added Done when (if the reading above is confirmed): a second car page in the same visit shows only the badge; e2e at 375 and 1440 prove it.
 - Done when: The game follows each limit.
+- Amended Nov 29 (seventh pass), Nov 1 to Nov 2 (chat turns 2732, 2735, date inferred): "also i feel like the game still isnt popping up for me, idk why" | "ya game pops up in incognito but only twice". Added rule if confirmed: the game shows once per visit (a new session after 30 minutes away), no lifetime cap of 2, frequency is a setting, a closed-unplayed game returns next visit, and Admin has a "Preview game" button. Added Done when: an e2e test shows a fresh visitor sees it. Related: REQ-316.
+- Needs owner answer (added Nov 29, seventh pass): the owner expects the game on every visit, but the rule above caps it (at most 3 a visit, 6 a day) and the Oct 25 and 27 asks limit it to one compact pop-up a visit. Which frequency governs?
 
 ### REQ-103 SEO page multipliers
 - Status: in progress
@@ -1894,6 +1900,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Ok do 17.5% and implement all this into r27" "And make the quick extensions as 1 hour and 3 hours and then go to 1 day and 3 days and then 1 week and then 1 month."
 - Rule: the hourly late fee is 17.5% of the daily rate with a $25 minimum per hour (late_fee_hourly_bps 1750); the extend options are exactly 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month.
 - Done when: an $850 per day car shows $148.75 per hour late, an $80 per day car shows the $25 minimum, and the extend panel lists the six options.
+- Amended Nov 29 (seventh pass), Nov 1 to Nov 2 (chat turns 2889, 2891, 2893): extension prices, savings and availability are in REQ-439. The owner said "1 hour and 3 hour and 6 hour" there, "1 hour and 3 hours" here.
+- Needs owner answer: is a 6 hour option in the extend list, or only the six options above?
 
 ### REQ-207 Quiz guard against click-through and a higher pass mark
 - Status: in progress
@@ -2400,6 +2408,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "this auto responder is rather stupid and its pissing off customers | Just reduce the quantity of ai auto replies and make it more informative and obvious that it's ai and use it for basic and very clear questions"
 - Rule: At most 1 AI reply per person per day, only at high confidence, every reply labelled as the AI assistant with a person following up, answering only basic clear questions (never bookings, payments or complaints). REQ-044 keeps auto replies working.
 - Done when: A test person gets one labelled reply a day; a booking or payment question gets none.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2728, date inferred): "and why isnt the ai chat assistant responding to live chats at all?" Added rule if confirmed: a visitor message in a live chat gets a labelled AI reply within seconds (real fleet and FAQ data only, asks for a phone or email, hands off to staff), within the free AI allowance; if replies pause, Admin sees "AI replies paused: reason". Added Done when: a test visitor message gets a labelled reply in the live chat.
+- Needs owner answer: this rule allows at most 1 AI reply per person per day and only basic questions, but the owner now asks why the assistant does not answer live chats at all. Does the live chat get an AI reply to every visitor message, or does the one-a-day limit stay?
+
 ### REQ-267 Incomplete staff profiles tell staff what blocks their agreement
 - Status: not started
 - Proof: none yet
@@ -2615,6 +2626,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Only one app listing for CarmaCars on that page. Don't forget that."
 - Rule: the CarmaCars page in Apple App Store Connect holds exactly one app record. The same rule applies when listings are made for the Almash apps (Almash REQ-003 covers per-brand accounts).
 - Done when: the page shows exactly one CarmaCars app record, checked before and after any change.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turns 2844, 2846, date inferred): "Also the App Store cannot publically display our corp number. That's insane. We need a workaround for that" | "Cannot rename corp. either have to launch it from Almash Corp or from a separate corp or just do the numbered corp". Added rule: the store listing, privacy policy and terms name the publisher and the operating company; a publishing agreement between Almash Corp and the numbered company is flagged for the lawyer. Almash REQ-040 holds the publisher choice.
+- Needs owner answer: which seller shows on the App Store: Almash Corp as publisher (the assistant's recommendation, pending the other owner's OK), a separate corp, or the numbered corp?
 
 ### REQ-292 A card processor that allows car rentals, 30 day holds, a full API and an in-person reader
 - Status: not started
@@ -2821,6 +2834,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Just do one release. Don't split this into multiple releases." / "If it fails tests then add it to 50" / "Nah fuck doing r51, include it in r50." / "I need you to hurry up on everything and only implement new features if a test run fails on the current deploy."
 - Rule: Process rule. New owner requests go into the open release only while its test run is failing; otherwise they queue for the next one. No separate small releases. Note: later work used branches such as r51-staff; the owner has not said whether that conflicts.
 - Done when: the queue and release practice follow the rule, checked at the next release.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me". Needs owner answer: see REQ-424 (conflict with the one-release and one-deploy-a-day rules).
 
 ### REQ-314 Drag down from the top to refresh a page
 - Status: not started
@@ -3399,6 +3413,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: New work waits for the next daily deploy unless the owner says "deploy". The only exception named was the 6 pm reminder fix. REQ-313 says "one release" only.
 - Needs owner answer: conflict with REQ-160 (Nov 28: "Just do hot fixes and deploy them ASAP") and REQ-313. One deploy a day while usage is low, or each passed hotfix deployed at once? Does the Oct 28 usage-limit rule still apply in Nov?
 - Done when: new work waits for the next daily deploy unless the owner says "deploy"; the release log shows one deploy a day.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes". See REQ-424 (deploy on pass); the answer applies to both.
 
 ### REQ-375 One /staff portal; any mix of functions
 - Status: not started
@@ -3630,6 +3645,392 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Needs owner answer: partly superseded by REQ-159 and REQ-164. Does a 70% processing alert and cache switch still apply on the company server, and which limit does it watch?
 - Done when: an alert fires at 70, 80 and 100% of the server limit; at 70% the vehicle pages serve from cache; a test covers the switch.
 
+## Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)
+
+### REQ-400 Credit card by default; debit and prepaid by override; higher debit deposit
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2518, 2520, 2587; date inferred)
+- Owner: "make it credit card by default and we'd have to go into the backend to open it up for other payment options, as credit card should be the go to for deposits so we can charge the deductible if needed" | "also when its debit, it should be a higher deposit" (turn 2518, "you should allow debit and prepaid cards but keep credit card is preferred", was replaced by turn 2520)
+- Rule: Card payments, pay links and deposit holds require a credit card. An Admin per-booking override (with a reason, audited) and a site setting open debit and prepaid. The card type shows on the Money tab. A debit or prepaid deposit is a multiple of the normal deposit (default 2x, editable). The credit card coverage rule can never be overridden. Related: REQ-034, REQ-096.
+- Needs owner answer: REQ-034 says salespeople can turn on debit deposits. Does the override stay Admin only, or may salespeople also use it?
+- Done when: a debit card is refused by default with a clear message; the override lets that booking take debit; the higher deposit shows before the card is entered; a test covers each.
+
+### REQ-401 Browser alerts for every user type; push keys created automatically; "download the app" later
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2533, 2535; date inferred); Nov 1 turns 2721, 2724, 2878
+- Owner: "can we setup in browser notifications for everything for all types of staff and admin and renters and everything? this will eventually be push notifications once u build the app" | "i saved the site to my home screen using safari, does that make a difference?" | "tell me how to do the phone alert keys, and i want to confirm, every renter and staff and everyone will be able to alerts easily right" | "yes, auto-create the alert keys" | "Make sure to keep it in mind to change that process to downloading the app but ya sounds good for now"
+- Rule: Web Push for admin, staff, field, sales, owners, investors and renters with per-event choices and role defaults and a web manifest so the iPhone home-screen icon works as an app. A deploy creates and stores the push keys once (never rotates them) with no owner step. Anyone can turn alerts on in one tap (iPhone: Add to Home Screen steps first). Program settings app_store_url and play_store_url exist; when set, phones see "Download the CarmaCars app" instead of browser steps, the app uses the native prompt, and desktop keeps browser alerts. Related: REQ-051, REQ-084, REQ-295.
+- Done when: a user allows alerts and receives one for a matching event on desktop, Android and an installed iPhone icon; no owner key step; the store-link prompt switches when the settings are set; a test covers each.
+
+### REQ-402 Alert matrix: who is alerted about what, per portal
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 to Nov 2 (chat turns 2870, 2872, 2874, 2876; date inferred)
+- Owner: "Ok - I just wanna confirm that the admin alerts work on multiple devices right? And I'll get alerted for literally everything right? And each staff member gets alerted for every single thing relevant to them For example active visitor, signals, requests, leads, games, unfinished forms or partial leads, etc etc" | "Every important email or text that gets sent to other people should notify us too I think. Just brain storm everything I'd want to be alerted about" | "Like probably every booking start and end and all start requests sent and what not and academy stuff and interviews and everything Brainstorm, be creative and make it handy" | "Also figure out what alerts each portal would also need. Be thorough because this'll effect the app build too"
+- Rule: A rule table sets who gets each alert and its tier (urgent, normal, digest) per role. Admin gets alerts on every device for leads, hot visitors, unfinished requests and forms, bookings at every step, money, documents, trackers, reviews, staff and system events, plus a feed of important messages sent to customers. Every role has a documented alert list with action buttons, a morning brief, escalation and topic switches. Build it on the REQ-279 registry (docs/notifications/matrix.md), not a second file. Related: REQ-279, REQ-295, REQ-051, REQ-180.
+- Done when: the rule table exists per role and portal; Admin receives each listed alert on two devices; tests cover routing, dedupe and test-account exclusion.
+
+### REQ-403 Non-refundable discount only when booked a week ahead
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2541; date inferred)
+- Owner: "make the non refundable discount only available if ur booking it a week in advance"
+- Rule: The non-refundable option needs pickup at least 7 days after booking. The request form greys it out with the reason; the database refuses it on requests and offers; the day count is a Program setting (0 turns the limit off).
+- Done when: a pickup inside 7 days cannot be non-refundable on the form or by staff offer; a test covers both.
+
+### REQ-404 Hiring Calls tab fits the screen; Previous and Next call
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2544, 2546; date inferred)
+- Owner: "something just happened and made it so i have to scroll horizontally to see everything on the hiring portal" | "also i want to be able to click next and previous for the calls on the hiring"
+- Rule: Admin Hiring Calls has no sideways scroll. Each candidate page has Previous call and Next call in time order for that day.
+- Done when: Admin Hiring Calls has no sideways scroll at 375 and 1440; Previous and Next call work in time order; a test covers both.
+
+### REQ-405 Make, model and colour filters on the cars page
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2548; date inferred)
+- Owner: "and people should be able to filter by make and model for vehicles, and by colour"
+- Rule: /cars shows Make, Model (follows the make) and Colour filters as chips, kept in the address, cleared with Clear filters. Related: REQ-006.
+- Done when: /cars filters by make, model and colour, the address holds them, Clear filters resets; a test covers it.
+
+### REQ-406 Admin live map wall dashboard (TV): all lead types, fleet layer, clickable pins
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2551, 2553, 2622, 2632; date inferred); Nov 1 turns 2683, 2703, 2708, 2712, 2714
+- Owner: "make a cool dashboard for the admin portal that has a map of the greater toronto area with little pins with information below it on what kind of lead they are (game, incomplete form, complete form, request, booking, current renter, previous renter, active session on the website), their info, their score and signals, and maybe throw in the most recent car they looked at as well as an image or something. this dashboard will be put on a tv or monitor so make sure its aesthetic and cool and impressive." | "once the trackers are in and theyre working too, this map should be layered as well with the cars real locations on the road, with a visual for each vehicle" | "That looks so ugly it's ridiculous. Read what I sent again." | "Map needs more to it. Maybe colour or photos." | "the map focuses more on the water than on the land and we're literally trying to display cars. It needs to look nicer." | "the map needs like outlines of each city and roads and highways, like a real map. and zoom it in a little bit, hamilton should be the furthest point south and barrie should be the furthest point north, try to center toronto but its not necessary to." | "looks waaay better." | "the leads on the map should be clickable and they should show names and there should be a toggle to show their phone numbers and emails too or hide that" | "When hovering a cursor over a lead, it should temporarily open the card while it's hovered over."
+- Rule: Admin live map with all eight lead types, score and signals, last car viewed with photo, TV mode with masked details, city outlines, roads, Hamilton to Barrie framing, clickable pins with a card, names on pins, a Show contact switch (default hidden; contact data not sent to the browser while off), hover opens the card, and a Fleet layer that lights up when tracker positions arrive. Related: REQ-329, REQ-340.
+- Done when: the page shows all of this at 1920 and 3840 (TV), 1440 and 375; a test proves contact details are absent from the HTML while hidden; the Fleet layer appears once vehicle positions exist.
+
+### REQ-407 Live map works without WebGL, clusters nearby pins, never shows a renter as the hottest lead, labels roles correctly
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 to Nov 2 (chat turns 2716, 2741, 2881; date inferred)
+- Owner: "also the map wont load on my laptop because of this: \"The map needs WebGL, which this browser has turned off. The leads are listed below.\"" | "in ur map screenshot it shows the hottest lead as a car that is currently on rent, that doesnt even make sense lol thats not a lead thats a rental" | "[a person] says renter but he's an owner. And the live map is too clustered"
+- Rule: With WebGL off the same map draws (Canvas or SVG) with pins, clicks, hover cards and the contact switch. Hottest lead only picks people with no confirmed, on-rent or upcoming booking (empty state "No hot leads right now"). A person's role comes from all records (owner, renter, investor, partner, staff; "Owner · renter" when both) and owners never count as renter leads. Nearby pins cluster into count bubbles that split on zoom or click. Related: REQ-406.
+- Done when: an e2e test forces the fallback and finds no console errors; a unit test proves an on-rent person is never the hottest lead; role labels and clusters work in both renderers.
+
+### REQ-408 One Visitors page; history redesigned; quick range toggles
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2783, 2883, 2885; date inferred)
+- Owner: "The visitor history tab looks awful btw. And again u have redundant and ugly tabs. Like why is there live visitors, visitor history and live map all as separate tabs. U can merge all 3 into one and make the whole thing more appealing." | "Visitor history still looks fucked. And button clicks still scroll up it's annoying fix that everywhere" | "Add quick toggles wherever necessary. For example on the visitor history for 1 day, 1 week, 1 month etc"
+- Rule: One "Visitors" menu item with the map, a Live now and History switch and filters; old URLs redirect. History is one compact list grouped by day. One Today / 7 / 30 / 90 days / Custom control sits on Visitors History and on every list or report with a date filter, defaults unchanged. Related: REQ-152, REQ-406.
+- Done when: one Visitors page exists and old links redirect; history is checked at 375 and 1440; the range control is on every date-filtered list; a test covers the redirects.
+
+### REQ-409 Send offer page is one cohesive flow
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2570, 2609; date inferred)
+- Owner: "the send offer page isnt cohesive. theres a bunch of rate cards would should probably be inside dropdowns and if the delivery is removed in one spot, the charge for it has to be manually removed in another spot. its just a mess and its an eye sore" | "just make it as easy to follow and understand as possible"
+- Rule: Removing delivery, collection, an add-on or coverage removes its fee everywhere. Hand-typed fees show as set by hand with a reset. Rate cards are collapsed. A checklist above Send names what is missing. Related: REQ-389.
+- Done when: removing delivery, collection, an add-on or coverage removes its fee everywhere; a test covers the dependent-fee rule.
+
+### REQ-410 Admin and every portal keep the scroll position on same-page clicks
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2575; date inferred); Nov 1 turn 2883
+- Owner: "also when i click a button on the booking or offer page or whatever, it makes me scroll all the way back to the top when it loads that part of the page, super annoying" | "button clicks still scroll up it's annoying fix that everywhere"
+- Rule: Switching a tab or filter, or pressing a same-page button or link, never jumps to the top, in Admin, staff and customer portals, through one shared helper with a check that fails the build.
+- Done when: a tab, filter or same-page button keeps the scroll position on every portal; an e2e test and the build check cover it.
+
+### REQ-411 A pay-link payment confirms the booking; the renter can pay again after a refused card
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2577, 2581; date inferred)
+- Owner: "[a renter] is saying: Currently says \"Card approved. We are finalizing your booking. This page will update.\" but it doesnt say its paid on my end" | "he tried again and it went through, but it still doesnt show that the booking passed this stage yet"
+- Rule: A renter can pay again after a cancelled or refused payment. A pay-link payment that covers the amount due confirms the booking exactly once. Related: REQ-190.
+- Done when: both cases work on a test booking; a test covers each.
+
+### REQ-412 Deposit hold taken on the morning of pickup day
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2583; date inferred)
+- Owner: "Shouldn't the deposit get taken right now? I feel like deposits should be taken day of, not right on the spot"
+- Rule: The hold is placed automatically on the card on file on pickup day at a set hour (setting). A failure texts the deposit link and opens a staff task. Handover warns when there is no deposit. Renter wording says "on the day of pickup"; the agreement wording is flagged for the lawyer. Related: REQ-390, REQ-383, REQ-378.
+- Done when: a booking gets its hold on pickup day at the set hour; a failed hold texts the link and opens a task; a test covers each.
+
+### REQ-413 Handover essentials are a hard priority: licence in every format, signed agreement, check-in photos
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2587; date inferred)
+- Owner: "it should be a bigger priority to upload licenses in every format and have rental agreement signed and checkin pics completed"
+- Rule: Licence upload accepts JPG, PNG, HEIC, WEBP and PDF. Licence, signed agreement and check-out photos are the top Next step on the booking and the field job. Handover is blocked until the licence is approved, the agreement signed and the deposit taken (Admin waiver with a reason). Return needs check-in photos, km and fuel. Renters get a text reminder; staff get a task the evening before. Related: REQ-398.
+- Done when: each format uploads; a handover without licence, agreement and deposit is refused unless waived; a return without photos, km and fuel is refused; a test covers each.
+
+### REQ-414 Add an owner without a car; save a car without a VIN or plate as a draft
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2589, 2593; date inferred)
+- Owner: "idk the honda accord vin but this seems pre dumb that its this way"
+- Rule: An owner can be added without a car. A car can be saved with year, make, model and colour only (draft, not bookable until a VIN or plate is added). Cars have a notes field. The owners' own five cars are one-off AD.
+- Done when: a car with no VIN or plate saves as a draft and cannot be booked; a test covers it.
+
+### REQ-415 Booking texts are sent once
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2591; date inferred)
+- Owner: "also it seems like a lot of the text notifs are being sent twice"
+- Rule: A held email is not also texted when the booking message already went by text, and the same text to the same number within 10 minutes goes once. Related: REQ-390.
+- Done when: a test shows one text per event for both cases.
+
+### REQ-416 Weekend rate always above the daily rate
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2602; date inferred)
+- Owner: "ive noticed on a few cars that the weekend rate isnt higher than the daily rate. fix that."
+- Rule: A weekend rate at or below the daily rate is raised to the daily rate plus a Program setting (default 15%) on save and on existing current rate cards.
+- Done when: no current rate card has a weekend rate at or below daily; a test covers save and the backfill.
+
+### REQ-417 Phone number gate on photos and full availability; popup redesign; first 4 photos free
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 31 (chat turns 2614, 2616; date inferred); Nov 1 turns 2735, 2911
+- Owner: "i wanna gatekeep some part of the process for renters, maybe photos or even like going through the booking steps or checking the calendar, behind a phone number thing so that we have their phone number and they cant go to the next step until the phone number is put in" | "2 photos is too aggressive, i still want people to look through stuff and im kinda worried that people wont go through the booking process anymore idk" | "make the phone number pop up thing cooler, put a winky face and say something like whats ur number? and then no need to have a big button that says submit and a check mark, literally just the field to input the number and the x on the top right" | "Do the phone thing for looking at 4 pics instead of 6"
+- Rule: Photos after the first 4 (setting phone_gate_free_photos, first set at 6, owner changed to 4) and the full availability calendar ask for a phone number: "put your phone number in to see more photos", "put your phone number in to see full availability". No code by default; a setting per gate; one-click off; daily counts of shown, given and closed. The booking request itself is not gated. Search engines still see every photo. The popup title is "What's your number?" with a winking emoji, one phone field and an X, and it submits itself on a valid 10-digit number. Hover photo cycling stops at 4.
+- Done when: the box appears after the 4th photo and on full availability; the request form is not gated; screenshots at 375 and 1440 reviewed; a test covers each gate.
+
+### REQ-418 Bookings: one "Out now" view, fewer tabs, Bill to filter
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2687, 2689, 2692, 2694, 2696, 2703; date inferred)
+- Owner: "the literal most important thing, which cars are currently out and to which renters and which need to return it and at what time and when they need to pay next (whether they're on biweekly or weekly and they have a payment coming up) or whether a car needs to go out soon and what not. There's no clear way to see all of these things in one place." | "Instead of building yet another board, I'm sure a few of the tabs or boards under \"bookings\" could either be revamped or merged. There's way too many tabs at the moment and information is spread out too much" | "I literally can't tell which cars are out and are coming back today. This is confusing as fuck and it's worrying because this is real. I need my cars to come back" | "it breaks it into confirmed and on rent and some of the confirmed ones are on rent. Like this is a mess" | "We need less pages not more" | "at the end of the day this is caused by u complicating things. make it simpler and more organized. and put a filter for insurer billed or renter billed"
+- Rule: /admin/bookings opens on one Out now list (on rent plus confirmed past pickup, overdue first in red) with return time, renter, next payment (weekly, biweekly, monthly) and deposit; cars going out in the next 72 hours; one-tap Mark picked up and Close for stale bookings; a Bill to filter (All, Renter, Insurer); fewer Bookings tabs than before with old links redirecting; no new page. Related: REQ-190, REQ-289, REQ-305, REQ-152.
+- Done when: the Out now list is the first view; the tab count is lower than before and old links redirect; a test covers the list and the Bill to filter.
+
+### REQ-419 Sales staff add owners and request commission per owner
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2708, 2710; date inferred)
+- Owner: "sales staff dont have a way to add vehicle owners and get commission on that, can u fix that" | "dont set any values for commission, set it so that the sales person has to request either a flat rate or a percent for each owner they bring on"
+- Rule: A salesperson can invite or start an owner and is credited as source (only Admin can reassign). Each owner needs a commission request (flat or percent, base, duration) that Admin approves, changes or declines. Nothing accrues before approval. None on company or shareholder cars. Related: REQ-032, REQ-059.
+- Done when: a salesperson adds an owner and files a request; nothing accrues until Admin approves; a test covers it.
+
+### REQ-420 Front end: hover photo scroll, animations and interactive effects
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2714; date inferred)
+- Owner: "Also hovering a cursor over a car on the website should do something cool too, maybe it can like start scrolling through the pics automatically whenever a cursor is hovering over a photo. In general the front end could use some love and animations and interactive effects"
+- Rule: Hovering a car card scrolls its photos automatically (stops at the free-photo limit of REQ-417). A listed set of interaction effects works on phone and desktop. REQ-317 holds the card swipe, hover and button motion rules. Related: REQ-317, REQ-003.
+- Done when: hovering a card scrolls its photos; each listed effect works on phone and desktop with a test each.
+
+### REQ-421 Lead-time pricing: cheaper booked ahead, premium last minute
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2716; date inferred)
+- Owner: "cars booked ahead of time should be slightly cheaper than booking last minute, there should be a premium for booking last minute. these dynamic pricing things should be implemented"
+- Rule: Program settings hold editable tiers (default under 24 hours +15%, 1 to 3 days +10%, 3 to 13 days 0%, 14 days or more -5%), on or off globally and per car. It changes the rental charge only (not fees, deposits or add-ons), shows as one plain quote line, is locked when the offer or booking is made, and is off for insurer bookings by default. Related: REQ-379.
+- Done when: each tier boundary prices correctly in Toronto time; the price locks at offer or booking; staff overrides work; a 99_ test covers each.
+
+### REQ-422 Booking date picker broken on laptop and mobile; old JS chunks stay
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2716; date inferred)
+- Owner: "look at what i attached, it seems like the date pickers for bookings is broken. i think its like that on mobile too."
+- Rule: Old hashed JS and CSS chunks stay available at least a week across deploys. A chunk or CSS load error reloads the page once. The calendar (normal and "See full availability") shows the right month and a clean layout. Related: REQ-296, REQ-331.
+- Done when: the calendar is clean at 375, 1024 to 1280 and 1440, proven by an e2e test, and survives a deploy with an old tab open.
+
+### REQ-423 01 Motors cars: drop the markup, 10% discount, record the 20% kickback, all our rules apply
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2716; date inferred)
+- Owner: "remove the 10% markup on 01 motors cars, we get a 20% kickback but we keep 100% of the fees and taxes we get to charge so instead of the current rules for markups and kickbacks, keep their rates stored and apply a 10% discount on all of their rates into our system but record that we get a 20% kickback from the listed rates they gave us. And then have all of our pricing rules apply to their vehicles, such as the dynamic pricing i said earlier in this message and all of the fees"
+- Rule: Our rate = the listed rate x (1 - partner discount, default 10%); no markup. The kickback receivable is 20% of the listed rental charge, recorded per booking. All fees, taxes, deposits and the lead-time pricing apply. Finance and partner statements show the receivable and the amount payable. Confirmed bookings keep their prices. Related: REQ-101, REQ-337, REQ-421.
+- Done when: a 99_ test covers a worked example; statements show the receivable.
+
+### REQ-424 Deploy each release when it passes; the owner's laptop may be off
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2721; date inferred)
+- Owner: "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me"
+- Rule: Claude deploys a release itself once the full suite passes and tells the owner what changed. Browser steps that need his laptop are a ping, not a blocker. Related: REQ-313, REQ-374, REQ-384.
+- Needs owner answer: This conflicts with REQ-374 (Oct 27: one deploy a day while usage is low, deploy only when the owner says "deploy") and REQ-313 (one release). Which governs now: deploy every passing release at once, or one deploy a day?
+- Done when: the rule is in CLAUDE.md and memory and the release log shows deploys on pass.
+
+### REQ-425 Live chat: counts and alerts correct; chats auto close when the visitor leaves
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2726; date inferred)
+- Owner: "also the live chat numbers / alerts seem to be broken, and live chats should auto close if theyre not on the website anymore then whats the point of us responding unless they gave us their number or email?"
+- Rule: The badge equals chats waiting for a reply and each new visitor message sends one alert. A chat whose visitor has left (default 10 minutes, a setting) with no phone or email closes with a reason; with contact details it becomes a follow-up lead. The visitor returning reopens it.
+- Done when: DB tests cover the badge, the alert count, closing and reopening.
+
+### REQ-426 Seat counts right for every car (7+ filter)
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2730; date inferred)
+- Owner: "the gmc yukon is 8 seater but it doesnt show up when i filter the cars for 7+ seats, why is that? make sure thats not an issue across all current cars and future cars"
+- Rule: Seats come from the VIN or a make and model table, never default to 5. Existing wrong values are backfilled without overwriting hand-typed ones. A car with no seats is flagged and cannot be published. The filter, JSON-LD and car page use one field. Related: REQ-006, REQ-015.
+- Done when: a DB test covers a 3-row SUV under the 7+ filter; no listed car has a defaulted seat count.
+
+### REQ-427 Default sort is "Trending", not "Our order"
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2737; date inferred)
+- Owner: "and whats sort by our order? shouldnt that be more like trending/hot or something? thats just showing random cars that arent really impressive lol"
+- Rule: The default sort is "Trending", scored hourly from 14-day views, hovers, requests, offers and bookings plus a premium and photo boost. Admin can pin a car to the top; weights are settings. Cars without real photos sink. Price and newest sorts stay.
+- Done when: /cars opens on Trending; a test covers the score and the pin.
+
+### REQ-428 Shared Admin greeting names both owners
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2757, 2759; date inferred)
+- Owner: "Why does it say [owner name], what if it's [the other owner]?" | "We'll continue to share an admin account it's ok. Make it say [owner A] and [owner B] or something"
+- Rule: The shared admin account greets both owners by name (an editable greeting-name field), also in the staff assistant greeting.
+- Done when: the Admin home and the assistant greet both owners; a test covers the field.
+
+### REQ-429 Accept about $20 to $25 a month extra for full SEO crawling; keep the caching
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2759; date inferred)
+- Owner: "$20-25 in extra spend for all the seo is worth it. But try to do the caching stuff too so it doesn't get out of hand."
+- Rule: AI training crawlers reach every page again. Crawler pages are served from a saved copy. A setting drops training crawlers to core pages if the projected processing overage passes a monthly limit. Search crawlers are never limited. Related: REQ-176, REQ-399, REQ-159.
+- Needs owner answer: The assistant proposed a US$40 projected overage limit. Confirm it, and say whether REQ-399 (cache switch at 70%) still applies on the company server.
+- Done when: crawlers reach every page; crawler pages come from a saved copy; the setting works; a test covers it.
+
+### REQ-430 Investor workbook with actuals, forecast and pro forma; live on the investor portal
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2763, 2770, 2772, 2774, 2777; date inferred)
+- Owner: "We need a sheet like this for carmacars to show investors" | "Use a 7k car and 25 days a month rented instead and show $80 a day." | "There needs to be a proforma and forecast model" | "And included \"actuals\" then leading projections off those actuals" | "Can u have these spreadsheets as live and auto updating on the investor portal? Downloadable but on the website it's viewable as live"
+- Rule: A share-safe workbook (summary, investment calculator, fund-a-car example at $7,000, $80 a day, 25 days) and an internal workbook (company P&L, Actuals, 36-month forecast, 5-year pro forma, forecast projecting from the latest actual month). Each investor sees their own live numbers and calculators on the portal with a "Download as Excel"; Admin sees the internal model with actuals from the database. The share copy never shows fleet size, utilization, insurance premium or costs. Investors never read internal or other investors' numbers. Related: REQ-085, REQ-311.
+- Done when: both workbooks recalc with 0 errors; the portal shows the live view and the download; a DB test proves an investor cannot read internal or other investors' numbers.
+
+### REQ-431 Audit every portal for redundant tabs; cut menu links further; revamp Requests, Bookings and Calendar
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2785, 2798, 2804, 2826; date inferred)
+- Owner: "Look for other tabs and shit that can merged and revamped" | "Requests still needs a revamp. And so does all booking and calendar and a lot of other admin portal stuff. And this should edit the staff's corresponding versions of these portals too" | "Lots of the tabs under admin and under each staff account are redundant and can be merged to avoid confusion and to have a smoother workflow. Do a full audit and work on this. It'll help staff efficiency and processes" | "i think u can reduce staff menu links even further, along with admin."
+- Rule: A per-role audit (pages and clicks for the top 5 jobs). Admin menu about 20 links or fewer and each office role 8 to 10. Requests, Bookings and Calendar are revamped for Admin and staff from shared components. Old URLs redirect. Permissions unchanged. Related: REQ-152, REQ-098, REQ-151, REQ-143.
+- Needs owner answer: REQ-143 (Nov 28: "We need a couple more buttons here. Having everything hidden behind accounts is...") asks for more top-bar buttons. Do fewer menu links and more top-bar buttons both stand?
+- Done when: the audit exists; the link counts are met; old URLs redirect; a test covers the nav targets for every role.
+
+### REQ-432 Knowledge base doc on CarmaCars for the other owner
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2787; date inferred)
+- Owner: "Give me a knowledge base doc on everything in this chat and about carmacars so I can give it to [the other owner] so he can give it to his Claude"
+- Rule: A Claude Doc "CarmaCars knowledge base" exists with no passwords, keys, renter personal data, VINs or plates, and is refreshed after each release.
+- Done when: the doc exists and its last refresh matches the latest release.
+
+### REQ-433 Salesperson portal fixed; owner pipeline limited to own leads; "view as" matches
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2800, 2802; date inferred)
+- Owner: "Why does [a salesperson] see an owner pipeline with shit I've never seen before and also most his portal is broken with stuff that doesn't show up and important info that's missing and unable to see his bookings" | "The open as this person isn't fully accurate to how it looks btw"
+- Rule: Sales see only owner leads they added or were credited with. Sales get a My bookings list. Stale To do items and expired offers clear out. Waiting time shows in one humane format. Admin's "view as" renders exactly that person's portal. Related: REQ-377.
+- Done when: an e2e test compares "view as" with the person's own portal; a sales login sees only its own owner leads.
+
+### REQ-434 Real leads reach real staff; the system finds its own bad data
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2807, 2810; date inferred)
+- Owner: "ok sounds good but also are the owner leads on https://carmacars.ca/admin/marketing/owner-pipeline real?" | "fix that and make sure there isnt more shit like that. i shouldnt be spotting this myself, u should be telling me this and fixing it urself"
+- Rule: Test or verification accounts are never assigned or credited with real leads, tasks, commissions or alerts. Old leads with stopped follow-up appear as a "Follow up now" item. A nightly Data health check lists anomalies on the Admin home with one-tap fixes. Related: REQ-180, REQ-350.
+- Done when: DB tests cover each; the Admin home shows the Data health list.
+
+### REQ-435 Marketplace posting by schedule without the word "rental"; owner leads farmed from partial forms
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2826; date inferred)
+- Owner: "wdym twice a day i tell u to run it, set a scheduling thing. and dont say rental then, use other words. and the owner leads should be farmed as well, with forms saving their info as they go so we can chase incomplete form fills as leads. they can either input their vin or their year make and model and they need to input their phone number and email and name because it is \"sensitive information\" or something like that lol"
+- Rule: A scheduled task runs the Marketplace sessions on his Chrome without being asked. No buyer-facing Marketplace text contains "rent", "rental" or "for rent"; it says bookings only, not for sale. The owner application's first step requires name, phone and email, autosaves each field, creates a deduplicated owner lead, and an application unfinished for 30 minutes becomes a sales task with consented follow-ups and a resume link. Related: REQ-340, REQ-234, REQ-264.
+- Done when: a test enforces the word rule; an unfinished application becomes a lead and a task; the schedule runs.
+
+### REQ-436 Messages at the start and end of every booking
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2831; date inferred)
+- Owner: "There isn't enough messaging and emails when a booking is ending or starting. For example, the booking that ended 44 mins ago, I had to manually reach out to them."
+- Rule: Renters get email, text and push at: day before pickup, 2 hours before, trip started, 24 hours and 3 hours before return, at return time, and automatic late notices at +15 minutes and +2 hours. Messages key on "effectively out", not on a tapped pickup. Staff get a task if pickup is not recorded 30 minutes in and an alert if the car is not back 15 minutes after return. Each moment has an on or off setting. Related: REQ-305, REQ-242, REQ-020.
+- Done when: DB tests cover each moment and the staff task and alert.
+
+### REQ-437 Stop paying for hosted Supabase
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2866; date inferred)
+- Owner: "I can stop paying for supabase right? You need to do that for me when u have access to Claude chrome."
+- Rule: After the fallback window (scheduled Nov 9) the server and its backups are confirmed healthy and nothing uses the hosted project. Then the hosted project is paused and the plan downgraded in his Chrome with his OK. Permanent deletion is left to him. Related: REQ-164, REQ-368.
+- Needs owner answer: The Nov 9 fallback date is past. Confirm the server and backups are the only source now, and confirm a pause and downgrade now, with deletion left to the owner.
+- Done when: the hosted project is paused and the plan is downgraded; the site, backups and emails still work.
+
+### REQ-438 One consistent, easy calendar everywhere
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 (chat turns 2887; date inferred)
+- Owner: "Calendars in some places like visitors history and other places idk where, they look fucked and not easy to use. Make sure there's a consistent easy to use calendar, like the customer one I think is pretty nice on the front end"
+- Rule: Every date and date-time field uses the shared picker built on the public booking calendar (popover on desktop, bottom sheet on phones). No native date inputs remain; the two forms skipped on Nov 1 are closed. Related: REQ-296, REQ-331.
+- Done when: a check fails the build on a native date input; each date field uses the shared picker on phone and desktop.
+
+### REQ-439 Renter extension: discounted offer, after the end time, availability shown
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 to Nov 2 (chat turns 2889, 2891, 2893; date inferred)
+- Owner: "Ok and that renter [name], he can go on the website and extend his rental by one day right?" | "When renters get a message about the booking ending soon, it should offer them an option to extend the booking at a slightly discounted rate, and then when they click onto their portal, it should show them the rates to extend for 1 day, 3 days, 1 week, 1 month. Showing them the % discount they're getting (they'll save on duration discounts and slight discount just for extending. The renters should definitely get the option to extend if the booking has passed its end time." | "Offer a 1 hour and 3 hour and 6 hour return option too but at slightly less than the late return fees for those periods But also need to show if the car isn't available for certain extensions."
+- Rule: The ending-soon message and the portal show extend prices with "you save X%". Extending works after the return time while the car is out (priced from the original return). Short options are priced under the late fee. Unavailable options show with the reason. Related: REQ-206.
+- Needs owner answer: REQ-206 fixes the options at 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month. This owner message also asks for a 6 hour option. Is the 6 hour option in?
+- Done when: the message and portal show the options and savings; an extension after the end time works; unavailable options show a reason; a test covers each.
+
+### REQ-440 90-minute buffer between bookings of the same car
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 to Nov 2 (chat turns 2893; date inferred)
+- Owner: "Maintain a 1.5 hour buffer between booking"
+- Rule: A gap of 90 minutes (setting) between bookings of the same car is enforced everywhere: requests, offers, extensions, staff entry and calendars.
+- Done when: a test covers 89, 90 and 91 minutes on each entry route.
+
+### REQ-441 The website never lets a phone zoom out; check every page
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 1 to Nov 2 (chat turns 2913, 2915; date inferred)
+- Owner: "Someone just told me they're like able to zoom out on the website on mobile, is that supposed to happen? Isn't that weird" | "Well check every page obviously"
+- Rule: No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.
+- Done when: a site-wide test fails on 1 px of overflow and passes on every page.
+
 ## One-off actions from the audit
 
 These are customer or account actions, not standing rules. "Checked" means a read-only CarmaCars connector call on Nov 29.
@@ -3663,3 +4064,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AA. Turns 2306 to 2316 (Oct 28): "cancel that record and record 375 cash and then collect the 750 card" (CC-10029). Open: confirm the booking holds 375 cash and a 750 card hold.
 - AB. Turns 2490 to 2503 (Oct 31): car list and owner terms. "Make sure all of these cars are on there" (11 ownership permits; the owners are named in the chat), and one owner is on a 30/70 split with a monthly insurance charge per car, first and last and registration costs taken from his revenue, plus a Hyundai Palisade he is adding; one car was put under CarmaCars until its owner is confirmed. Open: Admin checks every permit car exists under the stated owner with its VIN, plate, colour, permit number and sticker expiry from the permits (not written here), and that the 30% management, monthly insurance and deductions are on the owner terms.
 - AC. Turns 2389, 2415, 2417, 2433, 2437, 2444, 2453 and 2475 (Oct 30 to Oct 31): CC-10029 paid and returned, resent payment links, "He's not taking the car", the "deploy" commands and "Mark them" (11 cars confirmed on the policy). Operational, no rule; not checked.
+- AD. Turn 2562 (Oct 31): "future fees should be a bank debit, just do the first one as coming out of payouts" (one owner's fees). Open: the first batch of that owner's fees (first and last, registration) is deduct-from-payouts and his default for later fees is bank debit; nothing is emailed.
+- AE. Turns 2589 to 2606 (Oct 31): "add an owner ... im an owner so im at 90/10 split. i keep 90, carmacars takes 10. no insurance cost" for the owners' own cars (four Mercedes and a 2003 Honda Accord), "price the amg gtc at 850 per day", then "listed". Open: the Accord is added as a draft (no VIN known); the four Mercedes are listed with 90/10 terms; the AMG GT C daily rate is $850. VINs not written here.
+- AF. Turns 2812 and 2814 (Nov 1): "remember the doc that u made for onboarding car owners ... can u remake that pls and also add on there that people can do it just for the purpose of having cheaper insurance on their own cars, make the doc 2-4 pages, shorter the better" | "it should be a pdf not a doc". Open: a 2 to 4 page branded PDF covering both options and the personal and corporation routes with costs; the insurance-only pitch is flagged for the insurer and the lawyer.
+- AG. Turns 2515 and 2572 (Oct 31): "also do those cloudflare things for me" and "whatever u think is best" (DMARC to p=none). Past setup; email now goes through SES (REQ-159). Turn 2585 "go ahead and mark it as confirmed" was one booking. Deploy approvals (turns 2529, 2567, 2635, 2646, 2648, 2679) and questions (2522, 2560, 2698) need no REQ.
