@@ -1,6 +1,7 @@
 -- 99: REQ-541 (migration 5470): a resignation emails the Admin at once; the outbox claim keeps why an Admin email goes on
 -- its own, so the daily digest goes out at 7:00 after an urgent email went the same day and the cap of 3 urgent emails an
--- hour holds; the deploy's self-check (app.admin_alert_check) fails on each broken Admin alert path. Fixtures "aon_".
+-- hour holds; the deploy's self-check (app.admin_alert_check) fails on each broken Admin alert path, and the lines held
+-- before the fix (5471) are a warning and go at the next run. Fixtures "aon_".
 select test.suite('99 req541 admin alerts on: resignation at once, digest after urgent, deploy self-check');
 update app_events set processed_at = now(), process_note = 'test: left by an earlier file' where processed_at is null;
 select test.mk_user('aon_admin', 'admin');
@@ -79,9 +80,23 @@ update notification_outbox set status = 'skipped', status_reason = 'test: done' 
 
 -- an Admin's digest line held past its digest
 insert into staff_email_digest_items (user_id, audience, code, line, url, created_at)
-values (test.id('aon_admin'), 'staff_admin', 'staff_review_received', 'Aon held line', null, now() - interval '40 hours');
-select test.ok('a digest line held 40 hours: not ok', app.admin_alert_check(10) -> 'keys' ? 'digest_held');
+values (test.id('aon_admin'), 'staff_admin', 'staff_review_received', 'Aon held line', null, now());
+select test.ok('a digest line held 40 hours: not ok', app.admin_alert_check(10, now() + interval '40 hours') -> 'keys' ? 'digest_held');
 update staff_email_digest_items set digested_at = now() where line = 'Aon held line';
+
+-- 5471: a line held from before the digest fix is the old backlog: a warning, never a failure, and it goes at the next
+-- digest run whatever the hour
+select test.mk_user('aon_admin3', 'admin');
+insert into staff_email_digest_items (user_id, audience, code, line, url, created_at)
+values (test.id('aon_admin3'), 'staff_admin', 'staff_review_received', 'Aon backlog line', null, app.admin_digest_backlog_cut() - interval '2 days');
+select test.ok('the old backlog does not fail the check', not (app.admin_alert_check(10) -> 'keys' ? 'digest_held'));
+select test.ok('it is named as a warning', (app.admin_alert_check(10) ->> 'digest_backlog')::integer >= 1
+  and jsonb_array_length(app.admin_alert_check(10) -> 'warnings') >= 1);
+select app.admin_email_digests(((app.today() + 2)::timestamp + time '03:00') at time zone 'America/Toronto');
+select test.ok('the backlog goes at the next run, at 3:00 too', (select digested_at is not null from staff_email_digest_items where line = 'Aon backlog line'));
+select test.ok('in a digest of its own key', exists (select 1 from notification_outbox where recipient_user_id = test.id('aon_admin3') and dedupe_key like 'staff\_digest\_hourly|%'));
+select test.eq('then no warning', (app.admin_alert_check(10) ->> 'digest_backlog')::integer, 0);
+select test.eq('the cut is the server''s only', has_function_privilege('authenticated', 'app.admin_digest_backlog_cut()', 'execute'), false);
 
 -- no Admin gets alert emails
 create temp table aon_admins as select u.id, u.staff_email_digest from users u where exists (select 1 from user_roles r where r.user_id = u.id and r.role = 'admin');

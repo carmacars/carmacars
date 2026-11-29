@@ -403,6 +403,8 @@ alert_check() {
   while :; do
     r=$(sbq "select app.admin_alert_check($minutes) as c") || die "Admin alerts: the check could not run"
     if [ "$(jq -r '.[0].c.ok' <<<"$r")" = true ]; then
+      # 5471: digest lines held from before the digest fix are a warning, never a failure
+      [ "$(jq -r '.[0].c.warnings // [] | length' <<<"$r")" = 0 ] || warn "Admin alerts: $(jq -r '.[0].c.warnings | join("; ")' <<<"$r")"
       notice "Admin alerts: on ($(jq -r '.[0].c.admins' <<<"$r") Admin(s) get alert emails; the outbox sent $(jq -r '.[0].c.sent_recent' <<<"$r") in the last $minutes minutes)"
       return 0
     fi
