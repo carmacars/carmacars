@@ -916,6 +916,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and not (c.code = any (app.gift_notice_codes())) -- the gift card emails (3600), built in 99_r49_gift_cards
       and c.code not in ('staff_etransfer_reported', 'staff_etransfer_confirmed', 'staff_etransfer_declined') -- the e-Transfer reports (3610), built in 99_r49_etransfer_reports
       and c.code not in ('admin_card_payments_paused', 'renter_etransfer_confirmed', 'renter_etransfer_declined') -- card payments paused (3650), built in 99_hotfix_card_off
+      and c.code not in ('renter_etransfer_request', 'staff_etransfer_unmatched') -- the e-Transfer request and match (5350), built in 99_h57e_money (section 7: no variable missing)
       and c.code not in ('owner_master_agreement_ready', 'owner_schedule_ready', 'owner_sign_reminder', 'owner_car_delivered', 'staff_owner_signed', 'owner_document_reissued') -- sign first and the owner fixes (3800, 3810), built in 99_r50ow_sign_first and 99_r50ow_owner_fixes
       and c.code not in ('staff_expense_submitted', 'staff_expense_approved', 'staff_expense_declined') -- whose money (3720), built in 99_r50_field_reimbursements
       and c.code not in ('renter_checkin_reminder', 'renter_checkin_followup', 'staff_checkin_booked', 'staff_checkin_today') -- check-in visits (4001), built in 99_r50_checkins
