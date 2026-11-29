@@ -485,7 +485,7 @@ export function RequestWizard(p: WizardProps) {
             {d.drivers.map((x, i) => {
               const upd = (k: keyof typeof x, v: string) => { const n = d.drivers.slice(); n[i] = { ...x, [k]: v }; set('drivers', n); setErrors((e) => { const c = { ...e }; for (const kk of Object.keys(c)) if (kk.startsWith(`drivers.${i}.`)) delete c[kk]; return c; }); };
               return (
-                <fieldset className="panel stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
+                <fieldset className="ui-group stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
                   <div className="field-row">
                     <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} autoFocus={focusDriver === i} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
                     <div className="field"><label className="label" htmlFor={`rq-ad${i}-last`}>Last name</label><input className="input" id={`rq-ad${i}-last`} value={x.last} onChange={(e) => upd('last', e.target.value)} /></div>

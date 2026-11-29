@@ -20,7 +20,7 @@ export async function leadAct<T = Record<string, unknown>>(action: string, p: Re
     const user = await currentUser();
     if (!user) return { ok: false, code: 'auth', message: 'Sign in first.' };
     const data = await door<T>(user.id, 'ops_do', action, p, await sessionAal());
-    for (const base of ['/admin/sales-leads', '/staff/sales-leads', '/staff/owner-leads', '/admin/owners', '/admin/renters', '/staff/game-leads', '/staff']) revalidatePath(base, 'layout');
+    for (const base of ['/admin/sales-leads', '/staff/sales-leads', '/admin/owners', '/admin/renters', '/staff/game-leads', '/staff']) revalidatePath(base, 'layout');
     return { ok: true, data };
   } catch (e) {
     return { ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' };

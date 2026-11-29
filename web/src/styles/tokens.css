@@ -40,6 +40,7 @@
   /* type */
   --font-display: var(--ff-display), "Inter Display", var(--ff-text), "Inter", "SF Pro Display", "Helvetica Neue", Helvetica, "Segoe UI", Roboto, Arial, sans-serif;
   --font-text: var(--ff-text), "Inter", "Helvetica Neue", Helvetica, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --fs-hero: clamp(2.375rem, 1.1rem + 5.6vw, 6rem);
   --fs-d1:   clamp(2.25rem, 1.5rem + 3.2vw, 4.5rem);
@@ -80,6 +81,12 @@
   --ui-ok: #1F7A3A;
   --ui-ok-on-ink: #5BD08A;   /* success on black (10:1) */
   --ui-warn-on-ink: #F5B94A; /* warning on black */
+  /* REQ-151 (Nov 28): the status colours every portal shares, one shade each (no page keeps its own green or amber) */
+  --ui-ok-bg: #EEF6F0;       /* a tile or chip that says done; text on it --ui-ok-strong */
+  --ui-ok-strong: #1F5F31;   /* done text on --ui-ok-bg or white */
+  --ui-warn: #7A4B00;        /* waiting or needs a look: text on white or --ui-warn-bg */
+  --ui-warn-bg: #FFF4D6;
+  --ui-warn-line: #A86B00;   /* amber rules, bars and dots beside a word */
 
   /* elevation: used only for things that float */
   --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.45);

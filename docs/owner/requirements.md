@@ -787,18 +787,20 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: an Admin connector tool changes a renter's phone and email (set or clear), with the usual two-step preview and confirm, logged before and after, Admin only.
 
 ### REQ-151 One clean design across every portal
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Note: the code and its guard are done; the phone and desktop screenshot pass runs in the release's CI (no e2e on the shared machine).
+- Proof: web/src/styles/tokens.css (status, corner and mono tokens); web/src/styles/core.css (.ui-group, .option.is-right/.is-wrong); every portal sheet on kit colours and corners (branch hotfix-design); docs/style-guide.md "REQ-151"
+- Test: web/src/styles/ui-kit.test.ts (REQ-151 tests: kit colours, kit corners, no non-kit token names, no inline colours or corners)
 - Asked: Nov 28 11:14
 - Owner: "the UI across all the portals isn't the exact same. Like, this looks really hideous right now when it should look very clean, like the rest of the design styles that you've described."
 - Rule: every portal (Admin, staff, field, owner, renter, investor) uses the same components and tokens from docs/style-guide.md: cards, headings, form controls, fieldsets and legends, buttons, alerts and spacing look the same everywhere; no page-local styles that differ.
 - Done when: a phone and desktop screenshot pass over every portal's pages shows no page that departs from the style guide (the academy quiz first), and a visual check guards it.
 
 ### REQ-152 Simpler portals: no redundant pages
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Note: first pass merged the 3 lead lists; second pass (Nov 28, branch h58p-simplify) restructured every portal's nav (docs/changes/2026-11-29-portal-simplify.md, full table). Left: the e2e crawl and the updated e2e specs run in the release's CI (no e2e on the shared machine); Social drafts and Content calendar are two post generators (a data merge, suggested).
+- Proof: docs/changes/2026-11-29-portal-simplify.md; web/src/features/admin/hubs.ts (Admin and staff groups and rows: Deposits, Leads, Meetings and Academy, Portals, Site health, Partners and investors, Requests and offers, Check-in visits; hubOf and placeOf pick the group of a shared address); web/src/features/admin/nav-groups.ts (Admin menu, Sales and marketing); web/src/features/staff/nav.ts (a role's group lists its section, no More link); web/src/features/admin/current-link.ts (a tab address is current on its own link); web/src/app/staff/leads/page.tsx, web/src/app/staff/owner-leads/page.tsx, web/src/app/admin/owners/page.tsx (first-pass redirects); web/src/features/sales-leads/LeadList.tsx (Lead type chips)
+- Test: web/src/features/admin/nav-targets.test.ts (REQ-152 targets over every portal's nav definitions, all 31 sets of staff functions); web/src/features/admin/hubs.test.ts; web/src/features/staff/nav.test.ts; web/src/features/sales-leads/model.test.ts; web/tests/e2e/r26-sales-owners.spec.ts, consolidation.spec.ts, fewer-pages.spec.ts (CI)
 - Asked: Nov 28 11:21
 - Owner: "A lot of the portals are super overbuilt with very redundant pages within them, and it's just extremely confusing and hard to find what you're looking for within the portals. Not just in the admin, but across staff as well."
 - Rule: each portal (Admin and every staff function first, then owner, renter, investor) has one place for each job: pages that show the same thing are merged, the menu is short and grouped by task, and old addresses redirect to the merged page. Nothing a person uses is lost.

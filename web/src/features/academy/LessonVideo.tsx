@@ -93,7 +93,7 @@ export function LessonPlayer({ lesson, onDone, testId = 'lesson-video', admin = 
   };
   return (
     <div className="stack" data-testid={testId}>
-      <video src={src} controls playsInline preload="metadata" onEnded={ended} style={{ inlineSize: '100%', background: '#000', borderRadius: '6px' }} aria-label={`Lesson video: ${lesson.title}`} data-testid={`${testId}-player`} />
+      <video src={src} controls playsInline preload="metadata" onEnded={ended} style={{ inlineSize: '100%', background: 'var(--black)', borderRadius: 'var(--r-2)' }} aria-label={`Lesson video: ${lesson.title}`} data-testid={`${testId}-player`} />
       <p className="row small" style={{ gap: '0.75rem', flexWrap: 'wrap' }}>
         <button type="button" className="link" onClick={() => setSlides(true)} data-testid={`${testId}-slides`}>Play as slides with voice</button>
         <a className="link" href={`${src}&download=1`} download data-testid={`${testId}-download`}>Download ({mb(video.bytes)})</a>
@@ -135,7 +135,7 @@ export function RenderAllVideos() {
       <p className="small">{rows.length - missing.length} of {rows.length} lessons have a current video (MP4 or WebM, downloadable from each lesson). {missing.length > 0 && <>The other {missing.length} render on the server by themselves within a few hours. To make them now instead, render them here (about {Math.ceil(seconds / 60)} minutes, this tab in front).</>}</p>
       {missing.length > 0 && !at && <p><button type="button" className="btn btn--primary btn--sm" onClick={() => void run()} data-testid="render-videos-run">Render now in this browser</button></p>}
       {at && <><p className="small" role="status">Making {at.i + 1} of {missing.length}: {missing[at.i]?.title} ({Math.round(at.p * 100)}%). Keep this tab open and in front.</p>
-        <canvas ref={canvas} width={LESSON_W} height={LESSON_H} style={{ inlineSize: '100%', maxInlineSize: '640px', background: '#000', borderRadius: '6px' }} aria-label="The lesson video being made" /></>}
+        <canvas ref={canvas} width={LESSON_W} height={LESSON_H} style={{ inlineSize: '100%', maxInlineSize: '640px', background: 'var(--black)', borderRadius: 'var(--r-2)' }} aria-label="The lesson video being made" /></>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
     </section>
   );

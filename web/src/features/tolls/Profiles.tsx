@@ -55,7 +55,7 @@ export function ProfileEditor({ p, onSaved }: { p: Row | null; onSaved?: () => v
         <div className="field ad-field"><label className="check" htmlFor={`${idp}-act`}><input id={`${idp}-act`} type="checkbox" checked={v.is_active} onChange={(e) => setV({ ...v, is_active: e.target.checked })} /> <span>In use</span></label></div>
       </div>
       {T('detect', 'Words that identify this issuer (one a line)', v.detect, (s) => setV({ ...v, detect: s }), 3, 'A notice whose text has the most of these words is read with this profile.')}
-      <fieldset className="tr-fieldset"><legend className="label">Labels in front of each value (one a line; the longest that matches wins)</legend>
+      <fieldset className="ui-group"><legend className="label">Labels in front of each value (one a line; the longest that matches wins)</legend>
         <div className="tr-grid">{FIELDS.map((k) => T(`f-${k}`, FIELD_LABELS[k], v.fields[k], (s) => setV({ ...v, fields: { ...v.fields, [k]: s } }), 2))}</div></fieldset>
       {v.layout !== 'single' && <div className="tr-grid">
         {T('skip', 'Lines that are not trips (words, one a line)', v.skip, (s) => setV({ ...v, skip: s }), 4)}

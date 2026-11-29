@@ -65,7 +65,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
               <li key={p.path} style={{ position: 'relative' }}>
                 <a href={photoUrl(p.path)} target="_blank" rel="noopener" download>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photoUrl(p.path)} alt={p.alt || `${car.name}, photo ${i + 1}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: '6px', display: 'block' }} />
+                  <img src={photoUrl(p.path)} alt={p.alt || `${car.name}, photo ${i + 1}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 'var(--r-2)', display: 'block' }} />
                 </a>
                 <span className="small"><b>{i + 1}.</b> {p.label ?? p.shot ?? 'Photo'}{p.sample ? ' (sample)' : ''}</span>
               </li>))}

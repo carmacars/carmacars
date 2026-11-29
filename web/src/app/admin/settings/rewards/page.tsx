@@ -107,7 +107,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       aside={<Link prefetch={false} className="link small" href="/admin/settings/rewards">Close</Link>}>
       <p className="small muted">{noticeKind(pv.category)}. {pv.timing}. Sample values; a renter sees their own.</p>
       <iframe title={`Preview of ${pv.subject}`} srcDoc={pv.html} sandbox="" loading="lazy"
-        style={{ width: '100%', minHeight: 720, border: '1px solid var(--line, #ddd)', borderRadius: 8, background: '#fff' }} />
+        style={{ width: '100%', minHeight: 720, border: '1px solid var(--ui-line)', borderRadius: 'var(--ui-r-tile)', background: 'var(--white)' }} />
     </Card>}
     {a.occasions && <Card title="Birthday and holiday rewards" testId="rw-occasions">
       <p className="small">A Rewards tier gets a percent off the rental charge for a pickup near the renter&apos;s birthday or on a holiday weekend. The price shows it as its own line. The bigger one applies, never both; never below the car&apos;s lowest daily price, never on insurer or Owner Bookings.</p>

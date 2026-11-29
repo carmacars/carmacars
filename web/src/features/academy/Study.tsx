@@ -123,7 +123,7 @@ function Quiz({ s, base, wait, setWait, onPassed }: { s: SectionView; base: stri
         {qs.map((q, qi) => {
           const r = by.get(q.id);
           return (
-            <fieldset key={q.id} data-testid={`q-${qi}`} className={!res && fix ? (toFix.has(q.id) ? 'ac-fix' : 'ac-fix-ok') : undefined} data-fix={!res && fix ? (toFix.has(q.id) ? 'wrong' : 'right') : undefined}>
+            <fieldset key={q.id} data-testid={`q-${qi}`} className={`ui-group${!res && fix ? (toFix.has(q.id) ? ' ac-fix' : ' ac-fix-ok') : ''}`} data-fix={!res && fix ? (toFix.has(q.id) ? 'wrong' : 'right') : undefined}>
               <legend>{qi + 1}. {q.prompt}</legend>
               {!res && fix && (toFix.has(q.id)
                 ? <p className="small is-wrong" data-testid={`q-${qi}-fix`}>Marked wrong: choose again.</p>
@@ -131,7 +131,7 @@ function Quiz({ s, base, wait, setWait, onPassed }: { s: SectionView; base: stri
               {q.options.map((o, oi) => {
                 const k = q.keys[oi] ?? oi;
                 return (
-                  <label key={oi} className={`check${r && r.answer !== null && k === r.answer ? ' is-right' : r && k === r.given && !r.right ? ' is-wrong' : ''}`}>
+                  <label key={oi} className={`option${r && r.answer !== null && k === r.answer ? ' is-right' : r && k === r.given && !r.right ? ' is-wrong' : ''}`}>
                     <input type="radio" name={`q-${q.id}`} checked={answers[q.id] === k} disabled={!!res || (!!fix && !toFix.has(q.id))} onChange={() => { watch.current?.pick(q.id, Date.now()); setAnswers((a) => ({ ...a, [q.id]: k })); }} data-testid={`q-${qi}-${oi}`} />
                     <span>{o}{r && r.answer !== null && k === r.answer ? ' (right answer)' : ''}</span>
                   </label>

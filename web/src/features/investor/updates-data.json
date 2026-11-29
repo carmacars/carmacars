@@ -44,6 +44,8 @@
    {
     "area": "Staff tools",
     "items": [
+     "Every portal uses one design kit: the same colours, corners, cards and type in Admin, every staff role, field, owner, renter and investor pages",
+     "Shorter Owners menus: owner and buyer leads live in Leads, with new Renters, Owners and Partners chips, and the old pages open there",
      "407 ETR statements (PDF or CSV) are read column by column: each trip's date and time, plate, entry and exit, and the toll with its camera and trip charges, matched to whoever had the car at that minute",
      "Log an expense from photos of its receipt, on a phone: the amount, tax, date, shop, category and car are read for you, and the car's owner pays it on their statement or CarmaCars does",
      "Upload many ownership permits at once: each is read for its VIN and plate and filed on its car, and the ones that match no car wait for a quick pick",

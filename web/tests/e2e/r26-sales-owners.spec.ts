@@ -124,10 +124,11 @@ test('Sales bring in owners: invite, start an application, ask for a commission;
   await expect(op.getByRole('heading', { name: 'Owner pipeline' }).first()).toBeVisible();
   await expect(op.getByText(`Nora Owner ${t}`)).toHaveCount(0);
   await expect(op.getByText(`Ivan Invitee ${t}`)).toHaveCount(0);
+  // REQ-152: Owner and buyer leads was merged into Leads (All leads): the old address opens it, and it lists no one else's owner lead
   await op.goto('/staff/leads', { waitUntil: 'networkidle' });
-  await expect(op.getByTestId('leads-owners-moved')).toBeVisible({ timeout: 30_000 });
+  await expect(op).toHaveURL(/\/staff\/sales-leads/, { timeout: 30_000 });
   await expect(op.getByText(`Ivan Invitee ${t}`)).toHaveCount(0);
-  await check(op, 'Buyer leads (Sales)');
+  await check(op, 'Leads (Sales)');
 
   // the Admin: Owner requests, change and approve (a flat CA$250 instead)
   const ap = await ctx(browser, phone);

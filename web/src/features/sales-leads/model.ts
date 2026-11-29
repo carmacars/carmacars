@@ -231,3 +231,16 @@ export function bulkFilter(sp: Record<string, string | undefined>, fixedType?: L
 }
 /** The one press: every open lead nobody has (no assignee, no claim, no hold) that came in before today. */
 export const BEFORE_TODAY_FILTER = { before_today: true, assigned: 'none', status: 'unclaimed' } as const;
+
+/** REQ-152 (Nov 28): where a merged lead page now opens: All leads at `base`, with the lead type chip when given and the old
+ *  filters kept (the old page's own `view` and `tab` dropped). */
+export function movedLeads(base: string, sp: Record<string, string | string[] | undefined>, type?: LeadType): string {
+  const q = new URLSearchParams();
+  if (type) q.set('type', type);
+  for (const [k, v] of Object.entries(sp)) {
+    if (k === 'view' || k === 'tab' || (type && k === 'type') || v === undefined) continue;
+    for (const x of Array.isArray(v) ? v : [v]) q.append(k, x);
+  }
+  const s = q.toString();
+  return s ? `${base}?${s}` : base;
+}

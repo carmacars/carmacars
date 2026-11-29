@@ -58,3 +58,55 @@ test('every portal layout loads the style guide last', () => {
     assert.equal(css[css.length - 1], 'ui-kit', p);
   }
 });
+
+// REQ-151 (Nov 28): "the UI across all the portals isn't the exact same". Every portal sheet takes its colours, corners and
+// type from the kit's tokens (styles/tokens.css): a raw colour, a corner of its own or a made-up token name fails here.
+// Exempt on purpose: the games' art, the dark live map and tracker screens, and the portable kit shared with other brands.
+const KIT_EXEMPT = /^(features\/games\/|features\/live-map\/|features\/tracking\/|portable\/|styles\/tokens\.css$)/;
+// brand colours a page must keep: Google's sign-in button and logo, the "other colour" swatch
+const KEEP_SEL = /\.btn-oauth|\.glogo|\.vin-swatch__dot--other/;
+const NOT_KIT = ['--c-ink', '--c-red', '--green-700', '--muted', '--r-md', '--radius', '--fs-small', '--fs-md', '--text-1', '--text-muted', '--font-sans', '--font-body'];
+function kitSheets() {
+  return files(SRC, '.css').map((f) => ({ rel: relative(SRC, f), css: readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }))
+    .filter((x) => !KIT_EXEMPT.test(x.rel));
+}
+function rules(css: string) { return [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), decls: m[2]!.split(';') })); }
+
+test('REQ-151: portal sheets use the kit colours (no raw hex outside a token definition)', () => {
+  const bad: string[] = [];
+  for (const { rel, css } of kitSheets()) for (const r of rules(css)) {
+    if (KEEP_SEL.test(r.sel)) continue;
+    for (const d of r.decls) if (!/^\s*--[\w-]+\s*:/.test(d) && /#[0-9a-fA-F]{3,8}\b/.test(d)) bad.push(`${rel}: ${r.sel.slice(0, 50)} { ${d.trim().slice(0, 60)} }`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('REQ-151: portal sheets use the kit corners (pill, card, tile, --r-1/2/3)', () => {
+  const bad: string[] = [];
+  for (const { rel, css } of kitSheets()) for (const m of css.matchAll(/border(?:-[a-z]+)*-radius\s*:\s*([^;}]+)/g)) {
+    const off = m[1]!.trim().split(/\s+/).filter((t) => /^[\d.]+(px|rem|em)$/.test(t) && parseFloat(t) !== 0);
+    if (off.length) bad.push(`${rel}: ${m[0].trim()}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('REQ-151: no sheet reads a token name the kit does not have', () => {
+  const bad: string[] = [];
+  for (const { rel, css } of kitSheets()) for (const n of NOT_KIT) if (new RegExp(`var\\(${n}\\b`).test(css)) bad.push(`${rel}: ${n}`);
+  assert.deepEqual(bad, []);
+});
+
+test('REQ-151: no page draws its own colours or corners inline', () => {
+  // the crash screens render without the site's sheets, so they carry their own
+  const exempt = /^(lib\/client-error\/ErrorPanel\.tsx|app\/global-error\.tsx|features\/games\/)/;
+  const bad: string[] = [];
+  for (const f of files(SRC, '.tsx')) {
+    const rel = relative(SRC, f);
+    if (exempt.test(rel)) continue;
+    for (const m of readFileSync(f, 'utf8').matchAll(/style=\{\{([^}]*)\}\}/g)) {
+      const s = m[1]!;
+      if (/#[0-9a-fA-F]{3,8}\b/.test(s) || /borderRadius:\s*(\d|'[\d.]+(px|rem))/.test(s)) bad.push(`${rel}: ${s.trim().slice(0, 70)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

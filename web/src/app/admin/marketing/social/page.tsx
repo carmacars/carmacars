@@ -65,7 +65,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
                   {x.photos.length > 0 && <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>{x.photos.map((p, i) => (
                     <a key={p} href={photoUrl(p)} target="_blank" rel="noopener" className="small" style={{ display: 'inline-block', width: '6rem' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photoUrl(p)} alt={`Photo ${i + 1}${x.car ? ` of the ${x.car}` : ''}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: '4px', display: 'block' }} />{i + 1}</a>))}</div>}
+                      <img src={photoUrl(p)} alt={`Photo ${i + 1}${x.car ? ` of the ${x.car}` : ''}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 'var(--r-1)', display: 'block' }} />{i + 1}</a>))}</div>}
                   <div className="ad-actions">
                     {x.status !== 'posted' && <Act action="social_draft_save" payload={{ id: x.id }} label="Edit" testId={`ads-edit-${x.kind}`} refresh={refresh} done="Saved: approve it again."
                       fields={[{ name: 'caption', label: 'Caption (on the Facebook Page the link is added in the text)', type: 'textarea', value: x.caption, required: true },
