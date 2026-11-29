@@ -172,7 +172,7 @@ export async function readyEsign(sql: ReturnType<typeof db>, signerId: string, c
   for (const k of ['damage', 'charges', 'fees', 'coverage', 'cancellation']) await sql`select public.server_esign_step(${id}::uuid, 'initial', ${sql.json({ code: k, path: `esign/${id}/initials-${k}.png` })})`;
   for (const k of ['esign', 'erecords', 'card']) await sql`select public.server_esign_step(${id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
   const path = `esign/${id}/signature.png`;
-  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path, full_name: 'E2e Signer' })})`;
   return path;
 }
 
@@ -223,6 +223,14 @@ export async function drawOn(page: Page, pad: Locator, points = 24) {
 /** The signature that holds up (migration 0154), on any signing page: the code (shown on the page by the local fake
  *  line), the reading, each key term initialled, each consent, the drawn signature; resolves once the page's Sign
  *  button may be pressed. */
+/** REQ-186 (5420): the full name in its own field (the signature itself is drawn), saved when the field is left. */
+export async function signFullName(flow: Locator, name = 'E2e Signer') {
+  const f = flow.getByTestId('esign-full-name');
+  await f.fill(name);
+  await f.blur();
+  await expect(flow.getByTestId('esign-name-saved')).toBeVisible({ timeout: 15_000 });
+}
+
 export async function strongSign(page: Page, scope: Page | Locator = page, channel: 'sms' | 'email' = 'sms', useCode = false) {
   const flow = scope.getByTestId('esign-flow');
   await expect(flow).toBeVisible({ timeout: 20_000 });
@@ -274,6 +282,7 @@ export async function strongSign(page: Page, scope: Page | Locator = page, chann
     await expect(flow.getByTestId(id!)).toBeChecked({ timeout: 10_000 });
   }
   await expect(flow.locator('input[data-testid^="esign-consent-"]:not(:checked)')).toHaveCount(0, { timeout: 15_000 });
+  await signFullName(flow);
   await drawOn(page, flow.getByTestId('signature-pad'), 30);
   await expect(flow).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
   // the page's Sign button takes the session once the drawn signature is stored
@@ -336,7 +345,7 @@ export async function readyDocumentsEsign(sql: ReturnType<typeof db>, signerId: 
   for (const k of need!.i as string[]) await sql`select public.server_esign_step(${id}::uuid, 'initial', ${sql.json({ code: k, path: `esign/${id}/initials-${k}.png` })})`;
   for (const k of need!.c as string[]) await sql`select public.server_esign_step(${id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
   const path = `esign/${id}/signature.png`;
-  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path, full_name: 'E2e Signer' })})`;
   return path;
 }
 

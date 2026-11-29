@@ -23,13 +23,13 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const [devCode, setDevCode] = useState<string | null>(null);
   const [fixing, setFixing] = useState(false);
   const [newPhone, setNewPhone] = useState('');
-  const [typed, setTyped] = useState(false);
-  const [typedName, setTypedName] = useState('');
+  // REQ-186 (5420): the full name, typed in its own field; the signature itself is always drawn
+  const [fullName, setFullName] = useState('');
+  const [nameSaved, setNameSaved] = useState('');
   const [sigPath, setSigPath] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
   // initials drawn or typed but not saved yet, by key term (saved only on Save initials)
   const [drafts, setDrafts] = useState<Record<string, string | null>>({});
-  const [typedIni, setTypedIni] = useState<Record<string, string>>({});
   const geoAsked = useRef(false);
   // r48: the drawing is stored once the signer stops drawing (not at every stroke), and the Sign button waits for it:
   // a Sign pressed while the last stroke was uploading sent an earlier stroke ("does not match the one drawn")
@@ -53,11 +53,10 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (v?.ready && sigPath && !sigBusy) onReady({ session: v.id, method: 'drawn', drawnPath: sigPath });
-    else if (v?.ready && typed && typedName.trim()) onReady({ session: v.id, method: 'typed', typedName: typedName.trim() });
+    if (v?.ready && sigPath && !sigBusy && nameSaved) onReady({ session: v.id, method: 'drawn', drawnPath: sigPath, typedName: nameSaved });
     else onReady(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v?.ready, sigPath, sigBusy, typed, typedName]);
+  }, [v?.ready, sigPath, sigBusy, nameSaved]);
   // the place, once identity is confirmed (or the code is not asked for), if the signer's device allows it (never in the way)
   const codeOk = !!v && (v.verified || !v.code_required);
   useEffect(() => {
@@ -90,7 +89,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (!png) { setSigPath(null); setSigBusy(false); return; }
     setSigBusy(true);
     sigTimer.current = setTimeout(() => {
-      void run(() => esignStep(ctx, v.id, { kind: 'signature', png })).then((d) => {
+      void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || undefined })).then((d) => {
         if (seq !== sigSeq.current) return;
         setSigPath((d as { path?: string } | null)?.path ?? null); setSigBusy(false);
       });
@@ -106,20 +105,25 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
       setSigPath(p); setUsedSaved(!!p); setSigBusy(false);
     });
   };
-  const nameDiffers = typed && typedName.trim().length > 2 && !sameName(typedName, v.signer_name);
+  const nameDiffers = fullName.trim().length > 2 && !sameName(fullName, v.signer_name);
+  const saveName = () => {
+    const n = fullName.trim();
+    if (n.length < 3 || n === nameSaved) return;
+    void run(() => esignStep(ctx, v.id, { kind: 'full_name', fullName: n })).then((d) => { if (d) setNameSaved(n); });
+  };
   const want = terms.filter((t) => v.required_initials.includes(t.code));
   const initialsDone = want.every((t) => v.initials.includes(t.code));
   const consentsDone = v.required_consents.every((c) => v.consents.includes(c));
   // step 1 is shown when the code is required, already confirmed, or the signer chose to verify by code
   const askCode = v.code_required || v.verified || showCode;
   const n0 = askCode ? 1 : 0;
-  const saveInitials = (code: string, step: { png?: string; typed?: string }) => run(() => esignStep(ctx, v.id, { kind: 'initial', code, ...step }))
-    .then((d) => { if (d) { setDrafts((x) => ({ ...x, [code]: null })); setTypedIni((x) => ({ ...x, [code]: '' })); } });
+  const saveInitials = (code: string, step: { png?: string }) => run(() => esignStep(ctx, v.id, { kind: 'initial', code, ...step }))
+    .then((d) => { if (d) setDrafts((x) => ({ ...x, [code]: null })); });
   // clearing a saved initial removes it from the session: the signer initials again (and signs again after)
   const clearInitials = (code: string) => run(() => esignStep(ctx, v.id, { kind: 'initial_clear', code }))
     .then((d) => { if (d) { setDrafts((x) => ({ ...x, [code]: null })); setSigPath(null); } });
   return (
-    <div className="es-flow" data-testid="esign-flow" data-ready={v.ready ? 'true' : 'false'} data-complete={v.ready && ((sigPath && !sigBusy) || (typed && typedName.trim())) ? 'true' : 'false'}>
+    <div className="es-flow" data-testid="esign-flow" data-ready={v.ready ? 'true' : 'false'} data-complete={v.ready && sigPath && !sigBusy && nameSaved ? 'true' : 'false'}>
       {!askCode && <p className="small" data-testid="esign-code-optional">
         <button type="button" className="link" onClick={() => setShowCode(true)} data-testid="esign-code-open">Verify by code (optional)</button></p>}
       {askCode && <section className="es-step" data-state={v.verified ? 'done' : 'open'} aria-labelledby="es-1">
@@ -169,10 +173,6 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
           <p className="small"><b>{t.title}.</b> {t.text}</p>
           {v.initials.includes(t.code) ? <div className="row" style={{ gap: 'var(--s-2)', alignItems: 'center' }}><p className="fd-line is-ok" style={{ margin: 0 }}><span aria-hidden="true">✓</span> Initialled</p>
               <button className="btn btn--quiet btn--sm" type="button" disabled={busy} onClick={() => void clearInitials(t.code)} aria-label={`Clear your initials for ${t.title} and initial again`} data-testid={`esign-clear-initials-${t.code}`}>Clear</button></div>
-            : typed ? <div className="row" style={{ gap: 'var(--s-2)' }}><input className="input" aria-label={`Your initials for ${t.title}`} maxLength={5} id={`es-ti-${t.code}`}
-                value={typedIni[t.code] ?? ''} onChange={(e) => setTypedIni((x) => ({ ...x, [t.code]: e.target.value }))} data-testid={`esign-typed-initials-${t.code}`} />
-              <><button className="btn btn--ghost btn--sm" type="button" disabled={busy || !(typedIni[t.code] ?? '').trim()} onClick={() => void saveInitials(t.code, { typed: (typedIni[t.code] ?? '').trim() })} data-testid={`esign-save-initials-${t.code}`} aria-describedby="why-esignflow-173">Save initials</button><WhyDisabled id="why-esignflow-173" why={((!(typedIni[t.code] ?? '').trim())) ? 'Type your initials first' : null} /></>
-              {(typedIni[t.code] ?? '') && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setTypedIni((x) => ({ ...x, [t.code]: '' }))}>Clear</button>}</div>
             : <div className="stack" style={{ gap: 'var(--s-1)' }}>
                 <SignaturePad id={`es-in-${t.code}`} small minPoints={4} testId={`initials-${t.code}`} label={`Initials box for ${t.title}: draw your initials`}
                   onChange={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
@@ -188,22 +188,22 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
       </section>}
 
       {codeOk && v.viewed && initialsDone && consentsDone && <section className="es-step" data-state={v.signature ? 'done' : 'open'} aria-labelledby="es-5">
-        <div className="es-step__head"><h3 className="d4" id="es-5">{n0 + (want.length > 0 ? 4 : 3)}. Sign</h3>
-          {v.typed_fallback_allowed && <button type="button" className="btn btn--quiet btn--sm" onClick={() => setTyped(!typed)} data-testid="esign-typed-toggle">{typed ? 'Draw instead' : 'I cannot draw a signature'}</button>}</div>
-        {typed ? <label className="field"><span className="label">Type your full legal name: {v.signer_name}</span>
-            <input className="input sigpad__typed" value={typedName} onChange={(e) => setTypedName(e.target.value)} onBlur={() => { if (typedName.trim()) void run(() => esignStep(ctx, v.id, { kind: 'signature', typed: typedName.trim() })); }} /></label>
-          : <>
+        <div className="es-step__head"><h3 className="d4" id="es-5">{n0 + (want.length > 0 ? 4 : 3)}. Sign</h3></div>
+        <label className="field"><span className="label">Your full name, as on your ID</span>
+          <input className="input" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={saveName} data-testid="esign-full-name" /></label>
+        {nameSaved && <p className="xs muted" data-testid="esign-name-saved">Name saved.</p>}
+        <>
             {saved?.saved_signature && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'center', marginBottom: 'var(--s-2)' }}>
               <><button className={`btn btn--sm ${usedSaved ? 'btn--ghost' : 'btn--primary'}`} type="button" disabled={busy || usedSaved} onClick={useSavedSignature} data-testid="esign-saved-signature" aria-describedby="why-esignflow-196">
                 {usedSaved ? 'Your saved signature is in' : 'Sign with your saved signature'}</button><WhyDisabled id="why-esignflow-196" why={((usedSaved)) ? 'Your saved signature is already used' : null} /></>
               <span className="small muted">{usedSaved ? 'Press the button below to finish. To change it, draw a new one in the box.' : 'The one you used last time. Or draw a new one below.'}</span></div>}
             <SignaturePad id="es-sig" onChange={drew} />
             {sigBusy && <p className="xs muted" role="status" data-testid="esign-sig-saving">Saving your signature…</p>}
-          </>}
+          </>
         {nameDiffers && <p className="small muted" data-testid="esign-name-differs">This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</p>}
       </section>}
       {err && <p className="alert alert--error" role="alert" data-testid="esign-error"><span>{err}</span></p>}
-      <p className="xs muted">Your electronic signature and initials are binding. We record the time, IP address and device of each step, and the place if your device shares it, in a certificate attached to your signed copy.</p>
+      <p className="xs muted">Your electronic signature and initials are binding. We record the time, IP address and device of each step, and the place (from your device if you allow it, otherwise from your internet address), in a certificate attached to your signed copy. Your drawn signature is compared with the signature on your ID.</p>
     </div>
   );
 }

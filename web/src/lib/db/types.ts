@@ -39149,7 +39149,9 @@ export type Database = {
       server_esign_code_check: { Args: { p_session: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_code_email: { Args: { p_session: string; p_code: string }; Returns: undefined };
       server_esign_code_set: { Args: { p_session: string; p_channel: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
+      server_esign_id_image: { Args: { p_session: string }; Returns: Json };
       server_esign_owner: { Args: { p_session: string }; Returns: Json };
+      server_esign_redraw: { Args: { p_session: string; p_reason: string; p_ip?: string; p_user_agent?: string }; Returns: boolean };
       server_esign_saved: { Args: { p_session: string }; Returns: Json };
       server_esign_set_mobile: { Args: { p_session: string; p_mobile: string; p_by: string }; Returns: Json };
       server_esign_signer: { Args: { p_booking: string; p_user: string; p_signer?: string }; Returns: Json };

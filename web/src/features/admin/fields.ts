@@ -356,7 +356,7 @@ const LABELS: Record<string, string> = {
   licence_auto_approve: 'Approve automatically when every check passes', licence_primary_ontario: 'Primary driver must hold an Ontario licence',
   ai_vision_enabled: 'Vision model on', ai_vision_model: 'Vision model', ai_vision_fallback_model: 'Vision model if the first is not available', ai_vision_daily_neurons: 'Vision model: neurons a day',
   esign_code_required: 'E-signing: ask for a one-time code by text or email first', esign_strict: 'E-signing: sign only after reading, initialling, consenting and drawing the signature',
-  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their name and initials', esign_code_minutes: 'E-signing: the code works for (minutes)',
+  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their initials (the signature is always drawn, REQ-186)', esign_code_minutes: 'E-signing: the code works for (minutes)',
   card_name_check: 'Card in the renter\'s name: check the name on the card (a name that differs goes to staff, never blocks)'
 };
 const HINTS: Record<string, string> = {

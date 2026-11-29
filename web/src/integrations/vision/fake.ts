@@ -31,6 +31,8 @@ export function fakeVision(): VisionModel {
       // details in tests); FAKE_VISION_LICENCE=blurry for a photo to take again
       // the pickup identity check (r48 ops, 3293): the two faces side by side. Unsure unless FAKE_VISION_FACE=same | different
       if (req.purpose === 'licence_read' && req.prompt.includes('"same_person"')) return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { same_person: process.env.FAKE_VISION_FACE || 'unsure', confidence: 90 } };
+      // REQ-186 (5420): the drawn signature against the ID's. A match unless FAKE_VISION_SIGNATURE=mismatch | unsure
+      if (req.purpose === 'licence_read' && req.prompt.includes('drawn on a screen')) return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { result: process.env.FAKE_VISION_SIGNATURE || 'match', reason: 'The fake model compares nothing' } };
       if (req.purpose === 'licence_read') return { ok: true, model: FAKE_MODEL, usage, tried: [FAKE_MODEL], data: { side: 'front', quality: process.env.FAKE_VISION_LICENCE || 'ok' } };
       // a listing photo sorted (release 28): another outside view, no watermark
       // 0567: where the marks are on a photo: none

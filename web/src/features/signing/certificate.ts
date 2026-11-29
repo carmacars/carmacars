@@ -8,6 +8,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { DOC_TERM_LABELS } from './terms.ts';
 import { drawBrandLogo } from '../brand/draw-logo.ts';
+import { idMatchLine, placeLine, signatureMethodLabel, type IpPlace } from './id-match.ts';
 
 export interface CertEvent { at: string; kind: string; detail?: Record<string, unknown> | null; ip_address?: string | null; user_agent?: string | null }
 export interface CertSigner {
@@ -19,6 +20,10 @@ export interface CertSigner {
   ip_address?: string | null; user_agent?: string | null; signature_method?: string | null; typed_fallback?: boolean | null; signed_at?: string | null;
   licence?: { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; verified?: boolean; expiry?: string | null } | null;
   events?: CertEvent[] | null;
+  /** REQ-186 (5420): the full name typed, the place from the IP address, the drawn signature against the ID's */
+  full_name?: string | null; ip_place?: IpPlace | null; id_match?: string | null; id_match_reason?: string | null;
+  /** a signature with no signing session (before 0154): its record only */
+  record_only?: boolean;
 }
 export interface Certificate {
   /** "Rental agreement RA-20001 for booking CC-10001" */
@@ -43,7 +48,7 @@ export function stamp(iso: string | null | undefined): string {
   return `${p.year}-${p.month}-${p.day} ${p.hour === '24' ? '00' : p.hour}:${p.minute}:${p.second} Toronto`;
 }
 const STEP: Record<string, string> = { started: 'Signing opened', code_sent: 'Identity code sent', code_failed: 'Wrong code entered', code_verified: 'Identity code confirmed',
-  viewed: 'Documents viewed', document_opened: 'PDF opened', initial: 'Initialled', initial_clear: 'Initials cleared (initialled again after)', consent: 'Consented', geolocation: 'Location shared', signature: 'Signature drawn', signed: 'Signed' };
+  viewed: 'Documents viewed', document_opened: 'PDF opened', initial: 'Initialled', initial_clear: 'Initials cleared (initialled again after)', consent: 'Consented', geolocation: 'Location shared', signature: 'Signature drawn', signed: 'Signed', full_name: 'Full name typed', redraw_asked: 'Asked to draw again: the signature looked different from the ID' };
 const CLAUSE: Record<string, string> = { damage: 'damage and the deductible', charges: 'the deposit and later charges', fees: 'fuel, kilometres and late returns', coverage: 'the coverage choice', cancellation: 'cancellation',
   ...DOC_TERM_LABELS };
 const CONSENT: Record<string, string> = { esign: 'to sign electronically', erecords: 'to receive records electronically', card: 'to card charges under the agreement' };
@@ -80,18 +85,20 @@ export function certificateLines(c: Certificate): Array<{ text: string; bold?: b
   out.push({ text: '', gap: 4 });
   for (const s of c.signers) {
     out.push({ text: `${s.signer_name} (${s.signer_role.replace(/_/g, ' ')})`, bold: true, size: 10.5, gap: 2 });
-    out.push({ text: `Signed: ${stamp(s.signed_at)}, ${s.method === 'in_person' ? `in person on a CarmaCars device${s.collected_by ? `, collected by ${s.collected_by}` : ''}` : 'remotely, on their own device'}; ${s.signature_method === 'typed' ? 'typed name (the accessibility fallback an Admin allowed)' : 'drawn signature'}`, size: 8.5 });
-    out.push({ text: identityLine(s), size: 8.5 });
+    out.push({ text: `Signed: ${stamp(s.signed_at)}, ${s.method === 'in_person' ? `in person on a CarmaCars device${s.collected_by ? `, collected by ${s.collected_by}` : ''}` : 'remotely, on their own device'}; ${s.signature_method === 'typed' ? 'typed name (the accessibility fallback an Admin allowed)' : signatureMethodLabel(s.signature_method)}`, size: 8.5 });
+    if (s.full_name) out.push({ text: `Full name typed by the signer: ${s.full_name}`, size: 8.5 });
+    if (!s.record_only) out.push({ text: identityLine(s), size: 8.5 });
+    if (s.signature_method === 'drawn') out.push({ text: idMatchLine(s.id_match, s.id_match_reason), size: 8.5 });
     if (s.licence) {
       const files = [s.licence.licence_front && 'front', s.licence.licence_back && 'back', s.licence.selfie && 'selfie'].filter(Boolean).join(', ');
       out.push({ text: `Licence on file: ${files || 'no images'}${s.licence.verified ? '; identity verified by CarmaCars' : '; identity not yet verified'}${s.licence.expiry ? `; expires ${s.licence.expiry}` : ''}`, size: 8.5 });
     }
-    out.push({ text: `Viewed the documents: ${stamp(s.viewed_at)}`, size: 8.5 });
+    if (!s.record_only) out.push({ text: `Viewed the documents: ${stamp(s.viewed_at)}`, size: 8.5 });
     const ini = Object.entries(s.initials ?? {});
     if (ini.length) out.push({ text: `Initialled: ${ini.map(([k, v]) => `${CLAUSE[k] ?? k} (${stamp(v.at)})`).join('; ')}`, size: 8.5 });
     const con = Object.entries(s.consents ?? {});
     if (con.length) out.push({ text: `Consented: ${con.map(([k, v]) => `${CONSENT[k] ?? k} (${stamp(v.at)})`).join('; ')}`, size: 8.5 });
-    if (s.geo) out.push({ text: `Place (shared by the signer): ${Number(s.geo.lat).toFixed(4)}, ${Number(s.geo.lng).toFixed(4)}${s.geo.accuracy_m ? `, within ${Math.round(Number(s.geo.accuracy_m))} m` : ''}`, size: 8.5 });
+    out.push({ text: placeLine(s.geo, s.ip_place), size: 8.5 });
     out.push({ text: `IP address: ${s.ip_address ?? 'not recorded'}; device: ${s.user_agent ?? 'not recorded'}`, size: 8.5 });
     if (s.events?.length) {
       out.push({ text: 'Audit trail', bold: true, size: 8.5 });
