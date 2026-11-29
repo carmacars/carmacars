@@ -29,8 +29,8 @@ select test.eq('access: Admin > Settings shows who holds the role, each allowed'
   (select bool_and((h ->> 'allowed')::boolean) from jsonb_array_elements(test.ar_read('ar_admin', 'admin_access') -> 'holders') h), true);
 select test.throws('access: the list is for Admins', $$select test.ar_read('ar_cs', 'admin_access')$$, '');
 select test.throws('access: an address that holds the role stays on the list', $$select test.ar_do('ar_admin', 'admin_access_save', '{"emails":["owner@carmacars.ca"]}')$$, 'stays on the list');
-insert into test.ar select 'acc', test.ar_do('ar_admin', 'admin_access_save', '{"emails":["rent@carmacars.ca","abbas@carmacars.ca"]}');
-select test.eq('access: adding an address is saved and audited', ((test.arv('acc') -> 'allowed') ? 'abbas@carmacars.ca') || '/' || (select count(*) from audit_log where action = 'admin_access_save'), 'true/1');
+insert into test.ar select 'acc', test.ar_do('ar_admin', 'admin_access_save', '{"emails":["rent@carmacars.ca","owner2@carmacars.ca"]}');
+select test.eq('access: adding an address is saved and audited', ((test.arv('acc') -> 'allowed') ? 'owner2@carmacars.ca') || '/' || (select count(*) from audit_log where action = 'admin_access_save'), 'true/1');
 select test.ar_do('ar_admin', 'admin_access_save', '{"emails":["rent@carmacars.ca"]}');
 
 -- ================================================================ 2. sample photos

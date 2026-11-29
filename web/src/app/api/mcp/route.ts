@@ -18,7 +18,7 @@ import { COMPANY_DOC_CONNECTOR_MAX_BYTES } from '@/features/company-documents/mo
 import { isPdf } from '@/lib/file-sniff';
 import { sha256Hex as bytesSha } from '@/server/links';
 
-// The CarmaCars MCP server (release 28, B3; migration 0562): Claude's connector for Abbas and Mahad. Streamable HTTP
+// The CarmaCars MCP server (release 28, B3; migration 0562): Claude's connector for the owners. Streamable HTTP
 // without a stream: each POST is one JSON-RPC message answered with one JSON response. The bearer is an API key from
 // Admin > Settings > API access or an access token from the OAuth flow (/oauth/authorize); without one the answer is a
 // 401 pointing at the protected resource metadata, which starts Claude's sign-in. Every tool call goes to the database

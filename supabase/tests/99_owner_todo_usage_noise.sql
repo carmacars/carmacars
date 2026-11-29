@@ -149,8 +149,8 @@ select app.usage_put('workers_cpu', app.today(), 'cloudflare', (select v from on
 
 -- ================================================================ 10. the greeting name (0324)
 select test.eq('no greeting name: the account''s name', public.my_roles(test.id('on_admin')) ->> 'greeting', (select full_name from users where id = test.id('on_admin')));
-select test.eq('saved on My profile', app.door(test.id('on_admin'), 'aal2', 'admin_do', 'my_greeting_save', '{"greeting_name": "  Abbas and Mahad "}') ->> 'greeting', 'Abbas and Mahad');
-select test.eq('the frame and the roles carry it', (public.admin_gate(test.id('on_admin')) ->> 'greeting') || '/' || (public.my_roles(test.id('on_admin')) ->> 'greeting'), 'Abbas and Mahad/Abbas and Mahad');
+select test.eq('saved on My profile', app.door(test.id('on_admin'), 'aal2', 'admin_do', 'my_greeting_save', '{"greeting_name": "  Sam and Alex "}') ->> 'greeting', 'Sam and Alex');
+select test.eq('the frame and the roles carry it', (public.admin_gate(test.id('on_admin')) ->> 'greeting') || '/' || (public.my_roles(test.id('on_admin')) ->> 'greeting'), 'Sam and Alex/Sam and Alex');
 select test.eq('emptied: the account''s name again', app.door(test.id('on_admin'), 'aal2', 'admin_do', 'my_greeting_save', '{"greeting_name": ""}') ->> 'greeting_name', null);
 select test.throws('at most 60 characters', format($$select app.my_greeting_save(%L, jsonb_build_object('greeting_name', repeat('x', 61)))$$, test.id('on_admin')), '60');
 select test.throws('Admins only through the door', $$select app.door(gen_random_uuid(), 'aal2', 'admin_read', 'my_profile', '{}')$$, '');

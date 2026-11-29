@@ -144,7 +144,7 @@ select test.ok('shareholder: in the audit log with the reason', exists (select 1
 select test.eq('shareholder: through the Admin door', (public.door(test.id('af_admin'), null, 'admin_do', 'shareholder_car', jsonb_build_object('vehicle', test.id('vehicle:AF1'), 'on', false)) ->> 'shareholder'), 'false');
 select test.eq('shareholder: turned off, the owner is no longer a shareholder', (select is_shareholder from owners where id = test.id('owner:af_owner')), false);
 -- 6h. a shareholder's own car never gets a first and last month
--- (release 2, with guided actions 0078 and signing light 0077: as for Mahad, the shareholder raises no first and last month
+-- (release 2, with guided actions 0078 and signing light 0077: as for the second shareholder raises no first and last month
 -- question and no "Enter the terms agreed" line on To do)
 select test.ok('shareholder (before): the owner on the standard grid has the terms line on To do',
   exists (select 1 from jsonb_array_elements(app.todo_prompts(test.id('af_admin')) -> 'prompts') p where p ->> 'key' = 'terms:' || test.id('owner:af_owner')));

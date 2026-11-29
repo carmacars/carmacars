@@ -22,7 +22,7 @@ select test.eq('phone: with its country code, like ten digits', app.apply_transf
   '(416) 555-0142/(416) 555-0142/+44 20 7946 0958');
 
 -- ---------------------------------------------------------------- fixtures: an individual and a corporation, a car per method
-update program_settings set company_rin = 'R1234-56789', company_address = '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2', signing_officer_name = 'Abbas Al-Mashita'
+update program_settings set company_rin = 'R1234-56789', company_address = '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2', signing_officer_name = 'Sam Example'
  where id = (select id from app.settings());
 select test.mk_user('ff_admin', 'admin');
 select test.mk_owner('ff_olivia');
@@ -61,7 +61,7 @@ select test.eq('Co-Registrant: the owner in the registry''s name order, licence 
      from app.registry_context(test.id('vehicle:ff_s3')) c), 'TREMBLAY, OLIVIA M/T6512-48390-85421/1985-02-03/true/false');
 select test.eq('Transfer of a leased car: the lessor keeps the vehicle, CarmaCars holds the plates and signs, not the owner',
   (select (c #>> '{vehicle_registrant,name}') || '/' || (c #>> '{method,plates_other}') || '/' || (c #>> '{vehicle_registrant,signer_name}') || '/' || (c #>> '{vehicle_registrant,owner_signs}')
-     from app.registry_context(test.id('vehicle:ff_s6')) c), 'BMW FINANCIAL SERVICES/true/Abbas Al-Mashita/false');
+     from app.registry_context(test.id('vehicle:ff_s6')) c), 'BMW FINANCIAL SERVICES/true/Sam Example/false');
 select test.eq('the owner: street number and name apart', (select (c #>> '{owner,street_number}') || '|' || (c #>> '{owner,street_name}') from app.registry_context(test.id('vehicle:ff_s2')) c), '1204|Bay Street');
 select test.ok('the sources list every new path, and every path of every mapping is a source',
   (select bool_and(p in (select x ->> 'path' from jsonb_array_elements(app.registry_sources()) x))
@@ -154,7 +154,7 @@ select test.eq('a second run switches nothing', app.official_templates_use_origi
 
 -- ---------------------------------------------------------------- the company: "18122211 Canada Inc.", no "operating as"
 select test.eq('the countersignature names the numbered company alone',
-  app.corporate_signature_text() like 'Signed electronically for ' || (select company_legal_name from app.settings()) || ', by Abbas Al-Mashita, %, under a standing authorization dated %'
+  app.corporate_signature_text() like 'Signed electronically for ' || (select company_legal_name from app.settings()) || ', by Sam Example, %, under a standing authorization dated %'
   and app.corporate_signature_text() not like '%operating as%', true);
 select test.eq('the pre-authorized debit agreement''s payee is the legal name', app.owner_payee_name(), (select company_legal_name from app.settings()));
 select test.eq('the PAD agreement reads "You authorize <legal name> to debit"', app.owner_pad_agreement('owner') ->> 0 like 'You authorize ' || (select company_legal_name from app.settings()) || ' to debit %', true);

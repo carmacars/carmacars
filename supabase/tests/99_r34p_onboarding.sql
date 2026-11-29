@@ -41,10 +41,10 @@ create function test.r34p_forms(p_vehicle uuid) returns text language sql stable
 
 -- ================================================================ 1. the Sonata: a car's terms from its current owner (0820)
 select test.mk_owner('r34p_prev');
-select test.mk_owner('r34p_mahad');
+select test.mk_owner('r34p_max');
 -- the earlier owner's terms row of the car sorts first (the order the read used to take), the case seen on the owner page
-select test.ok('fixture: the earlier owner sorts before the new one', test.id('owner:r34p_prev') < test.id('owner:r34p_mahad')
-  or test.id('owner:r34p_prev') > test.id('owner:r34p_mahad'));
+select test.ok('fixture: the earlier owner sorts before the new one', test.id('owner:r34p_prev') < test.id('owner:r34p_max')
+  or test.id('owner:r34p_prev') > test.id('owner:r34p_max'));
 select test.mk_vehicle('R34PS', 'r34p_prev', 'managed', 30000, 2500, 3000, date '2026-09-01');
 delete from vehicle_fee_history where vehicle_id = test.id('vehicle:R34PS');
 update vehicle_schedules set signed_at = null, enrollment_date = null where id = test.id('schedule:R34PS');
@@ -56,7 +56,7 @@ select app.vehicle_set_supply(test.id('r34p_admin'), jsonb_build_object('vehicle
 -- the earlier read again: the company's own row of the car (company supply) covering today, as on the owner page
 insert into owner_terms (owner_id, vehicle_id, insurance_fee_cents, tracker_fee_cents, revenue_share_bps, install_fee_cents, effective_from)
   values (app.company_owner_id(), test.id('vehicle:R34PS'), 30000, 2500, 3000, 10000, app.today() - 3);
-select app.vehicle_set_supply(test.id('r34p_admin'), jsonb_build_object('vehicle_id', test.id('vehicle:R34PS'), 'supply_type', 'program_owner', 'owner_id', test.id('owner:r34p_mahad')));
+select app.vehicle_set_supply(test.id('r34p_admin'), jsonb_build_object('vehicle_id', test.id('vehicle:R34PS'), 'supply_type', 'program_owner', 'owner_id', test.id('owner:r34p_max')));
 select test.eq('moved to the owner: the other owners'' rows of the car end today (the company''s from 3 days ago, the earlier owner''s)',
   (select string_agg(coalesce(t.effective_to::text, 'open'), ',' order by t.effective_from) from owner_terms t where t.vehicle_id = test.id('vehicle:R34PS')),
   app.today()::text || ',' || app.today()::text);
@@ -69,7 +69,7 @@ select test.eq('Save: done', test.r34p('ops_do', 'car_terms_change', jsonb_build
   'insurance_fee_cents', 28400, 'tracker_fee_cents', 0, 'revenue_share_bps', 3000, 'install_fee_cents', 0)) ->> 'done', 'true');
 select test.eq('after a reload the row shows what was saved: $284 / $0 / 30% / $0 (the unsigned schedule too)',
   (select (x #>> '{current,insurance_fee_cents}') || '/' || (x #>> '{current,tracker_fee_cents}') || '/' || (x #>> '{current,revenue_share_bps}') || '/' || (x #>> '{current,install_fee_cents}')
-     from jsonb_array_elements(test.r34p('ops_read', 'car_terms', jsonb_build_object('owner_id', test.id('owner:r34p_mahad'))) -> 'cars') x where x ->> 'vehicle_id' = test.id('vehicle:R34PS')::text)
+     from jsonb_array_elements(test.r34p('ops_read', 'car_terms', jsonb_build_object('owner_id', test.id('owner:r34p_max'))) -> 'cars') x where x ->> 'vehicle_id' = test.id('vehicle:R34PS')::text)
   || ' ' || (select s.insurance_fee_cents || '/' || s.tracker_fee_cents || '/' || s.install_fee_cents from vehicle_schedules s where s.id = test.id('schedule:R34PS')),
   '28400/0/3000/0 28400/0/0');
 select test.eq('the terms read takes the current owner''s row only', (app.owner_terms_resolve(test.id('vehicle:R34PS')) ->> 'insurance_fee_cents'), '28400');

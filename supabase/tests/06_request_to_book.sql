@@ -184,18 +184,18 @@ select test.eq('ADJ new dates: 4 days, repriced at the stored rates, mileage all
 select test.throws('ADJ only an Admin gives a discount',
   $$select app.adjust_booking(test.b('c1'), test.id('rq_cs'), '{"staff_discount_cents": 4000, "staff_discount_reason": "x"}')$$, 'Only an Admin');
 select test.throws('ADJ a discount needs its reason',
-  $$select app.adjust_booking(test.b('c1'), test.id('admin_abbas'), '{"staff_discount_cents": 4000}')$$, 'bookings_staff_discount_reason');
-select app.adjust_booking(test.b('c1'), test.id('admin_abbas'), '{"staff_discount_cents": 4000, "staff_discount_reason": "returning customer"}');
+  $$select app.adjust_booking(test.b('c1'), test.id('admin_ann'), '{"staff_discount_cents": 4000}')$$, 'bookings_staff_discount_reason');
+select app.adjust_booking(test.b('c1'), test.id('admin_ann'), '{"staff_discount_cents": 4000, "staff_discount_reason": "returning customer"}');
 select test.eq('ADJ an Admin''s discount comes off the rental charge as its own line: $400 - $40 = $360 + HST $46.80',
   (select subtotal_at_booking_cents || '/' || hst_at_booking_cents || '/' || total_due_at_booking_cents from bookings where id = test.b('c1'))
   || ' ' || (select amount_cents || '+' || hst_cents || ':' || revenue_class from booking_line_items where booking_id = test.b('c1') and charge_type = 'staff_discount' and voided_at is null),
   '36000/4680/40680 -4000+-520:owner_revenue');
 -- 0186: discounts come off the rental charge only: a larger one is capped at the rental charge (never off the fees)
 select test.lives('ADJ a discount larger than the rental charge is capped, not refused',
-  $$select app.adjust_booking(test.b('c1'), test.id('admin_abbas'), '{"staff_discount_cents": 40001, "staff_discount_reason": "x"}')$$);
+  $$select app.adjust_booking(test.b('c1'), test.id('admin_ann'), '{"staff_discount_cents": 40001, "staff_discount_reason": "x"}')$$);
 select test.eq('ADJ the discounts never exceed the rental charge',
   (select staff_discount_cents || '/' || rental_charge_cents || '/' || subtotal_at_booking_cents from bookings where id = test.b('c1')), '40000/40000/0');
-select app.adjust_booking(test.b('c1'), test.id('admin_abbas'), '{"staff_discount_cents": 4000, "staff_discount_reason": "returning customer"}');
+select app.adjust_booking(test.b('c1'), test.id('admin_ann'), '{"staff_discount_cents": 4000, "staff_discount_reason": "returning customer"}');
 select app.adjust_booking(test.b('c1'), test.id('rq_cs'), jsonb_build_object('vehicle_id', test.id('vehicle:RQ3')), 'swap: first car is in demand');
 select test.eq('ADJ a swap to another car takes that car''s owner, Revenue Share, rates and Deposit (4 x $90 = $360, less $40, + HST)',
   (select (owner_id = test.id('owner:rq_pam')) || '/' || company_share_bps || '/' || daily_rate_cents || '/' || rental_charge_cents || '/' || deposit_cents
@@ -676,7 +676,7 @@ select test.eq('PR a percentage follows the rental charge when staff change the 
   '8000/8000/36160');
 -- with other discounts: the code applies to what is left of the rental charge
 select test.rq_new('p7', 'rq_eve', 'RQ6', '2029-11-26 10:00', '2029-11-29 10:00');
-select app.adjust_booking(test.b('p7'), test.id('admin_abbas'), '{"staff_discount_cents": 5000, "staff_discount_reason": "goodwill"}');
+select app.adjust_booking(test.b('p7'), test.id('admin_ann'), '{"staff_discount_cents": 5000, "staff_discount_reason": "goodwill"}');
 select test.eq('PR after a staff discount of $50: 20% of $250', app.apply_promo_code(test.b('p7'), 'RQMULTI', test.id('rq_eve')), 5000::bigint);
 select test.rq_new('p8', 'rq_fay', 'RQ6', '2029-12-03 10:00', '2029-12-06 10:00', 'non_refundable');
 select test.eq('PR on a non-refundable booking (10% off already): 20% of $270', app.apply_promo_code(test.b('p8'), 'RQMULTI', test.id('rq_fay')), 5400::bigint);
@@ -778,7 +778,7 @@ select test.eq('PC a car that is not on the public listing has no public calenda
 select test.throws('PC at most 366 days at a time', $$select * from app.public_vehicle_calendar(test.id('vehicle:RQ2'), date '2029-01-01', date '2030-06-30')$$, '1 to 366 days');
 
 -- ------------------------------------------------------------------ the master calendar (as an admin)
-select test.login(test.id('admin_abbas'));
+select test.login(test.id('admin_ann'));
 select test.eq('MC every booking on the car in every status, flagged blocking or not, requests and offers shown as pending',
   (select string_agg(k.k || '=' || m.status || ':' || m.calendar_state || ':' || m.blocks_calendar || ':' || m.is_blocking, ' ' order by k.k)
      from app.master_calendar(test.at('2029-06-01 00:00'), test.at('2029-06-17 00:00')) m join test.rq_ids k on k.id = m.booking_id
@@ -896,7 +896,7 @@ select test.throws('cs: flipping the calendar switch in the portal needs a reaso
   format($$update bookings set blocks_calendar = false where id = %L$$, test.b('A')), 'needs who is changing it and a reason');
 select test.eq('cs: with a reason, the switch flips and the flip is signed with her own name, whatever she types',
   test.affected(format($$update bookings set blocks_calendar = false, blocks_calendar_reason = 'customer may move dates', blocks_calendar_changed_by = %L where id = %L$$,
-                       test.id('admin_abbas'), test.b('A'))), 1::bigint);
+                       test.id('admin_ann'), test.b('A'))), 1::bigint);
 select test.eq('cs: who and why are on the history', (select (actor_user_id = test.id('rq_cs')) || '/' || note from booking_events where booking_id = test.b('A') and kind = 'calendar_switch'),
   'true/customer may move dates');
 select test.throws('cs: cannot turn it back on over what took the dates meanwhile (the service block)',
@@ -926,7 +926,7 @@ select test.lives('fleet: creates a calendar block',
 select test.eq('fleet: edits it', test.affected(format($$update vehicle_calendar_blocks set ends_at = %L, note = 'windshield and wipers' where id = %L$$, test.at('2030-03-06 17:00'), test.id('blk:fleet'))), 1::bigint);
 select test.eq('fleet: the block takes the car', app.vehicle_is_available(test.id('vehicle:RQ4'), test.at('2030-03-06 10:00'), test.at('2030-03-07 10:00')), false);
 select test.throws('fleet: removing a block is signed with their own name',
-  format($$update vehicle_calendar_blocks set removed_at = now(), removed_by = %L where id = %L$$, test.id('admin_abbas'), test.id('blk:fleet')), 'your own approval');
+  format($$update vehicle_calendar_blocks set removed_at = now(), removed_by = %L where id = %L$$, test.id('admin_ann'), test.id('blk:fleet')), 'your own approval');
 select test.eq('fleet: removes it (marked removed; nothing is deleted from a browser)',
   test.affected(format($$update vehicle_calendar_blocks set removed_at = now(), removed_by = %L, removed_reason = 'done early' where id = %L$$, test.id('rq_fleet'), test.id('blk:fleet'))), 1::bigint);
 select test.eq('fleet: and the car is free again', app.vehicle_is_available(test.id('vehicle:RQ4'), test.at('2030-03-06 10:00'), test.at('2030-03-07 10:00')), true);
@@ -948,7 +948,7 @@ values (test.id('insinv:2'), test.b('i2'), test.id('ins:one'), date '2029-10-03'
 select test.login(test.id('rq_fin'));
 select test.eq('finance: corrects a draft', test.affected(format($$update insurer_invoices set notes = 'attention: claims payables' where id = %L$$, test.id('insinv:2'))), 1::bigint);
 select test.throws('finance: cannot sign the sending in someone else''s name',
-  format($$update insurer_invoices set status = 'sent', sent_at = now(), sent_by = %L where id = %L$$, test.id('admin_abbas'), test.id('insinv:2')), 'your own approval');
+  format($$update insurer_invoices set status = 'sent', sent_at = now(), sent_by = %L where id = %L$$, test.id('admin_ann'), test.id('insinv:2')), 'your own approval');
 select test.eq('finance: marks it sent', test.affected(format($$update insurer_invoices set status = 'sent', sent_at = now(), sent_by = %L where id = %L$$, test.id('rq_fin'), test.id('insinv:2'))), 1::bigint);
 select test.throws('finance: cannot type in a payment (the server records it)',
   format($$update insurer_invoices set paid_cents = 100 where id = %L$$, test.id('insinv:2')), 'Only an Admin changes paid_cents');
@@ -1006,7 +1006,7 @@ select test.eq('anon: still reads exactly one table or view; the calendar and re
   'public_vehicle_listings:SELECT');
 
 -- ------------------------------------------------------------------ ADMIN
-select test.login(test.id('admin_abbas'));
+select test.login(test.id('admin_ann'));
 select test.eq('admin: reads every new table',
   (test.visible('select * from booking_offers') > 10) and (test.visible('select * from booking_events') > 50) and test.visible('select * from insurers') = 2
   and test.visible('select * from insurer_invoices') = 2 and test.visible('select * from promo_codes') = 7 and (test.visible('select * from promo_redemptions') > 5)
@@ -1014,7 +1014,7 @@ select test.eq('admin: reads every new table',
 select test.lives('admin: creates a promo code', $$insert into promo_codes (code, percent_bps, source, created_by) values ('RQADMIN', 1500, 'manual', app.uid())$$);
 select test.lives('admin: writes off an insurer invoice, with who and why',
   format($$update insurer_invoices set status = 'written_off', written_off_at = now(), written_off_by = %L, written_off_reason = 'insurer insolvent' where id = %L$$,
-         test.id('admin_abbas'), test.id('insinv:2')));
+         test.id('admin_ann'), test.id('insinv:2')));
 select test.throws('admin: the history of a booking cannot be edited, even by an admin', $$update booking_events set note = 'x'$$, 'permission denied');
 select test.throws('admin: nor can a sent offer be written from the browser', $$update booking_offers set message = 'x'$$, 'permission denied');
 select test.throws('admin: still cannot delete', 'delete from promo_codes', 'permission denied');

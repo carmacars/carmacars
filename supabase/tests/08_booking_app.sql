@@ -1444,12 +1444,12 @@ select test.eq('V handover is refused: the Deposit first', test.go('v1'), 'The D
 select test.throws('V only an Admin waives the Deposit', $$select app.waive_deposit(test.ba('v1'), test.id('ba_cs'), 'long-standing customer')$$, 'Only an Admin waives the Deposit');
 select test.throws('V and with a reason', $$select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), '  ')$$, 'needs a reason');
 select test.throws('V and on a confirmed booking, not on a request', $$select app.waive_deposit(test.ba('r5'), test.id('ba_admin'), 'x')$$, 'waived on a confirmed booking');
-select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), 'Long-standing customer, approved by Abbas');
+select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), 'Long-standing customer, approved by the owner');
 select test.eq('V an Admin waives the Deposit with a reason: who, when, why and the amount waived are kept, and it is in the history',
   (select deposit_cents || '/' || deposit_waived_cents || '/' || (deposit_waived_by = test.id('ba_admin')) || '/' || (deposit_waived_at is not null) || '/' || deposit_waived_reason
      from bookings where id = test.ba('v1'))
   || '/' || (select actor_type || ':' || (details ->> 'deposit_waived_cents') from booking_events where booking_id = test.ba('v1') and kind = 'deposit_waived'),
-  '0/100000/true/true/Long-standing customer, approved by Abbas/staff:100000');
+  '0/100000/true/true/Long-standing customer, approved by the owner/staff:100000');
 select test.throws('V a waiver is given once', $$select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), 'again')$$, 'given once');
 select test.eq('V handover is refused: the pickup Condition Report', test.go('v1'), 'Handover needs the pickup Condition Report');
 insert into condition_reports (vehicle_id, booking_id, kind, odometer_km, fuel_pct, tracker_reporting, licence_seen, card_seen)
@@ -1706,7 +1706,7 @@ select test.throws('admin: even an admin does not write an agreement from the br
 select test.throws('admin: nor change a signature', format($$update signature_records set signer_name = 'X' where id = %L$$, test.ba('f1:sig')), 'append-only');
 select test.throws('admin: nor delete anything', 'delete from verification_uploads', 'permission denied');
 select test.throws('admin: a Deposit waiver from the portal is signed with the admin''s own name',
-  format($$update bookings set deposit_waived_at = now(), deposit_waived_by = %L, deposit_waived_reason = 'x' where id = %L$$, test.id('admin_abbas'), test.ba('g1')), 'your own approval');
+  format($$update bookings set deposit_waived_at = now(), deposit_waived_by = %L, deposit_waived_reason = 'x' where id = %L$$, test.id('admin_ann'), test.ba('g1')), 'your own approval');
 select test.eq('admin: waives a Deposit from the portal, with a reason',
   test.affected(format($$update bookings set deposit_waived_at = now(), deposit_waived_by = %L, deposit_waived_reason = 'Returning customer' where id = %L$$, test.id('ba_admin'), test.ba('g1'))), 1::bigint);
 select test.eq('admin: changes a setting of this migration from the portal',

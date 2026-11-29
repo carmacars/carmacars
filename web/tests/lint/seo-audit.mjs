@@ -10,6 +10,7 @@
 // reviews shown, the IndexNow key file and the footer's location links. Fails on any problem; writes reports/seo.json.
 //   BASE_URL=http://localhost:3000 node tests/lint/seo-audit.mjs [--site https://carmacars.ca]
 import fs from 'node:fs';
+import { privateName } from './private-names.mjs';
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const i = process.argv.indexOf('--site');
@@ -190,6 +191,7 @@ for (const p of [...new Set([...auditPaths, ...extra, ...cars, ...hubs, ...landi
     else if (!/id="h-rv"/.test(h) || Number(n.aggregateRating?.reviewCount ?? 0) < 1) bad(p, 'Car rating without the reviews shown on the page');
   }
   if (/18122211|Canada Inc\b/i.test(h)) bad(p, 'numbered company name in the page');
+  { const hit = privateName(decode(h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' '))); if (hit) bad(p, `an owner's name in the page or its JSON-LD (REQ-181): "${hit}"`); }
   if (p === '/' && !types.includes('AutoRental')) bad(p, 'no AutoRental (business) node');
   // one name, address and phone everywhere (0095): the business node, the footer and the contact page agree
   const bizNode = nodes.find((n) => [].concat(n['@type']).includes('AutoRental'));
@@ -316,6 +318,11 @@ if (!process.env.NO_DB) {
   } catch { /* no local database */ }
 }
 if ((await get('/0123456789abcdef0123456789abcdef.txt')).status !== 404) bad('indexnow', 'a wrong key file does not answer 404');
+
+// REQ-181: no owner's name in the files crawlers and AI assistants read (robots, sitemaps, llms files)
+for (const [where, body] of [['robots.txt', robots], ['sitemap.xml', sm], ['llms.txt', (await get('/llms.txt')).body], ['llms-full.txt', (await get('/llms-full.txt')).body]]) {
+  const hit = privateName(body); if (hit) bad(where, `an owner's name (REQ-181): "${hit}"`);
+}
 
 // ------------------------------------------------------------------ 404 and removed cars
 const nf = await get('/no-such-page-' + Date.now());

@@ -19968,7 +19968,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20017,7 +20017,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20129,7 +20129,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20183,7 +20183,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20360,7 +20360,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20478,7 +20478,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20553,7 +20553,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20841,7 +20841,7 @@
         {
           "name": "actor_name",
           "type": "string",
-          "sample": "Abbas"
+          "sample": "Sam"
         },
         {
           "name": "amount_voided",
@@ -21046,7 +21046,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -21136,7 +21136,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -22007,7 +22007,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {

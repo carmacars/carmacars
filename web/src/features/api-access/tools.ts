@@ -4,7 +4,7 @@
 
 export const SCOPES = ['bookings:read', 'bookings:write', 'owners:read', 'owners:write', 'requests:read', 'requests:write', 'admin:read', 'admin:write'] as const;
 export type Scope = (typeof SCOPES)[number];
-/** The address Abbas and Mahad paste in Claude (Settings > Connectors > Add custom connector). */
+/** The address the owners paste in Claude (Settings > Connectors > Add custom connector). */
 export const CONNECTOR_URL = 'https://carmacars.ca/api/mcp';
 export const SCOPE_LABEL: Record<Scope, string> = {
   'bookings:read': 'Read bookings', 'bookings:write': 'Change booking details', 'owners:read': 'Read owners', 'owners:write': 'Change owner details',

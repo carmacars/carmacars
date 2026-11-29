@@ -2163,13 +2163,13 @@
     "id": "REQ-181",
     "title": "The owners' names never appear anywhere public",
     "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 29 03:18",
     "owner_quote": "\"Remove my name from the public website page. It shouldn't be anywhere public at all. That's unacceptable.\"",
-    "rule": "no owner or director name (Abbas Al-Mashita, Mahad Hussain or their first names) on any public page, structured data, sitemap, llms file, public PDF or public repository. Signed agreements shown only to their own parties may name the signing officer.",
+    "rule": "no owner or director name (either owner's full name or first name) on any public page, structured data, sitemap, llms file, public PDF or public repository. Signed agreements shown only to their own parties may name the signing officer.",
     "done_when": "the page the owner saw no longer shows the name, a build check fails if an owner name reaches a public page or the public build output, and the repository is private or holds no owner name.",
-    "proof": "none yet. Live check Nov 29 03:20: /, /about, /terms, /privacy, /cancellation-policy, /contact, /owners, /investors, /careers and /llms.txt show no owner name; the page the owner saw is not identified yet. The public GitHub repository holds the names (0052 signing officer, test data, docs).",
-    "test": "GAP"
+    "proof": "e10971bd: /privacy prints no privacy officer name. 5392: public.site_facts() (anonymous, read by every public page and the chat's facts) no longer returns privacy_officer_name (it held the owner's full name live); the website chat shows \"A team member from CarmaCars\" when an Admin takes it (public.chat_poll named the first name); a guide byline set to an owner's name falls back to \"the CarmaCars team\" (app.public_article, also the Article JSON-LD author); emails and texts to renters, owners, leads and insurers say \"Our team\" where the sender (staff_name, sender_name, agent, field_staff_name) is an owner (trigger a_outbox_no_owner_names, names from app.owner_names()). The investor deck's About slide gives roles only (features/deck/pitch.ts). Email samples, DB test fixtures, web test fixtures, README and code comments use neutral names. Signed agreements keep the signing officer for their own signers (renter, owner, investor, staff and referral agreements, government forms, the automatic countersignature). Not done: the public GitHub repository still holds the names in migrations (0052 and about 80 guide and comment migrations), docs/source, docs/changes, docs/apps, docs/decisions, docs/owner and history: the owner decides on making it private.",
+    "test": "web/src/features/legal/no-names.test.ts (every email to non-staff, both templates); supabase/tests/99_req181_no_owner_names.sql (site_facts, chat_poll, guide byline, outbox payloads, email, text, message and quick reply templates); the anonymous crawl (web/tests/lint/crawl-roles.mjs: text, title, description, JSON-LD) and the SEO audit (web/tests/lint/seo-audit.mjs: page HTML with JSON-LD, robots, sitemap, llms.txt, llms-full.txt) fail on a name. The names are held as hashes (web/tests/lint/private-names.mjs)."
   },
   {
     "id": "REQ-182",

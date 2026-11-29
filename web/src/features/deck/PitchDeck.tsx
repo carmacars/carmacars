@@ -128,7 +128,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
       <Slide s={about} n={10}>
         <Head s={about} lead={ABOUT.text} />
         <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }}>
-          {ABOUT.people.map((p) => <div key={p.name} className="dk-card"><h3>{p.name}</h3><p>{p.role}</p></div>)}
+          {ABOUT.people.map((p, i) => <div key={i} className="dk-card"><h3>{p.name}</h3><p>{p.role}</p></div>)}
         </div></div>
       </Slide>
     </DeckFrame>

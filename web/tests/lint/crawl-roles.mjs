@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import postgres from 'postgres';
+import { privateName } from './private-names.mjs';
 
 // the browsers of this machine when present; otherwise Playwright's own cache (CI caches ~/.cache/ms-playwright)
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) process.env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
@@ -403,6 +404,13 @@ async function crawlRole(browser, role) {
     if (/[\u2014\u2013]/.test(text)) bad(role, href, `long dash in the copy: "${/.{0,30}[\u2014\u2013].{0,30}/.exec(text)?.[0]}"`);
     if (/\bCarma[ -]+Cars\b|\bCarmacars\b|\bCARMACARS\b|\bCarmaCar\b(?!s)/.test(text)) bad(role, href, 'brand not written CarmaCars');
     if (role === 'anon' && /18122211|Canada Inc\b/i.test(text)) bad(role, href, 'numbered company name on a public page');
+    // REQ-181: no owner's name in a public page's text, title, description or JSON-LD
+    if (role === 'anon') {
+      const extra = await page.evaluate(() => [document.title, document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+        ...[...document.querySelectorAll('script[type="application/ld+json"]')].map((x) => x.textContent ?? '')].join('\n')).catch(() => '');
+      const hit = privateName(body + '\n' + extra);
+      if (hit) bad(role, href, `an owner's name on a public page: "${hit}"`);
+    }
     const found = await page.evaluate(() => ({
       links: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
       forms: [...document.querySelectorAll('form')].map((f) => ({ method: (f.getAttribute('method') || 'get').toLowerCase(), action: f.getAttribute('action'), q: new URLSearchParams(new FormData(f)).toString() }))

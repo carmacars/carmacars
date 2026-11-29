@@ -1,4 +1,4 @@
-// r50 hotfix 2 (5150): the weekly Admin call (Abbas and Mahad). The deck is built by the database (app.admin_call_slides);
+// r50 hotfix 2 (5150): the weekly Admin call (the owners). The deck is built by the database (app.admin_call_slides);
 // this is its shape and the words the page needs. Pure: the page and the unit test share it.
 export interface Point { label: string; value: string }
 export interface Item { key: string; kind: 'shift' | 'todo' | 'money' | 'deposit' | 'payout'; label: string; detail: string; href: string; approve: string; deny: string;

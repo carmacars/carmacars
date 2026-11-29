@@ -222,14 +222,14 @@ insert into claim_ledger_entries (claim_id, kind, amount_cents) select id, 'appr
 select test.throws('C the claim ledger is append-only',
   format('update claim_ledger_entries set amount_cents = 1 where claim_id = %L', (select id from cl1)), 'append-only');
 select test.throws('C a shareholder claim needs both Principals',
-  format('select app.settle_claim(%L, %L)', (select id from cl1), test.id('admin_abbas')), 'both Principals');
+  format('select app.settle_claim(%L, %L)', (select id from cl1), test.id('admin_ann')), 'both Principals');
 select test.throws('C the same Principal cannot approve twice',
-  format('select app.settle_claim(%L, %L, %L)', (select id from cl1), test.id('admin_abbas'), test.id('admin_abbas')), 'both Principals');
-select app.settle_claim((select id from cl1), test.id('admin_abbas'), test.id('admin_mahad'));
+  format('select app.settle_claim(%L, %L, %L)', (select id from cl1), test.id('admin_ann'), test.id('admin_ann')), 'both Principals');
+select app.settle_claim((select id from cl1), test.id('admin_ann'), test.id('admin_max'));
 select test.eq('O7 through the ledger: Claim Profit $1,500; owning shareholder $1,350; company $150',
   (select result_cents || '/' || owner_result_cents || '/' || company_result_cents from cl1), '150000/135000/15000');
 select test.eq('O7 the 90% is a payout needing both Principals; the 10% is posted as company surplus',
-  (select p.amount_cents || '/' || p.requires_both_principals || '/' || (p.second_approved_by = test.id('admin_mahad'))
+  (select p.amount_cents || '/' || p.requires_both_principals || '/' || (p.second_approved_by = test.id('admin_max'))
      from payouts p where p.claim_id = (select id from cl1))
   || ' ' || (select amount_cents from claim_ledger_entries where claim_id = (select id from cl1) and kind = 'company_surplus'),
   '135000/true/true 15000');
@@ -250,7 +250,7 @@ select app.open_claim(test.id('inc:3'));
 insert into claim_ledger_entries (claim_id, kind, amount_cents) select id, 'insurer_payment', 200000 from claims where incident_id = test.id('inc:3');
 insert into claim_ledger_entries (claim_id, kind, amount_cents) select id, 'renter_deductible', 250000 from claims where incident_id = test.id('inc:3');
 insert into claim_ledger_entries (claim_id, kind, amount_cents) select id, 'repair', 500000 from claims where incident_id = test.id('inc:3');
-select app.settle_claim((select id from claims where incident_id = test.id('inc:3')), test.id('admin_abbas'));
+select app.settle_claim((select id from claims where incident_id = test.id('inc:3')), test.id('admin_ann'));
 select test.eq('O7 third-party shortfall of $500: billed to the Owner as an Owner cost; no claim money on the Owner''s account',
   (select kind || '/' || amount_cents || '/' || status from owner_deductions where vehicle_id = test.id('vehicle:B') and kind = 'claim_shortfall'), 'claim_shortfall/50000/open');
 
@@ -264,7 +264,7 @@ select test.eq('O1 on a total loss, Fees stop on the date of the Insurer''s deci
 select test.eq('O1 and nothing is billed for March', app.generate_owner_invoice(test.id('vehicle:E'), date '2027-03-01') is null, true);
 select test.throws('C settlement must be recorded before it is marked received',
   format('update claims set status = ''settlement_received'' where id = %L', test.id('claim:4')), 'Record the settlement');
-select app.record_total_loss_settlement(test.id('claim:4'), 3000000, date '2027-03-01', 1800000, test.id('admin_abbas'));
+select app.record_total_loss_settlement(test.id('claim:4'), 3000000, date '2027-03-01', 1800000, test.id('admin_ann'));
 select test.eq('O7 total loss: lender first, then what the Owner owes CarmaCars, then the Owner, due within 10 business days of cleared funds',
   (select lender_paid_cents || '/' || (company_setoff_cents = owner_owes_cents) || '/' || (lender_paid_cents + company_setoff_cents + owner_balance_cents = settlement_cents) || '/' || owner_balance_due_by
      from claims where id = test.id('claim:4')), '1800000/true/true/2027-03-15');
@@ -273,15 +273,15 @@ select test.eq('O7 total loss: lender first, then what the Owner owes CarmaCars,
 insert into tracker_devices (id, serial_number, vehicle_id, status, installed_at, tested_at) values (test.id('trk:F1'), 'TRK-F1', test.id('vehicle:F1'), 'installed', now(), now());
 select test.throws('T a command needs its reason',
   format($$insert into tracker_commands (tracker_device_id, vehicle_id, command, actor_type, requested_by, reason_code, reason)
-           values (%L, %L, 'locate', 'staff', %L, 'late_return', ' ')$$, test.id('trk:F1'), test.id('vehicle:F1'), test.id('admin_abbas')), 'check');
+           values (%L, %L, 'locate', 'staff', %L, 'late_return', ' ')$$, test.id('trk:F1'), test.id('vehicle:F1'), test.id('admin_ann')), 'check');
 select test.throws('T a command needs who requested it',
   format($$insert into tracker_commands (tracker_device_id, vehicle_id, command, actor_type, reason_code, reason)
            values (%L, %L, 'locate', 'staff', 'late_return', 'overdue')$$, test.id('trk:F1'), test.id('vehicle:F1')), 'check');
 insert into tracker_commands (id, tracker_device_id, vehicle_id, command, actor_type, requested_by, reason_code, reason)
-values (test.id('cmd:1'), test.id('trk:F1'), test.id('vehicle:F1'), 'engine_disable', 'staff', test.id('admin_mahad'), 'late_return', '3 hours overdue, T14 notice expired');
+values (test.id('cmd:1'), test.id('trk:F1'), test.id('vehicle:F1'), 'engine_disable', 'staff', test.id('admin_max'), 'late_return', '3 hours overdue, T14 notice expired');
 select test.throws('T only an Admin approves disabling',
   format($$update tracker_commands set status = 'approved', approved_by = %L where id = %L$$, test.id('field_frank'), test.id('cmd:1')), 'Only an Admin');
-update tracker_commands set status = 'approved', approved_by = test.id('admin_abbas'), approved_at = now() where id = test.id('cmd:1');
+update tracker_commands set status = 'approved', approved_by = test.id('admin_ann'), approved_at = now() where id = test.id('cmd:1');
 select test.throws('T never while moving: speed 40 km/h',
   format($$update tracker_commands set status = 'sent', sent_at = now(), observed_at = now(), observed_speed_kmh = 40, observed_ignition_on = true where id = %L$$, test.id('cmd:1')), 'Never disable while moving');
 select test.throws('T never while the ignition is on, even when stationary',
@@ -592,7 +592,7 @@ select test.throws('CAT a per-booking override needs an Admin',
            values (%L, 'cleaning', 0, 'booking', %L, 'goodwill')$$, test.id('booking:A1'), test.id('field_frank')), 'Only an Admin');
 select test.throws('CAT fixed charges (the deductible) cannot be overridden per booking',
   format($$insert into booking_fee_terms (booking_id, fee_type_code, amount_cents, source, override_by, override_reason)
-           values (%L, 'deductible', 100000, 'booking', %L, 'goodwill')$$, test.id('booking:A1'), test.id('admin_abbas')), 'fixed');
+           values (%L, 'deductible', 100000, 'booking', %L, 'goodwill')$$, test.id('booking:A1'), test.id('admin_ann')), 'fixed');
 select test.lives('CAT an Admin overrides a B-marked charge on one booking, with a reason',
   format($$insert into booking_fee_terms (booking_id, fee_type_code, amount_cents, source, override_by, override_reason)
-           values (%L, 'cleaning', 0, 'booking', %L, 'goodwill')$$, test.id('booking:A1'), test.id('admin_abbas')));
+           values (%L, 'cleaning', 0, 'booking', %L, 'goodwill')$$, test.id('booking:A1'), test.id('admin_ann')));

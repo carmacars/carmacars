@@ -112,9 +112,10 @@ export const DEMAND = [
   { big: '25', text: 'commission-only sales staff being onboarded' }
 ] as const;
 
+// REQ-181 (Nov 29): no owner's name anywhere outside Admin, so the slide gives the roles only.
 export const ABOUT = {
-  people: [{ name: 'Abbas', role: 'Co-founder and director' }, { name: 'Mahad', role: 'Co-founder and director' }],
-  text: 'Abbas and Mahad run the business side by side.'
+  people: [{ name: 'Co-founder', role: 'Director' }, { name: 'Co-founder', role: 'Director' }],
+  text: 'Two co-founders and directors run the business side by side.'
 } as const;
 
 export { dollars };

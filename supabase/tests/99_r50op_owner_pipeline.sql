@@ -159,7 +159,7 @@ select test.eq('the referral is off: the owner uploads the corporate documents, 
 select test.eq('off: the click goes nowhere and records nothing', public.server_incorporation_click(test.id('op50_ian'), jsonb_build_object('vehicle_id', (select v from op50n))) ->> 'ok', 'false');
 select test.throws('only an Admin saves the link', $$select test.op50('va_do', 'incorporation_referral_save', '{"link_template": "https://x.example/a"}', 'op50_fleet')$$, null);
 select test.throws('the link must be https', $$select test.op50('admin_do', 'incorporation_referral_save', '{"link_template": "http://x.example/a"}')$$, 'Paste the affiliate link%');
-select test.lives('Abbas pastes his affiliate link', $$select test.op50('admin_do', 'incorporation_referral_save', '{"link_template": "https://www.ownr.co/?ref=abc&sub={ref}"}')$$);
+select test.lives('the owner pastes the affiliate link', $$select test.op50('admin_do', 'incorporation_referral_save', '{"link_template": "https://www.ownr.co/?ref=abc&sub={ref}"}')$$);
 select test.eq('pasting it turns the referral on', (select enabled from incorporation_affiliate), true);
 select test.eq('now Incorporate now, through the tracked link', (select x ->> 'label' || '|' || (x ->> 'href') from (select app.owner_stage_track((select v from op50n)) #> '{current,action,owner}' x) y),
   'Incorporate now|/go/incorporate?v=' || (select v from op50n));
