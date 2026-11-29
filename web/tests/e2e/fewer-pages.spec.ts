@@ -47,7 +47,9 @@ async function tabRow(page: Page, group: string, tab: string) {
 }
 
 const MERGED: Array<[string, string, Array<[string, string]>]> = [
-  ['/admin/money', 'Payments', [['day', 'By day'], ['payments', 'All payments'], ['refunds', 'Refunds'], ['deposits', 'Deposits'], ['disputes', 'Disputes'], ['reconciliation', 'Reconciliation']]],
+  ['/admin/money', 'Payments', [['day', 'By day'], ['payments', 'All payments'], ['refunds', 'Refunds'], ['disputes', 'Disputes'], ['reconciliation', 'Reconciliation']]],
+  // REQ-152: the deposits and their countdowns are the Deposits group of the same page
+  ['/admin/money', 'Deposits', [['deposits', 'Deposits'], ['countdowns', 'Countdowns']]],
   ['/admin/owner-money', 'Owner money', [['invoices', 'Invoices'], ['debits', 'Debits'], ['statements', 'Statements'], ['payouts', 'Payouts']]],
   ['/admin/insurers', 'Insurers', [['rates', 'Rates'], ['invoices', 'Invoices']]],
   ['/admin/damages', 'Damage and claims', [['damage', 'Damage'], ['incidents', 'Incidents'], ['claims', 'Claims']]],
@@ -155,7 +157,7 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
 
   // grouped pages keep their addresses and share a tab row
   // r27 consolidation: Company accounts and Staff pay are one Company group, Staff is Team, Ads and Channels are two groups
-  for (const [path, group, tab] of [['/admin/expenses', 'Company', 'Expenses'], ['/admin/money/field-pay', 'Company', 'Payroll'], ['/admin/referral-partners', 'Partners', 'Referral partners'],
+  for (const [path, group, tab] of [['/admin/expenses', 'Company', 'Expenses'], ['/admin/money/field-pay', 'Company', 'Payroll'], ['/admin/referral-partners', 'Partners and investors', 'Referral partners'],
     ['/admin/owners?view=checklist', 'Owners', 'Paid and signed'], ['/admin/applications', 'Owners', 'Applications'], ['/admin/hiring', 'Team', 'Hiring'], ['/admin/similar-cars', 'Listings', 'Similar cars'],
     ['/admin/marketing/report', 'Channels', 'Bookings by channel'], ['/admin/marketing/social', 'Ads', 'Social drafts']] as const) {
     await page.goto(path, { waitUntil: 'networkidle' });
@@ -192,14 +194,14 @@ test('staff Finance: Money with Admin\'s tabs and Owner money, each at its own a
   await page.goto('/staff/money', { waitUntil: 'networkidle' });
   const nav = page.getByTestId('va-nav');
   if (phone()) await page.getByTestId('nav-menu').click();
-  // the Finance group is always open, at most five links (r27 consolidation)
+  // the Finance group is always open and lists its pages (REQ-152: no More link, Deposits its own group)
   await expect(nav.getByTestId('nav-group-finance')).toHaveAttribute('aria-expanded', 'true');
   await expect(nav.getByRole('link', { name: 'Money', exact: true })).toHaveAttribute('aria-current', 'page');
-  for (const l of ['Owner money', 'Tolls and tickets', 'Turo trips', 'More finance', 'Bookings', 'Me']) await expect(nav.getByRole('link', { name: l, exact: true })).toHaveCount(1);
-  await expect(nav.locator('.gn__links a, a.gn__single')).toHaveCount(8);
+  for (const l of ['Deposits', 'Owner money', 'Tolls and tickets', 'Turo trips', 'Maintenance and expenses', 'Bookings', 'Me']) await expect(nav.getByRole('link', { name: l, exact: true })).toHaveCount(1);
+  await expect(nav.locator('.gn__links a, a.gn__single')).toHaveCount(9);
   if (phone()) await page.getByTestId('nav-menu').click();
   for (const [path, group, tab] of [['/staff/money', 'Money', 'To handle'], ['/staff/money?tab=day', 'Money', 'By day'], ['/staff/money?tab=payments', 'Money', 'All payments'], ['/staff/money?tab=refunds', 'Money', 'Refunds'],
-    ['/staff/money?tab=deposits', 'Money', 'Deposits'], ['/staff/money?tab=reconciliation', 'Money', 'Reconciliation'], ['/staff/owner-money?tab=invoices', 'Owner money', 'Invoices'], ['/staff/owner-money?tab=statements', 'Owner money', 'Statements']] as const) {
+    ['/staff/money?tab=deposits', 'Deposits', 'Deposits'], ['/staff/money?tab=reconciliation', 'Money', 'Reconciliation'], ['/staff/owner-money?tab=invoices', 'Owner money', 'Invoices'], ['/staff/owner-money?tab=statements', 'Owner money', 'Statements']] as const) {
     const res = await page.goto(path, { waitUntil: 'networkidle' });
     expect(res?.status(), path).toBe(200);
     await tabRow(page, group, tab);

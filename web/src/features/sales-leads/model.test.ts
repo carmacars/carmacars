@@ -62,7 +62,9 @@ test('tasks about a lead open that lead (the new owner program enquiry and the o
 test('the alerts and pages use the same lead address', () => {
   const sql = readFileSync(join(import.meta.dirname, '../../../../supabase/migrations/0950_r35y_sales_leads.sql'), 'utf8');
   assert.match(sql, /'\/admin\/sales-leads' else '\/staff\/sales-leads'/);
-  for (const p of ['admin/sales-leads/[id]/page.tsx', 'staff/sales-leads/[id]/page.tsx', 'staff/owner-leads/page.tsx']) assert.ok(readFileSync(join(import.meta.dirname, '../../app', p), 'utf8').includes('SalesLead'), p);
+  for (const p of ['admin/sales-leads/[id]/page.tsx', 'staff/sales-leads/[id]/page.tsx']) assert.ok(readFileSync(join(import.meta.dirname, '../../app', p), 'utf8').includes('SalesLead'), p);
+  // REQ-152: the old owner leads page opens All leads
+  assert.ok(readFileSync(join(import.meta.dirname, '../../app/staff/owner-leads/page.tsx'), 'utf8').includes("'/staff/sales-leads'"));
 });
 
 test('1152: the claiming limits in words: held of the most, and the next claim in mm:ss', () => {

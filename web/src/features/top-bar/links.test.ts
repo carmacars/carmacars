@@ -18,7 +18,7 @@ test('every portal top bar has 2 to 4 direct buttons, each with a label and an a
 // REQ-145: the insurance dashboard one tap away, for Admin and for each staff function that may open it
 test('Insurance is a top bar button for Admin and for customer service and finance, and an Admin menu link', () => {
   assert.ok(ADMIN_TOP.some((l) => l.href === '/admin/insurance-replacements'));
-  assert.match(src('../admin/AdminNav.tsx'), /\{ \.\.\.hub\('insurers'\), label: 'Insurance' \}/);
+  assert.match(src('../admin/nav-groups.ts'), /\{ \.\.\.hub\('insurers'\), label: 'Insurance' \}/);
   assert.deepEqual([...insuranceFns].sort(), ['cs', 'finance']);
   for (const fn of insuranceFns) assert.ok(staffTop(fn, [fn]).some((l) => l.href === '/staff/insurance-replacements'), fn);
   // a fleet person who also holds finance keeps it; fleet alone and sales alone do not get it
