@@ -479,7 +479,7 @@ test('assistant: the grouped menu, To do first', async ({ browser }) => {
   const nav = page.getByTestId('va-nav');
   // r27 audit: To do, the role's own group (always open), Bookings, Me
   for (const g of ['To do', 'Customer service', 'Bookings', 'Me']) await expect(nav.locator('.gn__head, .gn__single').filter({ hasText: g }).first()).toBeVisible();
-  await nav.getByRole('link', { name: 'Requests', exact: true }).click();
+  await nav.getByRole('link', { name: 'Requests and offers', exact: true }).click();
   await page.waitForURL(/\/staff\/requests/);
   await check(page, 'assistant requests');
   await page.context().close();
