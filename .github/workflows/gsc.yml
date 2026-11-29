@@ -50,8 +50,6 @@ concurrency:
 env:
   DB_BACKEND: ${{ vars.DB_BACKEND }}
   VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-  SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
   BASE: https://carmacars.ca
 
 jobs:
@@ -72,10 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           sb="$GITHUB_WORKSPACE/scripts/deploy/sb.sh"
-          # the server's vault first, then the hosted project's (where the Search Console secrets were first stored)
-          hosted() { curl -sS -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'content-type: application/json' \
-                       --data "$(jq -n --arg n "$1" '{query: ("select decrypted_secret v from vault.decrypted_secrets where name = '"'"'" + $n + "'"'"'")}')" | jq -r '.[0].v // empty' 2>/dev/null || true; }
-          secret() { local v; v=$("$sb" vault "$1" 2>/dev/null || true); [ -n "$v" ] || v=$(hosted "$1"); echo "::add-mask::$v" >&2; printf '%s' "$v"; }
+          # the server's vault (REQ-437: the hosted project is no longer read)
+          secret() { local v; v=$("$sb" vault "$1" 2>/dev/null || true); echo "::add-mask::$v" >&2; printf '%s' "$v"; }
           CID=$(secret deploy_gsc_client_id); CS=$(secret deploy_gsc_client_secret); RT=$(secret deploy_gsc_refresh_token)
           [ -n "$RT" ] || { echo "::error title=gsc::no refresh token in the vault"; exit 1; }
           AT=$(curl -sS https://oauth2.googleapis.com/token -d client_id="$CID" -d client_secret="$CS" -d refresh_token="$RT" -d grant_type=refresh_token | jq -r .access_token)

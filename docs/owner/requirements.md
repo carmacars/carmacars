@@ -4000,9 +4000,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: DB tests cover each moment and the staff task and alert.
 
 ### REQ-437 Stop paying for hosted Supabase
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Nov 29 before the pause: catalog.yml reads the server (sb.sh sql); gsc.yml and vps-health.yml no longer fall back to the hosted vault (server vault holds deploy_gsc_client_id, _client_secret, _refresh_token and deploy_resend_api_key; vps-ops pause-check run 46297800977). Hosted: 45 pg_cron jobs, 0 active; newest hosted row 2026-10-23; none after 2026-10-30. Hosted backups bucket 28 objects 203 MB = server 28 rows = R2 storage/current 28 objects (copy-backups-bucket run 40039129393, Oct 23). The owner pauses and downgrades in the dashboard.
+- Test: GAP (vps-ops pause-check is a manual read-only check, not a test)
 - Asked: Nov 1 (chat turns 2866; date inferred)
 - Owner: "I can stop paying for supabase right? You need to do that for me when u have access to Claude chrome."
 - Rule: After the fallback window (scheduled Nov 9) the server and its backups are confirmed healthy and nothing uses the hosted project. Then the hosted project is paused and the plan downgraded in his Chrome with his OK. Permanent deletion is left to him. Related: REQ-164, REQ-368.

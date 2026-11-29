@@ -147,8 +147,7 @@ jobs:
           key="$RESEND_API_KEY"
           [ -n "$key" ] || key=$(timeout 30 bash -c 'source scripts/deploy/vps.sh; vps_secret RESEND_API_KEY' 2>/dev/null || true)
           [ -n "$key" ] || key=$(DB_BACKEND=vps timeout 30 scripts/deploy/sb.sh vault deploy_resend_api_key 2>/dev/null || true)
-          [ -n "$key" ] || key=$(DB_BACKEND=supabase timeout 30 scripts/deploy/sb.sh vault deploy_resend_api_key 2>/dev/null || true)
-          [ -n "$key" ] || { echo "::error::no Resend key (repository secret RESEND_API_KEY, the server's functions.env or the vault's deploy_resend_api_key): the alert could not be emailed"; exit 1; }
+          [ -n "$key" ] || { echo "::error::no Resend key (repository secret RESEND_API_KEY, the server's functions.env or the server vault's deploy_resend_api_key): the alert could not be emailed"; exit 1; }
           echo "::add-mask::$key"
           to=$(timeout 30 bash -c "source scripts/deploy/vps.sh; vps_sql \"select uptime_alert_email as e from program_settings limit 1\"" 2>/dev/null | jq -r '.[0].e // empty' 2>/dev/null || true)
           to="${to:-rent@carmacars.ca}"
