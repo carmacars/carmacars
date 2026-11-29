@@ -1260,6 +1260,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-166",
+    "title": "One \"Not opened\" alert per request, not one per salesperson",
+    "area": "10. Staff portals and academy",
+    "status": "in progress",
+    "asked": "Nov 28 19:57 (screenshot: three \"Not opened: New request CC-10675\" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)",
+    "owner_quote": "\"Why is a request being sent to multiple people and notifying me multiple times\"",
+    "rule": "a new request still alerts every Sales person on duty (REQ-016), so the fastest one answers. The \"Not opened\" escalation to Admins is one per request: it names everyone it was sent to, and none is raised once any of them opened it or the request was answered.",
+    "done_when": "a request sent to three people that nobody opens gives the Admin exactly one \"Not opened\" alert naming all three; one opened by anyone gives none; a 99_ test proves both.",
+    "proof": "to be added with the work",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",

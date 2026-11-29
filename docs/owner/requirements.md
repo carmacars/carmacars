@@ -942,6 +942,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: an owner or renter whose account email matches their Google address can sign in with Google; when the auth server refuses, its reason is recorded in site errors (no email or token in it) and the page names a way in that works (the mobile code, or the emailed link). The password reset email arrives.
 - Done when: the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path.
 
+### REQ-166 One "Not opened" alert per request, not one per salesperson
+- Status: in progress
+- Proof: to be added with the work
+- Test: GAP
+- Asked: Nov 28 19:57 (screenshot: three "Not opened: New request CC-10675" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)
+- Owner: "Why is a request being sent to multiple people and notifying me multiple times"
+- Rule: a new request still alerts every Sales person on duty (REQ-016), so the fastest one answers. The "Not opened" escalation to Admins is one per request: it names everyone it was sent to, and none is raised once any of them opened it or the request was answered.
+- Done when: a request sent to three people that nobody opens gives the Admin exactly one "Not opened" alert naming all three; one opened by anyone gives none; a 99_ test proves both.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
