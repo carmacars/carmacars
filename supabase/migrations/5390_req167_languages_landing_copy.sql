@@ -4,7 +4,7 @@
 -- 5321) listed every active landing page. The landing hub already skips them (0068 app.public_seo_pages). Both
 -- sitemaps now skip them too. Otherwise the same as before.
 create or replace function public.sitemap_languages() returns jsonb
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   with ready as (select x ->> 'code' code, x ->> 'hreflang' hreflang from jsonb_array_elements(public.seo_languages_state()) x where (x ->> 'ready')::boolean),
   pages as (select '/car-rental/' || slug path, content_updated_at lastmod from seo_pages
              where is_active and copy <> '{}'::jsonb and app.seo_page_indexable(seo_pages)
