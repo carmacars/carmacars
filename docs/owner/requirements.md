@@ -737,6 +737,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Asked: Nov 28 11:03 (repeats Nov 20, Nov 25, Nov 27); Nov 28 11:10
 - Owner: "the AI photos are still not in the correct order and are still not generating in the right angles."
 - Owner (Nov 28 11:10): "The cutout photos should be going on the angles of the sample photos on the home pages. That's something we've discussed many times."
+- Owner, Nov 28 22:15 (screenshot of /cars on a phone: the white 2020 A-Class faces right while the others and the sample Palisade face left; the cars are different sizes): "The white A-class is facing the wrong way, and also the cars should be the same size as the sample vehicle."
 - Rule: every car gets every standard angle rendered by AI from its own photos, in the same order as the sample photos (side view first), each render really showing the angle it is labelled with. On the home pages, heroes and every card that showed a sample car, the real car's cutout is its render in the same angle as the sample photo it replaces, never another angle and never the full photo.
 - Done when: every live car's photos are in the sample order, each angle label matches what the render shows (checked by a vision check), a car missing an angle gets it rendered, and every home slot and sample card shows a cutout of the sample's angle.
 
