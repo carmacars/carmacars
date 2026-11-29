@@ -157,15 +157,15 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Done when: CC-10067 blocks nothing and sends no owner notice.
 
 ### REQ-016 Notify on every new request
-- Status: done
+- Status: not started
 - Proof: merge 450cd017 (r50-hotfix2-errors); supabase/migrations/5102_r50h2_todo_noise.sql
 - Test: supabase/tests/99_r50h2_errors_alerts.sql; supabase/tests/99_r50h2_errors.sql
 - Asked: Nov 26 17:38
 - Owner: "Why am I not getting notified for requests, only when expiring"
-- Rule: notify on every new request, not only when it is about to expire.
+- Rule: notify on every new request, not only when it is about to expire. Routing (Nov 29 13:41, "a"): Admin, customer service and Fleet are notified at once; Sales (in person and remote) after 15 minutes if nobody has claimed it (REQ-349).
 - Owner (about Oct 27, chat turns 2092, 2101, added Nov 29 audit; date inferred): "It should go to admin and customer service and fleet Va first before it goes to commission staff. But if we don't answer it should go to commission staff"
-- Needs owner answer: that Oct 27 routing (REQ-349) conflicts with this item's "right roles at once" and with REQ-166's "a new request still alerts every Sales person on duty". The Nov 26 and Nov 28 asks are later. Which routing governs? No change is built until he answers.
-- Done when: a new request notifies the right roles at once.
+- Owner (Nov 29 13:41, answer to "which routing governs?"): "a" (salaried staff first for 15 minutes, then Sales). REQ-349 governs.
+- Done when: a new request notifies Admin, customer service and Fleet at once, and Sales after 15 minutes if it is unclaimed (REQ-349).
 
 ### REQ-017 Sample car inquiries become requests
 - Status: done
@@ -318,6 +318,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Test: supabase/tests/99_r48_money_rules.sql; supabase/tests/99_r49_gift_cards.sql
 - Asked: Nov 16 to 20
 - Rule: extension money view; salespeople can turn on debit deposits; speeding charges at 180, 220 and 300 km/h (highest tier only); gift cards, vouchers, gifted rentals.
+- Owner (Nov 29 13:41): "b". Salespeople may use the debit and prepaid override (REQ-400), with a reason, audited.
 - Done when: each exists and is covered by a test.
 
 ### REQ-035 Evidence for every fee
@@ -735,14 +736,14 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Done when: an owner can apply with no plate; the owner portal and Fleet see the missing-plate step; a car with no real plate cannot be published or handed over and says why; adding the plate clears the step.
 
 ### REQ-143 More buttons on the portal top bar
-- Status: in progress
+- Status: not started
 - Proof: web/src/features/top-bar/links.ts (Admin: To do, Bookings, Insurance, Visitors with its count; staff by function: customer service To do, Requests, Insurance, Visitors; Sales To do, Requests, Visitors, My sales; Fleet To do, Jobs, Map, Checks; Finance To do, Money, Insurance, Owners; field work Today, Shifts, My pay), web/src/features/top-bar/TopLinks.tsx, web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/styles/core.css (one row of equal cells at 320 and 375, a grid of three with the words in the desktop rail). The owner, renter and investor portals already show their menu as a row of icon buttons on top (features/portal-nav/PortalMenu.tsx). Live once r50-hotfix2 deploys
 - Test: web/src/features/top-bar/links.test.ts; web/tests/e2e/top-bar.spec.ts (375 and 1440); web/tests/e2e/phone-panels.spec.ts
 - Asked: Nov 28 11:03
 - Owner: "Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."
-- Rule: the top bar shows the few most used actions as their own buttons (not only Alerts and Account), on phone and desktop, without crowding it (REQ of Nov 25: uncluttered).
-- Done when: each portal's top bar has a few direct buttons for its most used pages besides Alerts and Account, checked on a 375px phone and a desktop.
-- Needs owner answer: conflict. Nov 28 11:03 (above): "We need a couple more buttons here." Nov 25 (turn 6269): "That bar at the top, when you sign into a staff account, is just too big now ... It's just way too cluttered now." See REQ-325. Ask which buttons stay and the maximum count; do not add or remove buttons before he answers.
+- Rule: the top bar of Admin and every staff role is one row of 5 buttons, 6 at most, for its most used pages (including Alerts and Account only as part of that count); every other link sits behind a menu. Never two rows, on phone and desktop.
+- Done when: each Admin and staff top bar is one row of at most 6 buttons with the rest in a menu, checked at 320, 375 and desktop by an e2e test.
+- Owner (Nov 29 13:41, answer to "which buttons stay and the maximum count?"): "Right now we have 2 rows of buttons. I don't know what's going on here. It should just be 1 row of buttons, and it should be like probably 5, maybe 6 buttons, and the rest of them hidden behind a menu or something."
 
 ### REQ-144 AI listing photos in the right order and angles
 - Status: in progress
@@ -782,11 +783,11 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)
 - Owner: "it seems like the emails still have not switched over to Amazon SES"
 - Owner (Nov 12, chat turn 4435): "We're going to stop paying for Cloudflare though. The goal was to have every single email go through Amazon and to also cancel a resend."
-- Needs owner answer: the rule above keeps Resend as fallback and marketing sender; the Nov 12 line says cancel Resend. The audit did not read his reply to the assistant's marketing question. Until he answers, do not cancel the Resend account; once he does, write his decision here and cancel it or keep it for marketing only.
+- Owner (Nov 29 13:41, answer to "keep or cancel Resend?"): "b and Almash server alerts should go through the same structure as carmaCars, where it's there for marketing, and then we mostly use Amazon SES." Resend is kept for marketing only and not cancelled; every other email goes through SES. The same structure applies to Almash (Almash REQ-019).
 - Owner (Nov 29 04:27, chat turn 6973): "make sure amazon ses emails r working for carmacars"
 - Added Rule (Nov 29 04:27): a live read-only check shows which provider sent the last 50 emails, any bounces or failures, and that SES is out of the sandbox.
-- Rule: booking, payment, account, staff and owner emails go through Amazon SES; Resend is only the fallback and marketing.
-- Done when: the live outbox shows SES as the provider for those emails, and the Resend daily count is not reached by them.
+- Rule: booking, payment, account, staff, owner and server-alert emails go through Amazon SES; Resend is kept for marketing only (not cancelled, Nov 29 13:41). Sign-in emails that use Resend SMTP move to SES.
+- Done when: the live outbox shows SES as the provider for every email except marketing, and the Resend daily count is reached only by marketing.
 
 ### REQ-148 No server errors after a release
 - Status: in progress
@@ -910,7 +911,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "Why are you making an entire new release? Can't you just do a hot fix?" and "Don't name it R52. Just do hot fixes and deploy them ASAP."
 - Rule: fixes to the live site are hotfixes on the live branch, deployed as soon as they pass the full checks; never a new release name or number for them.
 - Done when: no fix is held for a "release"; each passed batch is deployed.
-- Amended Nov 29 (sixth pass): Oct 28 (turn 2283, date inferred): "No don't do 2 deploys today. I don't have the usage for that. Do these edits together into 1 deploys". Nov 28 (above): "Just do hot fixes and deploy them ASAP." Needs owner answer: one deploy a day while usage is low, or each passed hotfix deployed at once? See the one-deploy-a-day item in the sixth pass.
+- Amended Nov 29 (sixth pass): Oct 28 (turn 2283, date inferred): "No don't do 2 deploys today. I don't have the usage for that. Do these edits together into 1 deploys". Nov 28 (above): "Just do hot fixes and deploy them ASAP." Answered Nov 29 13:41: "a" (deploy each release as soon as it passes). REQ-424 governs; the one-deploy-a-day rule (REQ-374) is superseded.
 
 ### REQ-161 Tips split between the salesperson and the handover staff
 - Status: done
@@ -969,14 +970,14 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Done when: the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path.
 
 ### REQ-166 One "Not opened" alert per request, not one per salesperson
-- Status: done
+- Status: not started
 - Proof: supabase/migrations/5300_req166_one_not_opened.sql (escalation loop of app.job_staff_alerts groups by the source event, skips the group once any recipient opened it or the booking left requested, raises one alert naming everyone, deduped on the first notification of the group); supabase/migrations/5330_req166_one_passed_to_you.sql (the on-duty "Passed to you" hand-off is one per request too, grouped the same way; index notifications_event_id_idx)
 - Test: supabase/tests/99_not_opened_once.sql
 - Asked: Nov 28 19:57 (screenshot: three "Not opened: New request CC-10675" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)
 - Owner: "Why is a request being sent to multiple people and notifying me multiple times"
-- Rule: a new request still alerts every Sales person on duty (REQ-016), so the fastest one answers. The "Not opened" escalation to Admins is one per request: it names everyone it was sent to, and none is raised once any of them opened it or the request was answered.
+- Rule: the first alert goes to salaried staff and, after 15 minutes if unclaimed, to Sales (REQ-349). The "Not opened" escalation to Admins stays one per request (built, 5300 and 5330): it names everyone the request was sent to, and none is raised once any of them opened it or the request was answered.
 - Owner (about Oct 27, chat turns 2092, 2101, added Nov 29 audit; date inferred): "It should go to admin and customer service and fleet Va first before it goes to commission staff. But if we don't answer it should go to commission staff"
-- Needs owner answer: see REQ-016 and REQ-349. The rule above (alert every Sales person on duty at once) conflicts with salaried staff first for 15 minutes. Which governs?
+- Owner (Nov 29 13:41, answer to "which routing governs?"): "a" (salaried staff first for 15 minutes, then Sales). REQ-349 governs, so a new request no longer alerts every Sales person at once.
 - Done when: a request sent to three people that nobody opens gives the Admin exactly one "Not opened" alert naming all three; one opened by anyone gives none; a 99_ test proves both.
 
 ### REQ-168 SEO, AEO and GEO check
@@ -1066,14 +1067,15 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Done when: the stepper is one line at 320px to 1440px, the hint sits below it, plus and minus are 44px targets, and adding a driver works end to end.
 
 ### REQ-167 Sitemaps list only live pages
-- Status: in progress
+- Status: not started
 - Proof: branch h48s-sitemap (not live yet): supabase/migrations/5321_r50h2_sitemap_rows_stored.sql (app.vehicle_language_paths lists only places app.vpage_place finds, as the city page does: 10 of 123 language addresses answered 404 on the test database); web/src/features/seo/sitemap.ts (a place sitemap file the database no longer lists answers 404, the languages file answers 404 when no language is ready). Nov 29, branch h61s-sitemap-lang: supabase/migrations/5390_req167_languages_landing_copy.sql (the languages sitemap and the main sitemap rows listed an active landing page with no text, which answers 404; both now skip it); web/tests/e2e/local-seo.spec.ts (a place file of no term answers 404 and the index never lists it). Checked by the test: off regions, years before vpage_min_year, synonym terms, unpublished cars and landing pages switched off are in no sitemap, landing pages with no text, and every generated address answers 200 and is indexed by its page's own read. Vehicle tier files stay (REQ-170).
 - Test: supabase/tests/99_r50h2_sitemap_live_pages.sql; web/src/features/seo/sitemap-paths.test.ts
 - Asked: Nov 28 20:01
 - Owner: "The sitemaps shouldn't include pages that we turned off, that's a bad look with Google."
 - Rule: no sitemap lists a page that is switched off or answers anything but 200: places in regions that are off (place_regions.is_enabled; 2402: everything outside Ontario), model years below vpage_min_year, synonym terms that answer 301 to their group, unpublished cars, noindex pages. Search Console lists 372 sitemaps (371 pending, 1 with errors, e.g. https://carmacars.ca/sitemap-families.xml): a retired sitemap file answers 404 or is dropped from the sitemap index, so Google stops reading it.
-- Done when: no sitemap lists a URL that answers anything but 200 (off regions, years below vpage_min_year, synonym terms, unpublished cars, noindex pages); a 99_ test generates every sitemap and checks each URL against the same rules the pages use; retired sitemap files answer 404 or are not in the index.
-- Amended Nov 29 (sixth pass): Oct 31 (turn 2513, date inferred): the owner answered "C" to a question on search pages; the audit reads it as the full page set for search (the question text is not in the audit file). Nov 28 (above): "The sitemaps shouldn't include pages that we turned off, that's a bad look with Google." Needs owner answer: does the full page set for search apply only to pages that are live, or does it mean listing pages that are switched off?
+- Rule (added Nov 29 13:41): full search pages exist and are listed in the sitemaps, provided each answers 200 and is indexable.
+- Done when: no sitemap lists a URL that answers anything but 200 (off regions, years below vpage_min_year, synonym terms, unpublished cars, noindex pages); the full search pages are in the sitemaps; a 99_ test generates every sitemap and checks each URL against the same rules the pages use; retired sitemap files answer 404 or are not in the index.
+- Amended Nov 29 (sixth pass): Oct 31 (turn 2513, date inferred): the owner answered "C" to a question on search pages; the audit reads it as the full page set for search (the question text is not in the audit file). Nov 28 (above): "The sitemaps shouldn't include pages that we turned off, that's a bad look with Google." Answered Nov 29 13:41: "Full search pages, and shouldn't the sitemaps have full search pages as well?" Full search pages exist and are listed in the sitemaps (live pages only).
 
 ### REQ-177 AI receptionist cheaper than Quo's Sona (later)
 - Status: not started
@@ -1249,7 +1251,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 26, Nov 20
 - Rule: each Instagram reel the owner sent is watched in his browser and applied.
 - Done when: each reel has written rules and shipped changes.
-- Needs owner answer: conflict. Nov 26 and Nov 20 (above): each reel is applied. Nov 25 (turn 6264): "Leave out that tool from the reel if it's that expensive". See REQ-326 and REQ-328. Ask which tool and confirm the drop.
+- Owner (Nov 29 13:41, answer to "drop the paid phone-testing tool?"): "Yes." The paid phone-testing tool is dropped from the reel list (REQ-326); tests use the Android emulator.
 
 ## 15. Infrastructure and quality
 
@@ -1377,7 +1379,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "Go by email and in general try to move people to the emails because it's cheaper than text"
 - Rule: when Quo credits run out, held texts go by email (keep 5090's email fallback; this answers the REQ-045 question). Everywhere a message can go by email or text, email is the default; texts only where speed matters (codes, same-day pickup and return).
 - Done when: the notification map defaults every event with both channels to email, with a short list of text-only events.
-- Amended Nov 29 (sixth pass): Oct 30 (turn 2425, date inferred): "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email". Nov 27 (above): "Go by email and in general try to move people to the emails because it's cheaper than text". Needs owner answer: text or email as the default, and is the deposit-link text an exception? Quo API texts cost 1 cent each (turn 2488).
+- Amended Nov 29 (sixth pass): Oct 30 (turn 2425, date inferred): "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email". Nov 27 (above): "Go by email and in general try to move people to the emails because it's cheaper than text". Answered Nov 29 13:41: "email". Email is the default, including the deposit link (REQ-390); the Oct 30 text default is superseded.
 
 ### REQ-125 3D model of every car (future idea)
 - Status: not started
@@ -1517,20 +1519,20 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Done when: A partner car never appears in the outbound sync.
 
 ### REQ-102 Discount game rules
-- Status: in progress
+- Status: not started
 - Proof: not yet verified against the code (earlier release); verification pass pending
 - Test: to be added with the work
 - Asked: ~Oct 22 to 25 (T1306, T2012, T2013)
 - Owner: "People that win a prize should be able to play again"
-- Rule: Re-show after 60 s on site or the 2nd page view; at most 3 a visit and 6 a day; never in checkout; one code per person per day and per booking; codes expire in 7 days; "Play again after claiming" default cooldown 1 day; all admin settings.
+- Rule: There is no per-visit limit (the at-most-3-a-visit rule is removed; Nov 29 13:41). "Play again" is one of the prizes. Never in checkout; at most 6 a day; one code per person per day and per booking; codes expire in 7 days; all admin settings. Re-show after 60 s on site or the 2nd page view. On a phone the small bottom card, never full screen. Verify against the code first (earlier release).
 - Owner (about Oct 25, chat turn 1992, added Nov 29 audit; date inferred): "It should pop up again and one of the prizes should actually be to play again"
 - Owner (about Oct 27, turn 2078): "why is the carmacars giveaway popup full screen showing your '5% off is still waiting' every single time u open a car page rather than letting u play again like what we agreed on"
 - Owner (about Oct 27, turn 2080): "why not with release 17"
-- Needs owner answer: the limit above (at most 3 re-shows a visit) conflicts with these asks. The audit reads them as: "Play again" is one of the prizes (never a loop: the second play always ends in a code); a visitor with a won, unclaimed prize sees one compact pop-up per visit with Play again and Get my code and keeps the better prize; never on every car page; on a phone the small bottom card, never full screen; Play again from a saved prize once per visit and once per day. Which limit governs? Related: REQ-338 (Get my code).
-- Added Done when (if the reading above is confirmed): a second car page in the same visit shows only the badge; e2e at 375 and 1440 prove it.
-- Done when: The game follows each limit.
+- Owner (Nov 29 13:41, answer to "which limit governs?"): "I thought we removed the per visit rule and we kept the play again as a prize."
+- Added Done when: e2e at 375 and 1440 prove that no per-visit limit applies and that Play again is a prize.
+- Done when: the game has no per-visit limit, Play again is one of the prizes, and the other limits above hold.
 - Amended Nov 29 (seventh pass), Nov 1 to Nov 2 (chat turns 2732, 2735, date inferred): "also i feel like the game still isnt popping up for me, idk why" | "ya game pops up in incognito but only twice". Added rule if confirmed: the game shows once per visit (a new session after 30 minutes away), no lifetime cap of 2, frequency is a setting, a closed-unplayed game returns next visit, and Admin has a "Preview game" button. Added Done when: an e2e test shows a fresh visitor sees it. Related: REQ-316.
-- Needs owner answer (added Nov 29, seventh pass): the owner expects the game on every visit, but the rule above caps it (at most 3 a visit, 6 a day) and the Oct 25 and 27 asks limit it to one compact pop-up a visit. Which frequency governs?
+- Answered Nov 29 13:41 (see the Owner line above): the per-visit rule is removed; the frequency settings and the "once per visit" and "twice" asks of the amended line are replaced by it.
 
 ### REQ-103 SEO page multipliers
 - Status: in progress
@@ -1685,6 +1687,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner (Nov 27, chat turns 6474 and 6476): "you have not made my GitHub repo private yet, when you should have." / "The solution is to make it public when we are testing things out and doing a deploy, and then put it back to private when we are not doing anything or just building."
 - Rule (added): the repositories are made private. The owner's toggle proposal (public during deploys) was advised against: a full CI run uses 510 minutes, the free plan has 2,000 a month, a full run costs about US$4. His decision on public windows, a GitHub billing cap or CI elsewhere is recorded with his answer (see REQ-088).
 - Done when (added): carmacars/carmacars and every almashdev repository are private, checked with `gh api`, and his decision on the CI cost is recorded.
+- Owner (Nov 29 13:41, answer to "make the repos private now?"): "after we're done this set of edits." The repos are made private after this set of edits is finished, not before.
 - Done when: the page the owner saw no longer shows the name, a build check fails if an owner name reaches a public page or the public build output, and the repository is private or holds no owner name.
 
 ### REQ-182 A ChatGPT business profile for CarmaCars
@@ -1844,7 +1847,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Changes to rental agreements should not force renters to sign again. Put it in the terms somewhere that we can change the agreements without needing a resignature. Because this is effecting extensions and adjustments to rentals. So to clarify, when changing something to a rental or an agreement, the agreement should just stay signed but with the new terms in place."
 - Rule: the terms say CarmaCars can change a rental's terms without a new signature; an extension or adjustment keeps the signed agreement and shows the new terms in place, with no re-sign step.
 - Done when: extending a signed rental leaves it signed with the new dates and price on the agreement, the terms carry the sentence, and no re-sign request is sent.
-- Amended Nov 29 (sixth pass): Oct 28 (turns 2285, 2320, 2325, date inferred): "Also need to be able to manually edit the rental agreement." and "Make the rental agreement editable the pdf directly" then "Go ahead" (edit wording per booking as a tracked version, a new signature after signing). Early Nov (above): "Changes to rental agreements should not force renters to sign again." Needs owner answer: which stands for a changed signed agreement, no re-sign for any change, or re-sign for wording changes only?
+- Amended Nov 29 (sixth pass): Oct 28 (turns 2285, 2320, 2325, date inferred): "Also need to be able to manually edit the rental agreement." and "Make the rental agreement editable the pdf directly" then "Go ahead" (edit wording per booking as a tracked version, a new signature after signing). Early Nov (above): "Changes to rental agreements should not force renters to sign again." Answered Nov 29 13:41: "no". No re-sign for any change to a signed agreement, REQ-372 follows.
 
 ### REQ-201 The Blind Spot rental agreement is filled in completely
 - Status: in progress
@@ -1873,15 +1876,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: on the offer form, the 'offer as the renter sees it' preview sits directly below the Send the offer button.
 - Done when: at 375 and 1440 the preview is the next block under the button.
 
-### REQ-204 Deposit refunds stay with Stripe; deposit fees as low as possible
+### REQ-204 Deposit refunds stay with the card processor; deposit fees as low as possible
 - Status: in progress
 - Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
 - Test: GAP
 - Asked: early Nov (chat turn 3002)
 - Owner: "Also I believe the refunds aka deposit returns aren’t working because stripe paid out those funds into our account. Shouldn’t those funds just stay with stripe instead of getting deposited to us and then we have to upload the funds back? Fix this. Also make sure we have as low fees as possible on deposit collections."
-- Rule: deposits are held as authorizations or kept in the processor so a return does not need funds sent back from the company account, and deposit collection uses the lowest-fee method available.
+- Rule: deposits are held as authorizations or kept in the chosen card processor (REQ-292; Stripe is closed) so a return does not need funds sent back from the company account, and deposit collection uses the lowest-fee method available.
 - Done when: a deposit return completes with no manual top-up, and the fee per deposit collected is documented and the lowest of the options tested.
-- Needs owner answer: conflict. Early Nov (above): deposit refunds stay with Stripe. Nov 24 (turn 6049): "Put everything on helcim. Nothing on stripe at all". See REQ-300. Ask whether this rule moves to Helcim.
+- Owner (Nov 29 13:41, answer to "Helcim or the search?"): "neither, we need a different processor that allows rental car companies and 30 + day holds". The refund rule moves from Stripe to the processor chosen under REQ-292.
 
 ### REQ-205 Google review points
 - Status: in progress
@@ -1902,6 +1905,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: an $850 per day car shows $148.75 per hour late, an $80 per day car shows the $25 minimum, and the extend panel lists the six options.
 - Amended Nov 29 (seventh pass), Nov 1 to Nov 2 (chat turns 2889, 2891, 2893): extension prices, savings and availability are in REQ-439. The owner said "1 hour and 3 hour and 6 hour" there, "1 hour and 3 hours" here.
 - Needs owner answer: is a 6 hour option in the extend list, or only the six options above?
+- Owner (Nov 29 13:41): extension prices are the renter's all-in daily average, no discount ("a", see REQ-439). The owner did not answer the 6 hour option; it stays open.
 
 ### REQ-207 Quiz guard against click-through and a higher pass mark
 - Status: in progress
@@ -2021,13 +2025,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a biweekly pay run lists each VA's hours and amount as an Admin To do, and each VA has KPI tiles.
 
 ### REQ-220 RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: not started
+- Proof: none yet. The Nov 29 answer adds the cap setting and the per-car or per-partner switch; whether the affiliate API itself was built is not checked against the code, so the first helper to touch it cites file:line or runs the check
 - Test: GAP
 - Asked: early Nov (chat turn 3692 and 3507)
 - Owner: "Use my chrome browser to set up the affiliate API with rental cover. The markup is allowed. We’re a rental company lol this is legal we have the licenses." "No just use the Canadian black book or use ai to figure out value from online when trying to figure out vehicle eligibility for rentalcover" "1. whatever rentalcover shows"
-- Rule: the RentalCover affiliate API is connected with our markup allowed; vehicle eligibility is set from the Canadian Black Book value or an AI estimate of online value; the Protection Plan details shown to renters are whatever RentalCover shows.
-- Done when: a renter can buy RentalCover on a booking at our marked-up price, eligibility is decided by value, and the plan details match RentalCover's.
+- Owner (Nov 29 13:41, answer to "50k cap and which cars?"): "it should be 50k but don't be firm on this. All O1 cars should not accept rental cover. However, you can accept it on all of the other cars for now. But keep that as a feature that we can turn on later." O1 means 01 Motors partner cars. No separate 50k cap item exists in this file; the cap is recorded here.
+- Rule: the RentalCover affiliate API is connected with our markup allowed; vehicle eligibility is set from the Canadian Black Book value or an AI estimate of online value, with a vehicle value cap of $50,000 that is a setting, not firm (the owner: do not be firm on it); the Protection Plan details shown to renters are whatever RentalCover shows. RentalCover is NOT accepted on any 01 Motors partner car and IS accepted on every other car for now. A switch per car or per partner turns it on or off, so it can be turned on later for the 01 Motors cars (or any car) without code. 01 Motors cars start off.
+- Done when: a renter can buy RentalCover on a booking of an accepted car at our marked-up price, eligibility is decided by value with the editable $50,000 cap, 01 Motors cars never offer RentalCover until the switch is turned on for them, the switch works per car or per partner, and the plan details match RentalCover's; a test covers each.
 
 ### REQ-221 A new salesperson needs approval after joining the WhatsApp chat
 - Status: in progress
@@ -2202,9 +2207,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 6 (chat turn 3040 item 17 and 3042)
 - Owner: "17. Didn't you tell me there's a way to get holds for longer than seven days such as 30 days? | 17. You need to do this for me."
-- Rule: Stripe IC+ pricing and extended authorization are requested or enabled, and the site places and releases holds up to 30 days. Until then it re-holds every 7 days.
-- Done when: Stripe IC+ and extended authorization are requested or enabled, and a deposit hold lasts up to 30 days (7-day re-hold until then), checked on a test booking.
-- Needs owner answer: conflict. Nov 6 (above): Stripe IC+ and extended authorization. Nov 24 (turn 6049): "Put everything on helcim. Nothing on stripe at all". See REQ-300. Ask whether the 30-day hold moves to Helcim.
+- Rule: the site places and releases card holds of 30 days or longer on the processor chosen under REQ-292 (Stripe is closed, so Stripe IC+ and extended authorization are no longer requested). Until that processor runs, it re-holds every 7 days.
+- Done when: a deposit hold lasts 30 days or longer on the chosen processor (7-day re-hold until then), checked on a test booking.
+- Owner (Nov 29 13:41, answer to "Helcim or the search?"): "neither, we need a different processor that allows rental car companies and 30 + day holds". The 30-day hold moves from Stripe to the processor chosen under REQ-292.
 
 ### REQ-242 Overdue messages continue until the car is returned; staff confirm or deny a reported return
 - Status: not started
@@ -2222,15 +2227,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "28. Weekly is dramatic it can be daily still or every two days but is opus really necessary?"
 - Rule: The SEO writing scheduled task runs daily or every two days and uses a model cheaper than Opus.
 - Done when: The scheduled task shows its cadence and its model, and the model is not Opus.
-### REQ-244 Remote applicants get one AI-interview email, never an SMS or a book-a-call invite
+### REQ-244 Every applicant does the AI interview first; those who pass get a call link
 - Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 6 (chat turn 3040 item 30, 3083)
 - Owner: "30. You can't text people that are international. You'll have to email them. But maybe just do it through my Gmail. But only do it once the AI interviews are live. | I just want to confirm that all of these people that are interviewing will have an AI interview. And I want to confirm that you're inviting everybody that had no Call booked as well as people that were just invited."
-- Rule: Every remote applicant who was invited or had a call booked (including a missed one) gets one AI-interview email, never an SMS. Remote applicants who pass screening never get a book-a-call invite. In-person roles are unchanged. The later site-sent email (turn 3084) was not objected to. Relates to REQ-110 and REQ-111.
-- Done when: The catch-up sends one email each to both groups, no SMS goes to an international number, and a test covers remote and in-person applicants.
-- Amended Nov 29 (sixth pass): Oct 31 (turn 2488, date inferred): remote interview bookings get "a confirmation link sent to them as one email before the call and if they dont confirm within 12 hours, it gets cancelled", and "the in person position interviews should stay over phone so i can have them recorded with quo". Needs owner answer: after AI interviews, does confirm-or-cancel still stand for remote calls, and do in-person interviews stay by phone?
+- Owner (Nov 29 13:41, answer to "after AI interviews, does confirm-or-cancel still stand?"): "All applicants must do the AI interview, and then if they pass that, then they get a call link for a real call with a 12-hour cancel window."
+- Rule: Every applicant, remote and in person, does the AI interview first. Remote applicants who were invited or had a call booked (including a missed one) get one AI-interview email, never an SMS. Those who pass get a call link for a real call with a 12-hour cancel window (REQ-396). Relates to REQ-110 and REQ-111.
+- Done when: every applicant gets the AI interview; the catch-up sends one email each to both groups with no SMS to an international number; an applicant who passes gets a call link with the 12-hour window; a test covers remote and in-person applicants.
+- Amended Nov 29 (sixth pass): Oct 31 (turn 2488, date inferred): remote interview bookings get "a confirmation link sent to them as one email before the call and if they dont confirm within 12 hours, it gets cancelled", and "the in person position interviews should stay over phone so i can have them recorded with quo". Answered Nov 29 13:41 (see the Owner line above and REQ-396).
 
 ### REQ-245 Every AI search engine can recommend CarmaCars
 - Status: not started
@@ -2273,7 +2279,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: One drop zone takes up to 30 photos with no required slots; angles are auto-detected; every exterior photo gets the studio background; interior photos lose watermarks and plates; a listing goes live at 10 approved photos with a cover. No listing publishes with a source watermark (hold or clean it first). Extends REQ-001 and REQ-144.
 - Done when: A test listing with 25 unsorted photos publishes at 10 approved with a cover and no watermark.
 - Amended (seventh audit, Nov 29): the owner later asked for no cap. "i have more than that amount of photos in each folder and photos help cars get booked, we should be able to use all photos" (turn 2968) | "we should be able to add all of the photos I have for each car because not every single photo must fit into one of the categories that you give" (turn 3244). See REQ-445.
-- Needs owner answer: the 30 photo cap above conflicts with these asks. Is there any cap (for example a high safety limit of 100), or none?
+- Owner (Nov 29 13:41, answer to "is there a cap?"): "a" (30 per car). The cap is 30 photos per car; REQ-445 is amended.
 ### REQ-250 Every text goes from our company number through Quo
 - Status: not started
 - Proof: none yet
@@ -2408,10 +2414,10 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 12 (chat turn 4323 and 4336)
 - Owner: "this auto responder is rather stupid and its pissing off customers | Just reduce the quantity of ai auto replies and make it more informative and obvious that it's ai and use it for basic and very clear questions"
-- Rule: At most 1 AI reply per person per day, only at high confidence, every reply labelled as the AI assistant with a person following up, answering only basic clear questions (never bookings, payments or complaints). REQ-044 keeps auto replies working.
-- Done when: A test person gets one labelled reply a day; a booking or payment question gets none.
+- Rule: Live chat: the AI answers every visitor message, labelled as the AI assistant, from real fleet and FAQ data, asks for a phone or email and hands off to staff; if replies pause, Admin sees "AI replies paused: reason". Texts, social media and email: AI replies are rare (at most 1 per person per day, only at high confidence), labelled as AI with a person following up, and only for basic clear questions (never bookings, payments or complaints). REQ-044 keeps auto replies working.
+- Done when: a test visitor message in live chat gets a labelled reply; a test person gets one labelled reply a day by text, social or email; a booking or payment question there gets none.
 - Amended Nov 29 (seventh pass), Nov 1 (chat turn 2728, date inferred): "and why isnt the ai chat assistant responding to live chats at all?" Added rule if confirmed: a visitor message in a live chat gets a labelled AI reply within seconds (real fleet and FAQ data only, asks for a phone or email, hands off to staff), within the free AI allowance; if replies pause, Admin sees "AI replies paused: reason". Added Done when: a test visitor message gets a labelled reply in the live chat.
-- Needs owner answer: this rule allows at most 1 AI reply per person per day and only basic questions, but the owner now asks why the assistant does not answer live chats at all. Does the live chat get an AI reply to every visitor message, or does the one-a-day limit stay?
+- Owner (Nov 29 13:41, answer to "every live chat message, or one a day?"): "answer every live chat message, but for texts and social media and email responses, they should be rare and labeled as AI and for basic questions."
 
 ### REQ-267 Incomplete staff profiles tell staff what blocks their agreement
 - Status: not started
@@ -2617,8 +2623,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 25 (chat turns 6295, 6303, 6313, 6315)
 - Owner: "I gave you more stuff than that, like my driver's license and my business partner's driver's license. You didn't put that in there, did you? Why not?" / "U can't fuck this stripe pack up. It's extremely important" / "Were there more things that I've given you, or was it just the IDs missing?" / "go ahead and include the renter's ID and selfie and stuff for the disputed charge. And make sure that Stripe knows that we do that for every rental."
-- Rule: the account-review upload set has 9 files and includes both directors' licences as file 8 (front; back if Stripe asks). The checklist lists every document the owner supplied as included or missing. The letter and rental pages state only what each booking's record shows: records showed 17 of 44 rentals fully checked before pickup, so "every rental" was replaced by a truthful process description. The owner's wording becomes true only if he approves requiring an approved licence and selfie before a pickup can be recorded (offered in turn 6320, not yet answered).
-- Done when: the 9-file set includes both directors' licences, the checklist shows each owner document as included or missing, the letter makes no claim the record does not show, the CC-10468 evidence includes her licence and selfie, and the owner has answered the pickup-gate offer.
+- Rule: the account-review upload set has 9 files and includes both directors' licences as file 8 (front; back if Stripe asks). The checklist lists every document the owner supplied as included or missing. The letter and rental pages state only what each booking's record shows: records showed 17 of 44 rentals fully checked before pickup, so "every rental" was replaced by a truthful process description. Owner answer (Nov 29 13:41): "if not approved before pickup, then checked at handover." There is no pickup gate; "checked for every rental" is true only once the handover check is built and recorded (REQ-294), so claims stay limited to what the record shows until then.
+- Done when: the 9-file set includes both directors' licences, the checklist shows each owner document as included or missing, the letter makes no claim the record does not show, the CC-10468 evidence includes her licence and selfie, and the pickup-gate question is answered (checked at handover if not approved before pickup).
 
 ### REQ-291 One App Store listing for CarmaCars
 - Status: not started
@@ -2629,7 +2635,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: the CarmaCars page in Apple App Store Connect holds exactly one app record. The same rule applies when listings are made for the Almash apps (Almash REQ-003 covers per-brand accounts).
 - Done when: the page shows exactly one CarmaCars app record, checked before and after any change.
 - Amended Nov 29 (seventh pass), Nov 1 (chat turns 2844, 2846, date inferred): "Also the App Store cannot publically display our corp number. That's insane. We need a workaround for that" | "Cannot rename corp. either have to launch it from Almash Corp or from a separate corp or just do the numbered corp". Added rule: the store listing, privacy policy and terms name the publisher and the operating company; a publishing agreement between Almash Corp and the numbered company is flagged for the lawyer. Almash REQ-040 holds the publisher choice.
-- Needs owner answer: which seller shows on the App Store: Almash Corp as publisher (the assistant's recommendation, pending the other owner's OK), a separate corp, or the numbered corp?
+- Owner (Nov 29 13:41, answer to "which seller shows on the App Store?"): "for carmacars, it's the numbered corp, for Almash builds it's Almash". The CarmaCars app's seller is the numbered company; Almash builds publish under Almash Corp (Almash REQ-040).
 
 ### REQ-292 A card processor that allows car rentals, 30 day holds, a full API and an in-person reader
 - Status: not started
@@ -2637,18 +2643,19 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 27 (chat turn 6498)
 - Owner: "the payment processor issue still hasnt been solved, i need a payment processor that allows car rentals and can do 30 day holds and has a good api access and in person reader that connects to my website"
-- Rule: REQ-031 (cards off while no processor) and the deposit REQ (authorizations, not funds sent back) exist, but none states the processor needs. The processor must accept car rental, hold a card authorization for 30 days, have a full API and have an in-person reader that works with the website.
+- Rule: the processor must accept rental car companies, hold a card authorization for 30 days or longer, have a full API and have an in-person reader that works with the website. Helcim only is rejected and Stripe is closed (REQ-300).
 - Done when: a written comparison of processors meeting those four needs exists, the owner picks one, checkout, the deposit hold and the reader work on it, and the REQ-031 switch is turned on.
-- Needs owner answer: conflict. Nov 27 (above): the processor is still to be chosen against four needs. Nov 24 (turns 5920, 6049): "Put everything on helcim. Nothing on stripe at all". See REQ-300. Ask whether Helcim is the final choice.
+- Owner (Nov 29 13:41, answer to "Helcim or the search?"): "neither, we need a different processor that allows rental car companies and 30 + day holds". Helcim only is rejected and Stripe is closed (REQ-300); the processor is still to be chosen.
 
-### REQ-293 A car swap keeps the booked price
-- Status: not started
-- Proof: none yet
+### REQ-293 A car swap keeps the booked price, or the price can be adjusted
+- Status: in progress
+- Proof: another helper is building it (Nov 29 13:25 ask); the branch and migration are added here when it merges
 - Test: GAP
 - Asked: Nov 27 to 28 (chat turns 6589, 6594, 6662, 6668, 6670)
 - Owner: "make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte." / "Put 10600 into the ford Taurus at the exact same rate" / "Exact same price though"
-- Rule: changing a booking's car keeps rental, protection and total as booked unless the owner says otherwise. (On CC-10600 the Protection Plan had to be reset by hand.)
-- Done when: a 99_ test shows a car change leaves rental, protection and total unchanged.
+- Owner (Nov 29 13:25): "u should be able to keep the same price or adjust the price"
+- Rule: changing a booking's car keeps rental, protection and total as booked by default, and staff can instead adjust the price in the same step (reason recorded). (On CC-10600 the Protection Plan had to be reset by hand.)
+- Done when: a 99_ test shows a car change leaves rental, protection and total unchanged by default and that the price can be adjusted in the same step.
 
 ## Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)
 
@@ -2658,7 +2665,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 23 (chat turns 5888, 5890)
 - Owner: "A few renters are telling me that when they go to pay, that the payment information box ... is not showing up." / "You need to make it easier for customers to pay and book, not harder."
-- Rule: The payment box (card, or e-Transfer when cards are off) always shows on Sign and pay for every renter. Licence and insurance checks run at handover with an Admin override and a reason. Missing documents show as a short "Upload before pickup" list beside the payment. Signed-in renters with details on file sign and pay on one page. Applies to every Almash build with checkout. Note: REQ-290 records that the pickup gate (approved licence and selfie before pickup) is still an open owner question; this rule moves checks to handover, so Admin should confirm it does not conflict.
+- Rule: The payment box (card, or e-Transfer when cards are off) always shows on Sign and pay for every renter. Licence and insurance checks run at handover with an Admin override and a reason. Missing documents show as a short "Upload before pickup" list beside the payment. Signed-in renters with details on file sign and pay on one page. Applies to every Almash build with checkout. Owner (Nov 29 13:41, answer to the pickup-gate question of REQ-290): "if not approved before pickup, then checked at handover." So no hard gate before pickup; an unapproved licence or selfie is checked at handover.
 - Done when: the payment box shows for every renter on Sign and pay, missing documents show as an Upload before pickup list, handover checks have an Admin override with a reason, and a 99_ test and an e2e spec cover it.
 
 ### REQ-295 Alerts and notification choices never switch themselves off
@@ -2706,16 +2713,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Every expense upload asks "my own money (pay me back)" or "company card or cash". Own-money expenses become a reimbursement that Finance or Admin approve or decline with a reason. It shows on the staff member's pay list, Finance and the staff member are notified, and the Admin connector exposes the field. Applies to every Almash build with expense uploads.
 - Done when: the question is asked on every upload, an own-money expense reaches approval and the pay list, and a 99_ test covers it.
 
-### REQ-300 Helcim is the card processor; nothing on Stripe
+### REQ-300 Card processor: Helcim only is rejected, Stripe is closed, processor still to be chosen
 - Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 24 (chat turns 5920, 6016, 6049)
 - Owner: "Stripe closed our account, u need to come up with everything they need and u need to setup helcim for us ASAP as collecting payments with stripe won't work" / "Put everything on helcim. Nothing on stripe at all"
-- Rule: Production PAYMENTS_PROVIDER is helcim. Pay links, deposit holds, refunds, card on file and webhooks run on Helcim, with keys from env only. No Stripe checkout, pay link or payout path remains (read-only Stripe history may stay). With no Helcim keys, cards are off and e-Transfer shows (REQ-031). The Helcim sign-up and keys go on the Chrome list. Applies to every Almash build that takes cards.
-- Needs owner answer: this conflicts with REQ-292 (Nov 27: "i need a payment processor that allows car rentals and can do 30 day holds and has a good api access and in person reader", processor still to be picked), REQ-204 (deposit refunds stay with Stripe) and REQ-241 (Stripe extended authorization). Either Helcim is the final choice and those three are rewritten for Helcim, or the Nov 27 search replaces Helcim. Helcim holds and card-rental acceptance are not checked.
-- Done when: production runs on Helcim, no Stripe payment path remains, and the owner has answered which processor stands.
-- Amended Nov 29 (sixth pass): Oct 27 (turns 2184 to 2198, date inferred) the owner said "the site should allow u to record stripe payments and what not because we'll be using the reader to take payments regularly" and "we r getting a reader, it should be a s700". Nov 24 (above): "Put everything on helcim. Nothing on stripe at all". Also turns 2367 and 2515 gave Stripe S700 dashboard steps. Needs owner answer: is the in-person reader an S700 on Stripe, or a Helcim reader? See the new reader and recording item in the sixth pass.
+- Rule: the card processor is still to be chosen (REQ-292). Helcim only is rejected. Stripe is closed: no new Stripe payment path, and none remains once the new processor runs (read-only Stripe history may stay). Build every payment path processor-neutral (pay links, deposit holds, refunds, card on file, webhooks, reader), with keys from env only. With no processor keys, cards are off and e-Transfer shows (REQ-031). Applies to every Almash build that takes cards.
+- Owner (Nov 29 13:41, answer to "Helcim or the Nov 27 search?"): "neither, we need a different processor that allows rental car companies and 30 + day holds"
+- Done when: the processor is chosen under REQ-292, production runs on it with no Stripe payment path left, and Helcim is not the only option considered.
+- Amended Nov 29 (sixth pass): Oct 27 (turns 2184 to 2198, date inferred) the owner said "the site should allow u to record stripe payments and what not because we'll be using the reader to take payments regularly" and "we r getting a reader, it should be a s700". Nov 24 (above): "Put everything on helcim. Nothing on stripe at all". Also turns 2367 and 2515 gave Stripe S700 dashboard steps. Answered Nov 29 13:41: the reader comes with the chosen processor (REQ-292, REQ-358); an S700 on Stripe is no longer assumed.
 
 ### REQ-301 Stripe closure: an evidence pack for every rental
 - Status: not started
@@ -2836,7 +2843,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Just do one release. Don't split this into multiple releases." / "If it fails tests then add it to 50" / "Nah fuck doing r51, include it in r50." / "I need you to hurry up on everything and only implement new features if a test run fails on the current deploy."
 - Rule: Process rule. New owner requests go into the open release only while its test run is failing; otherwise they queue for the next one. No separate small releases. Note: later work used branches such as r51-staff; the owner has not said whether that conflicts.
 - Done when: the queue and release practice follow the rule, checked at the next release.
-- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me". Needs owner answer: see REQ-424 (conflict with the one-release and one-deploy-a-day rules).
+- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me". Answered Nov 29 13:41: "a" (deploy each release as soon as it passes), see REQ-424.
 
 ### REQ-314 Drag down from the top to refresh a page
 - Status: not started
@@ -2944,9 +2951,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 25 (chat turn 6269)
 - Owner: "That bar at the top, when you sign into a staff account, is just too big now ... not all that stuff has to be visible on that bar at all times. It's just way too cluttered now."
-- Rule: The staff top bar shows only essentials and the rest sits in the Account menu, with a width limit on the bar.
-- Needs owner answer: this conflicts with REQ-143 (Nov 28 11:03: "We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."). The Nov 25 words say too cluttered, the Nov 28 words say too empty. Ask which buttons stay and the maximum count.
-- Done when: the owner has chosen the button set and a width limit, and the bar meets it at 320, 375 and desktop.
+- Rule: The staff top bar is one row of 5 or at most 6 buttons; everything else sits in a menu. See REQ-143.
+- Owner (Nov 29 13:41, answer to "which buttons stay and the maximum count?"): "Right now we have 2 rows of buttons. I don't know what's going on here. It should just be 1 row of buttons, and it should be like probably 5, maybe 6 buttons, and the rest of them hidden behind a menu or something."
+- Done when: the bar is one row of at most 6 buttons with a menu for the rest, at 320, 375 and desktop.
 
 ### REQ-326 Drop the paid phone-testing tool from the reel list
 - Status: not started
@@ -2955,8 +2962,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 25 (chat turn 6264)
 - Owner: "Leave out that tool from the reel if it's that expensive"
 - Rule: The paid phone-testing tool is dropped from R51 and tests use the Android emulator. REQ-086 is amended with this line.
-- Needs owner answer: REQ-086 says each reel the owner sent is applied; this drops one tool from a reel. The tool's name and price are not in the audit notes; ask which tool and confirm the drop.
-- Done when: REQ-086 notes the drop and tests run on the Android emulator.
+- Owner (Nov 29 13:41, answer to "confirm the drop?"): "Yes."
+- Done when: REQ-086 notes the drop and tests run on the Android emulator. The tool is dropped.
 
 ### REQ-327 Quo credit warning clears itself
 - Status: not started
@@ -3134,7 +3141,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (2060): "in person sales has no base. only commission. and theres no extra pay. and they have the same dashboard thats been built no?"
 - Owner (2062): "how would i differentiate anything across in person or remote if they share the same dashboard? and i think remote must be doing something extra thats more than in person and they should also be getting 5% less than in person across each tier"
 - Rule: One Sales dashboard; a work mode on each staff profile. In person: commission only, 10% under 50 rental days a month, 15% from 50, 20% from 100, no base, no bonus. Remote: commission only at 5%, 10%, 15%, plus extra duties (20 hours a week of Thursday to Sunday afternoons Toronto time with a 15 minute reply target, a daily lead-generation checklist, and credit only for rentals they source). Wording is in person versus remote, never nationality. The staff agreement Schedule A needs the lawyer. Built as 0174 in Release 18 (not verified).
-- Needs owner answer: the assistant, not the owner, chose 400 logged touches a month with a tier drop if missed, and a 2.5% floor. Keep, change or remove them?
+- Owner (Nov 29 13:41, answer to the remote Sales tiers question): "These are the numbers for remote sales." The remote numbers in the rule above stand, read as accepting the assistant's 400 logged touches a month with a tier drop if missed and the 2.5% floor. The question text is not in this file: the first helper to touch it confirms from the chat before changing them.
 
 - Done when: a hired Sales person has a mode; statements apply the mode's rates; the remote card, touches and minimum show; a 99_ test covers rates, the drop and the credit rules.
 
@@ -3174,7 +3181,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (2092): "It should go to admin and customer service and fleet Va first before it goes to commission staff. But if we don't answer it should go to commission staff"
 - Owner (2101): "Admin and non commission staff can always take it after 15 mins from other sales staff though if they're not claiming it already"
 - Rule: For the first 15 minutes (a setting) only Admin, customer service and fleet can claim or answer a new request; after that Sales (in person and remote) can too and are notified. After the window Admin, CS and Fleet can still claim an unclaimed request; nobody takes a request another person is actively claiming except Admin. Server-enforced.
-- Needs owner answer: (a) this conflicts with REQ-016 and REQ-166 (alert every Sales person on duty at once); which governs? (b) The assistant found Fleet VAs cannot send offers today and asked whether that should change; no answer is recorded.
+- Owner (Nov 29 13:41, answer to "which routing governs?"): "a" (salaried staff first for 15 minutes, then Sales). This rule governs over REQ-016 and REQ-166.
+- Needs owner answer (still open, not answered Nov 29 13:41): the assistant found Fleet VAs cannot send offers today and asked whether that should change; no answer is recorded.
 
 - Done when: a new request cannot be claimed by Sales for 15 minutes and can after; CS can still claim an unclaimed request after the window; a 99_ test proves all three cases.
 
@@ -3258,9 +3266,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Oct 27 (chat turns 2184, 2186, 2194, 2196, 2198; date inferred)
 - Owner: "the site should allow u to record stripe payments and what not because we'll be using the reader to take payments regularly. make that a process that works easily in the future" | "charges show up as our numbered corp without operating as, right? thats required with insurance" | "1. change it 2. ... implement rules later on about the whole rental being on the same card 3. ... we r getting a reader, it should be a s700"
-- Rule: Admin records a card payment taken on the reader or in the processor against a booking (rent or deposit). The statement descriptor reads the numbered company only (insurers require it). A card-coverage rental must be paid and held on the same card. The in-person reader is an S700. REQ-292 and REQ-297 touch this but do not state these rules.
-- Needs owner answer: conflict with REQ-300 (Nov 24: "Put everything on helcim. Nothing on stripe at all"). This item names Stripe and an S700 reader (Oct 27). Does the owner keep Stripe for the reader and recorded payments, or must the reader and the recording flow be Helcim's? Until he answers, build the recording flow processor-neutral.
-- Done when: Admin records a card payment taken on the reader or in the processor against a booking; the descriptor reads the numbered company only; a card-coverage rental must be paid and held on the same card; the reader choice follows the owner's answer.
+- Rule: Admin records a card payment taken on the reader or in the processor against a booking (rent or deposit). The statement descriptor reads the numbered company only (insurers require it). A card-coverage rental must be paid and held on the same card. The in-person reader comes with the chosen processor (REQ-292); the Oct 27 S700 (Stripe) is no longer assumed. Build the recording flow processor-neutral. REQ-292 and REQ-297 touch this but do not state these rules.
+- Owner (Nov 29 13:41, answer to "Helcim or the search?"): "neither, we need a different processor that allows rental car companies and 30 + day holds". The reader and the recording flow follow the chosen processor (REQ-292); Stripe is closed.
+- Done when: Admin records a card payment taken on the reader or in the processor against a booking; the descriptor reads the numbered company only; a card-coverage rental must be paid and held on the same card; the reader is the chosen processor's.
 
 ### REQ-359 Admin Bookings search by name, email, phone and plate
 - Status: not started
@@ -3326,9 +3334,10 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "No paid tests at all ... don't mention a paid or unpaid test. We're going to interview and then hire"
 - Owner: "one of the questions for each VA position is to confirm that they are aware that our rate for the position is firm. Also all VA applications that get rejected by the system should be referred to the sales VA position"
 - Owner: "the VA interviews cannot happen on Quo. They are long-distance. They need to be video calls ... use Google meets."
-- Rule: Each VA role asks the listed questions, including the firm-rate question (No is a knock-out). No screen, post or email mentions a test. Saturday interviews are 10 minutes, back to back, by video. Every rejected VA application gets the Remote Sales invite. Video links are Google Meet; the built flow uses Jitsi and Meet needs a calendar integration.
-- Needs owner answer: conflict with REQ-244 (Nov 6: remote applicants get one AI-interview email, never a book-a-call invite) and REQ-323 (Nov 24: interview calls at 5:30 pm). Do VA interviews still run as Saturday 10-minute video calls, or as AI interviews? Also: Google Meet or Jitsi?
-- Done when: each VA role asks the listed questions including the firm-rate question; no screen, post or email mentions a test; Saturday slots are 10 minutes back to back by video; every rejected VA gets the Remote Sales invite; links are Google Meet or the owner accepts Jitsi.
+- Rule: Each VA role asks the listed questions, including the firm-rate question (No is a knock-out). No screen, post or email mentions a test. VA interviews are an AI interview first, then a real video call held right before the town hall (Nov 29 13:41; replaces the Saturday 10-minute blocks). Every rejected VA application gets the Remote Sales invite. Video links are Google Meet; the built flow uses Jitsi and Meet needs a calendar integration.
+- Owner (Nov 29 13:41, answer to "Saturday 10-minute video calls, or AI interviews?"): "AI interviews, and then the real video call interviews right before the town hall."
+- Needs owner answer (still open, not answered Nov 29 13:41): Google Meet or Jitsi for the video calls?
+- Done when: each VA role asks the listed questions including the firm-rate question; no screen, post or email mentions a test; each VA does the AI interview and then a video call right before the town hall; every rejected VA gets the Remote Sales invite; links are Google Meet or the owner accepts Jitsi.
 
 ### REQ-366 Reply to applicants; auto-reply on OnlineJobs.ph; follow up
 - Status: not started
@@ -3357,15 +3366,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: No alert, suggestion or Usage card names Supabase or suggests Supabase Pro. Database and file storage are measured against the server disk. No paid email upgrade is suggested. REQ-159 covers Cloudflare, Resend and SES wording only.
 - Done when: no alert, suggestion or Usage card names Supabase or suggests Supabase Pro; storage is measured against the server disk; a test greps the alert text.
 
-### REQ-369 No evening-before interview reminder
+### REQ-369 Evening-before interview reminder is on
 - Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Oct 28 (chat turn 2274; date inferred)
 - Owner: "Ya remove the evening before reminder."
-- Rule: Booked candidates get only the hour-before reminder. The setting hiring_evening_reminder (default off) brings the evening reminder back. The reason was the 100-a-day email cap, since lifted by SES (REQ-147).
-- Needs owner answer: conflict with REQ-110 and REQ-322 (reminders and iCal invites for interviews) and REQ-396 (remote interviews get no reminders). Does "no evening reminder" still stand now that SES removed the daily cap?
-- Done when: a booked candidate gets one reminder, the hour before; turning the setting on brings back the evening one.
+- Rule: Booked candidates get the evening-before reminder and the hour-before reminder. The setting hiring_evening_reminder defaults to on (Nov 29 13:41; the Oct 28 removal was for the 100-a-day email cap, lifted by SES, REQ-147).
+- Owner (Nov 29 13:41, answer to "does no evening reminder still stand now that SES removed the cap?"): "on". The Oct 28 removal is reversed.
+- Done when: a booked candidate gets the evening-before and the hour-before reminders; turning the setting off removes the evening one.
 
 ### REQ-370 Staff upload renter documents; adjuster and claim card editable; coverage-proof error gone
 - Status: not started
@@ -3393,9 +3402,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Oct 28 (chat turns 2285, 2320, 2325; date inferred)
 - Owner (turn 2285) "Also need to be able to manually edit the rental agreement."
 - Owner (turn 2320) "Make the rental agreement editable the pdf directly" then "Go ahead" (to: edit the wording per booking as a tracked version)
-- Rule: Admin can edit any agreement field, and reword, add or remove allowed clauses of one booking's CarmaCars agreement, with a reason, versions and an audit line. Before signing the agreement is regenerated; after signing a new version needs the renter's signature. Core clauses cannot be removed. The Blind Spot form keeps the insurer's wording.
-- Needs owner answer: conflict with REQ-200 (early Nov: "Changes to rental agreements should not force renters to sign again"). The later text asks for a new signature on a changed signed agreement. Which stands: no re-sign for any change, or re-sign for wording changes only (and none for dates and price)?
-- Done when: Admin edits a field and a clause with a reason; the version and audit show; a signed agreement asks for a new signature; a core clause cannot be removed; a test covers each case.
+- Rule: Admin can edit any agreement field, and reword, add or remove allowed clauses of one booking's CarmaCars agreement, with a reason, versions and an audit line. Before signing the agreement is regenerated; after signing the new version replaces the old one and the renter is not asked to sign again (Nov 29 13:41, "no"). Core clauses cannot be removed. The Blind Spot form keeps the insurer's wording.
+- Owner (Nov 29 13:41, answer to "re-sign after an agreement edit?"): "no". A signed agreement edited by Admin stays signed; no new signature is asked.
+- Done when: Admin edits a field and a clause with a reason; the version and audit show; a signed agreement stays signed and no re-sign request is sent; a core clause cannot be removed; a test covers each case.
 
 ### REQ-373 A wrong phone number must not block the signing code
 - Status: not started
@@ -3407,15 +3416,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a renter fixes the phone on the code step and receives the next code there; the profile and audit log hold the change; a test covers it.
 
 ### REQ-374 One deploy a day while usage is low
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: superseded, no work: owner answer Nov 29 13:41 (REQ-424)
+- Test: n/a (superseded)
 - Asked: Oct 27 and Oct 28 (chat turns 2166, 2168, 2283; date inferred)
 - Owner: "No don't do 2 deploys today. I don't have the usage for that. Do these edits together into 1 deploys" | (turns 2166, 2168) do not build until the weekly limit resets.
-- Rule: New work waits for the next daily deploy unless the owner says "deploy". The only exception named was the 6 pm reminder fix. REQ-313 says "one release" only.
-- Needs owner answer: conflict with REQ-160 (Nov 28: "Just do hot fixes and deploy them ASAP") and REQ-313. One deploy a day while usage is low, or each passed hotfix deployed at once? Does the Oct 28 usage-limit rule still apply in Nov?
-- Done when: new work waits for the next daily deploy unless the owner says "deploy"; the release log shows one deploy a day.
-- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes". See REQ-424 (deploy on pass); the answer applies to both.
+- Rule: SUPERSEDED Nov 29 13:41: no one-deploy-a-day limit. Each release deploys as soon as it passes (REQ-424).
+- Owner (Nov 29 13:41, answer to "one deploy a day, or each passed hotfix at once?"): "a" (deploy each release as soon as it passes). The one-deploy-a-day rule is superseded; REQ-424 governs.
+- Done when: n/a, superseded by REQ-424.
+- Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes". Answered Nov 29 13:41: deploy on pass ("a"), see REQ-424.
 
 ### REQ-375 One /staff portal; any mix of functions
 - Status: not started
@@ -3506,6 +3515,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "We had a bunch of releases planned right? Why aren't u working on them" | "Why not combine those next set of features into the same release" | "And then you'll automatically start working on the next release after that right" | "Them be efficient with the usage" | "There are future releases planned too right? Why not work on them" | "And what happened to your efficient usage" | "Go ahead and build everything, but be efficient about your usage"
 - Rule: Planned releases are built without being asked again. Queued items are combined into the release being built. The next release starts after each deploy. Each release note lists every owner-requested feature with a status. The full test suite runs once per release.
 - Needs owner answer: conflict with REQ-090 (Oct 24 to 25: "Run ur builds in parallel and with a bunch of agents") on how to spend usage, and with REQ-313 on when requests join a release. Does parallel building stay, or is efficient usage first? When do queued requests join the open release?
+- Owner (Nov 29 13:41, answer on deploy timing): "a" (deploy each release as soon as it passes, REQ-424). The parallel-building and queue questions above are not answered and stay open.
 - Done when: the planned releases are built unasked, queued items are in the open release, the next release starts after each deploy, and the release note lists every request with its status.
 
 ### REQ-385 Admin can add an investor
@@ -3535,15 +3545,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: A Ways-to-earn table (Admin editable, on by default) grants points for a referred renter's first completed rental, a follow click per social platform, a site review, a damage-free on-time rental, a first rental and a birthday. Awards happen once; Admin can reverse one with a reason. REQ-205 covers only the Google review, REQ-074 is general rewards and REQ-352 is earning on rentals.
 - Done when: each way awards points once; Admin edits the table and reverses an award with a reason; a test covers idempotency.
 
-### REQ-388 Booking and pickup messages still reach renters when the email cap is hit
+### REQ-388 No email cap blocks booking and pickup messages
 - Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Oct 30 (chat turn 2406; date inferred)
 - Owner: "we're over the emai limit but people are trying to pick up cars, what do we do"
-- Rule: When email is held for quota, booking-critical and pickup-critical messages go by text once each, sign-in defaults to phone, and Admin has "Text it instead" on held rows. SES later removed the 100 a day cap (REQ-147).
-- Needs owner answer: SES (REQ-147) removed the daily cap this rule answered, and REQ-124 (Nov 27) says email first. Is this fallback still wanted when SES or the server mail is down?
-- Done when: with the email cap hit, a pickup message goes by text once; Admin can text a held row; a test covers it.
+- Rule: There is no email cap with Amazon SES (the owner, Nov 29 13:41). The platform has its own SES daily-max setting (program_settings.email_ses_daily_max, 5000 in production since 5042): no artificial cap may block booking, pickup and other renter messages, so that setting is kept well above the daily send volume and raises an Admin alert before it is reached. The text-instead fallback for held rows is no longer needed for a cap.
+- Owner (Nov 29 13:41, answer to "is the held-email fallback still wanted?"): "There is no email cap with Amazon SES."
+- Done when: booking and pickup messages are never held by a daily cap; email_ses_daily_max is above the real daily volume with an alert before it; a test shows a booking message sends with the day's count near the setting.
 
 ### REQ-389 Sending an offer never changes its prices
 - Status: not started
@@ -3554,15 +3564,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Opening a request's review with "After tax" saved changes no amount. The coverage and fee lines sent equal the booking. REQ-293 (swapped-car price) is a different rule.
 - Done when: a unit test round-trips before and after tax to the cent; an e2e test sends an offer with no price change.
 
-### REQ-390 Deposit and payment link sent by text; text is the default
+### REQ-390 Deposit and payment link sent by email; email is the default
 - Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Oct 30 (chat turns 2421, 2423, 2425; date inferred)
 - Owner: "Shouldn't the deposit and the rental charge be both charged right now?" | "There should be a way to charge deposits on the spot because this renter wants to pick it up like very shortly and it will be a remote pick up and they want to pay the deposit right now online" | "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email"
-- Rule: Every confirmed booking with a card deposit hold gets the deposit link by text 24 hours before pickup (at once if sooner), once, with a task if it cannot be sent. Offers, payment links and sign codes default to text when a mobile number exists. Quo API texts cost 1 cent each (turn 2488).
-- Needs owner answer: conflict with REQ-124 (Nov 27: "Go by email and in general try to move people to the emails because it's cheaper than text"). Which default stands: text (Oct 30) or email (Nov 27)? Is the deposit-link text an exception to REQ-124?
-- Done when: a confirmed booking gets one deposit link by text 24 hours before pickup; a failed send makes a task; offers and codes default to text when a mobile exists.
+- Rule: Every confirmed booking with a card deposit hold gets the deposit link by email 24 hours before pickup (at once if sooner), once, with a task if it cannot be sent. Offers, payment links and sign codes default to email when an email exists; texts only for the short text-only list in REQ-124. Supersedes the Oct 30 text default.
+- Owner (Nov 29 13:41, answer to "text (Oct 30) or email (Nov 27) as the default?"): "email"
+- Done when: a confirmed booking gets one deposit link by email 24 hours before pickup; a failed send makes a task; offers and payment links default to email.
 
 ### REQ-391 Minimum requirements on every role
 - Status: not started
@@ -3615,8 +3625,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Oct 31 (chat turn 2488; date inferred)
 - Owner: "it doesn't make sense to text or email vas the reminders to the calls, they have a tendency to not show up and those positions are highly competitive, it should instead be a confirmation link sent to them as one email before the call and if they dont confirm within 12 hours, it gets cancelled. also the in person position interviews should stay over phone so i can have them recorded with quo. and the va's dont make sense to text cuz its long distance. also quo uses credits at 1 cent per message for api texts, something to keep in mind"
-- Rule: Remote-role bookings get no reminders or texts, one "Confirm my call" email 24 hours before, and are cancelled with a short email and a reopened slot if not confirmed within 12 hours. In-person roles are always by phone (recorded on Quo), remote roles always by video. Admin Calls tab shows Confirmed, Waiting and Cancelled. Usage counts Quo API texts at $0.01.
-- Needs owner answer: conflict with REQ-244 (Nov 6: remote applicants get one AI-interview email, no book-a-call invite) and REQ-110 and REQ-322 (reminders and iCal invites). After AI interviews, does the confirm-or-cancel rule for remote calls still stand, and do in-person interviews stay by phone?
+- Rule: After a passed AI interview (REQ-244), the applicant gets a call link for a real call. The 12-hour rule stands: one "Confirm my call" email 24 hours before, and the call is cancelled with a short email and a reopened slot if not confirmed within 12 hours. Remote-role bookings get no texts; the evening-before reminder is on (REQ-369). In-person roles are by phone (recorded on Quo, not changed by the owner), remote roles by video. Admin Calls tab shows Confirmed, Waiting and Cancelled. Usage counts Quo API texts at $0.01.
+- Owner (Nov 29 13:41, answer to "after AI interviews, does confirm-or-cancel still stand?"): "All applicants must do the AI interview, and then if they pass that, then they get a call link for a real call with a 12-hour cancel window." The 12-hour confirm-or-cancel rule stands for that call, which only follows a passed AI interview (REQ-244).
 - Done when: a remote booking gets only the confirm email; an unconfirmed one cancels at 12 hours and reopens the slot; in-person roles are phone, remote roles video; the Calls tab shows the three states; a test covers it.
 
 ### REQ-397 Move a car between owners; permit and safety documents; tracker fees after install
@@ -3637,15 +3647,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: A written list of inefficiencies in car entry, the Admin portals and the rental flow, from a full walkthrough (request to deposit return) on a test copy, goes to the owner with the fixes scheduled. Handover requires a signed agreement and a deposit, or an Admin waiver with a reason. Related: REQ-089.
 - Done when: the list is delivered with fixes scheduled; a handover without agreement and deposit or a waiver is refused; a test covers the handover check.
 
-### REQ-399 Usage alerts and a cache switch at 70%
-- Status: not started
-- Proof: none yet
-- Test: GAP
+### REQ-399 Usage alerts and a cache switch at 70% (superseded by the company server)
+- Status: done
+- Proof: superseded, no work: the Nov 28 server move (REQ-159, REQ-164) retired the Workers CPU limits; owner answer Nov 29 13:41
+- Test: n/a (superseded)
 - Asked: Oct 31 (chat turn 2475; date inferred)
 - Owner: "Usage alerts should definitely be on and when it hits like 70% processing limit for the month, it should go to cached pages for vehicle pages."
 - Rule: Alerts at 70, 80 and 100% by text and a banner, and at 70% of the month's processing the vehicle pages serve from cache. REQ-159 and REQ-164 (Nov 28 server move, SES) retired the Workers CPU alerts.
-- Needs owner answer: partly superseded by REQ-159 and REQ-164. Does a 70% processing alert and cache switch still apply on the company server, and which limit does it watch?
-- Done when: an alert fires at 70, 80 and 100% of the server limit; at 70% the vehicle pages serve from cache; a test covers the switch.
+- Owner (Nov 29 13:41, answer to the 70% limit question on REQ-429): "What is this expense for? Didn't we switch to being on our server?" Superseded by the server move (REQ-159, REQ-164): no per-request cost, so the 70% cache switch is not needed.
+- Done when: n/a, superseded by the server move; the cache switch is not built.
 
 ## Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)
 
@@ -3655,9 +3665,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Oct 31 (chat turns 2518, 2520, 2587; date inferred)
 - Owner: "make it credit card by default and we'd have to go into the backend to open it up for other payment options, as credit card should be the go to for deposits so we can charge the deductible if needed" | "also when its debit, it should be a higher deposit" (turn 2518, "you should allow debit and prepaid cards but keep credit card is preferred", was replaced by turn 2520)
-- Rule: Card payments, pay links and deposit holds require a credit card. An Admin per-booking override (with a reason, audited) and a site setting open debit and prepaid. The card type shows on the Money tab. A debit or prepaid deposit is a multiple of the normal deposit (default 2x, editable). The credit card coverage rule can never be overridden. Related: REQ-034, REQ-096.
-- Needs owner answer: REQ-034 says salespeople can turn on debit deposits. Does the override stay Admin only, or may salespeople also use it?
-- Done when: a debit card is refused by default with a clear message; the override lets that booking take debit; the higher deposit shows before the card is entered; a test covers each.
+- Rule: Card payments, pay links and deposit holds require a credit card. An Admin or Sales per-booking override (with a reason, audited) and a site setting open debit and prepaid. The card type shows on the Money tab. A debit or prepaid deposit is a multiple of the normal deposit (default 2x, editable). The credit card coverage rule can never be overridden. Related: REQ-034, REQ-096.
+- Owner (Nov 29 13:41, answer to "Admin only or Sales too?"): "b" (Sales may override too).
+- Done when: a debit card is refused by default with a clear message; the override, used by Admin or by a Sales user, lets that booking take debit; the higher deposit shows before the card is entered; a test covers each.
 
 ### REQ-401 Browser alerts for every user type; push keys created automatically; "download the app" later
 - Status: not started
@@ -3873,7 +3883,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 1 (chat turns 2721; date inferred)
 - Owner: "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me"
 - Rule: Claude deploys a release itself once the full suite passes and tells the owner what changed. Browser steps that need his laptop are a ping, not a blocker. Related: REQ-313, REQ-374, REQ-384.
-- Needs owner answer: This conflicts with REQ-374 (Oct 27: one deploy a day while usage is low, deploy only when the owner says "deploy") and REQ-313 (one release). Which governs now: deploy every passing release at once, or one deploy a day?
+- Owner (Nov 29 13:41, answer to "deploy every passing release at once, or one a day?"): "a" (deploy each release as soon as it passes). This governs REQ-160, REQ-313 and REQ-374.
 - Done when: the rule is in CLAUDE.md and memory and the release log shows deploys on pass.
 
 ### REQ-425 Live chat: counts and alerts correct; chats auto close when the visitor leaves
@@ -3918,9 +3928,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 1 (chat turns 2759; date inferred)
 - Owner: "$20-25 in extra spend for all the seo is worth it. But try to do the caching stuff too so it doesn't get out of hand."
-- Rule: AI training crawlers reach every page again. Crawler pages are served from a saved copy. A setting drops training crawlers to core pages if the projected processing overage passes a monthly limit. Search crawlers are never limited. Related: REQ-176, REQ-399, REQ-159.
-- Needs owner answer: The assistant proposed a US$40 projected overage limit. Confirm it, and say whether REQ-399 (cache switch at 70%) still applies on the company server.
-- Done when: crawlers reach every page; crawler pages come from a saved copy; the setting works; a test covers it.
+- Rule: AI training crawlers reach every page again; search crawlers are never limited. SUPERSEDED Nov 29 13:41: the monthly overage limit and the saved-copy rule (server move, REQ-159 and REQ-164). Related: REQ-176, REQ-399.
+- Owner (Nov 29 13:41, answer to the US$40 overage limit question): "What is this expense for? Didn't we switch to being on our server?" Superseded by the server move (REQ-159, REQ-164): the company server has no per-request cost, so no monthly overage limit and no cached-copy switch are needed.
+- Done when: crawlers reach every page on the company server (checked with robots.txt and a crawler request).
 
 ### REQ-430 Investor workbook with actuals, forecast and pro forma; live on the investor portal
 - Status: not started
@@ -3938,7 +3948,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 1 (chat turns 2785, 2798, 2804, 2826; date inferred)
 - Owner: "Look for other tabs and shit that can merged and revamped" | "Requests still needs a revamp. And so does all booking and calendar and a lot of other admin portal stuff. And this should edit the staff's corresponding versions of these portals too" | "Lots of the tabs under admin and under each staff account are redundant and can be merged to avoid confusion and to have a smoother workflow. Do a full audit and work on this. It'll help staff efficiency and processes" | "i think u can reduce staff menu links even further, along with admin."
 - Rule: A per-role audit (pages and clicks for the top 5 jobs). Admin menu about 20 links or fewer and each office role 8 to 10. Requests, Bookings and Calendar are revamped for Admin and staff from shared components. Old URLs redirect. Permissions unchanged. Related: REQ-152, REQ-098, REQ-151, REQ-143.
-- Needs owner answer: REQ-143 (Nov 28: "We need a couple more buttons here. Having everything hidden behind accounts is...") asks for more top-bar buttons. Do fewer menu links and more top-bar buttons both stand?
+- Owner (Nov 29 13:41, answer on the top bar, see REQ-143): "Right now we have 2 rows of buttons. I don't know what's going on here. It should just be 1 row of buttons, and it should be like probably 5, maybe 6 buttons, and the rest of them hidden behind a menu or something." Both stand: fewer menu links, and one row of 5 or 6 top-bar buttons with the rest behind a menu.
 - Done when: the audit exists; the link counts are met; old URLs redirect; a test covers the nav targets for every role.
 
 ### REQ-432 Knowledge base doc on CarmaCars for the other owner
@@ -3993,7 +4003,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 1 (chat turns 2866; date inferred)
 - Owner: "I can stop paying for supabase right? You need to do that for me when u have access to Claude chrome."
 - Rule: After the fallback window (scheduled Nov 9) the server and its backups are confirmed healthy and nothing uses the hosted project. Then the hosted project is paused and the plan downgraded in his Chrome with his OK. Permanent deletion is left to him. Related: REQ-164, REQ-368.
-- Needs owner answer: The Nov 9 fallback date is past. Confirm the server and backups are the only source now, and confirm a pause and downgrade now, with deletion left to the owner.
+- Owner (Nov 29 13:41): "I didn't realize we were even still on Supabase. Yes, definitely pause and downgrade it." Confirmed: pause the hosted project and downgrade the plan now; deletion is left to him. First the helper confirms the server and backups are the only source and nothing uses the hosted project.
 - Done when: the hosted project is paused and the plan is downgraded; the site, backups and emails still work.
 
 ### REQ-438 One consistent, easy calendar everywhere
@@ -4005,15 +4015,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Every date and date-time field uses the shared picker built on the public booking calendar (popover on desktop, bottom sheet on phones). No native date inputs remain; the two forms skipped on Nov 1 are closed. Related: REQ-296, REQ-331.
 - Done when: a check fails the build on a native date input; each date field uses the shared picker on phone and desktop.
 
-### REQ-439 Renter extension: discounted offer, after the end time, availability shown
+### REQ-439 Renter extension at the all-in daily average, after the end time, availability shown
 - Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 to Nov 2 (chat turns 2889, 2891, 2893; date inferred)
 - Owner: "Ok and that renter [name], he can go on the website and extend his rental by one day right?" | "When renters get a message about the booking ending soon, it should offer them an option to extend the booking at a slightly discounted rate, and then when they click onto their portal, it should show them the rates to extend for 1 day, 3 days, 1 week, 1 month. Showing them the % discount they're getting (they'll save on duration discounts and slight discount just for extending. The renters should definitely get the option to extend if the booking has passed its end time." | "Offer a 1 hour and 3 hour and 6 hour return option too but at slightly less than the late return fees for those periods But also need to show if the car isn't available for certain extensions."
-- Rule: The ending-soon message and the portal show extend prices with "you save X%". Extending works after the return time while the car is out (priced from the original return). Short options are priced under the late fee. Unavailable options show with the reason. Related: REQ-206.
-- Needs owner answer: REQ-206 fixes the options at 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month. This owner message also asks for a 6 hour option. Is the 6 hour option in?
-- Done when: the message and portal show the options and savings; an extension after the end time works; unavailable options show a reason; a test covers each.
+- Owner (Nov 29 13:41, answer to "how is the extension priced?"): "a" (the renter's all-in daily average, no discount). The slightly discounted rate and the "% discount" display asked for in Nov 1 are replaced.
+- Rule: The ending-soon message and the portal show extend prices at the renter's all-in daily average, with no extension discount and no "you save" line (Nov 29 13:41, "a"). Extending works after the return time while the car is out (priced from the original return). Short options are priced under the late fee. Unavailable options show with the reason. Related: REQ-206.
+- Needs owner answer (still open, not answered Nov 29 13:41): REQ-206 fixes the options at 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month. This owner message also asks for a 6 hour option. Is the 6 hour option in?
+- Done when: the message and portal show the options at the all-in daily average with no discount; an extension after the end time works; unavailable options show a reason; a test covers each.
 
 ### REQ-440 90-minute buffer between bookings of the same car
 - Status: not started
@@ -4060,14 +4071,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The marketplace tool allows up to 5 live listings per car across all team members (not per member); the limit is a setting. Each academy lesson and guide is checked against the live feature. The existing limit was not checked against the code.
 - Done when: a car holds 5 live listings across the team and a 6th is refused with a clear message; the limit is a setting; each lesson and guide is checked against the live feature.
 
-### REQ-445 Every photo is used and none is skipped; the first photos match the sample look; backgrounds can be fixed by hand
+### REQ-445 Every photo up to 30 is used and none is skipped; the first photos match the sample look; backgrounds can be fixed by hand
 - Status: not started
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 7 (chat turns 3244, 3248, 3333; also 2968 about Nov 5; dates inferred)
 - Owner: "Every single photo should match the same vibes as the sample photos for the first few photos at at least. And we should be able to add all of the photos I have for each car because not every single photo must fit into one of the categories that you give. Fix that ASAP." (turn 3244) | "Why are there so many photos skipped? That needs to be fixed. Not a single one should be skipped." (turn 3333) | "haven't cropped the backgrounds perfectly. Is there a way for us to manually go in there and edit it or figure out how to move the background" (turn 3248) | "i have more than that amount of photos in each folder and photos help cars get booked, we should be able to use all photos" (turn 2968, from the audit file)
-- Rule: A car shows all its photos with no cap and no required category; none is skipped. The first photos match the sample background, light and angle. Staff can fix a cut-out by hand (move or redo the background). Photo folders for five cars were given. Amends REQ-249 (its 30 photo cap).
-- Done when: a car with 40 photos shows all 40; no photo is skipped; the first photos match the samples; staff move a cut-out background in Admin; a test covers each.
+- Rule: A car takes up to 30 photos (owner, Nov 29 13:41, "a"; REQ-249); none is skipped and no category is required. The first photos match the sample background, light and angle. Staff can fix a cut-out by hand (move or redo the background). Photo folders for five cars were given. The no-cap asks of turns 2968 and 3244 are replaced by the 30 cap.
+- Done when: a car with 30 photos shows all 30; a 31st is refused with a clear message; no photo is skipped; the first photos match the samples; staff move a cut-out background in Admin; a test covers each.
 
 ### REQ-446 The model name sits behind the car in the primary photo, like the samples
 - Status: not started
@@ -4204,15 +4215,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: No flow accepts an uploaded paper signature for any account type (renter, driver, owner, staff, investor, partner). Admin can publish a terms update that forces each user to accept it before they continue. Extends REQ-178.
 - Done when: a test for each account type shows a paper upload is refused; a published terms update blocks a test user until accepted.
 
-### REQ-461 Form D needs both partners' signatures
-- Status: not started
-- Proof: none yet
-- Test: GAP
+### REQ-461 Form D: dropped, not needed unless the plate transfer requires it
+- Status: done
+- Proof: dropped by the owner Nov 29 13:41, no work
+- Test: n/a (dropped)
 - Asked: Nov 7 (chat turn 3261; date inferred)
 - Owner: "1. Keep it. 2. He needs it, add me and [the partner]'s signatures 3. Yes 4. I believe they are right but u can confirm urself." (numbered answers to questions not in this file; the audit file reads item 2 as Form D)
-- Rule: Form D shows signature lines for the owner and the partner and cannot complete without both.
-- Needs owner answer: the quote is item 2 of a numbered answer list whose questions are not in this file. Confirm item 2 means Form D.
-- Done when: Form D shows both signers and cannot complete without both signatures.
+- Rule: dropped: not needed unless the plate transfer requires it. If the fleet supplier says the plate transfer needs it, bring it back and ask the owner to sign.
+- Owner (Nov 29 13:41): "I don't even know what form d is". Form D is the power of attorney the assistant offered for the fleet supplier's plate transfer (turn 3260). The owner does not know it, so the item is dropped: not needed unless the plate transfer requires it.
+- Done when: n/a, dropped. Revisit only if the plate transfer requires Form D.
 
 ### REQ-462 Deposit kept: a dropdown of reasons; billing for mileage overage
 - Status: not started
