@@ -1,6 +1,7 @@
 import type { SlotPhoto, Photo } from '@/lib/types';
 import { photoUrl } from '@/lib/photo';
 import { CARD_FADE, CARD_STEP, cardKeyframes } from '@/lib/studio-covers';
+import { carFitOf } from '@/lib/car-fit';
 
 // Images come pre-sized from the photo pipeline (docs/blueprint/09-listing-pipeline.md); nothing is
 // resized in the Worker. Width and height are always set; the page's largest image is never lazy.
@@ -15,13 +16,15 @@ export function SlotPicture({ p, eager = false, sizes = '100vw', alt }: { p: Slo
   );
 }
 
-export function CarImage({ p, eager = false, sizes = '(min-width: 64rem) 33vw, 100vw', alt, width = 1800, height = 1200 }: { p: Photo | null; eager?: boolean; sizes?: string; alt?: string; width?: number; height?: number }) {
+export function CarImage({ p, eager = false, sizes = '(min-width: 64rem) 33vw, 100vw', alt, width = 1800, height = 1200, fit = false }: { p: Photo | null; eager?: boolean; sizes?: string; alt?: string; width?: number; height?: number; fit?: boolean }) {
   if (!p) return <div className="skeleton sk-img" aria-hidden="true" />;
   const srcSet = p.variants?.length ? p.variants.map((v) => `${photoUrl(v.path)} ${v.width}w`).join(', ') : undefined;
+  // REQ-144: a public card's car at the sample car's size and facing (the image only, never the text over it)
+  const f = fit ? carFitOf(p) : null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={photoUrl(p.path)} srcSet={srcSet} sizes={sizes} width={p.width ?? width} height={p.height ?? height} alt={alt ?? p.alt}
-      loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
+      loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" style={f ? { transform: f.css } : undefined} />
   );
 }
 
@@ -42,7 +45,7 @@ export function StudioTurn({ photos, sizes = '(min-width: 64rem) 33vw, 100vw' }:
         // eslint-disable-next-line @next/next/no-img-element
         <img key={p.path} src={photoUrl(p.path)} srcSet={p.variants?.length ? p.variants.map((v) => `${photoUrl(v.path)} ${v.width}w`).join(', ') : undefined}
           sizes={sizes} width={p.width ?? 1800} height={p.height ?? 1200} alt="" loading="lazy" decoding="async"
-          style={n > 1 ? { animationDelay: `${i === 0 ? -CARD_FADE : i * CARD_STEP - CARD_FADE}s` } : { opacity: 1 }} />))}
+          style={{ ...(n > 1 ? { animationDelay: `${i === 0 ? -CARD_FADE : i * CARD_STEP - CARD_FADE}s` } : { opacity: 1 }), transform: carFitOf(p)?.css }} />))}
     </span>
   );
 }

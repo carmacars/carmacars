@@ -3,6 +3,7 @@ import type { Photo } from '@/lib/types';
 import { photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
+import { carFitOf } from '@/lib/car-fit';
 import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, OPEN_FALLBACK_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
 
 // The car card's photos and drive-off (release 50, 5030; docs/changes/2026-11-25-r50-car-cards.md). One delegated listener
@@ -87,6 +88,8 @@ export function cardPhotos(): () => void {
       img.width = p.width ?? cover?.width ?? 1800; img.height = p.height ?? cover?.height ?? 1200;
       const ss = srcSetOf(p); if (ss) { img.srcset = ss; img.sizes = cover?.sizes || '(min-width: 64rem) 33vw, 100vw'; }
       img.src = photoUrl(p.path);
+      // REQ-144: at the sample car's size, mirrored while a render faces the other way (the image only)
+      const f = carFitOf(p); if (f) img.style.transform = f.css;
       slide.appendChild(img);
     } else if (eager && img.loading === 'lazy') img.loading = 'eager';
     return img;
@@ -188,6 +191,8 @@ export function cardPhotos(): () => void {
     const d = span(`car-drive${facing === 'right' ? ' car-drive--mirror' : ''}`, plate, span('car-drive__floor', pic()),
       span('car-drive__car', span('car-drive__lift', span('car-drive__ghost', pic()), span('car-drive__ghost', pic()), body)));
     d.setAttribute('aria-hidden', 'true'); d.dataset.testid = 'card-drive';
+    // REQ-144: the drive-off layers stand where the cover shows the car (its fit, mirror included)
+    if (cover.style.transform) d.style.transform = cover.style.transform;
     const piv = rearPivot(box, facing);
     d.style.setProperty('--m', `url("${c.el.dataset.matte}")`);
     d.style.setProperty('--rear-x', piv.x); d.style.setProperty('--floor-y', piv.y);

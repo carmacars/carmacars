@@ -12,6 +12,10 @@ export interface Photo { path: string; variants?: { width: number; path: string;
   plate?: string;
   /** r48 AN (3150): one of the car's own photos (after the renders) */
   real?: boolean;
+  /** REQ-144 (5360): a live render whose car faces the other way from the sample car: shown mirrored until its redo passes */
+  mirror?: boolean;
+  /** REQ-144 (5360): the car's box in the render (fractions), so the car is shown at the sample car's size (lib/car-fit.ts) */
+  box?: { x: number; y: number; w: number; h: number } | null;
   /** r48 AN (3150): the cover's side cutout (rembg, 3080): the card's car drives off its frame on hover */
   cutout?: { path: string; width: number | null; height: number | null; facing: 'left' | 'right';
     /** r50 (5030): 'matte' = a PNG in the render's frame whose alpha is the car, with the plate cropped like the render and the
