@@ -13,6 +13,8 @@ name: vps-ops
 #                        encrypted, deleted or replaced files kept 30 days under storage/trash/<day>/) and run once now
 #   copy-backups-bucket  the hosted project's Storage bucket `backups` (skipped by the copy: its rows are on the server
 #                        without their files) copied file by file through the Storage API, then every row checked
+#   pause-check          read only (REQ-437): the server keys present or missing, the hosted project's pg_cron jobs and newest
+#                        writes, the hosted backups bucket against the server's rows and its copy on R2
 #   reboot               a clean reboot of the server (confirm: REBOOT), refused while a ci deploy or a backup runs:
 #                        docker-compose.yml and bin/ installed from this commit, the stack back by itself, the db
 #                        container recreated (log_min_messages=error), the public API and health-local checked, the
@@ -24,7 +26,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, reboot]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, reboot]
         default: backup-report
       confirm:
         description: reboot only - type REBOOT
@@ -167,6 +169,56 @@ jobs:
       - name: Remove the work folder
         if: always()
         run: rm -rf "$RUNNER_TEMP/copy"
+
+  pause-check:
+    if: inputs.action == 'pause-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Server keys (present or missing, never the value)
+        env:
+          RESEND_REPO_SECRET: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          source scripts/deploy/vps.sh
+          pm() { [ -n "$1" ] && echo present || echo MISSING; }
+          for n in deploy_gsc_client_id deploy_gsc_client_secret deploy_gsc_refresh_token deploy_resend_api_key; do
+            v=$(scripts/deploy/sb.sh vault "$n" 2>/dev/null || true)
+            echo "::notice title=server vault::$n: $(pm "$v")"
+          done
+          v=$(vps_secret RESEND_API_KEY 2>/dev/null || true)
+          echo "::notice title=server functions.env::RESEND_API_KEY: $(pm "$v")"
+          echo "::notice title=repository secret::RESEND_API_KEY: $(pm "$RESEND_REPO_SECRET")"
+      - name: Hosted project, read only (pg_cron, newest writes, backups bucket)
+        run: |
+          q() { curl -sS -f --max-time 120 -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+                  -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'content-type: application/json' --data "$(jq -nc --arg q "$1" '{query: $q}')"; }
+          cron=$(q "select jobname, active from cron.job order by jobid") || { echo "::error title=hosted::cron.job could not be read"; exit 1; }
+          echo "::notice title=hosted pg_cron::$(jq -r 'length' <<<"$cron") jobs, $(jq -r '[.[] | select(.active)] | length' <<<"$cron") active: $(jq -r '[.[] | select(.active) | .jobname] | join(", ")' <<<"$cron")"
+          run=$(q "select max(start_time)::text as m from cron.job_run_details" || true)
+          echo "::notice title=hosted pg_cron::newest job run: $(jq -r '.[0].m // "none"' <<<"$run")"
+          W=$(q "select s.table_schema||'.'||s.table_name as t, s.column_name as c, (xpath('/row/m/text()', query_to_xml(format('select max(%I)::text as m from %I.%I', s.column_name, s.table_schema, s.table_name), false, true, '')))[1]::text as m from information_schema.columns s join information_schema.tables t on t.table_schema = s.table_schema and t.table_name = s.table_name and t.table_type = 'BASE TABLE' where s.table_schema in ('public','auth','storage') and s.column_name in ('created_at','updated_at','last_sign_in_at')") || { echo "::error title=hosted::the newest-write query failed"; exit 1; }
+          echo "::notice title=hosted newest rows::$(jq -r '[.[] | select(.m != null)] | sort_by(.m) | reverse | .[:12] | map("\(.t).\(.c) \(.m[:19])") | join("; ")' <<<"$W")"
+          echo "::notice title=hosted rows after 2026-10-30::$(jq -r '[.[] | select(.m != null and .m > "2026-10-30")] | map("\(.t).\(.c) \(.m[:19])") | join("; ") | if . == "" then "none" else . end' <<<"$W")"
+          h=$(q "select count(*)::int as n, coalesce(sum((metadata->>'size')::bigint), 0)::bigint as bytes, max(created_at)::text as newest from storage.objects where bucket_id = 'backups'")
+          echo "::notice title=hosted backups bucket::$(jq -r '.[0] | "\(.n) objects, \(.bytes | tonumber / 1e6 | floor) MB, newest \(.newest // "none")"' <<<"$h")"
+      - name: Server backups bucket and its copy on R2
+        run: |
+          source scripts/deploy/vps.sh
+          v=$(vps_sql "select count(*)::int as n, coalesce(sum((metadata->>'size')::bigint), 0)::bigint as bytes, max(created_at)::text as newest from storage.objects where bucket_id = 'backups'")
+          echo "::notice title=server backups bucket::$(jq -r '.[0] | "\(.n) rows, \(.bytes | tonumber / 1e6 | floor) MB, newest \(.newest // "none")"' <<<"$v")"
+          vps_ssh 'sudo cat /opt/carmacars/state/storage-backup.json; echo; D=/opt/carmacars/supabase/volumes/storage; echo "on the server disk, backups bucket files: $(sudo find $D -type f -path "*/backups/*" | wc -l)"' < /dev/null | sed 's/^/::notice title=server storage copy::/'
+          # rclone (as bin/storage-backup does): the same files in R2 (storage/current, names decrypted)
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | sed 's/^/::notice title=R2 backups files::/' || echo "::warning title=R2::the R2 listing failed"
+          set -euo pipefail
+          D=/opt/carmacars; set -a; . $D/backup/walg.env; set +a
+          bucket="${WALG_S3_PREFIX#s3://}"; bucket="${bucket%%/*}"; IMAGE="${RCLONE_IMAGE:-rclone/rclone:1.68.2}"
+          provider=Other; [[ "$AWS_ENDPOINT" == *r2.cloudflarestorage.com* ]] && provider=Cloudflare
+          obscured=$(printf '%s' "$WALG_LIBSODIUM_KEY" | docker run --rm -i "$IMAGE" obscure -)
+          export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER="$provider" RCLONE_CONFIG_R2_ENDPOINT="$AWS_ENDPOINT" RCLONE_CONFIG_R2_REGION="${AWS_REGION:-auto}" RCLONE_CONFIG_R2_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true RCLONE_CONFIG_SC_TYPE=crypt RCLONE_CONFIG_SC_REMOTE="r2:$bucket/storage" RCLONE_CONFIG_SC_PASSWORD="$obscured" RCLONE_CONFIG_SC_FILENAME_ENCRYPTION=standard RCLONE_CONFIG_SC_DIRECTORY_NAME_ENCRYPTION=false
+          envs=(); for v in $(env | grep -oE '^RCLONE_CONFIG_[A-Z0-9_]+' | sort -u); do envs+=(-e "$v"); done
+          docker run --rm "${envs[@]}" "$IMAGE" size sc:current --include '**/backups/**' < /dev/null
+          REMOTE
 
   reboot:
     if: inputs.action == 'reboot'
