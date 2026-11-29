@@ -17,6 +17,7 @@ create function test.nmt_mail(p_user text, p_addr text, p_key text, p_cat text d
 select test.eq('a row for a test account is suppressed', test.nmt_mail('nmt_admin', 'verify-nmt@carmacars.ca', 'a'), 'suppressed:test account: no real email, text or push');
 select test.eq('by address alone too', test.nmt_mail(null, 'verify-other@carmacars.ca', 'b'), 'suppressed:test account: no real email, text or push');
 select test.eq('and a Resend test inbox', test.nmt_mail(null, 'delivered+x@resend.dev', 'c'), 'suppressed:test account: no real email, text or push');
+select test.eq('a real customer with +verify- in the address is queued', test.nmt_mail(null, 'jane+verify-x@gmail.com', 'j'), 'queued:');
 select test.eq('a real address is queued', test.nmt_mail('nmt_real', 'nmt_real@example.test', 'd'), 'queued:');
 
 -- the hourly Admin digest (the sender of the :30 bounces) writes nothing that can send

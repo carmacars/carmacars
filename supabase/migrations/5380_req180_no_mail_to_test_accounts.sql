@@ -13,11 +13,11 @@
 set local check_function_bodies = off;
 
 create or replace function app.outbox_no_test_no_suppressed() returns trigger
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if tg_table_name = 'notification_outbox' then
     if new.status not in ('queued', 'delayed') then return new; end if;
-    if app.is_test_user(new.recipient_user_id) or app.is_test_email(new.to_address) or app.email_is_test(new.to_address) then
+    if app.is_test_user(new.recipient_user_id) or app.is_test_email(new.to_address) then
       new.status := 'suppressed'; new.status_reason := 'test account: no real email, text or push';
     elsif coalesce(new.channel, 'email') in ('email', 'both') and app.email_suppressed(new.to_address, new.category = 'marketing') then
       new.status := 'suppressed'; new.status_reason := 'address suppressed';
@@ -28,6 +28,8 @@ begin
     else new.last_error := 'test account: no real email, text or push'; end if;
   end if;
   return new;
+exception when others then
+  return new; -- this guard never blocks a write
 end $$;
 revoke all on function app.outbox_no_test_no_suppressed() from public, anon, authenticated;
 grant execute on function app.outbox_no_test_no_suppressed() to service_role;
@@ -44,7 +46,7 @@ create trigger zzz_no_test_no_suppressed before insert or update of status, user
 
 -- what already waits
 update notification_outbox set status = 'suppressed', status_reason = 'test account: no real email, text or push'
- where status in ('queued', 'delayed') and (app.is_test_user(recipient_user_id) or app.is_test_email(to_address) or app.email_is_test(to_address));
+ where status in ('queued', 'delayed') and (app.is_test_user(recipient_user_id) or app.is_test_email(to_address));
 update notification_outbox o set status = 'suppressed', status_reason = 'address suppressed'
  where status in ('queued', 'delayed') and coalesce(channel, 'email') in ('email', 'both') and app.email_suppressed(o.to_address, o.category = 'marketing');
 update phone_outbox set status = 'skipped', status_reason = 'test account: no real email, text or push' where status in ('queued', 'delayed') and app.is_test_user(user_id);
