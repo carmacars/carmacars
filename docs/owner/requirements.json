@@ -2146,5 +2146,17 @@
     "done_when": "Incoming mail is sorted and tasks are tracked automatically.",
     "proof": "not yet verified against the code (earlier release); verification pass pending",
     "test": "to be added with the work"
+  },
+  {
+    "id": "REQ-180",
+    "title": "Test accounts and bounced addresses never get email, texts or push",
+    "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
+    "status": "in progress",
+    "asked": "Nov 28",
+    "owner_quote": "\"every hour at :30 several Delivery Status Notification (Failure) bounces arrive for verify-admin@carmacars.ca\" in the rent@carmacars.ca mailbox (test accounts must never be sent real email, SMS or push; a bounce stops repeat sends)",
+    "rule": "Test accounts (verify-* addresses, Resend test inboxes) are excluded where the outbox row is written, not per email. An address on the email suppression list (bounce, complaint, manual) is never queued again, whichever job writes the row.",
+    "done_when": "the hourly Admin digest, any other outbox insert, a text and a push to a test account are not sent, and a bounced address gets no repeat.",
+    "proof": "supabase/migrations/5380_req180_no_mail_to_test_accounts.sql: trigger zzz_no_test_no_suppressed on notification_outbox, phone_outbox and push_outbox. Sender found: app.admin_email_digests (supabase/migrations/5051_r50_admin_email_quiet.sql:261) inserted the hourly staff_digest_hourly row as 'queued' for verify-admin@carmacars.ca, skipping the suppression check of 0018:877.",
+    "test": "supabase/tests/99_req180_no_mail_to_test_accounts.sql"
   }
 ]

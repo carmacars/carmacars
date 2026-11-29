@@ -1604,3 +1604,12 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Owner: "i need ur help with an automatic organizer for the emails and with everything in my to do list"
 - Rule: Automatic email organiser and To do handling, running inside the account (not tied to one business inbox).
 - Done when: Incoming mail is sorted and tasks are tracked automatically.
+
+### REQ-180 Test accounts and bounced addresses never get email, texts or push
+- Status: in progress
+- Proof: supabase/migrations/5380_req180_no_mail_to_test_accounts.sql: trigger zzz_no_test_no_suppressed on notification_outbox, phone_outbox and push_outbox. Sender found: app.admin_email_digests (supabase/migrations/5051_r50_admin_email_quiet.sql:261) inserted the hourly staff_digest_hourly row as 'queued' for verify-admin@carmacars.ca, skipping the suppression check of 0018:877.
+- Test: supabase/tests/99_req180_no_mail_to_test_accounts.sql
+- Asked: Nov 28
+- Owner: "every hour at :30 several Delivery Status Notification (Failure) bounces arrive for verify-admin@carmacars.ca" in the rent@carmacars.ca mailbox (test accounts must never be sent real email, SMS or push; a bounce stops repeat sends)
+- Rule: Test accounts (verify-* addresses, Resend test inboxes) are excluded where the outbox row is written, not per email. An address on the email suppression list (bounce, complaint, manual) is never queued again, whichever job writes the row.
+- Done when: the hourly Admin digest, any other outbox insert, a text and a push to a test account are not sent, and a bounced address gets no repeat.
