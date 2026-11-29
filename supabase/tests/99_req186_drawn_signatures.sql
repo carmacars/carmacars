@@ -120,13 +120,32 @@ select test.eq('connector: each listed agreement shows its own signatures (the c
 
 -- ---------------------------------------------------------------- 4. every completed agreement gets its signed PDF
 delete from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b();
-insert into pdf_jobs (kind, ref, user_id, status, done_at) values ('renter_signed_copy', test.h67b(), test.h67u(), 'done', now() - interval '15 minutes');
+insert into pdf_jobs (kind, ref, user_id, status, attempts, done_at) values ('renter_signed_copy', test.h67b(), test.h67u(), 'done', 2, now() - interval '15 minutes');
 select test.eq('sweep: it finds the completed agreement with no signed copy', app.job_signed_copies() >= 1, true);
-select test.eq('sweep: a job done without a copy is queued again', (select status from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 'queued');
-select test.eq('sweep: a queued job is not queued twice', (select count(*) from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 1::bigint);
+select test.eq('sweep: a job done without a copy is queued again, its attempts kept, one sweep counted',
+  (select status || '/' || attempts || '/' || sweep_count from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 'queued/2/1');
+select app.job_signed_copies();
+select test.eq('sweep: a queued job is not queued again', (select count(*) || '/' || max(sweep_count) from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), '1/1');
 update pdf_jobs set status = 'failed' where kind = 'renter_signed_copy' and ref = test.h67b();
 select app.job_signed_copies();
-select test.eq('sweep: a failed job (it has its Admin To do) is left alone', (select status from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 'failed');
+select test.eq('sweep: a failed job (it has its Admin To do) is left alone', (select status || '/' || sweep_count from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 'failed/1');
+-- the cap: after 3 sweeps with no copy, one Admin To do and no fourth sweep
+update pdf_jobs set status = 'done', sweep_count = 3 where kind = 'renter_signed_copy' and ref = test.h67b();
+select app.job_signed_copies();
+select app.job_signed_copies();
+select test.eq('sweep cap: after 3 sweeps the job stays done, not queued a fourth time',
+  (select status || '/' || sweep_count from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 'done/3');
+select test.eq('sweep cap: one Admin To do for the booking, however often the sweep runs',
+  (select count(*) || '/' || max(queue) from tasks where task_type = 'signed_copy_missing' and booking_id = test.h67b() and status <> 'done'), '1/admin');
+-- only the booking's live agreement, completed in the last 14 days
+update pdf_jobs set status = 'done', sweep_count = 0 where kind = 'renter_signed_copy' and ref = test.h67b();
+update rental_agreements set completed_at = now() - interval '15 days' where booking_id = test.h67b() and status = 'completed';
+select app.job_signed_copies();
+select test.eq('sweep window: an agreement completed more than 14 days ago is not swept',
+  (select status from pdf_jobs where kind = 'renter_signed_copy' and ref = test.h67b()), 'done');
+update rental_agreements set completed_at = now() - interval '20 minutes' where booking_id = test.h67b() and status = 'completed';
+select test.eq('cron: without pg_cron one Admin To do says the sweep is not scheduled',
+  (select count(*) from tasks where task_type = 'job_not_scheduled' and queue = 'admin') >= 1 or exists (select 1 from pg_available_extensions where name = 'pg_cron'), true);
 
 update program_settings set esign_strict = w.esign_strict, esign_code_required = w.esign_code_required, booking_licence_required = w.booking_licence_required,
        amend_without_signature = w.amend_without_signature, esign_typed_fallback = w.esign_typed_fallback from h67_was w;

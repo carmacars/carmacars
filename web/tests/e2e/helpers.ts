@@ -172,7 +172,8 @@ export async function readyEsign(sql: ReturnType<typeof db>, signerId: string, c
   for (const k of ['damage', 'charges', 'fees', 'coverage', 'cancellation']) await sql`select public.server_esign_step(${id}::uuid, 'initial', ${sql.json({ code: k, path: `esign/${id}/initials-${k}.png` })})`;
   for (const k of ['esign', 'erecords', 'card']) await sql`select public.server_esign_step(${id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
   const path = `esign/${id}/signature.png`;
-  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path, full_name: 'E2e Signer' })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'full_name', jsonb_build_object('full_name', (select signer_name from esign_sessions where id = ${id}::uuid)))`;
   return path;
 }
 
@@ -224,9 +225,10 @@ export async function drawOn(page: Page, pad: Locator, points = 24) {
  *  line), the reading, each key term initialled, each consent, the drawn signature; resolves once the page's Sign
  *  button may be pressed. */
 /** REQ-186 (5420): the full name in its own field (the signature itself is drawn), saved when the field is left. */
-export async function signFullName(flow: Locator, name = 'E2e Signer') {
+export async function signFullName(flow: Locator, name?: string) {
   const f = flow.getByTestId('esign-full-name');
-  await f.fill(name);
+  // the name on file unless a test types another (a different name raises a To do for staff)
+  await f.fill(name ?? (await f.getAttribute('data-signer')) ?? '');
   await f.blur();
   await expect(flow.getByTestId('esign-name-saved')).toBeVisible({ timeout: 15_000 });
 }
@@ -345,7 +347,8 @@ export async function readyDocumentsEsign(sql: ReturnType<typeof db>, signerId: 
   for (const k of need!.i as string[]) await sql`select public.server_esign_step(${id}::uuid, 'initial', ${sql.json({ code: k, path: `esign/${id}/initials-${k}.png` })})`;
   for (const k of need!.c as string[]) await sql`select public.server_esign_step(${id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
   const path = `esign/${id}/signature.png`;
-  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path, full_name: 'E2e Signer' })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'full_name', jsonb_build_object('full_name', (select signer_name from esign_sessions where id = ${id}::uuid)))`;
   return path;
 }
 

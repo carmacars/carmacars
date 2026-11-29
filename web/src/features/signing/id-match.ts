@@ -49,3 +49,7 @@ export function placeLine(geo: { lat: number; lng: number; accuracy_m?: number |
   if (where) return `Place (from the IP address, not the device; the signer did not share their location): ${where}`;
   return 'Place: the signer did not share their location and the IP address gave no city';
 }
+
+/** After the signature step: a "redraw" answer (the drawing looked different from the ID) empties the signature box so
+ *  the signer draws again; any other answer leaves it as it is. */
+export const clearsPad = (r: { ok: boolean; code?: string } | null | undefined): boolean => !!r && !r.ok && r.code === 'redraw';

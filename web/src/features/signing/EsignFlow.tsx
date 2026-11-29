@@ -5,6 +5,7 @@ import { CONSENTS, type ConsentCode } from '@/features/agreement/extra';
 import { DOC_CONSENTS, type Term } from './terms';
 import { esignCheckCode, esignSaved, esignSendCode, esignSetMobile, esignStart, esignStep, esignUseSaved } from '@/server/actions/esign';
 import { sameName } from './names';
+import { clearsPad } from './id-match';
 import type { EsignContext, EsignReady, EsignView } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -36,6 +37,8 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const [sigBusy, setSigBusy] = useState(false);
   const sigTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sigSeq = useRef(0);
+  // REQ-186: a drawing that looked different from the ID empties the box (a new key remounts the pad)
+  const [padKey, setPadKey] = useState(0);
   // r48 (2911): a returning renter's saved signature and initials, one tap each
   const [saved, setSaved] = useState<{ saved_signature: boolean; saved_initials: boolean; initials: string | null } | null>(null);
   const [usedSaved, setUsedSaved] = useState(false);
@@ -89,8 +92,10 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (!png) { setSigPath(null); setSigBusy(false); return; }
     setSigBusy(true);
     sigTimer.current = setTimeout(() => {
-      void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || undefined })).then((d) => {
+      let redraw = false;
+      void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || undefined }).then((r) => { redraw = clearsPad(r); return r; })).then((d) => {
         if (seq !== sigSeq.current) return;
+        if (redraw) setPadKey((k) => k + 1);
         setSigPath((d as { path?: string } | null)?.path ?? null); setSigBusy(false);
       });
     }, 600);
@@ -190,14 +195,14 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
       {codeOk && v.viewed && initialsDone && consentsDone && <section className="es-step" data-state={v.signature ? 'done' : 'open'} aria-labelledby="es-5">
         <div className="es-step__head"><h3 className="d4" id="es-5">{n0 + (want.length > 0 ? 4 : 3)}. Sign</h3></div>
         <label className="field"><span className="label">Your full name, as on your ID</span>
-          <input className="input" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={saveName} data-testid="esign-full-name" /></label>
+          <input className="input" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={saveName} data-testid="esign-full-name" data-signer={v.signer_name} /></label>
         {nameSaved && <p className="xs muted" data-testid="esign-name-saved">Name saved.</p>}
         <>
             {saved?.saved_signature && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'center', marginBottom: 'var(--s-2)' }}>
               <><button className={`btn btn--sm ${usedSaved ? 'btn--ghost' : 'btn--primary'}`} type="button" disabled={busy || usedSaved} onClick={useSavedSignature} data-testid="esign-saved-signature" aria-describedby="why-esignflow-196">
                 {usedSaved ? 'Your saved signature is in' : 'Sign with your saved signature'}</button><WhyDisabled id="why-esignflow-196" why={((usedSaved)) ? 'Your saved signature is already used' : null} /></>
               <span className="small muted">{usedSaved ? 'Press the button below to finish. To change it, draw a new one in the box.' : 'The one you used last time. Or draw a new one below.'}</span></div>}
-            <SignaturePad id="es-sig" onChange={drew} />
+            <SignaturePad key={padKey} id="es-sig" onChange={drew} />
             {sigBusy && <p className="xs muted" role="status" data-testid="esign-sig-saving">Saving your signature…</p>}
           </>
         {nameDiffers && <p className="small muted" data-testid="esign-name-differs">This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</p>}

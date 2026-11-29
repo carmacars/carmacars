@@ -82,8 +82,14 @@ $n$  elsif p_kind = 'full_name' then
   elsif p_kind = 'signature' then
     -- 5420 (REQ-186): drawn only, whatever esign_typed_fallback says
     if d ->> 'method' is distinct from 'drawn' or coalesce(d ->> 'path', '') = '' then raise exception 'Draw your signature in the box' using errcode = '22023'; end if;
-    if nullif(btrim(coalesce(d ->> 'full_name', '')), '') is not null then
+    if length(btrim(coalesce(d ->> 'full_name', ''))) >= 3 then
+      -- the app sends the full name with the drawing (the site sends it as its own step)
       update esign_sessions set full_name = left(btrim(d ->> 'full_name'), 120) where id = s.id;
+      if not app.person_names_match(btrim(d ->> 'full_name'), s.signer_name) then
+        perform app.raise_task(p_type => 'signature_name_review', p_title => 'Check a signature: the full name typed differs from the name on file',
+          p_detail => format('%s typed "%s" as their full name when signing. Check it is the same person.', s.signer_name, left(btrim(d ->> 'full_name'), 120)),
+          p_booking => s.booking_id, p_queue => 'cs', p_priority => 'normal', p_dedupe => 'signature_name_review:' || s.id::text);
+      end if;
     end if;
     update esign_sessions set signature_method = 'drawn', signature_path = d ->> 'path', typed_fallback = false,
       -- the place: the signer's location when they shared it, else the IP address's city (always at least the address)
@@ -176,8 +182,14 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 
 -- ================================================================ 5. every completed agreement gets its signed PDF
--- A completed agreement with no signed copy 10 minutes after completion: its signed copy job is queued again (a job
--- that is done without a copy, or missing). A failed job is left alone: it has its Admin To do already.
+-- The booking's live agreement (the newest one that is not voided), completed in the last 14 days and still without a
+-- signed copy 10 minutes after completion: its signed copy job is queued again when it is done without a copy or
+-- missing. At most 3 sweeps a booking (pdf_jobs.sweep_count): after that one Admin To do (signed_copy_missing) and no
+-- more sweeps. A queued, running or failed job is left alone (a failed one has its Admin To do already). Its attempts
+-- are kept, so the job's own retry limit still holds.
+alter table pdf_jobs add column if not exists sweep_count integer not null default 0;
+comment on column pdf_jobs.sweep_count is 'How many times app.job_signed_copies queued this job again (5420, at most 3).';
+
 create or replace function app.job_signed_copies() returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -185,15 +197,27 @@ declare
   r record;
 begin
   for r in
-    select a.booking_id, coalesce((select x.user_id from renters x where x.id = b.renter_id), b.created_by) as user_id
-      from rental_agreements a join bookings b on b.id = a.booking_id join signature_requests q on q.id = a.signature_request_id
-     where a.status = 'completed' and q.signed_document_id is null and a.completed_at < now() - interval '10 minutes'
-       and not exists (select 1 from pdf_jobs j where j.kind = 'renter_signed_copy' and j.ref = a.booking_id and j.status <> 'done')
-     order by a.completed_at desc limit 50
+    with live as (
+      select distinct on (a.booking_id) a.booking_id, a.status, a.completed_at, a.signature_request_id
+        from rental_agreements a where a.status <> 'voided' order by a.booking_id, a.opened_at desc)
+    select l.booking_id, l.completed_at, coalesce((select x.user_id from renters x where x.id = b.renter_id), b.created_by) as user_id,
+           j.status as job_status, coalesce(j.sweep_count, 0) as sweeps
+      from live l join bookings b on b.id = l.booking_id join signature_requests q on q.id = l.signature_request_id
+      left join pdf_jobs j on j.kind = 'renter_signed_copy' and j.ref = l.booking_id
+     where l.status = 'completed' and q.signed_document_id is null
+       and l.completed_at between now() - interval '14 days' and now() - interval '10 minutes'
+       and (j.id is null or j.status = 'done')
+     order by l.completed_at desc limit 50
   loop
     continue when r.user_id is null;
-    insert into pdf_jobs (kind, ref, user_id) values ('renter_signed_copy', r.booking_id, r.user_id)
-    on conflict (kind, ref) do update set status = 'queued', attempts = 0, next_attempt_at = now(), last_error = null, done_at = null;
+    if r.sweeps >= 3 then
+      perform app.raise_task(p_type => 'signed_copy_missing', p_title => 'A signed agreement has no signed PDF',
+        p_detail => 'The signed copy was made again 3 times and the PDF is still missing. Open the booking, check the agreement and the PDF jobs, and tell your developer.',
+        p_booking => r.booking_id, p_queue => 'admin', p_priority => 'high', p_dedupe => 'signed_copy_missing:' || r.booking_id::text);
+      continue;
+    end if;
+    insert into pdf_jobs (kind, ref, user_id, sweep_count) values ('renter_signed_copy', r.booking_id, r.user_id, 1)
+    on conflict (kind, ref) do update set status = 'queued', next_attempt_at = now(), last_error = null, done_at = null, sweep_count = pdf_jobs.sweep_count + 1;
     n := n + 1;
   end loop;
   return n;
@@ -201,16 +225,21 @@ end $$;
 revoke all on function app.job_signed_copies() from public, anon, authenticated;
 grant execute on function app.job_signed_copies() to service_role;
 
+-- Without pg_cron the sweep never runs: one Admin To do says so (a database for tests has no pg_cron either).
 do $$
 begin
   if not exists (select 1 from pg_available_extensions where name = 'pg_cron') then
-    raise notice 'pg_cron is not available here: the signed copy sweep is not scheduled';
+    perform app.raise_task(p_type => 'job_not_scheduled', p_title => 'A scheduled job is not running: the signed agreement sweep',
+      p_detail => 'pg_cron is not available in this database, so app.job_signed_copies (missing signed PDFs) is not scheduled. Tell your developer.',
+      p_queue => 'admin', p_priority => 'normal', p_dedupe => 'job_not_scheduled:carmacars-signed-copies');
     return;
   end if;
   begin
     create extension if not exists pg_cron;
   exception when others then
-    raise warning 'pg_cron could not be created in this database (%): the signed copy sweep is not scheduled', sqlerrm;
+    perform app.raise_task(p_type => 'job_not_scheduled', p_title => 'A scheduled job is not running: the signed agreement sweep',
+      p_detail => format('pg_cron could not be created (%s), so app.job_signed_copies is not scheduled. Tell your developer.', left(sqlerrm, 200)),
+      p_queue => 'admin', p_priority => 'normal', p_dedupe => 'job_not_scheduled:carmacars-signed-copies');
     return;
   end;
   perform cron.schedule('carmacars-signed-copies', '7,37 * * * *', $q$select app.job_signed_copies()$q$);

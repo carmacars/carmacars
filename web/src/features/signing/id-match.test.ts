@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { idMatchAnswer, idMatchLine, placeLine, signatureMethodLabel } from './id-match.ts';
+import { clearsPad, idMatchAnswer, idMatchLine, placeLine, signatureMethodLabel } from './id-match.ts';
 
 // REQ-186 (5420): the ID comparison's answer, the audit page lines, and never "drawn" without a drawing.
 test('the model answer: match, mismatch, anything else unsure', () => {
@@ -32,4 +32,11 @@ test('the place: the device when shared, else the IP city labelled as such', () 
   assert.match(placeLine({ lat: 43.65321, lng: -79.38318, accuracy_m: 12 }, null), /device.*43\.6532, -79\.3832, within 12 m/);
   assert.match(placeLine(null, { source: 'ip', city: 'Toronto', region: 'ON', country: 'CA' }), /from the IP address, not the device.*Toronto, ON, CA/);
   assert.match(placeLine(null, { source: 'ip', ip: '203.0.113.9' }), /gave no city/);
+});
+
+test('a redraw answer empties the signature box; nothing else does', () => {
+  assert.equal(clearsPad({ ok: false, code: 'redraw' }), true);
+  assert.equal(clearsPad({ ok: false, code: 'refused' }), false);
+  assert.equal(clearsPad({ ok: true }), false);
+  assert.equal(clearsPad(null), false);
 });

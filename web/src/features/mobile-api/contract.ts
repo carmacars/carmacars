@@ -40,8 +40,10 @@ const passkeyCreated = obj({ id: b64u('the passkey', 1400), response: obj({ clie
 const passkeyAsserted = obj({ id: b64u('the passkey', 1400), response: obj({ clientDataJSON: b64u('the passkey'), authenticatorData: b64u('the passkey'), signature: b64u('the passkey') }) });
 
 const esignStep = obj({
-  kind: oneOf('viewed', 'document_opened', 'initial', 'initial_clear', 'consent', 'geolocation', 'signature'),
+  kind: oneOf('viewed', 'document_opened', 'initial', 'initial_clear', 'consent', 'geolocation', 'signature', 'full_name'),
   title: opt(str({ max: 160 })), code: opt(str({ max: 60 })), png: opt(str({ max: 600_000, trim: false })), typed: opt(str({ max: 120 })),
+  // REQ-186 (5420): the full name typed in its own field, sent with the drawing or as its own step
+  fullName: opt(str({ max: 120 })),
   lat: opt(num({ min: -90, max: 90 })), lng: opt(num({ min: -180, max: 180 })), accuracy: opt(num({ min: 0, max: 100_000 }))
 });
 const photoRef = obj({ bucket: str({ max: 60 }), path: str({ max: 300 }), angle: opt(str({ max: 40 })) });
@@ -235,7 +237,7 @@ export interface StartedPayment { provider: 'stripe' | 'fake' | 'helcim' | 'off'
 export interface UploadSlot { url: string; headers: Record<string, string>; ticket: string }
 export interface EsignView {
   id: string; signer_name: string; channels: Array<{ channel: 'sms' | 'email'; to: string }>; code_sent_to: string | null; verified: boolean; viewed: boolean; code_required: boolean;
-  required_initials: string[]; required_consents: string[]; initials: string[]; consents: string[]; signature: 'drawn' | 'typed' | null; typed_fallback_allowed: boolean; signed: boolean; ready: boolean;
+  required_initials: string[]; required_consents: string[]; initials: string[]; consents: string[]; signature: 'drawn' | 'typed' | null; signed: boolean; ready: boolean;
   default_channel?: 'sms' | 'email' | null; devCode?: string; path?: string;
 }
 export type AgreementBlock = { t: 'title' | 'h2' | 'h3' | 'p' | 'ul' | 'ol' | 'table' | 'signatures' | 'initials'; text?: string; items?: string[]; head?: string[]; rows?: unknown[]; kv?: boolean };
