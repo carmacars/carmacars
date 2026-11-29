@@ -70,6 +70,8 @@
   "owner.vehicle_listed": {"owner": "owner_vehicle_listed"},
   "owner.car_photos_ready": {"owner": "owner_car_photos_ready", "staff_va_fleet": "staff_car_photos_ready"},
   "owner.exit_notice": {"owner": "owner_exit_notice_received", "staff_va_fleet": "staff_exit_notice_received"},
+  "owner.buyout_requested": {"owner": "owner_buyout_requested", "staff_admin": "staff_buyout_requested"},
+  "owner.buyout_decided": {"owner": "owner_buyout_decided", "staff_admin": "gap: none: the Admin made the decision and sees it on the owner page"},
   "owner.exit_completed": {"owner": "owner_exit_completed"},
   "owner.fee_change": {"owner": "owner_fee_change_notice"},
   "owner.invoice_issued": {"owner": "owner_invoice_issued"},

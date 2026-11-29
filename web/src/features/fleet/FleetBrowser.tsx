@@ -277,9 +277,9 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
                   style={{ ['--fill' as string]: `${((max - minP) / Math.max(1, maxP - minP)) * 100}%` }} onChange={(e) => setMax(Number(e.target.value))} />
                 <p className="small strong num" id="fl-max-out">{max >= maxP ? 'Any price' : `Up to ${money(max * 100)} a day`}</p>
               </div>
-              <div className="filters__group">
+              {hasDates && <div className="filters__group">
                 <label className="check"><input type="checkbox" checked={showBooked} onChange={(e) => setShowBooked(e.target.checked)} /><span>Also show cars booked for my dates</span></label>
-              </div>
+              </div>}
               <div className="filters__foot">
                 <button type="button" className="btn btn--quiet" onClick={clearAll}>Clear all</button>
                 <button type="button" className="btn btn--primary" onClick={closePanel}>{shown.length ? 'Show cars' : 'No cars match'}</button>

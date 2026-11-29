@@ -183,6 +183,19 @@ export async function giveExitNotice(vehicleId: string, reason: string, returnTo
   } catch (e) { return fail(dbMessage(e)); }
 }
 
+/** REQ-172 (5322): the owner asks CarmaCars to buy one of their cars; the database checks the car is theirs, starts the
+ *  2-month notice, raises the Admin To do and sends both emails. */
+export async function requestBuyout(vehicleId: string, note: string, confirmed: boolean): Promise<R<{ closes_by: string }>> {
+  if (!confirmed) return invalid({ confirm: 'Tick the box to confirm.' });
+  try {
+    const { user, home } = await owner();
+    if (!home.vehicles.some((v) => v.vehicle_id === vehicleId)) return fail('Vehicle not found');
+    const r = await door<{ closes_by: string }>(user.id, 'ops_do', 'owner_buyout_request', { vehicle_id: vehicleId, note: note.trim().slice(0, 500) });
+    revalidatePath('/owner'); revalidatePath(`/owner/vehicles/${vehicleId}`);
+    return { ok: true, data: r };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
 /** REQ-141 (5212): the owner adds the plate of their car once it is registered (the database checks the car is theirs
  *  and that no real plate is on file yet). */
 export async function addOwnerPlate(vehicleId: string, plate: string): Promise<R<{ plate: string }>> {

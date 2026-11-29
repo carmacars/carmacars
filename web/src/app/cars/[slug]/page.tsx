@@ -193,8 +193,8 @@ export default async function CarPage({ params }: Params) {
             {(c.description ?? '').split(/\n{2,}/).filter(Boolean).map((x, i) => <p key={i} className="car-top__blurb">{x}</p>)}
             <dl className="keyspecs">
               {c.seats ? <div><dt>Seats</dt><dd className="num">{c.seats}</dd></div> : null}
-              <div><dt>Gearbox</dt><dd>{/^automatic/i.test(c.transmission ?? '') ? 'Auto' : c.transmission}</dd></div>
-              <div><dt>{ev ? 'Power' : 'Fuel'}</dt><dd>{ev ? 'Electric' : c.fuel === 'gasoline' ? 'Gas' : FUEL_LABEL[c.fuel]}</dd></div>
+              <div><dt>Gearbox</dt><dd>{/^automatic/i.test(c.transmission ?? '') ? 'Automatic' : c.transmission}</dd></div>
+              <div><dt>{ev ? 'Power' : 'Fuel'}</dt><dd>{ev ? 'Electric' : FUEL_LABEL[c.fuel] ?? c.fuel}</dd></div>
               <div><dt>Km a day</dt><dd className="num">{c.km_allowance_per_day}</dd></div>
             </dl>
             <div className="car-top__cta">

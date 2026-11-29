@@ -21,8 +21,8 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 .tags .m{background:#D0111B;border-color:#D0111B;color:#fff}.tags .d{background:#000;color:#fff}
 .ln a{font-size:13px;font-weight:700;color:#111;margin-right:12px}
 </style></head><body>
-<header><div class="wm">Carma<b>Cars</b></div><p>308 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
-<nav><a href="#renter">Renter <span>115</span></a><a href="#owner">Owner <span>68</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>29</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>18</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
+<header><div class="wm">Carma<b>Cars</b></div><p>311 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
+<nav><a href="#renter">Renter <span>115</span></a><a href="#owner">Owner <span>70</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>30</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>18</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
 <main>
 <h2 id="renter">Renter (115)</h2>
 <div class="grid">
@@ -717,7 +717,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/text_fell_back.html">HTML</a><a href="../dist/text_fell_back.txt">Text</a><a href="../shots/text_fell_back.desktop.png">Desktop</a><a href="../shots/text_fell_back.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="owner">Owner (68)</h2>
+<h2 id="owner">Owner (70)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/document_signing_code.html"><img loading="lazy" src="../shots/document_signing_code.desktop.png" alt="Screenshot of document_signing_code"></a><div class="b">
 <div class="code">document_signing_code</div><div class="sub">Your CarmaCars signing code: 482913</div>
@@ -790,6 +790,18 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A booking of type owner (an Owner Booking: the owner driving their own vehicle) changes to confirmed, after the owner signs the Owner Rental agreement and staff confirm the licence is valid.</div>
 <div class="ln"><a href="../dist/owner_booking_confirmed.html">HTML</a><a href="../dist/owner_booking_confirmed.txt">Text</a><a href="../shots/owner_booking_confirmed.desktop.png">Desktop</a><a href="../shots/owner_booking_confirmed.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_buyout_decided.html"><img loading="lazy" src="../shots/owner_buyout_decided.desktop.png" alt="Screenshot of owner_buyout_decided"></a><div class="b">
+<div class="code">owner_buyout_decided</div><div class="sub">Your buyout request for your 2021 Toyota Camry: accepted</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-172 (migration 5322): an Admin accepts or declines an owner's buyout request (Admin &gt; Owners &gt; the owner, Leaving and buyouts), or the request lapses with no answer by the end of the notice (app.job_buyouts_lapse). Accepted needs the Canadian Black Book value on the request; the price is that value plus the Buyout Premium (10%).</div>
+<div class="ln"><a href="../dist/owner_buyout_decided.html">HTML</a><a href="../dist/owner_buyout_decided.txt">Text</a><a href="../shots/owner_buyout_decided.desktop.png">Desktop</a><a href="../shots/owner_buyout_decided.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_buyout_requested.html"><img loading="lazy" src="../shots/owner_buyout_requested.desktop.png" alt="Screenshot of owner_buyout_requested"></a><div class="b">
+<div class="code">owner_buyout_requested</div><div class="sub">We have your buyout request for your 2021 Toyota Camry</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-172 (migration 5322): the owner asks CarmaCars to buy one of their cars, in the owner portal on the car page (Leaving). The request starts the notice (2 months on the new agreement, 30 days until the owner accepts it); an Admin gets the To do &quot;Buyout request&quot; and the email staff_buyout_requested at the same moment.</div>
+<div class="ln"><a href="../dist/owner_buyout_requested.html">HTML</a><a href="../dist/owner_buyout_requested.txt">Text</a><a href="../shots/owner_buyout_requested.desktop.png">Desktop</a><a href="../shots/owner_buyout_requested.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/owner_car_cost_added.html"><img loading="lazy" src="../shots/owner_car_cost_added.desktop.png" alt="Screenshot of owner_car_cost_added"></a><div class="b">
 <div class="code">owner_car_cost_added</div><div class="sub">A cost for your 2021 Toyota RAV4: $96.05</div>
@@ -1155,7 +1167,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/investor_statement_ready.html">HTML</a><a href="../dist/investor_statement_ready.txt">Text</a><a href="../shots/investor_statement_ready.desktop.png">Desktop</a><a href="../shots/investor_statement_ready.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="staff_admin">Staff: admin (29)</h2>
+<h2 id="staff_admin">Staff: admin (30)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/admin_call_cancelled.html"><img loading="lazy" src="../shots/admin_call_cancelled.desktop.png" alt="Screenshot of admin_call_cancelled"></a><div class="b">
 <div class="code">admin_call_cancelled</div><div class="sub">Weekly Admin call: removed from your calendar</div>
@@ -1192,6 +1204,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span><span class="d">Digest</span></div>
 <div class="tr">A task that only an admin can approve is raised, other than a tracker disable: a refund outside the tier table or over the staff member's limit, a deposit release with a hold-back, a price override, a fee off the grid, or a write-off. Queued for the next admin digest. Sent immediately instead when its due time is within 4 hours.</div>
 <div class="ln"><a href="../dist/staff_approval_needed.html">HTML</a><a href="../dist/staff_approval_needed.txt">Text</a><a href="../shots/staff_approval_needed.desktop.png">Desktop</a><a href="../shots/staff_approval_needed.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/staff_buyout_requested.html"><img loading="lazy" src="../shots/staff_buyout_requested.desktop.png" alt="Screenshot of staff_buyout_requested"></a><div class="b">
+<div class="code">staff_buyout_requested</div><div class="sub">Buyout request: Jordan Lee, 2021 Toyota Camry, decide by Thu, Jan 28, 2027</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-172 (migration 5322): an owner asks CarmaCars to buy one of their cars (owner portal, the car page, Leaving). Sent to the Admins at once, with the To do &quot;Buyout request&quot; due at the end of the notice.</div>
+<div class="ln"><a href="../dist/staff_buyout_requested.html">HTML</a><a href="../dist/staff_buyout_requested.txt">Text</a><a href="../shots/staff_buyout_requested.desktop.png">Desktop</a><a href="../shots/staff_buyout_requested.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_digest_eod_admin.html"><img loading="lazy" src="../shots/staff_digest_eod_admin.desktop.png" alt="Screenshot of staff_digest_eod_admin"></a><div class="b">
 <div class="code">staff_digest_eod_admin</div><div class="sub">Admin end of day: 4 items open, Tue, Oct 20</div>

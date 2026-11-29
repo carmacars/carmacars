@@ -5,7 +5,8 @@ import { money, pct } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { Back, Dl } from '@/features/portal/Blocks';
 import { CarPhoto, day, InvoiceRows, OwnerBookingRow } from '@/features/owner/Blocks';
-import { ExitNoticeForm, OwnerPlateForm } from '@/features/owner/OwnerForms';
+import { BuyoutForm, ExitNoticeForm, OwnerPlateForm, type ExitTerms } from '@/features/owner/OwnerForms';
+import { buyoutStatus, type BuyoutRow } from '@/features/owner/buyout';
 import { plateMissing } from '@/features/vehicles/plate';
 import { OwnerUpload, type UploadKind } from '@/features/owner/OwnerUpload';
 import { MODE_LABEL, ONBOARDING_STATUS, TRACKER_LATER } from '@/features/owner/types';
@@ -54,6 +55,10 @@ export default async function OwnerVehicle({ params }: { params: Promise<{ id: s
   const trackerEvents = loc?.tracker ? await door<{ days: number; events: OwnerEvent[] }>(user.id, 'ops_read', 'owner_tracker_events', { vehicle: id }).catch(() => null) : null;
   const enrolled = live.key !== 'onboarding';
   const exit = home.exits.find((x) => x.vehicle_id === id && x.status === 'notice');
+  // REQ-172 (5322): the exit terms in force and this car's buyout requests
+  const leaving = await door<{ terms: ExitTerms; buyouts: BuyoutRow[] }>(user.id, 'ops_read', 'owner_buyouts', { vehicle_id: id }).catch(() => null);
+  const exitTerms: ExitTerms = leaving?.terms ?? { exit_notice_months: 2, free_retransfer_months: 6, buyout_premium_bps: 1000 };
+  const buyout = leaving?.buyouts.find((b) => b.status === 'offered' || b.status === 'accepted') ?? null;
   // the car's listing: photos and progress while one is open (an owner's listing is reviewed by staff)
   const listable = !['exited', 'total_loss', 'declined'].includes(v.status) && v.management_mode !== 'turo_only';
   const current = listable ? await door<{ intake_id: string; state: string; open: boolean } | null>(user.id, 'ops_read', 'listing_current', { vehicle: id }).catch(() => null) : null;
@@ -152,10 +157,15 @@ export default async function OwnerVehicle({ params }: { params: Promise<{ id: s
           {limits && carLimits && <section className="pt-card stack" aria-labelledby="ow-limits" data-testid="vehicle-price-limits"><h2 className="d4" id="ow-limits">Price limits</h2>
             <p className="small">The lowest and highest daily rate this car is rented at. Short-notice and booked-ahead pricing, promo codes and our offers stay between them.</p>
             <PriceLimitsForm who="owner" scope="car" vehicleId={id} min={carLimits.car.min_daily_cents} max={carLimits.car.max_daily_cents} inherited={limits.owner} /></section>}
-          <section className="pt-card" aria-labelledby="ow-exit"><h2 className="d4" id="ow-exit">Leaving</h2>
+          <section className="pt-card stack" id="leaving" aria-labelledby="ow-exit" data-testid="vehicle-leaving"><h2 className="d4" id="ow-exit">Leaving</h2>
             {exit ? <p>Notice given. Exit Date <b>{day(exit.exit_date)}</b>. Transfer-back fees are paid by {exit.retransfer_fees_paid_by === 'carmacars' ? 'CarmaCars' : 'you'}.</p>
-              : EXIT_ALLOWED.includes(v.status) ? <ExitNoticeForm vehicleId={id} />
+              : buyout ? <div className="stack" data-testid="vehicle-buyout"><p><b>{buyoutStatus(buyout.status)}.</b> Asked {day(buyout.offered_on)}; the notice ends <b>{day(buyout.closes_by)}</b>.</p><p className="small">{buyout.value_note}</p>
+                  {buyout.decision_note && <p className="small muted">{buyout.decision_note}</p>}</div>
+              : EXIT_ALLOWED.includes(v.status) ? <>
+                <ExitNoticeForm vehicleId={id} terms={exitTerms} />
+                {!home.fleet_supplier && <BuyoutForm vehicleId={id} terms={exitTerms} />}</>
               : <p className="small muted">{v.status === 'onboarding' ? 'This vehicle is still being onboarded. To stop, call or message us and we withdraw it.' : 'Notice cannot be given on this vehicle now.'}</p>}
+            {!exit && !buyout && (() => { const last = leaving?.buyouts.find((b) => b.status === 'declined'); return last ? <p className="small muted">Your buyout request of {day(last.offered_on)} was declined{last.decision_note ? `: ${last.decision_note}` : ''}.</p> : null; })()}
           </section>
         </aside>
       </div>

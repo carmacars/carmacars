@@ -1323,37 +1323,37 @@
     "id": "REQ-172",
     "title": "Owner exit terms: 2 months' notice, buyout at blue book plus 10%",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)",
     "owner_quote": "\"car owners must give us a 2 month notice if they want their car back or if they want us to purchase their car. if a vehicle owner wants, we can purchase their car for the blue book value plus 10% but we need that 2 month notice\" (and after 6 months the company covers the transfer-back fees)",
     "rule": null,
     "done_when": "the owner agreement, the owner portal (ask for the car back or a buyout) and Admin show these terms, and a request starts the 2-month clock.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "branch h51o-owner-terms (not on main): migration 5322 (Program settings exit_notice_months 2; app.give_exit_notice ends the notice at 2 months, a fleet lease car at its own lease terms; app.owner_buyout_request starts the 2-month clock on vehicle_buyouts.closes_by, Black Book value on file plus 10%, never a made-up price, Admin To do owner_buyout and emails owner_buyout_requested, staff_buyout_requested; app.owner_buyout_decide: Admin enters the value, accepts, declines, closes, email owner_buyout_decided); docs/source/v2_enrollment.md 12.1, 12.2, 12.5 and Schedule B (Exit Notice Period 2 months), v2_flat_rate_enrollment.md 10.1; owner portal web/src/app/owner/vehicles/[id]/page.tsx (Leaving: notice and Ask us to buy it, web/src/features/owner/OwnerForms.tsx); Admin web/src/features/admin/LeavingCard.tsx on /admin/owners/[id]; list-your-car says 2 months. REQ-178: owners on the old agreement keep 30 days until they accept owner-v4-5322 (published by 5322 with Requires acceptance, app.exit_notice_rule); fleet lease cars show their lease notice; an accepted buyout raises the To do owner_buyout_close (sale papers, lender payoff); no answer by closes_by lapses (app.job_buyouts_lapse, hourly)",
+    "test": "supabase/tests/99_h51o_owner_exit_terms.sql; supabase/tests/11_owners_forms_listings.sql (H, L); web/src/features/owner/exit-terms.test.ts"
   },
   {
     "id": "REQ-173",
     "title": "Leased and financed cars: lender permission and a \"not advised\" warning",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)",
     "owner_quote": "\"a leased vehicle can follow the same instructions as a financed vehicle but there should be a warning that it is not advised\" / \"the unprotected paths should be offered yes\"",
     "rule": null,
     "done_when": "onboarding of a financed or leased car asks for the lender's permission, a leased car shows the warning, and the unprotected paths stay available.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "branch h51o-owner-terms (not on main): the permission choice for a financed or leased car already existed (ApplyWizard: I have it in writing, I do not have it yet, I will proceed without it, with the Form C warning; Title Agreement 7 and Form C); added the leased-car warning LEASED_NOT_ADVISED (web/src/features/owner/apply-schema.ts) on the application (ApplyWizard), the owner portal and staff Add a car (AddOwnerCar) and the VIN list (VinList). Methods unchanged: a leased car keeps Transfer (situation S6), the unprotected path stays open",
+    "test": "web/src/features/owner/exit-terms.test.ts; e2e: GAP"
   },
   {
     "id": "REQ-174",
     "title": "The Oct 16 site audit findings",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Oct 16 (https://claude.ai/chat/dfa023a1-8c13-4f8f-b508-9cc72a2d52ec)",
     "owner_quote": "\"do a thorough check of carmacars.ca\" / \"describe any issues and how to fix them and how to make it better. do a deep dive on security\"",
     "rule": null,
     "done_when": "each finding of that audit (car pages noindex and missing from the sitemap, share-preview images, car-page date picker, copy fixes, staff two-step) is checked against the live site and fixed or struck with a reason.",
-    "proof": "none yet (JSON-LD exists: web/src/components/JsonLd.tsx). SEO findings checked in code (docs/seo/2026-11-28-audit.md section 8): car pages are indexable unless sample (web/src/app/cars/[slug]/page.tsx noindex: !c.indexable), listed in /sitemap-cars.xml, and carry their first exterior photo as the share image; each needs a live check",
-    "test": "GAP"
+    "proof": "branch h51o-owner-terms (not on main), the non-SEO findings of the Oct 16 audit (artifact 49fe6d40): fixed: cancellation meta now states the 48-hour condition of the 95% tier (public.calc_cancellation 0003:196); terms of use no longer say Part 2 and Part 3 (migration 5322, legal.terms); how-it-works says documents are due right after paying when pickup is under 24 hours away (0020:3071 greatest(pickup - 24h, now)); requirements fee table lists the two damage administration fees; list-your-car says A short form instead of Seven questions; car page key specs say Automatic and Gasoline like the spec table; Also show cars booked for my dates shows only once dates are chosen. Struck: car-page date picker (CarBooking.tsx renders the Calendar on the client; the audit's fetcher ran no JavaScript; covered by web/tests/e2e/calendar-widths.spec.ts); Cookie choices (already a button, components/CookieBanner.tsx:36); daily-rate filter and result count (already a range and a count, FleetBrowser.tsx:276, 207); one business day vs 2 hours (owner reply and renter reply are different settings, ownerReply token); deposit wording (pay page already says charged now and refunded after the rental). Struck, owner decision (REQ-178, Nov 28 22:27, \"No need for an authenticator app.\"): staff two-step stays off (require_staff_two_step false). SEO items: the SEO helper",
+    "test": "supabase/tests/99_h51o_owner_exit_terms.sql (section 5, terms); others: GAP (copy, no test)"
   },
   {
     "id": "REQ-175",
@@ -1424,8 +1424,8 @@
     "owner_quote": "\"whenever somebody signs in, there's a new agreement for any of the accounts across renter, staff, owners, investor, or anything. Then the new agreement should just be a simple tap here to accept new terms type of thing, right?\"",
     "rule": "when a new version of any agreement or terms that a person's account is bound by is published (renter terms, staff agreements, owner agreements and the 2-month notice, investor documents, lead generator terms, and any other), that person sees one screen at their next sign-in: what changed in plain words, a link to the full text, and one \"Accept new terms\" button. Acceptance is recorded with the version, time and person, and the signed copy is kept. Nothing else is asked. A legal document that needs a real signature (a new car's Schedule A, a power of attorney) keeps its signing flow.",
     "done_when": "publishing a new version of any account type's terms shows the one-tap screen at the next sign-in for those accounts, the acceptance is stored and shown in Admin, and the owner 2-month notice applies to an owner from the moment they accept it (owners on the old version keep 30 days until they do).",
-    "proof": "to be added with the work",
-    "test": "GAP"
+    "proof": "branch h51o-owner-terms (not on main): the one-tap screen of 0721 (TermsGate, every portal: renter /account, owner, investor, staff and field, lead generators included as staff) now shows what changed, the full text behind Read the full text, and one Accept new terms button with no checkbox (web/src/features/terms/TermsGate.tsx, TermsAccept.tsx); acceptance stored with version, time, person, IP and text SHA-256 (terms_acceptances, 0721) and listed in Admin > Settings > Terms; migration 5322 publishes owner-v4-5322 (the 2-month notice) with Requires acceptance and app.exit_notice_rule gives 2 months only from acceptance (30 days before); signature documents keep their flow. Staff two-step stays off",
+    "test": "supabase/tests/99_h51o_owner_exit_terms.sql (1b); web/src/features/owner/exit-terms.test.ts (one tap)"
   },
   {
     "id": "REQ-070",

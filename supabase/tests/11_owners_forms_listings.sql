@@ -395,8 +395,8 @@ update program_settings set lead_hourly_limit = 5 where id = (app.settings()).id
 -- ------------------------------------------------------------------ H. exit notice
 create temp table ofl_exit1 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_olga'), '{"reason": "Selling"}') as r;
 grant all on ofl_exit1 to authenticated, anon;
-select test.eq('H notice period from the settings (30 days), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',
-  (select ((r ->> 'exit_date')::date = app.today() + (app.settings()).notice_period_days)::text || '/' || (r ->> 'retransfer_fees_paid_by') from ofl_exit1)
+select test.eq('H exit notice from the settings (2 months, REQ-172 5311), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',
+  (select ((r ->> 'exit_date')::date = (app.today() + make_interval(months => (app.settings()).exit_notice_months))::date)::text || '/' || (r ->> 'retransfer_fees_paid_by') from ofl_exit1)
   || '/' || (select status from vehicles where id = test.id('vehicle:oflB'))
   || '/' || (select count(*) from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:oflB') and reason = 'exit')
   || '/' || (select count(*) from tasks where task_type = 'owner_exit' and vehicle_id = test.id('vehicle:oflB'))
@@ -409,10 +409,10 @@ select app.withdraw_exit_notice(((select r from ofl_exit1) ->> 'exit_id')::uuid,
 select test.eq('H the notice is withdrawn: car available again, block gone, task cancelled',
   (select status from vehicles where id = test.id('vehicle:oflB')) || '/' || (select count(*) from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:oflB') and reason = 'exit')
   || '/' || (select status from tasks where task_type = 'owner_exit' and vehicle_id = test.id('vehicle:oflB')), 'available/0/cancelled');
--- the notice is dated 40 days ago, so the settings row in force then applies
-create temp table ofl_frm as select id, free_retransfer_months as m from program_settings where id = (app.settings(app.today() - 40)).id;
+-- the notice is dated 70 days ago (past the 2 months of 5311), so the settings row in force then applies
+create temp table ofl_frm as select id, free_retransfer_months as m from program_settings where id = (app.settings(app.today() - 70)).id;
 update program_settings set free_retransfer_months = 0 where id = (select id from ofl_frm);
-create temp table ofl_exit2 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_cs'), jsonb_build_object('notice_received_at', now() - interval '40 days')) as r;
+create temp table ofl_exit2 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_cs'), jsonb_build_object('notice_received_at', now() - interval '70 days')) as r;
 grant all on ofl_exit2 to authenticated, anon;
 update program_settings p set free_retransfer_months = f.m from ofl_frm f where p.id = f.id;
 select test.eq('H with the free transfer-back period set to 0 months in the settings, CarmaCars pays', (select r ->> 'retransfer_fees_paid_by' from ofl_exit2), 'carmacars');
@@ -686,7 +686,7 @@ select test.eq('L an owner starting on her own car needs review',
   (app.start_listing_intake(test.id('ofl_olga'), jsonb_build_object('vehicle_id', test.id('vehicle:oflG'))) ->> 'review_required'), 'true');
 select test.eq('L and is recorded as the owner', (select started_role from listing_intakes where vehicle_id = test.id('vehicle:oflG')), 'owner');
 select test.eq('L a listed car under exit notice stays listed until the exit',
-  (app.give_exit_notice(test.id('vehicle:oflD'), test.id('ofl_admin'), jsonb_build_object('notice_received_at', now() - interval '35 days')) ->> 'exit_id') is not null
+  (app.give_exit_notice(test.id('vehicle:oflD'), test.id('ofl_admin'), jsonb_build_object('notice_received_at', now() - interval '70 days')) ->> 'exit_id') is not null
   and (select status from vehicle_listings where vehicle_id = test.id('vehicle:oflD')) = 'published', true);
 select test.eq('L completing the exit takes it off the website with its redirect',
   (select app.complete_exit(e.id, test.id('ofl_admin')) -> 'listing' ->> 'status_code' from vehicle_exits e where e.vehicle_id = test.id('vehicle:oflD') and e.status = 'notice'),

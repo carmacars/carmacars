@@ -28,7 +28,8 @@ export default async function Requirements() {
     ['Fuel', 'Less fuel than at pickup', 'Pump price + {{fuelPct}}, + {{fuelFee}}'], ['Recharging', 'Less charge than at pickup', '{{evPer}} per 10% of battery, + {{fuelFee}}'],
     ['Cleaning', 'More than a standard clean', '{{clean}}; {{cleanHeavy}} if heavy'], ['Pet cleaning', 'Hair, odour or soiling', '{{pet}}'], ['Smoking', 'Evidence of smoking or vaping', '{{smoke}}'],
     ['Lost key or fob', 'Each one', 'Replacement cost + {{keyFee}}'], ['Tolls', 'Each toll invoice, on top of the toll', '{{tollFee}}'],
-    ['Tickets, fines, towing, impound', 'Each item, on top of its amount', '{{ticketFee}}'], ['Declined payment', 'Once per declined charge', '{{declined}}']
+    ['Tickets, fines, towing, impound', 'Each item, on top of its amount', '{{ticketFee}}'], ['Declined payment', 'Once per declined charge', '{{declined}}'],
+    ['Damage administration', 'A claim on our fleet policy', '{{adminClaim}}'], ['Damage administration', 'Damage billed at cost, under the deductible', '{{adminOther}}']
   ];
   return (
     <div className="p-req">
