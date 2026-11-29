@@ -1038,6 +1038,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: no sitemap lists a page that is switched off or answers anything but 200: places in regions that are off (place_regions.is_enabled; 2402: everything outside Ontario), model years below vpage_min_year, synonym terms that answer 301 to their group, unpublished cars, noindex pages. Search Console lists 372 sitemaps (371 pending, 1 with errors, e.g. https://carmacars.ca/sitemap-families.xml): a retired sitemap file answers 404 or is dropped from the sitemap index, so Google stops reading it.
 - Done when: no sitemap lists a URL that answers anything but 200 (off regions, years below vpage_min_year, synonym terms, unpublished cars, noindex pages); a 99_ test generates every sitemap and checks each URL against the same rules the pages use; retired sitemap files answer 404 or are not in the index.
 
+### REQ-177 AI receptionist cheaper than Quo's Sona (later)
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 22:23
+- Owner: "add it as a task that we want to do later, but I want to have a AI receptionist that is cheaper than Quos sona."
+- Rule: a later task, not started until the owner says. An AI receptionist answers calls to the business line (questions, bookings, routing to staff), costing less per month and per minute than Quo's Sona, keeping the Quo number and staff routing.
+- Done when: a cost comparison against Sona is written, the owner picks an option, and the receptionist answers live calls at a lower cost.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide

@@ -1392,6 +1392,18 @@
     "test": "supabase/tests/99_r50h2_sitemap_live_pages.sql; web/src/features/seo/sitemap-paths.test.ts"
   },
   {
+    "id": "REQ-177",
+    "title": "AI receptionist cheaper than Quo's Sona (later)",
+    "area": "10. Staff portals and academy",
+    "status": "not started",
+    "asked": "Nov 28 22:23",
+    "owner_quote": "\"add it as a task that we want to do later, but I want to have a AI receptionist that is cheaper than Quos sona.\"",
+    "rule": "a later task, not started until the owner says. An AI receptionist answers calls to the business line (questions, bookings, routing to staff), costing less per month and per minute than Quo's Sona, keeping the Quo number and staff routing.",
+    "done_when": "a cost comparison against Sona is written, the owner picks an option, and the receptionist answers live calls at a lower cost.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-070",
     "title": "Townhall join and slide",
     "area": "11. Townhall and weekly Admin call",
