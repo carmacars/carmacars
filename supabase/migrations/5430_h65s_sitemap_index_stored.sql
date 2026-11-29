@@ -69,7 +69,7 @@ begin
     begin
       execute 'insert into app.sitemap_reads_cache (name, v, refreshed_at) select $1, v, now() from (' || r.q || ') x(v) where v is not null
                on conflict (name) do update set v = excluded.v, refreshed_at = excluded.refreshed_at' using r.name;
-    exception when others then
+    exception when query_canceled or others then -- query_canceled: a statement_timeout is not caught by others
       raise warning '5430: the sitemap list % was not stored: %', r.name, sqlerrm;
     end;
   end loop;
@@ -88,4 +88,5 @@ $$;
 revoke all on function app.sitemap_rows_refresh(), public.sitemap_read(text) from public, anon, authenticated;
 grant execute on function app.sitemap_rows_refresh(), public.sitemap_read(text) to service_role;
 
-select app.sitemap_rows_refresh();
+-- no refresh here: a full refresh rebuilds about 9.6M rows inside the deploy transaction (5390). The 10-minute job fills the
+-- lists within 10 minutes; until then the index lists its files without dates and /sitemap-families.xml answers 503.
