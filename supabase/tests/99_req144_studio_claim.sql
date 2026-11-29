@@ -37,18 +37,22 @@ create or replace function test.rq5400_row(p_car text, p_shot text) returns vehi
   select * from vehicle_photos where vehicle_id = test.id('vehicle:' || p_car) and r48 and shot_type = p_shot and replaced_at is null order by created_at desc limit 1 $$;
 
 -- ---------------------------------------------------------------- 1. the live state: steps due for days, the claim full of other work
--- the views of other files' cars are not this file's: their steps are set aside, then the job fills the batch with the fixtures
+-- the views of other files' cars are not this file's: their steps are set aside, then the job fills the batch with the fixtures.
+-- Each run of the job queues one view a car, the cars in the fleet's order, so a database with other cars in it (the 35 of
+-- the base tests; CI run 46261817651 got 6 of 24, a local run 12) needs one run for every view of every other car first:
+-- the loop goes on until the fixtures hold the batch.
 create or replace function test.rq5400_mine(p_vehicle uuid) returns boolean language sql as $$
   select p_vehicle in (test.id('vehicle:rq5400_a'), test.id('vehicle:rq5400_b'), test.id('vehicle:rq5400_c')) $$;
 do $$
 declare i integer;
 begin
-  for i in 1..4 loop
+  for i in 1..150 loop
     perform app.job_photo_r48();
     update vehicle_photos ph set r45 = ph.r45 || jsonb_build_object('state', 'done') from listing_jobs j
      where j.vehicle_photo_id = ph.id and j.kind = 'photo_r45' and j.status = 'queued' and not test.rq5400_mine(j.vehicle_id);
     update listing_jobs set status = 'cancelled', finished_at = now() - interval '3 days'
      where kind = 'photo_r45' and status = 'queued' and not test.rq5400_mine(vehicle_id);
+    exit when (select count(*) from listing_jobs where kind = 'photo_r45' and status = 'queued' and test.rq5400_mine(vehicle_id)) >= 24;
   end loop;
 end $$;
 select test.eq('the job queues 24 studio steps (the batch), all of the three fixture cars',

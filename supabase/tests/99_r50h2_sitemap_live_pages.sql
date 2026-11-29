@@ -69,6 +69,10 @@ create temp table h48l_landing as select slug, '/car-rental/' || slug path from 
 update seo_pages set is_active = false where slug = (select slug from h48l_landing);
 -- an active landing page with no text yet (its page answers 404: app.public_seo_page needs copy)
 insert into seo_pages (slug, kind, name, is_active) values ('h48l-no-copy', 'location', 'H48l No Copy', true);
+-- a paused car (5432): its own page answers 200 and is listed; its model is not in the catalog and has no published car, so the model page answers 404 and is not
+select test.mk_owner('h48l_pz_o');
+select test.mk_vehicle('h48lpz', 'h48l_pz_o');
+insert into vehicle_listings (vehicle_id, slug, headline, status, published_at) values (test.id('vehicle:h48lpz'), 'h48l-paused-car', 'Test car h48lpz', 'paused', now());
 select app.place_roots_refresh(), app.place_directory_refresh(), app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.sitemap_rows_refresh();
 
 -- every sitemap source, generated
@@ -94,6 +98,8 @@ select test.ok('a model year before vpage_min_year is in no sitemap; a year afte
 select test.ok('a synonym term (it answers 301 to its group) is in no sitemap',
   not exists (select 1 from h48l_urls u join place_terms t on t.canonical_slug is not null
                and (u.path like app.place_hub_path(t.vertical, t.slug, '') || '%' or u.path like '/t/' || t.slug || '/%')));
+select test.ok('a paused car is listed, its model page (404: no published car, not in the catalog) is not',
+  exists (select 1 from h48l_urls where path = '/cars/h48l-paused-car') and not exists (select 1 from h48l_urls where path = '/cars/mercedes-benz/c-300-h48lpz'));
 select test.ok('an unpublished car is in no sitemap', not exists (select 1 from h48l_urls u join h48l_car c on c.path = u.path));
 select test.ok('a landing page switched off is in no sitemap', not exists (select 1 from h48l_urls u join h48l_landing l on l.path = u.path));
 select test.ok('an active landing page with no text (it answers 404) is in no sitemap', not exists (select 1 from h48l_urls where path ~ '(^|/)h48l-no-copy(/|$)'));

@@ -64,6 +64,11 @@ async function signedBooking(sql: Sql) {
   await sql`select public.renter_sign_agreement(${b}::uuid, ${id}::uuid, 'I sign.', ${sha}, '[]'::jsonb, null, ${sig}, '203.0.113.86', 'e2e signer device')`;
   await sql`update rental_agreements set status = 'completed', completed_at = now() - interval '20 minutes' where booking_id = ${b} and status = 'signed'`;
   await sql`update signature_requests set status = 'completed', completed_at = now() where id = (select signature_request_id from rental_agreements where booking_id = ${b} and status = 'completed')`;
+  await sql`insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+            select id, renter_id, 'booking_total', 'charge', 'card', renter_due_at_booking_cents, 'succeeded', now() from bookings where id = ${b}`;
+  await sql`insert into payment_methods (renter_id, card_brand, card_last4, cardholder_name, exp_month, exp_year, is_credit)
+            select renter_id, 'visa', '4242', 'Sage Signature', 12, 2031, true from bookings where id = ${b}`;
+  await sql`update bookings x set card_on_file_id = (select pm.id from payment_methods pm where pm.renter_id = x.renter_id order by pm.created_at desc limit 1) where x.id = ${b}`;
   await sql`update bookings set status = 'confirmed' where id = ${b}`;
   return { booking: b, number: bk!.booking_number };
 }

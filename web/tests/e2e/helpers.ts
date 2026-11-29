@@ -67,6 +67,10 @@ export async function labelsInButtons(page: Page) {
 /** Accepts the cookie banner so it does not cover what a test clicks. */
 export async function acceptCookies(page: Page) {
   const b = page.getByRole('button', { name: 'Necessary only' }).first();
+  // the banner mounts after the page hydrates (CookieBanner's effect reads the stored choice): a click that only looks once
+  // misses it, and it then covers the page's bottom edge (CI 46261817651: a tap on a car card landed on the cookie line)
+  const stored = (await page.context().cookies()).some((c) => c.name === 'cc_cookie_choice');
+  if (!stored) await b.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await b.isVisible().catch(() => false)) await b.click();
 }
 

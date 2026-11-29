@@ -268,7 +268,7 @@ def build():
     g.steps([
         'Check the key values at the top: who signs, your address, our commission, your insurance and your cars. The agreement is filled in from your partner record; open it to read it in full.',
         'Something wrong? Tell us before you sign and we fix it.',
-        f'Press {B("Sign")}. Your name on file is your signature (or press {B("Draw instead")}). CarmaCars countersigns at once and the signed copy is in Documents.',
+        f'Press {B("Sign")}. Type your full name, as on your ID, and draw your signature in the box. CarmaCars countersigns at once and the signed copy is in Documents.',
     ])
     g.tip('Your insurance covers your cars. We remind you before it expires: send us the new certificate and we record the new expiry.')
     g.tip('Prefer paper? Ask us for a copy, sign it and send us the scan. We record it and it counts the same.')
