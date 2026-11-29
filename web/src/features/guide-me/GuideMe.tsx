@@ -133,6 +133,16 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
     return () => window.removeEventListener(GUIDE_START_EVENT, go);
   }, [start]);
 
+  // REQ-283 (Nov 29): the "Need a hand?" prompt (StuckHelp) offers Guide me for this page's job: the first workflow of
+  // this page the person may run, named on the page root (data-guide-me-here) for the prompt to start
+  useEffect(() => {
+    if (!mounted || !pathname) return;
+    const el = document.documentElement;
+    const f = pageFirst(mine, portal, pathname, window.location.search).here[0];
+    if (f) el.dataset.guideMeHere = f.id; else delete el.dataset.guideMeHere;
+    return () => { delete el.dataset.guideMeHere; };
+  }, [mounted, mine, pathname, portal]);
+
   // kept on: on the first page of a workflow, a quiet offer (once a session for each workflow)
   const offer = useMemo(() => {
     if (!on || view || !mounted || !pathname) return null;

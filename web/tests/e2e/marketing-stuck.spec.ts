@@ -8,7 +8,9 @@ import { acceptCookies, db, noOverflow } from './helpers';
 // variant 3 (its own title, never "rent"), they claim it and log it as posted; the menu has Marketing and the old address
 // lands there. Then the help: with a short timing (the browser's test setting), working on the page without a success shows
 // "Need a hand with Marketing?", the guide opens beside the page at its chapter, "Back to what I was doing" leaves the page
-// as it was (scroll and the chosen car kept), and "Not now" quiets it. Every address example.test.
+// as it was (scroll and the chosen car kept), and "Not now" quiets it. REQ-283 (Nov 29): the prompt's first action is
+// Guide me through it (Marketing has a Guide me workflow), and tapping it starts the walkthrough on the page. Every
+// address example.test.
 const PW = 'correct horse battery';
 const tag = () => randomBytes(3).toString('hex');
 const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
@@ -144,6 +146,10 @@ for (const phone of [false, true]) {
       await expect(prompt).toBeVisible({ timeout: 20_000 });
       await expect(prompt).toContainText('Need a hand with Marketing?');
       await expect(page.getByTestId('stuck-lesson')).toHaveAttribute('href', '/staff/academy/sales_remote/marketplace-with-claude');
+      // REQ-283: Guide me is on the prompt, first, and its label is on one line (not squished)
+      await expect(prompt.locator('.stk__acts > *').first()).toHaveAttribute('data-testid', 'stuck-guide-me');
+      const gm = await page.getByTestId('stuck-guide-me').boundingBox();
+      expect(gm!.height).toBeLessThan(48);
       await check(page, 'stuck prompt');
 
       await page.getByTestId('stuck-guide').click();
@@ -159,6 +165,19 @@ for (const phone of [false, true]) {
       await expect(panel).toHaveCount(0);
       expect(await pick.inputValue()).toBe(chosen);
       expect(await page.evaluate(() => window.scrollY)).toBe(y);
+
+      // REQ-283: Guide me through it starts the page's walkthrough right there
+      await page.reload({ waitUntil: 'networkidle' });
+      // work on the page until the prompt shows (a key press before the page is ready is not seen)
+      await expect(async () => { await page.keyboard.press('Shift'); await expect(prompt).toBeVisible({ timeout: 4_000 }); }).toPass({ timeout: 40_000 });
+      await page.getByTestId('stuck-guide-me').click();
+      await expect(prompt).toHaveCount(0);
+      const card = page.getByTestId('guide-me-card');
+      await expect(card).toBeVisible({ timeout: 20_000 });
+      expect(new URL(page.url()).pathname).toBe('/staff/marketing');
+      await check(page, 'guide me from the prompt');
+      await page.getByTestId('guide-me-exit').click();
+      await expect(card).toHaveCount(0);
 
       // Not now: quiet on this page
       await page.reload({ waitUntil: 'networkidle' });

@@ -38904,6 +38904,7 @@ export type Database = {
       seo_pages_public: { Args: never; Returns: Json };
       server_academy_video_save: { Args: { p: Json }; Returns: Json };
       server_academy_videos_missing: { Args: { p?: Json }; Returns: Json };
+      server_academy_videos_stored: { Args: never; Returns: Json };
       server_accident_card: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_account_deletion_state: { Args: { p_user: string }; Returns: Json };
       server_account_email_change_check: { Args: { p_user: string; p_email: string }; Returns: Json };

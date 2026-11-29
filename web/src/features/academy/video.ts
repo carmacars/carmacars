@@ -1,26 +1,26 @@
-// Release 37 (2301): an academy lesson as a real video file, made in the browser for free the way the short car videos are
-// (src/features/social/video.ts): each scene drawn on a 16:9 canvas with the player's motion (the items arriving one by one),
-// its words as captions at the bottom, and recorded with MediaRecorder (MP4 where the browser records it, WebM otherwise).
-// The browser's voice cannot be recorded, so the video carries the words as captions. Timeline and layout maths are pure (tested).
+// Release 37 (2301): an academy lesson as a real video file. Since r50 hotfix 2 (5260, REQ-154) the academy-videos job draws
+// every frame with drawLesson in headless Chromium and encodes an MP4 with ffmpeg; since REQ-154 (Nov 29) every video opens
+// on the CarmaCars intro card (the logo, the red bar) and carries the voice: each scene's words read aloud (Kokoro,
+// web/scripts/academy-voice.py), each scene as long as its voice. Timeline and layout maths are pure (tested).
 import { sceneMs, shotSrc, words, type Scene } from './model.ts';
-import { pickMime, wrap } from '../social/video.ts';
+import { wrap } from '../social/video.ts';
 
-export { pickMime };
 export const LESSON_W = 1280;
 export const LESSON_H = 720;
-export const LESSON_FPS = 30;
-/** Bits a second: the scenes are mostly still text, so 1.2 Mbit/s stays sharp (a 3 minute lesson is about 27 MB). */
-export const LESSON_BITRATE = 1_200_000;
+/** REQ-154: the CarmaCars intro card before the first scene, and the quiet after each scene's voice (seconds). */
+export const INTRO_S = 2;
+export const SCENE_PAUSE_S = 0.6;
 /** The largest file the site keeps (the upload route refuses more). */
 export const LESSON_MAX_BYTES = 80 * 1024 * 1024;
 /** Each item of a list, step or chat arrives this long after the one before (the player's --i stagger). */
 export const STAGGER_S = 0.35;
 
-/** Where each scene starts and how long it lasts, in seconds, at normal speed (the player's captions-only timing). */
-export function timeline(scenes: readonly Scene[]): { starts: number[]; durations: number[]; total: number } {
-  const durations = scenes.map((s) => sceneMs(s) / 1000);
+/** Where each scene starts and how long it lasts, in seconds, after the intro card. `voice`: the seconds of each scene's
+ *  voice with its pause (academy-voice.py); without it, the player's captions-only timing. */
+export function timeline(scenes: readonly Scene[], voice?: readonly number[]): { starts: number[]; durations: number[]; total: number } {
+  const durations = scenes.map((s, i) => (voice?.[i] !== undefined ? voice[i]! : sceneMs(s) / 1000));
   const starts: number[] = [];
-  let t = 0;
+  let t = INTRO_S;
   for (const d of durations) { starts.push(t); t += d; }
   return { starts, durations, total: Math.round(t * 10) / 10 };
 }
@@ -44,8 +44,9 @@ export const BRAND = { bg: '#111111', glow: 'rgba(208,17,27,0.35)', panel: 'rgba
   red: '#D0111B', redInk: '#FF4D52', ok: '#5BD08A', warn: '#F5B94A', them: 'rgba(255,255,255,0.12)', band: '#000000', track: '#2B2B2B', radius: 12 } as const;
 export const LESSON_FONTS = { display: '"Inter Display", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif', text: 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif' };
 export const LESSON_LOGO = '/brand/carma-logo-white.svg';
-/** The look of the videos the server job makes: a video made with an older look is made again (5260 render_version). */
-export const LESSON_RENDER_VERSION = 2;
+/** The look of the videos the server job makes: a video made with an older look is made again (5260 render_version;
+ *  3: the intro card and the voice, REQ-154). The database offers only videos of this look (5393 app.academy_video_look). */
+export const LESSON_RENDER_VERSION = 3;
 /** The logo's width over its height (the SVG's viewBox, 857.4 by 151.5). */
 const LOGO_RATIO = 857.4 / 151.5;
 const C = { bg: BRAND.bg, panel: BRAND.panel, ink: BRAND.ink, muted: BRAND.muted, ok: BRAND.ok, warn: BRAND.warn, you: BRAND.red, them: BRAND.them, bar: BRAND.redInk };
@@ -67,7 +68,7 @@ export function fitBox(w: number, h: number, boxW: number, boxH: number): { w: n
 }
 
 type Img = CanvasImageSource & { width: number; height: number };
-/** Draws the lesson at a time: the title card first (1.5 s), then the scenes, the captions and the progress bar. A shot scene
+/** Draws the lesson at a time: the CarmaCars intro card first (INTRO_S), then the scenes, the captions and the progress bar. A shot scene
  *  draws its screenshot from `images` (by address) when it was loaded, else its heading and line only. */
 export function drawLesson(ctx: CanvasRenderingContext2D, title: string, scenes: readonly Scene[], tl: ReturnType<typeof timeline>, time: number, images?: ReadonlyMap<string, Img>,
   fonts: { display: string; text: string } = LESSON_FONTS): void {
@@ -77,9 +78,26 @@ export function drawLesson(ctx: CanvasRenderingContext2D, title: string, scenes:
   const glow = ctx.createRadialGradient(W * 0.3, H * 0.3, 0, W * 0.3, H * 0.3, W * 0.55);
   glow.addColorStop(0, BRAND.glow); glow.addColorStop(1, 'rgba(208,17,27,0)');
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'top';
+  const logo = images?.get(LESSON_LOGO);
+  if (time < INTRO_S) {
+    // REQ-154: the intro card: the white logo, the CarmaCars red bar, the lesson's name (the frame the brand check samples)
+    const a = Math.min(1, time / 0.3);
+    ctx.globalAlpha = a;
+    const lw = 520, lh = lw / LOGO_RATIO, ly = H / 2 - lh - 40;
+    if (logo) ctx.drawImage(logo, (W - lw) / 2, ly, lw, lh);
+    ctx.fillStyle = BRAND.red; ctx.fillRect((W - 160) / 2, H / 2 - 8, 160, 8);
+    ctx.fillStyle = BRAND.ink; ctx.font = `700 40px ${fonts.display}`;
+    const t = wrap(title, W - 256, (s) => ctx.measureText(s).width, 2);
+    t.forEach((l, k) => ctx.fillText(l, (W - ctx.measureText(l).width) / 2, H / 2 + 32 + k * 50));
+    ctx.fillStyle = BRAND.redInk; ctx.font = `600 22px ${fonts.text}`;
+    const kick = 'ACADEMY';
+    ctx.fillText(kick, (W - ctx.measureText(kick).width) / 2, H / 2 + 48 + t.length * 50);
+    ctx.globalAlpha = 1;
+    return;
+  }
   const card = (x: number, y: number, w: number, h: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, BRAND.radius); ctx.fill(); };
   const spacing = (px: number) => { (ctx as unknown as { letterSpacing?: string }).letterSpacing = `${px}px`; };
-  ctx.textBaseline = 'top';
   const { index, into } = sceneAt(tl, time);
   const scene = scenes[index];
   if (!scene) return;
@@ -92,7 +110,6 @@ export function drawLesson(ctx: CanvasRenderingContext2D, title: string, scenes:
     return y + out.length * size * 1.25;
   };
   // the lesson's name, the logo, and the scene's caption as the red kicker (uppercase, spaced, as the slideshow's)
-  const logo = images?.get(LESSON_LOGO);
   if (logo) ctx.drawImage(logo, W - 64 - 28 * LOGO_RATIO, 40, 28 * LOGO_RATIO, 28);
   text(title, 64, 40, 22, BRAND.dim, 600, W - 128 - 28 * LOGO_RATIO - 32, 1);
   spacing(3);

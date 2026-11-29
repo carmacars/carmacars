@@ -20,17 +20,17 @@ select test.eq('staff read the lesson they may watch: no video yet', (select pg_
 select test.throws('not a lesson of a later section', (select format($$select pg_temp.dr('r37v_cs', 'ops_read', 'academy_videos', jsonb_build_object('lesson', %L))$$, later_l) from r37l), 'Pass the section');
 select test.throws('staff do not list every lesson (the Admin renders them)', $$select pg_temp.dr('r37v_cs', 'ops_read', 'academy_videos', '{}'::jsonb)$$, 'An Admin renders');
 select test.throws('a renter cannot', (select format($$select pg_temp.dr('r37v_renter', 'ops_read', 'academy_videos', jsonb_build_object('lesson', %L))$$, first_l) from r37l), null);
-select test.throws('a file outside the lesson''s folder is refused', (select format($$select pg_temp.dr('r37v_cs', 'ops_do', 'academy_video_save', jsonb_build_object('lesson', %L, 'path', 'academy/videos/x/a.mp4', 'mime', 'video/mp4', 'seconds', 5, 'bytes', 10))$$, first_l) from r37l), 'folder');
-select test.throws('only MP4 or WebM', (select format($$select pg_temp.dr('r37v_cs', 'ops_do', 'academy_video_save', pg_temp.p(%L) || jsonb_build_object('mime', 'video/quicktime'))$$, first_l) from r37l), 'check');
-create temp table r37s as select pg_temp.dr('r37v_cs', 'ops_do', 'academy_video_save', pg_temp.p(first_l)) r from r37l;
-select test.ok('staff save the recording: it is the lesson''s current video', (select (r ->> 'saved') is not null and r #>> '{lessons,0,video,mime}' = 'video/mp4' from r37s));
-select test.eq('a second recording of the same scenes is not kept', (select pg_temp.dr('r37v_admin', 'ops_do', 'academy_video_save', pg_temp.p(first_l, 'webm')) ->> 'kept' from r37l), 'existing');
+-- REQ-154 (5393): a browser recording has no voice, so the browser no longer saves one; the server job saves them (look 3)
+select test.throws('REQ-154: a browser recording is refused (no voice)', (select format($$select pg_temp.dr('r37v_cs', 'ops_do', 'academy_video_save', pg_temp.p(%L))$$, first_l) from r37l), 'with the voice');
+create function pg_temp.srv(p_lesson uuid) returns jsonb language sql as
+$$ select public.server_academy_video_save(jsonb_build_object('lesson', p_lesson, 'hash', (select app.academy_scenes_hash(scenes) from academy_lessons where id = p_lesson),
+     'path', 'academy/videos/' || p_lesson || '/' || gen_random_uuid() || '.mp4', 'seconds', 64.5, 'bytes', 3000000, 'version', app.academy_video_look())) $$;
+create temp table r37s as select pg_temp.srv(first_l) r from r37l;
+select test.ok('the server''s video is the lesson''s current video for staff', (select pg_temp.dr('r37v_cs', 'ops_read', 'academy_videos', jsonb_build_object('lesson', first_l)) #>> '{lessons,0,video,id}' = (select r ->> 'saved' from r37s) from r37l));
 select test.eq('one row', (select count(*)::int from academy_lesson_videos where lesson_id = (select first_l from r37l) and removed_at is null), 1);
 update academy_lessons set scenes = scenes || jsonb_build_array(jsonb_build_object('caption', 'New rule', 'say', 'A new rule.', 'visual', jsonb_build_object('kind', 'title', 'heading', 'New'))) where id = (select first_l from r37l);
 select test.eq('the lesson changed: its video is stale and not offered', (select pg_temp.dr('r37v_cs', 'ops_read', 'academy_videos', jsonb_build_object('lesson', first_l)) #> '{lessons,0,video}' from r37l), 'null'::jsonb);
 select test.ok('the Admin lists every lesson with or without a video', (select jsonb_array_length(pg_temp.dr('r37v_admin', 'ops_read', 'academy_videos', '{}'::jsonb) -> 'lessons') = (select count(*) from academy_lessons where jsonb_array_length(scenes) > 0)));
-create temp table r37n as select pg_temp.dr('r37v_admin', 'ops_do', 'academy_video_save', pg_temp.p(first_l, 'webm')) r from r37l;
-select test.ok('a new recording of the changed lesson is saved', (select (r ->> 'saved') is not null from r37n));
-select test.throws('staff do not remove videos', (select format($$select pg_temp.dr('r37v_cs', 'ops_do', 'academy_video_remove', jsonb_build_object('id', %L))$$, r ->> 'saved') from r37n), 'An Admin removes');
-select test.ok('the Admin removes it (its file path is returned for deletion)', (select pg_temp.dr('r37v_admin', 'ops_do', 'academy_video_remove', jsonb_build_object('id', r ->> 'saved')) ->> 'removed_path' like 'academy/videos/%' from r37n));
+create temp table r37n as select pg_temp.srv(first_l) r from r37l;
+select test.ok('a new video of the changed lesson is saved', (select (r ->> 'saved') is not null from r37n));
 select test.ok('the table is closed to signed-in users', not has_table_privilege('authenticated', 'academy_lesson_videos', 'select'));

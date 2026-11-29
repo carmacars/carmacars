@@ -1,22 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BRAND, LESSON_FONTS, itemAlpha, playedEnough, sceneAt, timeline } from './video.ts';
+import { BRAND, INTRO_S, LESSON_FONTS, LESSON_RENDER_VERSION, itemAlpha, playedEnough, sceneAt, timeline } from './video.ts';
 import type { Scene } from './model.ts';
 
 const sc = (n: number): Scene => ({ caption: 'c', say: Array.from({ length: n }, () => 'word').join(' '), visual: { kind: 'title', heading: 'h' } });
 
-test('the video lasts as long as the player shows the scenes (captions-only timing)', () => {
+test('the video lasts the intro card and the scenes (captions-only timing without a voice)', () => {
   const tl = timeline([sc(1), sc(26)]);
+  assert.equal(INTRO_S, 2);
   assert.deepEqual(tl.durations, [3, 11.2]);
-  assert.deepEqual(tl.starts, [0, 3]);
-  assert.equal(tl.total, 14.2);
+  assert.deepEqual(tl.starts, [2, 5]);
+  assert.equal(tl.total, 16.2);
+});
+
+test('REQ-154: with the voice, each scene lasts as long as its voice and pause', () => {
+  const tl = timeline([sc(1), sc(26)], [4.25, 9.5]);
+  assert.deepEqual(tl.durations, [4.25, 9.5]);
+  assert.deepEqual(tl.starts, [2, 6.25]);
+  assert.equal(tl.total, 15.8);
+  assert.equal(LESSON_RENDER_VERSION, 3, 'the look with the voice (5393 app.academy_video_look)');
 });
 
 test('the scene at a time', () => {
   const tl = timeline([sc(1), sc(26)]);
   assert.deepEqual(sceneAt(tl, 0), { index: 0, into: 0 });
-  assert.deepEqual(sceneAt(tl, 4), { index: 1, into: 1 });
+  assert.deepEqual(sceneAt(tl, 6), { index: 1, into: 1 });
   assert.equal(sceneAt(tl, 99).index, 1);
   assert.deepEqual(sceneAt({ starts: [], durations: [] }, 1), { index: 0, into: 0 });
 });

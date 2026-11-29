@@ -640,9 +640,9 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Done when: each rule is testable in the academy; an hourly or shift pay line for a Field, customer service, Fleet or Finance person who has not passed the full academy is held, and is paid on the first pay run after they pass; a Field, customer service, Finance or Fleet person who has not passed the full academy reaches only the academy and onboarding pages (agreement, documents, pay details); every other staff page sends them to the academy.
 
 ### REQ-068 Academy videos
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: in progress
+- Proof: see REQ-154 (Nov 29: the voice track on every lesson video, branch h66a-academy)
+- Test: web/src/features/academy/video-check.test.ts
 - Asked: Nov 27 01:19, 05:04
 - Owner (Nov 29 04:11, chat turn 6969): "all of the earlier generated academy videos dont have carmacars branding and colours and also it seems like none of these videos have audio which is not good"
 - Rule: check rendered videos have audio, then cheapest animated option.
@@ -831,8 +831,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 
 ### REQ-154 Academy videos render once, for everyone
 - Status: in progress
-- Proof: branch hotfix-academy (r50 hotfix 2): migration 5260 (server_academy_videos_missing, server_academy_video_save, render_version); .github/workflows/academy-videos.yml and web/scripts/academy-videos.mjs render every lesson without a current video on the server every 3 hours (headless Chromium, ffmpeg, MP4) and store it once through /api/jobs/academy-video; LessonVideo.tsx LessonPlayer plays the stored video for every staff member, the slideshow only while none exists; video.ts BRAND, LESSON_FONTS and the logo (Nov 28 12:09), LESSON_RENDER_VERSION 2 makes the old-look videos again; ScenePlayer shows the logo. Why staff saw the slideshow: the page showed it first and hid the video behind Watch as video, every content migration made the earlier renders stale, and rendering needed an open browser tab
-- Test: supabase/tests/99_r50h2_academy_videos_job.sql; web/src/features/academy/video.test.ts (playedEnough, brand tokens); web/src/features/academy/r48.test.ts
+- Proof: branch hotfix-academy (r50 hotfix 2): migration 5260 (server_academy_videos_missing, server_academy_video_save, render_version); .github/workflows/academy-videos.yml and web/scripts/academy-videos.mjs render every lesson without a current video on the server every 3 hours (headless Chromium, ffmpeg, MP4) and store it once through /api/jobs/academy-video; LessonVideo.tsx LessonPlayer plays the stored video for every staff member, the slideshow only while none exists; video.ts BRAND, LESSON_FONTS and the logo (Nov 28 12:09), LESSON_RENDER_VERSION 2 makes the old-look videos again; ScenePlayer shows the logo. Why staff saw the slideshow: the page showed it first and hid the video behind Watch as video, every content migration made the earlier renders stale, and rendering needed an open browser tab. Nov 29 (branch h66a-academy): found every stored video silent by construction (the browser recorder, 2301, captured only the canvas; the server job, 5260, encoded frames with no audio input) and the browser recordings saved as look 1 (before the brand). Fix: web/scripts/academy-voice.py (Kokoro-82M through ONNX Runtime, voice af_heart, the investor video's voice, free on the runner) reads every scene; academy-videos.mjs times each scene to its voice, muxes AAC, draws the CarmaCars intro card (video.ts, LESSON_RENDER_VERSION 3) and runs scripts/academy-video-check.mjs on each file before storing it; migration 5393 offers staff only look 3, refuses browser recordings and older looks, lists every older video to make again and returns the replaced files, which the jobs route deletes; the workflow checks every stored video after each run and fails red on a silent or unbranded one. Regeneration starts when 5393 is live: all 258 lessons are listed again, about 40 a run every 3 hours. Production counts were not readable from this session (no database or storage access)
+- Test: supabase/tests/99_r50h2_academy_videos_job.sql; web/src/features/academy/video.test.ts (playedEnough, brand tokens); web/src/features/academy/r48.test.ts; web/src/features/academy/video-check.test.ts; supabase/tests/99_r37_academy_videos.sql; live: the academy-videos workflow step "Check every stored video"
 - Asked: Nov 28 11:27
 - Owner: "When I render the videos in the Academy dashboard, shouldn't that render it for everybody? Because it seems like it's not rendering it for anybody, and everybody still sees the weird slideshow thing instead of the videos."
 - Owner, Nov 28 12:09: "It seems like the Academy videos don't follow the same design kit and like the brand styling as the business."
@@ -2496,9 +2496,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ## Added by the Nov 29 chat audit, third pass (turns 6840 to the end)
 
 ### REQ-283 Guide me sits inside the "Need a hand?" prompt
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch h66a-academy (r50 hotfix 2): web/src/features/guide-me/GuideMe.tsx names the page's first workflow for the person on the page root (data-guide-me-here); web/src/features/help/StuckHelp.tsx shows Guide me through it first on the prompt and starts it there; the account menu's Guide me is unchanged; the six guides' Stuck on a page? (migration 5394). A page with no workflow for the person shows no Guide me button on the prompt
+- Test: web/tests/e2e/marketing-stuck.spec.ts (375 and 1440)
 - Asked: Nov 29 04:11 (chat turn 6969)
 - Owner: "the guide me button makes more sense to be on the need a hand thing"
 - Rule: the Guide me action is part of the "Need a hand?" stuck-help prompt and starts Guide me for that page's job. The account-menu entry stays.
