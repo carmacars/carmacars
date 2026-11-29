@@ -26,6 +26,8 @@ import { SiteReviews } from '@/features/seo/SiteReviews';
 import { KitFold, KitPrices, KitSection, KitSticky, KitTrust, type PriceCard } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { AddonCards } from '@/features/services/AddonCards';
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
+import { landingServiceLd } from '@/features/seo/landing-ld';
 import type { ServiceKey } from '@/features/services/catalog';
 import '@/styles/seo.css';
 import '@/styles/vehicles.css';
@@ -110,6 +112,8 @@ export default async function LandingPage({ params }: Params) {
   const graph: object[] = [breadcrumbLd(trail, p.path), faqLd(faq),
     { '@type': 'ItemList', name: F(p.copy.h1), numberOfItems: p.cars.length,
       itemListElement: p.cars.slice(0, 12).map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + c.path, name: `${c.year ? `${c.year} ` : ''}${c.make} ${c.model}`, ...(c.cover ? { image: absUrl(c.cover.path) } : {}) })) }];
+  // REQ-168: the service this page sells, its provider (#business), where and from what live price
+  graph.push(landingServiceLd({ base: siteUrl(), path: p.path, name: F(p.copy.h1), areas: p.kind === 'location' ? [town] : bf.areas, carCount: p.car_count, minDailyCents: p.min_daily_cents }));
   if (p.kind === 'location') graph.push({ ...businessLd(s, siteUrl(), { areas: p.slug === 'toronto' ? bf.areas : [p.name.replace(/ \(.*\)$/, '')], price: bf.price }), '@id': `${siteUrl()}/#business` });
   return (
     <div className="p-landing" data-page="landing" data-indexable={p.indexable ? 'yes' : 'no'}>
@@ -162,6 +166,7 @@ export default async function LandingPage({ params }: Params) {
           </KitSection>
         )}
         <KitSection id="detail" kicker="The detail" h="Cars, prices, rules and local facts"><DepthSections d={depth} open={0} /></KitSection>
+        <BusinessInfo prices={{ dailyCents: p.min_daily_cents, weeklyCents: p.min_weekly_cents, monthlyCents: p.min_monthly_cents, deliveryCents: p.min_delivery_cents }} />
         <SiteReviews />
         {faq.length > 0 && (
           <section className="car-sec" aria-labelledby="h-faq">

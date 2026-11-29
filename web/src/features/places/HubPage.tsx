@@ -24,6 +24,10 @@ import { ReadyCars } from '@/features/seo/ReadyCars';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { KitFold, KitSticky, KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
+import { AnswerBlock } from '@/components/AnswerBlock';
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
+import { napAddress } from '@/features/seo/business';
+import { hubAnswerLead } from '@/features/seo/landing-ld';
 import { getServiceFacts } from '@/features/services/data';
 import '@/styles/seo.css';
 import '@/styles/vehicles.css';
@@ -130,6 +134,11 @@ export async function HubPage({ h }: { h: Hub }) {
           {h.service && <div><dt>Price</dt><dd>{h.service.from_price_cents ? <>from <span className="num">{money(h.service.from_price_cents)}</span></> : 'On request'}</dd></div>}
         </dl></div>
       </section>
+      {/* REQ-168: the short answer of a rental place page we deliver to, from its own data */}
+      {v === 'rental' && h.term.served === 'yes' && h.delivery.in_reach && !wide && !auto && (
+        <AnswerBlock lead={hubAnswerLead({ h1: c.h1, brand: s.brand_name, where, carCount: h.counts.car_count, minDailyCents: h.counts.min_daily_cents, deliveryFromCents: h.delivery.fee_from_cents ?? null,
+          km: h.delivery.km, pickup: napAddress(s).line, phone: s.phone_display })} rows={[]} updated={h.lastmod} />
+      )}
 
       {v !== 'rental' && (
         <section className="section--tight on-red cta-band" aria-labelledby="h-rent">
@@ -206,6 +215,7 @@ export async function HubPage({ h }: { h: Hub }) {
           </div>
           </KitFold>
         </section>
+        <BusinessInfo prices={v === 'rental' ? { dailyCents: h.counts.min_daily_cents, weeklyCents: h.counts.min_weekly_cents, monthlyCents: h.counts.min_monthly_cents, deliveryCents: h.delivery.fee_from_cents ?? null } : undefined} />
         <p className="xs muted" data-testid="place-attribution">
           Place data: {src.osm ? <>GeoNames (CC BY 4.0) and © OpenStreetMap contributors (ODbL)</> : <>GeoNames (CC BY 4.0)</>}{src.census ? ', US Census Bureau' : ''}. <Link prefetch={false} className="link" href="/place-data">Sources and licences</Link>.
         </p>

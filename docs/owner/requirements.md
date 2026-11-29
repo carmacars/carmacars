@@ -951,6 +951,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: a new request still alerts every Sales person on duty (REQ-016), so the fastest one answers. The "Not opened" escalation to Admins is one per request: it names everyone it was sent to, and none is raised once any of them opened it or the request was answered.
 - Done when: a request sent to three people that nobody opens gives the Admin exactly one "Not opened" alert naming all three; one opened by anyone gives none; a 99_ test proves both.
 
+### REQ-168 SEO, AEO and GEO check
+- Status: in progress
+- Proof: docs/seo/2026-11-28-audit.md (Search Console data to Nov 25, the Cloudflare challenge finding and its exact setting change, the pruning decision); branch h49o-seo (Service and offer data on the landing pages, the short answer on rental place pages); the Cloudflare change and the pruning wait for the owner
+- Test: web/src/features/seo/landing-ld.test.ts
+- Asked: Nov 28 19:53
+- Owner: "Is our SEO AEO and GEO all perfect and tip top and ranking extremely well? Check it"
+- Rule: audit technical SEO, answer engine readiness (AEO) and local search (GEO) from the code and the live Search Console data; ship the safe fixes on the core rental and city pages; the owner decides on pruning pages outside the service area.
+- Done when: branded and core Toronto rental searches rank top 3, Search Console shows no errors and most submitted pages indexed, AI-answer readiness checks pass.
+
 ### REQ-169 Turned-off regions stay off, switchable back
 - Status: done
 - Proof: supabase/migrations/2402_r40_seo_scope.sql (place_regions.is_enabled: only Ontario on; off regions answer 404 and leave every sitemap; Admin > Settings > Search switches a region back on)
@@ -961,8 +970,8 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ### REQ-170 Full SEO pages: business info and every offering
 - Status: in progress
-- Proof: branch h49o-seo (helper at work)
-- Test: GAP
+- Proof: branch h49o-seo: web/src/features/seo/BusinessInfo.tsx (business name, address, phone, email, hours, service area, the page's live rates, delivery, who can rent, how to book, links to the ways to rent and the core cities) on the landing, place (rental, sale, body shop, detailing), vehicle and term (/t/, through features/vehicles/parts.tsx Questions) and guide templates; the offerings module (ServicePromo, REQ-076) was already on each; Service and AggregateOffer data on the landing pages. Rent to own is not listed as an offering: the site does not offer it (supabase/migrations/0115_seo_coverage.sql). Live check waits for the deploy and the Cloudflare change (docs/seo/2026-11-28-audit.md section 3)
+- Test: web/src/features/seo/landing-ld.test.ts
 - Asked: many times; Nov 28 19:57
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
 - Rule: every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.
@@ -995,7 +1004,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ### REQ-174 The Oct 16 site audit findings
 - Status: not started
-- Proof: none yet (JSON-LD exists: web/src/components/JsonLd.tsx)
+- Proof: none yet (JSON-LD exists: web/src/components/JsonLd.tsx). SEO findings checked in code (docs/seo/2026-11-28-audit.md section 8): car pages are indexable unless sample (web/src/app/cars/[slug]/page.tsx noindex: !c.indexable), listed in /sitemap-cars.xml, and carry their first exterior photo as the share image; each needs a live check
 - Test: GAP
 - Asked: Oct 16 (https://claude.ai/chat/dfa023a1-8c13-4f8f-b508-9cc72a2d52ec)
 - Owner: "do a thorough check of carmacars.ca" / "describe any issues and how to fix them and how to make it better. do a deep dive on security"

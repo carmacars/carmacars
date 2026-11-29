@@ -1,5 +1,6 @@
 import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
 import { alsoSearched } from '@/features/places/synonyms';
 import { CarCard } from '@/components/CarCard';
 import { Crumbs } from '@/components/Crumbs';
@@ -160,6 +161,8 @@ export function Questions({ items, title }: { items: Array<{ question: string; a
     <section className="vp-sec" aria-labelledby="h-q">
       <h2 className="d3" id="h-q">{title}</h2>
       <Faq items={items} />
+      {/* REQ-170: the business information and the ways to rent on every vehicle page */}
+      <BusinessInfo bare />
       {/* r48: every vehicle page carries the other services (four of them, turning with the page) */}
       <ServicePromo bare pageKey={title} />
     </section>

@@ -1272,6 +1272,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-168",
+    "title": "SEO, AEO and GEO check",
+    "area": "10. Staff portals and academy",
+    "status": "in progress",
+    "asked": "Nov 28 19:53",
+    "owner_quote": "\"Is our SEO AEO and GEO all perfect and tip top and ranking extremely well? Check it\"",
+    "rule": "audit technical SEO, answer engine readiness (AEO) and local search (GEO) from the code and the live Search Console data; ship the safe fixes on the core rental and city pages; the owner decides on pruning pages outside the service area.",
+    "done_when": "branded and core Toronto rental searches rank top 3, Search Console shows no errors and most submitted pages indexed, AI-answer readiness checks pass.",
+    "proof": "docs/seo/2026-11-28-audit.md (Search Console data to Nov 25, the Cloudflare challenge finding and its exact setting change, the pruning decision); branch h49o-seo (Service and offer data on the landing pages, the short answer on rental place pages); the Cloudflare change and the pruning wait for the owner",
+    "test": "web/src/features/seo/landing-ld.test.ts"
+  },
+  {
     "id": "REQ-169",
     "title": "Turned-off regions stay off, switchable back",
     "area": "10. Staff portals and academy",
@@ -1292,8 +1304,8 @@
     "owner_quote": "\"Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?\"",
     "rule": "every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.",
     "done_when": "every template shows both blocks and the schema validates; no thin page remains in the sitemaps.",
-    "proof": "branch h49o-seo (helper at work)",
-    "test": "GAP"
+    "proof": "branch h49o-seo: web/src/features/seo/BusinessInfo.tsx (business name, address, phone, email, hours, service area, the page's live rates, delivery, who can rent, how to book, links to the ways to rent and the core cities) on the landing, place (rental, sale, body shop, detailing), vehicle and term (/t/, through features/vehicles/parts.tsx Questions) and guide templates; the offerings module (ServicePromo, REQ-076) was already on each; Service and AggregateOffer data on the landing pages. Rent to own is not listed as an offering: the site does not offer it (supabase/migrations/0115_seo_coverage.sql). Live check waits for the deploy and the Cloudflare change (docs/seo/2026-11-28-audit.md section 3)",
+    "test": "web/src/features/seo/landing-ld.test.ts"
   },
   {
     "id": "REQ-171",
@@ -1340,7 +1352,7 @@
     "owner_quote": "\"do a thorough check of carmacars.ca\" / \"describe any issues and how to fix them and how to make it better. do a deep dive on security\"",
     "rule": null,
     "done_when": "each finding of that audit (car pages noindex and missing from the sitemap, share-preview images, car-page date picker, copy fixes, staff two-step) is checked against the live site and fixed or struck with a reason.",
-    "proof": "none yet (JSON-LD exists: web/src/components/JsonLd.tsx)",
+    "proof": "none yet (JSON-LD exists: web/src/components/JsonLd.tsx). SEO findings checked in code (docs/seo/2026-11-28-audit.md section 8): car pages are indexable unless sample (web/src/app/cars/[slug]/page.tsx noindex: !c.indexable), listed in /sitemap-cars.xml, and carry their first exterior photo as the share image; each needs a live check",
     "test": "GAP"
   },
   {
