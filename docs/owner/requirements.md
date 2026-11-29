@@ -945,7 +945,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ### REQ-166 One "Not opened" alert per request, not one per salesperson
 - Status: done
-- Proof: supabase/migrations/5300_req166_one_not_opened.sql (escalation loop of app.job_staff_alerts groups by the source event, skips the group once any recipient opened it or the booking left requested, raises one alert naming everyone, deduped on the first notification of the group)
+- Proof: supabase/migrations/5300_req166_one_not_opened.sql (escalation loop of app.job_staff_alerts groups by the source event, skips the group once any recipient opened it or the booking left requested, raises one alert naming everyone, deduped on the first notification of the group); supabase/migrations/5330_req166_one_passed_to_you.sql (the on-duty "Passed to you" hand-off is one per request too, grouped the same way; index notifications_event_id_idx)
 - Test: supabase/tests/99_not_opened_once.sql
 - Asked: Nov 28 19:57 (screenshot: three "Not opened: New request CC-10675" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)
 - Owner: "Why is a request being sent to multiple people and notifying me multiple times"
