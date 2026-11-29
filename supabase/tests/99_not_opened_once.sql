@@ -43,4 +43,23 @@ select test.eq('opened by one of the three: none',
   (select count(*) from notifications n where n.user_id = test.id('h50a_admin') and n.title = 'Not opened: New request h50a B'), 0::bigint);
 select test.eq('answered request: none',
   (select count(*) from notifications n where n.user_id = test.id('h50a_admin') and n.title = 'Not opened: New request h50a C'), 0::bigint);
+-- migration 5330: the on-duty hand-off is also one per request. A Customer service person is on duty; request D has an event, request E has none (title and code within 10 minutes group it)
+update program_settings set alert_escalate_minutes = 3;  -- the requests are 5 minutes old: past the hand-off step (3), not yet past the Admin step (6)
+select test.mk_user('h50a_duty', 'va', 'cs');
+insert into chat_staff_prefs (user_id, last_seen_at) values (test.id('h50a_duty'), now()) on conflict (user_id) do update set last_seen_at = now();
+select test.h50a_req('D', test.id('h50a_ed'));
+select test.h50a_req('E', test.id('h50a_ee'));
+update notifications set event_id = null, code = 'staff_hot_visitor' where dedupe_key like 'h50a:E:%';  -- no event: the rule is the code, and that rule hands off to Customer service on duty
+select app.job_staff_alerts();
+select app.process_events(1000);
+select test.eq('on duty: three recipients of a request give one Passed to you (with an event)',
+  (select count(*) from notifications n where n.user_id = test.id('h50a_duty') and n.title = 'Passed to you: New request h50a D'), 1::bigint);
+select test.eq('on duty: one Passed to you when the notifications have no event',
+  (select count(*) from notifications n where n.user_id = test.id('h50a_duty') and n.title = 'Passed to you: New request h50a E'), 1::bigint);
+select app.job_staff_alerts();
+select app.process_events(1000);
+select test.eq('on duty: the job again adds none',
+  (select count(*) from notifications n where n.user_id = test.id('h50a_duty') and n.title like 'Passed to you: New request h50a %'), 2::bigint);
+select test.eq('after the hand-off the Admin has no Not opened alert yet',
+  (select count(*) from notifications n where n.user_id = test.id('h50a_admin') and n.title like 'Not opened: New request h50a E'), 0::bigint);
 update program_settings set alert_escalate_minutes = h.alert_escalate_minutes, alert_escalate_enabled = h.alert_escalate_enabled from h50a_s h;
