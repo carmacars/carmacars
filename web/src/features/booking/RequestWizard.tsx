@@ -33,10 +33,10 @@ import { Estimate, useQuote, type LabelTokens } from './Estimate';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { gatePhone, usePhoneGate } from '@/features/phone-gate/usePhoneGate';
+import { addDriver, removeLastDriver, stepperHint } from './drivers-stepper';
 import { addressWords, driverRow, driversToOffer, fillFromProfile, licenceWords, profileFlags, type RenterProfile } from './profile-fill';
 import { HEARD_ABOUT, ageOn, checkRequest, dobIso, emptyRequest, migrateExtras, nonRefAllowed, stepOfKey, type RequestData, type RequestRules } from './schema';
 
-import { WhyDisabled } from '@/components/WhyDisabled';
 // Request to book: five steps (0066: add-ons have their own), autosaved to form_drafts (and this device) and resumable, one schema
 // checked here and again on the server, Turnstile, and one call to submit_booking_request with an
 // idempotency key. No card and no payment at this step.
@@ -96,6 +96,7 @@ export function RequestWizard(p: WizardProps) {
   const gateRequest = gateOn(p.gate, 'request');
   const [gatePh, setGatePh] = useState<string | null>(null);
   const [editPhone, setEditPhone] = useState(false);
+  const [focusDriver, setFocusDriver] = useState(-1);
   useEffect(() => {
     const g = gatePhone();
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -472,10 +473,11 @@ export function RequestWizard(p: WizardProps) {
               <span className="label" id="rq-add-l">Additional drivers</span>
               <p className="hint">{p.tokens.addDrvPct} of the car’s daily rate, a day, for each one. Each one needs a {p.tokens.licence} licence and signs the agreement.</p>
               <div className="qty">
-                <><button type="button" aria-label="Fewer additional drivers" disabled={!d.drivers.length} onClick={() => set('drivers', d.drivers.slice(0, -1))} aria-describedby="why-requestwizard-469">−</button><WhyDisabled id="why-requestwizard-469" why={((!d.drivers.length)) ? 'Add the drivers first' : null} /></>
+                <button type="button" aria-label="Fewer additional drivers" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
                 <output aria-labelledby="rq-add-l">{d.drivers.length}</output>
-                <><button type="button" aria-label="More additional drivers" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => set('drivers', [...d.drivers, { first: '', last: '', email: '', licClass: '', dobY: '', dobM: '', dobD: '' }])} aria-describedby="why-requestwizard-471">+</button><WhyDisabled id="why-requestwizard-471" why={((d.drivers.length >= p.rules.maxAdditional)) ? 'That is the most additional drivers for this booking' : null} /></>
+                <button type="button" aria-label="More additional drivers" data-testid="rq-add-driver" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => { set('drivers', addDriver(d.drivers, p.rules.maxAdditional)); setFocusDriver(d.drivers.length); }}>+</button>
               </div>
+              <p className="hint" data-testid="rq-drivers-hint">{stepperHint(d.drivers.length, p.rules.maxAdditional)}</p>
               <p className="error" role="alert">{err('drivers') ?? ''}</p>
             </div>
             {onFile.length > 0 && d.drivers.length < p.rules.maxAdditional && <p className="small" data-testid="rq-drivers-on-file">Drivers on your profile:{' '}
@@ -485,7 +487,7 @@ export function RequestWizard(p: WizardProps) {
               return (
                 <fieldset className="panel stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
                   <div className="field-row">
-                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
+                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} autoFocus={focusDriver === i} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
                     <div className="field"><label className="label" htmlFor={`rq-ad${i}-last`}>Last name</label><input className="input" id={`rq-ad${i}-last`} value={x.last} onChange={(e) => upd('last', e.target.value)} /></div>
                   </div>
                   <div className={fieldCls(`drivers.${i}.email`)}><label className="label" htmlFor={`rq-ad${i}-email`}>Email</label><input className="input" id={`rq-ad${i}-email`} type="email" value={x.email} onChange={(e) => upd('email', e.target.value)} {...aria(`drivers.${i}.email`, `rq-ad${i}-email`)} />{errEl(`drivers.${i}.email`, `rq-ad${i}-email`)}</div>
