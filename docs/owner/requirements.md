@@ -951,6 +951,56 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: a new request still alerts every Sales person on duty (REQ-016), so the fastest one answers. The "Not opened" escalation to Admins is one per request: it names everyone it was sent to, and none is raised once any of them opened it or the request was answered.
 - Done when: a request sent to three people that nobody opens gives the Admin exactly one "Not opened" alert naming all three; one opened by anyone gives none; a 99_ test proves both.
 
+### REQ-169 Turned-off regions stay off, switchable back
+- Status: done
+- Proof: supabase/migrations/2402_r40_seo_scope.sql (place_regions.is_enabled: only Ontario on; off regions answer 404 and leave every sitemap; Admin > Settings > Search switches a region back on)
+- Test: GAP (the sitemap check is REQ-167)
+- Asked: Oct (release 40); confirmed Nov 28 19:57
+- Owner: "We turned off USA and Mexico and other provinces didn't we? We can turn them back on in the future."
+- Done when: no page outside Ontario answers 200 or appears in a sitemap, and an Admin can switch a region back on.
+
+### REQ-170 Full SEO pages: business info and every offering
+- Status: in progress
+- Proof: branch h49o-seo (helper at work)
+- Test: GAP
+- Asked: many times; Nov 28 19:57
+- Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
+- Rule: every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.
+- Done when: every template shows both blocks and the schema validates; no thin page remains in the sitemaps.
+
+### REQ-171 Team WhatsApp post per release: thorough, concise, by role
+- Status: done
+- Proof: Nov 28 20:00 post in the CarmaCars Team group covering everything since Nov 23, grouped by role
+- Test: GAP (a manual step each release)
+- Asked: Nov 28 19:46
+- Owner: "make sure that you are thorough with your message to the team about the new update, but make it concise at the same time, and identify who it's relevant to"
+- Rule: every live release gets one post in the CarmaCars Team group listing each change by name and where to find it, grouped by who it is for (Everyone, Sales, Field and Fleet, Finance, Customer service, Admins, Owners, Renters), and nothing skipped since the last post.
+- Done when: each release has its post.
+
+### REQ-172 Owner exit terms: 2 months' notice, buyout at blue book plus 10%
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)
+- Owner: "car owners must give us a 2 month notice if they want their car back or if they want us to purchase their car. if a vehicle owner wants, we can purchase their car for the blue book value plus 10% but we need that 2 month notice" (and after 6 months the company covers the transfer-back fees)
+- Done when: the owner agreement, the owner portal (ask for the car back or a buyout) and Admin show these terms, and a request starts the 2-month clock.
+
+### REQ-173 Leased and financed cars: lender permission and a "not advised" warning
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)
+- Owner: "a leased vehicle can follow the same instructions as a financed vehicle but there should be a warning that it is not advised" / "the unprotected paths should be offered yes"
+- Done when: onboarding of a financed or leased car asks for the lender's permission, a leased car shows the warning, and the unprotected paths stay available.
+
+### REQ-174 The Oct 16 site audit findings
+- Status: not started
+- Proof: none yet (JSON-LD exists: web/src/components/JsonLd.tsx)
+- Test: GAP
+- Asked: Oct 16 (https://claude.ai/chat/dfa023a1-8c13-4f8f-b508-9cc72a2d52ec)
+- Owner: "do a thorough check of carmacars.ca" / "describe any issues and how to fix them and how to make it better. do a deep dive on security"
+- Done when: each finding of that audit (car pages noindex and missing from the sitemap, share-preview images, car-page date picker, copy fixes, staff two-step) is checked against the live site and fixed or struck with a reason.
+
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
