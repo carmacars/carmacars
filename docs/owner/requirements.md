@@ -1226,11 +1226,12 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 ## 14. Renter experience
 
 ### REQ-083 Countdown and progress
-- Status: done
+- Status: in progress
 - Proof: merge 32e867b2 (r50-hotfix2-ux); web/src/features/portal/PickupCountdown.tsx; web/src/features/portal/AddToCalendar.tsx; web/src/components/portal-ui/Milestones.tsx
 - Test: web/tests/e2e/r50h2-ux.spec.ts; web/src/features/portal/booking-ics.test.ts
 - Asked: Nov 26 07:00
 - Rule: renter countdown to pickup, add to calendar, celebratory progress; progress trackers for booking, owner application, staff closing, loyalty.
+- Amended Nov 29 13:25 (see REQ-322): "Staff shifts and townhall and interviews and admin calls are still not on my calendar. Fix that". Add to calendar also covers staff and Admin events: each portal's profile has one "Add to my calendar" button for the person's feed.
 - Done when: each shows for its user.
 
 ### REQ-084 Widgets and native app
@@ -1612,7 +1613,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Owner: "I mean to remind them through notifications and through the actual staff portal."
 - Rule: Remind everyone, including the owner, about the town hall and interviews by notifications and the staff portal, not WhatsApp or calendar. Google Calendar connect must work.
 - Done when: Reminders arrive in the portal and as notifications.
-- Needs owner answer: conflict. Nov 12 (above): "not WhatsApp or calendar". Nov 24 to 25 (turns 6083, 6273): "make sure everyone is being emailed iCal calendar invites" and "why aren't interviews and town halls in everyone's google calendars". See REQ-322. Until he answers, REQ-322 holds the newer instruction and this line stays as written.
+- Answered Nov 29 13:25: "Staff shifts and townhall and interviews and admin calls are still not on my calendar. Fix that". The calendar is wanted: REQ-322 holds the calendar rule; this item keeps the portal and notification reminders.
 - Amended Nov 29 (sixth pass): Oct 28 and Oct 31 (turns 2274, 2488, date inferred): "Ya remove the evening before reminder." and remote candidates get no reminders, only a confirm email. Needs owner answer: see the evening-reminder and interview-call items in the sixth pass.
 
 ### REQ-111 Hiring alerts and tough interviews
@@ -2663,7 +2664,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Nov 27 to 28 (chat turns 6589, 6594, 6662, 6668, 6670)
 - Owner: "make sure it stays the exact same rates as it was previously with that rav4 for that guy that got switched to the kia forte." / "Put 10600 into the ford Taurus at the exact same rate" / "Exact same price though"
 - Owner (Nov 29 13:25): "u should be able to keep the same price or adjust the price"
-- Rule: changing a booking's car keeps rental, protection and total as booked by default, and staff can instead adjust the price in the same step (reason recorded). (On CC-10600 the Protection Plan had to be reset by hand.)
+- Rule: changing a booking's car keeps rental, protection and total as booked by default, and staff can instead adjust the price in the same step (reason recorded). (On CC-10600 the Protection Plan had to be reset by hand.) The car swap (Admin and staff) offers "Keep the same price" (the default) or "Adjust the price", with a preview of the new total, written to the booking with an audit log and a renter notice. Money out is never automatic: a lower price that leaves a refund only prepares the existing refund To do.
 - Done when: a 99_ test shows a car change leaves rental, protection and total unchanged by default and that the price can be adjusted in the same step.
 
 ## Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)
@@ -2927,14 +2928,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a 99_ test shows an approved document raises no request.
 
 ### REQ-322 iCal invites by email for town hall, interviews and shifts
-- Status: not started
+- Status: in progress
 - Proof: none yet
 - Test: GAP
-- Asked: Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273)
+- Asked: Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273); again Nov 29 13:25
 - Owner: "why aren't interviews and town halls in everyone's google calendars" / "employee shifts should get added to the carmacars admin google calendar automatically ... admin is getting absolutely spammed with emails" / "I still don't see the interview or townhall in my calendar!" / "make sure everyone is being emailed iCal calendar invites"
-- Rule: Every staff member and Admin gets an iCal invite by email for the town hall, their interviews and their shifts. Invites are never held in a digest, and the feed link holds them too.
-- Needs owner answer: this conflicts with REQ-110 (Nov 12: remind "through notifications and through the actual staff portal", "not WhatsApp or calendar"). The Nov 24 to 25 words reverse it for calendar invites. Also the Admin email spam complaint (turn 6217) limits how many invite emails Admin gets: ask whether invites go once per event.
-- Done when: each person receives one iCal invite per event, none sits in a digest, and the feed holds them.
+- Owner (Nov 29 13:25): "Staff shifts and townhall and interviews and admin calls are still not on my calendar. Fix that"
+- Rule: Every shift, town hall, interview and Admin call lands on the calendars of the people in it, the owner included. (a) A private per-person iCal subscription feed (https and webcal .ics, a secret token, revocable) in each portal's profile, with one "Add to my calendar" button for Google, Apple and Outlook. (b) An emailed .ics invite (METHOD:REQUEST, a stable UID, SEQUENCE up on each change, METHOD:CANCEL on a cancel) for each event the person is added to. No spam: one invite per event per person, an update only when the time changes. Invites are never held in a digest.
+- Answered Nov 29: the Nov 29 words answer the REQ-110 conflict: calendar invites are wanted. Invites go once per event (the spam limit of turn 6217).
+- Done when: each person in a shift, town hall, interview or Admin call has it in the profile feed and gets one emailed invite per event (an update only on a time change, a cancel on a cancel), none sits in a digest; a 99_ test, a unit test and an e2e show it.
 
 ### REQ-323 Interview calls at 5:30 pm and town hall at 6:30 pm
 - Status: not started
