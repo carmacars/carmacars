@@ -101,6 +101,12 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    where v.id = p_vehicle
 $$;
 
+-- the landing pages' nearby and other links: pages with the same sort_order kept the table's physical order, so the
+-- snapshot written below and a live read could list them differently (47_seo_speed); the slug breaks the tie
+select pg_temp.patch_fn('app.public_seo_page(text)'::regprocedure,
+  $q$order by n.sort_order), '[]'::jsonb)$q$,
+  $q$order by n.sort_order, n.slug), '[]'::jsonb)$q$);
+
 -- the listing rows and the landing pages' snapshots carry the new first photo and cover
 do $$
 begin
