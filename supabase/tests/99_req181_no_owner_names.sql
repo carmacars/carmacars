@@ -45,9 +45,40 @@ select test.eq('pickup details with an owner as field staff', test.onp_mail('ren
 select test.eq('a message from other staff keeps their name', test.onp_mail('renter_staff_message', 'renter', jsonb_build_object('staff_name', 'Priya'), 'e') ->> 'staff_name', 'Priya');
 select test.eq('staff notices are not changed', test.onp_mail('staff_digest_hourly', 'staff_admin', jsonb_build_object('staff_name', initcap(test.onp_first())), 'f') ->> 'staff_name', initcap(test.onp_first()));
 
--- 5. the email and text templates to non-staff hold no owner name
+-- 5. a real-style Admin name (not the fixture's): owner_names() holds it even when a field driver shares the first
+-- name, and no text, message template or quick reply carries any owner name. The check is shown to catch one.
+select test.mk_user('onp_admin2', 'admin');
+select test.mk_user('onp_driver', 'field');
+update users set full_name = 'Yasmin Haddad' where id = test.id('onp_admin2');
+update users set full_name = 'Yasmin Field' where id = test.id('onp_driver');
+select test.ok('owner_names holds the full name and the shared first name', array['yasmin haddad', 'yasmin'] <@ app.owner_names(), array_to_string(app.owner_names(), ','));
+select test.ok('owner_names leaves out words that are not names', not (app.owner_names() && array['admin', 'carmacars', 'team']));
+create function test.onp_bad() returns bigint language sql as $$
+  select (select count(*) from sms_templates s where app.without_owner_names(s.body) is distinct from s.body)
+       + (select count(*) from message_templates m where app.without_owner_names(m.body) is distinct from m.body)
+       + (select count(*) from quick_replies q where app.without_owner_names(q.body) is distinct from q.body) $$;
+select test.eq('no text, message template or quick reply names an owner', test.onp_bad(), 0::bigint);
+update sms_templates set body = body || ' Yasmin' where code = (select min(code) from sms_templates);
+select test.eq('the check finds one that does', test.onp_bad(), 1::bigint);
+update sms_templates set body = regexp_replace(body, ' Yasmin$', '') where code = (select min(code) from sms_templates);
 select test.eq('no email template to non-staff names an owner', (select count(*) from notification_catalogue t where t.audience not like 'staff%'
-  and lower(concat_ws(' ', t.from_address, t.subject, t.preheader, t.template_html, t.template_text)) ~ ('\m' || test.onp_first() || '\M')), 0::bigint);
-select test.eq('no text template names an owner', (select count(*) from sms_templates s where lower(s::text) ~ ('\m' || test.onp_first() || '\M')), 0::bigint);
-select test.eq('no message template or quick reply names an owner', (select count(*) from message_templates m where lower(m::text) ~ ('\m' || test.onp_first() || '\M'))
-  + (select count(*) from quick_replies q where lower(q::text) ~ ('\m' || test.onp_first() || '\M')), 0::bigint);
+  and app.without_owner_names(concat_ws(' ', t.from_address, t.subject, t.preheader, t.template_html, t.template_text)) is distinct from concat_ws(' ', t.from_address, t.subject, t.preheader, t.template_html, t.template_text)), 0::bigint);
+
+-- 6. the whole notice: subject, body and to_name, on insert and on a later change of the payload
+select test.eq('a shared first name is masked too', test.onp_mail('renter_staff_message', 'renter', jsonb_build_object('staff_name', 'Yasmin'), 'g') ->> 'staff_name', 'Our team');
+select test.eq('subject and body lose the names, whole words in any case',
+  (select p ->> 'subject_line' || ' / ' || (p ->> 'message_body') from test.onp_mail('owner_recruit_outreach', 'owner',
+    jsonb_build_object('subject_line', 'From YASMIN HADDAD', 'message_body', 'Hi, yasmin here. Yasminah is not a name of ours.'), 'h') p),
+  'From our team / Hi, our team here. Yasminah is not a name of ours.');
+insert into notification_outbox (code, category, priority, audience, to_address, to_name, payload, dedupe_key, status, send_after)
+  values ('renter_staff_message', 'transactional', 3, 'renter', 'onp_i@example.test', 'Yasmin Haddad', '{}'::jsonb, 'onp-i', 'queued', now());
+select test.ok('to_name is cleared', (select to_name from notification_outbox where dedupe_key = 'onp-i') is null);
+update notification_outbox set payload = jsonb_build_object('message_body', 'Signed, Yasmin') where dedupe_key = 'onp-i';
+select test.eq('a later change of the payload is cleaned', (select payload ->> 'message_body' from notification_outbox where dedupe_key = 'onp-i'), 'Signed, our team');
+
+-- 7. the website chat's messages: an Admin's message is from "A team member"; staff screens keep the name
+insert into chat_messages (conversation_id, sender, staff_id, body) values (test.id('chat:onp1'), 'staff', test.id('onp_admin2'), 'Hello from the desk');
+insert into chat_messages (conversation_id, sender, staff_id, body) values (test.id('chat:onp2'), 'staff', test.id('onp_cs'), 'Hello again');
+select test.eq('the visitor sees no owner name', (select string_agg(e ->> 'name', ',') from jsonb_array_elements(public.chat_poll('onp-token-1', 0) -> 'messages') e), 'A team member');
+select test.eq('other staff keep their first name', (select string_agg(e ->> 'name', ',') from jsonb_array_elements(public.chat_poll('onp-token-2', 0) -> 'messages') e), 'Priya');
+select test.eq('staff screens keep the real name', (select e ->> 'name' from jsonb_array_elements(app.chat_messages_json(test.id('chat:onp1'), 0, true)) e), 'Yasmin');
