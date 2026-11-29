@@ -1380,6 +1380,18 @@
     "test": "GAP (the uptime check of a car page should turn green)"
   },
   {
+    "id": "REQ-177",
+    "title": "Additional drivers stepper is broken on the booking form",
+    "area": "10. Staff portals and academy",
+    "status": "in progress",
+    "asked": "Nov 28 22:21",
+    "owner_quote": "\"Additional drivers is broken\" (phone screenshot, renter details step: the stepper showed as a huge oval, the hint \"Add the drivers first\" wrapped one word per line inside the pill and the plus sat outside it)",
+    "rule": "the stepper holds only minus, count and plus; the hint sits below it and says what to do (tap + to add a driver, then enter name, email and date of birth); plus adds a driver card and focuses its first name.",
+    "done_when": "the stepper is one line at 320px to 1440px, the hint sits below it, plus and minus are 44px targets, and adding a driver works end to end.",
+    "proof": "fix on branch h61d-drivers (web/src/features/booking/RequestWizard.tsx, drivers-stepper.ts)",
+    "test": "web/src/features/booking/drivers-stepper.test.ts"
+  },
+  {
     "id": "REQ-167",
     "title": "Sitemaps list only live pages",
     "area": "10. Staff portals and academy",

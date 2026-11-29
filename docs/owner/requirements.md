@@ -1029,6 +1029,15 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Rule: vehicle tier pages stay in the sitemaps; no Cloudflare rule challenges real visitors or verified crawlers on public pages.
 - Done when: done.
 
+### REQ-177 Additional drivers stepper is broken on the booking form
+- Status: in progress
+- Proof: fix on branch h61d-drivers (web/src/features/booking/RequestWizard.tsx, drivers-stepper.ts)
+- Test: web/src/features/booking/drivers-stepper.test.ts
+- Asked: Nov 28 22:21
+- Owner: "Additional drivers is broken" (phone screenshot, renter details step: the stepper showed as a huge oval, the hint "Add the drivers first" wrapped one word per line inside the pill and the plus sat outside it)
+- Rule: the stepper holds only minus, count and plus; the hint sits below it and says what to do (tap + to add a driver, then enter name, email and date of birth); plus adds a driver card and focuses its first name.
+- Done when: the stepper is one line at 320px to 1440px, the hint sits below it, plus and minus are 44px targets, and adding a driver works end to end.
+
 ### REQ-167 Sitemaps list only live pages
 - Status: in progress
 - Proof: branch h48s-sitemap (not live yet): supabase/migrations/5321_r50h2_sitemap_rows_stored.sql (app.vehicle_language_paths lists only places app.vpage_place finds, as the city page does: 10 of 123 language addresses answered 404 on the test database); web/src/features/seo/sitemap.ts (a place sitemap file the database no longer lists answers 404, the languages file answers 404 when no language is ready). Checked by the test: off regions, years before vpage_min_year, synonym terms, unpublished cars and landing pages switched off are in no sitemap, and every generated address answers 200 and is indexed by its page's own read. Vehicle tier files stay (REQ-170).
