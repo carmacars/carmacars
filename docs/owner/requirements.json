@@ -5796,6 +5796,18 @@
     "test": "supabase/tests/99_req541_admin_alerts_on.sql"
   },
   {
+    "id": "REQ-542",
+    "title": "Every open bug report and every site error group is addressed",
+    "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
+    "status": "in progress",
+    "asked": "Nov 29 15:50",
+    "owner_quote": "\"check all errors and bug reports, and make sure they're all addressed.\"",
+    "rule": "every open bug report and every distinct site error group of the last 14 days has a cause (file and line) or \"unknown\", and is fixed with a test, closed with a reply to the reporter, or handed to the owner with the decision he must make.",
+    "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
+    "proof": "branch be14 (not live yet). The list and causes are in the be14 helper report.",
+    "test": "GAP"
+  },
+  {
     "id": "REQ-484",
     "title": "Staff portals open in strict order: academy, agreement, WhatsApp, approval; 10 days without sign-in locks the account",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
