@@ -12,7 +12,7 @@ create function test.c322_last(p_user text, p_uid text) returns calendar_invites
   select * from calendar_invites where user_id = test.id(p_user) and uid = p_uid order by created_at desc, seq desc limit 1 $$;
 create function test.c322_n(p_user text, p_uid text) returns bigint language sql stable as $$
   select count(*) from calendar_invites where user_id = test.id(p_user) and uid = p_uid $$;
-create temp table c322_tpl as select code, template_html, template_text from notification_catalogue where code in ('staff_calendar_invite', 'staff_calendar_cancelled');
+create temp table c322_tpl as select code, template_html, template_text from notification_catalogue where code in ('staff_calendar_invite', 'staff_calendar_cancelled', 'admin_call_invite', 'staff_townhall_invite');
 
 -- ================================================================ 0. no email before its template is loaded
 insert into field_shift_slots (starts_at, ends_at, capacity, note) values (now() + interval '2 days', now() + interval '2 days 8 hours', 1, 'c322 slot');
@@ -97,7 +97,8 @@ select test.ok('the cancel carries METHOD:CANCEL', exists (select 1 from c322_ou
 select test.ok('a shift invite file is named for the shift', exists (select 1 from notification_outbox o where o.recipient_user_id = test.id('c322_field') and o.code = 'staff_calendar_invite'
   and app.outbox_inline_files(o.id) #>> '{0,filename}' = 'carmacars-shift.ics'));
 -- (read from the job's definition: running the townhall job here would build the Admin call deck other files check)
-select test.ok('the townhall job runs the sweep', pg_get_functiondef('app.job_townhall(timestamptz)'::regprocedure) like '%app.staff_calendar_sweep(p_now)%');
+select test.ok('the townhall job runs the sweep', pg_get_functiondef('app.job_townhall_pre5474(timestamptz)'::regprocedure) like '%app.staff_calendar_sweep(p_now)%'
+  and pg_get_functiondef('app.job_townhall(timestamptz)'::regprocedure) like '%app.calendar_invites_resend_broken()%');
 
 -- ================================================================ 4. the feed: everyone, and the Admin call
 select test.eq('Sales has a feed now (mine)', array_to_string(app.shift_feed_scopes(test.id('c322_sales')), ','), 'mine');
@@ -123,8 +124,35 @@ select test.eq('a turned-off feed answers nothing', app.shift_feed_ics((select t
 insert into messages (direction, channel, template_code, subject, body, to_address, user_id)
 values ('outbound', 'email', 'admin_call_invite', 'Weekly Admin call: your calendar invite', 'templates/admin_call_invite.txt', 'c322_admin@example.test', test.id('c322_admin'));
 create temp table c322_ac as select coalesce(max(seq), -1) as seq from calendar_invites where user_id = test.id('c322_admin') and kind = 'admin_call';
+select test.eq('not before its template is loaded (5474)', app.calendar_invites_resend_broken(), 0);
+update notification_catalogue set template_html = '<p>{{first_name}}</p>', template_text = '{{first_name}}' where code in ('admin_call_invite', 'staff_townhall_invite');
 select test.ok('the broken Admin call invite goes again', app.calendar_invites_resend_broken() >= 1);
+select test.eq('once only: a newer invite exists now', app.calendar_invites_resend_broken(), 0);
 select test.eq('as the next SEQUENCE of the Admin''s Admin call', (select max(seq) from calendar_invites where user_id = test.id('c322_admin') and kind = 'admin_call'), (select seq from c322_ac) + 1);
+
+-- ================================================================ 6. 5474: test accounts fenced, 14 days ahead, 20 a person a run
+insert into users (id, email, full_name) values (test.id('c322_vfield'), 'verify-c322field@carmacars.ca', 'Verify C322');
+insert into user_roles (user_id, role) values (test.id('c322_vfield'), 'field');
+insert into staff_profiles (user_id, staff_type, field_function) values (test.id('c322_vfield'), 'field', 'driver_detailer');
+insert into field_shift_slots (starts_at, ends_at, capacity, note) values (now() + interval '3 days', now() + interval '3 days 4 hours', 1, 'c322 vslot');
+insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at, note) select id, test.id('c322_vfield'), starts_at, ends_at, 'c322 vplan' from field_shift_slots where note = 'c322 vslot';
+select test.eq('a test staff member gets no shift invite', (select count(*) from calendar_invites where user_id = test.id('c322_vfield')), 0::bigint);
+insert into interview_slots (day_id, starts_at, ends_at) select d.id, now() + interval '74 hours', now() + interval '74 hours 15 minutes' from interview_days d where d.note = 'c322 day';
+insert into job_applications (role_id, status, full_name, email, phone) select id, 'invited', 'Tess Test', 'c322-applicant@resend.dev', '+14165550189' from hiring_roles where slug = 'va-fleet-operations';
+select app.hiring_book((select token from job_applications where email = 'c322-applicant@resend.dev'),
+  (select s.id from interview_slots s join interview_days d on d.id = s.day_id where d.note = 'c322 day' order by s.starts_at desc limit 1));
+select test.eq('a test applicant''s call sends the Admins nothing', (select count(*) from calendar_invites where kind = 'interview_staff'
+  and uid = 'interview-' || (select id from job_applications where email = 'c322-applicant@resend.dev') || '@carmacars.ca'), 0::bigint);
+insert into interview_days (day, start_time, end_time, mode, note) values (app.local_date(now()) + 20, '08:00', '20:00', 'video', 'c322 far day');
+insert into interview_slots (day_id, starts_at, ends_at) select d.id, now() + interval '20 days', now() + interval '20 days 15 minutes' from interview_days d where d.note = 'c322 far day';
+insert into job_applications (role_id, status, full_name, email, phone) select id, 'invited', 'Fay Far', 'far@c322.example.test', '+14165550190' from hiring_roles where slug = 'va-fleet-operations';
+select app.hiring_book((select token from job_applications where email = 'far@c322.example.test'), (select s.id from interview_slots s join interview_days d on d.id = s.day_id where d.note = 'c322 far day'));
+select test.eq('an interview 20 days ahead waits for the Admins', (select count(*) from calendar_invites where kind = 'interview_staff' and uid = 'interview-' || (select id from job_applications where email = 'far@c322.example.test') || '@carmacars.ca'), 0::bigint);
+insert into field_shift_slots (starts_at, ends_at, capacity, note) select now() + make_interval(days => 1, hours => 6 * g), now() + make_interval(days => 1, hours => 6 * g + 2), 1, 'c322 cap' from generate_series(1, 25) g;
+insert into field_shift_plans (slot_id, staff_id, starts_at, ends_at, note) select id, test.id('c322_field'), starts_at, ends_at, 'c322 cap' from field_shift_slots where note = 'c322 cap';
+select test.eq('25 new shifts at once: 20 invites in the first run', (select count(*) from calendar_invites c join field_shift_plans pl on c.uid = 'shift-' || pl.id || '@carmacars.ca' where pl.note = 'c322 cap'), 20::bigint);
+select app.staff_calendar_sweep(now());
+select test.eq('the other 5 on the next run', (select count(*) from calendar_invites c join field_shift_plans pl on c.uid = 'shift-' || pl.id || '@carmacars.ca' where pl.note = 'c322 cap'), 25::bigint);
 
 -- ================================================================ cleanup
 -- nothing this file made waits to be sent or sits in a calendar for the files after it (they claim the outbox too)
@@ -139,6 +167,6 @@ insert into messages (direction, channel, template_code, subject, body, to_addre
 values ('outbound', 'email', 'admin_call_invite', 'Weekly Admin call: updated calendar invite', 'Weekly Admin call (test copy)', 'c322_admin@example.test', test.id('c322_admin'));
 update notification_catalogue c set template_html = t.template_html, template_text = t.template_text from c322_tpl t where t.code = c.code;
 delete from calendar_invites where application_id in (select id from c322_app) or uid in (select uid from c322_app);
-delete from job_applications where id in (select id from c322_app);
-delete from interview_slots where day_id in (select id from interview_days where note = 'c322 day');
-delete from interview_days where note = 'c322 day';
+delete from job_applications where id in (select id from c322_app) or email in ('c322-applicant@resend.dev', 'far@c322.example.test');
+delete from interview_slots where day_id in (select id from interview_days where note in ('c322 day', 'c322 far day'));
+delete from interview_days where note in ('c322 day', 'c322 far day');
