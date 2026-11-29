@@ -17,6 +17,19 @@ function jobToken() {
   return createHmac('sha256', /^LINK_SIGNING_KEY=(.*)$/m.exec(env)![1]!.trim()).update('carmacars-listing-worker-v1').digest('hex');
 }
 
+/** The images painted on the pages of a PDF (pdf.js operator list): the renter's drawn signature is one. */
+async function imageCount(body: Buffer): Promise<number> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(body), isEvalSupported: false, useSystemFonts: true }).promise;
+  let n = 0;
+  for (let i = 1; i <= doc.numPages; i++) {
+    const ops = await (await doc.getPage(i)).getOperatorList();
+    n += ops.fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject || f === pdfjs.OPS.paintInlineImageXObject).length;
+  }
+  await doc.destroy();
+  return n;
+}
+
 async function signedBooking(sql: Sql) {
   const id = randomUUID(); const email = `sig.${Date.now()}.${Math.floor(Math.random() * 1e4)}@example.test`;
   await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash('correct horse battery')})`;
@@ -88,7 +101,9 @@ test('a completed agreement gets its signed PDF with the drawn signature and the
     }, { timeout: 120_000, intervals: [3000] }).toBe(true);
     const [doc] = await sql`select d.storage_path p from rental_agreements a join signature_requests q on q.id = a.signature_request_id join documents d on d.id = q.signed_document_id where a.booking_id = ${bk.booking}`;
     const text = await pdfText(readFileSync(storage('agreements', doc!.p)));
-    expect(text).toContain('Drawn signature');
+    // the signature row prints the drawing itself (render.ts leaves the label cell empty when there is an image); the audit page names the method
+    expect(await imageCount(readFileSync(storage('agreements', doc!.p)))).toBeGreaterThanOrEqual(1);
+    expect(text).toContain('drawn signature');
     expect(text).toContain('Certificate of completion');
     expect(text).toContain('Full name typed by the signer: Sage Signature');
     expect(text).toContain('Signature against the ID on file: looks similar');

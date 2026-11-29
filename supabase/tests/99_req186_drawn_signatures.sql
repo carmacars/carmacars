@@ -93,6 +93,13 @@ select test.eq('ID check: a mismatch raises one high To do on the booking',
   (select count(*) || '/' || max(priority) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b()), '1/high');
 select test.eq('ID check: the certificate carries the name, the place and the check',
   (select (j ->> 'full_name') || '/' || (j -> 'ip_place' ->> 'city') || '/' || (j ->> 'id_match') from app.esign_cert_json((select v::uuid from h67_x where k = 's')) j), 'Hana Signer/Toronto/mismatch');
+-- 5434: the function the signed copy reads (public.server_esign_certificate) carries them too, not only app.esign_cert_json
+update esign_sessions set signed_at = now() where id = (select v::uuid from h67_x where k = 's');
+select test.eq('ID check: the certificate the signed copy reads carries the name, the place and the check',
+  (select (j -> 0 ->> 'full_name') || '/' || (j -> 0 -> 'ip_place' ->> 'city') || '/' || (j -> 0 ->> 'id_match')
+     from public.server_esign_certificate((select context from esign_sessions where id = (select v::uuid from h67_x where k = 's')),
+                                          array[(select signer_ref from esign_sessions where id = (select v::uuid from h67_x where k = 's'))]) j), 'Hana Signer/Toronto/mismatch');
+update esign_sessions set signed_at = null where id = (select v::uuid from h67_x where k = 's');
 select test.eq('redraw: asked once per session',
   public.server_esign_redraw((select v::uuid from h67_x where k = 's'), 'Different letters') || '/' || public.server_esign_redraw((select v::uuid from h67_x where k = 's'), 'again'), 'true/false');
 select test.eq('redraw: in the audit trail',
