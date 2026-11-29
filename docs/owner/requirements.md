@@ -519,6 +519,7 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 - Asked: Nov 26 14:42, Nov 27 07:13
 - Owner: "Pause the shifts for field staff"
 - Done when: field shifts are off until the owner turns them on.
+- Amended Nov 29 13:54: the pause is now permanent and manual planning replaces it: see REQ-483.
 
 ### REQ-054 Field staff see the day's work
 - Status: in progress
@@ -2236,6 +2237,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 29 13:41, answer to "after AI interviews, does confirm-or-cancel still stand?"): "All applicants must do the AI interview, and then if they pass that, then they get a call link for a real call with a 12-hour cancel window."
 - Rule: Every applicant, remote and in person, does the AI interview first. Remote applicants who were invited or had a call booked (including a missed one) get one AI-interview email, never an SMS. Those who pass get a call link for a real call with a 12-hour cancel window (REQ-396). Relates to REQ-110 and REQ-111.
 - Done when: every applicant gets the AI interview; the catch-up sends one email each to both groups with no SMS to an international number; an applicant who passes gets a call link with the 12-hour window; a test covers remote and in-person applicants.
+- Amended Nov 29 13:54: the call after a passed AI interview is for every role (Sales too, no instant hire), with the 12-hour window; remote roles meet in the site's own video caller right before the town hall (REQ-365, REQ-396).
 - Amended Nov 29 (sixth pass): Oct 31 (turn 2488, date inferred): remote interview bookings get "a confirmation link sent to them as one email before the call and if they dont confirm within 12 hours, it gets cancelled", and "the in person position interviews should stay over phone so i can have them recorded with quo". Answered Nov 29 13:41 (see the Owner line above and REQ-396).
 
 ### REQ-245 Every AI search engine can recommend CarmaCars
@@ -3336,8 +3338,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "the VA interviews cannot happen on Quo. They are long-distance. They need to be video calls ... use Google meets."
 - Rule: Each VA role asks the listed questions, including the firm-rate question (No is a knock-out). No screen, post or email mentions a test. VA interviews are an AI interview first, then a real video call held right before the town hall (Nov 29 13:41; replaces the Saturday 10-minute blocks). Every rejected VA application gets the Remote Sales invite. Video links are Google Meet; the built flow uses Jitsi and Meet needs a calendar integration.
 - Owner (Nov 29 13:41, answer to "Saturday 10-minute video calls, or AI interviews?"): "AI interviews, and then the real video call interviews right before the town hall."
-- Needs owner answer (still open, not answered Nov 29 13:41): Google Meet or Jitsi for the video calls?
-- Done when: each VA role asks the listed questions including the firm-rate question; no screen, post or email mentions a test; each VA does the AI interview and then a video call right before the town hall; every rejected VA gets the Remote Sales invite; links are Google Meet or the owner accepts Jitsi.
+- Owner (Nov 29 13:54): "VA video calls should be within the website video caller." This answers the Google Meet or Jitsi question: neither, the call is held in the site's own video caller (the in-site call rooms).
+- Done when: each VA role asks the listed questions including the firm-rate question; no screen, post or email mentions a test; each VA does the AI interview and then a video call right before the town hall, held in the site's own video caller; every rejected VA gets the Remote Sales invite.
 
 ### REQ-366 Reply to applicants; auto-reply on OnlineJobs.ph; follow up
 - Status: not started
@@ -3627,6 +3629,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "it doesn't make sense to text or email vas the reminders to the calls, they have a tendency to not show up and those positions are highly competitive, it should instead be a confirmation link sent to them as one email before the call and if they dont confirm within 12 hours, it gets cancelled. also the in person position interviews should stay over phone so i can have them recorded with quo. and the va's dont make sense to text cuz its long distance. also quo uses credits at 1 cent per message for api texts, something to keep in mind"
 - Rule: After a passed AI interview (REQ-244), the applicant gets a call link for a real call. The 12-hour rule stands: one "Confirm my call" email 24 hours before, and the call is cancelled with a short email and a reopened slot if not confirmed within 12 hours. Remote-role bookings get no texts; the evening-before reminder is on (REQ-369). In-person roles are by phone (recorded on Quo, not changed by the owner), remote roles by video. Admin Calls tab shows Confirmed, Waiting and Cancelled. Usage counts Quo API texts at $0.01.
 - Owner (Nov 29 13:41, answer to "after AI interviews, does confirm-or-cancel still stand?"): "All applicants must do the AI interview, and then if they pass that, then they get a call link for a real call with a 12-hour cancel window." The 12-hour confirm-or-cancel rule stands for that call, which only follows a passed AI interview (REQ-244).
+- Owner (Nov 29 13:54): "VA video calls should be within the website video caller." Remote-role video calls use the in-site caller, not Jitsi or Meet; the 12-hour window applies to every role's call.
 - Done when: a remote booking gets only the confirm email; an unconfirmed one cancels at 12 hours and reopens the slot; in-person roles are phone, remote roles video; the Calls tab shows the three states; a test covers it.
 
 ### REQ-397 Move a car between owners; permit and safety documents; tracker fees after install
@@ -4413,6 +4416,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "The only 2 owners accounts for shareholder cars are [the partner]'s and mine." | "Has every owner been updated to the details that I provided you"
 - Rule: Shareholder cars belong only to the two shareholder owner accounts. Every owner record is checked against the terms the owner provided (REQ-092).
 - Done when: no other owner account holds a shareholder car; a list shows each owner's terms matched.
+
+### REQ-483 No automatic field shifts: the Admin plans next week's shifts by hand on the Sunday Admin call
+- Status: in progress
+- Proof: branch hr9-shifts-interviews (work in hand)
+- Test: GAP
+- Asked: Nov 29 13:54 (repeats REQ-053, Nov 26 14:42 and Nov 27 07:13)
+- Owner: "I told you to stop offering field staff shifts automatically, and this should be a thing that we do manually on Sundays during the admin call, but you have not done that."
+- Rule: Nothing offers, claims or assigns a field shift by itself: no template or covering slots, no standing weekly claims, no "claim your shifts" To do, push or text, no given-up shift offered to other staff, no open shifts for staff to claim. An Admin plans next week's shifts by hand in one screen, reached from a "Plan next week's shifts" step on the Sunday Admin call deck: it lists next week's pickups and returns that need field staff, and the Admin adds shifts and puts people on them. Staff see a shift and get its notice only after the Admin publishes the week. Jobs still reach the person on a held shift (REQ-054).
+- Done when: no job, trigger or setting creates a slot, a claim, an offer or a shift reminder by itself (a test turns every old switch on and sees nothing made); the Admin call deck has the step; the Admin assigns next week in one screen; a staff member sees and is told of the shift only after Publish; DB, unit and e2e tests cover it.
 
 ## One-off actions from the audit
 

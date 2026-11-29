@@ -4351,7 +4351,7 @@
     "asked": "Oct 27 and Oct 28 (chat turns 2236, 2239, 2241, 2243, 2247, 2249, 2258, 2260; date inferred)",
     "owner_quote": "\"the VA interviews cannot happen on Quo. They are long-distance. They need to be video calls ... use Google meets.\"",
     "rule": "Each VA role asks the listed questions, including the firm-rate question (No is a knock-out). No screen, post or email mentions a test. VA interviews are an AI interview first, then a real video call held right before the town hall (Nov 29 13:41; replaces the Saturday 10-minute blocks). Every rejected VA application gets the Remote Sales invite. Video links are Google Meet; the built flow uses Jitsi and Meet needs a calendar integration.",
-    "done_when": "each VA role asks the listed questions including the firm-rate question; no screen, post or email mentions a test; each VA does the AI interview and then a video call right before the town hall; every rejected VA gets the Remote Sales invite; links are Google Meet or the owner accepts Jitsi.",
+    "done_when": "each VA role asks the listed questions including the firm-rate question; no screen, post or email mentions a test; each VA does the AI interview and then a video call right before the town hall, held in the site's own video caller; every rejected VA gets the Remote Sales invite.",
     "proof": "none yet",
     "test": "GAP"
   },
@@ -5757,6 +5757,18 @@
     "rule": "Shareholder cars belong only to the two shareholder owner accounts. Every owner record is checked against the terms the owner provided (REQ-092).",
     "done_when": "no other owner account holds a shareholder car; a list shows each owner's terms matched.",
     "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-483",
+    "title": "No automatic field shifts: the Admin plans next week's shifts by hand on the Sunday Admin call",
+    "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
+    "status": "in progress",
+    "asked": "Nov 29 13:54 (repeats REQ-053, Nov 26 14:42 and Nov 27 07:13)",
+    "owner_quote": "\"I told you to stop offering field staff shifts automatically, and this should be a thing that we do manually on Sundays during the admin call, but you have not done that.\"",
+    "rule": "Nothing offers, claims or assigns a field shift by itself: no template or covering slots, no standing weekly claims, no \"claim your shifts\" To do, push or text, no given-up shift offered to other staff, no open shifts for staff to claim. An Admin plans next week's shifts by hand in one screen, reached from a \"Plan next week's shifts\" step on the Sunday Admin call deck: it lists next week's pickups and returns that need field staff, and the Admin adds shifts and puts people on them. Staff see a shift and get its notice only after the Admin publishes the week. Jobs still reach the person on a held shift (REQ-054).",
+    "done_when": "no job, trigger or setting creates a slot, a claim, an offer or a shift reminder by itself (a test turns every old switch on and sees nothing made); the Admin call deck has the step; the Admin assigns next week in one screen; a staff member sees and is told of the shift only after Publish; DB, unit and e2e tests cover it.",
+    "proof": "branch hr9-shifts-interviews (work in hand)",
     "test": "GAP"
   }
 ]
