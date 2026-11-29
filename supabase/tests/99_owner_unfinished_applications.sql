@@ -77,3 +77,13 @@ select test.mk_user('ouf_admin', 'admin');
 select test.eq('the Admin can move a lead to Applied by hand', app.owner_pipeline_do(test.id('ouf_admin'), 'owner_pipeline_save', jsonb_build_object('id', (select id from leads where email = 'ouf_omar@example.test'), 'stage', 'applied')) ->> 'stage', 'applied');
 select test.ok('new functions: not callable from a browser', not has_function_privilege('authenticated', 'app.owner_unfinished_chase(timestamptz)', 'execute')
   and not has_function_privilege('anon', 'app.owner_capture_lead(uuid)', 'execute'));
+
+-- the other order (5433): the first autosave a few milliseconds before the capture, which has no draft token yet (CI run 46261817651)
+insert into ouf select 'd4', app.save_form_draft('owner_application', jsonb_build_object('step', 0,
+  'owner', jsonb_build_object('first_name', 'Ivo', 'last_name', 'Early', 'email', 'ouf_ivo@example.test', 'phone', '416-555-0183'),
+  'vehicles', jsonb_build_array(jsonb_build_object('key', 'a', 'year', '2021', 'make', 'Toyota', 'model', 'RAV4')),
+  'calc', jsonb_build_object('year', 2021, 'make', 'Toyota', 'model', 'RAV4', 'estimate_cents', 145000)), '0');
+select app.capture_contact(jsonb_build_object('visitor_id', gen_random_uuid(), 'form', 'owner_application', 'name', 'Ivo Early', 'email', 'ouf_ivo@example.test', 'phone', '416-555-0183'));
+select test.eq('draft first, then the capture with no draft token: the lead has the car, the estimate and the draft',
+  (select l.vehicle_text || '/' || (l.payload #>> '{calculator,estimate_cents}') || '/' || (l.payload ->> 'draft_id') from leads l where l.email = 'ouf_ivo@example.test'),
+  '2021 Toyota RAV4/145000/' || (test.ouf('d4') ->> 'draft_id'));
