@@ -59,6 +59,9 @@ select app.raise_task(p_type => 'r5ac_other', p_title => 'R5ac: second decision'
 -- day before the call, 99_r35k_rates_location's job_townhall(now()) builds it): this file builds its own (REQ-117, run 46211755281)
 delete from admin_call_decks where week_of = app.admin_call_week((select at from r5ac_at));
 select app.job_admin_call((select at from r5ac_at) - interval '20 hours');
+-- the job stamps built_at with the real clock: pin it to the simulated time, or the rebuild check below fails whenever
+-- the suite runs within three hours of a real Admin call (CI run 46307752011, Sunday afternoon) (REQ-117)
+update admin_call_decks set built_at = (select at from r5ac_at) - interval '20 hours' where week_of = app.admin_call_week((select at from r5ac_at));
 select test.eq('the job built this week''s deck', (select count(*) from admin_call_decks where week_of = app.admin_call_week((select at from r5ac_at))), 1::bigint);
 select test.eq('with the 14 sections', (select array_agg(x ->> 'key' order by o) from admin_call_decks d, jsonb_array_elements(d.slides) with ordinality t(x, o) where d.week_of = app.admin_call_week((select at from r5ac_at))),
   array['shifts', 'hours', 'academy', 'hiring', 'social', 'numbers', 'owners', 'deposits', 'insurance', 'claims', 'money', 'tolls', 'fleet', 'todos']);
