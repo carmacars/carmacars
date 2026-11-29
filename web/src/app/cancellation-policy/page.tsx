@@ -9,7 +9,7 @@ export const revalidate = 3600;
 export async function generateMetadata() {
   const t = await getTokens();
   return seoMeta({ title: fill('Cancellation and refund policy | {{brand}}', t), path: '/cancellation-policy',
-    description: fill('{{brand}} refunds by timing: {{c1}} within {{cGrace}} hours of booking when pickup is {{cEarly}} hours or more away, {{c2}} at {{cEarly}} hours or more before pickup, {{c3}} between {{cLate}} and {{cEarly}} hours, none inside {{cLate}} hours.', t) });
+    description: fill('Refunds at {{brand}}: {{c1}} within {{cGrace}} hours of booking if pickup is {{cEarly}}+ hours away, {{c2}} at {{cEarly}}+ hours before pickup, {{c3}} at {{cLate}} to {{cEarly}} hours, none inside {{cLate}} hours.', t) });
 }
 
 // Worked examples are computed by the cancellation rule itself (public.calc_cancellation).
