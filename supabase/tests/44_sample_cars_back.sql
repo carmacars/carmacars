@@ -150,7 +150,7 @@ select test.ok('not public: an Admin reads it through the door', jsonb_typeof(ap
 -- ---------------------------------------------------------------- 6. a real car without photos shows sample photos (0054)
 set role anon;
 select test.eq('sample photo: the car page of a real car without renders shows the sample set, marked (5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50; REQ-001: every sample angle in the samples'' order)',
-  (public.car_page('mercedes-c300-scpub') #>> '{photos,0,sample}') || '/' || (public.car_page('mercedes-c300-scpub') #>> '{photos,0,label}'), 'true/Front left');  -- 0073: the studio set, labelled by shot
+  (public.car_page('mercedes-c300-scpub') #>> '{photos,0,sample}') || '/' || (public.car_page('mercedes-c300-scpub') #>> '{photos,0,label}'), 'true/Left side');  -- 0073: the studio set, labelled by shot; REQ-144 (5400): the side profile first
 select test.eq('sample photo: the fleet card''s cover too', (select f #>> '{cover,sample}' from public.fleet() f where f ->> 'slug' = 'mercedes-c300-scpub'), 'true');
 reset role;
 
