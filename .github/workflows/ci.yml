@@ -493,6 +493,8 @@ jobs:
       AWS_SES_SECRET_ACCESS_KEY: ${{ secrets.AWS_SES_SECRET_ACCESS_KEY }}
       AWS_SES_REGION: ${{ vars.AWS_SES_REGION }}
       AWS_SES_CONFIGURATION_SET: ${{ vars.AWS_SES_CONFIGURATION_SET }}
+      # REQ-165: the Google sign-in client secret for Supabase Auth on the company server (kept in its vault as deploy_auth_google_secret)
+      AUTH_GOOGLE_CLIENT_SECRET: ${{ secrets.AUTH_GOOGLE_CLIENT_SECRET }}
       # where Supabase is: the hosted project (default) or the company's own server (repository variable
       # DB_BACKEND=vps, infra/vps/CUTOVER.md; scripts/deploy/lib.sh). VPS_SSH_KEY is used only with vps.
       DB_BACKEND: ${{ vars.DB_BACKEND }}
@@ -735,6 +737,12 @@ jobs:
         run: |
           gh workflow run gsc.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f submit=true -f warm=3000 -f indexnow_rounds=10
           echo "::notice title=gsc::started the gsc workflow: the first 3,000 priority addresses fetched once, the sitemaps submitted, IndexNow batches sent"
+      # REQ-165 (Nov 29): sign-in on the company server (scripts/deploy/auth-check.mjs): Google on and its client secret
+      # accepted by Google, SITE_URL and the allow list, the recover email endpoint 200. Last, so a failure marks the deploy
+      # failed (and the Admins are told) without stopping the steps before it.
+      - name: Sign-in check (Google provider and secret, the reset email; the company server, production only)
+        if: inputs.environment == 'production'
+        run: $RUN "Sign-in check" scripts/deploy/supabase.sh authcheck
       # 0466: the Admins get a staff alert when a deploy finishes or fails (Alerts, and the phone; never fails the deploy).
       # Runs only once the Secrets step gave this job the database address and its server key.
       - name: Tell the Admins (staff alert deploy_result)

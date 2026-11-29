@@ -226,6 +226,66 @@ auth() {
   else
     log "auth: already configured"
   fi
+  [ "$DB_BACKEND" = vps ] && [ "${DEPLOY_ENV:-production}" = production ] && auth_server
+  return 0
+}
+
+# REQ-165 (Nov 29): on the company server GoTrue keeps what the October copy gave it. The hosted API showed the Google
+# client secret as a hash, so Google refused every code ("Unable to exchange external code"), and the sign-in emails
+# went through Resend SMTP, whose daily count marketing shares (REQ-147).
+#   Google: the current client secret, from the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the vault as
+#           deploy_auth_google_secret) or the vault alone.
+#   SMTP:   Amazon SES (the outbox's AWS_SES_* keys; the SMTP password is derived from the secret key). When SES refuses
+#           the probe reset email, the previous SMTP settings go back and the deploy warns.
+auth_server() {
+  local cfg g patch="{}" old new r
+  cfg=$(sb_auth_get)
+  g="${AUTH_GOOGLE_CLIENT_SECRET:-}"
+  if [ -n "$g" ]; then
+    mask "$g"
+    [ "$(vault_get deploy_auth_google_secret)" = "$g" ] || vault_set deploy_auth_google_secret "$g" "Google sign-in: the OAuth client secret (Supabase Auth on the company server)"
+  else
+    g=$(vault_get deploy_auth_google_secret); mask "$g"
+  fi
+  if [ -n "$g" ] && jq -e '.external_google_enabled == true' <<<"$cfg" > /dev/null; then
+    patch=$(jq -n --arg g "$g" --argjson c "$cfg" 'if $c.external_google_secret == $g then {} else {external_google_secret: $g} end')
+  elif [ -z "$g" ]; then
+    warn "Google sign-in: no client secret in AUTH_GOOGLE_CLIENT_SECRET or the vault (deploy_auth_google_secret): the server keeps the copied one"
+  fi
+  if [ -n "${AWS_SES_ACCESS_KEY_ID:-}" ] && [ -n "${AWS_SES_SECRET_ACCESS_KEY:-}" ]; then
+    local region="${AWS_SES_REGION:-ca-central-1}" pass
+    pass=$(node "$HERE/auth-check.mjs" smtp-pass); mask "$pass"
+    new=$(jq -n --arg h "email-smtp.$region.amazonaws.com" --arg u "$AWS_SES_ACCESS_KEY_ID" --arg p "$pass" '{smtp_host: $h, smtp_port: "465", smtp_user: $u, smtp_pass: $p}')
+    old=$(jq '{smtp_host, smtp_port, smtp_user, smtp_pass}' <<<"$cfg")
+    if [ "$(jq -n --argjson c "$cfg" --argjson n "$new" '[$n | to_entries[] | select($c[.key] != .value)] | length')" != 0 ]; then
+      patch=$(jq -s '.[0] + .[1]' <(echo "$patch") <(echo "$new"))
+    else old=""; fi
+  fi
+  if [ "$patch" = "{}" ]; then log "auth: Google secret and SMTP already set"; return 0; fi
+  sb_auth_patch "$patch" > /dev/null
+  notice "Auth on the company server: updated $(jq -r 'keys - ["smtp_pass", "smtp_user", "external_google_secret"] + (if has("external_google_secret") then ["the Google client secret"] else [] end) | join(", ")' <<<"$patch")"
+  if [ -n "${old:-}" ] && jq -e 'has("smtp_host")' <<<"$patch" > /dev/null; then
+    sb_keys || die "auth: the anon or service_role key was not returned"
+    if r=$(sb_auth_get | SB_URL="$SB_URL" SB_ANON_KEY="$SB_ANON_KEY" SB_SERVICE_KEY="$SB_SERVICE_KEY" APP_URL="$APP_URL" node "$HERE/auth-check.mjs" check --recover-only); then
+      notice "Auth emails: Amazon SES SMTP ($(jq -r '.notes | join("; ")' <<<"$r"))"
+    else
+      sb_auth_patch "$old" > /dev/null
+      warn "Auth emails: Amazon SES SMTP refused the probe reset email ($(jq -r '.fails | join("; ")' <<<"$r" 2>/dev/null)); the previous SMTP settings are back. The SES key needs ses:SendRawEmail"
+    fi
+  fi
+}
+
+# REQ-165: the deploy's sign-in check on the company server (scripts/deploy/auth-check.mjs): SITE_URL and the allow list,
+# Google on, Google accepts the client secret, and the recover email endpoint answers 200. A failure stops the deploy.
+authcheck() {
+  if [ "$DB_BACKEND" != vps ] || [ "${DEPLOY_ENV:-production}" != production ]; then log "authcheck: the company server in production only"; return 0; fi
+  sb_keys || die "authcheck: the anon or service_role key was not returned"
+  local r
+  if r=$(sb_auth_get | SB_URL="$SB_URL" SB_ANON_KEY="$SB_ANON_KEY" SB_SERVICE_KEY="$SB_SERVICE_KEY" APP_URL="$APP_URL" node "$HERE/auth-check.mjs" check); then
+    notice "Sign-in check: $(jq -r '.notes | join("; ")' <<<"$r")$(jq -r 'if (.warns | length) > 0 then "; warnings: " + (.warns | join("; ")) else "" end' <<<"$r")"
+  else
+    die "Sign-in check failed: $(jq -r '(.fails + .warns) | join("; ")' <<<"$r" 2>/dev/null || echo "$r")"
+  fi
 }
 
 # One Edge Function called by pg_cron through pg_net with a bearer token kept in the vault: deploy the files, set the

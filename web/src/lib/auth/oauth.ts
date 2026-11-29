@@ -132,6 +132,11 @@ export function refusalText(reason: string): string {
   return reason.replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/[A-Za-z0-9_-]{24,}/g, '[token]').replace(/\s+/g, ' ').trim().slice(0, 400);
 }
 
+/** REQ-165: the site error line of a reset email the auth server refused (its status, code and reason). */
+export function resetRefusalMessage(status: number, err: { message?: string; code?: string } | null | undefined): string {
+  return `POST action /reset-password: the auth server did not send the reset email (${status || 'no answer'}${err?.code ? ` ${err.code}` : ''}): ${refusalText(err?.message ?? 'no reason given')}`;
+}
+
 /** The words the sign-in page shows for ?oauth=<reason>. */
 export function oauthMessage(reason: string | null | undefined, provider: string | null | undefined): string | null {
   const label = isOAuthProvider(provider) ? OAUTH_PROVIDERS[provider].label : 'the provider';
