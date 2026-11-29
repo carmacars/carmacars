@@ -3,9 +3,10 @@ import { runListingWorkerNow, workerToken } from '@/server/listing-worker';
 import { runCarDetailsNow } from '@/server/car-details';
 import { kickDriveImportIfDue } from '@/server/drive-import';
 import { runSiteCutoutsNow } from '@/server/site-cutouts';
+import { onRequestError } from '@/instrumentation';
 
-// The listing worker's door (docs/blueprint/09-listing-pipeline.md section 5.1). Called by the Worker's
-// Cloudflare cron trigger (custom-worker.ts, every five minutes) with the bearer token derived from
+// The listing worker's door (docs/blueprint/09-listing-pipeline.md section 5.1). Called by the server's minute tick
+// (scripts/vps-server.mjs, every five minutes; the Worker's cron is retired) with the bearer token derived from
 // LINK_SIGNING_KEY; any other caller gets 403. Runs due jobs for up to about 25 seconds and answers
 // what it did (no content of the jobs).
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, claimed: s.claimed, succeeded: s.succeeded, failed: s.failed, held: s.held, due: s.due, errors: [...s.errors, ...c.errors, ...k.errors].slice(0, 5),
       details: { decoded: c.decoded, filled: c.filled, colours: c.colours }, cutouts: { made: k.made, failed: k.failed, skipped: k.skipped ?? null } });
   } catch (e) {
+    // REQ-144 (5370): a failed run (a claim that timed out, a provider missing) is kept with the server's errors (site_errors);
+    // it was only in the HTTP answer, so a stalled render queue left no trace (the message only, 300 characters, no stack)
+    await onRequestError({ message: (e instanceof Error ? e.message : String(e)).slice(0, 300) }, { path: '/api/jobs/listing', method: 'POST', headers: {} }, { routeType: 'route', routePath: '/api/jobs/listing' });
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message.slice(0, 300) : 'failed' }, { status: 500 });
   }
 }
