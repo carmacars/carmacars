@@ -100,10 +100,13 @@ select test.ok('REQ-148: the photos of every car are the same as the public site
       'sample', coalesce((ph ->> 'sample')::boolean, false))) from jsonb_array_elements(app.public_listing_photos((c ->> 'vehicle_id')::uuid)) ph), '[]'::jsonb))
      from opsq_facts, jsonb_array_elements(f -> 'cars') c));
 -- 5233: the sitemap's model pages come without building any car's photos (sitemap_hubs read sitemap_all again before)
+-- counted before and after the read: the backend's pending counts can still hold the ads facts' calls of the statement
+-- before (statistics are flushed at most once a second), which failed this check with "164|array" (Nov 28)
 create function pg_temp.opsq_hub_calls() returns text language plpgsql as $$
-declare v jsonb := public.sitemap_hubs();
+declare n0 bigint := coalesce((select calls from pg_stat_xact_user_functions where schemaname = 'app' and funcname = 'public_listing_photos'), 0);
+        v jsonb := public.sitemap_hubs();
 begin
-  return coalesce((select calls from pg_stat_xact_user_functions where schemaname = 'app' and funcname = 'public_listing_photos'), 0) || '|' || jsonb_typeof(v);
+  return coalesce((select calls from pg_stat_xact_user_functions where schemaname = 'app' and funcname = 'public_listing_photos'), 0) - n0 || '|' || jsonb_typeof(v);
 end $$;
 select test.eq('REQ-148: the sitemap hubs build no photo gallery', pg_temp.opsq_hub_calls(), '0|array');
 select test.ok('REQ-148: the hubs file keeps every model page of the site''s own list that the vehicle sitemaps do not list',

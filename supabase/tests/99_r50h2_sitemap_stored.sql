@@ -44,14 +44,16 @@ select test.ok('the stored rows are sitemap_all''s rows, photos included',
 select test.ok('the cars keep their photos in the stored rows', (select bool_and(jsonb_array_length(images) > 0) from public.sitemap_all_stored() s
   join vehicle_listings l on '/cars/' || l.slug = s.path join vehicles v on v.id = l.vehicle_id where v.plate like 'HSQ%'));
 
--- reading the stored rows builds no photo gallery
-create function pg_temp.h48s_photo_calls() returns text language plpgsql as $$
-declare n bigint;
+-- reading the stored rows builds no photo gallery (counted before and after: the pending counts can hold earlier calls)
+set track_functions = 'all';
+create function pg_temp.h48s_photo_calls(p_sql text) returns text language plpgsql as $$
+declare n0 bigint := coalesce((select calls from pg_stat_xact_user_functions where schemaname = 'app' and funcname = 'public_listing_photos'), 0); n bigint;
 begin
-  select count(*) into n from public.sitemap_all_stored();
-  return coalesce((select calls from pg_stat_xact_user_functions where schemaname = 'app' and funcname = 'public_listing_photos'), 0) || '|' || (n > 0);
+  execute p_sql into n;
+  return coalesce((select calls from pg_stat_xact_user_functions where schemaname = 'app' and funcname = 'public_listing_photos'), 0) - n0 || '|' || (n > 0);
 end $$;
-select test.eq('a sitemap request builds no photo gallery', pg_temp.h48s_photo_calls(), '0|true');
+select test.ok('the count works: sitemap_all builds the photos', pg_temp.h48s_photo_calls('select count(*) from public.sitemap_all()') <> '0|true');
+select test.eq('a sitemap request builds no photo gallery', pg_temp.h48s_photo_calls('select count(*) from public.sitemap_all_stored()'), '0|true');
 
 -- every read the sitemap routes make (src/features/seo/sitemap.ts), on this volume, under the live 8 s limit
 create temp table h48s_ms (name text, ms numeric, err text);
