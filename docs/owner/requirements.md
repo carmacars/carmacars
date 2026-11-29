@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 3378-3484, 3558-3577 and 3578-3777 (ninth pass, REQ-484 to REQ-524), 2515-2914 (seventh pass), 2915-3019 and 3145-3377 (eighth pass, REQ-442 to REQ-482), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 3485-3523 (the read cap ran out; 3524-3557 were extracted without a full REQ-text dedupe), 3778-4269 and 4447-5519.
+Turns read: 0-1771 (earlier audit), 3378-3484, 3558-3577 and 3578-3777 (ninth pass, REQ-484 to REQ-524), 2515-2914 (seventh pass), 2915-3019 and 3145-3377 (eighth pass, REQ-442 to REQ-482), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 5679-5879, 1915-2114, 2115-2514 (sixth pass), 5880-6279, 6280-6681 (fifth pass), 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). 3778-3972 were read in a tenth pass (REQ-526 to REQ-540). The owner stopped the audit on Nov 29 at 14:36. Unread ranges: 3485-3523, 3973-4269 and 4447-5519 (3524-3557 were extracted without a full REQ-text dedupe).
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -2803,7 +2803,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Test: GAP
 - Asked: Nov 24 (chat turns 6019, 6021)
 - Owner: "add-in a way for us to tell renters or just instruct renters to come back for monthly visits so we can check in on a car. This is specifically for the very, very long-term renters that are paying installments and doing rideshare ... just a suggestion ... so we can make sure everything is good with the car, and there's no damages, and if there's any maintenance."
-- Rule: Rentals of 28 days or more and installment plans get a suggested check-in about every 30 days, with reminders, a renter self-booking page and a staff checklist (photos, odometer, damage, service due) that raises maintenance To dos or claim drafts. Settings hold the interval and lead. No fee, not mandatory. Applies to EJAR and Boook. REQ-021 is only the check-in email wording.
+- Rule: (Rideshare and delivery driving are allowed, REQ-534.) Rentals of 28 days or more and installment plans get a suggested check-in about every 30 days, with reminders, a renter self-booking page and a staff checklist (photos, odometer, damage, service due) that raises maintenance To dos or claim drafts. Settings hold the interval and lead. No fee, not mandatory. Applies to EJAR and Boook. REQ-021 is only the check-in email wording.
 - Done when: a 28+ day rental gets the suggestion, the renter books a visit, the checklist raises To dos, and a 99_ test covers it.
 
 ### REQ-309 Academy: relevant joke answers and visuals
@@ -4389,14 +4389,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).
 - Done when: each portal number matches the deck; the deck opens from the investor portal.
 
-### REQ-479 Host fees are charged on the 15th; first fees come from the first payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
+### REQ-479 Host fees are charged on the 15th; the first fees are requested from the owner, not taken from a payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
 - Status: not started
 - Proof: none yet
 - Test: GAP
-- Asked: Nov 8 (chat turns 3362, 3365; dates inferred)
-- Owner: "I told you any of the owners have to have the fees taken out of the first payout. Did you set that up accurately?" (turn 3362) | "every host is supposed to be charged their fees on the 15th. I clearly outlined to who is paying their first set of fees out of their revenue. But regularly, after the first month, they will be paying their fees on the 15th. Any missed payment gets taken out of revenue on the next month." | "The new owner default should be to bank debit. Do not change that." (turn 3365)
-- Rule: Fees are charged on the 15th. The first set of fees comes out of the owner's first payout. A missed payment is taken from the next month's revenue. The default method for a new owner is bank debit. Extends REQ-280.
-- Done when: a test owner's first fees deduct from the first payout; a 15th run charges the rest; a missed one is deducted next month; a new owner defaults to bank debit.
+- Asked: Nov 8 (chat turns 3362, 3365; dates inferred); rewritten Nov 11 (date inferred) to the turn 3882 rule
+- Owner: "No, do not make it a default for the first fees to come out of an owner payout by default. It should be requesting that they pay it unless otherwise stated." (turn 3882, replaces the turn 3362 rule that first fees come from the first payout) | "every host is supposed to be charged their fees on the 15th. ... regularly, after the first month, they will be paying their fees on the 15th. Any missed payment gets taken out of revenue on the next month." (turn 3362) | "The new owner default should be to bank debit. Do not change that." (turn 3365) | For one owner (turn 3778): "we're not asking him for those fees and we're taking it out of his revenue for the December payout" (a per-owner term, not the default).
+- Rule: Fees are charged on the 15th. The first fees are NOT taken from an owner payout by default: the owner is asked to pay them. A payout deduction for the first fees happens only when that owner's terms say so. A missed payment is taken from the next month's revenue. The default method for a new owner is bank debit. Extends REQ-280.
+- Done when: a test owner with default terms gets a payment request for the first fees and no payout deduction; a test owner whose terms say payout deduction gets the deduction; a 15th run charges the rest; a missed one is deducted next month; a new owner defaults to bank debit.
 
 ### REQ-480 The favicon and app icon use the red background icon
 - Status: not started
@@ -4865,7 +4865,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Owner: "We had a problem today with not being able to reach a renter because their phone was broken. Maybe we should add a thing that’s optional to add in a secondary contact method for every single renter." (3726)
 - Owner: "On the rental portal, renters should be able to request documents that are necessary for doing rideshare and they should input what platforms they will be on and they get the documents. This won’t be a common request for renters so don’t make it a very easy thing to access or find." (3727)
 - Owner: "the academy should always be accessible. Also, every single detail about the business, and the workflows, and why every single button that they have to click has to be in the academy for everybody. Make it idiot proof." (3728)
-- Rule: Each renter can add an optional second contact method. The renter portal has a hard-to-find Rideshare documents request that asks which platforms and then provides the documents. The academy stays open to everyone at all times and explains every workflow and button and why. Related: REQ-067, REQ-134.
+- Rule: Each renter can add an optional second contact method. The renter portal has a hard-to-find Rideshare documents request that asks which platforms and then provides the documents. Rideshare and delivery driving are allowed (REQ-534). The academy stays open to everyone at all times and explains every workflow and button and why. Related: REQ-067, REQ-134.
 - Done when: a renter adds a second contact; a rideshare request returns the documents; staff open the academy after passing it.
 
 ### REQ-522 Secrets use SOPS; urgent hotfixes deploy at once; the partner handoff doc is kept complete
@@ -4900,6 +4900,148 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Owner: "Anytime somebody calls us on WhatsApp, tell them to call us back on the regular phone line."
 - Rule: A WhatsApp call gets a reply that points the caller to the regular phone line, 289-312-5991. Until it is automatic, staff do it by hand.
 - Done when: a WhatsApp call gets an automatic reply pointing to 289-312-5991, or the staff playbook says so.
+
+## Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)
+
+Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36. Turns 3961 to 3971 are empty. Already covered, not repeated: no HST on insurance fees (REQ-492); CI only on the integration branch with the full check, no fast lane (REQ-117, turn 3929).
+
+### REQ-526 Alibaba and Made-in-China email notifications are off
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3796
+- Owner: "Please turn off email notifications for Alibaba and maid in China because I'm getting spammed"
+- Rule: Email notifications from both sourcing sites are off on both accounts.
+- Done when: both notification settings are off and none arrives in the owner mailbox for 24 hours.
+
+### REQ-527 Quote replies: delayed, no samples, ready to pay, every 30 minutes
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turns 3800, 3802, 3906, 3921
+- Owner: "Set up a thing to reply to all of the people that submit quotes ... but give it several hours before you do those responses" | "Don't bother with samples we'll go straight to production. Tell them that we're ready to pay right away." | "Do another round of Alibaba and made in China responses every 30 minutes for today" | "If anyone is waiting on a quote, tell them that they will get it today and apologize for the delay"
+- Rule: Every new supplier quote gets a reply after a set delay of several hours. The reply says no samples (straight to production) and that we are ready to pay right away. A reply round runs every 30 minutes on the day asked. A supplier still waiting on a quote is told it comes today, with an apology for the delay. Extends the sourcing rule (EXW only).
+- Done when: each new quote reply goes out after the delay with the no-samples and ready-to-pay lines, and the round runs every 30 minutes that day.
+
+### REQ-528 Full security audit and a bad-habits check
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turns 3790, 3792
+- Owner: "Make sure the website is extremely secure, and there are no gaps in the cyber security of the entire website and backend" | "Make sure that you have not developed any bad habits when building and any of your bad habits get fixed. Feel free to do some research online about bad habits with vibecoding and with Claude development."
+- Rule: A full security audit covers the site and the backend. A list of known bad habits of AI-assisted coding is checked against the code. Only the Oct 16 security check exists today.
+- Done when: the audit is run, each finding is fixed or struck with a reason, and each bad habit on the list is checked with the fix named.
+
+### REQ-529 Move the work to Claude Code projects after the chat items are live
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turns 3794, 3798, 3921
+- Owner: "I look forward to moving everything that we're doing to Claude code projects" | "Do the Claude code project switch after every single thing they discussed in this current chat is all 100% completed and live" | "start setting up the Claude code projects for my other businesses to operate and have their builds get done"
+- Rule: The switch happens only after every item of the current chat is complete and live. Then CarmaCars gets a Claude Code project, and each of the owner's other businesses gets its own. Extends the move-to-projects one-off (AW).
+- Done when: the chat items are live, CarmaCars has a Claude Code project and one exists for each other business.
+
+### REQ-530 A progress board that lists every requirement and is finished
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turns 3794, 3825, 3957
+- Owner: "Give me a visual as to your progress on every single thing we've ever discussed." | "There's still so much in the progress board that is not done yet. Finish it"
+- Rule: The progress board lists every REQ with its status and stays live. No item stays not done without a stated reason.
+- Done when: the board lists every REQ, updates from this file, and no not-done item lacks a reason.
+
+### REQ-531 VA break logger and a 10-minute inactivity alert
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turns 3865, 3870
+- Owner: "Need to include a break logger for the VAs. And a way to tell me if they've been inactive on the job for more than 10 minutes at a time." | "Make sure to pause the inactivity tracker when they are on break. Also when they are on call or in the Townhall."
+- Rule: A VA can start and end a break. An alert goes to the owner after 10 minutes of inactivity. The tracker is paused during a break, a call and the Townhall. The chat notes say it shipped in r35; not verified here.
+- Done when: Start break and End break exist, the alert fires after 10 idle minutes, it is paused during breaks, calls and the Townhall, and each case has a test.
+
+### REQ-532 All three VAs start on Nov 11
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3863
+- Owner: "All three of the VA's are actually starting today not just one of them"
+- Rule: All three VAs have an account and a schedule from Nov 11.
+- Done when: all three VAs have active accounts and schedules from Nov 11.
+
+### REQ-533 The Quo call recording notice stays as it is
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3870
+- Owner: "Recorded calls from quo don't require us to inform the caller. Don't change that."
+- Rule: The Quo call setup does not add a recording notice for callers. Do not change it.
+- Done when: no change adds a recording notice to Quo calls; this rule is checked in any call-flow change.
+
+### REQ-534 Rideshare and delivery driving is allowed (answered rule)
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3849
+- Owner: "We allow ride share and delivery"
+- Rule: Answered rule: renters may use cars for rideshare and delivery. Two renters asked and the answer is yes. The agreement and the booking flow must not forbid either. Related: REQ-521 (rideshare documents on request) and REQ-308 (check-ins for long-term rideshare renters).
+- Done when: the agreement and the booking flow allow rideshare and delivery driving, and no page or agreement text says otherwise.
+
+### REQ-535 Payouts and statements show the amount not yet collected
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3849
+- Owner: "Earned not collected is OK for payouts, but make sure to point it out on the payout about how much has not been collected yet"
+- Rule: Payouts may include earned revenue that is not yet collected. Each payout and statement shows a line with the uncollected amount. Related: REQ-223.
+- Done when: each payout and statement shows an uncollected amount line, and a test covers it.
+
+### REQ-536 Follow up on every unanswered Quo and WhatsApp thread and every missed-you text
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921
+- Owner: "Go ahead and do a follow up on all previous quo messages ware I have not responded to a missed call or message. And also respond to WhatsApp messages" | "I also want all the sorry we missed you texts from before to be followed up with" | "Follow up on the follow up"
+- Rule: Every Quo thread with a missed call or message and no reply, every WhatsApp message, and every earlier "sorry we missed you" text gets a reply. Then a second follow-up round runs.
+- Done when: every such thread has a reply and a second round has run.
+
+### REQ-537 Field staff shift picker
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3851
+- Owner: "Don't forget about the field staff shift picker."
+- Rule: Field staff can pick open shifts in the portal. Nothing assigns a shift by itself.
+- Done when: a field person picks an open shift in the portal, tested.
+
+### REQ-538 Answer the payment processor request and read the affiliate network email
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3865
+- Owner: "Follow up on the request from Stripe in the email, please. Also, it seems like impact has sent some sort of email update about the account"
+- Rule: The payment processor request in the email is answered. The email update from the affiliate network (Impact) is read and any needed action is done.
+- Done when: the request is answered, the update is read and each needed action is done or logged.
+
+### REQ-539 Finish everything before asking, ask once, work fast
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turns 3808, 3811, 3875, 3888, 3898, 3902
+- Owner: "make sure that you don't have any more questions for me ... and ... don't need any more access" | "Make everything as fast as possible. I can't stress this enough."
+- Rule: Finish every open item before asking. Ask once, with all questions together and all needed access named. Work in parallel and give a short timeline.
+- Done when: a session with open items asks one batch of questions at most and states the timeline.
+
+### REQ-540 Owner earnings calculator includes five cost types; competitor list answers
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 11 (date inferred), chat turn 3815
+- Owner: "9. Great idea, include maintenance and insurance costs and parking costs and cleaning costs and financing costs." | "5. Good idea let's do it" | "3. Do it"
+- Rule: The owner earnings calculator includes maintenance, insurance, parking, cleaning and financing costs. Items 3 and 5 of the competitor list are approved; the item numbers refer to the assistant's report and are not mapped to REQs yet.
+- Done when: the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.
+
+### Declined (no Done when)
+Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews and inflated booking counts per car. These were declined and are not built. Reviews and booking counts show only real, cited data (the rule above: only real, cited data on public pages). A real-review import tool was built instead.
 
 ## One-off actions from the audit
 
@@ -4956,3 +5098,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AW. Turns 3704 and 3753 (Nov 10 to 11): "Let’s make sure to fix everything on the current releases and then move to Claude projects ASAP." Open: finish the current releases, then move the work to the Claude project session the owner made.
 - AX. Turns 3751 and 3757 (Nov 11): the partner's AI session asked for more connector tools and its own key; the owner asked "Thoughts?" and said to apply for the RentalCover API key. Open: answer the connector request and apply for the key.
 - AY. Turns 3549, 3589 and 3551 (Nov 8): make one Sales person Sales-only (turn 3549), hire a staff member at 350 a month, send that hire a WhatsApp message, send an email to a contact and remove an unknown number from the chat. Open: do each and record it (role-level here, no names kept).
+- AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
