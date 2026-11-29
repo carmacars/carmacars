@@ -1158,6 +1158,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Proof: none yet
 - Test: to be added with the work
 - Asked: Nov 26 06:58, Nov 20
+- Owner, Nov 28 21:33: "Don't forget that we want to launch apps for everything."
 - Rule: iOS and Android home, lock screen, control centre widgets per role; a real native app.
 - Done when: widgets and app ship to the stores.
 
