@@ -443,6 +443,13 @@ export const VISITOR_TOOLS: Tool[] = [
 ];
 TOOLS.push(...VISITOR_TOOLS);
 
+// REQ-162 (5341): monthly active users, read only. The database (app.api_call) decides and logs each call.
+export const MAU_TOOLS: Tool[] = [
+  read('monthly_active_users', 'Monthly active users', 'Monthly active users, one row a month (Toronto months), newest first, the current month marked in progress: the website and the app (visitors_web, visitors_app: distinct browsers; users_web, users_app: distinct signed-in users), then visitors and users over both (each person once) with users by type (renters, owners, other) and the staff who signed in, counted from the kept visits (null for older months). Bots and staff are left out of visitors and users. Read only.',
+    { months: { type: 'integer', minimum: 1, maximum: 36, description: 'How many months back, this month included (12 by default)' } })
+];
+TOOLS.push(...MAU_TOOLS);
+
 // Release 50 (4800): self-healing, read only. The incidents the site saw (open, healing, healed or escalated) with what it
 // tried and whether the check after each fix found the problem gone, the fix library with each fix's success and failure
 // counts, the whitelisted actions and what the heal agent on the server last reported. The database (app.api_call) decides

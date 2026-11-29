@@ -322,6 +322,16 @@ test('R51: visitor_weeks is read only (admin:read) and runs in the database', as
   assert.match(SQL5211, /exclude_reason is null/);
 });
 
+// REQ-162 (5341): monthly active users, read only
+const SQL5341 = readFileSync(new URL('../../../../supabase/migrations/5341_req162_monthly_active_users.sql', import.meta.url), 'utf8');
+test('REQ-162: monthly_active_users is read only (admin:read) and runs in the database', async () => {
+  const { MAU_TOOLS } = await import('./tools.ts');
+  assert.deepEqual(MAU_TOOLS.map((t) => t.name), ['monthly_active_users']);
+  for (const t of MAU_TOOLS) { assert.ok(t.readOnly && t.scope === 'admin:read' && !t.destructive, t.name); assert.ok(TOOLS.includes(t), t.name); assert.ok(toolsFor(['admin:read']).includes(t), t.name); }
+  assert.match(SQL5341, /app\.api_call_pre5341\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5341, /exclude_reason is null/);
+});
+
 // r50 (4800): self-healing, read only
 const SQL4800 = readFileSync(new URL('../../../../supabase/migrations/4800_r50_self_heal.sql', import.meta.url), 'utf8');
 test('r50: heal_status is read only (admin:read) and runs in the database', async () => {

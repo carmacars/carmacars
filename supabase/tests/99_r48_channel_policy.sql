@@ -28,7 +28,7 @@ select test.eq('off: the person chose both, so the email and the text', test.cp4
 -- ---------------------------------------------------------------- 2. on: urgent types keep the text, the rest email only
 update program_settings set email_production_ready = true where id = (app.settings()).id;
 select test.eq('the defaults', app.channel_policy_for('renter_booking_confirmed') || '/' || app.channel_policy_for('renter_pickup_details') || '/' || app.channel_policy_for('renter_late_return_first')
-  || '/' || app.channel_policy_for('renter_payment_failed'), 'email/both/both/both');
+  || '/' || app.channel_policy_for('renter_payment_failed'), 'email/both/both/email');
 select test.cp48_put('renter_booking_confirmed', 'on');
 select test.eq('on: a confirmation by email only', test.cp48_row('on') || ':' || (select channel from notification_outbox where dedupe_key = 'cp48:on'), 'queued:false:false:email');
 select test.cp48_put('renter_pickup_details', 'urgent');

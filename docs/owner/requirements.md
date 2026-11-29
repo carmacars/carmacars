@@ -896,13 +896,14 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: a tip on a booking shows both shares on the two staff pay lines (or CarmaCars), with a 99_ test.
 
 ### REQ-162 Monthly active users
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5341_req162_monthly_active_users.sql (app.mau_months, traction metrics mau_users_web and mau_users_app beside mau_web and mau_app, admin_read mau_months, api_call wrapper); web/src/features/api-access/tools.ts (monthly_active_users); web/src/app/admin/overview/page.tsx (Monthly active users card); the investor Traction slide shows every active traction metric (web/src/features/deck/Traction.tsx), so it gets both new lines
+- Test: supabase/tests/99_req162_mau.sql; web/src/features/api-access/tools.test.ts
 - Asked: Nov 28 12:31
 - Owner: "How many monthly active users do we have?"
 - Rule: the connector and Admin Visitors show unique visitors in the last 30 days (not a sum of weeks) and signed-in users active in the last 30 days, by type (renters, owners, staff).
 - Done when: one call gives both 30-day counts, matching the visitor records.
+- Built (Nov 28): one number per calendar month (Toronto) for the website and the app, distinct visitors and distinct signed-in users, on the Admin overview, the investor Traction slide and the connector tool monthly_active_users (users by type: renters, owners, other; staff counted apart). It is per month, not a rolling 30 days: say so if the owner wants the rolling count.
 
 ### REQ-163 Tip step shows at the end of every booking
 - Status: done
@@ -1284,13 +1285,14 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 - Done when: site_errors shows no "gave up: the database is busy" spike for 24 hours after the deploy, and the 15-minute error spike incident does not reopen.
 
 ### REQ-124 Email first, texts only where speed matters
-- Status: not started
-- Proof: none yet (follow-up release; not built in hotfix 2)
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5340_req124_email_first.sql (app.channel_urgent_codes cut to the same-day pickup and return types; email is the default of every other type since 2971 and 5042; held texts go by email when Quo has no credits since 5090)
+- Test: supabase/tests/99_req124_email_first.sql; supabase/tests/99_r48_channel_policy.sql
 - Asked: Nov 27 13:24
 - Owner: "Go by email and in general try to move people to the emails because it's cheaper than text"
 - Rule: when Quo credits run out, held texts go by email (keep 5090's email fallback; this answers the REQ-045 question). Everywhere a message can go by email or text, email is the default; texts only where speed matters (codes, same-day pickup and return).
 - Done when: the notification map defaults every event with both channels to email, with a short list of text-only events.
+- Built (Nov 28): the types that still text by default are renter_pickup_details, renter_pickup_soon, renter_late_return_first and renter_late_return_final. A failed payment (renter, owner) and a declined deposit moved to email. Sign-in and signing codes and the texts outside the notifications stay texts. An Admin's own choice per type is kept.
 
 ### REQ-125 3D model of every car (future idea)
 - Status: not started

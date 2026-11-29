@@ -36,6 +36,8 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
     read<Team>('team_sales', { month: /^\d{4}-\d{2}$/.test(sp.sales_month ?? '') ? sp.sales_month : '' }).catch(() => null)]);
   // 0547: money partners owe on invoices sent to them (the tile; the detail is under Referral partners > Invoices)
   // r29 (0583): the one daily email cap and today's use, every provider
+  // REQ-162: monthly active users, the website and the app (last full month and the month in progress)
+  const mau = await door<{ months: Array<{ month: string; in_progress: boolean; visitors_web: number | null; visitors_app: number | null; users_web: number | null; users_app: number | null; visitors: number | null; users: number | null }> }>(user.id, 'admin_read', 'mau_months', { months: 2 }).catch(() => null);
   const pi = await door<{ totals: { invoiced_cents: number; received_cents: number; outstanding_cents: number; overdue: number } }>(user.id, 'ops_read', 'partner_invoices', {}).catch(() => null);
   const target = d.target_minutes >= 60 && d.target_minutes % 60 === 0 ? `${d.target_minutes / 60}-hour` : `${d.target_minutes}-minute`;
   const over = d.requests.filter((r) => !r.awaiting_renter && r.waiting_minutes > d.target_minutes).length;
@@ -44,6 +46,10 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       <PageHead title="Overview" kicker={t(d.now)}><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/requests">Work the requests</Link><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/calendar">Calendar</Link></PageHead>
       {pi && pi.totals.invoiced_cents > 0 && <Card title="Partner invoices" testId="dash-partner-invoices" tone={pi.totals.overdue ? 'warn' : undefined}>
         <p>Outstanding <b>{$(pi.totals.outstanding_cents)}</b> of {$(pi.totals.invoiced_cents)} invoiced; received {$(pi.totals.received_cents)}{pi.totals.overdue ? `; ${pi.totals.overdue} overdue` : ''}. <Link prefetch={false} className="link" href="/admin/referral-partners?tab=invoices">Partner invoices</Link></p></Card>}
+      {mau && mau.months.length > 0 && <Card title="Monthly active users" testId="dash-mau">
+        <ul className="ad-list">{mau.months.map((m) => (
+          <li key={m.month} data-testid={`mau-${m.month.slice(0, 7)}`}><span><b>{new Date(`${m.month.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { timeZone: 'UTC', month: 'long', year: 'numeric' })}{m.in_progress ? ' so far' : ''}</b>: website {m.visitors_web ?? 'n/a'} visitors, {m.users_web ?? 'n/a'} signed in; app {m.visitors_app ?? 'n/a'} devices, {m.users_app ?? 'n/a'} signed in</span></li>))}</ul>
+        <p className="small muted">Each person once a month. Bots and staff are left out. More months through the connector (monthly_active_users).</p></Card>}
       {d.alerts.length > 0 && (
         <Card title="Alerts" tone="warn" testId="dash-alerts">
           <ul className="ad-list">{d.alerts.map((a, i) => <li key={i}><span>{a.message}{a.blocks ? <span className="muted"> (blocks {label(a.blocks)})</span> : null}</span>{a.field === 'email' ? <Link prefetch={false} className="link small" href="/admin/messages">Open Email</Link> : a.field !== 'job' && <Link prefetch={false} className="link small" href={a.href ?? '/admin/settings/site'}>Fix in settings</Link>}</li>)}</ul>

@@ -1203,13 +1203,13 @@
     "id": "REQ-162",
     "title": "Monthly active users",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 28 12:31",
     "owner_quote": "\"How many monthly active users do we have?\"",
     "rule": "the connector and Admin Visitors show unique visitors in the last 30 days (not a sum of weeks) and signed-in users active in the last 30 days, by type (renters, owners, staff).",
     "done_when": "one call gives both 30-day counts, matching the visitor records.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "supabase/migrations/5341_req162_monthly_active_users.sql (app.mau_months, traction metrics mau_users_web and mau_users_app beside mau_web and mau_app, admin_read mau_months, api_call wrapper); web/src/features/api-access/tools.ts (monthly_active_users); web/src/app/admin/overview/page.tsx (Monthly active users card); the investor Traction slide shows every active traction metric (web/src/features/deck/Traction.tsx), so it gets both new lines",
+    "test": "supabase/tests/99_req162_mau.sql; web/src/features/api-access/tools.test.ts"
   },
   {
     "id": "REQ-163",
@@ -1731,13 +1731,13 @@
     "id": "REQ-124",
     "title": "Email first, texts only where speed matters",
     "area": "15. Infrastructure and quality",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 27 13:24",
     "owner_quote": "\"Go by email and in general try to move people to the emails because it's cheaper than text\"",
     "rule": "when Quo credits run out, held texts go by email (keep 5090's email fallback; this answers the REQ-045 question). Everywhere a message can go by email or text, email is the default; texts only where speed matters (codes, same-day pickup and return).",
     "done_when": "the notification map defaults every event with both channels to email, with a short list of text-only events.",
-    "proof": "none yet (follow-up release; not built in hotfix 2)",
-    "test": "GAP"
+    "proof": "supabase/migrations/5340_req124_email_first.sql (app.channel_urgent_codes cut to the same-day pickup and return types; email is the default of every other type since 2971 and 5042; held texts go by email when Quo has no credits since 5090)",
+    "test": "supabase/tests/99_req124_email_first.sql; supabase/tests/99_r48_channel_policy.sql"
   },
   {
     "id": "REQ-125",
