@@ -395,7 +395,7 @@ update program_settings set lead_hourly_limit = 5 where id = (app.settings()).id
 -- ------------------------------------------------------------------ H. exit notice
 create temp table ofl_exit1 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_olga'), '{"reason": "Selling"}') as r;
 grant all on ofl_exit1 to authenticated, anon;
-select test.eq('H exit notice from the settings (2 months, REQ-172 5311), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',
+select test.eq('H exit notice from the settings (2 months, REQ-172 5322), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',
   (select ((r ->> 'exit_date')::date = (app.today() + make_interval(months => (app.settings()).exit_notice_months))::date)::text || '/' || (r ->> 'retransfer_fees_paid_by') from ofl_exit1)
   || '/' || (select status from vehicles where id = test.id('vehicle:oflB'))
   || '/' || (select count(*) from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:oflB') and reason = 'exit')
@@ -409,7 +409,7 @@ select app.withdraw_exit_notice(((select r from ofl_exit1) ->> 'exit_id')::uuid,
 select test.eq('H the notice is withdrawn: car available again, block gone, task cancelled',
   (select status from vehicles where id = test.id('vehicle:oflB')) || '/' || (select count(*) from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:oflB') and reason = 'exit')
   || '/' || (select status from tasks where task_type = 'owner_exit' and vehicle_id = test.id('vehicle:oflB')), 'available/0/cancelled');
--- the notice is dated 70 days ago (past the 2 months of 5311), so the settings row in force then applies
+-- the notice is dated 70 days ago (past the 2 months of 5322), so the settings row in force then applies
 create temp table ofl_frm as select id, free_retransfer_months as m from program_settings where id = (app.settings(app.today() - 70)).id;
 update program_settings set free_retransfer_months = 0 where id = (select id from ofl_frm);
 create temp table ofl_exit2 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_cs'), jsonb_build_object('notice_received_at', now() - interval '70 days')) as r;
