@@ -69,6 +69,10 @@ select test.ok('a real photo queued with no step is put back to redo by the job'
 create temp table rq50p_b as select test.rq50p_up((select b from rq50p_i), 'other') as o1, test.rq50p_up((select b from rq50p_i), 'other') as o2;
 select test.rq50p_live('rq50p_b');
 update vehicle_photos set resort = null where vehicle_id = test.id('vehicle:rq50p_b');
+-- the job sorts 8 detail photos a run, the cars with no cover first: the detail photos other files left would take them
+-- (REQ-117, run 46211755281), so they count as sorted here
+update vehicle_photos set resort = coalesce(resort, '{}'::jsonb) || jsonb_build_object('spec', app.photo_spec())
+ where shot_type = 'other' and vehicle_id <> test.id('vehicle:rq50p_b') and coalesce(resort ->> 'spec', '') <> app.photo_spec();
 select app.job_photo_r48();
 select test.eq('the job sorts the detail photos again (2780''s re-sort, gone since 2840)',
   (select count(*)::text from listing_jobs j where j.vehicle_id = test.id('vehicle:rq50p_b') and j.kind = 'photo_resort' and j.status = 'queued'), '2');

@@ -12,6 +12,9 @@ select test.mk_user('th56_field', 'field');
 update program_settings set townhall_weekday = extract(isodow from now() at time zone 'America/Toronto')::int,
        townhall_time = to_char((now() - interval '20 minutes') at time zone 'America/Toronto', 'HH24:MI'), townhall_minutes = 30, calls_mode = 'in_site', townhall_attend_share_bps = 5000
  where id = (app.settings()).id;
+-- the Admin list takes the latest townhall call that ran: a call another file ran minutes ago (99_r50_in_site_calls starts
+-- one 5 minutes before its own now) is later than this one and would be read instead (REQ-117, run 46211755281)
+delete from call_rooms where kind = 'townhall';
 create temp table th56_j as select app.door(test.id('th56_admin'), 'aal2', 'admin_read', 'call_join', '{"room":"townhall"}') j;
 create temp table th56_m as select app.townhall_next(now()) m;
 create function pg_temp.ev(p_user text, p_event text, p_ago interval) returns jsonb language sql as

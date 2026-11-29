@@ -64,7 +64,8 @@ select test.eq('attribution: not self-assigned after the fact by adding a car', 
 -- ================================================================ 2. the request
 select test.throws('request: only for an owner you brought in', format($$select test.sor_do('sor_ana', 'sales_owner_commission_request', jsonb_build_object('owner_id', %L, 'kind', 'flat', 'amount_cents', 10000))$$, test.id('owner:sor_tom')), '%you brought in%');
 select test.throws('request: a percent needs its duration', format($$select test.sor_do('sor_ana', 'sales_owner_commission_request', jsonb_build_object('owner_id', %L, 'kind', 'percent', 'rate_bps', 1000))$$, test.id('owner:sor_ivy')), '%how long%');
-select test.eq('request: no amount is set for them', (select count(*)::int from owner_recruit_requests), 0);
+-- only this file's salespeople: another 99_ file may leave its own requests (REQ-117, run 46211755281)
+select test.eq('request: no amount is set for them', (select count(*)::int from owner_recruit_requests where staff_id in (test.id('sor_ana'), test.id('sor_ben'))), 0);
 select test.sor_do('sor_ana', 'sales_owner_commission_request', jsonb_build_object('owner_id', test.id('owner:sor_ivy'), 'kind', 'flat', 'amount_cents', 15000));
 select test.eq('request: revised while pending; the "of what" defaults to the company''s share',
   test.sor_do('sor_ana', 'sales_owner_commission_request', jsonb_build_object('owner_id', test.id('owner:sor_ivy'), 'kind', 'percent', 'rate_bps', 1000, 'months', 3, 'note', 'Two cars coming')) ->> 'asked',
