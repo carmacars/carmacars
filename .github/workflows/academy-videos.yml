@@ -59,11 +59,11 @@ jobs:
           echo "missing=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
+      # always: the stored-video check at the end runs even when nothing is missing
       - run: npm ci --no-audit --no-fund
-        if: steps.key.outputs.missing != '0'
       - name: Playwright browser cache
         if: steps.key.outputs.missing != '0'
         id: pw

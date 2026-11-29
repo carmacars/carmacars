@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { BRAND, LESSON_H, LESSON_W } from './video.ts';
+import { readFileSync, readdirSync } from 'node:fs';
+import { BRAND, LESSON_H, LESSON_RENDER_VERSION, LESSON_W } from './video.ts';
 import { brandProblems, frameColours, voiceProblems } from './video-check.ts';
 
 // REQ-154 (Nov 29): a lesson video without a voice track or the CarmaCars brand fails the check that gates every stored
@@ -46,4 +46,16 @@ test('REQ-154: the render job checks every file before it stores it, muxes the v
   assert.match(job, /'-map', '1:a'/);
   const wf = readFileSync(new URL('../../../../.github/workflows/academy-videos.yml', import.meta.url), 'utf8');
   assert.match(wf, /academy-video-check\.mjs --base/);
+});
+
+test('REQ-154: the job draws the look the database offers (LESSON_RENDER_VERSION = app.academy_video_look() of the latest migration)', () => {
+  const dir = new URL('../../../../supabase/migrations/', import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+  let look: number | null = null;
+  for (const f of files) {
+    const m = /function app\.academy_video_look\(\)[^$]*\$\$\s*select\s+(\d+)\s*\$\$/i.exec(readFileSync(new URL(f, dir), 'utf8'));
+    if (m) look = Number(m[1]);
+  }
+  assert.notEqual(look, null, 'a migration defines app.academy_video_look()');
+  assert.equal(LESSON_RENDER_VERSION, look);
 });
