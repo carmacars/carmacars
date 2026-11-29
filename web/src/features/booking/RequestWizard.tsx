@@ -473,11 +473,11 @@ export function RequestWizard(p: WizardProps) {
               <span className="label" id="rq-add-l">Additional drivers</span>
               <p className="hint">{p.tokens.addDrvPct} of the car’s daily rate, a day, for each one. Each one needs a {p.tokens.licence} licence and signs the agreement.</p>
               <div className="qty">
-                <button type="button" aria-label="Fewer additional drivers" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
+                <button type="button" aria-label="Fewer additional drivers" aria-describedby="rq-drivers-hint" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
                 <output aria-labelledby="rq-add-l">{d.drivers.length}</output>
-                <button type="button" aria-label="More additional drivers" data-testid="rq-add-driver" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => { set('drivers', addDriver(d.drivers, p.rules.maxAdditional)); setFocusDriver(d.drivers.length); }}>+</button>
+                <button type="button" aria-label="More additional drivers" aria-describedby="rq-drivers-hint" data-testid="rq-add-driver" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => { set('drivers', addDriver(d.drivers, p.rules.maxAdditional)); setFocusDriver(d.drivers.length); }}>+</button>
               </div>
-              <p className="hint" data-testid="rq-drivers-hint">{stepperHint(d.drivers.length, p.rules.maxAdditional)}</p>
+              <p className="hint" id="rq-drivers-hint" data-testid="rq-drivers-hint">{stepperHint(d.drivers.length, p.rules.maxAdditional)}</p>
               <p className="error" role="alert">{err('drivers') ?? ''}</p>
             </div>
             {onFile.length > 0 && d.drivers.length < p.rules.maxAdditional && <p className="small" data-testid="rq-drivers-on-file">Drivers on your profile:{' '}
