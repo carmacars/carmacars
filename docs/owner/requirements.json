@@ -5796,6 +5796,18 @@
     "test": "supabase/tests/99_req541_admin_alerts_on.sql"
   },
   {
+    "id": "REQ-542",
+    "title": "Every open bug report and every site error group is addressed",
+    "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
+    "status": "in progress",
+    "asked": "Nov 29 15:50",
+    "owner_quote": "\"check all errors and bug reports, and make sure they're all addressed.\"",
+    "rule": "every open bug report and every distinct site error group of the last 14 days has a cause (file and line) or \"unknown\", and is fixed with a test, closed with a reply to the reporter, or handed to the owner with the decision he must make.",
+    "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
+    "proof": "branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201).",
+    "test": "web/src/lib/caught-read.test.ts (logging only; the open items have no test yet)"
+  },
+  {
     "id": "REQ-484",
     "title": "Staff portals open in strict order: academy, agreement, WhatsApp, approval; 10 days without sign-in locks the account",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",

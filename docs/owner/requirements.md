@@ -4458,6 +4458,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: a staff resignation (and its withdrawal) emails every Admin at once, not only the bell and the daily digest. The Admin's daily digest goes out every day at 7:00 Toronto when it has lines, whatever urgent emails went that day. Every deploy checks the Admin alert path after the outbox step and fails when it is off: no active Admin with an email and alert emails on, the send-outbox job missing or inactive, or due email waiting longer than the limit with nothing sent.
 - Done when: a 99_ test shows a resignation queues an immediate email to the Admin, the daily digest is sent at 7:00 after an urgent email went the same day, and the deploy self-check fails on each broken case and passes on a working one; the deploy runs the check.
 
+### REQ-542 Every open bug report and every site error group is addressed
+- Status: in progress
+- Proof: branch be14 (not live yet). Nov 29 read: 5 open reports, 25 error clusters of the last 14 days. Already fixed before this pass: sitemap timeouts (5430), ads job timeout, marketplace retry loop and ops-watch race (ddfd7354), job locks. Fixed here: a read that the Visitors pages or the Live map catch is kept in the site's errors (web/src/lib/caught-read.ts, web/src/server/caught.ts), so BR-442 shows its cause next time. Open: BR-441 (call failure, cause unknown, needs the screenshot and a Test call), React #418 hydration on portal pages, the /cars replaceState loop, BR-7 agreement typing (REQ-201).
+- Test: web/src/lib/caught-read.test.ts (logging only; the open items have no test yet)
+- Asked: Nov 29 15:50
+- Owner: "check all errors and bug reports, and make sure they're all addressed."
+- Rule: every open bug report and every distinct site error group of the last 14 days has a cause (file and line) or "unknown", and is fixed with a test, closed with a reply to the reporter, or handed to the owner with the decision he must make.
+- Done when: each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.
+
 ## Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)
 
 The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 were not read in this pass (read cap); 3524 to 3557 were extracted without a REQ-text dedupe of every line.
