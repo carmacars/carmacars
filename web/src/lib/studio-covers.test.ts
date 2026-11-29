@@ -58,3 +58,13 @@ test('REQ-144: a sample photo (a side profile) is replaced only by a real car\'s
   assert.deepEqual(studioPool(sample, [cov('a', 'front_left'), cov('a', 'left')], byId).map((p) => p.path), ['vehicles/a/left-r48.jpg']);
   assert.deepEqual(studioPool(sample, [{ ...cov('a'), shot: null }], byId), [], 'no angle known: the sample stays');
 });
+
+test('REQ-144 (5360): a studio cover keeps its mirror and its car\'s box, so it shows facing and sized as the sample', () => {
+  const fleet = [car('a'), car('b')];
+  const byId = new Map(fleet.map((x) => [x.vehicle_id, x]));
+  const box = { x: 0.1, y: 0.4, w: 0.7, h: 0.35 };
+  const pool = studioPool(car('s', { is_sample: true, cover: SAMPLE }), [{ ...cov('a'), mirror: true, box }, cov('b')], byId, 4);
+  const a = pool.find((p) => p.path === 'vehicles/a/left-r48.jpg')!, b = pool.find((p) => p.path === 'vehicles/b/left-r48.jpg')!;
+  assert.equal(a.mirror, true); assert.deepEqual(a.box, box);
+  assert.equal(b.mirror, undefined); assert.equal(b.box, undefined);
+});

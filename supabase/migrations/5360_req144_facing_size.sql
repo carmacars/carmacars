@@ -11,7 +11,7 @@
 --      owner's report (it faces right).
 --   2. site_cutouts.facing follows the render it was made from (a trigger, and the worker result), so the home sections
 --      mirror it (web lib/slot-cars.ts) and the cards' drive-off runs the right way.
---   3. Until each redo passes, the public photos say mirror (app.public_listing_photos, the card cover app.photo_render_cover,
+--   3. Until each redo passes, the public photos say mirror (app.public_listing_photos, the card cover app.photo_row_cover,
 --      the sample cards' studio covers app.site_studio_covers), and give the car's box from its matte, so the site shows the
 --      car at the sample car's size and place (web lib/car-fit.ts: CSS on the image only).
 --   4. Once: every live render that faces the other way from the standard is made again (app.photo_r48_facing_redo), its
@@ -19,7 +19,7 @@
 --      viewReasons wrong_direction; VIEW_WORDS now name the facing of each view).
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
-language plpgsql as $$
+language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare g text;
 begin
   execute format('revoke all on function %s from public, anon, authenticated', p_new);
@@ -76,6 +76,8 @@ begin
       if f is not null then
         update site_cutouts set facing = f, updated_at = now() where vehicle_id = ph.vehicle_id and source_path = ph.processed_path and facing <> f;
       end if;
+      -- the cached rows (the cards' cover) were built by the step before this facing was written: built again with it
+      perform app.listing_cache_refresh(array[ph.vehicle_id]);
     end if;
   end if;
   return r;
@@ -115,17 +117,18 @@ begin
 end $$;
 select pg_temp.copy_grants('app.public_listing_photos(uuid)'::regprocedure, 'app.public_listing_photos_pre5360(uuid)'::regprocedure);
 
-alter function app.photo_render_cover(uuid, jsonb) rename to photo_render_cover_pre5360;
-create function app.photo_render_cover(p_vehicle uuid, r jsonb) returns jsonb
+-- the listing row's cover (the cards, app.photo_row_cover since 3701) builds its cover from the first public photo key by key
+alter function app.photo_row_cover(uuid, jsonb) rename to photo_row_cover_pre5360;
+create function app.photo_row_cover(p_vehicle uuid, r jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare o jsonb := app.photo_render_cover_pre5360(p_vehicle, r);
+declare o jsonb := app.photo_row_cover_pre5360(p_vehicle, r);
 begin
   if jsonb_typeof(o -> 'cover') = 'object' and nullif(o #>> '{cover,path}', '') is not null and not coalesce((o #>> '{cover,sample}')::boolean, false) then
     o := jsonb_set(o, '{cover}', (o -> 'cover') || app.photo_fit(p_vehicle, o #>> '{cover,path}'));
   end if;
   return o;
 end $$;
-select pg_temp.copy_grants('app.photo_render_cover(uuid, jsonb)'::regprocedure, 'app.photo_render_cover_pre5360(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.photo_row_cover(uuid, jsonb)'::regprocedure, 'app.photo_row_cover_pre5360(uuid, jsonb)'::regprocedure);
 
 -- the sample cards' studio covers: the cutout on the identical room, mirrored when it faces the other way, with its box
 alter function app.site_studio_covers(integer) rename to site_studio_covers_pre5360;
@@ -135,7 +138,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
            'mirror', case when k.facing <> coalesce(app.photo_standard_facing(k.shot), 'left') then true end,
            'box', case when jsonb_typeof(k.box) = 'object' then k.box end)) order by n), '[]'::jsonb)
     from jsonb_array_elements(app.site_studio_covers_pre5360(p_limit)) with ordinality t(e, n)
-    left join site_cutouts k on k.vehicle_id = (e ->> 'vehicle_id')::uuid and k.path = e ->> 'path'
+    left join lateral (select k.* from site_cutouts k where k.vehicle_id = (e ->> 'vehicle_id')::uuid and k.path = e ->> 'path'
+                        order by (k.shot = coalesce(e ->> 'shot', 'left')) desc limit 1) k on true
 $$;
 select pg_temp.copy_grants('app.site_studio_covers(integer)'::regprocedure, 'app.site_studio_covers_pre5360(integer)'::regprocedure);
 
@@ -147,13 +151,13 @@ declare n integer;
 begin
   -- the facing of every live standard outside render: a report, else the view the check read on the live file, else the standard
   update vehicle_photos vp set r45 = coalesce(vp.r45, '{}'::jsonb) || jsonb_build_object('facing',
-           case when vp.shot_type = 'left' and v.car_code = any (coalesce(p_wrong, '{}')) then 'right'
+           case when vp.shot_type = 'left' and v.car_code = any (coalesce(p_wrong, '{}')) and coalesce(vp.r45 ->> 'redo_why', '') <> 'REQ-144: faces the wrong way (5360)' then 'right'
                 when coalesce(vp.r45 ->> 'state', '') = 'done' and app.photo_view_facing(vp.r45 ->> 'view') is not null then app.photo_view_facing(vp.r45 ->> 'view')
                 else app.photo_standard_facing(vp.shot_type) end)
     from vehicles v
    where v.id = vp.vehicle_id and vp.r48 and vp.replaced_at is null and app.photo_standard_facing(vp.shot_type) is not null
      and nullif(vp.processed_path, '') is not null
-     and (not (coalesce(vp.r45, '{}'::jsonb) ? 'facing') or (vp.shot_type = 'left' and v.car_code = any (coalesce(p_wrong, '{}'))));
+     and not (coalesce(vp.r45, '{}'::jsonb) ? 'facing');  -- recorded once: a re-run never undoes a render that passed since
   -- the cutouts made from them
   update site_cutouts k set facing = vp.r45 ->> 'facing', updated_at = now()
     from vehicle_photos vp

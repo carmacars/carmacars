@@ -188,11 +188,14 @@ export function cardPhotos(): () => void {
     const span = (cls: string, ...kids: Node[]) => { const s = document.createElement('span'); s.className = cls; kids.forEach((k) => s.appendChild(k)); return s; };
     const plate = document.createElement('img'); plate.alt = ''; plate.decoding = 'async'; plate.src = c.el.dataset.plate;
     const body = span('car-drive__body', pic());
-    const d = span(`car-drive${facing === 'right' ? ' car-drive--mirror' : ''}`, plate, span('car-drive__floor', pic()),
-      span('car-drive__car', span('car-drive__lift', span('car-drive__ghost', pic()), span('car-drive__ghost', pic()), body)));
+    const layers: Node[] = [plate, span('car-drive__floor', pic()),
+      span('car-drive__car', span('car-drive__lift', span('car-drive__ghost', pic()), span('car-drive__ghost', pic()), body))];
+    // REQ-144: the layers stand where the cover shows the car (its fit, mirror included); the fit sits inside the clip, so
+    // the clip stays the card and the car still leaves at the card's edge
+    const fit = cover.style.transform ? span('car-drive__fit', ...layers) : null;
+    if (fit) fit.style.transform = cover.style.transform;
+    const d = span(`car-drive${facing === 'right' ? ' car-drive--mirror' : ''}`, ...(fit ? [fit] : layers));
     d.setAttribute('aria-hidden', 'true'); d.dataset.testid = 'card-drive';
-    // REQ-144: the drive-off layers stand where the cover shows the car (its fit, mirror included)
-    if (cover.style.transform) d.style.transform = cover.style.transform;
     const piv = rearPivot(box, facing);
     d.style.setProperty('--m', `url("${c.el.dataset.matte}")`);
     d.style.setProperty('--rear-x', piv.x); d.style.setProperty('--floor-y', piv.y);
