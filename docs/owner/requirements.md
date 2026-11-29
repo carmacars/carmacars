@@ -17,7 +17,7 @@ Status as of 2026-11-27: "in progress" means built or being built on the named h
 
 ## Chat audit coverage (Nov 29)
 
-Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519, 5679-6839.
+Turns read: 0-1771 (earlier audit), 1771-1914 (partial), 3020-3144, 4270-4446, 5520-5678, 6680-6841 (fourth pass), 6840-6992 (third pass: all turns to the end of the chat, 6993 turns in total). NOT yet read: 1915-3019, 3145-4269, 4447-5519, 5679-6679.
 
 Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads. Inside the read ranges, the reader also skipped some turns (the audit files list them), so even the read ranges are not fully proven.
 
@@ -2531,6 +2531,24 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: when the owner says the laptop is on, he gets the whole list at once as numbered steps: the browser profile and tab, the exact button, the file to pick, with every page open and every field filled so he does only the final clicks. Each step says what happens after it.
 - Done when: every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.
 
+### REQ-287 The home-screen bookmark never shows localhost
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 about 10:50 (chat turns 6696, 6702, 6704); repeats REQ-126
+- Owner: "Localhost shit is still happening though" / "I'm seeing localhost on the bookmark saved to my lock screen. Home screen." / "Tried that and it's still there"
+- Rule: the installed app and the saved bookmark carry the name "CarmaCars" and the public address; no page head, manifest, redirect or header holds a localhost address. A re-added icon on his iPhone is the proof.
+- Done when: a fresh Add to Home Screen from Safari shows "CarmaCars" and opens carmacars.ca; a test fails on any localhost address in the head, manifest or headers.
+
+### REQ-288 A release stays live, and a fix counts only when checked live
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 about 10:40 to 18:50 (chat turns 6700, 6738, 6777, 6833)
+- Owner: "None of the new features are live" / "Make sure the bug fixes are done." / "feel free to use my laptop to not only make sure everything is working as it should, but also to read through the Claude chat, make sure every single thing that we've discussed has been done" / "You seem stuck, hurry up"
+- Rule: after each deploy the running build is checked at once and again after 30 minutes; a short database-busy blip never rolls the site back to an older build; a fix or release is reported live only after a check on the live site (in his Chrome when the page needs it); a stuck run is reported with its next action, not left silent.
+- Done when: a deploy report names the running build at deploy and at 30 minutes, a blip test shows no rollback, and no "done" is sent without the live check.
+
 ## One-off actions from the audit
 
 These are customer or account actions, not standing rules. "Checked" means a read-only CarmaCars connector call on Nov 29.
@@ -2549,3 +2567,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - L. Turn 6924 (Nov 28 about 23:00): "respond to the stripe dispute email regarding meiysha and the email i screenshotted and sent u about their decision ... (include the massive zip in the response in that email too)". Done: the assistant rewrote the reply using the owner's earlier appeal (turn 6969) and the owner sent it (turn 6973 "stripe reply sent").
 - M. Turn 6924: "respond to the made in china email too". Done: the owner sent it (turn 6965 "made in china email sent").
 - N. Turns 6965 and 6973: "i added the pdfs to the stripe dispute but u didnt upload the customer signature, do that and make sure the customer information is accurate" (CC-10468). Open: the dispute has no signature image (RA-20038 was accepted by click on Nov 13, 23:08 UTC, no IP stored); the signed PDF with audit page is in Downloads, CarmaCars-Stripe, FINAL-2026-11-28. Tracked in REQ-037 and REQ-186; Due Dec 7.
+- O. Turns 6725 and 6727 (Nov 28 11:10): "Remove [his number] from Ariyan davani. That's my phone number, abbas" and "You do it". Done at turn 6758: the phone was cleared in Admin on CC-10004 and the connector showed no phone. Tracked in REQ-149.
+- P. Turn 6763 (Nov 28 about 12:00): "You should remove the field staff, whatever, from my admin account, obviously." Built as REQ-158 (migration 5247). Open: check his Admin account shows no Field work switch after the deploy.
+- Q. Turn 6791 (Nov 28 about 13:20): "Add those people to the rental desk". Done at turn 6792: CC-10673 (Paresh Vakil) and CC-10674 (Dost Muhammad) added, CC-10608 (Mike Samis) updated, CC-10137 and CC-10468 already there. Open: whether Paresh and Dost have their cars (record the pickup so the calendar blocks them); close the trips of CC-10137 and CC-10468 and record the return of CC-10608 once he answers.

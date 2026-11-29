@@ -3406,5 +3406,29 @@
     "done_when": "every CarmaCars laptop item on docs/owner/laptop.md is written this way and the list is sent whenever the owner says the laptop is on.",
     "proof": "docs/owner/laptop.md holds the list; the Nov 29 messages named the tab, button and file per click. Whether every item is taken to the last click is not checked",
     "test": "GAP"
+  },
+  {
+    "id": "REQ-287",
+    "title": "The home-screen bookmark never shows localhost",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 28 about 10:50 (chat turns 6696, 6702, 6704); repeats REQ-126",
+    "owner_quote": "\"Localhost shit is still happening though\" / \"I'm seeing localhost on the bookmark saved to my lock screen. Home screen.\" / \"Tried that and it's still there\"",
+    "rule": "the installed app and the saved bookmark carry the name \"CarmaCars\" and the public address; no page head, manifest, redirect or header holds a localhost address. A re-added icon on his iPhone is the proof.",
+    "done_when": "a fresh Add to Home Screen from Safari shows \"CarmaCars\" and opens carmacars.ca; a test fails on any localhost address in the head, manifest or headers.",
+    "proof": "none yet",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-288",
+    "title": "A release stays live, and a fix counts only when checked live",
+    "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
+    "status": "not started",
+    "asked": "Nov 28 about 10:40 to 18:50 (chat turns 6700, 6738, 6777, 6833)",
+    "owner_quote": "\"None of the new features are live\" / \"Make sure the bug fixes are done.\" / \"feel free to use my laptop to not only make sure everything is working as it should, but also to read through the Claude chat, make sure every single thing that we've discussed has been done\" / \"You seem stuck, hurry up\"",
+    "rule": "after each deploy the running build is checked at once and again after 30 minutes; a short database-busy blip never rolls the site back to an older build; a fix or release is reported live only after a check on the live site (in his Chrome when the page needs it); a stuck run is reported with its next action, not left silent.",
+    "done_when": "a deploy report names the running build at deploy and at 30 minutes, a blip test shows no rollback, and no \"done\" is sent without the live check.",
+    "proof": "none yet",
+    "test": "GAP"
   }
 ]
