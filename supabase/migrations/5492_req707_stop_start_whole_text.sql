@@ -1,4 +1,4 @@
--- 5491 (owner, Dec 4: "The stop and start thing should be only if that's the only thing sent in that message"; the Admin
+-- 5492 (REQ-707, REQ-727; owner, Dec 4: "The stop and start thing should be only if that's the only thing sent in that message"; the Admin
 -- card the same day: "Only STOP and START"): a text to the CarmaCars number opts the number out only when it is the word
 -- STOP alone, and back in only when it is START alone. Case, spaces, punctuation and emoji around the word do not matter
 -- ("Stop." counts); any other word or a longer message is a normal message. Before, 0085 also took STOPALL, UNSUBSCRIBE,
@@ -11,7 +11,7 @@ declare
   d text := pg_get_functiondef(p_sig);
 begin
   if position(p_old in d) = 0 then
-    raise exception '5491: the text to change was not found in %: %', p_sig, left(p_old, 160);
+    raise exception '5492: the text to change was not found in %: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;

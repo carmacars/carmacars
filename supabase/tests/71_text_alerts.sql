@@ -219,7 +219,7 @@ select test.eq('...and confirmed by one text', (select string_agg(e ->> 'body', 
   'CarmaCars: texts are back on. Reply STOP to opt out. | opt_start');
 select test.tmail('renter_identity_needed', 'ta-32', test.id('ta_tess'), test.id('renter:ta_tess'), 'ta_tess@example.test');
 select test.ok('the first text after START has the STOP line again', (select body like '%Reply STOP to opt out.' from test.ttext('ta-32')));
--- 5491 (REQ-707, Dec 4): only STOP or START alone counts; other words and longer messages are normal messages
+-- 5492 (REQ-727, Dec 4): only STOP or START alone counts; other words and longer messages are normal messages
 select app.server_phone_event(jsonb_build_object('event_id', 'ev-ta-optout', 'type', 'message.received', 'quo_id', 'AC-ta-optout', 'direction', 'in',
   'their_number', '+16475550302', 'text', 'Opt out', 'status', 'received', 'at', now()));
 select app.server_phone_event(jsonb_build_object('event_id', 'ev-ta-cancel', 'type', 'message.received', 'quo_id', 'AC-ta-cancel', 'direction', 'in',
