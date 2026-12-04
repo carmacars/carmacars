@@ -14,5 +14,7 @@ Branch claude/project-thread-1bleyq, based on r50-hotfix2. REQ text lives on doc
 - Test: supabase/tests/99_req691_lead_first_touch.sql (passes on a database built from every migration); catalogue counts in 07 and 71 updated. Live check after deploy: submit a test lead from a team phone number and email; the owner decides which. Never use a real customer.
 - Not covered: booking requests and other lead kinds (owner_program, insurer): only contact leads, as the request names "leads" without a kind. Say so if others are wanted.
 
-## Not done yet
-REQ-548 gaps, REQ-549, REQ-564 check.
+## Checked, not changed
+- REQ-548: site calls already keep the recording on our storage, delete it at Twilio, transcribe and summarise (twilio-call.ts copyRecording, runCallTranscripts; migration 2995). The business-number and extension-line calls use the same recording path (ring.record). Open: transcription still tries Workers AI first (src/integrations/transcribe/index.ts); the REQ-732 lane owns that routing. No live call was inspected.
+- REQ-564: staff calendar invites exist (migration 5472, REQ-322). Adding every event to the CarmaCars admin Google Calendar needs the Admin to connect Google Calendar once (Admin > Hiring, Connect Google Calendar); server/meet/google.ts only creates interview events today. Not built.
+- REQ-549: not built. Texts go through Quo; a sender photo or name on the recipient's phone is set by the recipient's contacts, not by us. Routes to test with a team phone: a vCard (.vcf with the logo) attached to the first text as MMS through Quo; carrier or Apple branded caller ID is for calls, not texts, and needs registration. Limits are not confirmed by a test.
