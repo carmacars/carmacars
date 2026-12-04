@@ -15330,6 +15330,7 @@ export type Database = {
           failed_at: string | null;
           created_at: string;
           updated_at: string;
+          publish_when_ready: boolean;
         };
         Insert: {
           id?: string;
@@ -15354,6 +15355,7 @@ export type Database = {
           failed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          publish_when_ready?: boolean;
         };
         Update: {
           id?: string;
@@ -15378,6 +15380,7 @@ export type Database = {
           failed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          publish_when_ready?: boolean;
         };
         Relationships: [];
       };
@@ -23254,6 +23257,12 @@ export type Database = {
           lead_gen_wait_days: number;
           townhall_attend_share_bps: number;
           exit_notice_months: number;
+          listing_max_photos: number;
+          listing_photo_cf_redo: boolean;
+          photo_shrink_max_px: number;
+          photo_shrink_quality: number;
+          photo_shrink_old_days: number;
+          photo_shrink_old_px: number | null;
         };
         Insert: {
           id?: string;
@@ -24284,6 +24293,12 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          listing_max_photos?: number;
+          listing_photo_cf_redo?: boolean;
+          photo_shrink_max_px?: number;
+          photo_shrink_quality?: number;
+          photo_shrink_old_days?: number;
+          photo_shrink_old_px?: number | null;
         };
         Update: {
           id?: string;
@@ -25314,6 +25329,12 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          listing_max_photos?: number;
+          listing_photo_cf_redo?: boolean;
+          photo_shrink_max_px?: number;
+          photo_shrink_quality?: number;
+          photo_shrink_old_days?: number;
+          photo_shrink_old_px?: number | null;
         };
         Relationships: [];
       };
@@ -35698,6 +35719,8 @@ export type Database = {
           r45: Json | null;
           r48: boolean;
           r48_source: string | null;
+          shrink_level: number;
+          shrunk_at: string | null;
         };
         Insert: {
           id?: string;
@@ -35750,6 +35773,8 @@ export type Database = {
           r45?: Json | null;
           r48?: boolean;
           r48_source?: string | null;
+          shrink_level?: number;
+          shrunk_at?: string | null;
         };
         Update: {
           id?: string;
@@ -35802,6 +35827,8 @@ export type Database = {
           r45?: Json | null;
           r48?: boolean;
           r48_source?: string | null;
+          shrink_level?: number;
+          shrunk_at?: string | null;
         };
         Relationships: [];
       };
@@ -39393,6 +39420,9 @@ export type Database = {
       server_phone_unmask: { Args: { p_user: string; p: Json }; Returns: string };
       server_photo_mark_gate: { Args: never; Returns: Json };
       server_photo_mark_record: { Args: { p: Json }; Returns: Json };
+      server_photo_shrink_due: { Args: { p_limit?: number }; Returns: Json };
+      server_photo_shrink_save: { Args: { p: Json }; Returns: Json };
+      server_photo_shrink_skip: { Args: { p: Json }; Returns: undefined };
       server_photo_sort_gate: { Args: { p_by: string }; Returns: Json };
       server_photo_sort_record: { Args: { p_by: string; p: Json }; Returns: Json };
       server_pickup_identity_record: { Args: { p_by: string; p: Json }; Returns: Json };
