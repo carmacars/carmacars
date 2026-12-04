@@ -17,5 +17,5 @@ insert into notifications (user_id, code, title, url, dedupe_key) values (test.i
 select test.eq('a notice with no link gets its type''s page', (select url from notifications where dedupe_key = 'al653-1'), '/staff/chat');
 select test.eq('a link the caller wrote is kept', (select url from notifications where dedupe_key = 'al653-2'), '/staff/chat?x=1');
 select test.eq('every default page is one the portal has (the feed keeps it)',
-  (select count(*) from unnest(array['/admin/admin-call','/investor/updates','/investor/statements','/owner/sign','/owner/vehicles','/account/bookings','/staff/no-access','/staff/calendar-sync','/staff/chat','/staff/my-sales','/staff/field/pay']) p
+  (select count(*) from unnest(array['/admin/admin-call','/investor/updates','/investor/statements','/owner/sign','/owner/vehicles','/account/bookings','/staff/no-access','/staff/calendar-sync','/staff/chat','/staff/my-sales','/staff/field/pay','/staff/today']) p
      where p like '/staff/%' and not app.alert_route_ok(p)), 0::bigint);

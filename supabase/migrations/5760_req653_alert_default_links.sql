@@ -1,4 +1,4 @@
--- 5760 (REQ-653): every alert opens the page of the record it is about. Seventeen alert types were raised with no link at
+-- 5760 (REQ-653): every alert opens the page of the record it is about. Eighteen alert types were raised with no link at
 -- all (found Dec 4 from the notices the whole test suite raised): the bell then opened the portal home. A notice written
 -- without a link now gets the page of its type, filled in before the insert; a link the caller wrote is never changed.
 create or replace function app.alert_default_path(p_code text, p_entity text, p_entity_id uuid) returns text
@@ -21,6 +21,7 @@ language sql immutable set search_path = public, app as $$
     when 'staff_commission_approved' then '/staff/my-sales'
     when 'staff_commission_paid' then '/staff/my-sales'
     when 'staff_pay_statement' then '/staff/field/pay'
+    when 'staff_inactivity_warning' then '/staff/today'
     else null end
 $$;
 
