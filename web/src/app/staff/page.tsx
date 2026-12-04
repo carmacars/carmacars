@@ -22,6 +22,7 @@ import { RemoteDuties, type SalesDuties } from '@/features/sales/RemoteDuties';
 import { opensToYou, type ClaimInfo } from '@/features/offers/claim';
 import { StaffDataHealthCard } from '@/features/admin/data-health/DataHealthCard';
 import { SalesDashboard } from '@/features/sales-leads/SalesDashboard';
+import { SalesSteps } from '@/features/sales-leads/SalesSteps';
 import type { Dashboard } from '@/features/sales-leads/model';
 import { ClockCard } from '@/features/staff-clock/ClockCard';
 import { TeamGroupCard } from '@/features/staff-clock/TeamGroupCard';
@@ -145,6 +146,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
 
       {duties?.mode === 'remote' && <RemoteDuties d={duties} own />}
       {leadDash && <SalesDashboard d={leadDash} base="/staff/sales-leads" />}
+      {leadDash && <SalesSteps />}
 
       <div className="va-cols">
         {talk && <ReplyBoard items={replies.slice(0, 8)} now={now} target={tm} more={replies.length > 8 ? <p className="small"><Link prefetch={false} className="link" href="/staff/requests">See all {replies.length}</Link></p> : null} />}
