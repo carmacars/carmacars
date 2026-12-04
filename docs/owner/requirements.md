@@ -5646,7 +5646,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-587 Finance dashboard for cash, e-Transfers and manual card payments
 - Status: in progress
-- Proof: web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; the bank API check (RBC) is not done
+- Proof: web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; RBC API check (Dec 4): RBC offers a Balance and Transactions API (real-time) and Move Money/Pay APIs at rbcroyalbank.com/business/api, access only through the RBC Advisor, so it waits on Abbas asking his advisor; the bank file import and feed stay until then
 - Test: GAP (no e2e for the form; record_booking_payment is covered by the booking money tests)
 - Asked: Dec 3 19:00
 - Owner: "easily document cash that has been received and to quickly input what its for"

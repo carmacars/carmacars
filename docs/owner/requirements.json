@@ -7016,7 +7016,7 @@
     "owner_quote": "\"easily document cash that has been received and to quickly input what its for\"",
     "rule": "Staff record cash, e-Transfers and manual card payments quickly with what each is for, and initial manual card payments.",
     "done_when": "A cash receipt is recorded in a few taps and shows on the booking.",
-    "proof": "web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; the bank API check (RBC) is not done",
+    "proof": "web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; RBC API check (Dec 4): RBC offers a Balance and Transactions API (real-time) and Move Money/Pay APIs at rbcroyalbank.com/business/api, access only through the RBC Advisor, so it waits on Abbas asking his advisor; the bank file import and feed stay until then",
     "test": "GAP (no e2e for the form; record_booking_payment is covered by the booking money tests)"
   },
   {
