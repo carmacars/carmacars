@@ -3,8 +3,8 @@ import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { TWILIO_API, accountProblem, answeredBy, appUrlProblem, balanceProblem, bridgeTwiml, callRecordingsUrl, callToken, callerIdProblem, hangupTwiml, identityUser, noAnswerTwiml, pickRecording,
-  recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, testCallToken, testCallTwiml, toE164, twilioReady, verifyCallToken,
-  verifyTestCallToken, verifyTwilioSignature, voiceAccessToken, type CheckStep } from '@/features/phone/twilio';
+  extGatherTwiml, extVoicemailTwiml, mainLineTwiml, recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, testCallToken, testCallTwiml, toE164, twilioReady, verifyCallToken,
+  verifyTestCallToken, verifyTwilioSignature, voiceAccessToken, voicemailKey, type CheckStep } from '@/features/phone/twilio';
 
 // The site's outbound Call button (release 35, migration 0970): the server rings the signed-in staff member's own cell
 // (their profile phone) through Twilio, and when they answer bridges the customer with the CarmaCars number as caller ID.
@@ -282,7 +282,7 @@ async function voiceCallerId(): Promise<string | null> {
   return ((await rpc('server_voice_settings', {}, SR).catch(() => null)) as unknown as { caller_id?: string | null } | null)?.caller_id ?? null;
 }
 
-export type TokenResult = { ok: true; token: string; ring: boolean; ttl: number } | { ok: false; message: string };
+export type TokenResult = { ok: true; token: string; ring: boolean; ttl: number; script?: string | null } | { ok: false; message: string };
 
 /** A Voice SDK token for this staff member (an hour; the browser renews it before it ends). The database checks the person
  *  and says whether incoming calls ring them; it also marks them online (presence) for incoming calls. */
@@ -297,7 +297,9 @@ export async function voiceToken(userId: string): Promise<TokenResult> {
   const app = await twimlApp(c);
   if (!app) return { ok: false, message: `The phone service is not ready (${appWhy ?? 'Twilio refused the API key'}). Ask an Admin to run Test call in Settings > Calls.` };
   const ttl = 3600;
-  return { ok: true, ring: !!p.ring, ttl, token: await voiceAccessToken({ accountSid: c.accountSid!, apiKey: c.apiKey!, apiSecret: c.apiSecret!, appSid: app, identity: staffIdentity(userId), ring: !!p.ring, ttlSeconds: ttl }) };
+  // 5521 (REQ-547): what to say on a voicemail when a call is not answered (the person's extension)
+  const script = (await rpc('server_ext_script', { p_user: userId }, SR).catch(() => null)) as unknown as string | null;
+  return { ok: true, ring: !!p.ring, ttl, script, token: await voiceAccessToken({ accountSid: c.accountSid!, apiKey: c.apiKey!, apiSecret: c.apiSecret!, appSid: app, identity: staffIdentity(userId), ring: !!p.ring, ttlSeconds: ttl }) };
 }
 
 /** The browser says it is still online (every minute while the page is open) or that it closed. */
@@ -361,6 +363,16 @@ export async function incomingWebhook(req: Request): Promise<Response> {
   const ring = (await rpc('server_voice_ring', { p: { from: params.From ?? null, to: params.To ?? params.Called ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as
     { enabled?: boolean; line?: boolean; ring?: Array<{ identity: string; who: string }>; seconds?: number; forward_to?: string | null; message?: string | null; caller_id?: string | null; record?: boolean } | null;
   await logIncoming(params, 'call.ringing');
+  // 5521 (REQ-729): the business number asks for a staff extension first (Quo's option forwards here); no digits: as before
+  if (!ring?.line) {
+    const m = (await rpc('server_ext_menu', {}, SR).catch(() => null)) as unknown as { on?: boolean; prompt?: string } | null;
+    if (m?.on && new URL(req.url).searchParams.get('ext') !== 'none') return xmlResponse(extGatherTwiml({ prompt: m.prompt ?? 'Enter the extension now.', actionUrl: `${c.base}/api/webhooks/twilio/ext`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
+    // REQ-764 (Dec 4): no extension entered: the call goes to the Quo main line (the site's phone number); no staff browser rings
+    if (m?.on) {
+      const t = mainLineTwiml({ mainLine: toE164(ring?.caller_id), callerId: params.From ?? null, ours: toE164(params.To ?? params.Called ?? null), actionUrl: `${c.base}/api/webhooks/twilio/ring-end` });
+      if (t) return xmlResponse(t);
+    }
+  }
   if (!ring?.enabled || !ring.ring?.length) {
     await logIncoming(params, 'call.missed', { completed_at: new Date().toISOString(), duration: 0 });
     // R51 (5200): a staff member's own line: that person hears of the missed call; never forwarded to anyone else
@@ -387,6 +399,78 @@ export async function ringEndWebhook(req: Request): Promise<Response> {
   if (line?.line) return xmlResponse(hangupTwiml(line.message ?? undefined));
   const v = await voiceSettings();
   return xmlResponse(noAnswerTwiml({ forwardTo: toE164(v.forward_to), callerId: params.From ?? null, message: v.message, timeoutSeconds: v.seconds }));
+}
+
+// ================================================================ 5521: staff extensions (REQ-543, REQ-544, REQ-545, REQ-729)
+type ExtRing = { found?: boolean; extension?: string; enabled?: boolean; ring?: Array<{ identity: string; who: string }>; seconds?: number; record?: boolean;
+  caller_id?: string | null; greeting?: string };
+const extOf = (req: Request) => (new URL(req.url).searchParams.get('ext') ?? '').replace(/\D/g, '').slice(0, 4);
+
+/** The blanket greeting and a voicemail for the person; they are alerted at once. Never forwarded anywhere (REQ-544). */
+async function extVoicemail(c: ReturnType<typeof cfg>, params: Record<string, string>, ext: string, greeting: string): Promise<Response> {
+  await rpc('server_ext_voicemail_start', { p: { ext, from: params.From ?? null, call_sid: params.CallSid ?? null } as unknown as Json }, SR).catch(() => null);
+  return xmlResponse(extVoicemailTwiml({ greeting, recordingUrl: `${c.base}/api/webhooks/twilio/ext-vm?ext=${ext}`, doneUrl: `${c.base}/api/webhooks/twilio/ext-vm-done` }));
+}
+
+/** The caller entered an extension: ring that person's browser phone, or straight to their voicemail when they are not
+ *  online. An extension nobody holds: asked once more, then the usual ring of the business number. */
+export async function extWebhook(req: Request): Promise<Response> {
+  const params = await formOf(req);
+  if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
+  const c = cfg();
+  const ext = (params.Digits ?? '').replace(/\D/g, '').slice(0, 4);
+  const again = new URL(req.url).searchParams.get('again') === '1';
+  const r = (await rpc('server_ext_ring', { p: { ext, from: params.From ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as ExtRing | null;
+  if (!r?.found) {
+    if (again) return xmlResponse(extGatherTwiml({ prompt: 'That extension is not in use. Connecting you to our main line.', actionUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
+    return xmlResponse(extGatherTwiml({ prompt: 'That extension is not in use. Enter the extension again, or stay on the line.', actionUrl: `${c.base}/api/webhooks/twilio/ext?again=1`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
+  }
+  const greeting = r.greeting ?? 'Please leave a message after the tone.';
+  if (!r.enabled || !r.ring?.length) return extVoicemail(c, params, ext, greeting);
+  return xmlResponse(ringBrowsersTwiml({ ring: r.ring, callerId: ourCallerId(c, r.caller_id), actionUrl: `${c.base}/api/webhooks/twilio/ext-end?ext=${ext}`, timeoutSeconds: r.seconds,
+    answeredUrl: `${c.base}/api/webhooks/twilio/ring-answer`, recordingUrl: r.record === false ? null : `${c.base}/api/webhooks/twilio/in-recording` }));
+}
+
+/** The person's ring ended: answered (logged), or the voicemail. */
+export async function extEndWebhook(req: Request): Promise<Response> {
+  const params = await formOf(req);
+  if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
+  const s = (params.DialCallStatus ?? '').toLowerCase();
+  if (s === 'completed' || s === 'answered') {
+    await logIncoming(params, 'call.completed', { completed_at: new Date().toISOString(), duration: Number(params.DialCallDuration ?? '0') || 0 });
+    return xmlResponse(hangupTwiml());
+  }
+  await logIncoming(params, 'call.missed', { completed_at: new Date().toISOString(), duration: 0 });
+  const ext = extOf(req);
+  const r = (await rpc('server_ext_ring', { p: { ext, from: params.From ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as ExtRing | null;
+  if (!r?.found) return xmlResponse(hangupTwiml('Sorry, that person cannot take your call. Please call again later. Goodbye.'));
+  return extVoicemail(cfg(), params, ext, r.greeting ?? 'Please leave a message after the tone.');
+}
+
+/** The voicemail's recording is ready: copied to our storage and kept on the voicemail (500 asks Twilio to try again). */
+export async function extVmWebhook(req: Request): Promise<Response> {
+  const params = await formOf(req);
+  if (!params || !(await signed(req, params))) return new Response('forbidden', { status: 403 });
+  const r = recordingReady(params);
+  const sid = params.CallSid ?? '';
+  if (!r || !/^CA[0-9a-f]{32}$/i.test(sid)) return new Response(null, { status: 204 });
+  const id = (await rpc('server_ext_voicemail_id', { p_call_sid: sid }, SR).catch(() => null)) as unknown as string | null;
+  if (!id) return new Response(null, { status: 204 });
+  const c = cfg();
+  const key = voicemailKey(id);
+  const err = await copyRecording(c, r.sid, key);
+  const saved = (await rpc('server_ext_voicemail_saved', { p: { call_sid: sid, recording_sid: r.sid, seconds: r.seconds, ...(err ? { error: err } : { key }) } as unknown as Json }, SR)
+    .catch(() => null)) as unknown as { ok?: boolean; delete?: boolean } | null;
+  if (err) return new Response('copy failed', { status: 500 });
+  if (saved?.ok && saved.delete) await deleteAtTwilio(c, r.sid);
+  return new Response(null, { status: 204 });
+}
+
+/** The caller finished the voicemail (or it timed out): the end of the call. */
+export async function extVmDoneWebhook(req: Request): Promise<Response> {
+  const params = await formOf(req);
+  if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
+  return xmlResponse(hangupTwiml('Thank you. Goodbye.'));
 }
 
 /** R51 (5200): a call to a staff line that nobody took: the alert to that person; { line: false } for the business number. */
