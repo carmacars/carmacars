@@ -5125,3 +5125,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AX. Turns 3751 and 3757 (Nov 11): the partner's AI session asked for more connector tools and its own key; the owner asked "Thoughts?" and said to apply for the RentalCover API key. Open: answer the connector request and apply for the key.
 - AY. Turns 3549, 3589 and 3551 (Nov 8): make one Sales person Sales-only (turn 3549), hire a staff member at 350 a month, send that hire a WhatsApp message, send an email to a contact and remove an unknown number from the chat. Open: do each and record it (role-level here, no names kept).
 - AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
+
+### REQ-733 Admin override for the owner Schedule A gate (portal and connector)
+- Status: in progress
+- Proof: supabase/migrations/5620_req733_owner_sign_override.sql (app.handover_blockers lists owner_sign; app.vehicles_sign_gate_trg passes inside that override only; connector tool override_handover); web/src/features/api-access/tools.ts OVERRIDE_HANDOVER_TOOLS
+- Test: supabase/tests/99_req733_owner_sign_override.sql; web/src/features/api-access/tools.test.ts (5620)
+- Asked: Dec 4 12:15 (handoff of the setup chat; queue doc section 0, A)
+- Owner: "Build first, from section A: an Admin override for the owner Schedule A gate and a deposit-waive action (portal and connector), then record the waiting bookings at the listed times." Earlier the same day, for the Jetta DJLJ176: "Owner said yes to all."
+- Rule: a car whose owner has not signed the master agreement or its Schedule A entry (sign first, 3800) stays unpublished and undelivered, but an Admin can record a pickup, a return or a past trip on it with the booking page's Override and record (staff ask, an Admin approves), or the connector's override_handover and record_past_trip, with a logged reason.
+- Done when: an Admin can record handovers on these cars with a logged reason, and every waiting booking (CC-10689, CC-10608, CC-10468, CC-10741) is recorded at the times listed, deposits waived where staff accepted less or none.
+
+### REQ-734 A paid Protection Plan confirms the coverage
+- Status: in progress
+- Proof: supabase/migrations/5620_req733_owner_sign_override.sql section 4 (app.protection_plan_autoconfirm, triggers on bookings and booking_line_items, backfill of confirmed bookings)
+- Test: supabase/tests/99_req733_owner_sign_override.sql section 6
+- Asked: Dec 4 (queue doc section 0, B)
+- Owner: queue doc B: "CC-10137, CC-10139 and CC-10080 bought and paid the Protection Plan, the system says the plan is set, but pickups were refused with 'No car is released until a Coverage Option is confirmed'. Fix: buying the Protection Plan confirms coverage."
+- Rule: a confirmed booking on the Protection Plan with its Protection Plan line confirms its coverage by itself (no staff confirmation step), logged in the booking history.
+- Done when: a paid Protection Plan booking has no coverage blocker at pickup; a test covers it.
+
+### REQ-735 A renter who signed by screenshot can still be handed the car
+- Status: in progress
+- Proof: the 0770 override already lists the unsigned agreement (agreement) and check-in report (report_signature); 5620 adds the connector tool override_handover (kind pickup or return), so the connector covers it as the Admin page does. The agreement itself is not marked signed: since 0720 every agreement is e-signed, and the screenshot stays as the reason on the override.
+- Test: supabase/tests/99_req733_owner_sign_override.sql section 5; tools.test.ts (5620)
+- Asked: Dec 4 (queue doc section 0, D)
+- Owner: queue doc D: "The connector cannot mark a rental agreement signed; the Admin page can only override at pickup. Needed for renters who sent their signature by screenshot (REQ-671, REQ-579)."
+- Done when: an Admin records the pickup or return of a renter who signed by screenshot from the portal or the connector, with the reason logged.

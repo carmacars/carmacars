@@ -417,3 +417,16 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
   assert.match(SQL5245, /app\.renter_edit\(p_by/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5245), 'search_path ends with pg_temp');
 });
+
+// 5620 (REQ-733, REQ-735): override_handover, previewed then confirmed, runs the booking page's override (ops_do handover_override)
+const SQL5620 = readFileSync(new URL('../../../../supabase/migrations/5620_req733_owner_sign_override.sql', import.meta.url), 'utf8');
+test('5620: override_handover is a two-step Admin write mapped to handover_override', async () => {
+  const { OVERRIDE_HANDOVER_TOOLS } = await import('./tools.ts');
+  const t = OVERRIDE_HANDOVER_TOOLS[0]!;
+  assert.equal(t.name, 'override_handover');
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.equal(TOOLS.filter((x) => x.name === 'override_handover').length, 1);
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'kind', 'reason']);
+  assert.match(SQL5620, /when 'override_handover' then '\{"call":"ops_do","name":"handover_override","target":"booking"\}'/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5620), 'search_path ends with pg_temp');
+});
