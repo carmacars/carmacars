@@ -28,6 +28,7 @@ const VERBS: Array<[RegExp, string]> = [
 export function doneWord(label: string | null | undefined): string | null {
   const s = (label ?? '').replace(/\s+/g, ' ').trim();
   if (!s || s.length > 60) return null;
+  if (/^(menu|close|open|more)$/i.test(s)) return null; // the menu button reads Menu / Close (REQ-590)
   if (/^(next|back|continue|search|find|filter|show|hide|view|see|go|check|try|start|load|more|cancel|close this|sign (in|up|out)|log ?(in|out))\b/i.test(s)) return null;
   for (const [re, word] of VERBS) if (re.test(s)) return word;
   return null;

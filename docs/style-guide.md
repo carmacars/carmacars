@@ -100,3 +100,16 @@ rules 9 to 18 of the definition of done (`docs/blueprint/00-overview.md`, sectio
 
 Kept as they are, on purpose: the "are you sure" questions before actions that email someone or cannot be taken back
 (issuing an invoice, revoking a key, merging renters); an undo toast fits only actions the server can hold back.
+
+
+## Layers and polish (Dec 4, REQ-589, 590, 235, 238, 243)
+
+- Shadow scale in `tokens.css`: `--shadow-1` resting card (also `--ui-shadow`), `--shadow-2` raised (hover, sticky),
+  `--shadow-3` floating (menus, toasts), `--shadow-4` sheets and dialogs. Each is a tight contact shadow plus a soft wide
+  one. Use these; never a one-off `box-shadow`.
+- The menu button (and any button with `aria-expanded` or `aria-haspopup`) never shows the "Done" tick; "Menu", "Close",
+  "Open" and "More" are not finishing actions (`portable/motion/feedback.ts`).
+- Pay buttons carry `pay-thumb`: on a phone they stay pinned at the bottom of the form, clear of the home bar.
+- Search filters on a phone are a bottom sheet over a dimmed page (`.filters` in `pages.css`).
+- Keyboard: text fields in a form get the Next key, the last one Done (`portable/motion/runtime.ts`); a field's own
+  `enterKeyHint` wins.

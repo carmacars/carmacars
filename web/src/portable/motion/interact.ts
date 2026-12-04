@@ -97,7 +97,7 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
   let touched = 0;
   on(document, 'click', (e) => {
     const b = (e.target as Element | null)?.closest?.<HTMLElement>(BTN);
-    if (b) { last = { el: b, at: Date.now() }; touched = Date.now(); }
+    if (b) { touched = Date.now(); if (!b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-haspopup')) last = { el: b, at: Date.now() }; } // a menu or disclosure button opens something: it never shows "Done" (REQ-590)
   }, true);
   on(document, 'submit', (e) => {
     touched = Date.now();
