@@ -1,3 +1,4 @@
+import { PhotoPages, type PhotoPagesData } from '@/features/vehicles/PhotoPages';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { MONTHS, birthdayOfKey } from '@/features/staff/birthday';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
@@ -265,7 +266,9 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}<VehiclePagesAdmin d={await door<VpData>(user.id, 'admin_read', 'vehicle_pages')} program={s.program} />
       {/* 0149: the licensed stock photos (empty until the migration and the first run) */}
       <StockPhotosAdmin d={await door<StockData>(user.id, 'admin_read', 'stock_photos').catch(() => ({ coverage: { models: 0, models_checked: 0, models_with_photo: 0, model_years: 0, model_years_with_photo: 0,
-        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] }))} /></>);
+        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] }))} />
+      {/* REQ-108 (5814): every published page and car without a real or licensed photo */}
+      {await door<PhotoPagesData>(user.id, 'admin_read', 'photo_pages').then((d) => <PhotoPages d={d} />, () => null)}</>);
   case 'search': {
     type Ov = { cars: R[]; pages: Array<PageRow & R>; articles: Array<ArticleRow & R>; indexnow: { waiting: number; sent_7d: number; last: { at: string | null; status: number | null };
       answer?: IxAnswer; sweep?: IxAnswer & { next_round: string | null; streak_429: number } };

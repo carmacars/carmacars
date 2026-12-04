@@ -1592,8 +1592,8 @@ Second pass (this file's REQ-227 to REQ-282) recorded the gaps from those reads.
 
 ### REQ-108 Website needs real photos
 - Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5814 app.photo_page_check (Admin > Settings > Vehicle pages, card "Every page's photo": sitemap pages with no image, published cars on sample or built-in photos, model pages with no licensed photo, place and service kinds with no generic photo); stock photo credits already shown on model pages since 0149 (features/vehicles/photo.tsx PhotoCredit); since this branch a section photo set in Site content shows its credit too (components/Picture.tsx SlotCredit, SlotCars.tsx). Live check after deploy: the card lists nothing, or the pages still to fill
+- Test: supabase/tests/99_req108_photo_check.sql
 - Asked: ~Oct 25 (T1769, T1773)
 - Owner: "My website also desperately needs photos."
 - Owner (Oct 24 to 25, chat turn 1843): "No I'm not paying for shit. I'm sure u can find it free" (answer to a paid image service for SEO page photos). Added Rule: SEO page photos come from free, properly licensed sources with credit; no paid image subscription is bought.
@@ -1780,8 +1780,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-192 The logo is used everywhere
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; the logo surfaces are listed and checked in web/src/features/brand/logo-surfaces.test.ts: header and footer (Wordmark, brand SVGs), Admin, staff, renter and owner portals, portal chooser, brand mark of menus and loaders, every email (emails/src/layout.mjs and the sign-in emails, /brand/email PNGs), PDFs (features/agreement/render.ts logo paths), favicons, home screen icons, push alert icon, chat and staff message profile pictures (/favicon.svg), store app icons (apps/carmacars/scripts/gen-assets.mjs), default share image (web/scripts/og-image.mjs). All already used the supplied logo; no surface needed a change. Not checked: profile pictures on outside services (Google Business, social accounts): public/brand/carma-avatar-1024.png is in the repo for them
+- Test: web/src/features/brand/logo-surfaces.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "I attached the file for the logo in all formats. Please apply it everywhere applicable. And I mean everywhere. Even as profile pics where necessary and emails and everything."
 - Rule: the CarmaCars logo files the owner supplied are used on every page, portal, email, PDF, profile picture, app icon, social image and share preview where a logo belongs.
