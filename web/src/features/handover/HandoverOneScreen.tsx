@@ -74,7 +74,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       if (r.ok) router.refresh();
       return;
     }
-    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, refresh, reused_from: reusedFrom || undefined });
+    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, refresh, reused: !!reusedFrom });
     setMsg(r.ok ? { ok: true, text: pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.' } : { ok: false, text: r.message });
     if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); router.refresh(); }
   });

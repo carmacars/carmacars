@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     if (!bytes) { missing++; continue; }
     const png = p.path.endsWith('.png');
     const key = photoKey('one-screen', booking, crypto.randomUUID(), png);
-    await st.put('condition-photos', key, bytes, png ? 'image/png' : 'image/jpeg');
+    try { await st.put('condition-photos', key, bytes, png ? 'image/png' : 'image/jpeg'); } catch { missing++; continue; }
     photos.push({ bucket: 'condition-photos', path: key, angle: angles[i] ?? null, name: `Reused ${i + 1}` });
   }
   if (!photos.length) return NextResponse.json({ ok: false, message: 'The photos of that report could not be found in storage. Take new ones.' }, { status: 404, headers: H });
