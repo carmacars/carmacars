@@ -12,7 +12,7 @@ export const metadata = pageMeta({ title: 'Marketing', path: '/staff/marketing',
 // Sales > Marketing (migration 0510; docs/runbooks/marketplace.md): the Marketplace tool for each salesperson's own Facebook
 // profile, with no ad or copy posted twice across the team.
 export default async function StaffMarketing({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [{ read, roles, user, aal }, sp] = await Promise.all([vaPage('/staff/marketing', ['sales']), searchParams]);
+  const [{ read, roles, user, aal }, sp] = await Promise.all([vaPage('/staff/marketing', ['sales', 'growth']), searchParams]);
   const [data, events] = await Promise.all([read<MarketingData>('mp_team'), read<EventRow[]>('seo_events').catch(() => [] as EventRow[])]);
   const path = roles.sales_work_mode === 'in_person' ? 'sales_in_person' : 'sales_remote';
   return <>

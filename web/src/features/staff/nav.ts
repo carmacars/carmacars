@@ -4,17 +4,17 @@ import { STAFF_HUBS, STAFF_SECTIONS, hubsFor, pagesOf, sectionItems, sectionLink
 // groups of every function the person holds, in one menu. A person with Sales and field work sees the Sales pages and their
 // field jobs together. A page that two held functions share is listed once (its first group). The pages check the function
 // themselves (vaPage, requireStaff); the menu only shows what the person can open.
-export type StaffFn = 'cs' | 'fleet' | 'finance' | 'sales' | 'field';
+export type StaffFn = 'cs' | 'fleet' | 'finance' | 'sales' | 'growth' | 'field';
 export type OfficeFn = Exclude<StaffFn, 'field'>;
 export interface NavLink { href: string; label: string; key?: string; /** a page group's other addresses (r27) */ also?: string[]; /** a section (r27): resolved per person */ sec?: string }
 export interface NavGroup { key: string; label: string; links: NavLink[] }
 
-export const OFFICE_FNS: OfficeFn[] = ['cs', 'fleet', 'finance', 'sales'];
+export const OFFICE_FNS: OfficeFn[] = ['cs', 'fleet', 'finance', 'sales', 'growth'];
 
 /** A section's menu link, resolved for the person in staffNav (its first page they can open that is not already a link). */
 const sec = (key: string, label?: string, k?: string): NavLink => ({ href: '', label: label ?? key, sec: key, ...(k ? { key: k } : {}) });
 
-export const STAFF_FN_LABEL: Record<StaffFn, string> = { cs: 'Customer service', fleet: 'Fleet', finance: 'Finance', sales: 'Sales', field: 'Field work' };
+export const STAFF_FN_LABEL: Record<StaffFn, string> = { cs: 'Customer service', fleet: 'Fleet', finance: 'Finance', sales: 'Sales', growth: 'Growth', field: 'Field work' };
 
 // The menu of each role (r27 audit, the owner on November 1, 2026: "Lots of the tabs under admin and under each staff
 // account are redundant and can be merged", then "i think u can reduce staff menu links even further"). The same few
@@ -32,6 +32,8 @@ export const STAFF_GROUPS: NavGroup[] = [
   { key: 'sales', label: 'Sales', links: [sec('sales', 'Sales')] },
   { key: 'fleet', label: 'Fleet', links: [sec('fleet', 'Fleet')] },
   { key: 'finance', label: 'Finance', links: [sec('finance', 'Finance')] },
+  // REQ-682: the Growth operator (marketing, ads, SEO, leads, the salespeople, the town hall, the Admin weekly call, each car's numbers)
+  { key: 'growth', label: 'Growth', links: [sec('growth', 'Growth')] },
   // r35 part X: the field portal's four tabs (Cars now and the map are links on Today)
   { key: 'field', label: 'Field work', links: [{ href: '/staff/field', label: 'Today', also: ['/staff/field/now', '/staff/field/map', '/staff/field/help', '/staff/field/check-ins'] }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay', also: ['/staff/field/hours'] }, { href: '/staff/field/training', label: 'Training', also: ['/staff/field/guide'] }] },
   { key: 'bookings', label: 'Bookings', links: [sec('bookings', 'Bookings', 'b')] },
@@ -40,7 +42,7 @@ export const STAFF_GROUPS: NavGroup[] = [
 
 // which functions show each group
 const SHOWN: Record<string, StaffFn[]> = {
-  today: OFFICE_FNS, cs: ['cs'], sales: ['sales'], fleet: ['fleet'], finance: ['finance'], bookings: OFFICE_FNS, me: [...OFFICE_FNS, 'field'], field: ['field']
+  today: OFFICE_FNS, cs: ['cs'], sales: ['sales'], fleet: ['fleet'], finance: ['finance'], growth: ['growth'], bookings: ['cs', 'fleet', 'finance', 'sales'], me: [...OFFICE_FNS, 'field'], field: ['field']
 };
 // the keyboard shortcuts of a role's links
 const KEYS: Record<string, string> = { '/staff/requests': 'r', '/staff/visitors': 'v' };
