@@ -1,4 +1,5 @@
 'use client';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
@@ -270,7 +271,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
           <li key={c.shot} className={`fd-shot${has(CLEAN_SEQ0 + i) ? ' is-ok' : ''}`}>
             <span className="fd-shot__name">{c.label}</span><span className="small muted">{c.tip}</span>
             <label className="btn btn--ghost btn--sm fd-cam"><FdIcon name="camera" />{has(CLEAN_SEQ0 + i) ? 'Retake' : 'Take photo'}
-              <input className="vh" type="file" accept="image/*" capture="environment" data-testid={`clean-shot-${c.shot}`} onChange={(e) => { void photo(CLEAN_SEQ0 + i, c.shot, e.target.files?.[0]); e.target.value = ''; }} /></label>
+              <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`clean-shot-${c.shot}`} onChange={(e) => { void photo(CLEAN_SEQ0 + i, c.shot, e.target.files?.[0]); e.target.value = ''; }} /></label>
           </li>))}</ol>
         <p className="small" data-testid="clean-count">{cleanPhotos} of at least 3 photos taken</p>
         <label className="field"><span className="label">Describe it: the smell, where, how strong (the renter sees this)</span>
@@ -468,7 +469,7 @@ function Shots({ j, has, q, photo }: { j: FieldJob; has: (seq: number) => boolea
           <span className="fd-shoot__name">{shotName(todo.shot)}</span>
           {todo.guide && <span className="fd-shoot__guide">{todo.guide}</span>}
           <span className="fd-shoot__btn"><FdIcon name="camera" />Take this photo</span>
-          <input className="vh" type="file" accept="image/*" capture="environment" data-testid="next-shot" onChange={(e) => { void photo(todo.seq, todo.shot, e.target.files?.[0]); e.target.value = ''; }} />
+          <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid="next-shot" onChange={(e) => { void photo(todo.seq, todo.shot, e.target.files?.[0]); e.target.value = ''; }} />
         </label>
       ) : <p className="fd-line is-ok"><span className="fd-line__mark" aria-hidden="true"><FdIcon name="check" /></span><span>Every photo taken</span></p>}
       <p className="small">Landscape, whole car in frame. Confirm the plate is <b>{j.vehicle.plate}</b> in the first photo; a different car stops the job.</p>
@@ -484,7 +485,7 @@ function Shots({ j, has, q, photo }: { j: FieldJob; has: (seq: number) => boolea
               {s.guide ? <span className="fd-shot__guide">{s.guide}</span> : null}
               <span className="fd-shot__state">{f ? (f.state === 'failed' ? f.error : 'waiting to upload') : ok ? 'uploaded' : ''}</span>
               <span className="fd-shot__do"><FdIcon name="camera" />{ok ? 'Retake' : 'Take photo'}</span>
-              <input className="vh" type="file" accept="image/*" capture="environment" data-testid={`shot-${s.seq}`} onChange={(e) => { void photo(s.seq, s.shot, e.target.files?.[0]); e.target.value = ''; }} />
+              <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`shot-${s.seq}`} onChange={(e) => { void photo(s.seq, s.shot, e.target.files?.[0]); e.target.value = ''; }} />
             </label>
           </li>);
       })}</ol></details>
@@ -515,7 +516,7 @@ function Damages({ j, marks, damages, setDamages, save, has, photo, oldLabel }: 
         <div key={d.label} className="fd-damage" data-testid={`damage-${d.label}`}>
           <p><b>{d.label}</b> {d.location}, {d.kind}{d.size_cm ? `, ${d.size_cm} cm` : ''}: {d.description}</p>
           <label className="btn btn--ghost btn--sm fd-cam">{has(20 + i) ? 'Close-up taken: retake' : 'Take the close-up'}
-            <input className="vh" type="file" accept="image/*" capture="environment" data-testid={`closeup-${d.label}`} onChange={(e) => { void photo(20 + i, 'damage_closeup', e.target.files?.[0], d.label); e.target.value = ''; }} /></label>
+            <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`closeup-${d.label}`} onChange={(e) => { void photo(20 + i, 'damage_closeup', e.target.files?.[0], d.label); e.target.value = ''; }} /></label>
         </div>))}
       <fieldset className="fd-form"><legend className="label">Add new damage</legend>
         <label className="field"><span className="label">Where</span><select className="select" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} data-testid="damage-location">{LOCATIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
