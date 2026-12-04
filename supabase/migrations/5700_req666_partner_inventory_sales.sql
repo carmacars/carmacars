@@ -74,7 +74,7 @@ grant execute on function app.vehicle_supply_group(uuid), app.vehicle_partner_ch
 
 alter function app.staff_offer_form(uuid, jsonb) rename to staff_offer_form_pre5700;
 create function app.staff_offer_form(p_by uuid, p jsonb) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   v jsonb := app.staff_offer_form_pre5700(p_by, p);
 begin
