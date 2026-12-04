@@ -78,8 +78,8 @@ const SITE_GROUPS: Array<[string, string[]]> = [
   ['Business name, address and phone', ['business_name', 'business_street', 'business_city', 'business_region', 'business_postal_code', 'business_latitude', 'business_longitude', 'business_categories', 'business_description']]
 ];
 // Settings of providers the site no longer uses (Dec 4 2026): Workers AI budgets (the site's AI runs on the server's own model),
-// Messenger and Instagram auto-replies. The columns stay for old rows; they are not shown.
-const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|release_hour|assistant_cushion|vision_daily_neurons)|chat_ai_(model|daily_neurons|total_daily_neurons)|phone_ai_daily_neurons|auto_reply_(messenger|instagram|model|meta_verify_token))$/;
+// the Workers AI model of auto-replies. The columns stay for old rows; they are not shown.
+const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|release_hour|assistant_cushion|vision_daily_neurons)|chat_ai_(model|daily_neurons|total_daily_neurons)|phone_ai_daily_neurons|auto_reply_model)$/;
 const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   // hotfix 3650: the one switch for card payments (off, or the processor not taking charges: renters pay by e-Transfer)
   ['Card payments (off: renters pay by e-Transfer and upload the screenshot)', (k) => ['card_payments', 'card_provider', 'e_transfer_email'].includes(k)],
