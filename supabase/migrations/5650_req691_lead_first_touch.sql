@@ -11,7 +11,7 @@
 -- A renter's booking request (booking_events kind requested, made by the renter) already gets the email renter_request_received; it
 -- gets the text and the missed call the same way. Insurer leads and insurer renters never get any of it: those people must never
 -- hear from CarmaCars (2310: phone_outbox_put refuses a contactless renter; no kind insurer here).
--- Quiet hours (app.sms_quiet_end) move the text and the call to the morning. Program settings lead_first_touch_enabled turns all
+-- No quiet hours (owner, Dec 4: "The quiet hours don't matter"): the text and the call go out at once, day or night. Program settings lead_first_touch_enabled turns all
 -- three off. Once per lead (the dedupe keys), never to a lead marked spam. The text names CarmaCars, says Reply STOP, and holds
 -- no phone number or email address (REQ-613). It links the contact card https://carmacars.ca/carmacars.vcf (REQ-549: the logo on a
 -- red background and the name CarmaCars.ca, once saved).
@@ -63,8 +63,9 @@ begin
   end if;
   -- 2. the text and 3. the missed call
   v_to := app.phone_e164(new.phone);
-  if v_to is not null then
-    v_due := app.sms_quiet_end(now());
+  -- Canada and the US only (REQ-250): nothing goes to an international number
+  if v_to ~ '^\+1[0-9]{10}$' then
+    v_due := now();
     o := app.phone_outbox_put(v_to,
       'Hi ' || v_first || ', it''s CarmaCars. Thanks for reaching out, we got your message and a real person is on it now. Just reply here if you want to add anything. Save us as a contact: https://carmacars.ca/carmacars.vcf Reply STOP to opt out.',
       'staff', null, null, 'lead_welcome', null, 'lead-text:' || new.id, v_due, 'queued', null);
@@ -96,9 +97,9 @@ begin
   if new.kind <> 'requested' or new.actor_type <> 'renter' or not (app.settings()).lead_first_touch_enabled then return new; end if;
   select rn.mobile, rn.legal_name, rn.id as renter_id into r from bookings b join renters rn on rn.id = b.renter_id where b.id = new.booking_id;
   v_to := app.phone_e164(r.mobile);
-  if v_to is null then return new; end if;
+  if v_to is null or v_to !~ '^\+1[0-9]{10}$' then return new; end if;
   v_first := coalesce(nullif(initcap(split_part(btrim(coalesce(r.legal_name, '')), ' ', 1)), ''), 'there');
-  v_due := app.sms_quiet_end(now());
+  v_due := now();
   o := app.phone_outbox_put(v_to,
     'Hi ' || v_first || ', it''s CarmaCars. We got your booking request and a real person is on it now. Just reply here if you have any questions. Save us as a contact: https://carmacars.ca/carmacars.vcf Reply STOP to opt out.',
     'booking', new.booking_id, r.renter_id, 'request_welcome', null, 'request-text:' || new.booking_id, v_due, 'queued', null);
