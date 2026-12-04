@@ -21,15 +21,15 @@ declare
   v_days integer := least(14, greatest(0, coalesce(nullif(p ->> 'days', '')::integer, 3)));
 begin
   if not app.user_may_handover(p_by) then raise exception 'Not permitted' using errcode = '42501'; end if;
-  return coalesce((select jsonb_agg(x order by x ->> 'at') from (
-    select jsonb_build_object('booking_number', b.booking_number, 'kind', 'pickup', 'at', b.pickup_at, 'vehicle', app.vehicle_name(b.vehicle_id),
+  return coalesce((select jsonb_agg(t.x order by t.ts) from (
+    select b.pickup_at ts, jsonb_build_object('booking_number', b.booking_number, 'kind', 'pickup', 'at', b.pickup_at, 'vehicle', app.vehicle_name(b.vehicle_id),
                               'plate', (select v.plate from vehicles v where v.id = b.vehicle_id),
                               'renter', (select r.legal_name from renters r where r.id = b.renter_id), 'late', b.pickup_at < now(),
                               'minutes_late', greatest(0, floor(extract(epoch from (now() - b.pickup_at)) / 60))::integer) x
       from bookings b
      where b.status = 'confirmed' and b.pickup_at > now() - interval '7 days' and app.local_date(b.pickup_at) <= app.today() + v_days
     union all
-    select jsonb_build_object('booking_number', b.booking_number, 'kind', 'return', 'at', b.return_at, 'vehicle', app.vehicle_name(b.vehicle_id),
+    select b.return_at ts, jsonb_build_object('booking_number', b.booking_number, 'kind', 'return', 'at', b.return_at, 'vehicle', app.vehicle_name(b.vehicle_id),
                               'plate', (select v.plate from vehicles v where v.id = b.vehicle_id),
                               'renter', (select r.legal_name from renters r where r.id = b.renter_id), 'late', b.return_at < now(),
                               'minutes_late', greatest(0, floor(extract(epoch from (now() - b.return_at)) / 60))::integer)

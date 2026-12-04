@@ -16,7 +16,7 @@ export function dueGroup(r: Pick<DueRow, 'late'>, day: string, today: string, to
 /** The rows of one kind (or all), grouped in order: Late first, then Today, Tomorrow and the later days. */
 export function groupDue(rows: readonly DueRow[], show: Show, dayOf: (iso: string) => string, today: string, tomorrow: string): Array<[string, DueRow[]]> {
   const out = new Map<string, DueRow[]>();
-  const sorted = rows.filter((r) => show === 'all' || r.kind === show).sort((a, b) => a.at.localeCompare(b.at));
+  const sorted = rows.filter((r) => show === 'all' || r.kind === show).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   for (const r of sorted) {
     const g = dueGroup(r, dayOf(r.at), today, tomorrow);
     out.set(g, [...(out.get(g) ?? []), r]);
