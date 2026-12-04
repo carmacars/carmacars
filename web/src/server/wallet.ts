@@ -111,6 +111,7 @@ interface DueRow { id: string; booking_id: string; platform: 'apple' | 'google';
 export async function runWalletJob(limit = 50): Promise<{ apple: number; google: number; pushed: number; failed: number }> {
   const due = ((await rpc('server_wallet_due', { p_limit: limit }, SR)) as unknown as DueRow[]) ?? [];
   const done: string[] = [];
+  const bad: string[] = [];
   let apple = 0, google = 0, failed = 0;
   let token: string | null = null;
   for (const d of due) {
@@ -132,8 +133,10 @@ export async function runWalletJob(limit = 50): Promise<{ apple: number; google:
         }
       }
       done.push(d.id);
-    } catch { failed += 1; }
+    } catch { failed += 1; bad.push(d.id); }
   }
   const pushed = done.length ? Number(await rpc('server_wallet_pushed', { p_ids: done }, SR)) : 0;
+  // a failed push is counted; after 5 the pass is given up until its booking changes (5845), so it never blocks the queue
+  if (bad.length) await rpc('server_wallet_failed', { p_ids: bad }, SR);
   return { apple, google, pushed, failed };
 }

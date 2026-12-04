@@ -8,7 +8,9 @@
 -- 3. The server's functions (service role only): server_wallet_issue (the row, made or kept), server_wallet_facts (what a
 --    pass shows), server_wallet_check (an Apple request's serial and token), server_wallet_register / _unregister /
 --    _serials (the PassKit web service), server_wallet_due and server_wallet_pushed (the job that tells Apple's devices
---    and updates Google's object). server_jobs_due gains wallet when a pass is waiting.
+--    and updates Google's object), server_wallet_failed (a push that failed: counted, and after 5 failures the pass is given
+--    up until the booking changes again, so one failing pass never blocks the others). server_jobs_due gains wallet when a
+--    pass is waiting.
 -- The keys (Apple's Pass Type ID certificate, Google's issuer and service account) are environment values only.
 -- No applied migration is edited.
 
@@ -20,6 +22,8 @@ create table wallet_passes (
   auth_token  text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   changed_at  timestamptz not null default now(),
   pushed_at   timestamptz,
+  push_attempts integer not null default 0,
+  push_gave_up_at timestamptz,
   created_at  timestamptz not null default now(),
   unique (booking_id, platform)
 );
@@ -47,7 +51,7 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if (new.vehicle_id, new.pickup_at, new.return_at, new.pickup_place, new.return_place, new.status)
      is distinct from (old.vehicle_id, old.pickup_at, old.return_at, old.pickup_place, old.return_place, old.status) then
-    update wallet_passes set changed_at = now(), pushed_at = null where booking_id = new.id;
+    update wallet_passes set changed_at = now(), pushed_at = null, push_attempts = 0, push_gave_up_at = null where booking_id = new.id;
   end if;
   return null;
 end $$;
@@ -111,7 +115,7 @@ create function public.server_wallet_due(p_limit integer default 50) returns jso
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'booking_id', w.booking_id, 'platform', w.platform, 'serial', w.serial,
       'push_tokens', (select coalesce(jsonb_agg(d.push_token), '[]'::jsonb) from wallet_devices d where d.pass_id = w.id)) order by w.changed_at), '[]'::jsonb)
-    from (select * from wallet_passes where pushed_at is null order by changed_at limit greatest(1, least(p_limit, 200))) w
+    from (select * from wallet_passes where pushed_at is null order by push_attempts, changed_at limit greatest(1, least(p_limit, 200))) w
 $$;
 
 create function public.server_wallet_pushed(p_ids uuid[]) returns integer
@@ -120,6 +124,18 @@ declare n integer;
 begin
   update wallet_passes set pushed_at = now() where id = any (p_ids) and pushed_at is null;
   get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- a push that failed: counted; the 5th failure gives the pass up (pushed_at and push_gave_up_at set) until the booking changes again
+create function public.server_wallet_failed(p_ids uuid[]) returns integer
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare n integer;
+begin
+  update wallet_passes set push_attempts = push_attempts + 1,
+         pushed_at = case when push_attempts + 1 >= 5 then now() end, push_gave_up_at = case when push_attempts + 1 >= 5 then now() end
+   where id = any (p_ids) and pushed_at is null;
+  select count(*)::integer into n from wallet_passes where id = any (p_ids) and push_gave_up_at is not null;
   return n;
 end $$;
 
@@ -142,7 +158,7 @@ end $$;
 
 revoke all on function app.wallet_booking_changed(), public.server_wallet_issue(uuid, text), public.server_wallet_facts(uuid), public.server_wallet_check(text, text),
   public.server_wallet_register(text, text, text, text), public.server_wallet_unregister(text, text, text), public.server_wallet_serials(text, timestamptz),
-  public.server_wallet_due(integer), public.server_wallet_pushed(uuid[]) from public, anon, authenticated;
+  public.server_wallet_due(integer), public.server_wallet_pushed(uuid[]), public.server_wallet_failed(uuid[]) from public, anon, authenticated;
 grant execute on function app.wallet_booking_changed(), public.server_wallet_issue(uuid, text), public.server_wallet_facts(uuid), public.server_wallet_check(text, text),
   public.server_wallet_register(text, text, text, text), public.server_wallet_unregister(text, text, text), public.server_wallet_serials(text, timestamptz),
-  public.server_wallet_due(integer), public.server_wallet_pushed(uuid[]) to service_role;
+  public.server_wallet_due(integer), public.server_wallet_pushed(uuid[]), public.server_wallet_failed(uuid[]) to service_role;

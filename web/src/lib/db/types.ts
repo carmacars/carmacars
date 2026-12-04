@@ -6891,6 +6891,7 @@ export type Database = {
           hst_cents: number;
           cadence: string;
           renews_on: string;
+          renew_day: number;
           category: string;
           needed: boolean;
           cancel_flag_at: string | null;
@@ -6911,6 +6912,7 @@ export type Database = {
           hst_cents?: number;
           cadence?: string;
           renews_on: string;
+          renew_day: number;
           category?: string;
           needed?: boolean;
           cancel_flag_at?: string | null;
@@ -6931,6 +6933,7 @@ export type Database = {
           hst_cents?: number;
           cadence?: string;
           renews_on?: string;
+          renew_day?: number;
           category?: string;
           needed?: boolean;
           cancel_flag_at?: string | null;
@@ -38085,6 +38088,8 @@ export type Database = {
           auth_token: string;
           changed_at: string;
           pushed_at: string | null;
+          push_attempts: number;
+          push_gave_up_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -38095,6 +38100,8 @@ export type Database = {
           auth_token?: string;
           changed_at?: string;
           pushed_at?: string | null;
+          push_attempts?: number;
+          push_gave_up_at?: string | null;
           created_at?: string;
         };
         Update: {
@@ -38105,6 +38112,8 @@ export type Database = {
           auth_token?: string;
           changed_at?: string;
           pushed_at?: string | null;
+          push_attempts?: number;
+          push_gave_up_at?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -38181,6 +38190,7 @@ export type Database = {
           live_url: string | null;
           partner_id: string | null;
           referral_partner_id: string | null;
+          source: string;
           live_at: string | null;
           updated_by: string | null;
           created_at: string;
@@ -39876,7 +39886,7 @@ export type Database = {
       server_photo_mark_record: { Args: { p: Json }; Returns: Json };
       server_photo_shrink_due: { Args: { p_limit?: number }; Returns: Json };
       server_photo_shrink_save: { Args: { p: Json }; Returns: Json };
-      server_photo_shrink_skip: { Args: { p: Json }; Returns: undefined };
+      server_photo_shrink_skip: { Args: { p: Json }; Returns: number };
       server_photo_sort_gate: { Args: { p_by: string }; Returns: Json };
       server_photo_sort_record: { Args: { p_by: string; p: Json }; Returns: Json };
       server_pickup_identity_record: { Args: { p_by: string; p: Json }; Returns: Json };
@@ -40062,6 +40072,7 @@ export type Database = {
       server_wallet_due: { Args: { p_limit?: number }; Returns: Json };
       server_wallet_facts: { Args: { p_booking: string }; Returns: Json };
       server_wallet_issue: { Args: { p_booking: string; p_platform: string }; Returns: Json };
+      server_wallet_failed: { Args: { p_ids: string[] }; Returns: number };
       server_wallet_pushed: { Args: { p_ids: string[] }; Returns: number };
       server_wallet_register: { Args: { p_serial: string; p_token: string; p_device: string; p_push: string }; Returns: string };
       server_wallet_serials: { Args: { p_device: string; p_since: string }; Returns: Json };

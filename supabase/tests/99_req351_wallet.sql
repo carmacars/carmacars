@@ -35,6 +35,16 @@ select test.eq('the facts show the new place', public.server_wallet_facts(test.i
 select test.eq('pushed clears both', public.server_wallet_pushed(array(select id from wallet_passes where booking_id = test.id('booking:W351-1'))), 2);
 update bookings set notes = coalesce(notes, '') || ' ' where id = test.id('booking:W351-1');
 select test.ok('a change the pass does not show leaves it pushed', not exists (select 1 from wallet_passes where booking_id = test.id('booking:W351-1') and pushed_at is null));
+-- a pass whose push keeps failing is given up after 5 tries, so it never blocks the queue; a new change tries again
+update bookings set pickup_place = 'W351 third place' where id = test.id('booking:W351-1');
+create temp table w351_apple as select id from wallet_passes where booking_id = test.id('booking:W351-1') and platform = 'apple';
+select test.eq('four failures: still waiting, counted', (select string_agg(public.server_wallet_failed(array(select id from w351_apple))::text, ',') from generate_series(1, 4)), '0,0,0,0');
+select test.ok('the failed pass goes after a fresh one in the due list',
+  (select (x ->> 'platform') = 'google' from jsonb_array_elements(public.server_wallet_due()) with ordinality q(x, n) where x ->> 'booking_id' = test.id('booking:W351-1')::text order by n limit 1));
+select test.eq('the fifth failure gives it up', public.server_wallet_failed(array(select id from w351_apple)), 1);
+select test.ok('given up: no longer waiting', (select pushed_at is not null and push_gave_up_at is not null and push_attempts = 5 from wallet_passes where id = (select id from w351_apple)));
+update bookings set pickup_place = 'W351 fourth place' where id = test.id('booking:W351-1');
+select test.ok('a new change of the booking tries it again from zero', (select pushed_at is null and push_gave_up_at is null and push_attempts = 0 from wallet_passes where id = (select id from w351_apple)));
 select test.eq('unregister', public.server_wallet_unregister('W351-1', (select a ->> 'auth_token' from w351), 'w351dev'), 'ok');
 select test.ok('the server functions are not open to signed-in users', not has_function_privilege('authenticated', 'public.server_wallet_check(text, text)', 'execute'));
 
