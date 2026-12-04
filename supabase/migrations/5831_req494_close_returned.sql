@@ -1,13 +1,16 @@
 -- REQ-494 (owner Nov 8: "There are a ton of bookings that still show as active, but they've obviously ended and been
 -- returned ... if return times arent in the messages, then itll be in the call transcripts"). A nightly job closes a
 -- booking that is on rent, past its return time, and has a return in the renter's messages, texts or call transcripts:
---   1. app.return_evidence(booking): the earliest statement after pickup that matches the Program setting
---      close_returned_pattern and not close_returned_exclude. Sources: messages (inbound), texts (Quo) and the segments of call
---      transcripts. A question is never evidence.
+--   1. app.return_evidence(booking): the latest statement from 6 hours before the booking's return time (or the pickup, when
+--      later) that matches the Program setting close_returned_pattern and not close_returned_exclude. A mid-trip "I parked the
+--      car" or "the keys are in the car" is never read as the return. Sources: messages (inbound), texts (Quo) and the
+--      segments of call transcripts. A question and a plan ("I'll drop it off", "going to park") are never evidence.
 --   2. app.close_returned_one(booking): records the return at the time of that statement through the normal record-now
 --      return (app.handover_record_now), so the trip is completed as any recorded return is and the two-step deposit review
---      (REQ-236) opens by itself. The source, the quote and on time or late are kept in return_closures and on the booking's
---      history. When the record-now refuses (a missing detail), the row says why and an Admin To do names the booking.
+--      (REQ-236) opens by itself. Recording the return at that time does not bill a late fee by itself: a late return opens
+--      the late return choice To do (2710) and nothing is charged until staff choose. The renter gets the normal return email
+--      (renter_return_complete) with the recorded time. The minutes late kept here are the ones the return recorded. The
+--      source, the quote and on time or late are kept in return_closures and on the booking's history. When the record-now refuses (a missing detail), the row says why and an Admin To do names the booking.
 --   3. app.job_close_returned(): every night. A booking billed to an insurer, a long rental paid weekly, a placeholder, an Owner
 --      Booking and a booking with provisional dates stay active, whatever the messages say. No evidence: stays active (it is
 --      in the overdue list).
@@ -15,8 +18,8 @@
 
 alter table program_settings
   add column if not exists close_returned_enabled boolean not null default true,
-  add column if not exists close_returned_pattern text not null default $p$(\m(returned|dropped off|dropped it off|parked)\M|\mkeys? (are |is )?(in|at|back|left|dropped)\M|\mcar is back\M|\mleft (the|your) (car|keys?)\M)$p$,
-  add column if not exists close_returned_exclude text not null default $p$(\m(will|would|going to|gonna|can i|could i|should i|when i|before i|haven't|have not|hasn't|didn't|did not|never|how do i|how to|unable to|plan to|planning to)\M[^.!?]{0,40}\m(return|returned|returning|drop|dropped|park|parked)\M|\mnot (yet )?returned\M)$p$,
+  add column if not exists close_returned_pattern text not null default $p$(\m(returned|dropped off|dropped it off)\M|\mparked\M[^.!?]{0,30}\m(car|keys?)\M|\m(car|keys?)\M[^.!?]{0,30}\mparked\M|\mkeys? (are |is )?(in|at|back|left|dropped)\M|\mcar is back\M|\mleft (the|your) (car|keys?)\M)$p$,
+  add column if not exists close_returned_exclude text not null default $p$(\m(will|would|going to|gonna|can i|could i|should i|when i|before i|haven't|have not|hasn't|didn't|did not|never|how do i|how to|unable to|plan to|planning to|need to|have to|about to|want to|i['’]ll|we['’]ll|i['’]m going to|i am going to|tomorrow|tonight|later)\M[^.!?]{0,40}\m(return|returned|returning|drop|dropped|dropping|park|parked|parking|leave)\M|\mnot (yet )?returned\M)$p$,
   add column if not exists close_returned_actor uuid references users (id);
 create index if not exists program_settings_close_returned_actor_idx on program_settings (close_returned_actor) where close_returned_actor is not null;
 comment on column program_settings.close_returned_enabled is 'REQ-494 (5831): the nightly job closes on-rent bookings past their return time when a message or call transcript says the car came back.';
@@ -75,7 +78,8 @@ declare
 begin
   select * into b from bookings where id = p_booking;
   if b.id is null then return; end if;
-  v_since := coalesce(b.handed_over_at, b.pickup_at);
+  -- only a statement near the end of the trip is evidence: a mid-trip "parked" or "keys in the car" is not the return
+  v_since := greatest(coalesce(b.handed_over_at, b.pickup_at), b.return_at - interval '6 hours');
   return query
   select x.src, x.src_id, x.q, x.found_at from (
     select 'message'::text as src, m.id as src_id, left(btrim(m.body), 600) as q, m.occurred_at as found_at
@@ -96,7 +100,7 @@ begin
      where a.kind = 'call' and a.started_at >= v_since and a.started_at <= p_now
        and (a.booking_id = b.id or (a.booking_id is null and a.renter_id = b.renter_id))
        and seg ->> 'text' ~* s.close_returned_pattern and seg ->> 'text' !~* s.close_returned_exclude and seg ->> 'text' !~ '\?'
-  ) x order by x.found_at asc limit 1;
+  ) x order by x.found_at desc limit 1;
 end $$;
 
 -- ================================================================ 2. close one booking
@@ -127,12 +131,14 @@ declare
   v_on_time boolean;
   v_note text;
   v_err text;
+  v_rec jsonb;
 begin
   select * into b from bookings where id = p_booking;
   if b.id is null or app.close_returned_skips(b.id) or b.return_at > p_now then return jsonb_build_object('result', 'stays_active'); end if;
   select * into ev from app.return_evidence(b.id, p_now);
   if ev.ev_source is null then return jsonb_build_object('result', 'no_evidence'); end if;
-  v_late := greatest(0, ceil(extract(epoch from (ev.ev_at - b.return_at)) / 60.0))::integer;
+  -- the same count as the recorded return (app.handover_record_now): whole minutes after the return time
+  v_late := greatest(0, floor(extract(epoch from (ev.ev_at - b.return_at)) / 60))::integer;
   v_on_time := v_late <= s.kpi_on_time_grace_minutes;
   v_note := format('Closed as returned from the renter''s %s of %s (%s): "%s"',
     case ev.ev_source when 'message' then 'message' when 'sms' then 'text' else 'call' end, app.fmt_at(ev.ev_at),
@@ -140,7 +146,9 @@ begin
   v_actor := app.close_returned_actor();
   begin
     if v_actor is null then raise exception 'No active Admin account to record the return as: set close_returned_actor in Program settings'; end if;
-    perform app.handover_record_now(v_actor, jsonb_build_object('booking', b.id, 'kind', 'return', 'at', ev.ev_at, 'reason', v_note));
+    v_rec := app.handover_record_now(v_actor, jsonb_build_object('booking', b.id, 'kind', 'return', 'at', ev.ev_at, 'reason', v_note));
+    v_late := coalesce((v_rec ->> 'minutes_late')::integer, v_late);
+    v_on_time := v_late <= s.kpi_on_time_grace_minutes;
     insert into return_closures (booking_id, status, source, source_id, quote, evidence_at, on_time, minutes_late)
     values (b.id, 'closed', ev.ev_source, ev.ev_source_id, ev.ev_quote, ev.ev_at, v_on_time, v_late)
     on conflict (booking_id) do update set status = 'closed', source = excluded.source, source_id = excluded.source_id, quote = excluded.quote,
