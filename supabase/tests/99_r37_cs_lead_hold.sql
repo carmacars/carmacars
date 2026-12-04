@@ -152,6 +152,7 @@ select test.eq('Create lead from a call: held by the creator', (select held_by::
 
 -- ---------------------------------------------------------------- 6. never for someone not onboarded, or an Admin
 update staff_profiles set onboarding_exempt = false where user_id = test.id('zh_new');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 update program_settings set staff_onboarding_gate = true;
 select test.eq('precondition: the new hire is not fully onboarded', app.staff_fully_onboarded(test.id('zh_new')), false);
 select pg_temp.lead('i', '+14165559011');

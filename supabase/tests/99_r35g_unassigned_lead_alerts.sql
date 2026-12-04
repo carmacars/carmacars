@@ -15,6 +15,7 @@ insert into users (id, email, full_name) values (test.id('ula_vtest'), 'verify-u
 insert into user_roles (user_id, role) values (test.id('ula_vtest'), 'va');
 insert into staff_profiles (user_id, staff_type, va_function) values (test.id('ula_vtest'), 'va', 'sales');
 update staff_profiles set onboarding_exempt = false where user_id = test.id('ula_held');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 insert into chat_staff_prefs (user_id, last_seen_at)
 values (test.id('ula_on'), now()), (test.id('ula_held'), now()), (test.id('ula_cs'), now()), (test.id('ula_vtest'), now()),
        (test.id('ula_off'), now() - interval '3 days')

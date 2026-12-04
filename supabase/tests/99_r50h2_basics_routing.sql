@@ -17,6 +17,7 @@ select test.mk_user('bas_field2', 'field');
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = now(), agreement_waived_by = test.id('bas_admin'), agreement_waived_reason = 'Signed on paper',
        whatsapp_joined = array['team'], onboarding_approved_at = now(), onboarding_approved_by = test.id('bas_admin')
  where user_id in (test.id('bas_cs'), test.id('bas_fleet'), test.id('bas_sales'));
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 update program_settings set academy_gate = true, staff_onboarding_gate = true, academy_read_wpm = 0, academy_fail_cooldown_minutes = 2, academy_attempts_per_day = 10
  where id = (app.settings()).id;
 insert into academy_enrollments (user_id, path_code, source, gate, lock_from) values (test.id('bas_cs'), 'cs', 'admin', true, now() - interval '1 day');
@@ -190,6 +191,7 @@ update program_settings set staff_agreement_gate = true where id = (app.settings
 select test.mk_user('bas_unsigned', 'va', 'cs');
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = null, agreement_waived_by = null, agreement_waived_reason = null, agreement_lock_from = null
  where user_id = test.id('bas_unsigned');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select test.ok('the agreement is unsigned: locked', app.agreement_locked(test.id('bas_unsigned')));
 select test.eq('stuck while the agreement is unsigned: no section is assigned (the academy is not open to them yet)',
   public.academy_assign_stuck(test.id('bas_unsigned'), jsonb_build_object('area', '/staff/bookings', 'lesson', 'cs/cs-requests', 'reason', 'stuck_idle')) ->> 'why', 'agreement');

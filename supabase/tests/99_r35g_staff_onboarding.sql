@@ -12,6 +12,7 @@ select test.mk_user('go_cs', 'va', 'cs');
 select test.mk_user('go_verify', 'va', 'sales');
 select test.mk_user('go_ret', 'va', 'sales');      -- 2330: a lead claim is Sales credit, so the person it is handed to in the return test is Sales
 update staff_profiles set onboarding_exempt = false where user_id in (test.id('go_harman'), test.id('go_cs'), test.id('go_verify'));
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 update users set email = 'verify-go@carmacars.ca' where id = test.id('go_verify');
 
 create function pg_temp.dr(p_user text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb language sql as

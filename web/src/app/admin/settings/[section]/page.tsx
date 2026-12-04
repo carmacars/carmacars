@@ -1,5 +1,4 @@
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
-import { MONTHS, birthdayOfKey } from '@/features/staff/birthday';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
 import { VoiceSelfCheck } from '@/features/phone/VoiceSelfCheck';
 import { ChannelPolicyCard } from '@/features/channel-policy/ChannelPolicy';
@@ -619,10 +618,6 @@ export default async function Section({ params, searchParams }: { params: Promis
           {(r.profile as R | null) && <Act action="staff_rename" payload={{ user_id: r.id }} label="Change name" title={`Change ${String(r.full_name ?? '')}'s name`} submitLabel="Save the name"
             testId={`rename-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: the name on their account and agreements is changed."
             fields={[{ name: 'full_name', label: 'Full name', type: 'text', required: true, value: String(r.full_name ?? ''), hint: 'As it should appear on their agreements.' }, { name: 'reason', label: 'Reason (kept in the log)', type: 'text' }]} />}
-          {(r.profile as R | null) && <Act action="staff_birthday_save" payload={{ user_id: r.id }} label={birthdayOfKey(access[String(r.id)]?.birthday) ? `Birthday: ${birthdayOfKey(access[String(r.id)]?.birthday)}` : 'Add birthday'} title={`${String(r.full_name)}'s birthday`} submitLabel="Save"
-            testId={`birthday-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: on the townhall deck in their birthday week."
-            fields={[{ name: 'month', label: 'Month', type: 'select', value: access[String(r.id)]?.birthday ? String(Number(access[String(r.id)]!.birthday!.slice(0, 2))) : '', options: [['', 'None'], ...MONTHS.map((m, i) => [String(i + 1), m] as [string, string])] },
-              { name: 'day', label: 'Day', type: 'number', min: 1, max: 31, value: access[String(r.id)]?.birthday ? Number(access[String(r.id)]!.birthday!.slice(3)) : '' }]} />}
           {(r.profile as R | null)?.va_function ? <>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/scorecard`}>Scorecard</Link>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/sales`} data-testid={`sales-${String(r.email)}`}>Sales</Link>
