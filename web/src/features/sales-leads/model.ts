@@ -49,6 +49,9 @@ export interface Person { id: string; name: string }
 export interface LeadList { rows: LeadRow[]; count: number; sources: Array<{ source: string; n: number }>; mine_active: number; max_active: number; admin: boolean; people: Person[];
   /** 2411: who an Admin can assign leads to (active, onboarded Sales) */ assignees?: Person[];
   /** 1152: the pacing and the person's cap */ next_claim_at?: string | null; claim_cooldown_minutes?: number; paced?: boolean; cap?: LeadCap }
+export interface OwnerStep { asked_at?: string; at?: string; place?: string; method?: string; entered_at?: string }
+export type OwnerSteps = Partial<Record<'meeting' | 'dropoff' | 'transfer', OwnerStep>>;
+export const TRANSFER_METHODS: Array<[string, string]> = [['transfer', 'Transfer to us'], ['co_registrant', 'Co-registrant'], ['lease_existing_corporation', 'Lease through their corporation'], ['lease_new_owner_corporation', 'Lease through a new corporation']];
 export interface LeadDetail extends LeadRow {
   message: string | null; source_url: string | null; owner_id: string | null; pipeline_stage: string | null; form: Record<string, string>; chat_id: string | null;
   transcript: Array<{ at: string; from: string; text: string }>; calls: Array<{ at: string; kind: string; direction: string; missed: boolean; text: string | null }>;
@@ -57,6 +60,7 @@ export interface LeadDetail extends LeadRow {
   outcome_by: string | null; outcome_at: string | null; won_booking: string | null; admin: boolean; people: Person[];
   /** 2330: who helped (customer service, Fleet, Finance...), no money */ helped_by?: Array<{ id: string; name: string; what: string[] }>;
   /** 2870: for an Admin, the Sales people the phone can be shown to */ phone_people?: Person[];
+  /** 5772 (REQ-692) */ owner_steps?: OwnerSteps;
   /** 3230 */ duplicates?: LeadDuplicate[]; merged?: MergedLead[];
 }
 export interface Figures { claimed: number; won: number; close_rate: number; contacted_pct: number; first_contact_minutes: number | null; expired: number }
