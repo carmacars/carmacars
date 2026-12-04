@@ -21,7 +21,7 @@ the two holding companies, each owned by one of the two partners. "Partner 1" an
 | Personal car 90 to 10 | A shareholder's personally owned car: 10% to the Corporation, 90% to that shareholder | REQ-092 |
 | Cohosted car | Revenue goes to the Corporation, then the owner share is paid out | REQ-092 |
 | Company costs on shareholder cars | They pay the Corporation's monthly insurance and trackers, and first and last upfront | REQ-092 |
-| 90% of deposit amounts kept | Amounts kept from deposits on shareholder cars split 90% to the shareholder | REQ-296 note, Nov 17 |
+| 90% of deposit amounts kept | Amounts kept from deposits on shareholder cars split 90% to the shareholder | REQ-033, Nov 17 |
 | No selling the other's personal car | "he cant sell my cars and i cant sell his" | REQ-310 |
 | Corporation cars need both | "the cars that are owned by the corp we must both agree to sell" | REQ-310 |
 | Shareholder cars sit under only the two shareholder owner accounts | "The only 2 owners accounts for shareholder cars are [the partner]'s and mine" | REQ-482 |
@@ -112,13 +112,12 @@ the owner has not confirmed it for this agreement.]
 10.3 Each shareholder signs by drawing his signature and typing his full name in Admin > Company documents. The audit
 page of the signed copy records the time, device and place.
 
-## Blanks the owner must fill (count: 17)
+## Blanks the owner must fill
 
-1. Date. 2. Holding company 1 name. 3. Holding company 2 name. 4. Partner 1 name. 5. Partner 2 name. 6. Personal
-guarantee yes or no. 7. Share classes and register. 8. Amount each invests and due date. 9. Later calls for money and
-non-payment. 10. Work division. 11. Withdrawal timing and funds. 12. Spending limit. 13. Schedule A cars. 14. Cohosted
-split detail. 15. Disagreement settlement. 16. Other joint decisions. 17. Exit terms; and the three notice addresses and
-the governing law (counted with 10.1 and 10.2).
+Date; both holding company names; both partner names; personal guarantee yes or no; share classes and register; amount each
+invests and the due date; later calls for money and non-payment; work division; withdrawal timing and funds; the spending
+limit; Schedule A cars; the cohosted split detail; how a disagreement is settled; other joint decisions; exit terms (leaving,
+death, sale of shares); the three notice addresses; the governing law.
 
 ## Admin To do and alerts
 
