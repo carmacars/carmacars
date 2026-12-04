@@ -26,6 +26,7 @@ import type { Revert } from '@/features/request-history/model';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { moResult } from '@/portable/motion/runtime';
+import type { PartnerCheck } from '@/features/partner/supply';
 // Review and adjust a booking request (03-admin.md section 4.2). Staff change the booking itself; every
 // edit is priced by the database (adjust_booking and the pricing functions inside a rolled-back
 // transaction) and shown as the renter will see the offer. r48: one form (car and dates, price, extras and fees, how
@@ -59,6 +60,8 @@ export interface B {
   hst_bps?: number;
   /** 0191: the charges to the insurer, a rate a day each ({code: cents}) */
   insurer_fees?: Record<string, number>;
+  /** 5700 (REQ-705): a partner car's partner and whether its partner ID is on file */
+  partner_check?: PartnerCheck | null;
   /** 0360: the lead-time adjustment locked on the booking (basis points; empty: none), from the request or set by staff */
   lead_time_bps?: number | null; lead_time_source?: 'auto' | 'staff' | null;
   /** 1205: an Admin allowed a price outside the car's price limits on this booking */

@@ -87,6 +87,7 @@ import { InstantBookCard, RideshareStaffCard, SecondaryContactCard, type Instant
 import type { History, Revert } from '@/features/request-history/model';
 import { CarLocation } from '@/features/tracking/CarLocation';
 import type { CarLoc } from '@/features/tracking/location';
+import { PartnerCheck } from '@/features/partner/PartnerCheck';
 
 // r31 "Simple": one booking page for Admin and staff (03-admin.md section 4, 05-va.md sections 2 to 5). The loader picks
 // the access path from the viewer (PageCtx) and reads only what the viewer's function uses; every section and button
@@ -350,6 +351,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {insurerBilled && b.insurer_adjuster_email && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages&to=adjuster`} data-testid="email-adjuster-link">Email the adjuster</Link>}
         </MoreActions>
       </PageHead>
+      {['requested', 'offered'].includes(b.status) && <PartnerCheck check={b.partner_check ?? null} partnerHref={b.partner_check ? `${can.admin ? '/admin' : '/staff'}/partners/${b.partner_check.partner_id}` : undefined} />}
       {depLine && <p className={`small ${depPending?.overdue ? 'ad-late' : 'muted'}`} data-testid="deposit-pending-line">{depLine}{can.money && <> <Link prefetch={false} className="link" href={`${base}?tab=money`}>Money tab</Link></>}</p>}
       {can.admin && b.placeholder?.on ? <PlaceholderBanner p={b.placeholder} items={b.competing} /> : <NextStepPanel s={step} />}
       {/* r35 UX (1106): is the renter good to go? one line per thing the pickup needs (Admin, customer service, Sales) */}

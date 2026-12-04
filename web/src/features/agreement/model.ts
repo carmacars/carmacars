@@ -41,7 +41,7 @@ export interface AgreementFacts {
     address_line2: string | null; city: string | null; province: string | null; postal_code: string | null; country: string | null } | null;
   drivers: Array<{ id: string; driver_id: string; role: string; full_name: string; date_of_birth: string | null; licence_number: string | null;
     licence_class: string | null; licence_issuer: string | null; licence_expiry: string | null; identity_method: string | null; identity_verified_on: string | null }>;
-  vehicle: { year: number; make: string; model: string; trim: string | null; colour: string | null; fuel: string | null; plate: string | null; vin: string | null } | null;
+  vehicle: { year: number | null; make: string; model: string; trim: string | null; colour: string | null; fuel: string | null; plate: string | null; vin: string | null } | null;
   lines: Array<{ charge_type: string; description: string; amount_cents: number; hst_cents: number; stage: string }>;
   card: { brand: string; last4: string; cardholder_name: string | null } | null;
   coverage: { coverage_option: number; insurer_name: string | null; policy_number: string | null; policy_expiry: string | null; card_issuer: string | null; card_last4: string | null; status: string;
@@ -224,7 +224,7 @@ export function agreementBlocks(f: AgreementFacts, o: BuildOptions): Block[] {
       : [['Renter licence', licence(renter)]]),
     ...(extra.length ? extra.map((d) => ['Additional Driver', `Name: ${d.full_name}  Date of birth: ${or(day(d.date_of_birth))}${x ? `  Address: ${or(x.drivers[d.id]?.address)}` : ''}  Licence: ${licence(d)}`]) : [['Additional Drivers', 'None']]),
     ['Identity verified', f.drivers.map((d) => `${d.full_name}: ${d.identity_verified_on ? `${d.identity_method === 'identity_service' ? 'identity check service' : 'staff review'}, ${day(d.identity_verified_on)}` : 'before pickup'}`).join('; ')],
-    ['Vehicle', v ? `${v.year} ${v.make} ${v.model}${v.trim ? ` ${v.trim}` : ''}${v.colour ? `, ${v.colour}` : ''}${v.fuel ? `, ${v.fuel.replace(/_/g, ' ')}` : ''}  Plate: ${or(v.plate, 'given at pickup')}  VIN: ${or(v.vin, 'given at pickup')}${x?.vehicle?.fleet_number ? `  Fleet no.: ${x.vehicle.fleet_number}` : ''}` : ''],
+    ['Vehicle', v ? `${v.year ? `${v.year} ` : ''}${v.make} ${v.model}${v.trim ? ` ${v.trim}` : ''}${v.colour ? `, ${v.colour}` : ''}${v.fuel ? `, ${v.fuel.replace(/_/g, ' ')}` : ''}  Plate: ${or(v.plate, 'given at pickup')}  VIN: ${or(v.vin, 'given at pickup')}${x?.vehicle?.fleet_number ? `  Fleet no.: ${x.vehicle.fleet_number}` : ''}` : ''],
     // a car swapped during the rental: the car it started with, and each swap
     ...(x && x.swaps.length ? x.swaps.map((s) => ['Car swapped', `${when(s.at)}: ${carName(s.from)} (plate ${s.from.plate ?? ''}${s.from_km_in !== null ? `, in at ${km(s.from_km_in)}` : ''}) replaced by ${carName(s.to)} (plate ${s.to.plate ?? ''}, VIN ${s.to.vin ?? ''}${s.to_km_out !== null ? `, out at ${km(s.to_km_out)}` : ''}). Reason: ${s.reason}`]) : []),
     ['Pickup', `${when(b.pickup_at)}, ${b.pickup_place ?? 'our location'}. ${b.pickup_method === 'delivered' ? 'Delivered by us' : 'Collected by you'}`],

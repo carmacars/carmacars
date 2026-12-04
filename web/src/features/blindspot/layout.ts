@@ -35,7 +35,7 @@ export interface BlindSpotFacts {
   renter: { legal_name: string | null; date_of_birth: string | null; mobile: string | null; address_line1: string | null; address_line2: string | null;
     city: string | null; province: string | null; postal_code: string | null } | null;
   drivers: Array<{ role: string; full_name: string; date_of_birth: string | null; licence_number: string | null; licence_issuer: string | null; licence_expiry: string | null }>;
-  vehicle: { year: number; make: string; model: string; trim: string | null; plate: string | null } | null;
+  vehicle: { year: number | null; make: string; model: string; trim: string | null; plate: string | null } | null;
   lines: Array<{ charge_type: string; description: string; amount_cents: number }>;
   card: { brand: string; last4: string } | null;
   extra: {
@@ -272,7 +272,7 @@ export function layout(f0: BlindSpotFacts): Layout {
   // a car swapped during the rental: the original vehicle is the car it started with, the replacement the car now
   const mx = x.more ?? null;
   const swap = mx?.swaps?.length ? mx.swaps[mx.swaps.length - 1]! : null;
-  const first: { plate: string | null; make: string; model: string; year: number; trim: string | null; fleet_number?: string | null } | null = swap ? mx!.swaps[0]!.from : v;
+  const first: { plate: string | null; make: string; model: string; year: number | null; trim: string | null; fleet_number?: string | null } | null = swap ? mx!.swaps[0]!.from : v;
   const firstFleet = swap ? mx!.swaps[0]!.from.fleet_number : x.fleet_number;
   t.push(T('22', firstFleet, 488, ROW['22'], 89));
   t.push(T('23', first?.plate?.toUpperCase(), 488, ROW['23'], 89));
