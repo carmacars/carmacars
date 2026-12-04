@@ -39134,6 +39134,7 @@ export type Database = {
       server_dispute_evidence_pre3293: { Args: { p_pack: string }; Returns: Json };
       server_dispute_evidence_pre3320: { Args: { p_pack: string }; Returns: Json };
       server_dispute_evidence_pre5350: { Args: { p_pack: string }; Returns: Json };
+      server_dispute_evidence_pre5476: { Args: { p_pack: string }; Returns: Json };
       server_dispute_pack: { Args: { p_pack: string }; Returns: Json };
       server_dispute_pack_built: { Args: { p_pack: string; p: Json }; Returns: undefined };
       server_dispute_pack_submitted: { Args: { p_pack: string; p_by: string; p_error?: string }; Returns: undefined };
