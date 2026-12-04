@@ -4,7 +4,7 @@ import { CONTACT_ASK, faqReply, focusFleet, factsText, runAgent, withContactAsk,
 import { escalationFor } from './guardrails.ts';
 import { handoffFor, QUOTA_REASON } from './reply-path.ts';
 import { fakeText } from '../../integrations/llm/fake.ts';
-import { jsonIn, workersAi, CHAT_MODEL, DRAFT_MODEL, type AiBinding } from '../../integrations/llm/workers-ai.ts';
+import { jsonIn } from '../../integrations/ai/json.ts';
 
 // Live chat (migration 0370): the assistant's reply path with the fake AI provider (the stand-in the local site and the
 // e2e run use), the answers from the facts with no model call, the shorter context, the contact question, and what
@@ -137,17 +137,5 @@ describe('the small model without JSON mode', () => {
   it('reads the JSON object from the text', () => {
     assert.deepEqual(jsonIn('Sure! {"action": "reply", "reply": "Hi {there}"} Thanks'), { action: 'reply', reply: 'Hi {there}' });
     assert.equal(jsonIn('no json here'), undefined);
-  });
-  it('asks the 70B model (JSON mode) once when the small one wrote no object, and counts both', async () => {
-    const asked: Array<{ model: string; json: boolean }> = [];
-    const ai: AiBinding = { run: async (model, input) => {
-      asked.push({ model, json: 'response_format' in input });
-      return model === CHAT_MODEL ? { response: 'I think you should book it', usage: { prompt_tokens: 1000, completion_tokens: 20 } }
-        : { response: { action: 'reply', reply: 'Hello' }, usage: { prompt_tokens: 1000, completion_tokens: 20 } };
-    } };
-    const r = await workersAi(ai, CHAT_MODEL, 5000).generate<{ action: string }>({ task: 'chat', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 100 });
-    assert.deepEqual(asked, [{ model: CHAT_MODEL, json: false }, { model: DRAFT_MODEL, json: true }]);
-    assert.equal(r.ok && r.data.action, 'reply');
-    assert.equal(r.usage!.neurons, 5 + 31, 'the small model\'s 5 neurons and the 70B\'s 31');
   });
 });

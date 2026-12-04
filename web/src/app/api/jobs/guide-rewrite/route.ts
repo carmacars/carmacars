@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     return { html: rendered.warnings.length ? '' : rendered.html[s.id] ?? '', warnings: rendered.warnings };
   };
   const tries: Array<{ attempt: number; problems: string[] }> = [];
-  let last: { problems: string[]; model: string; neurons: number; summary: string } = { problems: [], model: 'workers-ai', neurons: 0, summary: '' };
+  let last: { problems: string[]; model: string; neurons: number; summary: string } = { problems: [], model: 'local', neurons: 0, summary: '' };
   let neurons = 0;
   for (let attempt = 1; attempt <= REWRITE_ATTEMPTS; attempt++) {
     const r = await gen.generate<{ body_md?: string; summary?: string }>({ task: 'guide_rewrite', system: REWRITE_SYSTEM,

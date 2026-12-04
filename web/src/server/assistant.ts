@@ -5,7 +5,7 @@ import { door } from '@/server/door';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { ask, type AssistantModel, type Deps, type Details, type Out, type Turn } from '@/features/assistant/agent';
-import { chainModels, claudeModel, fakeModel, localModel, workersAiModel } from '@/features/assistant/models';
+import { fakeModel, localModel } from '@/features/assistant/models';
 import type { Portal, VaFn, Who } from '@/features/assistant/tools';
 import type { FieldList } from '@/features/field/types';
 import type { Todo } from '@/features/admin/todo/types';
@@ -17,41 +17,13 @@ import { groupPrompts } from '@/features/admin/todo/group';
 // for the screens. The model's own use is recorded for the usage guard (the only call made as the service role).
 const SR = { role: 'service_role' as const };
 
-/** The models it may use (0133): Workers AI first (the free allowance, with the assistant's reserved share), then (r48 part
- *  AI, 3095) the server's local model, free and private; Claude only when an Admin allows it (Claude's own budget in Settings
- *  > Usage, US$0 included by default: no new spend), else the stub for local work and the tests. */
-export async function workersModel(): Promise<AssistantModel> {
-  if (env().LLM_PROVIDER !== 'fake' && process.env.ASSISTANT_PROVIDER !== 'fake') {
-    try {
-      const ai = await (await import('@/lib/platform/runtime')).aiBinding();
-      if (ai) {
-        const w = workersAiModel(ai);
-        // the assistant's share of the day is checked before each step (the database's gate also lets the assistant run
-        // when only the local model has room, so Workers AI is never asked past its share)
-        const [{ aiRoom }, { estimateNeurons }] = await Promise.all([import('@/integrations/ai/paused'), import('@/integrations/ai/guard')]);
-        return { ...w, async step(system, turns, tools) {
-          const estimate = estimateNeurons(system.length + turns.reduce((n, t) => n + t.text.length, 0), 400);
-          if (await aiRoom.paused({ purpose: 'staff_assistant', estimate })) return { ok: false, reason: 'quota', message: 'The assistant\'s share of today\'s Workers AI allowance is used', model: 'workers-ai' };
-          const r = await w.step(system, turns, tools);
-          if (r.ok && r.usage.units) aiRoom.spent('staff_assistant', r.usage.units);
-          return r;
-        } };
-      }
-    } catch { /* not running in the Worker */ }
-  }
-  return fakeModel();
-}
-/** r48 part AI: the server's local model for the assistant, when it is ready (the pinned digest). */
-export async function localAssistant(): Promise<AssistantModel | null> {
-  if (env().LLM_PROVIDER === 'fake' || process.env.ASSISTANT_PROVIDER === 'fake') return null;
-  const { localConf, localNow } = await import('@/integrations/ai/links');
+/** REQ-732: the assistant runs only on the server's own model (Ollama, carmacars-llm), after the queue (a person's request goes
+ *  first) and with minutes to answer; no Workers AI, no Claude. The stub serves local work and the tests. */
+export async function localAssistant(): Promise<AssistantModel> {
+  if (env().LLM_PROVIDER === 'fake' || process.env.ASSISTANT_PROVIDER === 'fake') return fakeModel();
+  const { localConf } = await import('@/integrations/ai/links');
   const c = localConf();
-  return c.llmUrl && (await localNow()).text ? localModel(c.llmUrl, c.textModel) : null;
-}
-export function claudeFallback(settings: { claude_model?: string; claude_in_usd_per_m?: number; claude_out_usd_per_m?: number }): AssistantModel | null {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key || process.env.ASSISTANT_PROVIDER === 'fake') return null;
-  return claudeModel({ key, model: settings.claude_model || 'claude-haiku-4-5', inUsdPerM: Number(settings.claude_in_usd_per_m ?? 1), outUsdPerM: Number(settings.claude_out_usd_per_m ?? 5) });
+  return c.llmUrl ? localModel(c.llmUrl, c.textModel) : fakeModel();
 }
 
 const todayToronto = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -97,23 +69,20 @@ type Gate = { ok?: boolean; paused?: boolean; service?: string; used?: number; i
 export async function runAssistant(i: AskInput): Promise<Out[]> {
   const who: Who = { portal: i.portal, fn: i.fn ?? null };
   const extra = i.portal === 'va' && i.fn ? { _va: i.fn } : {};
-  // the gate first: the assistant's share of today's free Workers AI (0133), measured now; it also says whether it is on
+  // the gate first: it says whether the assistant is switched on (the database no longer limits it by a neuron share: REQ-732)
   const gate = (service: 'workers_ai' | 'claude') => door<Gate>(i.userId, 'ops_read', 'usage_gate', { portal: i.portal, service, ...extra }, i.aal);
   const pre = await gate('workers_ai');
   if (pre.assistant_enabled === false) return [{ type: 'text', text: 'The assistant is turned off in Program settings.' }];
-  // r48 part AI (3095): Workers AI, then the server's local model, then Claude (only within its own budget): one chain
-  const models: AssistantModel[] = [];
-  const w = await workersModel();
-  if (w.name !== 'fake') models.push(w);
-  const local = await localAssistant().catch(() => null);
-  if (local) models.push(local);
-  const claude = claudeFallback(pre);
-  const c = claude && (pre.ok === false || !models.length) ? await gate('claude').catch(() => null) : null;
-  if (claude && c?.ok) models.push(claude);
+  const base = await localAssistant();
   const { chainDeps } = await import('@/integrations/ai/links');
   const served = chainDeps().served;
-  const model = models.length ? chainModels(models, (x) => served({ purpose: 'staff_assistant', provider: x.provider as 'workers_ai', ok: x.ok, reason: x.reason, ms: x.ms, model: x.model })) : fakeModel();
-  const chosen: Gate = pre.ok === false && claude && c?.ok ? { ...c, service: 'claude' } : { ...pre, service: model.service };
+  const model: AssistantModel = base.name === 'fake' ? base : { ...base, async step(system, turns, tools) {
+    const t0 = Date.now();
+    const r = await base.step(system, turns, tools);
+    served({ purpose: 'staff_assistant', provider: 'local', ok: r.ok, reason: r.ok ? null : r.reason, ms: Date.now() - t0, model: r.model ?? null });
+    return r;
+  } };
+  const chosen: Gate = { ...pre, ok: true, service: model.service };
   const deps: Deps = {
     who, today: todayToronto(), name: i.name, model,
     gate: async () => chosen as { ok: boolean } & Record<string, unknown>,

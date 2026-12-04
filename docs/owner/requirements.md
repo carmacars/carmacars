@@ -5125,3 +5125,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AX. Turns 3751 and 3757 (Nov 11): the partner's AI session asked for more connector tools and its own key; the owner asked "Thoughts?" and said to apply for the RentalCover API key. Open: answer the connector request and apply for the key.
 - AY. Turns 3549, 3589 and 3551 (Nov 8): make one Sales person Sales-only (turn 3549), hire a staff member at 350 a month, send that hire a WhatsApp message, send an email to a contact and remove an unknown number from the chat. Open: do each and record it (role-level here, no names kept).
 - AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
+
+### REQ-732 Every AI feature of the site runs only on the server's own model
+- Status: built (branch claude/project-thread-7itcd8), not deployed (deploy hold)
+- Proof: web/src/integrations/ai/chain.ts (one link, local), web/src/integrations/ai/queue.ts (people first, breaker), migration 5910
+- Test: web/src/integrations/ai/chain.test.ts, supabase/tests/99_ai_chain.sql
+- Asked: Dec 4 (16:54 and 20:36 Toronto)
+- Owner: "Please make sure that the AI model that is used across the entire website is the model that is local on the server. It doesn't matter how long it takes, just make sure it's usable. And no other model, that's the only one."
+- Rule: Text, vision and speech use Ollama (carmacars-llm) and whisper.cpp (carmacars-stt) only. No Workers AI, Gemini, Claude or other provider in code or deploy config. A person's request goes first in the queue, calls have minutes not seconds, a breaker stops a dead container from stalling calls, and webhook auto-replies run after the webhook has answered. The Gemini photo studio in the Gemini app (manual, no API) stays.
+- Done when: no code path calls another AI provider, every AI purpose records provider "local", and a slow model still answers.

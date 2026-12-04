@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { audioExt, fakeFollowup, fakeScores, followupPrompt, pickFollowup, PLAIN_FOLLOWUP, scorePrompt, scoreSystem, TEST_WORDS, transcribeNeurons, words } from './ai-interview.ts';
 import { fakeTranscriber, FAKE_SENTENCE } from '../../integrations/transcribe/fake.ts';
-import { base64, workersAiTranscriber } from '../../integrations/transcribe/workers-ai.ts';
-import { guardTranscriber, tierOf, TASK_PURPOSE } from '../../integrations/ai/guard.ts';
+import { TASK_PURPOSE, PERSON_PURPOSES } from '../../integrations/ai/purposes.ts';
 
 // The AI interview (migration 0380): the follow-up rule, the prompts, the recordings kept, the speech to text behind the
 // usage guard, and the fake providers the end-to-end tests use.
@@ -73,37 +72,10 @@ test('speech to text: the fake hears the marker of the end-to-end tests, or one 
   assert.equal(plain.ok && plain.text, FAKE_SENTENCE);
 });
 
-test('Workers AI Whisper: turbo gets base64 English audio; the neurons by the minute; a quota error is "quota"', async () => {
-  const calls: Array<[string, Record<string, unknown>]> = [];
-  const ai = { async run(model: string, input: Record<string, unknown>) { calls.push([model, input]); return { text: '  Hello   there ' }; } };
-  const r = await workersAiTranscriber(ai).transcribe({ audio: new Uint8Array([104, 105]), type: 'audio/webm', seconds: 90 });
-  assert.deepEqual(r, { ok: true, text: 'Hello there', model: '@cf/openai/whisper-large-v3-turbo', neurons: 70 });
-  assert.deepEqual(calls[0], ['@cf/openai/whisper-large-v3-turbo', { audio: 'aGk=', language: 'en', vad_filter: true }]);
-  await workersAiTranscriber(ai).transcribe({ audio: new Uint8Array([1, 2]), type: 'audio/webm', seconds: 10, model: '@cf/openai/whisper' });
-  assert.deepEqual(calls[1], ['@cf/openai/whisper', { audio: [1, 2] }]);
-  const busy = { async run() { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); } };
-  const q = await workersAiTranscriber(busy).transcribe({ audio: new Uint8Array([1]), type: 'audio/webm', seconds: 5 });
-  assert.equal(!q.ok && q.reason, 'quota');
-  assert.equal(base64(new Uint8Array(70000).fill(65)).length, Math.ceil(70000 / 3) * 4, 'large recordings encode in chunks');
-});
-
-test('the usage guard: transcripts and follow-ups are live work, the scores background; a transcript that does not fit is not made', async () => {
-  assert.equal(tierOf('interview_transcribe'), 'live');
-  assert.equal(tierOf('interview_followup'), 'live');
-  assert.equal(tierOf('interview_score'), 'background');
+test('the queue: people (chat, assistant, readers) go before background work (interview scores, summaries)', () => {
   assert.equal(TASK_PURPOSE.interview_score, 'interview_score');
-  let called = 0;
-  const inner = { name: 'fake' as const, async transcribe() { called++; return { ok: true as const, text: 'x', model: 'm', neurons: 5 }; } };
-  const spent: Array<[string, number]> = [];
-  const asks: Array<{ purpose: string; estimate: number } | undefined> = [];
-  const full = guardTranscriber(inner, async (ask) => { asks.push(ask); return true; });
-  const r = await full.transcribe({ audio: new Uint8Array([1]), type: 'audio/webm', seconds: 120 });
-  assert.equal(!r.ok && r.reason, 'quota');
-  assert.equal(called, 0);
-  assert.deepEqual(asks[0], { purpose: 'interview_transcribe', estimate: 94 });
-  const open = guardTranscriber(inner, async () => false, (p, n) => spent.push([p, n]));
-  assert.equal((await open.transcribe({ audio: new Uint8Array([1]), type: 'audio/webm', seconds: 10 })).ok, true);
-  assert.deepEqual(spent, [['interview_transcribe', 5]]);
+  assert.equal(PERSON_PURPOSES.has('interview_followup'), true);
+  assert.equal(PERSON_PURPOSES.has('interview_score'), false);
 });
 
 // ---------------------------------------------------------------- release 30 (0585): the answer on video

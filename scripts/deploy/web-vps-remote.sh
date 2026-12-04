@@ -213,7 +213,7 @@ caddy_cert_sync() {
 
 # r48 part AI: the server's own AI models (infra/vps/ai). Installed with each deploy and warmed up in the background (a
 # systemd unit at low priority: the downloads and the whisper build never hold the deploy). Never fails the deploy: until
-# the models are ready the site's chain uses Workers AI and Gemini, and Settings > Usage says "warming up".
+# the models are ready AI calls wait in the queue, and Settings > Usage says "warming up".
 ai_local() {
   local A=/opt/carmacars/ai k v line=""
   [ -s "$T/ai-compose.yml" ] || { say "AI models: not part of this deploy"; return 0; }
@@ -313,7 +313,7 @@ case "${1:-}" in
     rm -f "$W/rolled-back-from"
     heal_agent_up
     caddy_site
-    ai_local || say "AI models: the warm-up could not be started (the site uses Workers AI and Gemini meanwhile)"
+    ai_local || say "AI models: the warm-up could not be started (AI calls wait until it is ready)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"
     caddy_cert_sync
     # the last four images are kept (a rollback needs the one before)
