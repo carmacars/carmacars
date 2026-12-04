@@ -56,3 +56,33 @@ select test.eq('the e-Transfer owed is $500 for the deposit, and the open reques
 -- 4. not on an ended booking
 update bookings set status = 'cancelled' where booking_number = 'CC-WD3';
 select test.throws('a cancelled booking has no deposit to waive', $$select test.wd_do('wd_admin', '{"booking": "CC-WD3", "reason": "Agreed with the renter"}')$$, 'no deposit to waive');
+
+-- 5. 5576: staff ask, an Admin approves or declines
+select test.mk_user('wd_sales', 'va', 'sales');
+select test.mk_vehicle('WDD', 'wd_o');
+select test.mk_booking('CC-WD4', 'WDD', 'wd_r', test.wd_at(30), test.wd_at(80), 'confirmed');
+update bookings set deposit_cents = 30000, deposit_pay_method = 'e_transfer' where booking_number = 'CC-WD4';
+create or replace function test.wd_ask(p jsonb) returns jsonb language sql as $$ select app.deposit_waive_request(test.id('wd_sales'), p) $$;
+select test.throws('a renter cannot ask', $$select app.deposit_waive_request(test.id('wd_r'), '{"booking": "CC-WD4", "reason": "Please waive it"}')$$, 'Only staff');
+select test.throws('staff cannot waive directly', $$select app.deposit_waive(test.id('wd_sales'), '{"booking": "CC-WD4", "reason": "Regular customer"}')$$, 'Only an Admin');
+select test.throws('not more than is owed', $$select test.wd_ask('{"booking": "CC-WD4", "reason": "Regular customer", "amount_cents": 70000}')$$, 'At most');
+select test.eq('Sales asks for $200', test.wd_ask('{"booking": "CC-WD4", "reason": "Regular customer, agreed by phone", "amount_cents": 20000}') ->> 'status', 'open');
+select test.throws('one open request a booking', $$select test.wd_ask('{"booking": "CC-WD4", "reason": "Asking again"}')$$, 'already waits');
+select test.eq('the Admins get a To do and an alert; nothing is waived yet',
+  (select count(*) from tasks where task_type = 'deposit_waive_request' and booking_id = (test.wd('CC-WD4')).id and status not in ('done', 'cancelled')) || '/' ||
+  (select count(*) from app_events where payload ->> 'rule' = 'deposit_waive_request' and entity_id = (test.wd('CC-WD4')).id) || '/' ||
+  (app.deposit_state((test.wd('CC-WD4')).id) ->> 'required_cents'), '1/1/60000');
+select test.eq('the Money tab reads it', app.deposit_waive_requests_view(test.id('wd_sales'), '{"booking": "CC-WD4"}') #>> '{0,amount_cents}', '20000');
+select test.throws('staff cannot decide', $$select app.deposit_waive_decide(test.id('wd_sales'), jsonb_build_object('booking', 'CC-WD4', 'approve', true))$$, 'Only an Admin');
+select test.throws('a decline needs a reason', $$select app.door(test.id('wd_admin'), 'aal2', 'admin_do', 'deposit_waive_decide', jsonb_build_object('booking', 'CC-WD4', 'approve', false))$$, '5 characters');
+select test.eq('the Admin approves: $200 waived',
+  (select (r ->> 'status') || '/' || (r #>> '{waive,waived_cents}')
+     from (select app.door(test.id('wd_admin'), 'aal2', 'admin_do', 'deposit_waive_decide', jsonb_build_object('booking', 'CC-WD4', 'approve', true)) r) x), 'approved/20000');
+select test.eq('$400 asked by e-Transfer now', app.deposit_state((test.wd('CC-WD4')).id) ->> 'required_cents', '40000');
+select test.eq('the To do is done, the asker is alerted, the history names who asked',
+  (select count(*) from tasks where task_type = 'deposit_waive_request' and booking_id = (test.wd('CC-WD4')).id and status not in ('done', 'cancelled')) || '/' ||
+  (select count(*) from app_events where payload ->> 'rule' = 'deposit_waive_decided' and entity_id = (test.wd('CC-WD4')).id) || '/' ||
+  (select count(*) from booking_events where booking_id = (test.wd('CC-WD4')).id and kind = 'deposit_waived' and note like '%Asked by%'), '0/1/1');
+select test.eq('Sales asks again and the Admin declines with a reason', (select app.deposit_waive_decide(test.id('wd_admin'), jsonb_build_object('request',
+  test.wd_ask('{"booking": "CC-WD4", "reason": "The rest too please"}') ->> 'id', 'approve', false, 'reason', 'The renter pays the rest')) ->> 'status'), 'declined');
+select test.eq('declined: nothing more waived', app.deposit_state((test.wd('CC-WD4')).id) ->> 'required_cents', '40000');

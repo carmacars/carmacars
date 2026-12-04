@@ -133,6 +133,8 @@ function ReplacedNote({ chain, portal }: { chain: BookingChain | null; portal: s
   );
 }
 
+type WaiveReq = { id: string; amount_cents: number | null; reason: string; status: 'open' | 'approved' | 'declined'; requested_by: string | null; decided_by: string | null; decision_note: string | null; waived_cents: number | null };
+
 export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: string; sp: Record<string, string | undefined> }) {
   const { viewer, user, aal, read, list, own, ops } = ctx;
   const can = bookingCan(viewer);
@@ -255,6 +257,12 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const etransfer = notOwner && (on('money') || on('overview')) && !['requested', 'offered', 'tentative', 'cancelled', 'declined', 'expired'].includes(String(b.status))
     ? await ops<EtransferView | null>('etransfer_reports', { booking: b.id }, true).catch(none(null)) : null;
   const etOpen = etransfer?.reports.find((r) => r.status === 'open') ?? null;
+  // 5576 (REQ-575): staff ask an Admin to waive a deposit; the Admin approves or declines on the Money tab
+  const waiveReqs = on('money') && notOwner && Number(b.deposit_cents ?? 0) + Number((b as unknown as R).deposit_waived_cents ?? 0) > 0
+    ? await ops<WaiveReq[]>('deposit_waive_requests', { booking: b.id }).catch(none([] as WaiveReq[])) : [] as WaiveReq[];
+  const waiveOpen = waiveReqs.find((x) => x.status === 'open') ?? null;
+  const waiveLast = waiveReqs.find((x) => x.status !== 'open') ?? null;
+  const waiveCan = !['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && Number(b.deposit_cents ?? 0) > 0 && !(b as unknown as R).deposit_waived_at;
   // r35 part RR (1010): the deposit review (Fleet, Finance and the Admin) and the Finance countdowns of this booking
   const moneyStaff = can.admin || fn === 'finance';
   const [review, countdown] = await Promise.all([
@@ -550,6 +558,20 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               </MoreActions>
             </div> : undefined}
             depositSettle={can.settleDeposit ? <DepositSettle bookingId={b.id} bookingNumber={b.booking_number} refresh={[base]} /> : undefined} />}
+          {/* 5576 (REQ-575): a deposit waiver staff asked for, and the ask; an Admin approves or declines it */}
+          {(waiveOpen || waiveLast || (!can.admin && waiveCan)) && <div className="stack" data-testid="deposit-waive-requests">
+            {waiveOpen && <p className="alert alert--warn" role="status" data-testid="deposit-waive-open"><span>{waiveOpen.requested_by ?? 'A staff member'} asks to waive {waiveOpen.amount_cents ? money(waiveOpen.amount_cents, { cents: true }) : 'all that is still owed'} of the deposit: {waiveOpen.reason}. {can.admin ? '' : 'Waiting for an Admin.'}</span></p>}
+            {waiveOpen && can.admin && <div className="ad-actions">
+              <Act action="deposit_waive_decide" payload={{ request: waiveOpen.id, approve: true }} label="Approve the waiver" variant="primary" refresh={[base]} testId="deposit-waive-approve"
+                confirm="The deposit is waived as asked. The staff member is told. Nothing is sent to the renter." done="Approved. The deposit is waived." />
+              <Act action="deposit_waive_decide" payload={{ request: waiveOpen.id, approve: false }} label="Decline" refresh={[base]} testId="deposit-waive-decline"
+                fields={[{ name: 'reason', label: 'Why it is declined', type: 'text', required: true }]} done="Declined. The staff member is told." />
+            </div>}
+            {!waiveOpen && waiveLast && <p className="small" data-testid="deposit-waive-last">Deposit waiver asked by {waiveLast.requested_by ?? 'a staff member'}: {waiveLast.status === 'approved' ? `approved by ${waiveLast.decided_by ?? 'an Admin'}, ${money(waiveLast.waived_cents ?? 0, { cents: true })} waived` : `declined by ${waiveLast.decided_by ?? 'an Admin'}: ${waiveLast.decision_note ?? ''}`}.</p>}
+            {!can.admin && !waiveOpen && waiveCan && <div className="ad-actions"><Act ops action="deposit_waive_request" payload={P} label="Ask an Admin to waive the deposit" refresh={[base]} testId="deposit-waive-ask"
+              done="Sent to the Admins. You get an alert when they decide. Nothing is sent to the renter."
+              fields={[{ name: 'amount_cents', label: 'Amount to waive (empty: all that is still owed)', type: 'money' }, { name: 'reason', label: 'Why it should be waived', type: 'text', required: true }]} /></div>}
+          </div>}
           {/* r48 MR (3101): Sales turns on the debit deposit for a booking too (logged); an Admin has it under More above */}
           {moneyByPart && !can.admin && fn === 'sales' && moneyByPart.debit && !moneyByPart.debit.coverage && <div className="ad-actions" data-testid="booking-debit-sales">
             {moneyByPart.debit.allowed_at

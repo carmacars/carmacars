@@ -432,3 +432,14 @@ test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive w
   assert.match(SQL5575, /pv\.args is distinct from v_args/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5575), 'search_path ends with pg_temp');
 });
+
+const SQL5576 = readFileSync(new URL('../../../../supabase/migrations/5576_req575_waive_deposit_staff_ask.sql', import.meta.url), 'utf8');
+test('5576: waive_deposit_decide is a two-step Admin write that runs app.deposit_waive_decide', async () => {
+  const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
+  const t = DEPOSIT_WAIVE_TOOLS.find((x) => x.name === 'waive_deposit_decide')!;
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'approve']);
+  assert.match(SQL5576, /app\.api_call_pre5576\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5576, /pv\.args is distinct from v_args/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5576), 'search_path ends with pg_temp');
+});
