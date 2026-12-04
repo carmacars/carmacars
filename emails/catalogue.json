@@ -55,7 +55,7 @@
       "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
     }
   ],
-  "count": 313,
+  "count": 315,
   "emails": [
     {
       "code": "account_password_reset",
@@ -498,6 +498,229 @@
       ],
       "template_html": "templates/marketing_new_vehicle.html",
       "template_text": "templates/marketing_new_vehicle.txt"
+    },
+    {
+      "code": "marketing_new_vehicles",
+      "audience": "renter",
+      "category": "marketing",
+      "trigger": "New cars campaign (5822, REQ-262, app.job_marketing): the cars whose listing went live on one Toronto day (published, bookable, not a sample car, not a partner car that came from the partner's own fleet list), in one email the next day. To every address in the marketing audience, minus anyone unsubscribed, bounced, complained or suppressed. Queued at the marketing priority and spread over the days within the free email budgets. Switch: marketing_new_vehicle_enabled.",
+      "timing": "The day after new cars are listed",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{headline}}",
+      "preheader": "{{preheader_text}}",
+      "sample_subject": "2 new cars in the fleet",
+      "variables": [
+        {
+          "name": "cars",
+          "type": "list",
+          "sample": [
+            {
+              "name": "2024 Mercedes-Benz C 300",
+              "meta": "From $129 a day. 5 seats, automatic.",
+              "url": "https://carmacars.ca/cars/mercedes-benz-c300"
+            },
+            {
+              "name": "2023 Toyota Corolla",
+              "meta": "From $59 a day. 5 seats, automatic.",
+              "url": "https://carmacars.ca/cars/toyota-corolla"
+            }
+          ],
+          "fields": [
+            "name",
+            "meta",
+            "url"
+          ]
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Maya",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "headline",
+          "type": "string",
+          "sample": "2 new cars in the fleet"
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "preheader_text",
+          "type": "string",
+          "sample": "From $59 a day. Ready to book now."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "unsubscribe_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/unsubscribe?token=sample",
+          "note": "One-click unsubscribe link, tokenised per recipient. Also send it in the List-Unsubscribe header."
+        }
+      ],
+      "template_html": "templates/marketing_new_vehicles.html",
+      "template_text": "templates/marketing_new_vehicles.txt"
+    },
+    {
+      "code": "marketing_promo",
+      "audience": "renter",
+      "category": "marketing",
+      "trigger": "Promo calendar campaign (5825, REQ-669, app.job_promo_calendar): a holiday, sale or GTA event promo whose discount, reward and end date an Admin has filled in, from its start (the email lead days before the promo starts). Once per promo and year, to every address in the marketing audience, minus anyone unsubscribed, bounced, complained or suppressed. Queued at the marketing priority and spread over the days within the free email budgets.",
+      "timing": "Before each holiday, sale and event on the promo calendar",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{headline}}",
+      "preheader": "{{preheader_text}}",
+      "sample_subject": "Holiday sale: 15% off your rental",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "deal_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/deals/holiday-sale"
+        },
+        {
+          "name": "discount_text",
+          "type": "string",
+          "sample": "15% off the rental charge"
+        },
+        {
+          "name": "ends_text",
+          "type": "string",
+          "sample": "Mon, Dec 7, 2026"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Maya",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "has_reward",
+          "type": "boolean",
+          "sample": true
+        },
+        {
+          "name": "headline",
+          "type": "string",
+          "sample": "Holiday sale: 15% off your rental"
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "lead_text",
+          "type": "string",
+          "sample": "our holiday sale is on. Use the code below on any car."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "preheader_text",
+          "type": "string",
+          "sample": "Use code HOLIDAYSALE until Mon, Dec 7, 2026."
+        },
+        {
+          "name": "promo_code",
+          "type": "string",
+          "sample": "HOLIDAYSALE"
+        },
+        {
+          "name": "promo_name",
+          "type": "string",
+          "sample": "Holiday sale"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "reward_text",
+          "type": "string",
+          "sample": "Have a CarmaCars account? We added a $25 reward to it. See it under Rewards when you sign in."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "unsubscribe_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/unsubscribe?token=sample",
+          "note": "One-click unsubscribe link, tokenised per recipient. Also send it in the List-Unsubscribe header."
+        }
+      ],
+      "template_html": "templates/marketing_promo.html",
+      "template_text": "templates/marketing_promo.txt"
     },
     {
       "code": "marketing_weekly",

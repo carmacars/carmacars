@@ -15816,6 +15816,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      marketing_campaign_vehicles: {
+        Row: {
+          vehicle_id: string;
+          campaign_id: string;
+          created_at: string;
+        };
+        Insert: {
+          vehicle_id: string;
+          campaign_id: string;
+          created_at?: string;
+        };
+        Update: {
+          vehicle_id?: string;
+          campaign_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       marketing_campaigns: {
         Row: {
           id: string;
@@ -15829,6 +15847,9 @@ export type Database = {
           stop_reason: string | null;
           created_at: string;
           finished_at: string | null;
+          batch_day: string | null;
+          promo_id: string | null;
+          promo_on: string | null;
         };
         Insert: {
           id?: string;
@@ -15842,6 +15863,9 @@ export type Database = {
           stop_reason?: string | null;
           created_at?: string;
           finished_at?: string | null;
+          batch_day?: string | null;
+          promo_id?: string | null;
+          promo_on?: string | null;
         };
         Update: {
           id?: string;
@@ -15855,6 +15879,9 @@ export type Database = {
           stop_reason?: string | null;
           created_at?: string;
           finished_at?: string | null;
+          batch_day?: string | null;
+          promo_id?: string | null;
+          promo_on?: string | null;
         };
         Relationships: [];
       };
@@ -16290,6 +16317,7 @@ export type Database = {
           hold_to_merge: boolean;
           merge_label: string | null;
           pref_type: string | null;
+          in_marketing_report: boolean;
         };
         Insert: {
           code: string;
@@ -16326,6 +16354,7 @@ export type Database = {
           hold_to_merge?: boolean;
           merge_label?: string | null;
           pref_type?: string | null;
+          in_marketing_report?: boolean;
         };
         Update: {
           code?: string;
@@ -16362,6 +16391,7 @@ export type Database = {
           hold_to_merge?: boolean;
           merge_label?: string | null;
           pref_type?: string | null;
+          in_marketing_report?: boolean;
         };
         Relationships: [];
       };
@@ -20117,6 +20147,7 @@ export type Database = {
           payout_basis: string;
           discount_bps: number | null;
           site_priority: string;
+          rentalcover_enabled: boolean;
         };
         Insert: {
           id?: string;
@@ -20152,6 +20183,7 @@ export type Database = {
           payout_basis?: string;
           discount_bps?: number | null;
           site_priority?: string;
+          rentalcover_enabled?: boolean;
         };
         Update: {
           id?: string;
@@ -20187,6 +20219,7 @@ export type Database = {
           payout_basis?: string;
           discount_bps?: number | null;
           site_priority?: string;
+          rentalcover_enabled?: boolean;
         };
         Relationships: [];
       };
@@ -25308,6 +25341,66 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+        };
+        Relationships: [];
+      };
+      promo_calendar: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          kind: string;
+          holiday_code: string | null;
+          event_slug: string | null;
+          starts_on: string | null;
+          ends_on: string | null;
+          discount_bps: number | null;
+          discount_cents: number | null;
+          reward_cents: number | null;
+          is_active: boolean;
+          promo_code_id: string | null;
+          social_draft_id: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          kind: string;
+          holiday_code?: string | null;
+          event_slug?: string | null;
+          starts_on?: string | null;
+          ends_on?: string | null;
+          discount_bps?: number | null;
+          discount_cents?: number | null;
+          reward_cents?: number | null;
+          is_active?: boolean;
+          promo_code_id?: string | null;
+          social_draft_id?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          name?: string;
+          kind?: string;
+          holiday_code?: string | null;
+          event_slug?: string | null;
+          starts_on?: string | null;
+          ends_on?: string | null;
+          discount_bps?: number | null;
+          discount_cents?: number | null;
+          reward_cents?: number | null;
+          is_active?: boolean;
+          promo_code_id?: string | null;
+          social_draft_id?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -36846,6 +36939,7 @@ export type Database = {
           photo_scene: string | null;
           model_family: string | null;
           outside_fleet: boolean;
+          rentalcover_mode: string | null;
         };
         Insert: {
           id?: string;
@@ -36936,6 +37030,7 @@ export type Database = {
           photo_scene?: string | null;
           model_family?: string | null;
           outside_fleet?: boolean;
+          rentalcover_mode?: string | null;
         };
         Update: {
           id?: string;
@@ -37026,6 +37121,7 @@ export type Database = {
           photo_scene?: string | null;
           model_family?: string | null;
           outside_fleet?: boolean;
+          rentalcover_mode?: string | null;
         };
         Relationships: [];
       };
@@ -37746,6 +37842,117 @@ export type Database = {
           user_id?: string;
           online?: boolean;
           seen_at?: string;
+        };
+        Relationships: [];
+      };
+      web_presence_log: {
+        Row: {
+          id: number;
+          week_of: string;
+          target_id: string | null;
+          outcome: string;
+          url: string | null;
+          note: string | null;
+          by_user: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          week_of: string;
+          target_id?: string | null;
+          outcome: string;
+          url?: string | null;
+          note?: string | null;
+          by_user?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          week_of?: string;
+          target_id?: string | null;
+          outcome?: string;
+          url?: string | null;
+          note?: string | null;
+          by_user?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      web_presence_runs: {
+        Row: {
+          week_of: string;
+          ran_at: string;
+          open_count: number;
+          owner_count: number;
+          live_count: number;
+          live_last_week: number;
+        };
+        Insert: {
+          week_of: string;
+          ran_at?: string;
+          open_count?: number;
+          owner_count?: number;
+          live_count?: number;
+          live_last_week?: number;
+        };
+        Update: {
+          week_of?: string;
+          ran_at?: string;
+          open_count?: number;
+          owner_count?: number;
+          live_count?: number;
+          live_last_week?: number;
+        };
+        Relationships: [];
+      };
+      web_presence_targets: {
+        Row: {
+          id: string;
+          name: string;
+          kind: string;
+          url: string | null;
+          steps: string;
+          owner_step: boolean;
+          status: string;
+          live_url: string | null;
+          partner_id: string | null;
+          referral_partner_id: string | null;
+          live_at: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          kind: string;
+          url?: string | null;
+          steps: string;
+          owner_step?: boolean;
+          status?: string;
+          live_url?: string | null;
+          partner_id?: string | null;
+          referral_partner_id?: string | null;
+          live_at?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          kind?: string;
+          url?: string | null;
+          steps?: string;
+          owner_step?: boolean;
+          status?: string;
+          live_url?: string | null;
+          partner_id?: string | null;
+          referral_partner_id?: string | null;
+          live_at?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -38728,7 +38935,7 @@ export type Database = {
       calc_payment_retry_at: { Args: { p_first_declined_at: string; p_retries_done: number }; Returns: string };
       calc_prorated_fee: { Args: { p_monthly_cents: number; p_days_active: number; p_days_in_month: number }; Returns: number };
       calc_refund_bps: { Args: { p_booked_at: string; p_received_at: string; p_start_at: string; p_non_refundable?: boolean; p_by_carmacars?: boolean }; Returns: number };
-      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
+      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_rental_charge_tiers: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_retransfer_payer: { Args: { p_months_on_fleet_policy: number; p_owner_default?: boolean; p_insurer_declined?: boolean; p_owner_failed_to_disclose?: boolean; p_free_after_months?: number }; Returns: string };
       calc_round: { Args: { n: number }; Returns: number };
@@ -38847,6 +39054,8 @@ export type Database = {
       place_sitemap_files_pre2350: { Args: never; Returns: Json };
       place_terms_public: { Args: never; Returns: Json };
       places_known: { Args: { p_slugs: string[] }; Returns: string[] };
+      promo_deal: { Args: { p_slug: string }; Returns: Json };
+      promo_deals: { Args: never; Returns: Json };
       public_reviews: { Args: { p_vehicle?: string; p_limit?: number; p_offset?: number }; Returns: { review_id: string; vehicle_id: string; vehicle_label: string; rating: number; title: string; body: string; reviewer_first_name: string; review_month: string; staff_reply: string }[] };
       public_vehicle_calendar: { Args: { p_vehicle: string; p_from: string; p_to: string }; Returns: { unavailable_from: string; unavailable_to: string; first_date: string; last_date: string }[] };
       quote_booking: { Args: { p_vehicle: string; p_pickup: string; p_return: string; p_options?: Json }; Returns: Json };

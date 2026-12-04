@@ -1,0 +1,29 @@
+import { hero, rows, button, small } from '../components.mjs';
+import { FROM } from '../brand.mjs';
+
+export default {
+  code: 'marketing_new_vehicles',
+  audience: 'renter',
+  category: 'marketing',
+  from: FROM.hello,
+  digest: false,
+  trigger: 'New cars campaign (5822, REQ-262, app.job_marketing): the cars whose listing went live on one Toronto day (published, bookable, not a sample car, not a partner car that came from the partner\'s own fleet list), in one email the next day. To every address in the marketing audience, minus anyone unsubscribed, bounced, complained or suppressed. Queued at the marketing priority and spread over the days within the free email budgets. Switch: marketing_new_vehicle_enabled.',
+  timing: 'The day after new cars are listed',
+  subject: '{{headline}}',
+  preheader: '{{preheader_text}}',
+  ref: 'New cars',
+  body: [
+    hero('New in the fleet', '{{headline}}', 'Hi {{first_name}}, we just added these cars to the CarmaCars fleet. Be one of the first to drive them.'),
+    rows('cars', '{{name}}', '{{meta}}', '{{url}}'),
+    button('See every car', '@cars'),
+    small('Sending a request is free. We reply with a firm offer; nothing is charged until you approve, sign and pay. Questions? Reply to this email.'),
+  ],
+  sample: {
+    headline: '2 new cars in the fleet',
+    preheader_text: 'From $59 a day. Ready to book now.',
+    cars: [
+      { name: '2024 Mercedes-Benz C 300', meta: 'From $129 a day. 5 seats, automatic.', url: 'https://carmacars.ca/cars/mercedes-benz-c300' },
+      { name: '2023 Toyota Corolla', meta: 'From $59 a day. 5 seats, automatic.', url: 'https://carmacars.ca/cars/toyota-corolla' },
+    ],
+  },
+};
