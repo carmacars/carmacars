@@ -593,8 +593,8 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
               <span>As an Admin you can send this offer anyway. The reason is kept in the booking&apos;s history.</span>
               <div className="field"><label className="label" htmlFor="rv-override-why">Why send it anyway</label>
                 <input className="input" id="rv-override-why" value={ovr} maxLength={500} onChange={(e) => setOvr(e.target.value)} data-testid="review-override-reason" /></div>
-              <p className="row"><button type="button" className="btn btn--primary" disabled={ovr.trim().length < 3} data-testid="review-override-go"
-                onClick={(e) => { ovrOn.current = true; setProblem(null); const el = e.currentTarget; queueMicrotask(() => { void primary({ currentTarget: el }); }); }}>Send anyway</button></p>
+              <p className="row"><button type="button" className="btn btn--primary" disabled={ovr.trim().length < 3} aria-describedby="why-override-go" data-testid="review-override-go"
+                onClick={(e) => { ovrOn.current = true; setProblem(null); const el = e.currentTarget; queueMicrotask(() => { void primary({ currentTarget: el }); }); }}>Send anyway</button><WhyDisabled id="why-override-go" why={ovr.trim().length < 3 ? 'Write why you are sending it anyway first' : null} /></p>
             </div>)}
           <div className="oc-actions">
             {sendable && <><button className="btn btn--primary" type="button" disabled={pending || !fresh || passed || !!doneLabel} onClick={primary} data-testid="review-send" data-guide="review-send" aria-describedby="why-bookingreview-554">{primaryLabel}</button><WhyDisabled id="why-bookingreview-554" why={((!fresh) || (passed)) ? (passed ? 'The pickup time has passed: choose a later pickup first' : 'Refresh the price first') : null} /></>}
