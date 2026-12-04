@@ -134,6 +134,8 @@ end $$`);
   const [a] = await sql`select after ->> 'price' as price from audit_log where action = 'booking_car_changed' and entity_id = ${bookingId} order by at desc limit 1`;
   expect(a!.price).toBe('keep');
   // The fake identity files do not exist in storage: remove them so the admin crawl does not 404 on them.
+  const docs = await sql`select document_id from verification_uploads where booking_id = ${bookingId}`;
   await sql`delete from verification_uploads where booking_id = ${bookingId}`;
+  for (const d of docs) if (d.document_id) await sql`delete from documents where id = ${d.document_id}`.catch(() => null);
   await sql.end();
 });
