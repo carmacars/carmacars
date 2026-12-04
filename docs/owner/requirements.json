@@ -8734,5 +8734,17 @@
     "done_when": "every deploy from Dec 4 has a green full CI run and a posted live smoke result for each change in it.",
     "proof": "release rule recorded Dec 4; the r50-hotfix2 train is the first under it",
     "test": "to be added with the work"
+  },
+  {
+    "id": "REQ-732",
+    "title": "AI uses only the server's own model, with no time limit",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 4 11:54",
+    "owner_quote": "\"across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb.\"",
+    "rule": "every AI feature (text, vision) asks the server's own model (Ollama, carmacars-llm) and nothing else; no short timeouts and no skipping it after timeouts. Requests a person waits for go before background work (photo sorting, car values, intent): background work uses at most one of the model's two slots. Each feature's prompt is short, explicit and step by step for a small model. Related: REQ-561, REQ-723.",
+    "done_when": "the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.",
+    "proof": "not started",
+    "test": "to be added with the work"
   }
 ]

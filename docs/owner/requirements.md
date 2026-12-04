@@ -6971,3 +6971,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Make sure that every deployment is being tested."
 - Rule: no train deploys until the full CI run (every gate, deploy=true) is green; checks=false and emergency are not used to skip tests. After the CI deploy and deploy-vps, each change in the train is smoke tested on the live site by its owning thread, and the release thread reports the results.
 - Done when: every deploy from Dec 4 has a green full CI run and a posted live smoke result for each change in it.
+
+### REQ-732 AI uses only the server's own model, with no time limit
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 11:54
+- Owner: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb."
+- Rule: every AI feature (text, vision) asks the server's own model (Ollama, carmacars-llm) and nothing else; no short timeouts and no skipping it after timeouts. Requests a person waits for go before background work (photo sorting, car values, intent): background work uses at most one of the model's two slots. Each feature's prompt is short, explicit and step by step for a small model. Related: REQ-561, REQ-723.
+- Done when: the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.
