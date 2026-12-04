@@ -111,6 +111,7 @@ export function PhoneGateDialog({ kind, rules, onDone, onClose }: { kind: GateKi
           <button type="button" className="link" onClick={() => { setStep('phone'); setErr(null); tried.current = ''; setState('idle'); }}>Another number</button>
           {rules.allow_unverified && <button type="button" className="link" onClick={() => save({ phone: sent.phone, unverified: true })} data-testid="phone-gate-skip">Skip the code</button>}
         </p>}
+        {step === 'phone' && <p className="pgate__links"><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/sign-in?next=${encodeURIComponent(typeof location === 'undefined' ? '/' : location.pathname + location.search)}`} data-testid="phone-gate-signin">Have an account? Sign in</Link></p>}
         <p className="pgate__fine"><Link prefetch={false} className="link" href="/privacy" target="_blank">Privacy policy</Link></p>
         <button type="submit" hidden tabIndex={-1} aria-hidden="true" />
       </form>
