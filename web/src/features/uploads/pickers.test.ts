@@ -13,12 +13,11 @@ const src = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), 
 test('check-in and check-out photo pickers are not camera only and take PDF scans (the selfie and the video aside)', () => {
   const bad: string[] = [];
   for (const f of FILES) {
-    for (const [i, line] of src(f).split('\n').entries()) {
-      for (const m of line.matchAll(/<input[^>]*type="file"[^>]*>/g)) {
-        const tag = m[0];
-        if (/capture="user"|accept="video/.test(tag)) continue;
-        if (/capture=/.test(tag) || !/accept=\{PHOTO_ACCEPT\}/.test(tag)) bad.push(`${f}:${i + 1}`);
-      }
+    // the whole tag, to its closing "/>" (an onChange arrow holds a ">")
+    for (const m of src(f).matchAll(/<input\b[\s\S]*?\/>/g)) {
+      const tag = m[0];
+      if (!/type="file"/.test(tag) || /capture="user"|accept="video/.test(tag)) continue;
+      if (/capture=/.test(tag) || !/accept=\{PHOTO_ACCEPT\}/.test(tag)) bad.push(`${f}: ${tag.slice(0, 80)}`);
     }
   }
   assert.deepEqual(bad, []);
