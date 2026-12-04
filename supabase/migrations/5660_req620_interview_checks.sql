@@ -61,6 +61,10 @@ begin
     v_checks := v_checks || jsonb_build_object(k, v);
   end loop;
   r := app.hiring_score_save_pre620(p_by, p);
+  -- a caller that sends no checks (the connector, an older page) keeps the saved ones
+  if not p ? 'checks' then
+    return r || jsonb_build_object('checks', (select sc.checks from interview_scores sc where sc.application_id = (p ->> 'id')::uuid));
+  end if;
   update interview_scores set checks = v_checks where application_id = (p ->> 'id')::uuid;
   return r || jsonb_build_object('checks', v_checks);
 end $$;

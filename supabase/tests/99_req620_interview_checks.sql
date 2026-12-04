@@ -25,6 +25,8 @@ select test.throws('an answer that is not Yes, No or Not sure is refused',
 select test.throws('a check that is not one of the six is refused',
   format($$select app.door(%L, 'aal2', 'admin_do', 'hiring_score', jsonb_build_object('id', %L, 'checks', '{"height":"yes"}'::jsonb))$$, test.id('q620_admin'), test.id('q620_app')),
   'Unknown check: height');
+select app.door(test.id('q620_admin'), 'aal2', 'admin_do', 'hiring_score', jsonb_build_object('id', test.id('q620_app'), 'notes', 'Second save', 'decision', 'maybe'));
+select test.eq('a save without checks keeps the saved ones', (select checks ->> 'hours' from interview_scores where application_id = test.id('q620_app')), 'no');
 select test.eq('a refused save changes nothing', (select checks ->> 'pay' from interview_scores where application_id = test.id('q620_app')), 'yes');
 
 select test.eq('Admin Today: the call shows the role, the screening score and the note',
