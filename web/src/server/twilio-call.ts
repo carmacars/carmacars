@@ -522,14 +522,14 @@ export async function voiceSelfCheck(userId: string): Promise<SelfCheck> {
 }
 
 // ================================================================ REQ-691 (5650): the missed call every new lead gets
-/** The very short missed call each new contact lead gets from the business number: it rings a few seconds and is hung up
+/** The very short missed call each new lead and booking request gets from the business number: it rings a few seconds and is hung up
  *  (no voicemail, nothing to answer). The calls come from lead_first_calls (claimed once); each result is kept. */
 export async function runLeadFirstCalls(limit = 5): Promise<Record<string, unknown>> {
   const c = cfg();
   const r = twilioReady(c);
   const callerId = ourCallerId(c, null);
   if (!r.ready || !callerId) return { ok: true, skipped: r.ready ? 'no caller ID' : r.why };
-  const due = ((await rpc('server_lead_calls_due', { p_limit: limit }, SR).catch(() => null)) as unknown as Array<{ lead_id: string; to: string }> | null) ?? [];
+  const due = ((await rpc('server_lead_calls_due', { p_limit: limit }, SR).catch(() => null)) as unknown as Array<{ id: string; to: string }> | null) ?? [];
   let called = 0;
   for (const it of due) {
     let out: { call_sid?: string; error?: string };
@@ -542,7 +542,7 @@ export async function runLeadFirstCalls(limit = 5): Promise<Record<string, unkno
       out = res.ok && j.sid ? { call_sid: j.sid } : { error: (j.message ?? `Twilio answered ${res.status}`).slice(0, 200) };
     } catch { out = { error: 'Twilio did not answer in time' }; }
     if (!out.error) called++;
-    await rpc('server_lead_call_done', { p: { lead_id: it.lead_id, ...out } as unknown as Json }, SR).catch(() => null);
+    await rpc('server_lead_call_done', { p: { id: it.id, ...out } as unknown as Json }, SR).catch(() => null);
   }
   return { called, of: due.length };
 }
