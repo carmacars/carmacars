@@ -1,4 +1,4 @@
--- 5560 (R50 hotfix 2, REQ-617): the Finance ticket and 407 workflow.
+-- 5630 (R50 hotfix 2, REQ-617): the Finance ticket and 407 workflow.
 -- The owner (Nov 8, Dec 1): "make it extremely easy for the finance staff to find tickets owed from every single city or
 -- jurisdiction using buttons for each jurisdiction's ticket checker website, and having our RIN easily visible and
 -- copyable ... if a ticket or 407 statement doesn't line up with any booking, then it has to be flagged to admin urgently."
@@ -10,7 +10,7 @@
 --      date of the next sweep (app.drr_next_sweep), so the page shows "Next check" and a Copy RIN button.
 --   4. A toll or ticket that matches no booking, staff move or owner use raises an urgent Admin To do at once
 --      (toll_no_booking). An urgent To do emails the Admin at once (5051). Matching the notice closes it.
--- No applied migration is edited: functions are wrapped (_pre5560) or patched (the patch refuses when its text is missing).
+-- No applied migration is edited: functions are wrapped (_pre5630) or patched (the patch refuses when its text is missing).
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -26,7 +26,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '5560: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '5630: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -68,13 +68,13 @@ begin
                             where table_schema = 'public' and table_name = 'program_settings' and column_name = 'deposit_review_ticket_places')::jsonb));
 exception when others then
   -- the default is an expression psql cannot read back as jsonb: the rows above already carry the links
-  raise notice '5560: the ticket places default was kept (%)', sqlerrm;
+  raise notice '5630: the ticket places default was kept (%)', sqlerrm;
 end $$;
 
 -- ================================================================ 2. the 407 link: the account sign-in, where statements download
 update program_settings set deposit_review_toll_url = 'https://www.407etr.com/myaccount/auth/login?locale=en' where deposit_review_toll_url = 'https://www.407etr.com/';
 alter table program_settings alter column deposit_review_toll_url set default 'https://www.407etr.com/myaccount/auth/login?locale=en';
-comment on column program_settings.deposit_review_toll_url is 'Deposit review (1010, 5560): the 407 ETR account sign-in, where Finance checks a plate''s trips and downloads the statements.';
+comment on column program_settings.deposit_review_toll_url is 'Deposit review (1010, 5630): the 407 ETR account sign-in, where Finance checks a plate''s trips and downloads the statements.';
 
 -- ================================================================ 3. the next sweep and the RIN on the pages
 create or replace function app.drr_next_sweep(p_now timestamptz default now()) returns date
@@ -94,26 +94,26 @@ begin
   end loop;
   return null;
 end $$;
-comment on function app.drr_next_sweep(timestamptz) is 'REQ-617 (5560): the next day of the tolls and tickets sweep (today when today is a sweep day not yet swept).';
+comment on function app.drr_next_sweep(timestamptz) is 'REQ-617 (5630): the next day of the tolls and tickets sweep (today when today is a sweep day not yet swept).';
 revoke all on function app.drr_next_sweep(timestamptz) from public, anon, authenticated;
 grant execute on function app.drr_next_sweep(timestamptz) to service_role;
 
-alter function app.drr_list(uuid, jsonb) rename to drr_list_pre5560;
+alter function app.drr_list(uuid, jsonb) rename to drr_list_pre5630;
 create function app.drr_list(p_user uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
-  return app.drr_list_pre5560(p_user, p) || jsonb_build_object('rin', case when app.user_runs_finance(p_user) then nullif(btrim(coalesce((app.settings()).company_rin, '')), '') end, 'next_sweep_on', app.drr_next_sweep(now()));
+  return app.drr_list_pre5630(p_user, p) || jsonb_build_object('rin', case when app.user_runs_finance(p_user) then nullif(btrim(coalesce((app.settings()).company_rin, '')), '') end, 'next_sweep_on', app.drr_next_sweep(now()));
 end $$;
-select pg_temp.copy_grants('app.drr_list(uuid, jsonb)'::regprocedure, 'app.drr_list_pre5560(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.drr_list(uuid, jsonb)'::regprocedure, 'app.drr_list_pre5630(uuid, jsonb)'::regprocedure);
 
-alter function app.drr_view(uuid, jsonb) rename to drr_view_pre5560;
+alter function app.drr_view(uuid, jsonb) rename to drr_view_pre5630;
 create function app.drr_view(p_user uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
   -- the RIN is for Finance and the Admins (Fleet opens the same review)
-  return app.drr_view_pre5560(p_user, p) || jsonb_build_object('rin', case when app.user_runs_finance(p_user) then nullif(btrim(coalesce((app.settings()).company_rin, '')), '') end);
+  return app.drr_view_pre5630(p_user, p) || jsonb_build_object('rin', case when app.user_runs_finance(p_user) then nullif(btrim(coalesce((app.settings()).company_rin, '')), '') end);
 end $$;
-select pg_temp.copy_grants('app.drr_view(uuid, jsonb)'::regprocedure, 'app.drr_view_pre5560(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.drr_view(uuid, jsonb)'::regprocedure, 'app.drr_view_pre5630(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 4. no booking: an urgent Admin To do at once
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, procedure_no, completion_rule, description) values
@@ -121,11 +121,11 @@ insert into task_rules (task_type, queue, title, priority, due_kind, due_amount,
    'Nobody had the car on record at that time (no rental, staff move or owner use). Find who had it and match it, or dispute or close the notice.')
 on conflict (task_type) do nothing;
 
-alter function app.run_toll_match(uuid, uuid) rename to run_toll_match_pre5560;
+alter function app.run_toll_match(uuid, uuid) rename to run_toll_match_pre5630;
 create function app.run_toll_match(p_ticket uuid, p_by uuid default null) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  m jsonb := app.run_toll_match_pre5560(p_ticket, p_by);
+  m jsonb := app.run_toll_match_pre5630(p_ticket, p_by);
   t toll_tickets;
 begin
   select * into t from toll_tickets where id = p_ticket;
@@ -138,7 +138,7 @@ begin
   end if;
   return m;
 end $$;
-select pg_temp.copy_grants('app.run_toll_match(uuid, uuid)'::regprocedure, 'app.run_toll_match_pre5560(uuid, uuid)'::regprocedure);
+select pg_temp.copy_grants('app.run_toll_match(uuid, uuid)'::regprocedure, 'app.run_toll_match_pre5630(uuid, uuid)'::regprocedure);
 
 select pg_temp.patch_fn('app.apply_toll_match(uuid, jsonb, uuid, text, text)'::regprocedure,
   $o$task_type in ('match_toll', 'review_toll_match', 'toll_unmatched', 'toll_two_rentals')$o$,

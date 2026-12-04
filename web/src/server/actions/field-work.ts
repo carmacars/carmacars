@@ -118,7 +118,7 @@ export async function payIdentityReveal(p: { user: string; what: 'sin' | 'cheque
 }
 
 /** Finance and Admin: approve or refuse field spending, and mark it paid back. */
-export async function spendDo(action: 'field_spend_decide' | 'field_spend_paid_back' | 'reimbursement_paid', p: { id: string; approve?: boolean; note?: string; charge_to?: 'company' | 'owner_statement'; plate?: string }): Promise<R<{ status: string }>> {
+export async function spendDo(action: 'field_spend_decide' | 'field_spend_paid_back' | 'reimbursement_paid', p: { id: string; approve?: boolean; note?: string; charge_to?: 'company' | 'renter' | 'staff'; plate?: string; booking?: string; driver?: string }): Promise<R<{ status: string }>> {
   try {
     const { user, aal } = await me('any');
     const data = await door<{ status: string }>(user.id, 'ops_do', action, p, aal);

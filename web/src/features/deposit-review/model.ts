@@ -26,7 +26,7 @@ export interface ReviewView {
   deposit: { status: string; method: string; amount_cents: number; held_back_cents: number; released_cents: number; applied_cents: number; release_due_on: string | null; hold_expires_at: string | null } | null;
   blockers: Array<{ kind: string; label: string }>;
   may: { fleet: boolean; finance: boolean; admin: boolean };
-  /** REQ-617 (5560): the company RIN from Program settings, null when not set */
+  /** REQ-617 (5630): the company RIN from Program settings, null when not set */
   rin?: string | null;
 }
 export interface ListRow { booking_number: string; plate: string | null; vehicle: string; renter: string | null; returned_at: string; state: ReviewState; in_window: boolean; deposit_status: string | null }
@@ -34,7 +34,7 @@ export interface SweepPlate { plate: string; vehicle: string; bookings: Array<{ 
 export interface ReviewList {
   view: string; toll_url: string; places: Array<{ key: string; name: string; url: string }>; sweep_days: string;
   last_sweep: { run_on: string; since: string | null; cars: number } | null; sweep: SweepPlate[] | null; rows: ListRow[];
-  /** REQ-617 (5560): the company RIN (null when not set) and the next sweep day */
+  /** REQ-617 (5630): the company RIN (null when not set) and the next sweep day */
   rin?: string | null; next_sweep_on?: string | null;
 }
 
