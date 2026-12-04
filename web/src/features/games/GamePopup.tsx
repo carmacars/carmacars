@@ -57,6 +57,8 @@ export interface GameProps { prize: Play['prize']; prizes: PrizeWord[]; reduced:
   /** 5600: the gas pump only: its Start and Stop, and the end of a run that did not stop on $100.00 (no prize) */
   pump?: PumpApi; onLose?: (cents: number) => void }
 
+/** The card's short terms; the full prize list and chances are in the Terms (the server's app.game_terms_text). */
+const SHORT_TERMS = 'Chances differ by prize. Off the rental charge, one use on one booking.';
 const LOAD = GAME_LOAD;
 /** The games' code, fetched ahead (idle time) so a game opens at once. */
 export function preloadGames() { for (const f of Object.values(LOAD)) void f().catch(() => undefined); }
@@ -317,7 +319,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
         {stage === 'ready' && <>
           <p className="ccg-pitch" id={`${id}-d`}>{g.pitch}</p>
           <button type="button" className="btn btn--primary ccg-play" onClick={() => setStage('playing')} data-testid="game-play">Play now</button>
-          <p className="ccg-fine">{play.terms} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Terms</Link></p>
+          <p className="ccg-fine">{SHORT_TERMS} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Full terms</Link></p>
         </>}
         {stage === 'playing' && <>
           <p className="vh" id={`${id}-d`}>{g.pitch}</p>
@@ -331,7 +333,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
           <p className="ccg-pitch" id={`${id}-d`} role="status">{saved ? 'Your free replay is still here.' : 'One more game, on us.'} Your next game always ends in a discount on {booking ? 'this booking' : 'your rental'}.</p>
           <button type="button" className="btn btn--primary ccg-play" onClick={again} disabled={busy} data-testid="game-replay">{busy ? 'Starting...' : 'Play again'}</button>
           {failure && <p className="ccg-err" role="alert">{failure}</p>}
-          <p className="ccg-fine">{play.terms} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Terms</Link></p>
+          <p className="ccg-fine">{SHORT_TERMS} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Full terms</Link></p>
         </div>}
         {stage === 'won' && !replay && <form onSubmit={claim} noValidate className="ccg-form" data-testid="game-claim" onBlur={() => { if (!preview) cap.capture({ name: form.first, email: form.email, phone: form.phone }); }}>
           {play.prize.rare && !saved && !kept && <p className="ccg-rare" data-testid="game-rare">A rare prize</p>}
@@ -355,7 +357,8 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
           <button type="submit" className="btn btn--primary ccg-play" disabled={busy} data-testid="game-get-code">{busy ? 'Sending...' : booking ? 'Apply my discount' : 'Get my code'}</button>
           {failure && <p className="ccg-err" role="alert">{failure}</p>}
           <SavedAsYouType className="ccg-fine" newTab={!!booking} />
-          <p className="ccg-fine">We email the code either way. {play.terms} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Terms</Link> and <Link className="link" href="/privacy" target={booking ? '_blank' : undefined}>Privacy</Link>.</p>
+          <p className="ccg-fine">We email the code too. {SHORT_TERMS} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Full terms</Link> and <Link className="link" href="/privacy" target={booking ? '_blank' : undefined}>Privacy</Link>.</p>
+          {!account && !preview && <p className="ccg-fine" data-testid="game-rewards-note">Sign in to play more free games in Rewards and win more discounts.</p>}
         </form>}
         {stage === 'claimed' && claimed && <div className="ccg-done" data-testid="game-done">
           <p className="ccg-codebox"><span className="vh">Your code: </span><strong data-testid="game-code">{claimed.code}</strong></p>
@@ -368,7 +371,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
               <button type="button" className="btn btn--ghost" onClick={copy}>{copied ? 'Copied' : 'Copy the code'}</button>
               <Link className="btn btn--primary" href="/cars" onClick={() => onDone('claimed')}>Choose a car</Link>
             </div>
-            {play.account && <p className="ccg-fine" data-testid="game-in-account">It is also in your account: <Link className="link" href="/account/rewards" onClick={() => onDone('claimed')}>Rewards, Your discounts</Link>. It applies at checkout.</p>}
+            {play.account && <p className="ccg-fine" data-testid="game-in-account">It is also in your account: <Link className="link" href="/account/rewards" onClick={() => onDone('claimed')}>Rewards, Your discounts</Link>. Play more free games there to win more.</p>}
             <p className="ccg-fine" role="status">{copied ? 'The code is copied.' : 'Enter it in the promo code box when you send your booking request. We fill it in for you on this device.'}</p>
           </>}
         </div>}
