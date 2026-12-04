@@ -51,6 +51,7 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
       path: hubPath('rental', slug, 'toronto'), note: 'Weekly and monthly rates; not affiliated with or endorsed by Uber or any other platform' })) : []),
     { name: 'Car detailing', path: '/detailing' },
     { name: 'Auto body shop and collision repair', path: '/body-shop' },
+    { name: 'What to do after a car accident in Ontario', path: '/accident-help', note: 'Call us first: we help with the claim, towing, repairs and a replacement rental' },
     { name: 'List your car with us (owner program)', path: '/list-your-car', note: 'We find and check the renters, take the payments and send a monthly statement' },
     // r48: the tracker's pages and the page of every service
     ...(tracker ? [{ name: `${tracker.f.name}: GPS tracker and kill switch for cars`, path: '/trackers', note: `${offer(tracker.f)}; ${availability(tracker.f)}` },
