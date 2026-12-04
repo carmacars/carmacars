@@ -6,15 +6,28 @@ import { DOC_CONSENTS, type Term } from './terms';
 import { esignCheckCode, esignSaved, esignSendCode, esignSetMobile, esignStart, esignStep, esignUseSaved } from '@/server/actions/esign';
 import { sameName } from './names';
 import { clearsPad } from './id-match';
-import type { EsignContext, EsignReady, EsignView } from './types';
+import type { EsignContext, EsignMissing, EsignReady, EsignView } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+
+// REQ-671: the longest a step may take before the signer is told it did not save (the server caps the slow part)
+const STEP_WAIT_MS = 60_000;
+
+/** REQ-671: bring the missing step into view and put the focus on it (the page's own error names it). */
+export function showMissing(m: EsignMissing | null | undefined) {
+  const el = m?.target ? document.getElementById(m.target) : null;
+  if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  (el.matches('input, button, canvas, [tabindex]') ? el : el.closest<HTMLElement>('section') ?? el).focus?.({ preventScroll: true });
+}
 // The signature that holds up (migration 0154), the same on every signing page (since 0193 every signature on the site): 1. confirm it is you with a code sent
 // to the phone or email on file (0186: only when Program settings require it; otherwise an optional link); 2. say you
 // read the documents; 3. initial each key term (saved when the signer presses Save initials; Clear takes it back); 4.
 // give the consents; 5. draw your signature. Each step is recorded with its time, IP address and device (and the place, if the signer allows it)
 // and goes in the certificate of completion. The page's own Sign button is enabled once onReady gives the session.
-export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement above' }: { ctx: EsignContext; terms: Term[]; onReady: (r: EsignReady | null) => void; docsLabel?: string }) {
+// REQ-671: until then onReady also names the first step still missing (its words and where it is on the page), so the
+// page's error points to that step, never to the whole list.
+export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement above' }: { ctx: EsignContext; terms: Term[]; onReady: (r: EsignReady | null, missing?: EsignMissing) => void; docsLabel?: string }) {
   const consentText: Record<string, string> = ctx.kind === 'documents' || ctx.kind === 'cosigner' ? DOC_CONSENTS : CONSENTS;
   const [v, setV] = useState<EsignView | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -35,6 +48,8 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   // r48: the drawing is stored once the signer stops drawing (not at every stroke), and the Sign button waits for it:
   // a Sign pressed while the last stroke was uploading sent an earlier stroke ("does not match the one drawn")
   const [sigBusy, setSigBusy] = useState(false);
+  // REQ-671: the last drawing that did not save, for "Save my signature again" (no need to draw again)
+  const [sigFailed, setSigFailed] = useState<string | null>(null);
   const sigTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sigSeq = useRef(0);
   // REQ-186: a drawing that looked different from the ID empties the box (a new key remounts the pad)
@@ -55,11 +70,6 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     return () => { live = false; if (sigTimer.current) clearTimeout(sigTimer.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {
-    if (v?.ready && sigPath && !sigBusy && nameSaved) onReady({ session: v.id, method: 'drawn', drawnPath: sigPath, typedName: nameSaved });
-    else onReady(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v?.ready, sigPath, sigBusy, nameSaved]);
   // the place, once identity is confirmed (or the code is not asked for), if the signer's device allows it (never in the way)
   const codeOk = !!v && (v.verified || !v.code_required);
   useEffect(() => {
@@ -76,11 +86,52 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const run = (f: () => Promise<{ ok: true; data: EsignView & { devCode?: string; path?: string } } | { ok: false; message: string }>) => {
     const p = queue.current.then(async () => {
       setBusy(true); setErr(null);
-      try { const r = await f(); if (r.ok) { setV(r.data); if (r.data.devCode) setDevCode(r.data.devCode); return r.data; } setErr(r.message); return null; } finally { setBusy(false); }
+      // REQ-671: a step that throws (the connection dropped, the server failed) or takes over a minute ends with an
+      // error the signer can act on; before, the step's promise never settled and "Saving your signature..." stayed
+      try {
+        const r = await Promise.race([f(), new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), STEP_WAIT_MS))]);
+        if (r.ok) { setV(r.data); if (r.data.devCode) setDevCode(r.data.devCode); return r.data; }
+        setErr(r.message); return null;
+      } catch { setErr('That step did not save: the connection dropped or the site is slow. Try again.'); return null; } finally { setBusy(false); }
     });
     queue.current = p.catch(() => undefined);
     return p;
   };
+  function saveName() {
+    const n = fullName.trim();
+    if (!v || n.length < 3 || n === nameSaved) return;
+    void run(() => esignStep(ctx, v.id, { kind: 'full_name', fullName: n })).then((d) => { if (d) setNameSaved(n); });
+  }
+  // REQ-671: the first step still missing, in the order of the page
+  function firstMissing(): EsignMissing {
+    if (!v) return { text: 'The signing steps are still loading. Wait a moment, or reload the page.', target: null };
+    const want = terms.filter((t) => v.required_initials.includes(t.code));
+    const done = want.filter((t) => v.initials.includes(t.code)).length;
+    if (!(v.verified || !v.code_required)) return { text: 'Confirm it is you: send the code and type it in, then press Confirm.', target: 'es-1' };
+    if (!v.viewed) return { text: `Tick "I have read ${docsLabel}".`, target: 'es-2' };
+    if (done < want.length) return { text: `Initial the key terms: ${done} of ${want.length} saved. Draw your initials in each box, then press Save initials under it.`, target: 'es-3' };
+    if (!v.required_consents.every((c) => v.consents.includes(c))) return { text: 'Tick each consent box.', target: 'es-4' };
+    if (fullName.trim().length < 3) return { text: 'Type your full name, as on your ID, above the signature box.', target: 'es-full-name' };
+    if (!nameSaved) return { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' };
+    if (sigFailed) return { text: 'Your signature did not save. Press "Save my signature again".', target: 'es-sig-retry' };
+    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig' };
+    if (!sigPath) return { text: 'Draw your signature in the box.', target: 'es-sig' };
+    return { text: 'A step did not save. Reload the page: the steps you finished stay saved.', target: null };
+  }
+  useEffect(() => {
+    if (v?.ready && sigPath && !sigBusy && nameSaved) onReady({ session: v.id, method: 'drawn', drawnPath: sigPath, typedName: nameSaved });
+    else onReady(null, firstMissing());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v, sigPath, sigBusy, nameSaved, fullName, sigFailed]);
+  // REQ-671: the name saves as it is typed (a short pause), not only when the field is left: on an iPhone, a finger on
+  // the signature box does not take the focus from the field, so the name was never saved and Sign stayed refused
+  useEffect(() => {
+    const n = fullName.trim();
+    if (!v || n.length < 3 || n === nameSaved) return;
+    const t = setTimeout(saveName, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fullName]);
   if (!v) return <p className="small muted" role="status" data-testid="esign-loading">{err ?? 'Preparing your signature…'}</p>;
   // the drawing: stored 600 ms after the last stroke; only the newest drawing's answer is kept
   const drew = (png: string | null) => {
@@ -88,17 +139,20 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (!png && usedSaved) return;
     if (sigTimer.current) clearTimeout(sigTimer.current);
     const seq = ++sigSeq.current;
-    setUsedSaved(false);
+    setUsedSaved(false); setSigFailed(null);
     if (!png) { setSigPath(null); setSigBusy(false); return; }
     setSigBusy(true);
-    sigTimer.current = setTimeout(() => {
-      let redraw = false;
-      void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || undefined }).then((r) => { redraw = clearsPad(r); return r; })).then((d) => {
-        if (seq !== sigSeq.current) return;
-        if (redraw) setPadKey((k) => k + 1);
-        setSigPath((d as { path?: string } | null)?.path ?? null); setSigBusy(false);
-      });
-    }, 600);
+    sigTimer.current = setTimeout(() => saveSignature(png, seq), 600);
+  };
+  const saveSignature = (png: string, seq: number) => {
+    let redraw = false;
+    setSigBusy(true); setSigFailed(null);
+    void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || fullName.trim() || undefined }).then((r) => { redraw = clearsPad(r); return r; })).then((d) => {
+      if (seq !== sigSeq.current) return;
+      if (redraw) setPadKey((k) => k + 1);
+      const p = (d as { path?: string } | null)?.path ?? null;
+      setSigPath(p); setSigBusy(false); setSigFailed(!p && !redraw ? png : null);
+    });
   };
   const useSavedSignature = () => {
     if (sigTimer.current) clearTimeout(sigTimer.current);
@@ -111,11 +165,6 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     });
   };
   const nameDiffers = fullName.trim().length > 2 && !sameName(fullName, v.signer_name);
-  const saveName = () => {
-    const n = fullName.trim();
-    if (n.length < 3 || n === nameSaved) return;
-    void run(() => esignStep(ctx, v.id, { kind: 'full_name', fullName: n })).then((d) => { if (d) setNameSaved(n); });
-  };
   const want = terms.filter((t) => v.required_initials.includes(t.code));
   const initialsDone = want.every((t) => v.initials.includes(t.code));
   const consentsDone = v.required_consents.every((c) => v.consents.includes(c));
@@ -195,7 +244,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
       {codeOk && v.viewed && initialsDone && consentsDone && <section className="es-step" data-state={v.signature ? 'done' : 'open'} aria-labelledby="es-5">
         <div className="es-step__head"><h3 className="d4" id="es-5">{n0 + (want.length > 0 ? 4 : 3)}. Sign</h3></div>
         <label className="field"><span className="label">Your full name, as on your ID</span>
-          <input className="input" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={saveName} data-testid="esign-full-name" data-signer={v.signer_name} /></label>
+          <input className="input" id="es-full-name" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={saveName} data-testid="esign-full-name" data-signer={v.signer_name} /></label>
         {nameSaved && <p className="xs muted" data-testid="esign-name-saved">Name saved.</p>}
         <>
             {saved?.saved_signature && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'center', marginBottom: 'var(--s-2)' }}>
@@ -204,6 +253,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
               <span className="small muted">{usedSaved ? 'Press the button below to finish. To change it, draw a new one in the box.' : 'The one you used last time. Or draw a new one below.'}</span></div>}
             <SignaturePad key={padKey} id="es-sig" onChange={drew} />
             {sigBusy && <p className="xs muted" role="status" data-testid="esign-sig-saving">Saving your signature…</p>}
+            {sigFailed && !sigBusy && <button className="btn btn--primary btn--sm" type="button" id="es-sig-retry" onClick={() => saveSignature(sigFailed, ++sigSeq.current)} data-testid="esign-sig-retry">Save my signature again</button>}
           </>
         {nameDiffers && <p className="small muted" data-testid="esign-name-differs">This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</p>}
       </section>}
