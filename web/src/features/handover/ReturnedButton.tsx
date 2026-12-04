@@ -1,6 +1,9 @@
 'use client';
 import { useId, useRef, useState } from 'react';
 import { HandoverOneScreen } from './HandoverOneScreen';
+import { handoverBookingId } from '@/server/actions/self-handover';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // r32 one-tap return: "Returned" on every overdue and due-today booking on rent (Today, Bookings > Now, the booking page,
 // the late return panel, the staff and field boards).
@@ -16,12 +19,20 @@ export function ReturnedButton({ booking, number, refresh = [], variant = 'prima
   const dlg = useRef<HTMLDialogElement>(null);
   // the form mounts when the dialog opens, so each opening starts empty
   const [open, setOpen] = useState(false);
+  // Today and the due list only know the number; the photo upload needs the booking's id
+  const [uid, setUid] = useState<string | null>(UUID.test(booking) ? booking : null);
+  const [bad, setBad] = useState('');
+  const show = () => {
+    setOpen(true); dlg.current?.showModal();
+    if (!uid) void handoverBookingId(number).then((r) => (r.ok ? setUid(r.data.id) : setBad(r.message)));
+  };
   return (<>
     <button className={`btn btn--sm ${variant === 'primary' ? 'btn--primary' : 'btn--ghost'}`} type="button" aria-haspopup="dialog" data-testid={id}
-      onClick={() => { setOpen(true); dlg.current?.showModal(); }}>Returned</button>
+      onClick={show}>Returned</button>
     <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${t}-h`} onClose={() => setOpen(false)} data-testid={`${id}-dialog`}>
       <h2 className="d4" id={`${t}-h`}>Check out {number} (return)</h2>
-      {open && <HandoverOneScreen booking={booking} number={number} kind="return" who="staff" refresh={refresh} />}
+      {open && bad && <p className="small ad-late" role="alert">{bad}</p>}
+      {open && uid && <HandoverOneScreen booking={uid} number={number} kind="return" who="staff" refresh={refresh} />}
       <div className="row"><button className="btn btn--ghost btn--sm" type="button" onClick={() => dlg.current?.close()}>Close</button></div>
     </dialog>
   </>);

@@ -1,6 +1,6 @@
--- 99: REQ-714 (5521): the staff Check-ins and check-outs tab lists the pickups and returns due in the next days, late ones
+-- 99: REQ-714 (5522): the staff Check-ins and check-outs tab lists the pickups and returns due in the next days, late ones
 -- first. ops_read handovers_due; staff who hand cars over only. Uses only helpers.sql. Fixtures start with "hd".
-select test.suite('99 REQ-714 check-ins and check-outs due (5521)');
+select test.suite('99 REQ-714 check-ins and check-outs due (5522)');
 
 select test.mk_user('hd_fleet', 'va', 'fleet');
 select test.mk_user('hd_fin', 'va', 'finance');
@@ -47,4 +47,9 @@ select test.throws('who: finance does not hand cars over',
 select test.throws('who: an owner is refused',
   format($$select public.door(%L, null, 'ops_read', 'handovers_due', '{}'::jsonb)$$, test.id('hd_owner_u')), 'Not permitted');
 select test.eq('privileges: the read is not callable from a browser', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'app' and p.proname in ('handovers_due', 'door_pre5521') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint);
+  where n.nspname = 'app' and p.proname in ('handovers_due', 'door_pre5522') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint);
+-- the id of a booking from its number (the check-out photo upload needs the id)
+select test.eq('booking id: from the number, for staff who hand cars over',
+  (public.door(test.id('hd_fleet'), null, 'ops_read', 'handover_booking_id', '{"booking": "hd-1"}'::jsonb) ->> 'id')::uuid, (select id from bookings where booking_number = 'HD-1'));
+select test.throws('booking id: finance is refused',
+  format($$select public.door(%L, null, 'ops_read', 'handover_booking_id', '{"booking": "HD-1"}'::jsonb)$$, test.id('hd_fin')), 'Not permitted');

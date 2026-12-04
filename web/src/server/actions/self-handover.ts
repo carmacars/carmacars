@@ -64,3 +64,12 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
     return { ok: true, data: r };
   } catch (e) { return { ok: false, message: msg(e) }; }
 }
+
+/** The booking's id from its number, so a list that only has the number can open the one-screen check-out (photos need the id). */
+export async function handoverBookingId(number: string): Promise<R<{ id: string }>> {
+  try {
+    const { user, aal } = await me();
+    const r = await door<{ id: string | null }>(user.id, 'ops_read', 'handover_booking_id', { booking: number }, aal);
+    return r.id ? { ok: true, data: { id: r.id } } : { ok: false, message: 'Booking not found.' };
+  } catch (e) { return { ok: false, message: msg(e) }; }
+}
