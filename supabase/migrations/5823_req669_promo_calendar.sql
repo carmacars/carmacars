@@ -155,12 +155,15 @@ declare
 begin
   if st ->> 'status' <> 'live' then return null; end if;
   if exists (select 1 from marketing_campaigns m where m.promo_id = p.id and m.promo_on = v_on) then return null; end if;
-  -- the public code
+  -- the public code: made, or brought up to date while it is still active. A code an Admin switched off by hand stays off,
+  -- and then the promo does not go (no email or post for a code that does not work).
   insert into promo_codes (code, description, percent_bps, amount_cents, valid_from, valid_until, source, once_per_renter, is_active)
   values (v_code, p.name, p.discount_bps, p.discount_cents, p_now, v_until, 'promo_calendar', true, true)
   on conflict (code) do update set description = excluded.description, percent_bps = excluded.percent_bps, amount_cents = excluded.amount_cents,
-         valid_until = excluded.valid_until, is_active = true
+         valid_until = excluded.valid_until
+   where promo_codes.is_active
   returning id into v_pc;
+  if v_pc is null then return null; end if;
   -- the reward in every renter account (a personal code), never a test account or a closed one
   if p.reward_cents > 0 then
     insert into promo_codes (code, description, amount_cents, valid_from, valid_until, max_uses, once_per_renter, renter_id, source, is_active)

@@ -88,6 +88,14 @@ update promo_calendar set discount_cents = 2000, reward_cents = 0, ends_on = dat
 select test.eq('a holiday promo goes the reward notice days before the holiday weekend',
   (select (st ->> 'email_on')::date = (st ->> 'starts_on')::date - (select holiday_notice_days from rewards_settings limit 1) from promo_calendar c, app.promo_state(c, date '2031-12-01') st
     where c.holiday_code = 'christmas'), true);
+-- a code an Admin switched off by hand stays off, and the promo does not go with it
+insert into promo_codes (code, description, amount_cents, valid_from, valid_until, source, once_per_renter, is_active)
+values ('CHRISTMAS31', 'Switched off by an Admin', 2000, now(), now() + interval '10 years', 'promo_calendar', true, false);
+select app.job_promo_calendar(pg_temp.at('2031-12-20 07:00'));
+select test.eq('a code switched off by hand is not switched back on, and no email goes with it',
+  (select is_active::text from promo_codes where code = 'CHRISTMAS31') || ':' || (select description from promo_codes where code = 'CHRISTMAS31') || ':'
+  || (select count(*) from marketing_campaigns m join promo_calendar c on c.id = m.promo_id where c.holiday_code = 'christmas'), 'false:Switched off by an Admin:0');
+update promo_codes set is_active = true where code = 'CHRISTMAS31';
 select app.job_promo_calendar(pg_temp.at('2031-12-20 08:00'));
 select test.eq('live: an amount off and no reward in the email',
   (select (m.payload ->> 'discount_text') || ':' || (m.payload ->> 'has_reward') from marketing_campaigns m join promo_calendar c on c.id = m.promo_id where c.holiday_code = 'christmas'),
