@@ -8,6 +8,16 @@ name: quo-check
 # (scripts/diag/comms-providers.mjs: GET requests only, no key printed).
 on:
   workflow_dispatch:
+    inputs:
+      redeliver:
+        description: "Quo's failed deliveries: none, list (read only) or retry (sends them again; the site must accept deliveries and the missed-call text be off)"
+        type: choice
+        options: [none, list, retry]
+        default: none
+      since:
+        description: Failed deliveries since this time (ISO 8601, e.g. 2026-11-20T00:00:00Z)
+        type: string
+        default: ''
 
 env:
   DB_BACKEND: ${{ vars.DB_BACKEND }}
@@ -32,6 +42,13 @@ jobs:
           if [ -z "$QUO_API_KEY" ]; then echo "::error::The repository secret QUO_API_KEY is not set"; exit 1; fi
           node --experimental-strip-types --no-warnings scripts/deploy/quo.mjs check | tee /tmp/quo.txt
           echo "::notice title=quo::$(head -n 1 /tmp/quo.txt)"
+      - name: Quo's failed deliveries (list, or retry)
+        if: inputs.redeliver == 'list' || inputs.redeliver == 'retry'
+        env:
+          QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+          SINCE: ${{ inputs.since }}
+          MODE: ${{ inputs.redeliver }}
+        run: node --experimental-strip-types --no-warnings scripts/deploy/quo-redeliver.mjs "$MODE" --url https://carmacars.ca/api/webhooks/quo --since "${SINCE:-$(date -u -d '-14 days' +%FT%TZ)}"
 
   comms:
     runs-on: ubuntu-24.04

@@ -1,0 +1,59 @@
+// 2026-12-04: Quo's failed deliveries to our webhook, sent again (Quo turned the webhook off on Dec 2 after every delivery
+// got 401: the website on the server had no QUO_WEBHOOK_SECRET). Run by .github/workflows/quo-check.yml (input redeliver).
+//
+//   node --experimental-strip-types --no-warnings scripts/deploy/quo-redeliver.mjs list  --url <webhook url> --since <ISO time>
+//       read only: the failed deliveries since then, counted by event type, with the first and the last
+//   node --experimental-strip-types --no-warnings scripts/deploy/quo-redeliver.mjs retry --url <webhook url> --since <ISO time>
+//       each failed delivery sent again (POST /webhooks/{id}/events/{delivery}/retry), 4 a second
+//
+// Before retry: the site must accept deliveries again (vps-health or quo-check shows 2xx), and the missed-call text should
+// be off in Program settings, or callers from days ago get it now. The webhook applies each event once (phone_webhook_log,
+// phone_activity.quo_id), so a second run does no harm. No phone number or text is printed.
+import { listWebhooks, DEFAULT_QUO_BASE, QUO_API_VERSION } from '../../web/src/features/phone/quo-api.ts';
+
+const key = process.env.QUO_API_KEY;
+const base = (process.env.QUO_API_BASE || DEFAULT_QUO_BASE).replace(/\/$/, '');
+const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : undefined; };
+const fail = (m) => { console.error(m); process.exit(1); };
+
+const cmd = process.argv[2], url = arg('url'), since = arg('since');
+if (!key) fail('QUO_API_KEY is not set');
+if (!['list', 'retry'].includes(cmd) || !url || !since || !Number.isFinite(Date.parse(since))) fail('usage: quo-redeliver.mjs list|retry --url <webhook url> --since <ISO time>');
+
+async function api(method, path) {
+  const r = await fetch(`${base}${path}`, { method, headers: { authorization: key, accept: 'application/json', 'quo-api-version': QUO_API_VERSION }, signal: AbortSignal.timeout(15_000) });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`Quo ${r.status} on ${method} ${path.split('?')[0]}: ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : {};
+}
+
+const hook = (await listWebhooks({ key, base })).find((w) => w.url === url);
+if (!hook) fail(`No Quo webhook for ${url}`);
+console.log(`Webhook ${hook.id} (${hook.status}) ${url}`);
+
+const failed = [];
+let after = null;
+do {
+  const q = new URLSearchParams({ status: 'failed', limit: '50', 'createdAt[gt]': new Date(since).toISOString() });
+  if (after) q.set('after', after);
+  const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
+  failed.push(...(j.data ?? []));
+  after = j.nextCursor ?? null;
+} while (after && failed.length < 5000);
+
+const byType = {};
+for (const d of failed) byType[d.eventType] = (byType[d.eventType] ?? 0) + 1;
+const times = failed.map((d) => d.createdAt).sort();
+console.log(`Failed deliveries since ${since}: ${failed.length}${failed.length ? ` (first ${times[0]}, last ${times[times.length - 1]})` : ''}`);
+for (const [t, n] of Object.entries(byType).sort()) console.log(`  ${t}: ${n}`);
+
+if (cmd === 'retry') {
+  let ok = 0, bad = 0;
+  for (const d of failed.sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    try { await api('POST', `/webhooks/${encodeURIComponent(hook.id)}/events/${encodeURIComponent(d.id)}/retry`); ok++; }
+    catch (e) { bad++; if (bad <= 5) console.error(e.message); }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  console.log(`Sent again: ${ok}; refused: ${bad}. Quo sends them in the background: run list again in a few minutes (what is left failed).`);
+  if (bad) process.exit(1);
+}

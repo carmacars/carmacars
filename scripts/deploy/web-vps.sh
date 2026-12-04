@@ -49,6 +49,10 @@ calls_env() {
 envfile() {
   local out="$1" n v skipped=""
   calls_env
+  # 2026-12-04: a key without its webhook secret means every delivery is refused (Quo turned its webhook off on Dec 2)
+  if [ -n "${QUO_API_KEY:-}" ] && [ -z "${QUO_WEBHOOK_SECRET:-}" ]; then
+    die "QUO_API_KEY is set but QUO_WEBHOOK_SECRET is not: the site would refuse every Quo delivery. Run ci with deploy (its quo step writes deploy_quo_webhook_secret to the vault), then this deploy again"
+  fi
   umask 077
   : > "$out"
   for n in $NAMES; do
