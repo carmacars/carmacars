@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { DateInput } from '@/components/DateInput';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
 import { door } from '@/server/door';
@@ -44,8 +45,8 @@ export default async function FindCar({ searchParams }: { searchParams: Promise<
       </nav>
       <form action="/staff/cars" className="ad-filters">
         {src !== 'all' && <input type="hidden" name="src" value={src} />}
-        <label className="field"><span className="label">From</span><input className="input" type="date" name="from" defaultValue={from} /></label>
-        <label className="field"><span className="label">To</span><input className="input" type="date" name="to" defaultValue={to} /></label>
+        <label className="field"><span className="label">From</span><DateInput className="input" type="date" name="from" defaultValue={from} /></label>
+        <label className="field"><span className="label">To</span><DateInput className="input" type="date" name="to" defaultValue={to} /></label>
         <button className="btn btn--ghost btn--sm" type="submit">Show free cars</button>
       </form>
       <p className="small muted">{dated ? `${shown.length} cars free from ${from} to ${to}.` : 'Pick dates to see only the cars that are free.'} For a partner car, ask the partner if it is free before you promise it.</p>
