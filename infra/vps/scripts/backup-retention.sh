@@ -154,12 +154,16 @@ grep -q 'backup/walg.env' "$D/bin/walg-base" || { echo "walg-base on the server 
 echo "server: WALG_RETAIN_FULL=$(sed -n 's/^WALG_RETAIN_FULL=//p' "$E" | tr -d "'"), logical-keep-days=$(cat "$D/backup/logical-keep-days")"
 SERVER
 # the backups beyond the retention, now (wal-g also deletes the WAL older than the oldest backup kept)
+# REQ-725: "retain FIND_FULL n" keeps the newest n FULL backups and every delta built on them, so the backups it deletes
+# are those older than the n-th newest full one (it reported have - n before, counting deltas: "deleted 6" while it
+# deleted none).
 deleted_base=0
-have=$(jq '.prefixes.walg_base.backups' "$W/report.json")
-if [ "$have" -gt "$n" ]; then
+drop=$(jq --argjson n "$n" '.prefixes.walg_base.list | map(select(.complete)) as $l | ($l | map(select(.name | test("_D_") | not))) as $f
+  | if ($f | length) > $n then ($f[-$n].at) as $cut | ($l | map(select(.at < $cut)) | length) else 0 end' "$W/report.json")
+if [ "$drop" -gt 0 ]; then
   if ! vps_ssh "sudo systemctl is-active --quiet carmacars-walg-base.service" < /dev/null; then
     vps_ssh sudo /opt/carmacars/bin/walg delete retain FIND_FULL "$n" --confirm < /dev/null >&2
-    deleted_base=$(( have - n ))
+    deleted_base=$drop
   else
     echo "backup-retention: a base backup is running; wal-g's retention applies when it finishes" >&2
   fi
