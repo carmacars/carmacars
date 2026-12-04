@@ -126,6 +126,11 @@ jobs:
         run: |
           bash scripts/backup/prune-reports.test.sh
           bash scripts/dev/clean-helpers.test.sh
+      - name: The deploy report names the running build; a database blip never rolls the site back (REQ-288)
+        working-directory: .
+        run: |
+          bash scripts/deploy/build-check.test.sh
+          bash infra/vps/bin/heal-agent.test.sh
       - name: Every event has its email or notice for every portal it touches, with its template (r49; scripts/notification-map.json)
         working-directory: .
         run: node scripts/check-notification-map.mjs

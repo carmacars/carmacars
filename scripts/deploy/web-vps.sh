@@ -17,6 +17,7 @@
 # WEB_CRON (keep, on or off; keep leaves the server's setting, off on a first deploy), VPS_SSH_KEY.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HERE/build-check.sh"
 ROOT="$(cd "$HERE/../.." && pwd)"
 say() { echo "[web-vps] $*"; }
 die() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=deploy-vps::$*"; else echo "ERROR: $*"; fi; exit 1; }
@@ -143,7 +144,24 @@ ship() {
   has_cert "$api" || { tls_diag "$api"; die "$api is not served a publicly trusted certificate: browsers, the site and vps-health refuse it (the [tls] lines above)"; }
   say "TLS: $api has a trusted certificate"
   if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=deploy-vps::$tag is running on the server and https://$first/api/health answers 200 (cron: $cron). DNS for the public site is unchanged."; fi
+  build_report "at deploy"
   ai_state
+}
+
+# REQ-288: the deploy report. The build the server runs, against the one this run shipped, now and (deploy-check.yml) 30 minutes
+# later. A site that went back to an older build in between fails the check and says so; the line goes to the run's summary.
+build_report() {
+  local label="${1:?label}" tag="${WEB_IMAGE_TAG:?WEB_IMAGE_TAG}" running back at verdict rc=0
+  load_vps
+  running="$(vps_ssh "sudo docker inspect -f '{{.Config.Image}}' carmacars-web 2>/dev/null | sed 's/^carmacars-web://'" 2>/dev/null || true)"
+  back="$(vps_ssh "cat /opt/carmacars/web/rolled-back-from 2>/dev/null || true" 2>/dev/null || true)"
+  at="$(vps_ssh "cat /opt/carmacars/state/web-deployed-at 2>/dev/null || true" 2>/dev/null || true)"
+  verdict="$(build_verdict "$tag" "$running" "$back")" || rc=$?
+  say "deploy report ($label): $verdict (deployed at ${at:-unknown})"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "### Deploy report: $label"; echo "- Shipped: \`$tag\`"; echo "- Running: \`${running:-none}\` (deployed at ${at:-unknown})"; echo "- $verdict"; } >> "$GITHUB_STEP_SUMMARY"
+  fi
+  [ "$rc" = 0 ] || die "deploy report ($label): $verdict"
 }
 
 # r48 part AI: the server's own models as the warm-up last wrote them; "warming up" until each is downloaded and checked
@@ -358,11 +376,12 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
   envfile) envfile "$@" ;;
   ship) ship "$@" ;;
+  build-report) build_report "$@" ;;
   rollback) rollback ;;
   forwarder) forwarder ;;
   switch) switch ;;
   tls-report) tls_report ;;
   email-report) email_report ;;
   email) email "$@" ;;
-  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | rollback | forwarder | email forwarder|worker" ;;
+  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | build-report <label> | rollback | forwarder | email forwarder|worker" ;;
 esac
