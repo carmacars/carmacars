@@ -9,7 +9,7 @@ export const MSG_MAX = 300;
 export const MIN_HAPPENED = 30;
 export const MAX_SHOT_BYTES = 5 * 1024 * 1024;
 export const MAX_SHOTS = 6;
-// REQ-744: the spoken report (a voice clip, kept with the report so an Admin can listen, and read by the server's own speech model)
+// REQ-745: the spoken report (a voice clip, kept with the report so an Admin can listen, and read by the server's own speech model)
 export const MAX_VOICE_BYTES = 10 * 1024 * 1024;
 export const MAX_VOICE_SECONDS = 300;
 export const SEVERITIES = [['blocks_work', 'Blocks my work'], ['annoying', 'Annoying'], ['cosmetic', 'Cosmetic']] as const;

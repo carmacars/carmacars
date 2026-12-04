@@ -33,7 +33,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
   const [sent, setSent] = useState<string | null>(null);
 
   const [canScreen, setCanScreen] = useState(false);
-  // REQ-744: speak the description (the clip goes with the report)
+  // REQ-745: speak the description (the clip goes with the report)
   const dict = useDictation((t) => setHappened((h) => joinSpoken(h, t)));
   const [canSpeak, setCanSpeak] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect

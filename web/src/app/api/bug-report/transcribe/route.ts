@@ -4,7 +4,7 @@ import { rolesOf } from '@/server/door';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, audioKind } from '@/features/bug-report/logs';
 
-// REQ-744: speech to text for the Report a bug form, for browsers with no speech recognition of their own (Safari, iOS,
+// REQ-745: speech to text for the Report a bug form, for browsers with no speech recognition of their own (Safari, iOS,
 // Firefox). The clip goes only to the server's own speech model (whisper.cpp, LOCAL_STT_URL): never Workers AI, Claude or
 // Gemini (REQ-732). Staff and Admins only. Nothing is stored here: the form keeps the clip with the report when it is sent.
 export const dynamic = 'force-dynamic';

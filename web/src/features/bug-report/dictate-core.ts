@@ -1,4 +1,4 @@
-// REQ-744: pure helpers for speaking a bug report (no DOM), so they can be tested.
+// REQ-745: pure helpers for speaking a bug report (no DOM), so they can be tested.
 /** Adds spoken text to what is typed: one space between, nothing doubled, capped at the field's length. */
 export function joinSpoken(typed: string, spoken: string, max = 4000): string {
   const s = spoken.replace(/\s+/g, ' ').trim();

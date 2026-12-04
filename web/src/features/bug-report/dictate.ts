@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_RECORD_SECONDS, pickRecorderType } from './dictate-core';
 
-// REQ-744: speak the description of a bug report. The microphone is always recorded (the clip goes with the report, so an
+// REQ-745: speak the description of a bug report. The microphone is always recorded (the clip goes with the report, so an
 // Admin can listen). Where the browser has its own speech recognition (Chrome, Edge, Android) the words appear while the
 // person speaks; where it has none (Safari, iOS, Firefox) or it fails, the clip is turned into text by the server's own
 // speech model when they stop (POST /api/bug-report/transcribe). No paid service is used.
