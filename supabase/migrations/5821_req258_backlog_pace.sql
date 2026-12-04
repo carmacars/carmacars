@@ -6,7 +6,9 @@
 -- the same minute. Now a backlog email (one that waited over an hour) goes to a person at most once an hour, the most
 -- important first (priority, then the oldest); the rest of that person's backlog waits an hour at a time. Other people's
 -- email is not slowed: the day's total throughput stays as 1750 set it (no hourly pace on the budgets), and fresh
--- email (under an hour old) is never held by this rule.
+-- email (under an hour old) is never held by this rule. A customer's transactional email (priority 1 and 2: booking,
+-- payment, sign-in and account email to renters, owners, insurers and investors) is never paced either: it goes as soon
+-- as the day's budget allows. The pace covers staff notices and digests (3, 4) and marketing (5).
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -30,11 +32,14 @@ begin
       from notification_outbox o
      where o.status in ('queued', 'delayed') and o.send_after <= p_now and coalesce(o.channel, 'email') = 'email'
        and o.to_address is not null and o.created_at < p_now - interval '1 hour'
+       -- booking, payment, sign-in and account email is never paced
+       and not (o.category = 'transactional' and coalesce(o.priority, 5) <= 2)
   ), sent_hour as (
     select distinct lower(s.to_address) as addr
       from notification_outbox s
      where s.status in ('sent', 'sending') and s.sent_at > p_now - interval '1 hour'
        and s.created_at < s.sent_at - interval '1 hour' and s.to_address is not null
+       and not (s.category = 'transactional' and coalesce(s.priority, 5) <= 2)
   ), held as (
     update notification_outbox o set status = 'delayed', send_after = p_now + interval '1 hour',
            status_reason = 'paced: one held email an hour per person'
@@ -44,7 +49,7 @@ begin
   select count(*) into n from held;
   return n;
 end $$;
-comment on function app.email_backlog_pace(timestamptz) is 'REQ-258 (5821): a backlog email (over an hour old) goes to a person at most once an hour, priority first; the rest waits an hour.';
+comment on function app.email_backlog_pace(timestamptz) is 'REQ-258 (5821): a backlog email (over an hour old) goes to a person at most once an hour, priority first; the rest waits an hour. Booking, payment, sign-in and account email (transactional, priority 1 and 2) is never paced.';
 
 alter function app.outbox_claim(integer, timestamptz) rename to outbox_claim_pre5821;
 create function app.outbox_claim(p_limit integer default 20, p_now timestamptz default now())
