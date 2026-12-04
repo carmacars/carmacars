@@ -134,3 +134,34 @@ test('pagehide: a connected call stays on; a call still starting ends unless the
   await tick(); await tick();
   assert.equal(calls.length, 1, 'the call ended on pagehide never connects');
 });
+
+test('REQ-715: a busy server gets one more try; a second busy answer shows its plain reason', async () => {
+  reset();
+  const p = voice.placeCall({ number: '+16475550109' });
+  await tick();
+  at(answers, 0).resolve({ ok: false, slow: true, message: 'The server is busy right now and the call did not start. Try again in a moment.' });
+  while (answers.length < 2) await new Promise((r) => setTimeout(r, 50));
+  at(answers, 1).resolve({ ok: true, id: 'call-9', t: 't9' });
+  await p;
+  assert.equal(phoneCalls().length, 2);
+  assert.deepEqual(calls.map((c) => c.id), ['call-9']);
+  assert.equal(voice.voiceState().phase, 'calling');
+
+  reset();
+  const q = voice.placeCall({ number: '+16475550110' });
+  await tick();
+  at(answers, 0).resolve({ ok: false, slow: true, message: 'The server is busy right now and the call did not start. Try again in a moment.' });
+  while (answers.length < 2) await new Promise((r) => setTimeout(r, 50));
+  at(answers, 1).resolve({ ok: false, slow: true, message: 'The server is busy right now and the call did not start. Try again in a moment.' });
+  await q;
+  assert.equal(phoneCalls().length, 2, 'one retry only');
+  assert.equal(voice.voiceState().phase, 'problem');
+  assert.match(String(voice.voiceState().message), /busy right now/);
+
+  reset();
+  const n = voice.placeCall({ number: '+16475550111' });
+  await tick();
+  at(answers, 0).resolve({ ok: false, message: 'This number is not one of your leads' });
+  await n;
+  assert.equal(phoneCalls().length, 1, 'a refusal is not tried again');
+});

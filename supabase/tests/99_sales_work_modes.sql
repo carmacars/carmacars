@@ -32,8 +32,8 @@ end $$;
 create or replace function test.swmv(p text) returns uuid language sql stable as $$ select (test.swm(p) ->> 'vehicle_id')::uuid $$;
 create or replace function test.swmm() returns date language sql stable as $$ select (app.month_start(app.today()) - interval '1 month')::date $$;
 create or replace function test.swmpast(p_vehicle uuid, p_day integer, p_days integer, p_source text default 'phone') returns jsonb language sql as $$
-  select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', app.local_midnight(test.swmm() + p_day - 1) + interval '10 hours',
-    'return_at', app.local_midnight(test.swmm() + p_day - 1 + p_days) + interval '10 hours', 'source', p_source, 'coverage_option', 1, 'past', true,
+  select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', ((test.swmm() + p_day - 1) + time '10:00') at time zone 'America/Toronto',
+    'return_at', ((test.swmm() + p_day - 1 + p_days) + time '10:00') at time zone 'America/Toronto', 'source', p_source, 'coverage_option', 1, 'past', true,
     'renter_id', test.id('renter:swm_rita'), 'payment', jsonb_build_object('mode', 'other_way', 'method', 'cash')) $$;
 create or replace function test.swmfut(p_vehicle uuid, p_from interval, p_to interval, p_source text) returns jsonb language sql as $$
   select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_to,

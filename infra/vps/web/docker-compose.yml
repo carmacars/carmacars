@@ -59,6 +59,41 @@ services:
         max-size: 10m
         max-file: "3"
 
+  # REQ-561 (Dec 4): the database API for signed-in people, staff pages and calls, with its own connection pool. The one
+  # PostgREST of the Supabase stack (20 connections) is shared with every crawler of the public pages; when they held all 20,
+  # staff pages and calls failed with "Timed out acquiring connection from connection pool" (Dec 1 to 4). Same image and
+  # settings as supabase-rest: the deploy copies its PGRST_ settings into rest-staff.env (mode 600, never in this file) and
+  # starts this one before the site; the site sends its staff calls here (DB_STAFF_REST_URL) and falls back to the public
+  # API when it cannot reach it. Only the site reaches it, on the Docker network.
+  rest-staff:
+    container_name: carmacars-rest-staff
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    env_file:
+      - rest-staff.env
+    environment:
+      PGRST_DB_POOL: "30"
+      PGRST_DB_POOL_ACQUISITION_TIMEOUT: "10"
+      PGRST_SERVER_PORT: "3000"
+      PGRST_ADMIN_SERVER_PORT: "3001"
+      PGRST_ADMIN_SERVER_HOST: localhost
+    command: ["postgrest"]
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    expose:
+      - "3000"
+    networks:
+      - supabase
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
 volumes:
   web-copies:
   rembg-models:

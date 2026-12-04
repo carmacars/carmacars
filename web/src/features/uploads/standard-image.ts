@@ -45,7 +45,7 @@ export async function toStandardImage(file: File): Promise<Blob> {
       const doc = await openPdf(await file.arrayBuffer());
       const blob = await (await fetch(await pageJpeg(doc, 1, 2000))).blob();
       return await toJpeg(await decode(blob));
-    } catch { throw new Error('We could not read that PDF. Upload a photo of the licence instead.'); }
+    } catch { throw new Error('We could not read that PDF. Upload a photo instead.'); }
   }
   try { return await toJpeg(await decode(file)); }
   catch { throw new Error(kind === 'heic' ? HEIC_UNREADABLE : UNREADABLE); }

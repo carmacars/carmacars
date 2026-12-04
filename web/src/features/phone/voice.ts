@@ -62,14 +62,23 @@ function loadSdk(): Promise<DeviceCtor> {
   });
 }
 
-type TokenAnswer = { ok: true; token: string; ring: boolean; ttl: number } | { ok: false; message: string };
+type TokenAnswer = { ok: true; token: string; ring: boolean; ttl: number } | { ok: false; message: string; slow?: boolean };
+/** REQ-715: a busy server (slow: true) or no answer at all gets one more try after RETRY_MS; the second answer stands. */
+export const RETRY_MS = 1500;
+const pause = () => new Promise((r) => setTimeout(r, RETRY_MS));
 async function token(): Promise<TokenAnswer> {
+  const first = await tokenOnce();
+  if (first.ok || !first.slow) return first;
+  await pause();
+  return tokenOnce();
+}
+async function tokenOnce(): Promise<TokenAnswer> {
   try {
     const r = await fetch('/api/staff/phone?what=voice_token', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(15_000) });
     const j = (await r.json().catch(() => null)) as TokenAnswer | { error?: string } | null;
     if (j && 'ok' in j) return j;
     return { ok: false, message: (j as { error?: string } | null)?.error ?? 'The phone could not start. Reload the page.' };
-  } catch { return { ok: false, message: 'The phone could not start: the server did not answer. Try again in a moment.' }; }
+  } catch { return { ok: false, slow: true, message: 'The phone could not start: the server did not answer. Try again in a moment.' }; }
 }
 async function post(action: string, p: Record<string, unknown>): Promise<Record<string, unknown>> {
   const r = await fetch('/api/staff/phone', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', keepalive: true,
@@ -144,10 +153,12 @@ export async function placeCall(o: { number: string; booking?: string | null; na
   // the number shown under the name: never a number masked for Sales in full (it stays as given)
   const shown = o.number;
   set({ phase: 'starting', who: o.name?.trim() || shown || 'the customer', number: shown, ring: ringing });
-  let r: Record<string, unknown>;
-  try { r = await post('phone_call', { via: 'browser', number: o.number, ...(o.booking ? { booking_number: o.booking } : {}), ...(o.name ? { name: o.name } : {}),
-    ...(o.lead ? { lead: o.lead } : {}), ...(o.renter ? { renter: o.renter } : {}) }); }
-  catch { if (my === attempt) set({ phase: 'problem', message: 'The server did not answer. Try again in a moment.', ring: ringing }); return; }
+  const body = { via: 'browser', number: o.number, ...(o.booking ? { booking_number: o.booking } : {}), ...(o.name ? { name: o.name } : {}),
+    ...(o.lead ? { lead: o.lead } : {}), ...(o.renter ? { renter: o.renter } : {}) };
+  // REQ-715: a busy server or no answer: one more try (the call was not started, so it never rings twice)
+  const once = () => post('phone_call', body).catch(() => ({ ok: false, slow: true, message: 'The server did not answer. Try again in a moment.' }) as Record<string, unknown>);
+  let r = await once();
+  if (r.ok !== true && r.slow === true && my === attempt) { await pause(); if (my !== attempt) return; r = await once(); }
   if (my !== attempt) return;
   if (r.ok !== true || typeof r.id !== 'string' || typeof r.t !== 'string') {
     set({ phase: 'problem', message: String(r.message ?? r.error ?? 'The call did not start. Try again in a moment.'), ring: ringing }); return;

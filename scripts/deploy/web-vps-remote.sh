@@ -47,6 +47,33 @@ rembg_up() {
   return 0
 }
 
+# REQ-561 (Dec 4): the staff pool, a second PostgREST next to the site (docker-compose.yml rest-staff). Its settings are the
+# Supabase stack's own PostgREST's (the database address, the keys it checks tokens with), copied from the running
+# supabase-rest into rest-staff.env (mode 600); its pool size is in the compose file. The site uses it only once it is
+# ready (DB_STAFF_REST_URL in web.env), else everything stays on the public API: nothing here fails the deploy.
+rest_staff_up() {
+  sed -i '/^DB_STAFF_REST_URL=/d' "$W/web.env"
+  # the compose file names rest-staff.env: it must exist (empty when off) or no service of the file starts
+  [ -f "$W/rest-staff.env" ] || (umask 077; : > "$W/rest-staff.env")
+  local envs
+  envs=$(docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \
+    | grep -E '^PGRST_(DB_URI|DB_SCHEMAS|DB_MAX_ROWS|DB_EXTRA_SEARCH_PATH|DB_ANON_ROLE|JWT_SECRET|DB_USE_LEGACY_GUCS|APP_SETTINGS_JWT_EXP)=' || true)
+  if ! grep -q '^PGRST_DB_URI=' <<<"$envs" || ! grep -q '^PGRST_JWT_SECRET=' <<<"$envs"; then say "staff pool: off (supabase-rest's settings could not be read)"; return 0; fi
+  if grep -q "'" <<<"$envs"; then say "staff pool: off (a setting holds a quote)"; return 0; fi
+  (umask 077; sed -E "s/^([A-Z_]+)=(.*)$/\1='\2'/" <<<"$envs" > "$W/rest-staff.env")
+  dcw up -d rest-staff > /dev/null 2>&1 || { say "WARNING: staff pool: did not start; staff calls use the public API"; return 0; }
+  local i
+  for i in $(seq 1 20); do
+    if docker exec carmacars-rest-staff postgrest --ready > /dev/null 2>&1; then
+      printf "DB_STAFF_REST_URL='http://carmacars-rest-staff:3000'\n" >> "$W/web.env"
+      say "staff pool: on (carmacars-rest-staff)"; return 0
+    fi
+    sleep 3
+  done
+  say "WARNING: staff pool: not ready after a minute; staff calls use the public API"
+  return 0
+}
+
 start() { # tag
   local cron
   cron=$(grep -s '^CRON_ENABLED=' "$W/.env" | cut -d= -f2 || true)
@@ -267,6 +294,7 @@ case "${1:-}" in
     install -m 600 "$T/web.env" "$W/web.env"
     rembg_env
     listen_env
+    rest_staff_up
     prev=$(docker inspect -f '{{.Config.Image}}' carmacars-web 2>/dev/null | sed 's/^carmacars-web://' || true)
     if [ -n "$prev" ] && [ "$prev" != "$TAG" ]; then echo "$prev" > "$W/previous-tag"; fi
     # r50 (4800): a build that never gets healthy goes straight back to the one before it (kept on the server), and the

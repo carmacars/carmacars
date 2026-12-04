@@ -1,4 +1,5 @@
 'use client';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toStandardImage } from '@/features/uploads/standard-image';
@@ -71,7 +72,7 @@ export function CheckinChecklist({ visitId, bookingId, currentKm, next, refresh 
           return (
             <label key={k} className="ci-photo pt-card" htmlFor={`ci-ph-${k}`}>
               <b className="small">{l}</b>
-              <input id={`ci-ph-${k}`} type="file" accept="image/*" capture="environment" onChange={(e) => { void upload(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`checkin-photo-${k}`} />
+              <input id={`ci-ph-${k}`} type="file" accept={PHOTO_ACCEPT} onChange={(e) => { void upload(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`checkin-photo-${k}`} />
               <span className={`small ci-photo__state ${have ? '' : 'muted'}`} data-testid={`checkin-photo-${k}-state`}>{uploading === k ? 'Uploading' : have ? 'Added' : 'Not yet'}</span>
             </label>);
         })}</div>
