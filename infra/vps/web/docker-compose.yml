@@ -18,6 +18,8 @@ services:
     environment:
       HOSTING_TARGET: node
       PORT: "3000"
+      # the V8 heap stops below mem_limit (3g) so a heavy crawl makes it collect garbage instead of the kernel killing the site
+      NODE_OPTIONS: --max-old-space-size=2048
       # 1 only once the Worker's cron trigger is off: the jobs (deposits, statements, emails) must never run twice
       CRON_ENABLED: ${CRON_ENABLED:-0}
     expose:

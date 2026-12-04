@@ -179,7 +179,7 @@ function htmlHeaders(h, o, nonce) {
   const { pathname, proto, cookieHeader, geo } = o;
   const framed = embeddable(pathname);
   // a signed-in page is the visitor's own: marked private, so no proxy between here and the browser keeps it
-  h['cache-control'] = hasSession(cookieHeader) ? 'private, no-cache' : 'no-cache';
+  h['cache-control'] = hasSession(cookieHeader) ? 'private, no-cache, no-transform' : 'no-cache';
   h['content-security-policy'] = cspHeader(nonce, { turnstile: true, connectOrigins: supabaseOrigin(), frameAncestors: framed ? 'https:' : undefined, upgrade: proto === 'https', voice: voicePage(pathname), calls: callPage(pathname) ? mediaOrigins(process.env.LIVEKIT_URL) : undefined });
   // where the visitor is browsing from (country-region, e.g. CA-ON), for the cookie notice; not stored
   const g = geoCookie(geo, cookieHeader, proto === 'https');
