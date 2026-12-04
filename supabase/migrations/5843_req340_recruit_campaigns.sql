@@ -10,7 +10,9 @@
 --   recruit_campaign_preview (admin_read): before sending, how many leads the consent log allows and why the others not.
 --   recruit_campaign_send   (admin_do): app.recruit_send for each lead the log allows (each one checked again, one
 --                           savepoint each, so one refusal never stops the rest); nothing goes to a lead without consent,
---                           withdrawn, unsubscribed or marked do not contact.
+--                           withdrawn, unsubscribed or marked do not contact. A double send is refused: the same
+--                           campaign id (the form's, set when the page is drawn) twice, or the same words by the same
+--                           channel within 10 minutes.
 -- No applied migration is edited.
 
 create table recruit_campaigns (
@@ -62,6 +64,7 @@ declare
   c recruit_campaigns;
   l leads;
   v_channel text := coalesce(p ->> 'channel', '');
+  v_id uuid := nullif(p ->> 'id', '')::uuid;
   v_state jsonb;
   v_reason text;
   v_held jsonb := '{}'::jsonb;
@@ -72,8 +75,16 @@ begin
   if not (app.settings()).recruit_outreach_enabled then raise exception 'Recruitment messages are off in Program settings' using errcode = '22023'; end if;
   if v_channel not in ('email', 'text') then raise exception 'Choose email or text' using errcode = '22023'; end if;
   if length(btrim(coalesce(p ->> 'body', ''))) = 0 then raise exception 'Write the message' using errcode = '22023'; end if;
-  insert into recruit_campaigns (channel, subject, body, lead_status, sent_by)
-  values (v_channel, nullif(btrim(p ->> 'subject'), ''), btrim(p ->> 'body'), coalesce(nullif(p ->> 'lead_status', ''), 'open'), p_by)
+  -- one send at a time, and never the same campaign twice
+  perform pg_advisory_xact_lock(hashtext('recruit_campaign_send'));
+  if v_id is not null and exists (select 1 from recruit_campaigns x where x.id = v_id) then
+    raise exception 'This campaign was already sent' using errcode = '23505';
+  end if;
+  if exists (select 1 from recruit_campaigns x where x.channel = v_channel and x.body = btrim(p ->> 'body') and x.created_at > now() - interval '10 minutes') then
+    raise exception 'The same message went by % less than 10 minutes ago: it is not sent twice', case v_channel when 'email' then 'email' else 'text' end using errcode = '23505';
+  end if;
+  insert into recruit_campaigns (id, channel, subject, body, lead_status, sent_by)
+  values (coalesce(v_id, gen_random_uuid()), v_channel, nullif(btrim(p ->> 'subject'), ''), btrim(p ->> 'body'), coalesce(nullif(p ->> 'lead_status', ''), 'open'), p_by)
   returning * into c;
   for l in select * from app.recruit_campaign_leads(c.lead_status) loop
     v_state := app.recruit_consent_state(l.id, v_channel);

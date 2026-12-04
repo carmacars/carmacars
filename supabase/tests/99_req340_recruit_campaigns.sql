@@ -36,6 +36,12 @@ select test.ok('the campaign records how many were held and why',
 select test.ok('the email is queued as marketing with an unsubscribe link',
   (select o.category = 'marketing' and o.unsubscribe_token is not null from recruit_messages m join notification_outbox o on o.id = m.outbox_id where m.lead_id = (select id from test.r340 where k = 'yes')));
 select test.ok('the campaign list shows it', (select bool_or(x ->> 'subject' = 'R340 the owner program') from jsonb_array_elements(app.door(test.id('r340_admin'), 'aal2', 'admin_read', 'recruit_campaigns')) x));
+-- a double send is refused
+select test.throws('the same campaign id twice: refused', format($$select app.door(test.id('r340_admin'), 'aal2', 'admin_do', 'recruit_campaign_send', test.r340_body() || jsonb_build_object('id', %L))$$,
+  (select c ->> 'id' from test.r340_c)), '%already sent%');
+select test.throws('the same words by the same channel within 10 minutes: refused', $$select app.door(test.id('r340_admin'), 'aal2', 'admin_do', 'recruit_campaign_send', test.r340_body())$$, '%less than 10 minutes%');
+select test.eq('the lead with consent still has one message', (select count(*)::int from recruit_messages where lead_id = (select id from test.r340 where k = 'yes')), 1);
+select test.lives('other words go', $$select app.door(test.id('r340_admin'), 'aal2', 'admin_do', 'recruit_campaign_send', test.r340_body() || '{"body": "Hello again from the CarmaCars owner program."}')$$);
 select test.ok('RLS is on the campaigns table', (select relrowsecurity from pg_class where oid = 'public.recruit_campaigns'::regclass));
 -- the setting as it was before this file
 update program_settings p set recruit_outreach_enabled = w.v from test.r340_was w where w.id = p.id;
