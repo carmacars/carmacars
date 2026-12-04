@@ -59,3 +59,40 @@ select test.eq('Sauga City: the Urus is a 2024 with a confirmed year',
 select test.eq('Sauga City: the Urus daily rate is its published $800 (no markup)',
   (select rc.daily_rate_cents from rate_cards rc join vehicles v on v.id = rc.vehicle_id where v.partner_sheet_name = 'Lamborghini Urus' and v.partner_id = pg_temp.sauga() and rc.effective_to is null order by rc.effective_from desc limit 1), 80000::bigint);
 select test.eq('Sauga City: its cars are in the Other partners group', app.vehicle_supply_group((select id from vehicles where partner_sheet_name = 'GMC Yukon' and partner_id = pg_temp.sauga())), 'partner');
+
+-- 737 (5702): partner websites, cars and photos
+update partners set site_synced_at = null where business_name in ('01 Motors', 'Sauga City Rentals');   -- whatever the base files left
+select test.eq('sites: 01 Motors reads its Shopify store, Sauga City lists photos',
+  (select string_agg(business_name || ':' || site_kind, ',' order by business_name) from partners where business_name in ('01 Motors', 'Sauga City Rentals')),
+  '01 Motors:shopify,Sauga City Rentals:static');
+select test.ok('sites: both are due until read', (select count(*) from jsonb_array_elements(public.server_partner_sites_due()) e where e ->> 'name' in ('01 Motors', 'Sauga City Rentals')) = 2);
+select test.ok('jobs due: the CRM job runs while a site is due', (app.server_jobs_due() ->> 'crm')::boolean);
+
+-- a car from the site: added once with its rates, source and approximate year
+create temp table r666_site as select public.server_partner_site_add(jsonb_build_object('partner', (select id from partners where business_name = '01 Motors'),
+  'cars', jsonb_build_array(jsonb_build_object('sheet', 'R666 Site Coupe', 'make', 'Dodge', 'model', 'Challenger', 'trim', null, 'colour', null, 'body', 'Coupe', 'seats', null,
+    'doors', null, 'drive', null, 'transmission', null, 'class', 'premium', 'year', 2025, 'included', false, 'base', 18000, 'multi', 18000, 'long', 18000)))) j;
+select test.eq('site car: added and returned', (select j -> 0 ->> 'sheet' from r666_site), 'R666 Site Coupe');
+select test.eq('site car: its price and flags', (select format('%s/%s/%s', r.base_cents, v.year_approximate, r.source like '%5702%')
+  from vehicles v join partner_rates r on r.vehicle_id = v.id where v.partner_sheet_name = 'R666 Site Coupe'), '18000/t/t');
+select public.server_partner_site_add(jsonb_build_object('partner', (select id from partners where business_name = '01 Motors'),
+  'cars', jsonb_build_array(jsonb_build_object('sheet', 'R666 Site Coupe', 'make', 'Dodge', 'model', 'Challenger', 'class', 'premium', 'year', 2025, 'base', 18000, 'multi', 18000, 'long', 18000))));
+select test.eq('site car: a second run adds nothing', (select count(*) from vehicles where partner_sheet_name = 'R666 Site Coupe'), 1::bigint);
+select test.throws('site add: only a partner with a site', format('select public.server_partner_site_add(%L::jsonb)', jsonb_build_object('partner', (select id from partners where business_name = 'R666 Other Rentals'), 'cars', '[]'::jsonb)), 'Not a partner with a website');
+
+-- the photos still to copy: the staff-listed addresses of Sauga City, then the site's own
+select test.eq('photo todo: Sauga City''s five listed photos', (select count(*) from jsonb_array_elements(public.server_partner_photo_todo('[]'::jsonb)) e
+  join vehicles v on v.id = (e ->> 'vehicle_id')::uuid where v.partner_id = pg_temp.sauga()), 5::bigint);
+select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', v.id, 'url', s.url, 'path', 'partners/r666/' || md5(s.url) || '.jpg', 'mime', 'image/jpeg', 'bytes', 1000))
+  from partner_photo_sources s join vehicles v on v.id = s.vehicle_id where v.partner_sheet_name = 'GMC Yukon' and v.partner_id = pg_temp.sauga();
+select test.eq('photo todo: a copied address is not asked for again', (select count(*) from jsonb_array_elements(public.server_partner_photo_todo('[]'::jsonb)) e
+  join vehicles v on v.id = (e ->> 'vehicle_id')::uuid where v.partner_id = pg_temp.sauga()), 4::bigint);
+select test.eq('photo todo: the site''s addresses for a car, in order, at most 8',
+  (select jsonb_array_length(e -> 'urls') from jsonb_array_elements(public.server_partner_photo_todo(jsonb_build_array(jsonb_build_object('vehicle_id',
+     (select id from vehicles where partner_sheet_name = 'R666 Site Coupe'), 'urls', (select jsonb_agg('https://cdn.example.test/p' || n || '.jpg') from generate_series(1, 12) n))))) e
+    where (e ->> 'vehicle_id')::uuid = (select id from vehicles where partner_sheet_name = 'R666 Site Coupe')), 8);
+select test.ok('photo todo: only partner cars', (select count(*) from jsonb_array_elements(public.server_partner_photo_todo(jsonb_build_array(jsonb_build_object('vehicle_id',
+     ((select v from r666 where k = 'ours') ->> 'vehicle_id')::uuid, 'urls', jsonb_build_array('https://cdn.example.test/ours.jpg'))))) e
+    where (e ->> 'vehicle_id')::uuid = ((select v from r666 where k = 'ours') ->> 'vehicle_id')::uuid) = 0);
+select public.server_partner_site_done((select id from partners where business_name = 'Sauga City Rentals'));
+select test.ok('site done: it is not due again for a day', (select count(*) from jsonb_array_elements(public.server_partner_sites_due()) e where e ->> 'name' = 'Sauga City Rentals') = 0);

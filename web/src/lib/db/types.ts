@@ -39327,6 +39327,11 @@ export type Database = {
       server_partner_invoice_by_token: { Args: { p_token: string }; Returns: Json };
       server_partner_invoices_of: { Args: { p_partner: string }; Returns: Json };
       server_partner_missing: { Args: { p_booking: string }; Returns: Json };
+      server_partner_photo_todo: { Args: { p: Json }; Returns: Json };
+      server_partner_site_add: { Args: { p: Json }; Returns: Json };
+      server_partner_site_done: { Args: { p_partner: string }; Returns: undefined };
+      server_partner_site_vehicles: { Args: { p_partner: string }; Returns: Json };
+      server_partner_sites_due: { Args: never; Returns: Json };
       server_partner_notify_prefs: { Args: { p_partner: string }; Returns: Json };
       server_partner_notify_prefs_save: { Args: { p_partner: string; p: Json }; Returns: Json };
       server_partner_open_failed: { Args: { p_booking: string; p_error: string }; Returns: string };

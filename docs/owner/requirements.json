@@ -6478,5 +6478,17 @@
     "done_when": "the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.",
     "proof": "none yet",
     "test": "GAP"
+  },
+  {
+    "id": "REQ-737",
+    "title": "Partner websites: add all their collections and use their photos",
+    "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
+    "status": "in progress",
+    "asked": "Dec 4 3:31 PM (thread \"Add partner inventory to Sales\"; extends REQ-706)",
+    "owner_quote": "\"https://saugacityrentals.com/fleet\" and \"https://01motorsgta.ca/collections/01-motors-top-picks\" then \"Include all of their collections. and use their photos.\"",
+    "rule": "every rental collection of the 01 Motors store (not the chauffeur service) is read once a day and its cars are added when not on file; the photos of 01 Motors cars and of Sauga City Rentals' cars are copied from their sites into our public bucket, for a car that has no photo of its own.",
+    "done_when": "on the live site the 01 Motors cars of every collection are on file and show their site photos; Sauga City's cars show their photos; a test covers the site reader and the database side.",
+    "proof": "migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md",
+    "test": "supabase/tests/99_req666_partner_inventory.sql, web/src/features/partner-site/shopify.test.ts"
   }
 ]

@@ -14,9 +14,20 @@ The owner: "we need to make it easier for sales staff to see what cars are avail
 
 Its public fleet page lists five cars (Lamborghini Urus 2024, Huracan STO 2021, GMC Yukon 2024, Audi A6 2024, Porsche Boxster 2019) with daily and weekly rates. They are added through `app.partner_fleet_import_0093`, published as requests with the studio stand-ins. Renters pay its published rate: markup and discount are 0 (no markup or REQ-423 discount was agreed for this partner). Commission stays empty. Seats, doors, drive and gearbox are empty because the page does not give them. Deposits and mileage are in the partner's notes.
 
-## Still open (REQ-706)
+## Partner websites: all collections and their photos (REQ-737, migration 5702)
 
-- Photos. 01 Motors' site images are ChatGPT-made pictures or pictures from other sites, so they are not imported. Sauga City's photos need the owner's yes and an upload from a machine that can reach its site.
+The owner: "Include all of their collections. and use their photos."
+
+- A partner row can name its website (`site_url`) and how to read it (`site_kind`): `shopify` for 01 Motors, `static` for Sauga City Rentals.
+- Once a day the server job (the CRM job's tick) reads every collection of the 01 Motors store except its chauffeur service. A product matches a car already on file when the words of one contain the other's (colours and filler ignored). Two cars as alike as each other (one model in two colours) get no photos, so a blue car's photos never go on the grey one. A product with no match is added as a new partner car through the same path as the price sheet, at the site's price (the site has one price, so the 3+ day and 7+ day rates equal it), with an approximate year.
+- Photos are copied into the public bucket, 24 a run, only for a car with no photo of its own and only addresses not copied before. The store keeps some originals as HEIC, so the address asks the store for a JPEG.
+- Sauga City's five photo addresses (its `/images/<car>.jpg` files) are listed in `partner_photo_sources`.
+
+## Still open
+
+- 01 Motors' site pictures are partly ChatGPT-made or taken from other sites (its A220 AMG page shows a "2021 Mercedes A-Class" stock photo). The owner chose to use them. Real photos replace them one car at a time in Admin.
+- Sauga City's fleet page may list more than the five cars read on Dec 4; its page needs a script to load, so only five were read.
+- After the deploy the job runs on the server (the sandbox that built this cannot reach either site): check that the 01 Motors cars and photos arrive and that the HEIC-to-JPEG address works.
 
 ## Guides
 

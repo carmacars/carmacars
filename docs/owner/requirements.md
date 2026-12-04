@@ -5066,6 +5066,15 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Rule: The owner earnings calculator includes maintenance, insurance, parking, cleaning and financing costs. Items 3 and 5 of the competitor list are approved; the item numbers refer to the assistant's report and are not mapped to REQs yet.
 - Done when: the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.
 
+### REQ-737 Partner websites: add all their collections and use their photos
+- Status: in progress
+- Proof: migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md
+- Test: supabase/tests/99_req666_partner_inventory.sql, web/src/features/partner-site/shopify.test.ts
+- Asked: Dec 4 3:31 PM (thread "Add partner inventory to Sales"; extends REQ-706)
+- Owner: "https://saugacityrentals.com/fleet" and "https://01motorsgta.ca/collections/01-motors-top-picks" then "Include all of their collections. and use their photos."
+- Rule: every rental collection of the 01 Motors store (not the chauffeur service) is read once a day and its cars are added when not on file; the photos of 01 Motors cars and of Sauga City Rentals' cars are copied from their sites into our public bucket, for a car that has no photo of its own.
+- Done when: on the live site the 01 Motors cars of every collection are on file and show their site photos; Sauga City's cars show their photos; a test covers the site reader and the database side.
+
 Declined (no Done when):
 Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews and inflated booking counts per car. These were declined and are not built. Reviews and booking counts show only real, cited data (the rule above: only real, cited data on public pages). A real-review import tool was built instead.
 
