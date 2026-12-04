@@ -54,11 +54,11 @@ export function depthCar(c: CarRow): DepthCar {
 /** The depth text of a vehicle page (model, year, trim and their twins): the specs and maintenance of that model year
  *  (and trim), our matching cars (else the nearest similar ones), the requirements and related links. */
 export async function vehicleDepth(o: { path: string; name: string; make: string; model: string; year: number | null; trim?: string | null; segment: string | null;
-  inv: { exact: CarRow[]; same_model: CarRow[]; similar: CarRow[] }; l100?: number | null; kwh100?: number | null; related?: Array<{ href: string; label: string }>; compare?: { company: string; versus: boolean } | null }) {
+  inv: { exact: CarRow[]; same_model: CarRow[]; similar: CarRow[] }; l100?: number | null; kwh100?: number | null; safety?: DepthVehicle['safety']; related?: Array<{ href: string; label: string }>; compare?: { company: string; versus: boolean } | null }) {
   const [facts, specs, maint] = await Promise.all([getDepthFacts(), getSpecs(o.make, o.model, o.year), getMaintenance(o.make, o.segment)]);
   const mine = specs.filter((r) => !r.trim || !o.trim || r.trim.toLowerCase() === o.trim.toLowerCase());
   return buildDepth({ path: o.path, facts, cars: o.inv.exact.map(depthCar), fallbackCars: [...o.inv.same_model, ...o.inv.similar].map(depthCar),
-    vehicle: { name: o.name, specs: mine, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint }, compare: o.compare ?? null,
+    vehicle: { name: o.name, specs: mine, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint, safety: o.safety ?? null }, compare: o.compare ?? null,
     related: { cars: [...o.inv.exact, ...o.inv.same_model, ...o.inv.similar].slice(0, 8).map((c) => ({ href: c.path, label: `${depthCar(c).name} for rent` })),
       places: o.related ?? [] } });
 }

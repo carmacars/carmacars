@@ -12,7 +12,7 @@ import { KitText } from '@/features/kit/KitText';
 import { hubKit } from '@/features/kit/pages';
 import { hubCopy, isAutoService, placeLabel } from './copy';
 import { alsoSearched } from './synonyms';
-import { getTerms, hubPath, VERTICAL_ROOT, type Hub, type Vertical } from './data';
+import { getPlaceAltNames, getTerms, hubPath, VERTICAL_ROOT, type Hub, type Vertical } from './data';
 import { PlaceLeadForm, type Kind } from './PlaceLeadForm';
 import { genericPhoto, photoLd, StockFigure } from '@/features/vehicles/photo';
 import { buildDepth } from '@/features/seo/depth';
@@ -58,7 +58,7 @@ export function hubTrail(h: Hub): Trail {
 
 export async function HubPage({ h }: { h: Hub }) {
   // 0149: a licensed photo of the kind of page (a road for renting, a car being detailed, a body shop, cars for sale)
-  const [t, classes, s, allTerms, photo, svc] = await Promise.all([getTokens(), getClasses(), getSettings(), getTerms(), genericPhoto(h.term.vertical, h.path), getServiceFacts().catch(() => null)]);
+  const [t, classes, s, allTerms, photo, svc, altNames] = await Promise.all([getTokens(), getClasses(), getSettings(), getTerms(), genericPhoto(h.term.vertical, h.path), getServiceFacts().catch(() => null), getPlaceAltNames(h.place.slug)]);
   const F = (x: string) => fill(x, t);
   const c = hubCopy(h, { fill: F });
   const labels = Object.fromEntries(classes.map((x) => [x.code, x.label]));
@@ -102,6 +102,8 @@ export async function HubPage({ h }: { h: Hub }) {
   // never on the mechanical work we arrange (0121): we do not perform it
   if ((v === 'detailing' || v === 'bodyshop') && h.service && !auto) graph.push({ '@type': 'Service', name: `${h.term.title}`, serviceType: h.service.name, description: h.service.description,
     provider: { '@id': `${siteUrl()}/#business` }, areaServed: { '@type': wide ? 'AdministrativeArea' : 'Place', name: where } });
+  // REQ-572: the place's other names in its structured data
+  if (altNames.length) graph.push({ '@type': 'Place', name: where, alternateName: altNames, ...(h.place.lat !== null && h.place.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: h.place.lat, longitude: h.place.lng } } : {}) });
   if (h.term.slug === RENT_TO_OWN_SLUG) graph.push(rentToOwnServiceLd(siteUrl()));
   const src = h.place.sources;
   return (
@@ -112,6 +114,8 @@ export async function HubPage({ h }: { h: Hub }) {
           <Crumbs trail={trail} />
           <h1 className="d1 landing__h1">{c.h1}</h1>
           {c.lead.map((x, i) => <p key={i} className="lead muted">{x}</p>)}
+          {/* REQ-572: the place's other names */}
+          {altNames.length > 0 && <p className="small muted landing__also" data-testid="place-alt-names">Also known as {altNames.join(', ')}.</p>}
           {/* 2402: the group's synonyms, one page for all of them */}
           {alsoSearched(h.term.synonyms) && <p className="small muted landing__also" data-testid="also-searched">{alsoSearched(h.term.synonyms)}</p>}
           {/* 2402: a country page says where we operate (the provinces that are on: Ontario) */}
