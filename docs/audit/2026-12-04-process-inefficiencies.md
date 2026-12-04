@@ -13,8 +13,8 @@ code says. No live data was touched.
 | Check | Where it is enforced | Test |
 | --- | --- | --- |
 | Licence approved (every driver's identity verified) | Booking status trigger, `supabase/migrations/0011_status_flows.sql` (the `on_rent` branch) | `supabase/tests/99_handover_essentials.sql:58` |
-| Deposit held, or waived by an Admin with a reason | The same trigger (a held or captured deposit when the deposit is above 0); `app.complete_handover` ("the Deposit is taken at pickup, before handover, or waived by an Admin with a reason", `0020_operations.sql:1444`); `app.waive_deposit` is Admin only and needs a reason (`0019_booking_app.sql:2200`, check constraint at line 75) | `supabase/tests/09_operations.sql:213` |
-| Renter signed the agreement, or an Admin recorded the paper copy | `app.booking_signature_guard` (`0185_paid_before_signing.sql:70`) | `supabase/tests/32_legal_texts.sql:113` |
+| Deposit held, or waived by an Admin with a reason | The same trigger (a held or captured deposit when the deposit is above 0); `app.complete_handover` ("the Deposit is taken at pickup, before handover, or waived by an Admin with a reason", `0020_operations.sql:1447`); `app.waive_deposit` is Admin only and needs a reason (`0019_booking_app.sql:2200`, check constraint at line 75) | `supabase/tests/09_operations.sql:213` |
+| Renter signed the agreement, or an Admin recorded the paper copy | `app.booking_signature_guard` (`0185_paid_before_signing.sql:68`) | `supabase/tests/32_legal_texts.sql:113` |
 | The renter and staff are told before pickup | `app.essentials_sweep` (reminders, evening task), `0263_handover_essentials.sql` | `99_handover_essentials.sql` |
 
 Gap found: the agreement refusal covers a rental **added by staff** and a booking **paid before it was signed**. The other
@@ -61,7 +61,7 @@ as the first item of the next build batch.
 | R4 | Before pickup | The renter did not know the licence and the agreement were still missing | A reminder the day before and an evening task | **Built**, `0263_handover_essentials.sql` |
 | R5 | Before pickup | The renter did not know the steps | The step-by-step walkthrough | **Built**, `docs/changes/2026-11-05-rental-walkthrough.md` |
 | R6 | Handover | Papers could be missing at the car | The gates in section 1 | **Partly built**: see the agreement gap |
-| R7 | Handover | Photo sets were incomplete | `app.condition_report_problems` refuses an incomplete set | **Built**, `0020_operations.sql:1465` |
+| R7 | Handover | Photo sets were incomplete | `app.condition_report_problems` refuses an incomplete set | **Built**, `0020_operations.sql:1487` |
 | R8 | Return | Deposit release needed hand checks | Checks list and an Admin To do; money out is only prepared | **Built** (deposit reviews, `web/src/app/admin/deposit-reviews`) |
 | R9 | After | Reviews were asked by hand | Automatic review requests | **Built**, `docs/changes/2026-10-24-review-requests.md` |
 | R10 | Rideshare | Drivers needed platform documents by hand | The renter makes them from the booking page | **Built**, `web/src/app/account/bookings/[number]/rideshare/page.tsx` |
