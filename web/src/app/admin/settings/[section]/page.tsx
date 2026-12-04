@@ -555,6 +555,8 @@ export default async function Section({ params, searchParams }: { params: Promis
     // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
     const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]);
     const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
+    // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
+    const outOfChat = await door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>));
     // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
     const resigned = await door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>));
     const torontoToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -581,6 +583,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       })()}
       <Card title="Staff"><Table rows={s.staff.filter((x) => !isTestStaffEmail(x.email))} testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="ad-flag ad-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed in a row' : 'Locked: portal not used for 5 days in a row'}</span> <span className="small muted">since {dayWords(String(access[String(r.id)]!.locked_at).slice(0, 10))}</span></> : null}
           {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="ad-flag ad-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
+          {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="ad-flag ad-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
           {access[String(r.id)]?.location ? <span className="cr-sub small muted">{access[String(r.id)]!.location}</span> : null}
           {(access[String(r.id)]?.townhalls_missed ?? 0) > 0 ? <> <span className="ad-flag" data-testid={`th-missed-${String(r.email)}`}>Missed {access[String(r.id)]!.townhalls_missed} townhall{access[String(r.id)]!.townhalls_missed === 1 ? '' : 's'} (8 weeks)</span></> : null}
           {(() => { const x = resigned[String(r.id)]; const b = resignBadge(x, r.status === 'active'); if (!x || !b) return null;
