@@ -22,3 +22,16 @@ export function reuseNote(kind: 'pickup' | 'return', src: { booking_number?: str
   const from = kind === 'return' ? 'this booking\'s check-in' : `the last check-out${src.booking_number ? ` (${src.booking_number})` : ''}`;
   return `Reused the photos, odometer and fuel from ${from}${src.completed_at ? ` of ${day(src.completed_at)}` : ''}: the car was not driven in between.`;
 }
+
+/** The field checklist's fixed shots, each filled from the source photo of the same shot (the first not used yet). A slot with no
+ *  such photo stays for the person to take; close-ups, licences and "other" photos are never carried over. */
+export function matchShots(slots: ReadonlyArray<{ seq: number; shot: string }>, photos: ReadonlyArray<ReusePhoto>): Array<{ seq: number; shot: string; photo: ReusePhoto }> {
+  const used = new Set<ReusePhoto>();
+  const out: Array<{ seq: number; shot: string; photo: ReusePhoto }> = [];
+  for (const s of slots) {
+    if (s.shot === 'damage_closeup' || s.shot === 'licence' || s.shot === 'other' || s.shot.startsWith('signature')) continue;
+    const p = photos.find((x) => x.shot === s.shot && !used.has(x));
+    if (p) { used.add(p); out.push({ seq: s.seq, shot: s.shot, photo: p }); }
+  }
+  return out;
+}

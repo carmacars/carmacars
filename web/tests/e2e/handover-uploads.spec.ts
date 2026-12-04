@@ -73,6 +73,7 @@ test('check-out photos and a PDF, skip the photos, reuse the check-in photos, an
     const A = await booking('A', 'on_rent', `now() - interval '4 days'`, `now() - interval '1 day'`);
     const B = await booking('B', 'on_rent', `now() - interval '4 days'`, `now() - interval '2 hours'`);
     const C = await booking('C', 'on_rent', `now() - interval '3 days'`, `now() + interval '20 hours'`);
+    const E = await booking('E', 'on_rent', `now() - interval '5 days'`, `now() - interval '3 hours'`);
     await booking('D', 'confirmed', `now() + interval '30 hours'`, `now() + interval '4 days'`);
 
     // ---- the tab, for staff: the late and due ones, a filter for either kind
@@ -154,6 +155,24 @@ test('check-out photos and a PDF, skip the photos, reuse the check-in photos, an
     // ---- the same tab for an Admin, in its own session
     const ap = await browser.newPage({ baseURL: test.info().project.use.baseURL });
     await signIn(ap, admin.email, '/admin');
+    // ---- E: the field checklist (opened from the due list) reuses the check-in photos for the shots it still needs
+    const [pe] = await sql`insert into condition_reports (vehicle_id, booking_id, kind, performed_by_role, performed_at, completed_at, odometer_km, fuel_pct)
+      select vehicle_id, id, 'pickup', 'staff', pickup_at, pickup_at, 45000, 100 from bookings where id = ${E} returning id`;
+    const shots = ['front', 'rear', 'left', 'right'];
+    for (const [i, shot] of shots.entries()) {
+      const up = await ap.request.post('/api/handover-photo', { headers: { origin: new URL(ap.url()).origin }, multipart: { file: { name: 's.png', mimeType: 'image/png', buffer: PNG }, scope: 'one-screen', id: E } });
+      const j = (await up.json()) as { ok: boolean; path: string };
+      expect(j.ok).toBe(true);
+      await sql`insert into condition_report_photos (condition_report_id, seq, shot, storage_path) values (${pe!.id}, ${i + 1}, ${shot}, ${j.path})`;
+    }
+    await ap.goto('/admin/handovers', { waitUntil: 'networkidle' });
+    await ap.getByTestId(`due-open-return-${num('E')}`).click();
+    await expect(ap.getByTestId('checklist')).toBeVisible({ timeout: 60_000 });
+    await ap.getByTestId('ck-reuse').click();
+    await expect(ap.getByTestId('ck-reuse-msg')).toContainText('4 photos added', { timeout: 60_000 });
+    const [pc] = await sql`select count(*)::int n, min(c.notes) notes from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = ${E} and c.kind = 'return'`;
+    expect(pc!.n).toBe(4);
+    await expect(ap.getByTestId('upload-count')).toContainText('4 of', { timeout: 30_000 });
     await ap.goto('/admin/handovers', { waitUntil: 'networkidle' });
     await expect(ap.getByTestId('handovers-due')).toBeVisible();
     await expect(ap.getByTestId(`due-pickup-${num('D')}`)).toBeVisible();

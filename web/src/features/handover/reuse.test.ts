@@ -2,7 +2,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reuseAngles, reuseFuel, reuseNote } from './reuse.ts';
+import { matchShots, reuseAngles, reuseFuel, reuseNote } from './reuse.ts';
 import { emptyReading, readingProblem, serverReadingProblem } from './reading.ts';
 
 const ph = (shot: string, angle: string | null) => ({ bucket: 'condition-photos', path: `bookings/x/one-screen/${shot}-${angle}.jpg`, shot, angle });
@@ -37,4 +37,11 @@ test('a reused reading needs no selfie; a new one still does', () => {
   assert.equal(serverReadingProblem({ ...sent, reused: true }), null);
   // reused still needs the dashboard photo and the readings
   assert.match(serverReadingProblem({ ...sent, photos: [], reused: true }) ?? '', /dashboard/);
+});
+
+test('matchShots fills each fixed shot from the same shot, never close-ups or other photos', () => {
+  const p = (shot: string, path: string) => ({ bucket: 'condition-photos', path, shot, angle: null });
+  const m = matchShots([{ seq: 1, shot: 'front' }, { seq: 2, shot: 'rear' }, { seq: 3, shot: 'damage_closeup' }, { seq: 4, shot: 'front' }],
+    [p('front', 'a'), p('other', 'b'), p('front', 'c')]);
+  assert.deepEqual(m.map((x) => [x.seq, x.photo.path]), [[1, 'a'], [4, 'c']]);
 });

@@ -122,6 +122,19 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
     } catch { setStop(`${reason}. No connection: the office was not told yet.`); }
   });
 
+  // REQ-684: the other side's photos, odometer and fuel for what is still blank; the note marks where they came from
+  const [reusing, startReuse] = useTransition();
+  const [reuseMsg, setReuseMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const reuse = () => startReuse(async () => {
+    setReuseMsg(null);
+    const x = await fetch('/api/field/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: jobId }), credentials: 'same-origin' })
+      .then((y) => y.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; added?: number; left?: number; odometer_km?: number | null; fuel_pct?: number | null; note?: string };
+    if (!x.ok) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
+    set({ ...(r.odometer_km ? {} : typeof x.odometer_km === 'number' ? { odometer_km: x.odometer_km } : {}), ...(r.fuel_pct !== undefined ? {} : typeof x.fuel_pct === 'number' ? { fuel_pct: x.fuel_pct } : {}),
+      notes: [r.notes, x.note].filter(Boolean).join(' ').slice(0, 1000) });
+    setReuseMsg({ ok: true, text: `${x.added} photo${x.added === 1 ? '' : 's'} added.${x.left ? ` ${x.left} still to take.` : ''} Check the odometer and fuel.` });
+    router.refresh();
+  });
   const photo = async (seq: number, shot: string, file: File | undefined, damage_label?: string) => {
     if (!file) return;
     const p = await preparePhoto(file);
@@ -255,6 +268,13 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
       </div>) },
     { id: 'photos', title: 'Photos', ok: shotsDone === required.length, need: `Photos (${required.length - shotsDone} left)`, body: <>
       <Shots j={j} has={has} q={q} photo={photo} />
+      {/* REQ-684: a car not driven since the other side's report: use its photos for the shots not taken yet */}
+      {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && shotsDone < required.length && (
+        <div className="stack">
+          <button className="btn btn--ghost fd-wide" type="button" disabled={reusing} onClick={reuse} data-testid="ck-reuse"
+            title={reusing ? 'Working' : undefined}>{reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'}</button>
+          {reuseMsg && <p className={`small${reuseMsg.ok ? '' : ' ad-late'}`} role={reuseMsg.ok ? 'status' : 'alert'} data-testid="ck-reuse-msg">{reuseMsg.text}</p>}
+        </div>)}
       {/* REQ-558: no photos now: record this check-in or check-out and add them later (a report already recorded that way is in that mode) */}
       {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && <SkipPhotos booking={j.booking.booking_number} kind={j.report_kind} km={r.odometer_km ? String(r.odometer_km) : ''} fuel={r.fuel_pct !== undefined ? String(r.fuel_pct) : ''} testId="ck-skip-photos" refresh={[]} />}</> },
     { id: 'damage', title: pickup ? 'Damage' : 'Damage, compared with pickup', ok: closeupsMissing.length === 0, need: 'Damage close-up', body: (
