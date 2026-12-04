@@ -273,9 +273,9 @@ test('Commissions: completed and paid, approved, paid by hand, reversed by a ref
   await page.goto('/admin/money/commissions?tab=prices', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('prices')).toContainText(quote);
   await check(page, 'prices to review');
-  await page.getByTestId(`price-review-${quote}`).click();
-  await page.getByTestId(`price-review-${quote}-submit`).click();
-  await expect(page.getByTestId('prices').locator('tr', { hasText: quote })).toContainText('reviewed', { timeout: 15_000 });
+  // REQ-693: no Mark reviewed button; the flag clears by itself after 7 days
+  await expect(page.getByTestId(`price-review-${quote}`)).toHaveCount(0);
+  await expect(page.getByTestId('prices').locator('tr', { hasText: quote })).toContainText('clears by itself after 7 days');
   await page.context().close();
 
   // Sales: the month's target of 100 rental days

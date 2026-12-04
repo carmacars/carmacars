@@ -100,3 +100,6 @@ update program_settings set academy_read_wpm = 200, academy_fail_cooldown_minute
 -- 5640 (REQ-557): the staff-without-alerts list runs and lists a staff member with no device
 select test.eq('alerts off: the list is an array', jsonb_typeof(public.server_staff_without_alerts()), 'array');
 select test.eq('alerts off: a staff member with no device is listed', (select count(*) from jsonb_array_elements(public.server_staff_without_alerts()) e where e ->> 'user_id' = test.id('zag_field')::text), 1::bigint);
+
+-- 5640 (REQ-693): the auto-clear runs and returns its counts
+select test.eq('auto clear: returns counts', (select (public.server_auto_clear_reviews() ? 'call_flags')), true);

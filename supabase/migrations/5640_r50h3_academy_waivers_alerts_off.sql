@@ -98,3 +98,21 @@ revoke all on function public.server_staff_without_alerts() from public, anon, a
 grant execute on function public.server_staff_without_alerts() to service_role;
 revoke all on function app.push_subscribe_pre3113(uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.push_subscribe_pre3113(uuid, jsonb) to service_role;
+
+-- REQ-693 (Abbas, Dec 4: "so many mark reviewed buttons ... could be automatically done"): flags nobody needs to click clear
+-- by themselves. A call or text flag and a hand-typed price flag still open after 7 days are marked reviewed by the site
+-- (reviewed_by empty, note "Cleared by the site after 7 days"). Run hourly by /api/jobs/purge. The buttons are removed.
+create or replace function public.server_auto_clear_reviews() returns jsonb
+language plpgsql volatile security definer set search_path = public, app as $$
+declare v_calls integer; v_prices integer;
+begin
+  update call_flags set reviewed_at = now(), review_note = 'Cleared by the site after 7 days'
+   where reviewed_at is null and created_at < now() - interval '7 days';
+  get diagnostics v_calls = row_count;
+  update bookings set price_reviewed_at = now(), price_review_note = 'Cleared by the site after 7 days'
+   where price_reviewed_at is null and price_flags <> '{}' and custom_price_at < now() - interval '7 days';
+  get diagnostics v_prices = row_count;
+  return jsonb_build_object('call_flags', v_calls, 'prices', v_prices);
+end $$;
+revoke all on function public.server_auto_clear_reviews() from public, anon, authenticated;
+grant execute on function public.server_auto_clear_reviews() to service_role;
