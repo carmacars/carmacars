@@ -27,7 +27,8 @@ create table if not exists contact_blocks (
 );
 create index if not exists contact_blocks_at_idx on contact_blocks (at desc);
 alter table contact_blocks enable row level security;
-create policy admin_read on contact_blocks for select to authenticated using (app.is_admin());
+create policy admin_all on contact_blocks for all to authenticated using (app.is_admin()) with check (app.is_admin());
+create trigger audit_contact_blocks after insert or update or delete on contact_blocks for each row execute function app.audit_row();
 comment on table contact_blocks is 'REQ-613 (5690): a phone number or email address that staff or the AI tried to send to a customer. The value is masked.';
 
 create function app.contact_mask(p text) returns text language sql immutable as $$
@@ -93,6 +94,7 @@ begin
 end $$;
 
 revoke all on function app.contact_log_removed(text, text, uuid) from public, anon, authenticated;
+grant execute on function app.contact_log_removed(text, text, uuid) to service_role;
 
 create function app.tg_contact_chat() returns trigger language plpgsql security definer set search_path = public, app as $$
 begin
