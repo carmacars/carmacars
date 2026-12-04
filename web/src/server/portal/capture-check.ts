@@ -13,7 +13,7 @@ export type IntentLike = { status: string } | null;
 
 /** Waits (ms) between the reads of the intent after a failed capture: a clash gets longer, a refusal one quick read. */
 export function recheckDelays(errorMessage: string): number[] {
-  return IDEMPOTENCY_CLASH.test(errorMessage) ? [800, 1600, 3200, 5000] : [0];
+  return IDEMPOTENCY_CLASH.test(errorMessage) ? [800, 1600, 3200, 5000] : [0, 700, 1500];
 }
 
 /** Read the intent again after a failed capture until it shows captured, or the waits run out. */
@@ -22,6 +22,8 @@ export async function recheckCapture(errorMessage: string, read: () => Promise<I
     if (ms) await sleep(ms);
     const now = await read().catch(() => null);
     if (now?.status === 'succeeded') return 'captured';
+    // REQ-651: the read itself failed (a network blip): we do not know, so we read again before we call it a failure
+    if (!now) continue;
     // refused for good: no wait changes it
     if (now && now.status !== 'requires_capture' && now.status !== 'processing') return 'failed';
   }
