@@ -104,6 +104,7 @@ revoke all on function app.studio_waiting_photos(integer) from public, anon, aut
 revoke all on function public.server_studio_list(uuid, integer) from public, anon, authenticated;
 revoke all on function public.server_studio_fill(uuid, integer) from public, anon, authenticated;
 revoke all on function public.server_studio_ready(uuid, uuid, boolean) from public, anon, authenticated;
+grant execute on function app.studio_waiting_photos(integer) to service_role;
 grant execute on function public.server_studio_list(uuid, integer) to service_role;
 grant execute on function public.server_studio_fill(uuid, integer) to service_role;
 grant execute on function public.server_studio_ready(uuid, uuid, boolean) to service_role;
