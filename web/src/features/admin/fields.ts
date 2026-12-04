@@ -6,6 +6,9 @@ const nice = (k: string) => { const s = k.replace(/_(cents|bps)$/, '').replace(/
 // settings whose meaning needs a sentence (0042: one turnaround between trips; the tolls, plates and vision settings)
 const LABELS: Record<string, string> = {
   // R50 hotfix 2 (5185): Add old photos
+  // REQ-494 (5831): the nightly job that closes a booking from a message or call saying the car came back
+  close_returned_enabled: 'Close returned bookings by itself (the nightly job)', close_returned_pattern: 'Words that say the car was returned (a regular expression, any case)',
+  close_returned_exclude: 'Words that make a message NOT count (a plan, a question, a denial)', close_returned_actor: 'Closed returns are recorded as this staff member (empty: the signing officer, else the first Admin)',
   old_photos_days: 'Add old photos: past bookings from the last this many days', old_photos_match_hours: 'Add old photos: a photo is suggested for a pickup or return within this many hours of it',
   old_photos_group_minutes: 'Add old photos: photos taken within this many minutes of each other are one group',
   // hotfix 3650: card payments on or off, the processor
