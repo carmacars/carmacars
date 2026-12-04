@@ -78,6 +78,14 @@ secrets() {
     mask "$val"
     export_env "$var" "$val"
   done
+  # 2026-12-04 (Quo turned its webhook off on Dec 2): the webhook signing secrets the quo and smshook steps keep in the
+  # vault. Before, only the ci deploy job exported them (to the Worker), so the website on the server (deploy-vps reads
+  # this step) had neither: Quo got 401 on every delivery and the Send SMS hook was refused.
+  for pair in quo_webhook_secret:QUO_WEBHOOK_SECRET auth_sms_hook_secret:AUTH_SMS_HOOK_SECRET; do
+    name="deploy_${pair%%:*}"; var="${pair##*:}"
+    val=$(jq -r --arg n "$name" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
+    if [ -n "$val" ]; then mask "$val"; mask "${val#v1,}"; export_env "$var" "$val"; else notice "No $name in the vault yet (the ci deploy's quo or smshook step makes it)"; fi
+  done
   # optional: the Google Maps server key (Places API (New) and Routes); without it the site uses the fake adapter
   val=$(jq -r '[.[] | select(.name == "deploy_google_maps_api_key")][0].v // empty' <<<"$rows")
   if [ -n "$val" ]; then

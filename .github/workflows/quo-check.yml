@@ -8,6 +8,16 @@ name: quo-check
 # (scripts/diag/comms-providers.mjs: GET requests only, no key printed).
 on:
   workflow_dispatch:
+    inputs:
+      redeliver:
+        description: "Quo's failed deliveries: none, list (read only) or retry (sends them again; the site must accept deliveries and the missed-call text be off)"
+        type: choice
+        options: [none, list, retry]
+        default: none
+      since:
+        description: Failed deliveries since this time (ISO 8601, e.g. 2026-11-20T00:00:00Z)
+        type: string
+        default: ''
 
 env:
   DB_BACKEND: ${{ vars.DB_BACKEND }}
@@ -32,6 +42,13 @@ jobs:
           if [ -z "$QUO_API_KEY" ]; then echo "::error::The repository secret QUO_API_KEY is not set"; exit 1; fi
           node --experimental-strip-types --no-warnings scripts/deploy/quo.mjs check | tee /tmp/quo.txt
           echo "::notice title=quo::$(head -n 1 /tmp/quo.txt)"
+      - name: Quo's failed deliveries (list, or retry)
+        if: inputs.redeliver == 'list' || inputs.redeliver == 'retry'
+        env:
+          QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+          SINCE: ${{ inputs.since }}
+          MODE: ${{ inputs.redeliver }}
+        run: node --experimental-strip-types --no-warnings scripts/deploy/quo-redeliver.mjs "$MODE" --url https://carmacars.ca/api/webhooks/quo --since "${SINCE:-$(date -u -d '-14 days' +%FT%TZ)}"
 
   comms:
     runs-on: ubuntu-24.04
@@ -65,6 +82,22 @@ jobs:
         run: |
           scripts/deploy/sb.sh sql-file scripts/diag/comms.sql > "$RUNNER_TEMP/comms.json"
           jq -r '.[0].d | to_entries[] | "\(.key): \(.value | tostring)"' "$RUNNER_TEMP/comms.json" | cut -c1-3000
+      # 2026-12-04 (Quo webhook disabled Dec 2): which signing secrets the website on the server has (names only), what
+      # Caddy answered Quo on /api/webhooks/quo (status counts, 7 days) and the last delivery the app recorded
+      - name: The website's webhook secrets and Quo's deliveries (read only)
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          source scripts/deploy/vps.sh
+          echo "web.env names: $(vps_ssh "sudo grep -oE '^(QUO_[A-Z_]+|AUTH_SMS_HOOK_SECRET|STRIPE_WEBHOOK_SECRET|TWILIO_AUTH_TOKEN)=' /opt/carmacars/web/web.env | tr -d = | sort | tr '\\n' ' '" < /dev/null)"
+          echo "Caddy answers to Quo (7 days):"
+          vps_ssh "sudo docker logs --since 168h supabase-caddy 2>&1 | grep -F '/api/webhooks/quo' | grep -oE '\"status\": ?[0-9]+' | sort | uniq -c" < /dev/null || true
+          echo "last lines:"
+          vps_ssh "sudo docker logs --since 168h supabase-caddy 2>&1 | grep -F '/api/webhooks/quo' | tail -n 3 | grep -oE '\"(ts|status|method|remote_ip|User-Agent)\": ?[^,]+' | tr '\\n' ' '" < /dev/null || true
+          echo
+          scripts/deploy/sb.sh sql "select max(received_at) as last_quo_delivery, count(*) filter (where received_at > now() - interval '7 days') as n7 from phone_webhook_log" || true
       - name: The server's function secrets (names only)
         continue-on-error: true
         run: |

@@ -5,7 +5,7 @@ import { door } from '@/server/door';
 import { contactsBook, phoneLine, webhookSecrets } from '@/integrations/phone';
 import { syncContacts, type Due, type SyncDb } from '@/features/phone/quo-contacts';
 import { textGenerator } from '@/integrations/llm';
-import { parseQuoEvent, transcriptText, verifyQuoSignature, type PhoneEvent } from '@/features/phone/webhook';
+import { isLate, parseQuoEvent, transcriptText, verifyQuoSignature, type PhoneEvent } from '@/features/phone/webhook';
 
 // The business phone line (migration 0085): what the Worker does with Quo. The database decides (matching, the
 // missed-call rule, opt-outs, templates, who may do what); this file verifies deliveries, sends texts through Quo from
@@ -57,8 +57,9 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
     if (n) await rpc('server_etransfer_receive', { p: { source: 'quo_sms', ref: (ev.quo_id ?? ev.event_id ?? `${ev.at}|${n.amount_cents}`).slice(0, 200), ...n, sent_at: ev.at } as unknown as Json }, SR)
       .catch((e: unknown) => console.error('quo e-Transfer notice', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
   }
-  // r36 (2110): a text that came in (once, not a retry) may get the FAQ's answer, after Quo has its 200
-  const asked = ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored;
+  // r36 (2110): a text that came in (once, not a retry) may get the FAQ's answer, after Quo has its 200; never one Quo
+  // delivered late (2026-12-04: no AI answer hours or days after the question)
+  const asked = ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored && !isLate(ev.at);
   const followUp = asked ? async () => {
     const { autoReply } = await import('@/server/auto-reply');
     const o = await autoReply('sms', ev.their_number!, ev.text!);

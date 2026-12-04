@@ -201,6 +201,15 @@ export function parseQuoEvent(body: unknown, deliveryId?: string | null, ourNumb
   };
 }
 
+/** 2026-12-04: a text Quo delivers later than this (its retries, or failed deliveries sent again after an outage) gets no
+ *  AI auto-reply. The missed-call text is decided in the database (app.phone_missed): turn it off in Program settings
+ *  while old deliveries are sent again. */
+export const LATE_MINUTES = 30;
+export function isLate(at: string | null | undefined, nowMs = Date.now()): boolean {
+  const t = at ? Date.parse(at) : NaN;
+  return Number.isFinite(t) && nowMs - t > LATE_MINUTES * 60_000;
+}
+
 /** A transcript as plain lines for the AI summary prompt. */
 export function transcriptText(t: Array<{ who: 'us' | 'them' | 'call'; text: string }> | null | undefined, max = 6000): string {
   // r48: a site call's transcript is one block of both sides ('call'): no speaker label
