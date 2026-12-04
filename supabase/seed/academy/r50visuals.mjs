@@ -516,6 +516,10 @@ function build() {
   add('manager-follow-up',
     S('See it: a follow-up', 'My team lists the follow-up. Call or text, agree one next step, then mark it followed up with a note.',
       flow('A follow-up', [['alert', 'A follow-up on My team'], ['phone', 'Call or text them'], ['check', 'Mark followed up, with the note']])));
+  // REQ-682 (5841): the Growth operator
+  add('growth-operator',
+    S('See it: a Growth week', 'Open Growth: read each car\'s views and bookings, follow up the leads, check the salespeople, then bring the numbers to the Admin call.',
+      flow('A Growth week', [['gauge', 'Each car: views and bookings'], ['userPlus', 'Leads followed up'], ['phone', 'Salespeople checked'], ['calendar', 'The town hall and Admin call']])));
   return V;
 }
 

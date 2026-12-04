@@ -134,6 +134,12 @@ const schema = z.object({
   WALLET_WWDR_CERT: z.string().optional(),
   WALLET_PASS_TYPE_ID: z.string().optional(),
   WALLET_TEAM_ID: z.string().optional(),
+  /** Google Wallet passes (REQ-351, 5845): the Google Pay and Wallet Console issuer ID, and the email and private key
+   *  (PKCS#8 PEM) of the Google Cloud service account added as a user of that issuer. All three set: "Add to Google
+   *  Wallet" shows on the booking page; any missing: hidden, and Admin > Settings lists it under setup. */
+  GOOGLE_WALLET_ISSUER_ID: z.string().optional(),
+  GOOGLE_WALLET_SA_EMAIL: z.string().optional(),
+  GOOGLE_WALLET_SA_KEY: z.string().optional(),
   /** Phone and browser alerts (migration 0300): the VAPID key pair, URL-safe base64 (the public key the 65-byte P-256
    *  point, the private key its 32-byte d), from the vault secrets deploy_vapid_public_key and deploy_vapid_private_key.
    *  Both set and well formed: the alerts cards show and the push job sends. Otherwise alerts are off and hidden. */

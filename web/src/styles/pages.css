@@ -593,6 +593,12 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .ecalc__lab output { font: 700 var(--fs-d4)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .ecalc__slider .range { margin-top: 0.35rem; }
 .ecalc__ins { margin-top: var(--s-2); }
+/* REQ-540: the owner's five costs a month, two to a row from a tablet up */
+.ecalc__costs { display: grid; grid-template-columns: 1fr; gap: var(--s-2) var(--s-3); margin: 0; padding: var(--s-3) 0 0; border: 0; border-top: 1px solid var(--grey-200); min-width: 0; }
+.ecalc__costs legend { padding: 0; margin-bottom: var(--s-2); }
+.ecalc__cost { min-width: 0; }
+.ecalc__cost .input { width: 100%; }
+@media (min-width: 600px) { .ecalc__costs { grid-template-columns: 1fr 1fr; } }
 .ecalc__out { position: relative; display: grid; align-content: start; gap: var(--s-3); padding: var(--s-5); background: var(--black); color: var(--white); border-radius: var(--r-3); overflow: hidden; }
 .ecalc__out::before { content: ""; position: absolute; right: -30%; top: -40%; width: 80%; aspect-ratio: 1; background: radial-gradient(closest-side, rgb(208 17 27 / 0.35), transparent); pointer-events: none; }
 .ecalc__out > * { position: relative; }

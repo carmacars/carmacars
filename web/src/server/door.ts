@@ -16,8 +16,8 @@ import { AGREEMENT_OPEN, ONBOARDING_OPEN, SIGN_FIRST_OPEN, requiredFor } from '@
 // checks what each role may read and do.
 const SR = { role: 'service_role' as const };
 export type Call = 'roles' | 'admin_list' | 'admin_read' | 'admin_save' | 'admin_do' | 'va_list' | 'va_read' | 'va_do' | 'field_read' | 'field_do' | 'investor_read' | 'investor_do' | 'ops_read' | 'ops_do';
-export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales' | null; va_functions?: Array<'finance' | 'fleet' | 'cs' | 'sales'>;
-  /** every staff function held, field work included (0197) */ functions?: Array<'finance' | 'fleet' | 'cs' | 'sales' | 'field'>; sales_work_mode?: 'in_person' | 'remote' | null; field: boolean; owner: boolean; renter: boolean; investor: boolean; staff: boolean; two_step_required: boolean; name: string | null;
+export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales' | 'growth' | null; va_functions?: Array<'finance' | 'fleet' | 'cs' | 'sales' | 'growth'>;
+  /** every staff function held, field work included (0197) */ functions?: Array<'finance' | 'fleet' | 'cs' | 'sales' | 'growth' | 'field'>; sales_work_mode?: 'in_person' | 'remote' | null; field: boolean; owner: boolean; renter: boolean; investor: boolean; staff: boolean; two_step_required: boolean; name: string | null;
   /** 0324: the greeting name (Settings > My profile), else the account's name */ greeting?: string | null;
   /** the academy gate is on and this staff member has not passed their paths yet (0207) */ academy_locked?: boolean;
   /** 1060: the academy passed, the staff agreement not signed yet: Welcome, the profile and the documents to sign only */ agreement_locked?: boolean;

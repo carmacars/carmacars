@@ -124,3 +124,23 @@ export function estimate(a: { at: number; days: number; occupancyDays: number; s
     slow: by[0]!, busy: by[by.length - 1]!, fees, beforeFees: fees === null, listedCents: whole(perDay / (1 - discountPct / 100)), discountPct,
     short: fees === null ? 0 : months.filter((m) => m.net < 0).length };
 }
+
+/** REQ-540 (the owner, Nov 11: "include maintenance and insurance costs and parking costs and cleaning costs and financing
+ *  costs"): the owner's own monthly costs of the car, typed by the owner (nothing preset). Insurance is the fleet policy
+ *  fee when Program settings has one (already in the fees line, so not counted twice), else what the owner types. */
+export const OWN_COSTS = [
+  { key: 'maintenance', label: 'Maintenance', hint: 'Oil, tires, brakes and repairs, averaged over a year' },
+  { key: 'insurance', label: 'Insurance', hint: 'Your own policy, if you keep one' },
+  { key: 'parking', label: 'Parking', hint: 'A spot or permit you pay for' },
+  { key: 'cleaning', label: 'Cleaning', hint: 'Washes and detailing you pay for yourself' },
+  { key: 'financing', label: 'Financing', hint: 'Your loan or lease payment' }
+] as const;
+export type OwnCostKey = (typeof OWN_COSTS)[number]['key'];
+export type OwnCosts = Partial<Record<OwnCostKey, number>>;
+
+/** The owner's costs a month in cents, and the average month left after them. `insuranceInFees`: the fleet policy fee is
+ *  already taken off in the estimate, so a typed insurance cost is not counted. Negative or missing values count as 0. */
+export function afterOwnCosts(averageCents: number, costs: OwnCosts, insuranceInFees: boolean): { costs: number; left: number } {
+  const total = OWN_COSTS.reduce((n, c) => (c.key === 'insurance' && insuranceInFees ? n : n + Math.max(0, Math.round(Number(costs[c.key]) || 0))), 0);
+  return { costs: total, left: averageCents - total };
+}
