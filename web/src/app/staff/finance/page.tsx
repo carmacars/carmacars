@@ -8,7 +8,7 @@ import { loadStripeCash } from '@/server/finance';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Finance', path: '/staff/finance', noindex: true, description: 'Cash position, money in and out, HST, receivables and the bank reconciliation.' });
-const TABS = ['overview', 'bank'] as const;
+const TABS = ['overview', 'bank', 'record'] as const;
 const MONTH = /^\d{4}-\d{2}-01$/;
 
 // r49 (3480): Finance > Money > Finance, Admin's Finance page for the Finance role (Finance only; the database checks each read)

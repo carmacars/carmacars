@@ -5645,9 +5645,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An invoice is created from the hub and appears everywhere it applies.
 
 ### REQ-587 Finance dashboard for cash, e-Transfers and manual card payments
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; the bank API check (RBC) is not done
+- Test: GAP (no e2e for the form; record_booking_payment is covered by the booking money tests)
 - Asked: Dec 3 19:00
 - Owner: "easily document cash that has been received and to quickly input what its for"
 - Rule: Staff record cash, e-Transfers and manual card payments quickly with what each is for, and initial manual card payments.

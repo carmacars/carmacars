@@ -26,6 +26,7 @@ reader and matching. This change fills the gaps against REQ-617's Done when.
   (toll_no_booking; urgent To dos email the Admin at once, 5051). Matching the notice closes it.
 - Toll page: **Charge the renter** says the charge is taken from the deposit first when the deposit is settled.
 - 5631: approving a reimbursement needs who it is for (owner, Dec 4: never an owner statement): billed to a renter's rental (booking number; a Finance To do to add the charge and take it from the deposit when settled), not on rental with the employee driving, or our own expense; the car comes from the pick, the booking or the plate. The tag shows on Field spending.
+- REQ-587: Finance > Record a payment: one short form for cash, e-Transfer, cheque or a hand-typed card payment on a booking (what it is for, how, amount, initials, note), through the same record_booking_payment as the booking's Money tab.
 - capture-check.ts: when Stripe cannot be read after a failed capture call, it is read again four times with waits
   before anything is recorded as failed.
 
@@ -39,3 +40,4 @@ reader and matching. This change fills the gaps against REQ-617's Done when.
 - supabase/tests/99_req617_ticket_407.sql
 - supabase/tests/99_r50_field_reimbursements.sql (5631 section)
 - web/src/server/portal/capture-check.test.ts
+- supabase/tests/99_r48_tips_and_payments (record_booking_payment, unchanged); the form itself has no e2e test yet (REQ-587 Test: GAP)
