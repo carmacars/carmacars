@@ -39,3 +39,13 @@ images."
 - Watch the eight reels of REQ-599 and list each idea with a decision (needs the owner's Chrome).
 - A shoot list per car, so the first filmed clips exist before reels can be approved.
 - Meta auto-posting stays paused until the owner says go.
+
+## REQ-765: nothing is posted by hand (owner, Dec 4 23:25)
+Owner: "Social media should not be posted by hand. It should be posted automatically if it gets approved during admin calls."
+- Rule: every approved post goes to the Facebook Page and Instagram by itself at its time: photos, reels, carousels (Instagram carousel,
+  Page multi-photo post) and stories (Instagram). Approval happens on Admin > Townhall call (a "Social posts to approve" panel) or on the
+  calendar. Auto-posting is on by default (the pause switch from the rethink is off). No post is ever "by hand".
+- TikTok: it has no posting API for us until TikTok approves our app, so it is removed from the calendar and never queued by hand.
+- Done when: an approved story and carousel are queued with by_hand false and go out through Meta (unit tests of the Graph calls,
+  database test of the queue); the townhall page lists posts to approve.
+- Code: `web/src/integrations/meta.ts` (story, carousel, multi-photo), `server/ads.ts`, migration 5780 (`social_queue.extra_paths`), `admin/townhall/live`.

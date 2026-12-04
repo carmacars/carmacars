@@ -72,7 +72,7 @@ function PostCard({ p, d, queuePage, refresh }: { p: CalPost; d: CalData; queueP
             {p.queue.map((q) => (
               <li key={q.id} className="rw-list__row">
                 <span className="rw-list__main"><b>{CHANNEL_WORDS[q.channel]}</b>
-                  <small>{QSTATUS[q.status] ?? q.status}{q.status === 'posted' ? '' : `, ${at(q.scheduled_at)}`}{q.by_hand || !d.meta.connected ? ', posted by hand (download and checklist)' : ', through Meta'}{q.error ? `. ${q.error}` : ''}</small>
+                  <small>{QSTATUS[q.status] ?? q.status}{q.status === 'posted' ? '' : `, ${at(q.scheduled_at)}`}{d.meta.connected ? ', through Meta' : ', waiting for Meta to be connected'}{q.error ? `. ${q.error}` : ''}</small>
                   {q.stats && <small data-testid={`cal-stats-${sid}-${q.channel}`}>Results: {[q.stats.views != null ? `${q.stats.views} views` : '', q.stats.likes != null ? `${q.stats.likes} likes` : '', q.stats.comments != null ? `${q.stats.comments} comments` : '',
                     q.stats.shares != null ? `${q.stats.shares} shares` : '', q.stats.saves != null ? `${q.stats.saves} saves` : ''].filter(Boolean).join(', ')}{q.stats.source === 'api' ? ' (from Meta)' : ''}</small>}
                 </span>
@@ -133,7 +133,7 @@ export function ContentCalendar({ d, base, status }: { d: CalData; base: string;
       </nav>
 
       <ul className="rw-cal__notes" data-testid="cal-notes">
-        <li data-testid="cal-meta"><b>Publishing.</b> {d.meta.connected ? `Meta is connected: approved Facebook Page${d.meta.instagram ? ' and Instagram' : ''} photos and reels post by themselves at their time.` : 'Meta is not connected yet: approved posts wait in the queue with a download and a checklist, and you post them by hand.'} Stories, carousels and every TikTok post are always by hand.
+        <li data-testid="cal-meta"><b>Publishing.</b> {d.meta.connected ? `Meta is connected: every approved post (photos, reels, carousels and stories) goes to the Facebook Page${d.meta.instagram ? ' and Instagram' : ''} by itself at its time. Nothing is posted by hand.` : 'Meta is not connected yet: connect it under Settings > Meta publishing so approved posts go out by themselves. Nothing is posted by hand.'} TikTok is not used until its posting API is approved.
           {' '}<Link prefetch={false} className="link" href={queuePage}>The queue</Link></li>
         <li data-testid="cal-autoreply"><b>Comments and messages.</b> {d.auto_reply.rule} Instagram: {d.auto_reply.instagram ? 'on' : 'off'}. Messenger: {d.auto_reply.messenger ? 'on' : 'off'}.</li>
         {learned && <li data-testid="cal-learned"><b>What worked.</b> {learned}</li>}

@@ -4,7 +4,7 @@ select test.mk_user('zsr_admin', 'admin');
 select test.mk_owner('zsr_olga', 'ZSROLGA1');
 select test.mk_vehicle('zsr_car', 'zsr_olga');
 create function pg_temp.v() returns uuid language sql as $$ select test.id('vehicle:zsr_car') $$;
-select test.eq('auto-posting is paused by default (the column default)', (select pg_get_expr(d.adbin, d.adrelid) from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum where d.adrelid = 'program_settings'::regclass and a.attname = 'social_auto_post_paused'), 'true');
+select test.eq('auto-posting is on by default (REQ-765, the column default)', (select pg_get_expr(d.adbin, d.adrelid) from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum where d.adrelid = 'program_settings'::regclass and a.attname = 'social_auto_post_paused'), 'false');
 update program_settings set social_auto_post_paused = true;
 select test.throws('a website photo cannot be queued', format($$insert into social_queue (channel, media_kind, media_path, caption, scheduled_at) values ('facebook_page', 'photo', 'vehicles/%s/front.jpg', 'x', now() + interval '1 day')$$, pg_temp.v()), 'made for social media');
 insert into social_videos (id, vehicle_id, path, mime, seconds, bytes) values (test.id('zsr-slide'), pg_temp.v(), 'vehicles/' || pg_temp.v() || '/social/' || test.id('zsr-slide') || '.mp4', 'video/mp4', 10, 1000000);
@@ -16,3 +16,4 @@ insert into social_queue (channel, media_kind, media_path, caption, scheduled_at
 select test.eq('paused: the Worker claims nothing, the post waits by hand', (select jsonb_array_length(public.server_social_queue_claim())), 0);
 select test.eq('the post is due and not posting', (select status from social_queue where media_path like '%' || test.id('zsr-img') || '%'), 'due');
 select test.eq('the month''s AI spend is shown against the $50 budget', (select (v #>> '{budget,budget_microusd}') || '|' || (v #>> '{budget,over}') from (select app.door(test.id('zsr_admin'), 'aal2', 'ops_read', 'social_video_kit', jsonb_build_object('vehicle', pg_temp.v())) as v) s), '50000000|false');
+select test.throws('a carousel''s other pictures must be social pictures', format($$insert into social_queue (channel, media_kind, media_path, extra_paths, caption, scheduled_at) values ('instagram', 'photo', 'vehicles/%s/social/img-%s.jpg', array['vehicles/%s/front.jpg'], 'x', now() + interval '1 day')$$, pg_temp.v(), test.id('zsr-img'), pg_temp.v()), 'social pictures only');

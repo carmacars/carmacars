@@ -3,7 +3,8 @@
 -- for social media. You need designated pictures for social media. And obviously, sample cards should never get posted to
 -- social media. ... some of them say real, when in reality, they're literally just static images." Strategy:
 -- docs/changes/2026-12-04-social-rethink.md. Built on social_drafts (0167), social_queue (2220), the calendar (3263).
---   1. Automatic posting through Meta is paused (Program settings, on by default) until staff turn it off.
+--   1. Posting is automatic: approved posts go to Facebook and Instagram by themselves (stories and carousels too, TikTok has no
+--      posting API for us). The pause switch (Program settings) exists and is off.
 --   2. A photo post uses only a social picture (social_images: 4:5 feed or 9:16 story, designed from real approved photos
 --      by the Social pictures maker), never a website photo or card. Enforced by a trigger on social_queue.
 --   3. A video post uses only filmed footage (social_videos.kind = 'filmed'); a photo slideshow is a Slideshow, never a reel.
@@ -21,8 +22,8 @@ begin
 end $$;
 
 -- ================================================================ settings and tables
-alter table program_settings add column if not exists social_auto_post_paused boolean not null default true;
-comment on column program_settings.social_auto_post_paused is 'Social rethink (5780, REQ-615): while on, the Worker posts nothing to Meta by itself; due posts wait to be posted by hand. Turn off once the new social strategy is approved.';
+alter table program_settings add column if not exists social_auto_post_paused boolean not null default false;
+comment on column program_settings.social_auto_post_paused is 'Social rethink (5780, REQ-615): while on, the Worker posts nothing to Meta by itself. Off by default: the owner (Dec 4 23:25) wants nothing posted by hand, so approved posts go out by themselves.';
 
 alter table program_settings add column if not exists social_ai_monthly_budget_microusd bigint not null default 50000000 check (social_ai_monthly_budget_microusd >= 0);
 comment on column program_settings.social_ai_monthly_budget_microusd is 'REQ-476: the most the owner will spend a month on AI photo and social tools (USD millionths): $50. Social pictures show what has been spent.';
@@ -35,6 +36,10 @@ language sql stable security definer set search_path = public, app as $$
     from (select coalesce(sum(c.cost_microusd), 0)::bigint as spent from provider_calls c
            where c.created_at >= app.local_midnight(date_trunc('month', app.local_date(p_now))::date)) s
 $$;
+
+alter table social_queue add column if not exists extra_paths text[] not null default '{}';
+comment on column social_queue.extra_paths is 'A carousel''s other pictures (the first is media_path): social pictures only.';
+update social_queue set by_hand = false where status in ('queued', 'due') and channel in ('facebook_page', 'instagram');
 
 alter table social_videos add column if not exists kind text not null default 'slideshow' check (kind in ('slideshow', 'filmed'));
 comment on column social_videos.kind is 'Social rethink (5780): slideshow = stills with a slow zoom (never posted as a reel); filmed = real footage uploaded by staff.';
@@ -67,6 +72,9 @@ begin
   if new.media_kind = 'photo' and not exists (select 1 from social_images si where si.path = new.media_path and si.removed_at is null) then
     raise exception 'A post uses a picture made for social media (Social pictures), never a website photo or card' using errcode = '23514';
   end if;
+  if exists (select 1 from unnest(new.extra_paths) e where not exists (select 1 from social_images si where si.path = e and si.removed_at is null)) then
+    raise exception 'A carousel uses social pictures only' using errcode = '23514';
+  end if;
   if new.media_kind = 'video' and not exists (select 1 from social_videos v where v.id = new.video_id and v.kind = 'filmed') then
     raise exception 'A video post uses filmed footage: a photo slideshow is not a reel' using errcode = '23514';
   end if;
@@ -84,12 +92,14 @@ update social_queue q set status = 'cancelled', error = 'Cancelled by the social
 alter function public.server_social_queue_claim() rename to server_social_queue_claim_pre5780;
 create function public.server_social_queue_claim() returns jsonb
 language plpgsql security definer set search_path = public, app as $$
+declare r jsonb;
 begin
   if (app.settings()).social_auto_post_paused then
     perform app.job_social_queue();
     return '[]'::jsonb;
   end if;
-  return public.server_social_queue_claim_pre5780();
+  r := public.server_social_queue_claim_pre5780();
+  return coalesce((select jsonb_agg(e || jsonb_build_object('format', q.format, 'extra_paths', to_jsonb(q.extra_paths))) from jsonb_array_elements(r) e join social_queue q on q.id = (e ->> 'id')::uuid), '[]'::jsonb);
 end $$;
 select pg_temp.copy_grants('public.server_social_queue_claim()'::regprocedure, 'public.server_social_queue_claim_pre5780()'::regprocedure);
 
@@ -102,6 +112,7 @@ declare
   v_action text := p ->> 'action';
   v_ch text;
   v_photo text;
+  v_extra text[] := '{}';
   v_caption text;
   v_reason text := nullif(btrim(coalesce(p ->> 'reason', '')), '');
   q social_queue;
@@ -121,16 +132,22 @@ begin
        where si.removed_at is null and si.vehicle_id is not distinct from x.vehicle_id and si.format = case when x.format = 'story' then 'story' else 'feed' end
        order by si.created_at desc limit 1;
       if v_photo is null then raise exception 'This post has no picture made for social media: make one for this car under Social pictures, then approve' using errcode = '23514'; end if;
+      if x.format = 'carousel' then
+        select coalesce(array_agg(t.path), '{}') into v_extra from (
+          select si.path from social_images si where si.removed_at is null and si.vehicle_id is not distinct from x.vehicle_id and si.format = 'feed' and si.path <> v_photo
+           order by si.created_at desc limit 4) t;
+        if cardinality(v_extra) = 0 then raise exception 'A carousel needs at least two social pictures of the car: make more under Social pictures, then approve' using errcode = '23514'; end if;
+      end if;
     end if;
     v_caption := left(x.caption || case when cardinality(x.hashtags) > 0 then E'\n\n' || array_to_string(x.hashtags, ' ') else '' end, 2200);
     foreach v_ch in array x.channels loop
       -- TikTok takes videos only; Instagram reels are MP4
-      continue when v_ch = 'tiktok' and x.format <> 'reel';
+      continue when v_ch = 'tiktok'; -- no posting API for us: never queued to be posted by hand
       continue when v_ch = 'instagram' and x.format = 'reel' and v.mime <> 'video/mp4';
-      insert into social_queue (channel, media_kind, media_path, video_id, draft_id, vehicle_id, caption, link, scheduled_at, created_by, format, by_hand, music)
+      insert into social_queue (channel, media_kind, media_path, video_id, draft_id, vehicle_id, caption, link, scheduled_at, created_by, format, by_hand, music, extra_paths)
       values (v_ch, case when x.format = 'reel' then 'video' else 'photo' end, case when x.format = 'reel' then v.path else v_photo end, case when x.format = 'reel' then v.id end,
-              x.id, x.vehicle_id, v_caption, x.link, app.social_cal_when(x.slot_date, x.best_times ->> v_ch), p_by, x.format, x.format in ('story', 'carousel'),
-              coalesce(nullif(btrim(coalesce(p ->> 'music', '')), ''), x.music))
+              x.id, x.vehicle_id, v_caption, x.link, app.social_cal_when(x.slot_date, x.best_times ->> v_ch), p_by, x.format, false,
+              coalesce(nullif(btrim(coalesce(p ->> 'music', '')), ''), x.music), v_extra)
       returning * into q;
       perform app.social_log(q.id, 'queued', format('%s, approved from the content calendar', v_ch), p_by);
     end loop;
