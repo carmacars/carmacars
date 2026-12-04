@@ -5066,6 +5066,15 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Rule: The owner earnings calculator includes maintenance, insurance, parking, cleaning and financing costs. Items 3 and 5 of the competitor list are approved; the item numbers refer to the assistant's report and are not mapped to REQs yet.
 - Done when: the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.
 
+### REQ-736 Stripe is closed: leave it out for now and bring Airwallex in
+- Status: not started
+- Proof: none yet
+- Test: to be added with the work
+- Asked: Dec 4 12:13 (thread "Add partner inventory to Sales")
+- Owner: "Stripe has fully closed your account, so there's no sense in having that in there at the moment. Definitely bring AirWallets in."
+- Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
+- Done when: no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.
+
 Declined (no Done when):
 Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews and inflated booking counts per car. These were declined and are not built. Reviews and booking counts show only real, cited data (the rule above: only real, cited data on public pages). A real-review import tool was built instead.
 
