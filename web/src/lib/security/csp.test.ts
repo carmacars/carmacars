@@ -38,6 +38,6 @@ test('r50 (5010): the media server is allowed on the call pages only', async () 
   assert.doesNotMatch(cspHeader('n', {}), /meet\.carmacars\.ca/);
 });
 
-test('5520: the Twilio Voice SDK may post its call reports to the region gateway (BR-446)', () => {
+test('5521: the Twilio Voice SDK may post its call reports to the region gateway (BR-446)', () => {
   assert.match(cspHeader('n', { voice: true }), /connect-src [^;]*https:\/\/eventgw\.us1\.twilio\.com/);
 });

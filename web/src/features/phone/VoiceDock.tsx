@@ -90,7 +90,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
           {number && <p className="vc-number">{number}</p>}
           <p className="vc-status" role="status" data-testid="voice-status">{status}</p>
         </div>
-        {/* 5520 (REQ-547): on a call you placed, what to say if it goes to voicemail (with your extension) */}
+        {/* 5521 (REQ-547): on a call you placed, what to say if it goes to voicemail (with your extension) */}
         {st.out && !pad && (st.phase === 'calling' || st.phase === 'in_call') && voicemailScript() && <p className="vc-hint small" data-testid="voice-vm-script">
           <b>Voicemail?</b> Say: &ldquo;{voicemailScript()}&rdquo;</p>}
         {st.phase === 'in_call' && (pad ? keypad('voice-dtmf') : <div className="vc-ctrls">

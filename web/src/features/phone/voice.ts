@@ -63,7 +63,7 @@ function loadSdk(): Promise<DeviceCtor> {
 }
 
 type TokenAnswer = { ok: true; token: string; ring: boolean; ttl: number; script?: string | null } | { ok: false; message: string };
-// 5520 (REQ-547): what to say on a voicemail when an outbound call is not answered (from the token; null: no extension yet)
+// 5521 (REQ-547): what to say on a voicemail when an outbound call is not answered (from the token; null: no extension yet)
 let script: string | null = null;
 export const voicemailScript = (): string | null => script;
 async function token(): Promise<TokenAnswer> {

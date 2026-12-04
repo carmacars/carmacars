@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db/repo';
 
 // 1880: "Play recording" on a call made from the site's Call button. The database decides who may hear it (the same people
 // as the calls and texts: Admins, customer service and Sales, app.server_phone_recording); the audio is in private storage
-// and this answers with a short-lived signed link to it. 5520: ?vm= plays a voicemail left on the person's extension.
+// and this answers with a short-lived signed link to it. 5521: ?vm= plays a voicemail left on the person's extension.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store' };
 
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Sign in first' }, { status: 401, headers: H });
   const q = new URL(req.url).searchParams;
-  // 5520: vm, a voicemail on a staff extension (its owner or an Admin)
+  // 5521: vm, a voicemail on a staff extension (its owner or an Admin)
   const vm = q.get('vm');
   const id = vm ?? q.get('id') ?? '';
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Unknown call' }, { status: 400, headers: H });

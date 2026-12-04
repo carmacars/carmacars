@@ -52,7 +52,7 @@ export function mediaOrigins(url: string | undefined | null): string[] {
 
 // Twilio's Voice SDK: signalling on wss://*.twilio.com (voice-js and the regional chunderw hosts), call insights on
 // eventgw, the ringing and dial tones on sdk.twilio.com. The audio itself is WebRTC media, which the policy does not cover.
-// 5520: the SDK posts its call reports to the region's gateway (eventgw.us1.twilio.com); blocked, every call filled the bug
+// 5521: the SDK posts its call reports to the region's gateway (eventgw.us1.twilio.com); blocked, every call filled the bug
 // reports with "Failed to fetch" (BR-446)
 const TWILIO_VOICE_CONNECT = ['wss://*.twilio.com', 'https://eventgw.twilio.com', 'https://eventgw.us1.twilio.com', 'https://sdk.twilio.com'];
 const TWILIO_VOICE_MEDIA = 'https://sdk.twilio.com';

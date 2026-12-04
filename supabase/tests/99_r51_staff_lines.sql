@@ -13,7 +13,7 @@ $$ select public.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
 update program_settings set phone_browser_calls = true where id = (app.settings()).id;
 
 -- ================================================================ 1. the extension
--- 5520: every active staff member holds an extension at once (no own number needed)
+-- 5521: every active staff member holds an extension at once (no own number needed)
 select test.ok('every staff member has an extension at once', (pg_temp.dr('sl51_fleet', 'ops_read', 'my_line') ->> 'extension') ~ '^[0-9]{2,4}$');
 select test.ok('Admin sets an extension (keeps theirs when empty)',
   (pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_set', jsonb_build_object('user_id', test.id('sl51_fleet'))) ->> 'extension') ~ '^[0-9]{1,4}$');

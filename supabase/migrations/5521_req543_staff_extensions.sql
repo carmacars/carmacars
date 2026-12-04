@@ -1,4 +1,4 @@
--- 5520 (REQ-132, REQ-543, REQ-544, REQ-545, REQ-547; queue doc sections 2, 38 to 41, 43; docs/changes/2026-12-04-staff-extensions.md).
+-- 5521 (REQ-132, REQ-543, REQ-544, REQ-545, REQ-547; queue doc sections 2, 38 to 41, 43; docs/changes/2026-12-04-staff-extensions.md).
 -- Every staff member gets an extension at once, and callers reach it through one extension line instead of a Twilio number
 -- per person. The owner, Dec 4: "the QUO menu has a prompt to tell people to input the extension number if they have it ...
 -- whether the Twilio phone number for the staff member is a extension number or their own phone number doesn't really
@@ -26,9 +26,9 @@ alter table program_settings
   add column if not exists phone_ext_greeting text not null default 'Hello, thank you for calling my extension. My name is {name}, {position} at CarmaCars. Please leave your name, number and a short message after the tone.'
     check (length(phone_ext_greeting) between 1 and 400 and position('{name}' in phone_ext_greeting) > 0);
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
-comment on column program_settings.phone_ext_key is 'Staff extensions (5520): the Quo menu option that forwards to the Twilio business number for extensions (0 to 9). Empty: Quo is not set up yet, staff are not told how callers reach them, and the Twilio number does not ask for an extension.';
-comment on column program_settings.phone_ext_prompt is 'Staff extensions (5520): what a caller hears on the Twilio business number before entering an extension.';
-comment on column program_settings.phone_ext_greeting is 'Staff extensions (5520, REQ-543): the one voicemail greeting of every extension; {name} and {position} are filled in. Staff cannot set their own.';
+comment on column program_settings.phone_ext_key is 'Staff extensions (5521): the Quo menu option that forwards to the Twilio business number for extensions (0 to 9). Empty: Quo is not set up yet, staff are not told how callers reach them, and the Twilio number does not ask for an extension.';
+comment on column program_settings.phone_ext_prompt is 'Staff extensions (5521): what a caller hears on the Twilio business number before entering an extension.';
+comment on column program_settings.phone_ext_greeting is 'Staff extensions (5521, REQ-543): the one voicemail greeting of every extension; {name} and {position} are filled in. Staff cannot set their own.';
 
 -- ================================================================ 1. extensions for every active staff member
 create function app.staff_ext_position(p_user uuid) returns text
@@ -203,7 +203,7 @@ create table staff_voicemails (
   saved_at      timestamptz
 );
 create index staff_voicemails_user on staff_voicemails (user_id, created_at desc);
-comment on table staff_voicemails is 'Staff extensions (5520): a voicemail left on a staff member''s extension. The audio is on our storage (storage_key); Twilio''s copy is deleted when Program settings say so.';
+comment on table staff_voicemails is 'Staff extensions (5521): a voicemail left on a staff member''s extension. The audio is on our storage (storage_key); Twilio''s copy is deleted when Program settings say so.';
 alter table staff_voicemails enable row level security;
 create policy admin_all on staff_voicemails for select to authenticated using (app.is_admin());
 revoke all on staff_voicemails from public, anon, authenticated;
