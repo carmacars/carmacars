@@ -1,4 +1,4 @@
--- 99: weekly conversion funnel (migration 5760, REQ-659): who may read it, the visit steps, the request steps, test
+-- 99: weekly conversion funnel (migration 5790, REQ-659): who may read it, the visit steps, the request steps, test
 -- renters left out, bots left out. Fixtures "fnl_".
 select test.suite('99 r51 funnel: weekly visit and request steps');
 select test.mk_user('fnl_admin', 'admin');
@@ -33,5 +33,5 @@ select test.ok('the door answers admin_read and va_read, not field_read',
   (app.door(test.id('fnl_admin'), 'aal2', 'admin_read', 'funnel_weekly', '{}') ? 'weeks')
   and (app.door(test.id('fnl_cs'), 'aal2', 'va_read', 'funnel_weekly', '{}') ? 'weeks'));
 select test.ok('the new functions are the server''s alone', not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where p.proname in ('funnel_weekly', 'door_pre5760') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')
+  where p.proname in ('funnel_weekly', 'door_pre5790') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')
         or not has_function_privilege('service_role', p.oid, 'execute'))));

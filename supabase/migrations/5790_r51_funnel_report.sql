@@ -1,4 +1,4 @@
--- 5760: weekly conversion funnel (REQ-659; queue section 158). SCHEMA_MARKER is set centrally at merge.
+-- 5790: weekly conversion funnel (REQ-659; queue section 158). SCHEMA_MARKER is set centrally at merge.
 -- No applied migration is edited.
 --   1. app.funnel_weekly(p_by, p): one row per week (Monday, Toronto time), newest first, in two parts.
 --      Visits (visitor_sessions, bots and staff left out): visits, 2+ pages, a car looked at, a price shown, the request
@@ -86,7 +86,7 @@ begin
 end $$;
 
 -- ================================================================ 2. the door
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre5760;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre5790;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -95,9 +95,9 @@ begin
     perform app.door_begin(p_user, p_aal);
     return app.funnel_weekly(p_user, coalesce(p, '{}'::jsonb) - '_va');
   end if;
-  return app.door_pre5760(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre5790(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre5760(uuid, text, text, text, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre5790(uuid, text, text, text, jsonb)'::regprocedure);
 
 revoke all on function app.funnel_weekly(uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.funnel_weekly(uuid, jsonb) to service_role;

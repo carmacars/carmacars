@@ -1,11 +1,11 @@
-# Weekly funnel and the Ajar uRent review (REQ-658, REQ-659; migration 5760)
+# Weekly funnel and the Ajar uRent review (REQ-658, REQ-659; migration 5790)
 
 The owner (Nov 17): "Optimize my conversion rate" and "If there are any yorent features that u built for ajar that could
 benefit carmacars then implement them for carmacars".
 
 ## Funnel (REQ-659), built
 
-Migration `5760_r51_funnel_report.sql`: `app.funnel_weekly(p_by, p)`, door `admin_read` and `va_read` `funnel_weekly`
+Migration `5790_r51_funnel_report.sql`: `app.funnel_weekly(p_by, p)`, door `admin_read` and `va_read` `funnel_weekly`
 (Admins, customer service, Sales). Screen: Visitors, Funnel tab (`web/src/features/visitors/FunnelReport.tsx`, steps and
 drops in `funnel.ts`). Test `supabase/tests/99_r51_funnel.sql`, unit test `funnel.test.ts`.
 
