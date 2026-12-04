@@ -40,6 +40,6 @@ export function RememberFilters({ id, names, kept = [] }: { id: string; names: s
         router.replace(`${path}?${q}`, { scroll: false });
       }
     } catch { /* private window or blocked storage: the list works without it */ }
-  }, [id, names, path, router, sp]);
+  }, [id, names, kept, path, router, sp]);
   return null;
 }
