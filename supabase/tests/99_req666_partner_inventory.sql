@@ -50,3 +50,12 @@ update partner_crm_connections c set location_id = l.location_id from r666_loc l
 
 -- 706: Sauga City Rentals
 select test.ok('Sauga City Rentals is on file as a partner', exists (select 1 from partners where business_name = 'Sauga City Rentals' and status = 'active'));
+
+-- 706 (5701): Sauga City Rentals' five cars from its public fleet page
+create function pg_temp.sauga() returns uuid language sql as $$ select id from partners where business_name = 'Sauga City Rentals' $$;
+select test.eq('Sauga City: five cars on file', (select count(*) from vehicles v join partners p on p.id = v.partner_id where p.business_name = 'Sauga City Rentals'), 5::bigint);
+select test.eq('Sauga City: the Urus is a 2024 with a confirmed year',
+  (select v.year::text || '/' || v.year_approximate::text from vehicles v where v.partner_sheet_name = 'Lamborghini Urus' and v.partner_id = pg_temp.sauga()), '2024/false');
+select test.eq('Sauga City: the Urus daily rate is its published $800 (no markup)',
+  (select rc.daily_rate_cents from rate_cards rc join vehicles v on v.id = rc.vehicle_id where v.partner_sheet_name = 'Lamborghini Urus' and v.partner_id = pg_temp.sauga() and rc.effective_to is null order by rc.effective_from desc limit 1), 80000::bigint);
+select test.eq('Sauga City: its cars are in the Other partners group', app.vehicle_supply_group((select id from vehicles where partner_sheet_name = 'GMC Yukon' and partner_id = pg_temp.sauga())), 'partner');

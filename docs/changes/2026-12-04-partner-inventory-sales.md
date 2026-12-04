@@ -10,9 +10,13 @@ The owner: "we need to make it easier for sales staff to see what cars are avail
 - **01 Motors steps.** A partner car's request or offer shows "Check with 01 Motors first" (four steps) on the booking page and on the offer screen while the partner has no partner ID (the CRM location id on its connection). Once the id is saved the steps stop.
 - **Sauga City Rentals** is on file as a partner with no cars. Commission and markup are empty until its terms are set.
 
+## Sauga City Rentals cars (migration 5701)
+
+Its public fleet page lists five cars (Lamborghini Urus 2024, Huracan STO 2021, GMC Yukon 2024, Audi A6 2024, Porsche Boxster 2019) with daily and weekly rates. They are added through `app.partner_fleet_import_0093`, published as requests with the studio stand-ins. Renters pay its published rate: markup and discount are 0 (no markup or REQ-423 discount was agreed for this partner). Commission stays empty. Seats, doors, drive and gearbox are empty because the page does not give them. Deposits and mileage are in the partner's notes.
+
 ## Still open (REQ-706)
 
-- Sauga City's cars and the photos of both partners' sites need the two website addresses and Sauga City's price sheet from the owner. The sandbox that built this cannot reach either site. Cars go in through `app.partner_fleet_import_0093` (the same path 01 Motors used); photos through the partner CRM photo feed (REQ-337) or an Admin upload.
+- Photos. 01 Motors' site images are ChatGPT-made pictures or pictures from other sites, so they are not imported. Sauga City's photos need the owner's yes and an upload from a machine that can reach its site.
 
 ## Guides
 
