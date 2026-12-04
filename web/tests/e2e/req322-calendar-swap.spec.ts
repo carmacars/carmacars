@@ -112,6 +112,8 @@ end $$`);
 
   await signIn(page, admin.email);
   await page.goto(`/admin/bookings/${b0!.booking_number}`, { waitUntil: 'networkidle' });
+  // the action sits in the More actions menu (closed on a phone)
+  if (!(await page.getByTestId('car-change').isVisible())) await page.getByTestId('more-actions-open').click();
   await page.getByTestId('car-change').click();
   const dlg = page.getByTestId('car-change-form');
   await expect(dlg).toBeVisible();
