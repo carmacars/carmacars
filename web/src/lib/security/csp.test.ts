@@ -12,6 +12,8 @@ test('the policy lets the Stripe Payment Element load its frames and scripts', (
   }
   for (const o of ['https://hooks.stripe.com', 'https://link.com', 'https://*.link.com']) assert.ok(p['frame-src']!.includes(o), `frame-src ${o}`);
   assert.ok(p['connect-src']!.includes('https://api.stripe.com'));
+  // 5680 (REQ-676): the Live map's street tiles
+  assert.ok(p['connect-src']!.includes('https://tiles.openfreemap.org'));
 });
 
 test('wallets (Apple Pay, Google Pay) may run in Stripe\'s frame', () => {

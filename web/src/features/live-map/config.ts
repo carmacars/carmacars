@@ -16,8 +16,10 @@ export const HIGHWAYS = '/live-map/highways.geojson';
 /** Release 26: the GTA's regions and municipalities (Statistics Canada via geoBoundaries, ODbL), the glow where people
  * live, two ridges and the towns (scripts/live-map/regions.mjs). Drawn under the water, so the land carries the map. */
 export const REGIONS = '/live-map/regions.geojson';
+/** 5680 (REQ-676): OpenStreetMap data as vector tiles from OpenFreeMap (free, no key, commercial use allowed, ODbL): streets, water, parks and names that line up. */
+export const OSM_TILES = 'https://tiles.openfreemap.org/planet';
 export const GLYPHS = '/live-map/fonts/{fontstack}/{range}.pbf';
-export const MAP_ATTRIBUTION = 'Basemap: Natural Earth. Boundaries: Statistics Canada via geoBoundaries (ODbL). GTA highways, arterial roads and ridges: CarmaCars';
+export const MAP_ATTRIBUTION = 'Map data: OpenStreetMap contributors via OpenFreeMap (OpenMapTiles). Fallback map: Natural Earth. Boundaries: Statistics Canada via geoBoundaries (ODbL). GTA highways, arterial roads and ridges of the fallback map: CarmaCars';
 
 /** [west, south, east, north]. */
 export type Bounds = [number, number, number, number];

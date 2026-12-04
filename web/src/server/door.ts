@@ -15,7 +15,7 @@ import { AGREEMENT_OPEN, ONBOARDING_OPEN, SIGN_FIRST_OPEN, requiredFor } from '@
 // user, refuses a staff session without the second factor while require_staff_two_step is on, and
 // checks what each role may read and do.
 const SR = { role: 'service_role' as const };
-export type Call = 'roles' | 'admin_list' | 'admin_read' | 'admin_save' | 'admin_do' | 'va_list' | 'va_read' | 'va_do' | 'field_read' | 'field_do' | 'investor_read' | 'investor_do' | 'ops_read' | 'ops_do';
+export type Call = 'roles' | 'admin_list' | 'admin_read' | 'admin_save' | 'admin_do' | 'va_list' | 'va_read' | 'va_do' | 'field_read' | 'field_do' | 'investor_read' | 'investor_do' | 'ops_read' | 'ops_do' | 'pulse_read';
 export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales' | null; va_functions?: Array<'finance' | 'fleet' | 'cs' | 'sales'>;
   /** every staff function held, field work included (0197) */ functions?: Array<'finance' | 'fleet' | 'cs' | 'sales' | 'field'>; sales_work_mode?: 'in_person' | 'remote' | null; field: boolean; owner: boolean; renter: boolean; investor: boolean; staff: boolean; two_step_required: boolean; name: string | null;
   /** 0324: the greeting name (Settings > My profile), else the account's name */ greeting?: string | null;
@@ -44,7 +44,7 @@ async function chosenFunction(): Promise<string | null> {
 
 // A read asked twice in one render (the frame's counts and the page, both reading the dashboard) goes to the
 // database once: React's cache() for the request, keyed by the call as text. Writes are never cached.
-const READS = new Set<Call>(['roles', 'admin_list', 'admin_read', 'va_list', 'va_read', 'field_read', 'investor_read', 'ops_read']);
+const READS = new Set<Call>(['roles', 'admin_list', 'admin_read', 'va_list', 'va_read', 'field_read', 'investor_read', 'ops_read', 'pulse_read']);
 const cachedRead = cache(async (key: string): Promise<unknown> => {
   const a = JSON.parse(key) as { p_user: string; p_aal: string; p_call: string; p_name: string; p: Json };
   return rpc('door', a, SR);

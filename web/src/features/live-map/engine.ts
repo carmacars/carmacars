@@ -8,7 +8,7 @@
 // pins that would cover each other fan out with a fine line back to their spot. Everything comes from this site
 // (config.ts), so it draws the same offline.
 import { CAR_SILHOUETTE, arc, clusterPins, separate, spiderOffsets, splitZoom, type Box, type Cluster, type ClusterIn } from './model';
-import { BASEMAP, FRAME_MAX_ZOOM, GLYPHS, HIGHWAYS, HOME_BOUNDS, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, type Bounds } from './config';
+import { FRAME_MAX_ZOOM, GLYPHS, HOME_BOUNDS, OSM_TILES, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, type Bounds } from './config';
 
 export interface PinSpec { id: string; lng: number; lat: number; colour: string; stage: string; hot: boolean; live: boolean; fresh: boolean; label: string;
   /** Release 26: the name on the pin (first name and last initial, or "Visitor in Toronto"); `known` puts real names first */
@@ -239,9 +239,9 @@ export class MapEngine {
     return {
       version: 8, glyphs: GLYPHS,
       sources: {
-        base: { type: 'geojson', data: BASEMAP, attribution: '' },
+        // 5680 (REQ-676): the streets, water, parks and names are OpenStreetMap's own (OpenFreeMap vector tiles), so a city and a street sit where they are
+        ofm: { type: 'vector', url: OSM_TILES, attribution: '' },
         land: { type: 'geojson', data: REGIONS, attribution: '' },
-        hwy: { type: 'geojson', data: HIGHWAYS, attribution: '' },
         // where the photo pins, home base and the fleet's cars sit: invisible, so the labels make room for them (Release 25)
         blockers: { type: 'geojson', data: EMPTY },
         // a photo pin moved aside to make room: a fine line back to its spot (Release 26)
@@ -266,11 +266,6 @@ export class MapEngine {
           'heatmap-weight': ['get', 'w'], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 11, 0.25],
           'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 7, 12 * k, 11, 170 * k], 'heatmap-opacity': 0.9,
           'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(40,52,74,0)', 0.2, 'rgba(46,62,92,0.35)', 0.5, 'rgba(66,86,124,0.45)', 0.8, 'rgba(120,124,150,0.45)', 1, 'rgba(170,150,130,0.5)'] } },
-        // the relief: the Niagara Escarpment and the Oak Ridges Moraine as a wide soft rise with a faint crest
-        { id: 'ridge', type: 'line', source: 'land', filter: ['==', ['get', 'k'], 'ridge'], layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#2f3a50', 'line-width': z(30, 64), 'line-blur': z(26, 54), 'line-opacity': 0.8 } },
-        { id: 'ridge-crest', type: 'line', source: 'land', filter: ['==', ['get', 'k'], 'ridge'], layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#55648a', 'line-width': z(1.2, 2), 'line-blur': z(1.5, 2), 'line-opacity': 0.45, 'line-offset': z(-3, -6) } },
         // where the leads are: a soft cyan to violet bloom on the land
         { id: 'heat', type: 'heatmap', source: 'heat', maxzoom: 13, paint: {
           'heatmap-weight': ['get', 'w'], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 11, 1.2],
@@ -283,31 +278,27 @@ export class MapEngine {
           paint: { 'line-color': '#5b6f96', 'line-width': z(5, 8), 'line-blur': z(4, 7), 'line-opacity': 0.16 } },
         { id: 'border', type: 'line', source: 'land', filter: ['all', ['==', ['get', 'k'], 'border'], ['==', ['get', 'lvl'], 'region']], layout: { 'line-join': 'round' },
           paint: { 'line-color': '#55678a', 'line-width': z(1.1, 1.6), 'line-opacity': 0.8 } },
-        // the water: near black and still, with one fine line along the shore; it covers the glow, so the light stays on land
-        { id: 'water', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'fill-color': '#07090e', 'fill-antialias': true } },
-        { id: 'shore-glow', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'line-color': '#24344d', 'line-width': 4 * k, 'line-blur': 4 * k, 'line-opacity': 0.5 } },
-        { id: 'shore', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: { 'line-color': '#334560', 'line-width': 0.9 * k, 'line-opacity': 0.85 } },
-        // highways: fine warm lines with a faint glow, a city at night
-        { id: 'roads', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'road'], layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#6e5a3c', 'line-width': z(0.7, 1.1), 'line-opacity': 0.5 } },
-        // the major arterials (Release 26): fine cool grey lines under the highways, the city's grid at night
-        { id: 'arterial', type: 'line', source: 'land', filter: ['==', ['get', 'k'], 'arterial'], layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#5d6a82', 'line-width': z(0.7, 1.3), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.45, 10, 0.7] } },
-        // the GTA's highways (Release 25): the same faint amber; the parkways a little thinner and darker
-        { id: 'hwy-glow', type: 'line', source: 'hwy', layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#f59e0b', 'line-width': z(5, 8), 'line-blur': z(4, 6), 'line-opacity': 0.07 } },
-        { id: 'hwy', type: 'line', source: 'hwy', layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': ['match', ['get', 'kind'], 'parkway', '#7a6646', '#9a7a4e'],
-            'line-width': ['interpolate', ['linear'], ['zoom'], 7, ['match', ['get', 'kind'], 'parkway', 0.7 * k, 1 * k], 11, ['match', ['get', 'kind'], 'parkway', 1.3 * k, 1.8 * k]],
-            'line-opacity': 0.7 } },
+        // the water, parks and streets: OpenStreetMap through OpenFreeMap, drawn as a city at night (REQ-676): near black water with
+        // a fine shore glow, dark parks, the street grid in cool grey, the arterials brighter, the highways in warm light
+        { id: 'water', type: 'fill', source: 'ofm', 'source-layer': 'water', paint: { 'fill-color': '#07090e', 'fill-antialias': true } },
+        { id: 'waterway', type: 'line', source: 'ofm', 'source-layer': 'waterway', minzoom: 9, paint: { 'line-color': '#0b1019', 'line-width': 1 * k } },
+        { id: 'shore-glow', type: 'line', source: 'ofm', 'source-layer': 'water', paint: { 'line-color': '#24344d', 'line-width': 4 * k, 'line-blur': 4 * k, 'line-opacity': 0.5 } },
+        { id: 'shore', type: 'line', source: 'ofm', 'source-layer': 'water', paint: { 'line-color': '#334560', 'line-width': 0.9 * k, 'line-opacity': 0.85 } },
+        { id: 'park', type: 'fill', source: 'ofm', 'source-layer': 'park', minzoom: 8, paint: { 'fill-color': '#12201f', 'fill-opacity': 0.7 } },
+        { id: 'roads-minor', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 10.5,
+          filter: ['all', ['in', ['get', 'class'], ['literal', ['minor', 'tertiary']]], ['!=', ['get', 'brunnel'], 'tunnel']], layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#2b3547', 'line-width': ['interpolate', ['linear'], ['zoom'], 10.5, 0.3 * k, 14, 1.2 * k], 'line-opacity': 0.9 } },
+        { id: 'roads-arterial', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 8.5,
+          filter: ['all', ['in', ['get', 'class'], ['literal', ['primary', 'secondary']]], ['!=', ['get', 'brunnel'], 'tunnel']], layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#5d6a82', 'line-width': ['interpolate', ['linear'], ['zoom'], 8.5, 0.5 * k, 14, 2 * k], 'line-opacity': 0.75 } },
+        { id: 'hwy-glow', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]], layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#f59e0b', 'line-width': z(5, 8), 'line-blur': z(4, 6), 'line-opacity': 0.09 } },
+        { id: 'hwy', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]], layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#b8925a', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5 * k, 11, 1.8 * k, 14, 3 * k], 'line-opacity': 0.8 } },
         // the regions' names: large, faint and widely spaced, under everything else that is written
         { id: 'region-label', type: 'symbol', source: 'land', filter: ['==', ['get', 'k'], 'region'],
           layout: { 'text-field': ['upcase', ['get', 'name']], 'text-font': ['noto-medium'], 'text-size': 13 * k, 'text-letter-spacing': 0.5, 'text-allow-overlap': false, 'text-padding': 6 * k },
           paint: { 'text-color': '#4d5b78', 'text-opacity': 0.75 } },
-        { id: 'ridge-label', type: 'symbol', source: 'land', filter: ['==', ['get', 'k'], 'ridge'], minzoom: 7.6,
-          layout: { 'symbol-placement': 'line', 'symbol-spacing': 900 * k, 'text-field': ['upcase', ['get', 'name']], 'text-font': ['noto-regular'], 'text-size': 10 * k,
-            'text-letter-spacing': 0.45, 'text-offset': [0, -1.2], 'text-padding': 10 * k, 'text-max-angle': 25 },
-          paint: { 'text-color': '#56637d', 'text-opacity': 0.7 } },
         // the geofence (Fleet tracking): a faint fill and a dashed edge; a trip's route: a cyan line with a soft glow
         { id: 'zone-fill', type: 'fill', source: 'zone', paint: { 'fill-color': '#22d3ee', 'fill-opacity': 0.04 } },
         { id: 'zone-edge', type: 'line', source: 'zone', paint: { 'line-color': '#22d3ee', 'line-width': 1.2 * k, 'line-opacity': 0.5, 'line-dasharray': [3, 3] } },
@@ -340,23 +331,20 @@ export class MapEngine {
           paint: { 'text-color': '#dbe4f3', 'text-halo-color': '#0b0e14', 'text-halo-width': 1.6 * k, 'text-opacity': ['case', ['==', ['get', 'known'], 1], 0.95, 0.7] } },
         // the labels, over the dots and under the clusters: a highway's number along its line (only closer in, and only where
         // nothing else is), then the towns and the cities, each on whichever side of its spot is free
-        { id: 'hwy-label', type: 'symbol', source: 'hwy', minzoom: 8.6,
-          layout: { 'symbol-placement': 'line', 'symbol-spacing': 420 * k, 'text-field': ['get', 'ref'], 'text-font': ['noto-medium'], 'text-size': 10 * k,
+        { id: 'hwy-label', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', minzoom: 8.6, filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]],
+          layout: { 'symbol-placement': 'line', 'symbol-spacing': 420 * k, 'text-field': ['coalesce', ['get', 'ref'], ['get', 'name']], 'text-font': ['noto-medium'], 'text-size': 10 * k,
             'text-letter-spacing': 0.08, 'text-padding': 8 * k, 'text-allow-overlap': false },
-          paint: { 'text-color': '#8a7656', 'text-halo-color': '#0f131a', 'text-halo-width': 2 * k, 'text-opacity': 0.85 } },
-        { id: 'cities', type: 'symbol', source: 'base', filter: ['==', ['get', 'k'], 'city'],
-          layout: { 'text-field': ['get', 'name'], 'text-font': ['noto-medium'], 'text-size': ['match', ['get', 'rank'], 1, 17 * k, 2, 13.5 * k, 12.5 * k], 'symbol-sort-key': ['get', 'rank'],
+          paint: { 'text-color': '#a08660', 'text-halo-color': '#0f131a', 'text-halo-width': 2 * k, 'text-opacity': 0.85 } },
+        { id: 'cities', type: 'symbol', source: 'ofm', 'source-layer': 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
+          layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['noto-medium'], 'text-size': ['match', ['get', 'class'], 'city', 15 * k, 12 * k], 'symbol-sort-key': ['coalesce', ['get', 'rank'], 50],
             // far enough out to clear a photo pin on the city's spot (a home-city lead sits exactly there)
             'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'top-left', 'bottom-left', 'top-right', 'bottom-right'], 'text-radial-offset': this.o.tv ? 2.9 : 2.4,
-            'text-justify': 'auto', 'text-letter-spacing': 0.2, 'text-max-width': 30, 'text-transform': 'uppercase', 'text-allow-overlap': false, 'text-padding': 4 * k },
-          paint: { 'text-color': ['match', ['get', 'rank'], 1, '#c3cee0', '#93a1b8'], 'text-halo-color': '#0b0e14', 'text-halo-width': 1.6 * k, 'text-halo-blur': 1 * k } },
-        // the owner's GTA cities (rank 3) as large as the basemap's smaller cities; the towns (rank 4) smaller and quieter
-        { id: 'towns', type: 'symbol', source: 'land', filter: ['==', ['get', 'k'], 'town'], minzoom: 7,
-          layout: { 'text-field': ['get', 'name'], 'text-font': ['match', ['get', 'rank'], 3, ['literal', ['noto-medium']], ['literal', ['noto-regular']]],
-            'text-size': ['match', ['get', 'rank'], 3, 12 * k, 10.5 * k], 'symbol-sort-key': ['get', 'rank'],
-            'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'center'], 'text-radial-offset': this.o.tv ? 2.6 : 2.2, 'text-letter-spacing': 0.16, 'text-transform': 'uppercase',
-            'text-allow-overlap': false, 'text-padding': 4 * k },
-          paint: { 'text-color': ['match', ['get', 'rank'], 3, '#8f9cb3', '#647189'], 'text-halo-color': '#0b0e14', 'text-halo-width': 1.4 * k } },
+            'text-justify': 'auto', 'text-letter-spacing': 0.18, 'text-max-width': 30, 'text-transform': 'uppercase', 'text-allow-overlap': false, 'text-padding': 4 * k },
+          paint: { 'text-color': ['match', ['get', 'class'], 'city', '#c3cee0', '#93a1b8'], 'text-halo-color': '#0b0e14', 'text-halo-width': 1.6 * k, 'text-halo-blur': 1 * k } },
+        { id: 'towns', type: 'symbol', source: 'ofm', 'source-layer': 'place', filter: ['==', ['get', 'class'], 'suburb'], minzoom: 10.5,
+          layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['noto-regular'], 'text-size': 10.5 * k, 'text-letter-spacing': 0.16, 'text-transform': 'uppercase',
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'center'], 'text-radial-offset': this.o.tv ? 2.6 : 2.2, 'text-allow-overlap': false, 'text-padding': 4 * k },
+          paint: { 'text-color': '#647189', 'text-halo-color': '#0b0e14', 'text-halo-width': 1.4 * k } },
         { id: 'cluster-glow', type: 'circle', source: 'clusters',
           paint: { 'circle-color': ['get', 'colour'], 'circle-radius': ['step', ['get', 'n'], 22 * k, 10, 28 * k, 40, 34 * k], 'circle-blur': 1, 'circle-opacity': ['case', ['==', ['get', 'hot'], 1], 0.55, 0.35] } },
         { id: 'cluster', type: 'circle', source: 'clusters',

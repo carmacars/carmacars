@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { VisitorPulse } from '@/features/pulse/VisitorPulse';
 import { InfoTip } from '@/components/InfoTip';
 import { pageMeta } from '@/features/seo/meta';
 import { door, requireInvestor } from '@/server/door';
@@ -63,6 +64,8 @@ export default async function InvestorHome() {
                 { key: 'proj', label: 'Returns, projected', values: plan.chart.projected, tone: 'dash' }
               ]} />
           </div>) : undefined} />
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
+      <VisitorPulse />
       <div className="pu-grid-2 pu-grid-2--wide">
         <div className="stack-lg">
           {h.investments.map((x) => {
