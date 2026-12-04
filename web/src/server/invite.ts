@@ -29,6 +29,7 @@ export async function inviteAs(adminId: string, i: InviteInput, asManager = fals
   if (!a.invite || !a.createForRecord) return { ok: false, code: 'refused', message: 'Invitations are not available.' };
   let userId = (await rpc('server_user_by_email', { p_email: email }, { role: 'service_role' })) as unknown as string | null;
   let existed = false;
+  if (userId && asManager) return { ok: false, code: 'refused', message: 'That address already signs in to CarmaCars. Ask an Admin to add them to your team.' };
   if (userId) {
     // already on file (a renter, a booking request, an earlier invitation): a sign-in for that record, unless it has one
     const made = await a.createForRecord(userId, email, name, passwordLinkTarget());

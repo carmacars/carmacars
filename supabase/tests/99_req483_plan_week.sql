@@ -7,10 +7,15 @@ select test.mk_user('s483p_a', 'field', null, 'driver');
 select test.mk_user('s483p_b', 'field', null, 'driver');
 select test.mk_user('s483p_c', 'field', null, 'driver');
 update staff_profiles set started_on = app.today() - 200 where user_id in (test.id('s483p_a'), test.id('s483p_b'), test.id('s483p_c'));
-update program_settings set field_shifts_manual = true, field_slots_auto = true, academy_gate = false, staff_agreement_gate = false;
+update program_settings set field_shifts_manual = true, field_slots_auto = true, academy_gate = false, staff_agreement_gate = false, field_jobs_auto_assign = 'least_busy';
 update app_events set processed_at = now() where processed_at is null;
 create temp table s483p_w as select app.shift_plan_week(now()) as w;
 grant select on s483p_w to public;
+-- slots other files left in next week would take the jobs of this file's days: clear that week first
+update field_jobs set shift_slot_id = null where shift_slot_id in (select id from field_shift_slots where starts_at >= ((select w from s483p_w))::timestamp at time zone 'America/Toronto' and starts_at < ((select w from s483p_w) + 7)::timestamp at time zone 'America/Toronto');
+delete from field_shift_offers where plan_id in (select id from field_shift_plans where starts_at >= ((select w from s483p_w))::timestamp at time zone 'America/Toronto' and starts_at < ((select w from s483p_w) + 7)::timestamp at time zone 'America/Toronto') or target_plan in (select id from field_shift_plans where starts_at >= ((select w from s483p_w))::timestamp at time zone 'America/Toronto' and starts_at < ((select w from s483p_w) + 7)::timestamp at time zone 'America/Toronto');
+delete from field_shift_plans where starts_at >= ((select w from s483p_w))::timestamp at time zone 'America/Toronto' and starts_at < ((select w from s483p_w) + 7)::timestamp at time zone 'America/Toronto';
+delete from field_shift_slots where starts_at >= ((select w from s483p_w))::timestamp at time zone 'America/Toronto' and starts_at < ((select w from s483p_w) + 7)::timestamp at time zone 'America/Toronto';
 create function test.s483p_at(p_day integer, p_hour integer) returns timestamptz language sql stable as $$
   select (((select w from s483p_w) + p_day)::text || ' ' || lpad(p_hour::text, 2, '0') || ':00')::timestamp at time zone 'America/Toronto' $$;
 create function test.s483p_do(p_who text, p_name text, p_args jsonb) returns jsonb language sql as $$
