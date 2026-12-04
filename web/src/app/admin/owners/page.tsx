@@ -46,7 +46,8 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
       <PageHead title="Owners" purpose="Every owner with their cars, applications, terms and invoices.">
         <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/owners/add-car" data-testid="add-car-for-owner">Add a car for an owner</Link>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/owners?view=agreements" data-testid="owners-agreements">Agreements</Link>
-        <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/owners?view=documents" data-testid="owners-documents">Document check</Link></PageHead>
+        <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/owners?view=documents" data-testid="owners-documents">Document check</Link>
+        <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/company-documents" data-testid="owners-company-documents">Documents to sign</Link></PageHead>
       <DataIssuesCard userId={user.id} audience="owner" refresh="/admin/owners" />
       <ListFilters id="admin-owners" base="/admin/owners" sp={sp} search={{ placeholder: 'Name, email or car' }}
         chips={{ name: 'status', label: 'Needs', options: [['', `All (${every.length})`], ['terms', 'Terms to approve'], ['invoices', 'Invoices open'], ['no_account', 'Not invited yet']] }} />

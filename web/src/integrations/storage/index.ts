@@ -3,6 +3,7 @@ import { env, required } from '@/lib/env';
 import { linkSecret } from '@/server/links';
 import { storageProviderFor } from '@/lib/platform/runtime';
 import type { StorageAdapter } from './types';
+import { siteOriginFor } from './browser-url';
 
 let cached: StorageAdapter | undefined;
 export async function storage(): Promise<StorageAdapter> {
@@ -12,7 +13,7 @@ export async function storage(): Promise<StorageAdapter> {
   const provider = storageProviderFor(e.STORAGE_PROVIDER);
   if (provider === 'supabase') {
     const { supabaseStorage } = await import('./supabase');
-    cached = supabaseStorage({ url: required('NEXT_PUBLIC_SUPABASE_URL'), serviceKey: required('SUPABASE_SERVICE_ROLE_KEY'), publicBase: e.NEXT_PUBLIC_VEHICLE_PHOTOS_URL });
+    cached = supabaseStorage({ url: required('NEXT_PUBLIC_SUPABASE_URL'), serviceKey: required('SUPABASE_SERVICE_ROLE_KEY'), publicBase: e.NEXT_PUBLIC_VEHICLE_PHOTOS_URL, siteOrigin: siteOriginFor(e.NEXT_PUBLIC_APP_URL) });
   } else if (provider === 'r2-binding') {
     const { r2BindingStorage } = await import('./r2-binding');
     cached = r2BindingStorage(e.NEXT_PUBLIC_VEHICLE_PHOTOS_URL, linkSecret());

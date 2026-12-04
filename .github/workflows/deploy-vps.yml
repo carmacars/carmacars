@@ -208,7 +208,7 @@ jobs:
             [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ] && [ -n "${PHOTOS_URL:-}" ] || { echo "::error title=deploy-vps::FILES_ON_R2=yes needs the secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and the variable NEXT_PUBLIC_VEHICLE_PHOTOS_URL (the public bucket's address)"; exit 1; }
             export STORAGE_PROVIDER=r2 R2_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" R2_BUCKET_PREFIX=carmacars-prod-
           fi
-          export NEXT_PUBLIC_VEHICLE_PHOTOS_URL="${PHOTOS_URL:-$NEXT_PUBLIC_SUPABASE_URL/storage/v1/object/public/vehicle-public}"
+          export NEXT_PUBLIC_VEHICLE_PHOTOS_URL="${PHOTOS_URL:-$APP_URL/storage/v1/object/public/vehicle-public}"
           # AI (r48 part AI, docs/hosting/off-cloudflare.md 2.2): every call goes down the chain Workers AI -> the server's own
           # models -> Gemini (not for private features), with no new secret. Workers AI's token: the WORKERS_AI_API_TOKEN secret,
           # else a Workers-AI-only token made by the CI token; never the CI token itself (it may edit DNS), so without either the
