@@ -79,7 +79,7 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
             clauses={CLAUSES.map((c) => ({ code: c.code, part: c.part, title: c.title, removable: c.removable, editable: c.editable, standard: standardText(c.code) }))} />
           : s.wording && Object.keys(s.wording.wording).length > 0 && <p className="small" data-testid="agreement-wording-note">{Object.keys(s.wording.wording).length} clause{Object.keys(s.wording.wording).length === 1 ? ' is' : 's are'} worded for this booking by an Admin.</p>}
         {s.current && <AgreementEditAll booking={s.booking_id} current={s.current} refresh={refresh} isAdmin={s.is_admin} />}
-        {bsBoxes && <ToolPane id="blindspot"><BlindSpotBoxesForm booking={s.booking_id} boxes={bsBoxes} refresh={refresh} /></ToolPane>}
+        {bsBoxes && <ToolPane id="blindspot"><BlindSpotBoxesForm booking={s.booking_id} boxes={bsBoxes.boxes} log={bsBoxes.log} refresh={refresh} /></ToolPane>}
         <AgreementActions booking={s.booking_id} refresh={refresh} waiting={!!s.waiting} finance={finance || s.is_admin} disputes={s.disputes} docBase={openDocs ? docBase : ''}
           edit={!!s.current} wording={!!s.wording?.is_admin} blindspot={!!bsBoxes} />
         {pack && (pack.pack ? <DisputePack v={pack} refresh={refresh} docBase={openDocs ? docBase : ''} />

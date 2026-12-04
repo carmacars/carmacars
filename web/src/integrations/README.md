@@ -14,4 +14,5 @@ the environment. Nothing outside these folders imports a provider's SDK or calls
 | llm | Workers AI text model (listing copy) | writes a plain draft from the facts | `LLM_PROVIDER` |
 | vision | Workers AI vision model through the Worker's AI binding: scanned toll notices, plate boxes (model and fallback in Program settings; the Llama 3.2 licence is accepted on first use) | a fixed parking notice and a plate box | `LLM_PROVIDER` (and the binding) |
 | crm | GoHighLevel API v2 with each partner's Private Integration token from the vault (migration 0147) | an in-memory GoHighLevel (`src/features/partner-crm/fake-ghl.ts`) | `CRM_PROVIDER` (unset: real in production) |
+| fax | Telnyx Fax API (a link to the PDF, a Fax Application and a fax number; REQ-694) | records the fax | `FAX_PROVIDER` (default `off`: sends nothing) |
 | tracker | none yet: the vendor's documentation is needed. `none` answers every call (locate, immobilize request, mileage) with "not connected" | none | `tracker()` |

@@ -1,3 +1,4 @@
+import { FaxVersion } from './FaxVersion';
 import './insurance.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
@@ -91,7 +92,8 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         return (<li key={v.id} data-testid="ins-version">
           <p className="ins-actions"><b>Version {v.version}: {v.kind === 'estimate' ? 'estimate' : 'invoice'}</b><span>{$(v.snapshot.total_cents)}</span>
             <span className="small muted">{t(v.sent_at)}{v.sent_by ? `, by ${v.sent_by}` : ''}{v.emailed_to ? `, to ${v.emailed_to}` : ', sent another way'}</span>
-            <a className="link small" href={`/files/insurer_invoice/${i?.id}:v${v.version}`} data-testid="ins-version-pdf">PDF</a></p>
+            <a className="link small" href={`/files/insurer_invoice/${i?.id}:v${v.version}`} data-testid="ins-version-pdf">PDF</a>
+            <FaxVersion booking={n} version={v.version} lastTo={null} mayMoney={x.may_money} /></p>
           {prev ? changes.length ? <ul className="ins-diff" data-testid="ins-version-diff">{changes.map((c) => <li key={c.label}><span>{c.label}</span><span><del>{c.before}</del> to <ins>{c.after}</ins></span></li>)}</ul>
             : <p className="small muted">The same as version {prev.version}.</p> : null}
           {/* 5204 (REQ-136): delivered means sent with no bounce in 24 hours (the provider gives no receipt) */}
@@ -109,6 +111,11 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         ...(i?.negotiating_at ? [['Negotiating', `${d(i.negotiating_at)}: ${i.negotiation_note ?? ''}`] as [string, string]] : []),
         ...(i?.written_off_cents ? [['Written off', `${$(i.written_off_cents)}: ${i.written_off_reason ?? ''}`] as [string, string]] : [])]} />
       {x.payments.length > 0 && <ul className="ins-history" data-testid="ins-payments">{x.payments.map((p, k) => <li key={k}><time>{d(p.at)}</time>{$(p.amount_cents)} by {METHOD[p.method] ?? p.method}</li>)}</ul>}
+      {x.may_money && i?.status === 'written_off' ? <div className="ins-actions">
+        <p className="small" data-testid="ins-written-off">This invoice is written off{i.written_off_reason ? `: ${i.written_off_reason}` : ''}.</p>
+        <Act ops action="insurer_money" payload={{ booking: n, action: 'undo_write_off' }} label="Undo the write-off" variant="primary" title={`Owed again: ${$(i.balance_cents)}`} testId="ins-undo-write-off" refresh={R} done="The invoice is open again."
+          fields={[{ name: 'reason', label: 'Why', required: true }]} />
+      </div> : null}
       {x.may_money && sentInvoice ? <div className="ins-actions">
         <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', client_id: `pay:${i!.id}:${i!.version}:${i!.paid_cents}` }} label="Record a payment" variant="primary" title="Money received from the insurer" testId="ins-pay" refresh={R} done="Payment recorded."
           fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i!.balance_cents },
