@@ -11,3 +11,4 @@
 .gs-paste:focus-visible { outline: 2px solid var(--red-600); outline-offset: 2px; }
 .gs-preview { max-width: 100%; max-height: 240px; height: auto; }
 .gs-file { font-size: 0.875rem; color: var(--grey-600); }
+.gs-section { margin: 24px 0 4px; font-size: 1.125rem; }

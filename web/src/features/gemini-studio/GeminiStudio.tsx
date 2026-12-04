@@ -4,11 +4,15 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { Card } from '@/features/admin/ui';
-import type { StudioItem, StudioSource } from './studio';
+import type { MarketingStudioItem, StudioItem, StudioSource } from './studio';
 
 // REQ-743: the Gemini studio screen. Per view: copy each image (in the words' numbering) and the words into the Gemini app,
 // then paste the image Gemini made here (Ctrl or Cmd+V on the paste box, or choose the file).
 type Car = { vehicleId: string; car: string; slug: string | null; items: StudioItem[] };
+/** One image to make: a listing view (kind view) or a Marketplace and social copy (kind marketing, 5741). */
+type Job = { kind: 'view' | 'marketing'; id: string; testId: string; label: string; car: string; prompt: string; sources: StudioSource[]; refused: string | null };
+const fromView = (it: StudioItem): Job => ({ kind: 'view', id: it.photoId, testId: `gs-view-${it.shot}`, label: it.label, car: it.car, prompt: it.prompt, sources: it.sources, refused: it.refused });
+const fromCopy = (it: MarketingStudioItem): Job => ({ kind: 'marketing', id: it.copyId, testId: 'gs-copy', label: it.label, car: it.car, prompt: it.prompt, sources: it.sources, refused: it.note && /^Refused|could not be read/.test(it.note) ? it.note : null });
 type State = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string };
 
 const srcUrl = (s: StudioSource) => `/api/admin/gemini-studio/source?bucket=${encodeURIComponent(s.bucket)}&path=${encodeURIComponent(s.path)}`;
@@ -25,7 +29,7 @@ async function copyImage(s: StudioSource): Promise<void> {
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }
 
-function View({ it, onDone }: { it: StudioItem; onDone: () => void }) {
+function View({ it, onDone }: { it: Job; onDone: () => void }) {
   const [st, setSt] = useState<State>({ kind: 'idle', text: '' });
   const [preview, setPreview] = useState<string | null>(null);
   const say = (kind: State['kind'], text: string) => setSt({ kind, text });
@@ -34,16 +38,16 @@ function View({ it, onDone }: { it: StudioItem; onDone: () => void }) {
     setPreview(URL.createObjectURL(file));
     say('busy', 'Saving the image...');
     const fd = new FormData();
-    fd.set('photo', it.photoId);
+    fd.set(it.kind === 'view' ? 'photo' : 'copy', it.id);
     fd.set('image', file);
     const r = await fetch('/api/admin/gemini-studio/paste', { method: 'POST', body: fd }).catch(() => null);
     const j = (await r?.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
     if (!r?.ok || !j?.ok) return say('error', j?.message ?? 'The image could not be saved. Try again.');
-    say('done', 'Saved. The site puts it on the backdrop and publishes it within a few minutes.');
+    say('done', it.kind === 'view' ? 'Saved. The site puts it on the backdrop and publishes it within a few minutes.' : 'Saved. It shows in the car\'s Marketplace and social photos within a few minutes.');
     onDone();
   };
   return (
-    <li className="gs-view" data-testid={`gs-view-${it.shot}`}>
+    <li className="gs-view" data-testid={it.testId}>
       <div className="gs-view__head"><strong>{it.label}</strong>{it.refused ? <span className="gs-note">Last paste refused: {it.refused}</span> : null}</div>
       <div className="gs-actions">
         {it.sources.map((s) => (
@@ -69,7 +73,16 @@ function View({ it, onDone }: { it: StudioItem; onDone: () => void }) {
   );
 }
 
-export function GeminiStudio({ cars }: { cars: Car[] }) {
+function groupCopies(items: readonly MarketingStudioItem[]) {
+  const out: Array<{ vehicleId: string; car: string; slug: string | null; items: MarketingStudioItem[] }> = [];
+  for (const it of items) {
+    const last = out[out.length - 1];
+    if (last && last.vehicleId === it.vehicleId) last.items.push(it); else out.push({ vehicleId: it.vehicleId, car: it.car, slug: it.slug, items: [it] });
+  }
+  return out;
+}
+
+export function GeminiStudio({ cars, copies }: { cars: Car[]; copies: MarketingStudioItem[] }) {
   const router = useRouter();
   const [fill, setFill] = useState<string>('');
   const queue = async () => {
@@ -88,7 +101,14 @@ export function GeminiStudio({ cars }: { cars: Car[] }) {
       </div>
       {cars.length === 0 ? <p className="ad-empty">No view is waiting for an image. Queue the next cars to start.</p> : cars.map((c) => (
         <Card key={c.vehicleId} title={c.car} aside={c.slug ? <Link className="link" href={`/cars/${c.slug}`}>Car page</Link> : undefined} testId="gs-car">
-          <ol className="gs-views">{c.items.map((it) => <View key={it.photoId} it={it} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>
+          <ol className="gs-views">{c.items.map((it) => <View key={it.photoId} it={fromView(it)} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>
+        </Card>
+      ))}
+      <h2 className="gs-section">Marketplace and social photos</h2>
+      <p className="gs-note">Each copy of a car&apos;s marketing set that needs a new place or a person. Copy the images and the words into Gemini, check the result (the same car, colour and angle, a new background, no licence plate, and for a lifestyle shot one fully dressed adult), then paste it here. Make a set on the car&apos;s Marketing photos.</p>
+      {copies.length === 0 ? <p className="ad-empty">No Marketplace or social copy is waiting for an image.</p> : groupCopies(copies).map((c) => (
+        <Card key={c.vehicleId} title={c.car} aside={c.slug ? <Link className="link" href={`/cars/${c.slug}`}>Car page</Link> : undefined} testId="gs-copies">
+          <ol className="gs-views">{c.items.map((it) => <View key={it.copyId} it={fromCopy(it)} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>
         </Card>
       ))}
     </div>

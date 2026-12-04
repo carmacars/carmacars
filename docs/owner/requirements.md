@@ -5128,9 +5128,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-743 Gemini subscription photo studio: every angle in the owner's order and backdrop, made and uploaded by Claude
 - Status: in progress
-- Proof: not started
-- Test: to be added with the work
+- Proof: 5740 and 5741, Admin > Listings > Gemini studio (web/src/app/admin/gemini-studio), worker.ts makeR48 and marketingFromStudio take the paste
+- Test: supabase/tests/99_req743_gemini_studio.sql, 99_req743_gemini_studio_marketing.sql, web/src/features/gemini-studio/studio.test.ts, r48.test.ts and marketing-studio.test.ts (REQ-743 tests)
 - Asked: Dec 4 12:20 (Toronto), after REQ-661 (no Gemini API key)
 - Owner: "But make sure there's something built where we have a Gemini subscription and all of the photos get prompted to be in the exact order that I want, with the exact same angles that I want, and they get generated in those angles with the exact same backdrop as needed. And you are prompting Gemini for me and putting in the photos into the website for me."
 - Rule: no Gemini API key and no API spend. Photos are made in the Gemini app on the owner's subscription: Claude (Claude in Chrome) copies each car's source photos and the site's exact prompt for each angle (the r48 order: side profile, front three-quarter, rear three-quarter, front, rear, dashboard, front seats, wheel) into Gemini, then pastes the result into the site's Gemini studio page. The site puts every outside view on the same dealership backdrop, checks it, and publishes it in the standard order.
-- Done when: an Admin page lists every car view waiting for an image with its source photos and exact prompt; a pasted image becomes the published view on the same backdrop in the right slot; one real car is done end to end in Chrome and checked on the car page.
+- Added Dec 4 15:38 (Toronto): "Use Gemini in the CarmaCars Chrome and use the CarmaCars email as well. Make sure it's not only for your listing photos, but also for social media content and marketplace photos."
+- Rule (15:38): Gemini runs in the CarmaCars Chrome profile on the CarmaCars Google Workspace account (rent@), never the owner's personal account. The studio also makes the Marketplace and social marketing copies (migration 5741); social posts take a Gemini picture on Social pictures (REQ-615).
+- Done when: an Admin page lists every car view waiting for an image with its source photos and exact prompt; a pasted image becomes the published view on the same backdrop in the right slot; one real car is done end to end in Chrome and checked on the car page. Marketplace and social copies that need a new place or a person are listed on the same page with their images and words, and a pasted image becomes the copy (5741).

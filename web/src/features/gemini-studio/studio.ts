@@ -3,9 +3,11 @@
 // Admin > Gemini studio into Gemini, then pastes the result back; the worker keys it onto the dealership (worker.ts makeR48).
 // This file turns a waiting view (public.server_studio_list, migration 5740) into exactly what makeR48 would have sent the
 // API: the same images in the same numbered order and the same words (r48Prompt). Pure; tested in studio.test.ts.
-import { R48_MAX_REFS, r48Angle, r48Prompt } from '../listing/r48.ts';
+import { DEALERSHIP_PLACE, R48_MAX_REFS, isDealership, r48Angle, r48Prompt, type R48Scene } from '../listing/r48.ts';
 import { carName, isExterior, type CarFacts } from '../listing/r45.ts';
 import { keyFor } from '../listing/studio-gate.ts';
+import { studioMovePrompt } from '../listing/marketing-studio.ts';
+import { letteringName } from '../car/studio.ts';
 
 export interface StudioRef { bucket: string; path: string; from?: string | null }
 export interface StudioItemRow {
@@ -52,4 +54,31 @@ export function byCar(items: readonly StudioItem[]): Array<{ vehicleId: string; 
     else out.push({ vehicleId: it.vehicleId, car: it.car, slug: it.slug, items: [it] });
   }
   return out;
+}
+
+// ---------------------------------------------------------------- REQ-743 (5741): Marketplace and social copies
+// A marketing copy waiting for the studio (public.server_studio_marketing_list): the same images and words the API was sent
+// (worker.ts marketingFromStudio): Image 1 the car's website view, Image 2 the scene's empty place or its photo of the real place.
+export interface MarketingStudioRow {
+  id: string; vehicle_id: string; scene: string; lifestyle: string | null; note: string | null; car: CarFacts | null; slug: string | null;
+  input: { label?: string | null; place?: string | null; reference?: string | null;
+    studio?: { path?: string | null; shot?: string | null; cover?: boolean | null; model?: string | null; plate?: string | null; same?: boolean | null; pose?: string | null; outfit?: string | null } | null } | null;
+}
+export interface MarketingStudioItem { copyId: string; vehicleId: string; car: string; slug: string | null; label: string; scene: string; lifestyle: string | null;
+  prompt: string; sources: StudioSource[]; note: string | null }
+
+export function marketingItem(row: MarketingStudioRow): MarketingStudioItem | null {
+  const st = row.input?.studio;
+  if (!st?.path || !isSourcePath('vehicle-public', st.path)) return null;
+  const label = row.input?.label ?? row.scene.replace(/_/g, ' ');
+  const scene: R48Scene = { code: row.scene, label, place: row.input?.place ?? null };
+  const plate = st.plate && isSourcePath('vehicle-public', st.plate) ? st.plate : null;
+  const reference = !plate && row.input?.reference && isSourcePath('vehicle-originals', row.input.reference) ? row.input.reference : null;
+  const prompt = studioMovePrompt({ place: isDealership(scene) ? DEALERSHIP_PLACE : (row.input?.place ?? label), label, plate: !!plate, reference: !!reference,
+    cover: !!st.cover, scene, name: st.cover && st.model ? letteringName(st.model) : null, pose: st.pose ?? null, outfit: st.outfit ?? null });
+  const sources: StudioSource[] = [{ bucket: 'vehicle-public', path: st.path, label: 'Image 1: the car\'s website photo' }];
+  if (plate) sources.push({ bucket: 'vehicle-public', path: plate, label: 'Image 2: the empty place' });
+  else if (reference) sources.push({ bucket: 'vehicle-originals', path: reference, label: 'Image 2: a photo of the real place' });
+  return { copyId: row.id, vehicleId: row.vehicle_id, car: carName(row.car ?? {}), slug: row.slug, label: st.pose ? `${label}, lifestyle (${st.pose})` : label,
+    scene: row.scene, lifestyle: row.lifestyle, prompt, sources, note: row.note };
 }

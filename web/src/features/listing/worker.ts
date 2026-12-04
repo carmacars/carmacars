@@ -23,7 +23,7 @@ import { BACKGROUND_SAME, DEALERSHIP_PLACE, borderDiff, isDealership, type R48Sc
 import { chromaKey, gateKey, keyFor, type FBox, type GateMeasures } from './studio-gate.ts';
 import { composeStudio, cropBox } from './studio-composite.ts';
 import { STUDIO_MOVE_CHECK_SCHEMA, STUDIO_MOVE_CHECK_SYSTEM, judgeStudioMove, studioMoveCheckPrompt, studioMovePrompt } from './marketing-studio.ts';
-import { COVER_SHOT, R48_ROOM_PATH, r48Angle, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt, r48StudioPath, type R48Verdict } from './r48.ts';
+import { COVER_SHOT, R48_ROOM_PATH, r48Angle, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt, r48StudioPath, marketingStudioPath, type R48Verdict } from './r48.ts';
 import { R45_PRESET, R45_SPEC, blurPlates, checkPrompt, CHECK_SCHEMA, CHECK_SYSTEM, isExterior, judgeCheck, promptFor, type CarFacts, type Verdict } from './r45.ts';
 import { imageSize } from '../drive-import/image-size.ts';
 
@@ -701,7 +701,21 @@ async function marketingFromStudio(d: WorkerDeps, m: MarketingInput): Promise<Jo
     await d.files.putPublic(path, srcBytes, 'image/jpeg');
     return out({ status: 'made', path, provider: 'local', note: 'The website photo, in its own scene' });
   }
-  if (!d.angleAi || !d.checkPhoto) return out({ status: 'needs_gemini', note: `${m.label} needs the image model. It is not set up.` });
+  // REQ-743 (5741): the image made in the Gemini app and pasted on Admin > Gemini studio, checked by eye there; the site still
+  // refuses one whose background did not change. The paste is removed once used, so a refused one is asked for again.
+  const pastedPath = marketingStudioPath(m.vehicle_id, m.id);
+  const pasted = await d.files.getPrivate(pastedPath).catch(() => null);
+  if (pasted) {
+    const drop = async () => { if (d.files.removePrivate) await d.files.removePrivate(pastedPath).catch(() => undefined); };
+    const img = await decodeImage(pasted).catch(() => null);
+    if (!img) { await drop(); return out({ status: 'needs_gemini', note: 'The pasted image could not be read: make it again in the Gemini studio' }); }
+    const fitted = fitFrame(img, EXTERIOR.width, EXTERIOR.height);
+    if (!st.same && borderDiff(fitted, src) < BACKGROUND_SAME) { await drop(); return out({ status: 'needs_gemini', note: 'Refused: the background did not change. Make it again in the Gemini studio' }); }
+    await d.files.putPublic(path, encodeJpeg(fitted, 88), 'image/jpeg');
+    await drop();
+    return out({ status: 'made', path, provider: 'gemini-app', note: st.pose ? 'Lifestyle shot made in the Gemini app' : 'Made in the Gemini app' }, 'ai');
+  }
+  if (!d.angleAi || !d.checkPhoto) return out({ status: 'needs_gemini', note: `${m.label}: waiting for the Gemini studio (Admin > Gemini studio)` });
   const scene: R48Scene = { code: m.scene, label: m.label, place: m.place };
   const plateBytes = st.plate && d.files.getPublic ? await d.files.getPublic(st.plate).catch(() => null) : null;
   const refBytes = !plateBytes && m.reference ? await d.files.getPrivate(m.reference).catch(() => null) : null;
