@@ -10,6 +10,7 @@ import type { AppLinks } from '@/lib/site';
 import { AppDownload } from '@/features/push/AppDownload';
 
 const SOCIAL: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', x: 'X', youtube: 'YouTube', linkedin: 'LinkedIn' };
+export const waLink = (e164: string) => `https://wa.me/${e164.replace(/\D/g, '')}`;
 
 type Link_ = { slug: string; kind: string; name: string; path: string };
 export function Footer({ s, reply, links = [], hubs, careers = false, apps, tracker = false }: { s: SiteSettings; reply: string; links?: Link_[]; hubs?: HubLinks; careers?: boolean; apps?: AppLinks; /** r48: the tracker product is on (its page exists) */ tracker?: boolean }) {
@@ -55,6 +56,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
           </ul></nav>}
           <div className="footer-contact"><h2>Talk to us</h2><ul>
             {s.phone && <li><a href={`tel:${s.phone}`}>{s.phone_display}</a><span>Phone and 24-hour roadside line</span></li>}
+            {s.whatsapp && <li><a href={waLink(s.whatsapp)} rel="noopener">WhatsApp</a></li>}
             {s.public_email && <li><a href={`mailto:${s.public_email}`}>{s.public_email}</a></li>}
             <li><span>{[s.opening_hours_text, reply].filter(Boolean).join('. ')}.</span></li>
             {napAddress(s).street && <li><span data-testid="footer-address">{napAddress(s).line}</span></li>}

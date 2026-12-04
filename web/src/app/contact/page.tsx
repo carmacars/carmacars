@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { SlotPicture } from '@/components/Picture';
+import { waLink } from '@/components/Footer';
 import { ContactForm } from '@/features/forms/ContactForm';
 import { businessLd, napAddress } from '@/features/seo/business';
 import { getBusinessFacts } from '@/features/seo/business-data';
@@ -34,6 +35,7 @@ export default async function Contact() {
           <div className="c-5 stack-lg">
             <table className="spec"><tbody>
               {s.phone && <tr><th scope="row">Phone</th><td>{tel(s.phone, s.phone_display)}</td></tr>}
+              {s.whatsapp && <tr><th scope="row">WhatsApp</th><td><a className="link" href={waLink(s.whatsapp)} rel="noopener">WhatsApp {s.whatsapp_display}</a></td></tr>}
               <tr><th scope="row">Email</th><td><Mail a={E.contact ?? s.public_email} /></td></tr>
               {s.roadside_phone && <tr><th scope="row">On a rental right now</th><td>Call the 24-hour incident and roadside line, {tel(s.roadside_phone, s.roadside_phone_display)}</td></tr>}
               <tr><th scope="row">Hours</th><td>{s.opening_hours_text}. {t.reply}.</td></tr>
