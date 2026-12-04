@@ -39,4 +39,6 @@ node --experimental-strip-types --no-warnings scripts/check-seo-copy.mjs
 node scripts/check-vendor-names.mjs
 # the owner's standing requirements: ids, status, Done when, proof and test for done items
 node scripts/check-requirements.mjs
+# the Admin progress board lists every requirement of that file (REQ-530)
+node web/scripts/requirements-board.mjs --check
 echo "TEXT CHECK PASSED"
