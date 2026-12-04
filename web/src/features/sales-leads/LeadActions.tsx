@@ -20,7 +20,7 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
   const h = holdWords(lead.hold);
   const blocked = (c.locked || h.locked) && !admin;   // another person's claim, or a hold Sales may not work through
   const links = contactLinks(lead);
-  // 5601 (REQ-562): Sales claims a lead before calling, texting or emailing it (the database refuses otherwise)
+  // 5770 (REQ-562): Sales claims a lead before calling, texting or emailing it (the database refuses otherwise)
   const claimFirst = Boolean(lead.claim_first) && !admin && !c.locked && !h.locked;
   const CLAIM_FIRST = 'Claim this lead first, then call, text or email them.';
   const closed = Boolean(lead.handled_at) || lead.outcome === 'won' || lead.outcome === 'lost';

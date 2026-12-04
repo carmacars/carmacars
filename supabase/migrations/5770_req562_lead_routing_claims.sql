@@ -1,4 +1,4 @@
--- 5601: lead routing, claims and the call before an offer (REQ-562, REQ-581, REQ-583, REQ-688, REQ-690; queue doc sections
+-- 5770: lead routing, claims and the call before an offer (REQ-562, REQ-581, REQ-583, REQ-688, REQ-690; queue doc sections
 -- 23, 58, 77, 79 and 189).
 -- The owner:
 --   REQ-562 (Dec 2): "a salesperson cant call or message a lead until they claim a lead".
@@ -51,7 +51,7 @@ declare
   d text := pg_get_functiondef(p_sig);
 begin
   if position(p_old in d) = 0 then
-    raise exception '5601: the text to change was not found in %: %', p_sig, left(p_old, 120);
+    raise exception '5770: the text to change was not found in %: %', p_sig, left(p_old, 120);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -75,31 +75,31 @@ select pg_temp.patch_fn('app.lead_contact(uuid, jsonb)'::regprocedure,
   '  perform app.lead_hold_guard(p_by, l.id);
 ',
   '  perform app.lead_hold_guard(p_by, l.id);
-  if v_ch <> ''note'' then perform app.lead_claim_guard(p_by, l.id); end if;   -- 5601 (REQ-562)
+  if v_ch <> ''note'' then perform app.lead_claim_guard(p_by, l.id); end if;   -- 5770 (REQ-562)
 ');
 -- the lead cards and page read claim_first: the viewer must claim before Call, Text and Email (the buttons mirror the guard)
-alter function app.sl_row(leads, uuid) rename to sl_row_pre5601;
+alter function app.sl_row(leads, uuid) rename to sl_row_pre5770;
 create function app.sl_row(l leads, p_by uuid) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select app.sl_row_pre5601(l, p_by) || jsonb_build_object('claim_first',
+  select app.sl_row_pre5770(l, p_by) || jsonb_build_object('claim_first',
     not coalesce(app.user_is_admin(p_by), false) and app.lead_hold_role(p_by) is null
     and l.handled_at is null and l.status in ('new', 'contacted', 'qualified') and coalesce(l.sales_outcome, '') not in ('won', 'lost')
     and l.assigned_to is distinct from p_by
     and not exists (select 1 from lead_claims c where c.lead_id = l.id and c.claimed_by = p_by and c.expires_at > now()))
 $$;
-select pg_temp.copy_grants('app.sl_row(leads, uuid)'::regprocedure, 'app.sl_row_pre5601(leads, uuid)'::regprocedure);
+select pg_temp.copy_grants('app.sl_row(leads, uuid)'::regprocedure, 'app.sl_row_pre5770(leads, uuid)'::regprocedure);
 
 select pg_temp.patch_fn('app.phone_staff_do(uuid, text, jsonb)'::regprocedure,
   '    perform app.lead_hold_guard(p_by, app.lead_hold_target(t.lead_id, t.number, t.renter_id));
 ',
   '    perform app.lead_hold_guard(p_by, app.lead_hold_target(t.lead_id, t.number, t.renter_id));
-    perform app.lead_claim_guard(p_by, app.lead_hold_target(t.lead_id, t.number, t.renter_id));   -- 5601 (REQ-562)
+    perform app.lead_claim_guard(p_by, app.lead_hold_target(t.lead_id, t.number, t.renter_id));   -- 5770 (REQ-562)
 ');
 select pg_temp.patch_fn('app.server_twilio_call_start_pre2460(jsonb)'::regprocedure,
   '  perform app.lead_hold_guard(v_user, app.lead_hold_target(t.lead_id, v_to, t.renter_id));
 ',
   '  perform app.lead_hold_guard(v_user, app.lead_hold_target(t.lead_id, v_to, t.renter_id));
-  perform app.lead_claim_guard(v_user, app.lead_hold_target(t.lead_id, v_to, t.renter_id));   -- 5601 (REQ-562)
+  perform app.lead_claim_guard(v_user, app.lead_hold_target(t.lead_id, v_to, t.renter_id));   -- 5770 (REQ-562)
 ');
 
 -- ================================================================ 2. claim windows: a day for owners, renewed by every interaction
@@ -122,7 +122,7 @@ select pg_temp.patch_fn('app.lead_contact(uuid, jsonb)'::regprocedure,
            cap_at = greatest(cap_at, greatest(expires_at, now()) + make_interval(mins => v_win)), extended_at = now() where lead_id = l.id;');
 
 -- opening the lead's page renews the viewer's own claim to at least one window from now
-alter function app.sales_lead(uuid, jsonb) rename to sales_lead_pre5601;
+alter function app.sales_lead(uuid, jsonb) rename to sales_lead_pre5770;
 create function app.sales_lead(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -137,9 +137,9 @@ begin
            cap_at = greatest(cap_at, now() + make_interval(mins => v_win))
      where lead_id = v_id and claimed_by = p_by and expires_at < now() + make_interval(mins => v_win);
   end if;
-  return app.sales_lead_pre5601(p_by, p);
+  return app.sales_lead_pre5770(p_by, p);
 end $$;
-select pg_temp.copy_grants('app.sales_lead(uuid, jsonb)'::regprocedure, 'app.sales_lead_pre5601(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.sales_lead(uuid, jsonb)'::regprocedure, 'app.sales_lead_pre5770(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 3 and 4. who sees a lead: hidden claims and the routing windows
 -- true when a salesperson may see the lead now: theirs (claimed, assigned, brought or entered by them), else not claimed by
@@ -166,7 +166,7 @@ $$;
 -- the new-lead alerts in waves (app.notification_recipients sends staff_lead_new and staff_owner_lead_new through
 -- app.lead_alert_users): no wave (when the lead comes in) leaves out Sales who are not customer service and do not hold the
 -- lead; wave managers is the Sales managers only; wave sales is the rest of Sales
-alter function app.lead_alert_users(text, jsonb) rename to lead_alert_users_pre5601;
+alter function app.lead_alert_users(text, jsonb) rename to lead_alert_users_pre5770;
 create function app.lead_alert_users(p_code text, p jsonb) returns table (user_id uuid, audience text)
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
@@ -174,14 +174,14 @@ declare
   v_holder uuid := coalesce(case when v_lead is not null then app.lead_holder(v_lead) end, nullif(p ->> 'assigned_to', '')::uuid);
 begin
   return query
-    select x.user_id, x.audience from app.lead_alert_users_pre5601(p_code, p) x
+    select x.user_id, x.audience from app.lead_alert_users_pre5770(p_code, p) x
      where p_code not in ('staff_lead_new', 'staff_owner_lead_new')
         or case coalesce(p ->> 'wave', '')
              when 'managers' then x.audience <> 'staff_admin' and app.user_va_has(x.user_id, 'sales') and not app.user_va_has(x.user_id, 'cs') and coalesce(app.staff_is_manager(x.user_id), false)
              when 'sales' then x.audience <> 'staff_admin' and app.user_va_has(x.user_id, 'sales') and not app.user_va_has(x.user_id, 'cs') and not coalesce(app.staff_is_manager(x.user_id), false)
              else x.audience = 'staff_admin' or x.user_id = v_holder or app.user_va_has(x.user_id, 'cs') or not app.user_va_has(x.user_id, 'sales') end;
 end $$;
-select pg_temp.copy_grants('app.lead_alert_users(text, jsonb)'::regprocedure, 'app.lead_alert_users_pre5601(text, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.lead_alert_users(text, jsonb)'::regprocedure, 'app.lead_alert_users_pre5770(text, jsonb)'::regprocedure);
 
 -- every minute: a lead alerted when it came in, still open and held by nobody, alerts the Sales managers at 10 minutes and
 -- all Sales at 15 (once each: the event's dedupe key)
@@ -240,7 +240,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
       or (select count(*) from calls c where c.direction = 'out' and c.status not in ('did not connect', 'your phone was not answered') and c.status not like 'not started%') >= 2
 $$;
 
-alter function app.send_offer(uuid, uuid, text, timestamptz) rename to send_offer_pre5601;
+alter function app.send_offer(uuid, uuid, text, timestamptz) rename to send_offer_pre5770;
 create function app.send_offer(p_booking uuid, p_sent_by uuid, p_message text default null, p_expires_at timestamptz default null) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare b bookings;
@@ -251,35 +251,35 @@ begin
      and not app.sales_call_ok(p_sent_by, b.renter_id) then
     raise exception 'Call the customer first: an offer goes after one call that connects, or after two calls to them.' using errcode = '23514';
   end if;
-  return app.send_offer_pre5601(p_booking, p_sent_by, p_message, p_expires_at);
+  return app.send_offer_pre5770(p_booking, p_sent_by, p_message, p_expires_at);
 end $$;
-select pg_temp.copy_grants('app.send_offer(uuid, uuid, text, timestamptz)'::regprocedure, 'app.send_offer_pre5601(uuid, uuid, text, timestamptz)'::regprocedure);
+select pg_temp.copy_grants('app.send_offer(uuid, uuid, text, timestamptz)'::regprocedure, 'app.send_offer_pre5770(uuid, uuid, text, timestamptz)'::regprocedure);
 
 -- a rental or an offer Sales enters by hand (Admin > New rental, Create an offer: often for a person the site has no record of
 -- yet, so no call can be logged) goes through send_offer: the rule is for offers to people who asked (requests, leads), so
 -- manual_rental_create and staff_offer_create are not asked
-alter function app.manual_rental_create(uuid, jsonb) rename to manual_rental_create_pre5601;
+alter function app.manual_rental_create(uuid, jsonb) rename to manual_rental_create_pre5770;
 create function app.manual_rental_create(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v jsonb;
 begin
   perform set_config('app.skip_call_gate', 'on', true);
-  v := app.manual_rental_create_pre5601(p_by, p);
+  v := app.manual_rental_create_pre5770(p_by, p);
   perform set_config('app.skip_call_gate', '', true);
   return v;
 end $$;
-select pg_temp.copy_grants('app.manual_rental_create(uuid, jsonb)'::regprocedure, 'app.manual_rental_create_pre5601(uuid, jsonb)'::regprocedure);
-alter function app.staff_offer_create(uuid, jsonb) rename to staff_offer_create_pre5601;
+select pg_temp.copy_grants('app.manual_rental_create(uuid, jsonb)'::regprocedure, 'app.manual_rental_create_pre5770(uuid, jsonb)'::regprocedure);
+alter function app.staff_offer_create(uuid, jsonb) rename to staff_offer_create_pre5770;
 create function app.staff_offer_create(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v jsonb;
 begin
   perform set_config('app.skip_call_gate', 'on', true);
-  v := app.staff_offer_create_pre5601(p_by, p);
+  v := app.staff_offer_create_pre5770(p_by, p);
   perform set_config('app.skip_call_gate', '', true);
   return v;
 end $$;
-select pg_temp.copy_grants('app.staff_offer_create(uuid, jsonb)'::regprocedure, 'app.staff_offer_create_pre5601(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.staff_offer_create(uuid, jsonb)'::regprocedure, 'app.staff_offer_create_pre5770(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 6. hottest first
 -- a time from a form value, or null when it is not one (a bad value never breaks the list)

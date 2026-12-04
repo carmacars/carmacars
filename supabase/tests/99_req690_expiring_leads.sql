@@ -1,4 +1,4 @@
--- 99: 5602 extensions and expiring bookings are leads (REQ-690). Fixtures start with "ex6" and "EX6".
+-- 99: 5771 extensions and expiring bookings are leads (REQ-690). Fixtures start with "ex6" and "EX6".
 select test.suite('99 req690 expiring booking leads');
 
 select test.mk_user('ex6_admin', 'admin');

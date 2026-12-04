@@ -378,7 +378,7 @@ do $$ begin
   end if;
 end $$;
 
--- 5601 (REQ-583): a salesperson sends the first offer only after a call that connects or two calls with the renter. Tests that
+-- 5770 (REQ-583): a salesperson sends the first offer only after a call that connects or two calls with the renter. Tests that
 -- send a first offer as Sales log two call attempts with the renter first (test.sales_called(staff, renter)).
 create or replace function test.sales_called(p_staff uuid, p_renter uuid) returns void language plpgsql as $$
 declare t phone_threads := app.phone_thread_for('+1416555' || lpad((abs(hashtext(p_renter::text || p_staff::text)) % 10000)::text, 4, '0'));

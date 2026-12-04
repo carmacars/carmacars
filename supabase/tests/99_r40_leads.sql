@@ -13,7 +13,7 @@ update program_settings set phone_enabled = true;
 
 create function pg_temp.dr(p_user text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb language sql as
 $$ select public.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
-create function pg_temp.lead(p_label text, p_email text, p_phone text, p_age interval default interval '20 minutes') returns uuid language sql as $$  -- 5601: 20 minutes, past the routing window for Sales
+create function pg_temp.lead(p_label text, p_email text, p_phone text, p_age interval default interval '20 minutes') returns uuid language sql as $$  -- 5770: 20 minutes, past the routing window for Sales
   insert into leads (id, kind, name, email, phone, source, message, created_at)
   values (test.id('lead:zl' || p_label), 'contact', 'Lead ' || p_label, p_email, p_phone, 'web', 'I need an SUV for 2 weeks', now() - p_age) returning id $$;
 create function pg_temp.ctx(p_user text, p_label text) returns jsonb language sql as

@@ -1,5 +1,5 @@
 // REQ-568 (Dec 2): the salesperson's steps, and that the job ends only when the payment is collected. The rules behind each
-// step are the database's (migration 5601): claim first (REQ-562), the claim windows (REQ-581), a call before the offer (REQ-583).
+// step are the database's (migration 5770): claim first (REQ-562), the claim windows (REQ-581), a call before the offer (REQ-583).
 export const SALES_STEPS: Array<[string, string]> = [
   ['Claim the lead', 'Other salespeople do not see it while you hold it: a renter lead for 15 minutes, an owner lead for a day. Each call, text, email, note or visit to its page adds time.'],
   ['Call them', 'You can send an offer after one call that connects, or after two calls.'],

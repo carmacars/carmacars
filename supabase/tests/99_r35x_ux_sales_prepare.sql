@@ -100,7 +100,7 @@ select test.throws('field staff and renters do not read it here', format($$selec
 -- ================================================================ 7. Sales' own offer tools on an offer (the owner: "edit offers or withdraw them or extend them")
 select test.mk_vehicle('UXD', 'ux_o');
 select test.mk_booking('UX-4', 'UXD', 'ux_r', test.ux_day(9), test.ux_day(11), 'requested');
-select test.sales_called(test.id('ux_sales'), (select renter_id from bookings where id = test.uxb('UX-4')));  -- 5601 (REQ-583)
+select test.sales_called(test.id('ux_sales'), (select renter_id from bookings where id = test.uxb('UX-4')));  -- 5770 (REQ-583)
 select test.eq('Sales send the offer', test.ux_try('ux_sales', 'va_do', 'send_offer', jsonb_build_object('booking', 'UX-4', 'sales_choice', 'for_carmacars', '_va', 'sales')), 'ok');
 select test.eq('it is out', (select status::text || '/' || current_offer_version from bookings where id = test.uxb('UX-4')), 'offered/1');
 select test.eq('Sales edit the offer in place', test.ux_try('ux_sales', 'ops_do', 'offer_revise', jsonb_build_object('booking', test.uxb('UX-4'), 'changes', '{}'::jsonb, '_va', 'sales')), 'ok');

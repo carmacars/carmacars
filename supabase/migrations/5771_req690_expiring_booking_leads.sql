@@ -1,4 +1,4 @@
--- 5602: extensions and expiring bookings are leads (REQ-690, queue doc section 189).
+-- 5771: extensions and expiring bookings are leads (REQ-690, queue doc section 189).
 -- The owner, Dec 1: "Extensions and expiring bookings should be considered leads too, which stays on the sales person that sold
 -- that rental until it is two hours before the rental ends, in which case it opens up to everybody". And: "Extensions have to be
 -- handled by the same salesperson, but if they're not helping them, then it can be assigned to a different salesperson or back to
@@ -18,7 +18,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '5602: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  if position(p_old in d) = 0 then raise exception '5771: the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -29,7 +29,7 @@ values ('expiring_booking_lead', 'sales', 'Rental ending soon: offer an extensio
         'A rental you sold ends within 48 hours. Call or text the renter and offer an extension. If you do not help them, it opens to every salesperson 2 hours before the rental ends.')
 on conflict (task_type) do nothing;
 
--- who sees a lead: as 5601, and until its opens_at only the assignee, customer service and Admins
+-- who sees a lead: as 5770, and until its opens_at only the assignee, customer service and Admins
 create or replace function app.sl_route_ok(p_user uuid, l leads, p_now timestamptz default now()) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(app.user_is_admin(p_user), false) or coalesce(app.user_va_has(p_user, 'cs'), false)
@@ -105,11 +105,11 @@ begin
   return n;
 end $$;
 
-alter function app.job_capture(timestamptz) rename to job_capture_pre5602;
+alter function app.job_capture(timestamptz) rename to job_capture_pre5771;
 create function app.job_capture(p_now timestamptz default now()) returns text
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  v text := app.job_capture_pre5602(p_now);
+  v text := app.job_capture_pre5771(p_now);
   n integer;
 begin
   begin

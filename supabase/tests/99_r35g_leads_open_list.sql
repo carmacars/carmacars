@@ -12,7 +12,7 @@ create function pg_temp.dr(p_user text, p_name text, p jsonb) returns jsonb lang
 $$ select public.door(test.id(p_user), 'aal2', 'ops_do', p_name, p) $$;
 create function pg_temp.lead(p_label text) returns uuid language sql as $$
   insert into leads (id, kind, name, email, source, created_at) values (test.id('lead:' || p_label), 'contact', 'Lead ' || p_label, p_label || '.lead@example.test', 'web',
-    now() - interval '20 minutes') returning id $$;  -- 5601: past the routing window for Sales
+    now() - interval '20 minutes') returning id $$;  -- 5770: past the routing window for Sales
 -- the claim log of a person moved back in time (as if the 5 minutes had passed)
 create function pg_temp.later(p_user text) returns void language sql as
 $$ update lead_claim_log set at = at - interval '6 minutes' where user_id = test.id(p_user) and by_user = test.id(p_user) $$;
