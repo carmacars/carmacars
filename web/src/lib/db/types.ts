@@ -39235,6 +39235,7 @@ export type Database = {
       server_hiring_sales_offer: { Args: { p_token: string }; Returns: Json };
       server_hiring_sales_yes: { Args: { p_token: string }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
+      server_inbox: { Args: { p_user: string }; Returns: Json };
       server_incident_digital: { Args: { p_by: string; p?: Json }; Returns: Json };
       server_incident_document: { Args: { p_by: string; p_document: string }; Returns: Json };
       server_incorporation_click: { Args: { p_by: string; p: Json }; Returns: Json };
@@ -39255,6 +39256,7 @@ export type Database = {
       server_listing_image_mode: { Args: never; Returns: Json };
       server_listing_result: { Args: { p_job: string; p: Json }; Returns: Json };
       server_live_topics: { Args: { p_user: string; p_scopes: string[] }; Returns: Json };
+      server_log_contact_block: { Args: { p_by: string; p_channel: string; p_detail: string }; Returns: undefined };
       server_manual_rental_sign_charge: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_manual_rental_sign_charged: { Args: { p_booking: string; p_by: string; p: Json }; Returns: Json };
       server_maps_take: { Args: { p_sku: string }; Returns: boolean };
@@ -39309,6 +39311,7 @@ export type Database = {
       server_owner_program_facts: { Args: never; Returns: Json };
       server_owner_program_facts_pre0710: { Args: never; Returns: Json };
       server_owner_record_debit_setup: { Args: { p_by: string; p: Json }; Returns: Json };
+      server_owner_referral_link: { Args: { p_application: string; p_code: string }; Returns: Json };
       server_owner_referred_cars: { Args: { p_by: string }; Returns: Json };
       server_owner_review: { Args: { p_by: string }; Returns: Json };
       server_owner_review_correct: { Args: { p_by: string; p: Json }; Returns: Json };

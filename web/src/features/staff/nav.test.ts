@@ -21,10 +21,10 @@ test('Sales in person with field work: the Sales jobs and the field jobs in one 
   for (const p of ['/staff/money', '/staff/fleet', '/staff/messages', '/staff/owner-forms']) assert.ok(!reach(['sales', 'field']).includes(p), p);
 });
 
-test('field work only: their four tabs and Me (my sales, referrals, profile, academy); adding a rental is a button on Sales (r35 part X)', () => {
+test('field work only: their four tabs, the Inbox (REQ-698) and Me (my sales, referrals, profile, academy); adding a rental is a button on Sales (r35 part X)', () => {
   assert.deepEqual(groups(['field']), ['Field work', 'Me']);
-  assert.equal(count(['field']), 5);
-  for (const p of ['/staff/field', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']) assert.ok(hrefs(['field']).includes(p), p);
+  assert.equal(count(['field']), 6);
+  for (const p of ['/staff/field', '/staff/inbox', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']) assert.ok(hrefs(['field']).includes(p), p);
   for (const p of ['/staff/field/sales', '/staff/field/referrals', '/staff/field/profile', '/staff/academy']) assert.ok(reach(['field']).includes(p), p);
   assert.deepEqual(actions(['field']).map((a) => `${a.on} ${a.href}`), ['/staff/field/sales /staff/field/rentals/new']);
   assert.ok(!reach(['field']).includes('/staff'));
@@ -71,7 +71,7 @@ const TOP: Record<string, string[]> = {
   fleet: ['/staff/fleet', '/staff/checks', '/staff/check-ins', '/staff/maintenance', '/staff/listings', '/staff/owners'],
   finance: ['/staff/money', '/staff/money?tab=deposits', '/staff/owner-money?tab=invoices', '/staff/tolls', '/staff/turo', '/staff/maintenance'],
   sales: ['/staff/requests', '/staff/visitors', '/staff/sales-leads', '/staff/owner-pipeline', '/staff/marketing'],
-  field: ['/staff/field', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']
+  field: ['/staff/field', '/staff/inbox', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']
 };
 
 test('each role: its group lists its pages in order, at most seven links, the rest one tap away as tabs', () => {
