@@ -103,7 +103,7 @@ export async function alertsAsk(userId: string): Promise<AlertsAsk | null> {
 }
 
 export type StaffWithoutAlerts = { user_id: string; name: string; role: 'admin' | 'va' | 'field'; reason: string | null; since: string | null };
-/** REQ-557, REQ-670 (5630): active staff with no device on, for the Admin Alerts page and the Team WhatsApp reminder. */
+/** REQ-557, REQ-670 (5640): active staff with no device on, for the Admin Alerts page and the Team WhatsApp reminder. */
 export async function staffWithoutAlerts(): Promise<StaffWithoutAlerts[]> {
   try { return ((await rpc('server_staff_without_alerts', {}, SR)) as unknown as StaffWithoutAlerts[]) ?? []; } catch { return []; }
 }

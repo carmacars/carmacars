@@ -100,3 +100,7 @@ select test.eq('the door still answers what it did before', (select app.door(tes
 select app.process_events(1000) >= 0 as processed;
 -- 1154's settings back to their defaults for the suites after this one
 update program_settings set academy_read_wpm = 200, academy_fail_cooldown_minutes = 2 where id = (app.settings()).id;
+
+-- 5640 (REQ-557): the staff-without-alerts list runs and is an array; a staff member with no device is in it
+select test.eq('alerts off: the list is an array', jsonb_typeof(public.server_staff_without_alerts()), 'array');
+select test.eq('alerts off: a staff member with no device is listed', (select count(*) from jsonb_array_elements(public.server_staff_without_alerts()) e where e ->> 'user_id' = test.id('zag_field')::text), 1::bigint);

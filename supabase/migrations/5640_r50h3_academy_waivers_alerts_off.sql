@@ -1,4 +1,4 @@
--- 5630 (R50 hotfix 3). SCHEMA_MARKER is not changed here: the deploy thread sets it at the merge.
+-- 5640 (R50 hotfix 3). SCHEMA_MARKER is not changed here: the deploy thread sets it at the merge.
 -- REQ-663: no staff member keeps an Academy waiver.
 --   1. Every active waiver is taken back (revoked_at set, kept as history). The gate holds each person again until they pass the
 --      sections that apply to them; the existing triggers on academy_waivers recompute onboarding and leads.
