@@ -26,7 +26,7 @@ select test.ok('the column has no default any more', (select column_default is n
 select test.throws('declining needs the reason', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', false))$$, test.xf_spend('Parking xf decline')), 'Say why');
 select test.lives('declined with the reason', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', false, 'note', 'Personal parking'))$$, test.xf_spend('Parking xf decline')));
 select test.eq('the reimbursement is declined with the reason', (select r.status || '/' || r.decline_reason from staff_reimbursements r where r.field_spend_id = test.xf_spend('Parking xf decline')), 'declined/Personal parking');
-select test.lives('approved', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', true))$$, test.xf_spend('Gas xf own')));
+select test.lives('approved (5561: Finance says it is our own expense)', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', true, 'charge_to', 'company'))$$, test.xf_spend('Gas xf own')));
 select test.eq('now owed, tied to its company expense, which says own money',
   (select r.status || '/' || (r.company_expense_id is not null)::text || '/' || e.paid_with from staff_reimbursements r join company_expenses e on e.id = r.company_expense_id where r.field_spend_id = test.xf_spend('Gas xf own')), 'owed/true/own');
 
@@ -65,3 +65,19 @@ select test.ok('the other field person does not', not exists (select 1 from noti
 select test.ok('the functions end their search_path with pg_temp',
   not exists (select 1 from pg_proc p where p.proname in ('spend_notice', 'field_spends_reimburse', 'reimbursements_view', 'reimbursement_paid', 'api_expense_add')
                and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')));
+
+-- ================================================================ 5561 (REQ-299 added rule): what a reimbursement is for, and the car
+select test.mk_owner('xf_olive');
+select test.mk_vehicle('XF5A', 'xf_olive');
+select test.lives('own money, for an owner statement', $$select test.xf_add('xf_a', '{"kind": "parts", "description": "Wiper xf owner", "amount_cents": 3000, "paid_with": "own"}')$$);
+select test.throws('approving a reimbursement needs what it is for', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', true))$$, test.xf_spend('Wiper xf owner')), 'Say what it is for');
+select test.throws('an owner statement expense needs the car', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', true, 'charge_to', 'owner_statement'))$$, test.xf_spend('Wiper xf owner')), 'Name the car');
+select test.throws('an unknown plate is refused', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', true, 'charge_to', 'owner_statement', 'plate', 'NOPE999'))$$, test.xf_spend('Wiper xf owner')), 'No car has plate');
+select test.lives('approved for the owner statement, the car named by its plate (any case, spaces)', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', true, 'charge_to', 'owner_statement', 'plate', %L))$$,
+  test.xf_spend('Wiper xf owner'), lower((select plate from vehicles where id = test.id('vehicle:XF5A')))));
+select test.eq('the tag and the car are kept; the expense row has the car and its owner',
+  (select s.charge_to || '/' || (s.vehicle_id = test.id('vehicle:XF5A'))::text || '/' || (e.vehicle_id = test.id('vehicle:XF5A'))::text || '/' || (e.owner_id = (select owner_id from vehicles where id = test.id('vehicle:XF5A')))::text
+     from field_spends s join company_expenses e on e.id = s.company_expense_id where s.id = test.xf_spend('Wiper xf owner')), 'owner_statement/true/true/true');
+select test.eq('Finance list: the tag and the plate', (select (x ->> 'charge_to') || '/' || (x ->> 'plate' = (select plate from vehicles where id = test.id('vehicle:XF5A')))::text
+   from jsonb_array_elements(app.fx_spends_list(test.id('xf_fin'), '{"show": "all"}')) x where x ->> 'id' = test.xf_spend('Wiper xf owner')::text), 'owner_statement/true');
+select test.lives('company money needs no tag', format($$select app.fx_spend_decide(test.id('xf_fin'), jsonb_build_object('id', %L, 'approve', true))$$, test.xf_spend('Wash xf company')));

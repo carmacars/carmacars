@@ -7,26 +7,39 @@ import { payIdentityReveal, spendDo } from '@/server/actions/field-work';
 // Finance and Admin (r35 part X; 0930, 0931): money field staff spent, to approve or refuse and to pay back, and who has not entered
 // their pay details. The SIN and the void cheque open only with a reason, and the database logs each view first.
 export interface SpendRow { id: string; staff: string; kind: string; spent_on: string; description: string; amount_cents: number; hst_cents: number; vehicle: string | null; booking: string | null;
-  paid_with: 'own' | 'company'; status: string; note: string | null; receipt_url: string | null; service: boolean }
+  paid_with: 'own' | 'company'; status: string; note: string | null; receipt_url: string | null; service: boolean;
+  /** REQ-299 (5561): what a reimbursement is for, and the car's plate */
+  charge_to?: 'company' | 'owner_statement' | null; plate?: string | null }
 export interface PayIdRow { user_id: string; name: string; legal_name: string | null; email: string | null; phone: string | null; sin: string | null; cheque: boolean; complete: boolean; missing: string[] }
+const FOR: Record<string, string> = { company: 'Our own expense', owner_statement: 'Owner statement' };
 const STATUS: Record<string, string> = { submitted: 'Waiting', approved: 'Approved', refused: 'Declined', reimbursed: 'Paid back' };
 
 function SpendActions({ r }: { r: SpendRow }) {
   const router = useRouter();
   const [note, setNote] = useState('');
+  const [forWhat, setForWhat] = useState<'' | 'company' | 'owner_statement'>(r.charge_to ?? '');
+  const [plate, setPlate] = useState(r.plate ?? '');
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const go = (action: 'field_spend_decide' | 'field_spend_paid_back', approve?: boolean) => start(async () => {
     setErr(null);
     // r50: a decline always says why (the person is told)
     if (approve === false && note.trim().length < 3) { setErr('Say why it is declined: they see the reason.'); return; }
-    const x = await spendDo(action, { id: r.id, approve, note });
+    // REQ-299 (5561): a reimbursement says what it is for; an owner statement expense names the car
+    if (approve === true && r.paid_with === 'own' && !forWhat) { setErr('Say what it is for: our own expense or an owner statement.'); return; }
+    if (approve === true && forWhat === 'owner_statement' && !plate.trim()) { setErr('Enter the car\'s plate: it goes on that car\'s owner statement.'); return; }
+    const x = await spendDo(action, { id: r.id, approve, note, ...(approve && forWhat ? { charge_to: forWhat } : {}), ...(approve && plate.trim() && plate !== (r.plate ?? '') ? { plate } : {}) });
     if (!x.ok) { setErr(x.message); return; }
     router.refresh();
   });
   return (
     <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-1)' }}>
       {r.status === 'submitted' && <>
+        {r.paid_with === 'own' && <>
+          <select className="select" style={{ maxWidth: '12rem' }} value={forWhat} onChange={(e) => setForWhat(e.target.value as typeof forWhat)} aria-label="What it is for" data-testid={`spend-for-${r.id}`}>
+            <option value="">What is it for?</option><option value="company">Our own expense</option><option value="owner_statement">Owner statement</option></select>
+          <input className="input" style={{ maxWidth: '8rem' }} placeholder="Car plate" value={plate} onChange={(e) => setPlate(e.target.value)} aria-label="Car plate" data-testid={`spend-plate-${r.id}`} />
+        </>}
         <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => go('field_spend_decide', true)} data-testid={`spend-approve-${r.id}`}>Approve</button>
         <input className="input" style={{ maxWidth: '12rem' }} placeholder="Why declined" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Why declined" data-testid={`spend-reason-${r.id}`} />
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => go('field_spend_decide', false)} data-testid={`spend-decline-${r.id}`}>Decline</button></>}
@@ -43,7 +56,7 @@ export function SpendingPanel({ rows }: { rows: SpendRow[] }) {
       {rows.length === 0 ? <p className="small muted">Nothing waiting.</p> : <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Table"><table className="ad-table ad-table--dense"><thead><tr><th>Who</th><th>What</th><th>Amount</th><th>Receipt</th><th>Status</th><th /></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.id}><td>{r.staff}<br /><span className="small muted">{r.spent_on}</span></td>
           <td>{r.description}{r.vehicle ? <><br /><span className="small muted">{r.vehicle}{r.booking ? `, ${r.booking}` : ''}</span></> : null}{r.service ? <><br /><span className="small">Service: already on the car</span></> : null}</td>
-          <td>{money(r.amount_cents + r.hst_cents, { cents: true })}<br /><span className="small muted">{r.paid_with === 'own' ? 'Their own money: pay back' : 'Company card/cash'}</span></td>
+          <td>{money(r.amount_cents + r.hst_cents, { cents: true })}<br /><span className="small muted">{r.paid_with === 'own' ? 'Their own money: pay back' : 'Company card/cash'}</span>{r.charge_to ? <><br /><span className="small" data-testid={`spend-tag-${r.id}`}>{FOR[r.charge_to]}{r.plate ? `, ${r.plate}` : ''}</span></> : null}</td>
           <td>{r.receipt_url ? <a className="link" href={r.receipt_url} target="_blank" rel="noreferrer">Open</a> : <span className="small">Missing</span>}</td>
           <td>{STATUS[r.status] ?? r.status}{r.note ? <><br /><span className="small muted">{r.note}</span></> : null}</td><td><SpendActions r={r} /></td></tr>)}</tbody></table></div>}
     </section>

@@ -11,19 +11,28 @@ export const IDEMPOTENCY_CLASH = /another in-progress request using this idempot
 export type CaptureCheck = 'captured' | 'failed';
 export type IntentLike = { status: string } | null;
 
+/** REQ-651: the waits when Stripe could not be read. */
+export const UNREACHABLE_WAITS = [800, 1600, 3200, 5000];
+
 /** Waits (ms) between the reads of the intent after a failed capture: a clash gets longer, a refusal one quick read. */
 export function recheckDelays(errorMessage: string): number[] {
-  return IDEMPOTENCY_CLASH.test(errorMessage) ? [800, 1600, 3200, 5000] : [0];
+  return IDEMPOTENCY_CLASH.test(errorMessage) ? [...UNREACHABLE_WAITS] : [0];
 }
 
-/** Read the intent again after a failed capture until it shows captured, or the waits run out. */
+/** Read the intent again after a failed capture until it shows captured, or the waits run out. REQ-651: when Stripe cannot
+ *  be read at all, it is read again with the longer waits before anything is called a failure (a timeout on the capture
+ *  call often means the capture went through). */
 export async function recheckCapture(errorMessage: string, read: () => Promise<IntentLike>, sleep: (ms: number) => Promise<void>): Promise<CaptureCheck> {
-  for (const ms of recheckDelays(errorMessage)) {
-    if (ms) await sleep(ms);
+  const waits = recheckDelays(errorMessage);
+  let longer = waits.length > 1;
+  for (let n = 0; n < waits.length; n++) {
+    if (waits[n]) await sleep(waits[n]!);
     const now = await read().catch(() => null);
     if (now?.status === 'succeeded') return 'captured';
     // refused for good: no wait changes it
     if (now && now.status !== 'requires_capture' && now.status !== 'processing') return 'failed';
+    // not read, or still capturing after a call that errored: wait and read again before calling it a failure
+    if (!longer) { waits.push(...UNREACHABLE_WAITS); longer = true; }
   }
   return 'failed';
 }

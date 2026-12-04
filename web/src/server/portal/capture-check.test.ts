@@ -23,4 +23,17 @@ test('a refusal, a cancelled intent, or still not captured after the waits: a fa
   assert.equal(await recheckCapture(CLASH, async () => ({ status: 'canceled' }), noSleep), 'failed');
   assert.equal(await recheckCapture(CLASH, async () => ({ status: 'requires_capture' }), noSleep), 'failed');
   assert.equal(await recheckCapture(CLASH, async () => { throw new Error('network'); }, noSleep), 'failed');
+  let reads = 0;
+  assert.equal(await recheckCapture('timeout', async () => { reads++; throw new Error('network'); }, noSleep), 'failed');
+  assert.equal(reads, 5, 'Stripe unreachable: read once, then four more times before a failure');
+});
+test('REQ-651: the capture call errors but Stripe shows the payment taken: captured, never failed', async () => {
+  assert.equal(await recheckCapture('Request timed out', async () => ({ status: 'succeeded' }), noSleep), 'captured');
+  const seq: Array<() => Promise<{ status: string }>> = [async () => { throw new Error('network'); }, async () => { throw new Error('network'); }, async () => ({ status: 'succeeded' })];
+  let n = 0;
+  assert.equal(await recheckCapture('Request timed out', () => seq[n++]!(), noSleep), 'captured');
+  assert.equal(n, 3);
+  const states = ['processing', 'processing', 'succeeded'];
+  let k = 0;
+  assert.equal(await recheckCapture('Request timed out', async () => ({ status: states[k++] ?? 'succeeded' }), noSleep), 'captured', 'still processing after a timeout: read again');
 });

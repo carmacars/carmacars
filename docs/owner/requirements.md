@@ -2785,9 +2785,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the flow works for Sales, Finance and Admin as written, Sales cannot mark paid, and a 99_ test covers it.
 
 ### REQ-299 Field staff say whose money an expense used
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/3720_r50_field_reimbursements.sql (whose money, reimbursement, approval, pay list, notices, connector); Dec 1 rule: supabase/migrations/5561_req299_reimbursement_for.sql (Our own expense or Owner statement, with the car) and web/src/features/field-portal/FinancePanels.tsx
+- Test: supabase/tests/99_r50_field_reimbursements.sql
 - Asked: Nov 24 (chat turn 5920)
 - Owner: "When field staff spend money and upload it, they should be able to clarify if it was spent with their money on ours."
 - Rule: Every expense upload asks "my own money (pay me back)" or "company card or cash". Own-money expenses become a reimbursement that Finance or Admin approve or decline with a reason. It shows on the staff member's pay list, Finance and the staff member are notified, and the Admin connector exposes the field. Applies to every Almash build with expense uploads.
@@ -5915,18 +5915,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)
 
 ### REQ-616 Deposit release: Fleet checks six items, then Finance checks them again
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/1010_r35rr_deposit_review.sql: Fleet signs fuel, km, damage, late return, cleaning, tickets, tolls and add-ons, then Finance double-checks each; the deposit stays held until both are done (app.deposit_blockers), an Admin override needs the reason. Pages: Deposit reviews and each booking's Deposit review (Admin, Fleet, Finance).
+- Test: supabase/tests/99_r35r_deposit_review.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "fleet va needs to check before and after photos of vehicles for damage and then report findings to finance va who double checks it before either billing for damage or releasing deposit ... there is a list of stuff they need to check for before releasing deposits, fuel, km, tickets, damage, late return, cleaning. and it should be checked my fleet and then checked by finance after as well"
 - Rule: Before a deposit is released, the Fleet VA checks the before and after photos for damage and ticks six items: fuel, km, tickets, damage, late return, cleaning. Finance then checks the same six items again before billing damage or releasing the deposit. Release stays blocked until both ticks exist. Extends REQ-236.
 - Done when: Each booking shows the six items with a Fleet tick and a Finance tick; the release action is blocked until both are done; a 99_ test covers the block.
 
 ### REQ-617 Finance ticket and 407 workflow: every jurisdiction, links, upload, auto-match, set schedule
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: branch claude/project-thread-16tnpo; supabase/migrations/5560_req617_ticket_407_workflow.sql (pay page per place, 407 account sign-in, RIN and next sweep on the pages, urgent Admin To do toll_no_booking); web/src/features/deposit-review/CheckTools.tsx; Read a notice takes a screenshot or a paste (web/src/features/tolls/TollReader.tsx). Built on 1010 (sweep, places) and 5140 (407 reader and matching). The RIN value is set by an Admin in Program settings (company_rin).
+- Test: supabase/tests/99_req617_ticket_407.sql; supabase/tests/99_r50h2_tolls_407.sql; web/src/features/tolls/parse.test.ts
 - Asked: Nov 8 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "monthly is not often enough obviously so the finance va needs to check manually for 407 charges before releasing deposits and no the finance va needs to check every jurisdiction for parking tickets prior to releasing deposits. it should be a smooth workflow for both things with links to everything that needs to be visited and it should get done on a set schedule so that its easier, maybe like 2-3 times a week. / You have to make it extremely easy for the finance staff to find tickets owed from every single city or jurisdiction using buttons for each jurisdiction's ticket checker website, and having our RIN easily visible and copyable. And creating a screenshot tool and upload tool for each of the statements that pop up. As well as allowing easy downloads from the 407 statement stuff and uploading of the 407 statements. And the website should auto extract the data and then auto sort which booking it corresponds to, and then allow finance to deduct it from each booking's deposit or to charge the renter. ... if a ticket or 407 statement doesn't line up with any booking, then it has to be flagged to admin urgently."
 - Rule: Finance has one page with a button per jurisdiction's ticket checker site and the company RIN shown with a copy button (the value comes from settings, never written in the repo). Finance can screenshot or upload each ticket or 407 statement; the site extracts the data, matches it to the booking, and lets Finance deduct it from the deposit or charge the renter. An item that matches no booking raises an urgent Admin alert. The check runs on a set schedule, 2 to 3 times a week, and before every deposit release. Extends REQ-040.
@@ -5944,9 +5944,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A Finance staff member with the Sales option sees the Sales portal; a test covers the switch.
 
 ### REQ-619 Finance countdowns on each booking
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/1010_r35rr_deposit_review.sql (app.drr_countdowns: hold expiry, deposit due back, next rental payment); web/src/features/booking-page/BookingPage.tsx shows them on each booking for Finance and the Admin; Money > Deposits > Countdowns lists all
+- Test: supabase/tests/99_r35r_deposit_review.sql; web/src/features/deposit-review/model.test.ts
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "finance needs a countdown on each booking before the releases expire and also before each booking hits the expectation for the deposit to be returned and also for when a customer owes rental money again"
 - Rule: Finance sees three countdowns on each booking: until the card hold or release expires, until the date the deposit is expected back, and until the customer owes rental money again.
@@ -6232,9 +6232,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A part-month statement shows the notice and a full-month one does not; a DB test and a PDF check cover it.
 
 ### REQ-651 A payment is never shown as failed when the processor took it
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/server/portal/capture-check.ts (r47 clash re-check; Dec 4: Stripe is read again with waits when it cannot be read or still shows processing after a failed capture call); web/src/server/portal/payment.ts records a capture as failed only after that check, and a later succeeded event records it paid again (server_booking_payment_captured)
+- Test: web/src/server/portal/capture-check.test.ts; supabase/tests/99_r47b_alerts_digests.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Cc-10468 said she paid but the website says it failed and she said her bank said there’s no pending refund either."
 - Rule: Before marking a payment failed, the site asks the processor whether it was captured; a captured payment is recorded as paid.
@@ -6259,9 +6259,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test over every alert type asserts a link to the exact record.
 
 ### REQ-654 Every booking shows whether a deposit hold is taken
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/features/money/deposit-words.ts depositChip (release 47) beside the status on every booking page for every role (web/src/features/booking-page/BookingPage.tsx)
+- Test: web/src/features/money/deposit-chip.test.ts; GAP: the e2e test for Sales, Fleet and Admin
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Sales can’t easily tell if a hold is taken on a credit card"
 - Rule: Every booking page shows a deposit status chip (held, not held, waived) next to the booking status, for every role.
