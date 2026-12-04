@@ -14,6 +14,8 @@ import { AiInterview, type AiInterviewData } from '@/features/careers/admin/AiIn
 import { RECOMMENDATION_WORDS } from '@/features/careers/ai-interview';
 import { fmtSlot, MANILA, SOURCE_WORDS, STATUS_WORDS, type Criterion } from '@/features/careers/model';
 import { ContactButtons } from '@/features/phone/QuoButtons';
+import { door } from '@/server/door';
+import type { ApprovalRow } from '@/features/staff-onboarding/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Candidate', path: '/admin/hiring', noindex: true, description: 'One application: the answers and the score, the call, the rubric beside the call guide, and the decision.' });
@@ -40,7 +42,7 @@ interface Detail {
 // the rubric beside the call guide, the linked applications (a referral to another role, both ways), the decisions and Hire.
 export default async function Candidate({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { read } = await page(`/admin/hiring/${id}`);
+  const { read, user } = await page(`/admin/hiring/${id}`);
   const x = await read<Detail>('hiring_application', { id });
   const a = x.application;
   const base = '/admin/hiring';
@@ -60,6 +62,9 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
   }
   // one-step Hire (0730): the onboarding steps once hired this way
   const onboarding = ['hired', 'interviewed', 'booked', 'invited', 'below_bar'].includes(a.status) ? await read<HireStatus>('hire_status', { id }).catch(() => null) : null;
+  // REQ-639: who waits for the Admin's approval (or only for the WhatsApp step), for the checklist's next button
+  const approval = onboarding?.user_id
+    ? (await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[])).find((r) => r.user_id === onboarding.user_id && !r.self) ?? null : null;
   // 0802: the hire's academy progress and gate (waive with a reason)
   const gate = onboarding?.user_id ? await read<GateState>('academy_gate_state', { user_id: onboarding.user_id }).catch(() => null) : null;
   const aiOpen = ai && !ai.live_call_at && (ai.state === 'sent' || ai.state === 'started' || ai.state === 'expired');
@@ -159,7 +164,7 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
         </Card>
         {/* r35 (0970): one-step Hire from any stage, a referred candidate too (into the role chosen in the form; no booking link) */}
         {((a.status !== 'hired' && !a.purged) || onboarding?.onboarding) && <Card title={onboarding?.onboarding ? 'Onboarding' : 'Hire'} id="hire" testId="cand-hire">
-          <Hire id={id} name={a.full_name} status={onboarding} />
+          <Hire id={id} name={a.full_name} status={onboarding} approval={approval} />
         </Card>}
         {gate && gate.sections > 0 && <AcademyGateCard g={gate} refresh={refresh} link />}
         {a.status === 'hired' && !onboarding?.onboarding && <Card title="Hired" testId="cand-hire">
