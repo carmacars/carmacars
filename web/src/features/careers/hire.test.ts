@@ -37,13 +37,13 @@ test('REQ-639: the checklist is in one order and the first thing the Admin can d
   const a = onboardingChecklist(steps, null);
   assert.deepEqual(a.items.map((i) => i.key), ['approve', 'agreement', 'whatsapp', 'status']);
   assert.equal(a.next, 'agreement');
-  assert.equal(a.items[0].state, 'waiting');
+  assert.equal(a.items[0]!.state, 'waiting');
   const b = onboardingChecklist(steps.map((s) => ({ ...s, state: 'done' as const })), { step: 'whatsapp' });
   assert.equal(b.next, 'whatsapp');
   const c = onboardingChecklist(steps.map((s) => ({ ...s, state: 'done' as const })), {});
   assert.equal(c.next, 'approve');
-  assert.equal(c.items[0].key, 'approve');
+  assert.equal(c.items[0]!.key, 'approve');
   const d = onboardingChecklist(steps.map((s) => ({ ...s, state: 'done' as const })), null);
   assert.equal(d.next, null);
-  assert.equal(d.items[3].state, 'done');
+  assert.equal(d.items[3]!.state, 'done');
 });
