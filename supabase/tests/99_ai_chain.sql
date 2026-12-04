@@ -25,9 +25,9 @@ end $$;
 
 -- ================================================================ 1. the features
 select test.eq('kinds: text, vision, speech', app.ai_kind('chat') || ' ' || app.ai_kind('plate_detect') || ' ' || app.ai_kind('call_transcribe'), 'text vision speech');
-select test.eq('private: identity documents, recordings and what is made from them; not chat or a car photo',
+select test.eq('private: identity documents, recordings and what is made from them, and the live chat (5585); not a car photo',
   format('%s %s %s %s %s %s', app.ai_private('licence_read'), app.ai_private('permit_read'), app.ai_private('call_transcribe'), app.ai_private('phone_summary'),
-         app.ai_private('chat'), app.ai_private('plate_detect')), 't t t t f f');
+         app.ai_private('chat'), app.ai_private('plate_detect')), 't t t t t f');
 
 -- ================================================================ 2. the gate
 select test.eq('REQ-732 (5910): with Workers AI''s share used and nothing ready, the gate still allows: the site queues the call on the server''s model', test.acok('seo_car'), 'true:local');
@@ -70,8 +70,8 @@ select test.eq('an unknown provider is recorded as none', (select provider from 
 select test.eq('Settings > Usage: chat by provider over 7 days, the last call''s provider',
   (select (f -> 'week' ->> 'local') || '/' || (f -> 'week' ->> 'workers_ai') || '/' || (f ->> 'failed_week') || '/' || (f ->> 'last_provider')
      from jsonb_array_elements(app.usage_page(test.id('ac_admin')) #> '{ai_providers,features}') f where f ->> 'purpose' = 'chat'), '2/0/1/none');
-select test.eq('every feature is listed, with its route and whether it is private',
-  (select count(*) filter (where f ->> 'route' = 'auto') = count(*) and bool_or(f ->> 'purpose' = 'licence_read' and (f ->> 'private')::boolean)
+select test.eq('every feature is listed, with the server''s model as its only route (5910) and whether it is private',
+  (select count(*) filter (where f ->> 'route' = 'local_only') = count(*) and bool_or(f ->> 'purpose' = 'licence_read' and (f ->> 'private')::boolean)
      from jsonb_array_elements(app.ai_providers() -> 'features') f), true);
 select test.eq('the server''s models: ready and fresh', (app.ai_providers() #>> '{local,text}') || ' ' || (app.ai_providers() #>> '{local,fresh}'), 'true true');
 select test.eq('the site''s calls are the service role''s only',
