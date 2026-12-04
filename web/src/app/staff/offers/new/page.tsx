@@ -26,6 +26,7 @@ export default async function VaNewOffer({ searchParams }: { searchParams: Promi
     <PageHead title="Send an offer" />
     <p className="small muted" style={{ maxWidth: '52rem' }}>For a customer on the phone, by text or in person: no request needed. Already agreed and paid? Use <Link prefetch={false} className="link" href="/staff/bookings/new">Add a rental</Link>.</p>
     <p className="gm-links"><GuideMeLink flow="create-offer" /></p>
+    <p className="small" data-testid="open-customer-tablet"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/in-person">Customer tablet</Link> <span className="muted">Customer in the shop who wants to pick the car themselves: hand them the tablet.</span></p>
     <MyDrafts rows={drafts} base="/staff" current={open?.id} />
     <OfferComposer key={open?.id ?? 'new'} base="/staff" initialCar={sp.car ?? null} initialFrom={sp.from ?? null} initialTo={sp.to ?? null} draft={open} owner={owner} />
   </>);
