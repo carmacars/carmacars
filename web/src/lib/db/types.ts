@@ -10956,6 +10956,7 @@ export type Database = {
           pump_at: string | null;
           pump_ms: number | null;
           pump_cents: number | null;
+          points_awarded: number | null;
         };
         Insert: {
           id?: string;
@@ -10980,6 +10981,7 @@ export type Database = {
           pump_at?: string | null;
           pump_ms?: number | null;
           pump_cents?: number | null;
+          points_awarded?: number | null;
         };
         Update: {
           id?: string;
@@ -11004,6 +11006,7 @@ export type Database = {
           pump_at?: string | null;
           pump_ms?: number | null;
           pump_cents?: number | null;
+          points_awarded?: number | null;
         };
         Relationships: [];
       };
@@ -39200,6 +39203,7 @@ export type Database = {
       server_file_stored: { Args: { p_kind: string; p_key: string }; Returns: Json };
       server_form_d_signers: { Args: { p_request: string }; Returns: Json };
       server_game_claim: { Args: { p: Json; p_user?: string }; Returns: Json };
+      server_game_claim_points: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_game_pump: { Args: { p: Json }; Returns: Json };
       server_game_start: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_gift_card_claim: { Args: { p_user: string; p_code: string }; Returns: Json };

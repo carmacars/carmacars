@@ -28,6 +28,7 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (b && b.action === 'start') return start(b.p);
   if (b && b.action === 'pump') return pump(b.p);
+  if (b && b.action === 'points') return points(b.p);
   if (!b || typeof b.token !== 'string' || !/^[0-9a-f]{64}$/.test(b.token)) return NextResponse.json({ ok: false, error: 'not_found', message: 'This game has ended. Reload the page.' }, { status: 400, headers: H });
   const user = await currentUser().catch(() => null);
   const ip = clientIp((n) => req.headers.get(n), env().APP_ENV !== 'local');
@@ -75,5 +76,20 @@ async function pump(raw: unknown) {
   } catch (e) {
     console.error('game pump', e instanceof Error ? e.message.slice(0, 300) : e);
     return NextResponse.json({ ok: false, reason: 'unavailable' }, { status: 500, headers: H });
+  }
+}
+
+// 5601: a signed-in winner takes Rewards points instead of the code ({ token, dry? }: dry answers with the points offered)
+async function points(raw: unknown) {
+  const q = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  if (typeof q.token !== 'string' || !/^[0-9a-f]{64}$/.test(q.token)) return NextResponse.json({ ok: false, error: 'not_found', message: 'This game has ended. Reload the page.' }, { status: 400, headers: H });
+  const user = await currentUser().catch(() => null);
+  if (!user) return NextResponse.json({ ok: false, error: 'not_allowed', message: 'Sign in to take points.' }, { status: 401, headers: H });
+  try {
+    const r = await rpc('server_game_claim_points', { p: { token: q.token, ...(q.dry === true ? { dry: true } : {}) } as unknown as Json, p_user: user.id }, SR);
+    return NextResponse.json(r, { headers: H });
+  } catch (e) {
+    console.error('game points', e instanceof Error ? e.message.slice(0, 300) : e);
+    return NextResponse.json({ ok: false, error: 'failed', message: 'We could not add the points. Please try again.' }, { status: 500, headers: H });
   }
 }
