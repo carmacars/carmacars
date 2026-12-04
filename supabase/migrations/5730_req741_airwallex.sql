@@ -251,6 +251,8 @@ create table airwallex_sweeps (
 );
 alter table airwallex_sweeps enable row level security;
 revoke all on airwallex_sweeps from public, anon, authenticated;
+create policy admin_all on airwallex_sweeps for select to authenticated using (app.is_admin());
+create trigger audit_airwallex_sweeps after insert or update or delete on airwallex_sweeps for each row execute function app.audit_row();
 comment on table airwallex_sweeps is 'REQ-580 (5730): each run of the Airwallex pairing sweep: the window read, payments checked, recorded on bookings and flagged as To dos.';
 
 create or replace function public.server_airwallex_sweep_due() returns jsonb
