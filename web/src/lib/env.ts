@@ -23,7 +23,15 @@ const schema = z.object({
   /** r50: the card processor (src/integrations/payments/provider.ts). helcim: HelcimPay.js and the Helcim Payment API (Stripe
    *  closed the account); stripe: kept selectable in case it is restored; off: no card payments (e-Transfer only); fake: local
    *  and tests. helcim without HELCIM_API_TOKEN counts as off. */
-  PAYMENTS_PROVIDER: z.enum(['stripe', 'helcim', 'off', 'fake']).default('fake'),
+  PAYMENTS_PROVIDER: z.enum(['airwallex', 'stripe', 'helcim', 'off', 'fake']).default('fake'),
+  /** REQ-741: Airwallex > Settings > Developer > API keys: the client id and the API key (docs/ops/airwallex-setup.md). Never in
+   *  code. airwallex without both counts as off. */
+  AIRWALLEX_CLIENT_ID: z.string().optional(),
+  AIRWALLEX_API_KEY: z.string().optional(),
+  /** REQ-741: Airwallex > Settings > Developer > Webhooks: the secret of the notification URL /api/webhooks/airwallex. */
+  AIRWALLEX_WEBHOOK_SECRET: z.string().optional(),
+  /** REQ-741: prod (live) or demo (the sandbox). */
+  AIRWALLEX_ENV: z.enum(['prod', 'demo']).default('prod'),
   /** r50: Helcim > All Tools > Integrations > API Access Configuration: the API token (docs/ops/helcim-setup.md). Never in code. */
   HELCIM_API_TOKEN: z.string().optional(),
   /** r50: Helcim > Integrations > Webhooks: the verifier token (base64) that signs each webhook. Never in code. */
@@ -167,7 +175,7 @@ export function env(): ServerEnv {
   if (e.APP_ENV === 'production') {
     if (e.DATA_BACKEND !== 'supabase') throw new Error('Production runs on Supabase (DATA_BACKEND=supabase).');
     if (e.TURNSTILE_PROVIDER === 'fake') throw new Error('Production checks public forms with Cloudflare Turnstile (or has it off), never the fake.');
-    if (e.PAYMENTS_PROVIDER === 'fake') throw new Error('Production takes card payments through Helcim or Stripe, or has cards off (PAYMENTS_PROVIDER=helcim|stripe|off), never the fake.');
+    if (e.PAYMENTS_PROVIDER !== 'airwallex' && e.PAYMENTS_PROVIDER !== 'off') throw new Error('Production takes card payments through Airwallex, or has cards off (PAYMENTS_PROVIDER=airwallex|off), never the fake.');
     if (!e.LINK_SIGNING_KEY) throw new Error('Production needs LINK_SIGNING_KEY.');
   }
   cached = e;

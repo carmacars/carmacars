@@ -5,7 +5,7 @@ import { DbError, rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
-import { payments, terminal, type Intent } from '@/integrations/payments';
+import { airwallexOnly, payments, terminal, type Intent } from '@/integrations/payments';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
 import { settlePayreq } from '@/server/paylink';
 import { parseCaAddress } from '@/features/terminal/address';
@@ -37,13 +37,23 @@ export interface Verified { intent_id: string; charge_id: string | null; status:
 const verified = (i: Intent): Verified => ({ intent_id: i.id, charge_id: i.chargeId, status: i.status, amount_cents: i.amountCents, capturable_cents: i.amountCapturableCents,
   last4: i.card?.last4 ?? null, brand: i.card?.brand ?? null, fingerprint: i.card?.fingerprint ?? null, capture_before: i.captureBefore ?? null });
 
-/** Look a payment up at Stripe by its id (pi_... or ch_...), to check what was typed. */
+/** REQ-741: a payment id is read where it was taken: int_ at Airwallex, pi_ or ch_ at Stripe (history). */
+const PAY_ID = /^(pi|ch|int)_[A-Za-z0-9_]{6,}$/;
+const PAY_ID_HELP = 'A payment id starts with int_ (Airwallex) or pi_ or ch_ (Stripe, past payments).';
+async function lookupPayment(id: string): Promise<Intent> {
+  if (!id.startsWith('int_')) return (await terminal()).lookupPayment(id);
+  const a = await airwallexOnly();
+  if (!a) throw new Error('Airwallex is not connected yet: the payment cannot be read.');
+  return (await a.lookup(id)).intent;
+}
+
+/** Look a payment up by its id (int_ at Airwallex; pi_ or ch_ at Stripe), to check what was typed. */
 export async function lookupStripePayment(p: { booking: string; id: string }): Promise<R<Omit<Verified, 'fingerprint'>>> {
   try {
     await mayHandle(p.booking);
     const id = p.id.trim();
-    if (!/^(pi|ch)_[A-Za-z0-9_]{6,}$/.test(id)) return { ok: false, code: 'refused', message: 'A Stripe payment id starts with pi_ (the payment) or ch_ (the charge).' };
-    const v: Partial<Verified> = verified(await (await terminal()).lookupPayment(id));
+    if (!PAY_ID.test(id)) return { ok: false, code: 'refused', message: PAY_ID_HELP };
+    const v: Partial<Verified> = verified(await lookupPayment(id));
     delete v.fingerprint;
     return { ok: true, data: v as Omit<Verified, 'fingerprint'> };
   } catch (e) { return fail(e); }
@@ -57,8 +67,8 @@ export async function linkStripePayment(p: { booking: string; id: string; as: 'r
   try {
     const { user, aal } = await mayHandle(p.booking);
     const id = String(p.id ?? '').trim();
-    if (!/^(pi|ch)_[A-Za-z0-9_]{6,}$/.test(id)) return { ok: false, code: 'refused', message: 'A Stripe payment id starts with pi_ (the payment) or ch_ (the charge).' };
-    const i = await (await terminal()).lookupPayment(id);
+    if (!PAY_ID.test(id)) return { ok: false, code: 'refused', message: PAY_ID_HELP };
+    const i = await lookupPayment(id);
     const data = await door<{ held?: boolean; captured?: boolean; confirmed?: boolean }>(user.id, 'admin_do', 'link_stripe_payment',
       { booking: p.booking, as: p.as === 'deposit' ? 'deposit' : 'rental', same_card: !!p.same_card, note: p.note ?? null, verified: { ...verified(i), currency: i.currency } }, aal);
     refresh(p.booking);
@@ -82,7 +92,7 @@ export async function recordCardPayment(p: Record<string, unknown> & { booking: 
   try {
     const { user, aal, va } = await mayHandle(p.booking);
     const sid = typeof p.stripe_id === 'string' && p.stripe_id.trim() ? p.stripe_id.trim() : null;
-    const v = sid ? verified(await (await terminal()).lookupPayment(sid)) : null;
+    const v = sid ? verified(await lookupPayment(sid)) : null;
     const data = await door<{ confirmed?: boolean; held?: boolean }>(user.id, 'ops_do', 'record_card_payment', withFn({ ...p, stripe_id: sid, verified: v }, va), aal);
     refresh(p.booking);
     return { ok: true, data };

@@ -552,7 +552,7 @@ function fieldForBase(k: string, v: unknown, options?: Array<[string, string]>):
 // settings that are one of a few words (a select)
 const OPTIONS: Record<string, Array<[string, string]>> = {
   search_scope: [['full', 'Full (every page)'], ['core', 'Core (about 23,000 pages)']],
-  card_provider: [['stripe', 'Stripe'], ['helcim', 'Helcim']],
+  card_provider: [['airwallex', 'Airwallex']],
   card_types_accepted: [['credit', 'Credit only (default)'], ['any', 'Credit, debit and prepaid']],
   deposit_timing: [['pickup_day', 'On the morning of pickup day (default)'], ['handover', 'At handover (old)']],
   owner_revenue_visibility: [['right_away', 'Right away (default)'], ['after_return', 'After the return'], ['statement', 'When the statement is approved']]
