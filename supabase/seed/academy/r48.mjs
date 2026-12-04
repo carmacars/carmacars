@@ -225,15 +225,15 @@ export const RENTER_SECTIONS = [
       L('Open the offer',
         S('Do this next', 'The offer arrives by email and in Trips. Do this next, at the top, has one sentence, the time left and one red button: Review offer.', shot('Trips', 'renter/your-offer', 'renter-02-trips-offer-desktop-27603c14.jpg')),
         S('The offer page', 'The price, dates, place and your message. The black bar shows how long it stays open: 24 hours.', shot('The offer', 'renter/your-offer', 'renter-03-offer-desktop-cae88b00.jpg')),
-        S('Three choices', 'Approve and continue, Ask for a change, or Decline offer. A licence on file is not needed to approve: it is checked before pickup.', list('On the offer', ['Approve and continue', 'Ask for a change', 'Decline offer']))),
+        S('Three choices', 'Approve and continue, Ask for a change, or Decline offer. With no licence on file the button says Upload your licence to accept.', list('On the offer', ['Approve and continue', 'Ask for a change', 'Decline offer']))),
       L('Help on the phone',
-        S('Licence not on file', 'A renter asks if they must send their licence before approving. No: the licence and a selfie are checked before pickup.', chat(['renter', 'Do I need my licence to approve?'], ['you', 'No. Approve first. Send the front, the back and a selfie from the offer page before pickup so the handover is quick.'])),
+        S('Cannot accept', 'A renter calls: the button says Upload your licence to accept. Their licence is not on file yet.', chat(['renter', 'I can\'t approve, it asks for my licence.'], ['you', 'That is right: upload the front, the back and a selfie from that button, then come back to the offer and press Approve and continue.'])),
         S('It expired', 'On the expired offer the renter presses Ask to reopen this offer. You get a To do at once; they can ask once every 6 hours.', chat(['renter', 'My offer expired last night.'], ['you', 'Press Ask to reopen this offer on it. I see your request now and will reopen it for you.'])),
         S('Approving books the car', 'Approving books the car, before paying. The booking shows Booked, payment due until they sign and pay.', rule('Booked, payment due', 'Collect the payment before pickup.', 'ok')))
     ],
     quiz: [
       Q('How long does an offer stay open by default?', ['24 hours', '1 hour', '7 days', 'Until pickup'], 0, 'An offer stays open for 24 hours.'),
-      Q('When is the renter\'s licence checked?', ['Before pickup', 'Before sending the request', 'Before the offer is written', 'Only after the trip'], 0, 'The licence and selfie are checked before pickup. Sending them early makes pickup faster.'),
+      Q('The renter\'s button says Upload your licence to accept. Why?', ['The offer expired', 'Their licence is not on file yet', 'The card was declined', 'The car is taken'], 1, 'They need the licence on file to accept.'),
       Q('What does the renter press on an expired offer?', ['Decline offer', 'Ask to reopen this offer', 'Cancel booking', 'Send request'], 1, 'Ask to reopen this offer: a To do comes to you at once.'),
       Q('How often can a renter ask to reopen an offer?', ['Once every 6 hours', 'Once a week', 'Without limit', 'Never'], 0, 'Once every 6 hours.'),
       Q('What does the booking show after the renter approves but before paying?', ['Cancelled', 'Booked, payment due', 'Returned', 'On trip'], 1, 'Approving books the car: Booked, payment due.')

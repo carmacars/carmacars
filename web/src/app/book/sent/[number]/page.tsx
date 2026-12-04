@@ -66,10 +66,10 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
       <section className="section">
         <div className="wrap grid">
           <div className="c-7 stack-lg">
-            {/* REQ-697: the licence is suggested with the request, never needed to send it or to accept; the handover needs it */}
+            {/* REQ-697: the licence is optional with the request; the offer cannot be accepted without it */}
             <section className="panel stack" aria-labelledby="sent-lic" data-testid="sent-licence" style={{ border: '2px solid var(--red-600)' }}>
               <h2 className="d3" id="sent-lic">Optional: upload your driver&apos;s licence now</h2>
-              <p><b>No payment is needed yet.</b> You can skip this and do it later. If you send it now, we check it with your request and the pickup is faster: the front and back of your licence and a selfie holding it. We need the check done before we hand over the car. A licence already on file from an earlier rental counts while it is valid.</p>
+              <p><b>No payment is needed yet.</b> You can send the request without it. If you send it now, we check it with your request and you can accept the offer at once: the front and back of your licence and a selfie holding it. It is needed before you can accept the offer. A licence already on file from an earlier rental counts while it is valid.</p>
               <p><Link className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}/verify`} data-testid="sent-licence-link">Upload your licence</Link></p>
               <p className="small muted">Not signed in on this device? Open the link in the email we just sent you: it signs you in and brings you here.</p>
             </section>

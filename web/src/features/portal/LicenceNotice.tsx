@@ -22,9 +22,10 @@ export function LicenceNotice({ number, missing, when }: { number: string; missi
   if (!missing?.length) return null;
   return (
     <section className="pt-card pt-card--next" aria-labelledby="pt-lic" data-testid="licence-needed">
-      <h2 className="d4" id="pt-lic">Send your driver&apos;s licence: optional now, needed before pickup</h2>
-      <p>{when === 'request' ? 'It is optional now and it speeds up your request: the front and back of your licence and a selfie holding it. We check it before we hand over the car.'
-        : 'It is not needed to accept. Send the front and back of your licence and a selfie holding it now so pickup is fast: we check it before we hand over the car.'}</p>
+      <h2 className="d4" id="pt-lic">{when === 'request' ? 'Optional now: send your driver\u2019s licence' : 'Upload your driver\u2019s licence'}</h2>
+      <p>{when === 'request' ? 'No payment or ID is needed to send a request. If you send your licence now, the front and back and a selfie holding it, accepting the offer is faster.'
+        : when === 'offer' ? 'Before you accept the offer: the front and back of your licence and a selfie holding it.'
+        : 'Before you pay: the front and back of your licence and a selfie holding it.'}</p>
       <p className="small">Still needed: {missing.join(', ')}.</p>
       <p><Link prefetch={false} className="btn btn--primary" href={bookingPath(number, 'verify')} data-testid="licence-upload-link" data-guide="licence-upload-link">Upload your licence</Link></p>
     </section>

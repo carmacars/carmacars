@@ -356,11 +356,10 @@ test('the licence is uploaded from the request before the offer can be accepted'
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toContainText('licence front');
-  // REQ-697 (hotfix 3420): the licence is suggested on the offer, never needed to accept
-  await expect(page.getByTestId('offer-licence-first')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Approve and continue' })).toBeVisible();
-  await check(page, 'offer, licence suggested');
-  await page.getByTestId('licence-upload-link').click();
+  await expect(page.getByTestId('offer-licence-first')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve and continue' })).toHaveCount(0);
+  await check(page, 'offer, licence first');
+  await page.getByTestId('offer-licence-first').click();
   await page.waitForURL(/\/verify$/);
   await expect(page.getByTestId('licence-details')).toBeVisible();
   await page.getByTestId('lf-number').fill('A1234-12345-12345');

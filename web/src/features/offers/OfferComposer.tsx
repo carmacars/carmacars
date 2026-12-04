@@ -283,7 +283,16 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
         {' '}Total {fmt(sent.total_cents)}, open until {when(sent.expires_at)}. The car is reserved once they approve, sign{f.rental_pay === 'card' ? ' and pay' : ' and you record the payment'}.</p>
       {sent.text && !sent.text.ok && <p className="alert alert--warn" role="status"><span>The text was not sent: {sent.text.reason}</span></p>}
       {sent.price_flags?.length ? <p className="small">The price you typed is flagged for an Admin to review.</p> : null}
-      <p className="row"><Link prefetch={false} className="btn btn--primary" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}`} data-testid="offer-open">Open the booking</Link>
+      {/* REQ-574: a customer in the shop: they approve the offer themselves (nobody accepts for a renter), then sign and pay here */}
+      <section className="stack" data-testid="oc-in-person" aria-labelledby="oc-ip-t">
+        <h3 className="d4" id="oc-ip-t">Customer with you?</h3>
+        <ol className="small">
+          <li>They open the offer from the email or text just sent and press Approve and continue, on their phone or yours.</li>
+          <li>Once it shows Booked, payment due, press Sign and pay on this device: they sign the agreement and you take the payment.</li>
+        </ol>
+        <p className="row"><Link prefetch={false} className="btn btn--primary" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}/sign-now`} data-testid="oc-sign-now">Sign and pay on this device</Link></p>
+      </section>
+      <p className="row"><Link prefetch={false} className="btn" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}`} data-testid="offer-open">Open the booking</Link>
         <button className="btn btn--ghost" type="button" onClick={() => { setSent(null); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }}>Send another</button></p>
     </section>
   );
