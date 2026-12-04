@@ -6478,17 +6478,5 @@
     "done_when": "the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.",
     "proof": "none yet",
     "test": "GAP"
-  },
-  {
-    "id": "REQ-736",
-    "title": "Stripe is closed: leave it out for now and bring Airwallex in",
-    "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-    "status": "not started",
-    "asked": "Dec 4 12:13 (thread \"Add partner inventory to Sales\")",
-    "owner_quote": "\"Stripe has fully closed your account, so there's no sense in having that in there at the moment. Definitely bring AirWallets in.\"",
-    "rule": "Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote \"AirWallets\") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.",
-    "done_when": "no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.",
-    "proof": "none yet",
-    "test": "to be added with the work"
   }
 ]
