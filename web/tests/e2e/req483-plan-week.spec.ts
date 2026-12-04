@@ -32,7 +32,7 @@ test('plan next week: a draft shift is published from one screen and the call de
   const [{ w }] = await sql<{ w: string }[]>`select app.shift_plan_week(now())::text as w`;
   const start = new Date(`${w}T14:00:00Z`).toISOString();
   const end = new Date(`${w}T22:00:00Z`).toISOString();
-  const [made] = await sql<{ r: { id: string } }[]>`select app.shift_plan_add(${admin.id}, ${JSON.stringify({ starts_at: start, ends_at: end, capacity: 1, week_start: w })}::jsonb) as r`;
+  const [made] = await sql<{ r: { id: string } }[]>`select app.shift_plan_add(${admin.id}, ${sql.json({ starts_at: start, ends_at: end, capacity: 1, week_start: w })}) as r`;
   const slot = made!.r.id;
   try {
     await signIn(page, admin.email);

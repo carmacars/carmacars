@@ -31,7 +31,7 @@ export default async function PlanWeek({ searchParams }: { searchParams: Promise
     <Card title="Pickups and returns that need field staff" testId="plan-jobs">
       <Table<PlanJob & Record<string, unknown>> testId="plan-jobs-table" sort={false} empty="No pickup or return planned for this week yet."
         cols={[
-          { key: 'at', label: 'When', render: (j) => <>{d(j.at)} {t(j.at)}</> },
+          { key: 'at', label: 'When', render: (j) => t(j.at) },
           { key: 'kind', label: 'Job', render: (j) => jobKindWords(j.kind) },
           { key: 'car', label: 'Car', render: (j) => <>{j.car}{j.booking ? ` (${j.booking})` : ''}</> },
           { key: 'place', label: 'Where', render: (j) => j.place ?? '' },
