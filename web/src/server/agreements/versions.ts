@@ -16,7 +16,9 @@ import { buildDisputePack } from '@/server/agreements/dispute-pack';
 
 // The versions of a booking's two agreements (migration 0154). The database decides (app.agreement_plan): nothing
 // changed, the open agreement to render again (unsigned), or a new version: the "as picked up" copy, the closing copy,
-// a correction filed without signing, or a material change the renter (and the drivers it affects) sign again. The
+// a correction filed without signing, or an amended version (REQ-200, REQ-372: a change after signing, wording included, is
+// not signed again, rental terms 15.4; only an Additional Driver who never signed signs; the switch amend_without_signature
+// turns signing again back on). The
 // site renders both documents and records them (public.server_agreement_version_add, refused when the booking changed
 // in between: the job runs again). A version signed by everyone gets its signed copies (the signatures page and the
 // certificate of completion added to the documents they signed, byte for byte).
