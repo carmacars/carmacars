@@ -36,3 +36,4 @@ select test.ok('the visitor message is kept as written', exists (select 1 from c
 select app.contact_refuse('fine') is null as dummy;
 select public.server_log_contact_block(test.id('cgx_staff'), 'chat', 'Not sent: the message has a phone number (416***99). Remove it.');
 select test.ok('a refusal the website caught is logged masked', exists (select 1 from contact_blocks where action = 'blocked' and kind = 'phone' and masked = '416***99'));
+select test.eq('a price change and a date are not numbers', coalesce(array_length(app.contact_leaks('+15 on 2026-12-04, total $4162345678.00 ref #4162345678'), 1), 0), 0);

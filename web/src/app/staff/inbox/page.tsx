@@ -12,6 +12,8 @@ export const metadata = pageMeta({ title: 'Inbox', path: '/staff/inbox', noindex
 export default async function StaffInbox() {
   const me = await currentUser();
   if (!me) redirect('/sign-in?next=%2Fstaff%2Finbox');
-  const { user } = await requireStaff((await rolesOf(me.id)).va ? 'va' : 'field', '/staff/inbox');
+  const roles = await rolesOf(me.id);
+  if (!roles.va && !roles.field) redirect('/staff/no-access');
+  const { user } = await requireStaff(roles.va ? 'va' : 'field', '/staff/inbox');
   return (<><PageHead title="Inbox" purpose="Every message, text, live chat and lead that came in, filtered to the ones that are yours to answer." /><Inbox userId={user.id} base="/staff" /></>);
 }

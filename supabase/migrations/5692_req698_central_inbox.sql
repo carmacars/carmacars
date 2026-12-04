@@ -65,8 +65,9 @@ begin
       select 'lead:' || l.id, 'lead', 'form', coalesce(nullif(btrim(l.name), ''), 'Lead'), left(coalesce(l.message, ''), 200), l.created_at,
              '/staff/leads?lead=' || l.id, null, l.status
         from leads l
-       where l.status not in ('closed', 'converted', 'spam') and l.created_at >= v_since
-         and (v_scope = 'all' or (v_scope = 'sales' and (l.assigned_to = p_user or l.assigned_to is null)))
+       where l.created_at >= v_since
+         and (v_scope = 'all' and l.status not in ('closed', 'converted', 'spam')
+              or (v_scope = 'sales' and (l.assigned_to = p_user or (l.assigned_to is null and l.status not in ('closed', 'converted', 'spam')))))
       union all
       -- social and other questions left for a person
       select 'auto:' || a.id, 'social', a.channel, left(a.sender, 60), left(coalesce(a.question, ''), 200), a.created_at, '/staff/messages', null, a.status

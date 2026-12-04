@@ -53,7 +53,7 @@ begin
     v_out := v_out || m;
   end loop;
   for m in select (regexp_matches(p_body,
-      '((?<![0-9A-Za-z\-])(?:\+?1[ .\-]?)?\(?[2-9][0-9]{2}\)?[ .\-]?[2-9][0-9]{2}[ .\-]?[0-9]{4}(?![0-9])|\+[0-9]{1,3}[ .\-]?[0-9][0-9 .\-()]{6,14}[0-9])', 'g'))[1] loop
+      '((?<![0-9A-Za-z\-$#.])(?:\+?1[ .\-]?)?\(?[2-9][0-9]{2}\)?[ .\-]?[2-9][0-9]{2}[ .\-]?[0-9]{4}(?![0-9])|(?<![0-9A-Za-z$#.])\+[0-9]{1,3}[ .\-]?[0-9]{2,4}[ .\-]?[0-9]{3,4}[ .\-]?[0-9]{3,4}(?![0-9]))', 'g'))[1] loop
     if app.phone_e164(m) = any (v_phones) then continue; end if;
     v_out := v_out || m;
   end loop;
@@ -92,7 +92,9 @@ begin
   end loop;
 end $$;
 
-create function app.tg_contact_chat() returns trigger language plpgsql as $$
+revoke all on function app.contact_log_removed(text, text, uuid) from public, anon, authenticated;
+
+create function app.tg_contact_chat() returns trigger language plpgsql security definer set search_path = public, app as $$
 begin
   if new.sender = 'staff' then perform app.contact_refuse(new.body);
   elsif new.sender = 'ai' and coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0 then
@@ -102,24 +104,25 @@ begin
 end $$;
 create trigger chat_messages_a1_contact before insert on chat_messages for each row execute function app.tg_contact_chat();
 
-create function app.tg_contact_messages() returns trigger language plpgsql as $$
+create function app.tg_contact_messages() returns trigger language plpgsql security definer set search_path = public, app as $$
 begin
   if new.direction <> 'outbound' or new.channel not in ('email', 'sms', 'whatsapp', 'portal') then return new; end if;
   -- a template (the system's own message) and an email from the insurer address (kept as email: to an adjuster; the renter's
   -- copy is a portal message, which is checked) are not checked
   if new.template_code is not null or (new.channel = 'email' and lower(coalesce(new.from_address, '')) like '%blindspot%') then return new; end if;
   if new.sent_by is not null then perform app.contact_refuse(coalesce(new.subject, '') || ' ' || coalesce(new.body, ''));
-  elsif coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0 then
+  elsif new.channel in ('sms', 'whatsapp') and coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0 then
     perform app.contact_log_removed(new.channel, new.body, null); new.body := app.contact_scrub(new.body);
   end if;
   return new;
 end $$;
 create trigger messages_a1_contact before insert on messages for each row execute function app.tg_contact_messages();
 
-create function app.tg_contact_phone_outbox() returns trigger language plpgsql as $$
+create function app.tg_contact_phone_outbox() returns trigger language plpgsql security definer set search_path = public, app as $$
 begin
+  if new.kind <> 'staff' then return new; end if;
   if new.sent_by is not null then perform app.contact_refuse(new.body);
-  elsif new.kind = 'staff' and coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0 then
+  elsif coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0 then
     perform app.contact_log_removed('sms', new.body, null); new.body := app.contact_scrub(new.body);
   end if;
   return new;

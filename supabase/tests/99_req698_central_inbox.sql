@@ -30,8 +30,9 @@ create function pg_temp.seen(p_who text) returns text language sql as $$
 
 select test.eq('Admin: everything open', pg_temp.seen('r698_admin'), 'r698 claimed by Ana | r698 claimed by Ben | r698 pickup question confirmed | r698 question on a request | r698 unclaimed open');
 select test.eq('an assistant: everyone''s', pg_temp.seen('r698_cs'), pg_temp.seen('r698_admin'));
-select test.eq('Sales (Ana): her claimed lead and the open unclaimed one, not Ben''s, not the closed one, no renter messages', pg_temp.seen('r698_ana'), 'r698 claimed by Ana | r698 unclaimed open');
+select test.eq('Sales (Ana): her leads (closed too) and the open unclaimed one, not Ben''s, no renter messages', pg_temp.seen('r698_ana'), 'r698 claimed by Ana | r698 closed | r698 unclaimed open');
 select test.eq('Sales (Ben): his claimed lead and the open one', pg_temp.seen('r698_ben'), 'r698 claimed by Ben | r698 unclaimed open');
 select test.eq('field staff: the confirmed booking''s message only', pg_temp.seen('r698_field'), 'r698 pickup question confirmed');
 select test.eq('the scope word is returned', public.server_inbox(test.id('r698_field')) ->> 'scope', 'field');
 select test.throws('a renter has no inbox', $$select public.server_inbox(test.id('renter:r698_r1'))$$, 'Not permitted');
+select test.ok('Sales (Ben) do not see Ana''s closed lead', not exists (select 1 from jsonb_array_elements(public.server_inbox(test.id('r698_ben')) -> 'rows') x where x ->> 'preview' = 'r698 closed'));
