@@ -124,9 +124,10 @@ export function foreignPlacePage(pathname: string): boolean {
   if (!m) return false;
   return !/\/buy\//.test(pathname) || SALE_TERM.test(m[1]!);
 }
-/** The answer to a place page outside our market: a plain 404 kept a day by every cache. */
+/** The answer to a place page outside our market: 410 Gone (REQ-680, Dec 4: these pages are deleted, and Google drops a
+ *  410 from its index sooner than a 404), kept a day by every cache. */
 export function outOfMarket(headers: Record<string, string> = {}): Response {
-  return new Response('Not found: CarmaCars serves Toronto and the Greater Toronto Area.', { status: 404, headers: {
+  return new Response('Gone: CarmaCars serves Toronto and the Greater Toronto Area.', { status: 410, headers: {
     'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex', ...headers } });
 }
 
@@ -195,9 +196,9 @@ export function oldModelYear(pathname: string, minYear: number): boolean {
   const y = vehiclePageYear(pathname);
   return y !== null && minYear > 0 && y < minYear;
 }
-/** The answer to a vehicle page of an older model year: a plain 404 kept a day by every cache. */
+/** The answer to a vehicle page of an older model year: 410 Gone (REQ-678: no page below 2005 exists), kept a day. */
 export function oldYearGone(headers: Record<string, string> = {}): Response {
-  return new Response('Not found: CarmaCars has pages for newer model years.', { status: 404, headers: {
+  return new Response('Gone: CarmaCars has pages for newer model years.', { status: 410, headers: {
     'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex', ...headers } });
 }
 export const BUSY_TRIP = 5;
