@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { IMAGE_MAX_BYTES, IMAGE_SIZES, bigEnough, drawSocialImage, type ImageFormat, type ImageKit } from './image';
 
-// Social rethink (5630, REQ-615): "Social pictures" for a car: the feed (4:5) and story (9:16) pictures designed for social
+// Social rethink (5780, REQ-615): "Social pictures" for a car: the feed (4:5) and story (9:16) pictures designed for social
 // media from one of its real approved photos. The only pictures a social photo post may use. Admin, Fleet, customer service, Sales.
 type Img = { id: string; path: string; format: ImageFormat; bytes: number; at: string };
 type Kit = ImageKit & { vehicle: string; photos: string[]; images: Img[]; budget?: { spent_microusd: number; budget_microusd: number; over: boolean } };

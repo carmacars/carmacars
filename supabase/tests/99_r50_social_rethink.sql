@@ -1,5 +1,5 @@
--- 99: social rethink (5630, REQ-615): auto-posting paused, only social pictures and filmed footage can be queued.
-select test.suite('99 r50 social rethink: pause, social pictures only, filmed reels only (5630)');
+-- 99: social rethink (5780, REQ-615): auto-posting paused, only social pictures and filmed footage can be queued.
+select test.suite('99 r50 social rethink: pause, social pictures only, filmed reels only (5780)');
 select test.mk_user('zsr_admin', 'admin');
 select test.mk_owner('zsr_olga', 'ZSROLGA1');
 select test.mk_vehicle('zsr_car', 'zsr_olga');

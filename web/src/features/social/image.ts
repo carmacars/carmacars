@@ -1,4 +1,4 @@
-// Social rethink (5630, REQ-615): pictures designed for social media. A real approved photo of the car, cropped to the
+// Social rethink (5780, REQ-615): pictures designed for social media. A real approved photo of the car, cropped to the
 // feed (4:5, 1080x1350) or the story (9:16, 1080x1920) frame, with the brand at the top and the car, the price and the
 // call to action at the bottom. Drawn on a canvas in the browser; never a website card or a sample. The maths is pure.
 

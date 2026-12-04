@@ -6,7 +6,7 @@ import { storage } from '@/integrations/storage';
 import { IMAGE_MAX_BYTES } from '@/features/social/image';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
-// Social rethink (5630, REQ-615): a social picture of a car. GET ?vehicle=&image=<id>: the saved picture (&download=1 as a
+// Social rethink (5780, REQ-615): a social picture of a car. GET ?vehicle=&image=<id>: the saved picture (&download=1 as a
 // download). POST (form: vehicle, format feed|story, file): the finished JPEG into the public bucket under the car's social
 // folder, recorded by the database (who may: app.marketing_may). Never cached by a shared cache.
 export const dynamic = 'force-dynamic';

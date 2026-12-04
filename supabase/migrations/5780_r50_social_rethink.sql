@@ -1,4 +1,4 @@
--- 5630_r50_social_rethink.sql
+-- 5780_r50_social_rethink.sql
 -- REQ-615 (owner, Dec 4 09:55): "the social media content that gets generated is god-awful. Those pictures are not meant
 -- for social media. You need designated pictures for social media. And obviously, sample cards should never get posted to
 -- social media. ... some of them say real, when in reality, they're literally just static images." Strategy:
@@ -22,7 +22,7 @@ end $$;
 
 -- ================================================================ settings and tables
 alter table program_settings add column if not exists social_auto_post_paused boolean not null default true;
-comment on column program_settings.social_auto_post_paused is 'Social rethink (5630, REQ-615): while on, the Worker posts nothing to Meta by itself; due posts wait to be posted by hand. Turn off once the new social strategy is approved.';
+comment on column program_settings.social_auto_post_paused is 'Social rethink (5780, REQ-615): while on, the Worker posts nothing to Meta by itself; due posts wait to be posted by hand. Turn off once the new social strategy is approved.';
 
 alter table program_settings add column if not exists social_ai_monthly_budget_microusd bigint not null default 50000000 check (social_ai_monthly_budget_microusd >= 0);
 comment on column program_settings.social_ai_monthly_budget_microusd is 'REQ-476: the most the owner will spend a month on AI photo and social tools (USD millionths): $50. Social pictures show what has been spent.';
@@ -37,7 +37,7 @@ language sql stable security definer set search_path = public, app as $$
 $$;
 
 alter table social_videos add column if not exists kind text not null default 'slideshow' check (kind in ('slideshow', 'filmed'));
-comment on column social_videos.kind is 'Social rethink (5630): slideshow = stills with a slow zoom (never posted as a reel); filmed = real footage uploaded by staff.';
+comment on column social_videos.kind is 'Social rethink (5780): slideshow = stills with a slow zoom (never posted as a reel); filmed = real footage uploaded by staff.';
 
 create table social_images (
   id          uuid primary key default gen_random_uuid(),
@@ -50,7 +50,7 @@ create table social_images (
   removed_at  timestamptz,
   check (vehicle_id is null or split_part(path, '/', 2) = vehicle_id::text)
 );
-comment on table social_images is 'Social pictures (5630, REQ-615): 1080x1350 (feed) and 1080x1920 (story) pictures designed for social media from a car''s real approved photos, made in the browser. The only pictures a social photo post may use.';
+comment on table social_images is 'Social pictures (5780, REQ-615): 1080x1350 (feed) and 1080x1920 (story) pictures designed for social media from a car''s real approved photos, made in the browser. The only pictures a social photo post may use.';
 create index social_images_vehicle on social_images (vehicle_id, format, created_at desc) where removed_at is null;
 create index social_images_created_by_fk on social_images (created_by) where created_by is not null;
 create trigger audit_social_images after insert or update or delete on social_images for each row execute function app.audit_row();
@@ -81,7 +81,7 @@ update social_queue q set status = 'cancelled', error = 'Cancelled by the social
      or (q.media_kind = 'video' and not exists (select 1 from social_videos v where v.id = q.video_id and v.kind = 'filmed')));
 
 -- ================================================================ paused: the Worker claims nothing
-alter function public.server_social_queue_claim() rename to server_social_queue_claim_pre5630;
+alter function public.server_social_queue_claim() rename to server_social_queue_claim_pre5780;
 create function public.server_social_queue_claim() returns jsonb
 language plpgsql security definer set search_path = public, app as $$
 begin
@@ -89,9 +89,9 @@ begin
     perform app.job_social_queue();
     return '[]'::jsonb;
   end if;
-  return public.server_social_queue_claim_pre5630();
+  return public.server_social_queue_claim_pre5780();
 end $$;
-select pg_temp.copy_grants('public.server_social_queue_claim()'::regprocedure, 'public.server_social_queue_claim_pre5630()'::regprocedure);
+select pg_temp.copy_grants('public.server_social_queue_claim()'::regprocedure, 'public.server_social_queue_claim_pre5780()'::regprocedure);
 
 -- ================================================================ approval: a social picture or filmed footage only
 create or replace function app.social_cal_decide(p_by uuid, p jsonb) returns jsonb
@@ -158,12 +158,12 @@ end $$;
 
 
 -- ================================================================ kit, save and remove (pictures and filmed clips)
-alter function app.social_video_kit(uuid, jsonb) rename to social_video_kit_pre5630;
+alter function app.social_video_kit(uuid, jsonb) rename to social_video_kit_pre5780;
 create function app.social_video_kit(p_by uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app as $$
 declare v_vehicle uuid := nullif(p ->> 'vehicle', '')::uuid;
 begin
-  return app.social_video_kit_pre5630(p_by, p) || jsonb_build_object('budget', app.social_ai_budget(),
+  return app.social_video_kit_pre5780(p_by, p) || jsonb_build_object('budget', app.social_ai_budget(),
     'videos', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'path', x.path, 'mime', x.mime, 'seconds', x.seconds, 'bytes', x.bytes, 'at', x.created_at, 'kind', x.kind) order by x.created_at desc)
                          from (select * from social_videos where vehicle_id = v_vehicle and removed_at is null order by created_at desc limit 10) x), '[]'::jsonb),
     'images', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'path', x.path, 'format', x.format, 'bytes', x.bytes, 'at', x.created_at) order by x.created_at desc)
@@ -171,12 +171,12 @@ begin
 end $$;
 
 -- p: vehicle, path, mime, seconds, bytes, kind (slideshow | filmed)
-alter function app.social_video_save(uuid, jsonb) rename to social_video_save_pre5630;
+alter function app.social_video_save(uuid, jsonb) rename to social_video_save_pre5780;
 create function app.social_video_save(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app as $$
 declare r jsonb;
 begin
-  r := app.social_video_save_pre5630(p_by, p);
+  r := app.social_video_save_pre5780(p_by, p);
   if p ->> 'kind' = 'filmed' then update social_videos set kind = 'filmed' where id = (r ->> 'saved')::uuid; end if;
   return app.social_video_kit(p_by, jsonb_build_object('vehicle', p ->> 'vehicle')) || jsonb_build_object('saved', r ->> 'saved');
 end $$;
@@ -205,7 +205,7 @@ begin
   return app.social_video_kit(p_by, jsonb_build_object('vehicle', x.vehicle_id));
 end $$;
 
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre5630;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre5780;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app as $$
 begin
@@ -215,16 +215,16 @@ begin
     p := coalesce(p, '{}'::jsonb) - '_va';
     return case p_name when 'social_image_save' then app.social_image_save(p_user, p) else app.social_image_remove(p_user, p) end;
   end if;
-  return app.door_pre5630(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre5780(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre5630(uuid, text, text, text, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre5780(uuid, text, text, text, jsonb)'::regprocedure);
 
 do $$
 declare f record;
 begin
   for f in
     select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'app' and p.proname = any (array['social_queue_designed', 'social_ai_budget', 'social_video_kit', 'social_video_save', 'social_video_kit_pre5630', 'social_video_save_pre5630', 'social_image_save', 'social_image_remove', 'door_pre5630'])
+     where n.nspname = 'app' and p.proname = any (array['social_queue_designed', 'social_ai_budget', 'social_video_kit', 'social_video_save', 'social_video_kit_pre5780', 'social_video_save_pre5780', 'social_image_save', 'social_image_remove', 'door_pre5780'])
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);

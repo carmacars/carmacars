@@ -1,4 +1,4 @@
-# Social media rethink: social pictures, filmed reels, auto-posting paused (migration 5630, REQ-615)
+# Social media rethink: social pictures, filmed reels, auto-posting paused (migration 5780, REQ-615)
 
 The owner (Dec 4, 09:55): "the social media content that gets generated is god-awful. Those pictures are not meant for
 social media. You need designated pictures for social media. And obviously, sample cards should never get posted to social
@@ -28,7 +28,7 @@ images."
 6. Posts already waiting with a website photo or a slideshow were cancelled by the migration.
 
 ## Code
-- `supabase/migrations/5630_r50_social_rethink.sql`: `social_images`, `social_videos.kind`, the queue trigger, the paused
+- `supabase/migrations/5780_r50_social_rethink.sql`: `social_images`, `social_videos.kind`, the queue trigger, the paused
   claim, `social_cal_decide` (social picture or filmed clip required), doors `social_image_save` and `social_image_remove`.
 - `web/src/features/social/image.ts` (pure maths, tested), `SocialPictures.tsx`, `ShortVideo.tsx` (filmed upload),
   `web/src/app/api/social/image/route.ts`, `video/route.ts` (kind).

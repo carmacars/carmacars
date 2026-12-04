@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IMAGE_SIZES, bigEnough, coverCrop } from './image.ts';
 
-test('social rethink (5630): the crop keeps the frame shape inside the photo', () => {
+test('social rethink (5780): the crop keeps the frame shape inside the photo', () => {
   for (const [w, h] of [[1800, 1200], [1200, 1800], [4000, 1000]] as const) {
     for (const f of ['feed', 'story'] as const) {
       const o = IMAGE_SIZES[f];
@@ -13,7 +13,7 @@ test('social rethink (5630): the crop keeps the frame shape inside the photo', (
   }
 });
 
-test('social rethink (5630): sizes are the platforms\' own, and a thumbnail is refused', () => {
+test('social rethink (5780): sizes are the platforms\' own, and a thumbnail is refused', () => {
   assert.deepEqual(IMAGE_SIZES.feed, { w: 1080, h: 1350 });
   assert.deepEqual(IMAGE_SIZES.story, { w: 1080, h: 1920 });
   assert.equal(bigEnough(1600, 'feed'), true);
