@@ -4,7 +4,9 @@
 -- because not every single photo must fit into one of the categories" / "Not a single one should be skipped."
 --   1. program_settings.listing_max_photos (30, the owner's answer): the photos a car takes (its own photos that can go on
 --      the site, not rejected, not replaced; the studio views and generated angles are not counted). The upload of one more
---      is refused with a clear message (app.record_listing_upload), every way in (the drop zone, a shot, a Drive import).
+--      is refused with a clear message (app.record_listing_upload), every way in (the drop zone, a shot, a Drive import);
+--      each way in deletes the stored file when the database refuses it, and the upload route refuses "Add photos" at the
+--      most before the file is stored.
 --      app.listing_capture says the count and the most, so the drop zone shows "N of 30" and sends no more than fit.
 --   2. app.listing_photos_ready: 10 (listing_min_photos) of the car's own photos approved, and a cover chosen. The review's
 --      "Approve and publish" publishes only then; before, it approves and holds the publish (listing_intakes.publish_when_ready)
@@ -52,11 +54,13 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 comment on function app.photo_cf_edited(vehicle_photos) is 'REQ-001 (5810): the photo''s file is an old edit made with Cloudflare''s cut-out or transformations; it is made again from its original (5812) and kept out of the gallery''s own photos until then.';
 
--- the car's own photos the cap counts
+-- the car's own photos the cap counts: a photo with no shot type (or one not in the list) counts too; only a shot type that
+-- never goes on the site is left out
 create function app.listing_photo_count(p_vehicle uuid) returns integer
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select count(*)::integer from vehicle_photos p join listing_shot_types s on s.code = p.shot_type and s.is_public
+  select count(*)::integer from vehicle_photos p left join listing_shot_types s on s.code = p.shot_type
    where p.vehicle_id = p_vehicle and p.replaced_at is null and p.status <> 'rejected' and not p.ai_generated and not p.r48
+     and coalesce(s.is_public, true)
 $$;
 
 alter function app.record_listing_upload(uuid, uuid, jsonb) rename to record_listing_upload_pre5810;

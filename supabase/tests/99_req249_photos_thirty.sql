@@ -36,6 +36,10 @@ select test.ok('a removed (rejected) photo makes room for one more', (select (te
 insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, ai_generated, r48)
 values (test.id('vehicle:w2p_a'), 'front_left', 'front_left', 'vehicles/original/w2p/r48.jpg', 'vehicles/w2p/r48.jpg', 'approved', true, true, true);
 select test.eq('a studio view is not counted', app.listing_photo_count(test.id('vehicle:w2p_a'))::text, '30');
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, status)
+values (test.id('vehicle:w2p_a'), 'other', null, 'vehicles/original/w2p/no-shot.jpg', 'uploaded');
+select test.eq('a photo with no shot type is counted', app.listing_photo_count(test.id('vehicle:w2p_a'))::text, '31');
+delete from vehicle_photos where original_path = 'vehicles/original/w2p/no-shot.jpg';
 update program_settings set listing_max_photos = 31 where id = (select id from app.settings());
 select test.ok('the most is a Program setting', (select (test.w2p_up((select i from w2pa), 'other') ->> 'max_photos') = '31'));
 update program_settings set listing_max_photos = 30 where id = (select id from app.settings());
