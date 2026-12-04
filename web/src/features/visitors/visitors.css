@@ -151,3 +151,10 @@
 .vs-tab.is-on .pt__count { background: var(--red-600); color: var(--white); }
 .vs-chat { display: grid; gap: var(--s-4, 16px); min-width: 0; }
 @media (max-width: 39.99rem) { .vs-tabs--top { width: 100%; } .vs-tabs--top .vs-tab { padding: 0 8px; font-size: var(--fs-sm); } .vs-tab .pt__count { margin-left: 5px; } }
+
+/* REQ-162: the 30-day figures above the tabs */
+.vs-active { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0 0 var(--s-4, 16px); }
+.vs-active__cell { background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); padding: 12px 16px; min-width: 0; }
+.vs-active__n { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.vs-active__l { color: var(--grey-600); font-size: .875rem; overflow-wrap: anywhere; }
+.vs-active__note { grid-column: 1 / -1; margin: 0; color: var(--grey-600); font-size: .875rem; }

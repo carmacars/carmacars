@@ -9,6 +9,7 @@ import { PhoneInbox } from '@/features/phone/PhoneInbox';
 import { InboxTabs } from '@/features/phone/InboxTabs';
 import type { PhoneInboxData } from '@/features/phone/client';
 import { HistoryList } from './HistoryList';
+import { ActiveUsersStrip, type ActiveUsers } from './ActiveUsersStrip';
 import type { HistoryData } from './history';
 import { VIEWS, viewHref, viewLabel, visitorsBase, type VisitorsPortal, type VisitorsView } from './tabs';
 import './visitors.css';
@@ -16,6 +17,8 @@ import './visitors.css';
 export interface VisitorsData {
   map: MapView | null; live: LiveData | null; hist: HistoryData | null;
   chat: Inbox | null; phone: PhoneInboxData | null;
+  /** REQ-162: the last 30 days, one count of browsers and the signed-in users by type */
+  active?: ActiveUsers | null;
   /** the badges of the tabs: hot visitors on Live now, chats waiting (and unread texts) on Chat */
   hot: number; waiting: number;
 }
@@ -34,6 +37,7 @@ export function VisitorsPage({ portal, view, sp, d, kicker, openId }: { portal: 
   return (
     <>
       <PageHead title="Visitors" kicker={kicker} purpose="Who is on the site now, the chats and texts with them, and who came before. Press a lead for its card." />
+      {d.active !== undefined && <ActiveUsersStrip a={d.active} />}
       <nav className="vs-tabs vs-tabs--top" aria-label="Visitors" data-testid="vs-tabs">
         {VIEWS.map((v) => {
           const n = badge(v);
