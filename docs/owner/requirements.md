@@ -6488,13 +6488,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Neighbourhood pages outside Ontario are deleted from the database and the sitemaps. Each other province, the USA and Mexico is kept as one location multiplier in place of its neighbourhoods. Amends REQ-169 (switch back) and REQ-517 (no page pruned) for these pages.
 - Done when: No non-Ontario neighbourhood page or sitemap entry exists; each province, the USA and Mexico has its one location page per combination.
 
-### REQ-681 AI agents per staff role, supervised, on the owner's laptop
+### REQ-681 AI agents per staff role, supervised, on an office PC
 - Status: not started
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "What if we build agents for each of the staff positions, and those agents get the escalations after the server cheap model needs an escalation ... Once we're done building, then these agents can get to work on the device that I use. So it would only be used for escalations, not for all of the work. / the final priority is for you to create agents for each of the staff roles to kind of be logged in on my laptop on separate browsers, maybe. / realistically speaking, all of the staff types for VAs, such as customer service, fleet, finance, growth, and maybe even sales, can be created into agents. And admin can monitor these agents, or we can hire one full-time VA to monitor these agents."
 - Rule: Last priority, after all build work: agents for the VA roles (customer service, fleet, finance, growth, maybe sales) take escalations from the server's cheap model, run in Claude or ChatGPT apps on the owner's laptop under his subscription, and are supervised by an Admin or a full-time VA. Field staff and in-person sales stay human. First step: research Claude versus ChatGPT cost and present setup options.
+- Owner (Dec 4 10:10): "the agents are setup by u, I'm thinking through Claude agents sdk and put onto an old pc I have laying around so that I can use it to do the necessary admin tasks or anyone at my office can use it not just me" Amended rule: Claude sets the agents up on the Claude Agent SDK, installed on an old office PC, usable by anyone at the office for admin tasks, not only the owner. The Agent SDK bills API usage through an API key, not the Claude subscription: estimate the monthly cost and send it to the owner before building.
 - Done when: The options are presented and chosen; an agent handles a test escalation.
 
 ### REQ-682 Growth operator staff role
@@ -6714,15 +6715,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A request for a 01 Motors car shows Sales the steps to contact 01 Motors and confirm availability, until a partner ID exists.
 - Done when: The steps show on a 01 Motors request in a test.
 
-### REQ-706 Add Saga City Rentals inventory and import partner photos
+### REQ-706 Add Sauga City Rentals inventory and import partner photos
 - Status: not started
 - Proof: not started
 - Test: to be added with the work
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
-- Owner: "I also want to add in the inventory from Saga City Rentals, because we have a referral agreement from them too. I want you to check both the 01 Motors website and the Saga City Rentals website and see if there's a way that we can upload all of their images and edit them from their sites."
-- Rule: Saga City Rentals cars are added under its referral agreement. Photos from the 01 Motors and Saga City Rentals sites are imported and edited for our listings where possible.
+- Owner: "I also want to add in the inventory from Sauga City Rentals, because we have a referral agreement from them too. I want you to check both the 01 Motors website and the Sauga City Rentals website and see if there's a way that we can upload all of their images and edit them from their sites."
+- Rule: Sauga City Rentals cars are added under its referral agreement. Photos from the 01 Motors and Sauga City Rentals sites are imported and edited for our listings where possible.
 - Needs owner answer: the assistant asked for both website addresses.
-- Done when: Saga cars show in Admin with photos; 01 Motors cars have imported photos.
+- Done when: Sauga City cars show in Admin with photos; 01 Motors cars have imported photos.
 
 ### REQ-707 A disabled Quo webhook alerts Admin and is fixed
 - Status: not started

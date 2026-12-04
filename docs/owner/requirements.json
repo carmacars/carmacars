@@ -8137,7 +8137,7 @@
   },
   {
     "id": "REQ-681",
-    "title": "AI agents per staff role, supervised, on the owner's laptop",
+    "title": "AI agents per staff role, supervised, on an office PC",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "not started",
     "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
@@ -8437,13 +8437,13 @@
   },
   {
     "id": "REQ-706",
-    "title": "Add Saga City Rentals inventory and import partner photos",
+    "title": "Add Sauga City Rentals inventory and import partner photos",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "not started",
     "asked": "Dec 2 (recorded Dec 4 from the chat audit)",
-    "owner_quote": "\"I also want to add in the inventory from Saga City Rentals, because we have a referral agreement from them too. I want you to check both the 01 Motors website and the Saga City Rentals website and see if there's a way that we can upload all of their images and edit them from their sites.\"",
-    "rule": "Saga City Rentals cars are added under its referral agreement. Photos from the 01 Motors and Saga City Rentals sites are imported and edited for our listings where possible.",
-    "done_when": "Saga cars show in Admin with photos; 01 Motors cars have imported photos.",
+    "owner_quote": "\"I also want to add in the inventory from Sauga City Rentals, because we have a referral agreement from them too. I want you to check both the 01 Motors website and the Sauga City Rentals website and see if there's a way that we can upload all of their images and edit them from their sites.\"",
+    "rule": "Sauga City Rentals cars are added under its referral agreement. Photos from the 01 Motors and Sauga City Rentals sites are imported and edited for our listings where possible.",
+    "done_when": "Sauga City cars show in Admin with photos; 01 Motors cars have imported photos.",
     "proof": "not started",
     "test": "to be added with the work"
   },
