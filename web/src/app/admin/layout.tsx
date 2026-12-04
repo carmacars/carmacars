@@ -25,6 +25,7 @@ import { AssistantLauncher as AssistantPanel } from '@/features/assistant/Assist
 import { greetName } from '@/features/admin/today/greeting';
 import { BrandMark } from '@/components/BrandMark';
 import { AlertsBell } from '@/features/alerts/AlertsBell';
+import { SoundAlerts } from '@/features/sounds/SoundAlerts';
 import { AlertPulse } from '@/features/motion/AlertPulse';
 import { LivePortal } from '@/features/live/realtime/LiveRefresh';
 import { liveTokens } from '@/server/live';
@@ -78,7 +79,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {gate?.admin ? (
           <aside className="ad__rail">
             <div className="ad__who"><span className="muted"><BrandMark size={22} className="ad__mark" />Admin · <b data-testid="account-email">{gate.name ?? user?.email}</b></span>
-              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && gate?.admin ? <LivePortal tokens={live} /> : null}<TopLinks links={ADMIN_TOP} counts={counts} />{user ? <AlertsBell userId={user.id} href="/admin/alerts" /> : null}</span>
+              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && gate?.admin ? <LivePortal tokens={live} /> : null}<TopLinks links={ADMIN_TOP} counts={counts} />{user ? <AlertsBell userId={user.id} href="/admin/alerts" /> : null}{user && gate?.admin && !viewing ? <SoundAlerts userId={user.id} topics={[live.me, live.leads, live.messages]} /> : null}</span>
               <PortalTools><AssistantPanel portal="admin" greeting={greetName(gate)} />{user ? <WhatsNew portal="admin" userId={user.id} /> : null}<GuideLink portal="admin" />{user && gate?.admin && !viewing ? <GuideMe portal="admin" admin /> : null}{user ? <BugReportButton portal="admin" mineHref="/admin/bug-reports?mine=1" /> : null}<form action={signOut}><button className="btn btn--quiet btn--sm hd-act" type="submit" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H9M15 8l4 4-4 4M19 12H9" /></svg><span className="hd-lbl">Sign out</span></button></form></PortalTools></div>
             <PortalSwitch current="admin" />
             <div className="ad__find"><AdminSearch /><AdminCommand groups={JUMP} /></div>

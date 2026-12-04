@@ -7,6 +7,7 @@ import { AppProfile } from '@/features/app-shell/AppProfile';
 import { inAppShell } from '@/server/app-shell';
 import { AlertsFeed } from '@/features/alerts/AlertsFeed';
 import { AlertSettings } from '@/features/alerts/AlertSettings';
+import { SoundSettings } from '@/features/sounds/SoundSettings';
 import { filterOf } from '@/features/alerts/types';
 import { alertFeed, alertPrefs, alertRules, alertUnread } from '@/server/alerts';
 import { AlertRules } from '@/features/alerts/AlertRules';
@@ -47,6 +48,7 @@ async function Settings({ userId }: { userId: string }) {
         </section>
       )}
       {prefs && <AlertSettings initial={prefs} />}
+      <SoundSettings userId={userId} />
       {rules.length > 0 && <AlertRules initial={rules} />}
       <AppProfile userId={userId} lock className="pt-card stack" />
       <p className="small muted">The money threshold, escalation, briefs, grouping and complaint words, and emails and texts to customers: <Link prefetch={false} className="link" href="/admin/settings/text-alerts">Settings &gt; Text alerts</Link>.</p>
