@@ -107,7 +107,7 @@ jobs:
           # Quo's own view: our webhook must exist and be enabled
           if [ -n "${QUO_API_KEY:-}" ]; then
             qs=$(curl -sS --max-time 15 -H "authorization: $QUO_API_KEY" -H 'quo-api-version: 2026-03-30' https://api.openphone.com/webhooks 2>/dev/null \
-              | jq -r '[.data[]? | select(.url == "https://carmacars.ca/api/webhooks/quo") | .status][0] // "missing"' 2>/dev/null || echo unreadable)
+              | jq -r 'if (.data | type) == "array" then ([.data[] | select(.url == "https://carmacars.ca/api/webhooks/quo") | .status][0] // "missing") else "unreadable" end' 2>/dev/null || echo unreadable)
             [ "$qs" = enabled ] || [ "$qs" = unreadable ] || problems+=("Quo webhook for calls and texts is $qs: calls and texts are not recorded (enable it in Quo > Settings > Webhooks once the site accepts deliveries)")
           fi
           # outside

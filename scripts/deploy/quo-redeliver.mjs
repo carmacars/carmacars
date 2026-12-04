@@ -31,25 +31,34 @@ const hook = (await listWebhooks({ key, base })).find((w) => w.url === url);
 if (!hook) fail(`No Quo webhook for ${url}`);
 console.log(`Webhook ${hook.id} (${hook.status}) ${url}`);
 
-const failed = [];
-let after = null;
-do {
-  const q = new URLSearchParams({ status: 'failed', limit: '50', 'createdAt[gt]': new Date(since).toISOString() });
+// Pages by the cursor when Quo gives one; otherwise (Dec 4: a full page came back with no cursor) by moving the lower time
+// bound to the newest delivery seen. Each delivery is kept once, by its id.
+const seen = new Map();
+let after = null, gt = new Date(since).toISOString(), pages = 0;
+for (;;) {
+  const q = new URLSearchParams({ status: 'failed', limit: '50', 'createdAt[gt]': gt });
   if (after) q.set('after', after);
   const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
-  failed.push(...(j.data ?? []));
-  after = j.nextCursor ?? null;
-} while (after && failed.length < 5000);
+  const page = Array.isArray(j.data) ? j.data : [];
+  if (++pages === 1) console.log(`(Quo's page fields: ${Object.keys(j).join(', ')})`);
+  let added = 0;
+  for (const d of page) if (d?.id && !seen.has(d.id)) { seen.set(d.id, d); added++; }
+  after = j.nextCursor ?? j.next_cursor ?? null;
+  if (after) continue;
+  if (page.length < 50 || !added || seen.size >= 5000 || pages >= 200) break;
+  gt = page.map((d) => String(d.createdAt ?? '')).filter(Boolean).sort().pop() ?? gt;
+}
+const failed = [...seen.values()];
 
 const byType = {};
 for (const d of failed) byType[d.eventType] = (byType[d.eventType] ?? 0) + 1;
-const times = failed.map((d) => d.createdAt).sort();
+const times = failed.map((d) => String(d.createdAt ?? '')).filter(Boolean).sort();
 console.log(`Failed deliveries since ${since}: ${failed.length}${failed.length ? ` (first ${times[0]}, last ${times[times.length - 1]})` : ''}`);
 for (const [t, n] of Object.entries(byType).sort()) console.log(`  ${t}: ${n}`);
 
 if (cmd === 'retry') {
   let ok = 0, bad = 0;
-  for (const d of failed.sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+  for (const d of failed.sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))) {
     try { await api('POST', `/webhooks/${encodeURIComponent(hook.id)}/events/${encodeURIComponent(d.id)}/retry`); ok++; }
     catch (e) { bad++; if (bad <= 5) console.error(e.message); }
     await new Promise((r) => setTimeout(r, 250));
