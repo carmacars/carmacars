@@ -461,6 +461,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner (Nov 13, Dec 4 audit): "I don't want a separate personal number for each rep. I never wanted that. Yes, it is fine to reuse it." (said about the Almash phone setup)
 - Owner (Nov 29 and Dec 2, Dec 4 audit): "the extension numbers has to be done ASAP because a lot of salespeople are making calls and they keep coming back to the main line ... make sure that the staff know what their extension numbers are." / "Staff should be auto-assigned extension numbers. That shouldn't be something I have to set manually. ... it should just be made active right away for each person" / "the calls are going to come in through Quo And if they select an extension number for a specific salesperson ... then it will forward to their Twilio phone number. Which they will pick up through the app directly. ... They will be only able to send text through the main line, which will get sent through the QUO API" Owner answer (Dec 2): incoming calls land on the Quo main line; an extension forwards to that person's Twilio number, answered in the app; texts only from the Quo main line through the Quo API. Extensions are auto-assigned and active at once (no Admin cost confirmation); each staff member sees their extension in the portal and in the Team post.
 - Conflict (Dec 4 audit): the Nov 13 "no separate personal number for each rep" versus the Dec 2 design that forwards each extension to the person's own Twilio number. The Dec 2 design is newer; confirm with the owner.
+- Dec 4: the Nov 13 "no separate personal number for each rep" is replaced by the newer Dec 2 design (each extension forwards to that person's Twilio number, numbers reused when staff leave, REQ-545).
 - Done when: an Admin gets a line for a staff member after confirming the cost shown; a call to that line rings only that person's portal or app; no screen, email or read gives the full number to anyone; the Quo steps are in the change doc.
 
 ### REQ-136 Insurer emails that bounce are caught, retried and never silent
@@ -1640,6 +1641,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "it should probably be chronological in the order that it came in, not alphabetical."
 - Rule: Renters, bookings, offers, leads and hiring lists default to newest or arrival order, not alphabetical.
 - Conflict (Dec 4 audit): Nov 30 the owner asked for leads hottest first (REQ-688). Ask whether that replaces arrival order for the leads list.
+- Owner answer Dec 4 10:15: "have both filters available." Rule: lead lists offer both sorts, hottest first and newest first.
 - Done when: Each list opens in arrival order.
 
 ### REQ-110 Town hall and interview reminders
@@ -3007,6 +3009,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Answered Nov 29: the Nov 29 words answer the REQ-110 conflict: calendar invites are wanted. Invites go once per event (the spam limit of turn 6217).
 - Owner (Dec 1, Dec 4 audit): "I can't seem to connect to Google calendar when I press the button. It seems like it's a lot more steps than what you imagined." Added rule: the Connect Google Calendar button works in one or two steps. Added Done when: the owner connects from the button.
 - Conflict (Dec 4 audit): Nov 11 "Go ahead and connect Google Calendar for me" and Nov 12 (Hiring page offered Google Meet links for calls) versus Nov 29 "VA video calls should be within the website video caller" (REQ-365, REQ-396). Ask the owner: Calendar for invites only, calls in the site caller?
+- Owner answer Dec 4 10:15 (resolves the Dec 4 audit conflict): "Use the insight caller for sure, and everyone's calendar should be emailed with iCal, but also add everything to the Karma Cars admin Google Calendar." Rule: calls use the in-site caller; every event is emailed as an iCal to each attendee and also added to the CarmaCars admin Google Calendar.
 - Done when: each person in a shift, town hall, interview or Admin call has it in the profile feed and gets one emailed invite per event (an update only on a time change, a cancel on a cancel), none sits in a digest; a 99_ test, a unit test and an e2e show it.
 
 ### REQ-323 Interview calls at 5:30 pm and town hall at 6:30 pm
@@ -3427,6 +3430,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 29 13:41, answer to "Saturday 10-minute video calls, or AI interviews?"): "AI interviews, and then the real video call interviews right before the town hall."
 - Owner (Nov 29 13:54): "VA video calls should be within the website video caller." This answers the Google Meet or Jitsi question: neither, the call is held in the site's own video caller (the in-site call rooms).
 - Conflict (Dec 4 audit): see REQ-322: Google Meet links from the Nov 11 and Nov 12 Calendar connect versus the Nov 29 in-site caller rule.
+- Owner answer Dec 4 10:15 (resolves the Dec 4 audit conflict): "Use the insight caller for sure, and everyone's calendar should be emailed with iCal, but also add everything to the Karma Cars admin Google Calendar." Rule: calls use the in-site caller; every event is emailed as an iCal to each attendee and also added to the CarmaCars admin Google Calendar.
 - Done when: each VA role asks the listed questions including the firm-rate question; no screen, post or email mentions a test; each VA does the AI interview and then a video call right before the town hall, held in the site's own video caller; every rejected VA gets the Remote Sales invite.
 
 ### REQ-366 Reply to applicants; auto-reply on OnlineJobs.ph; follow up
@@ -3951,6 +3955,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Program settings hold editable tiers (default under 24 hours +15%, 1 to 3 days +10%, 3 to 13 days 0%, 14 days or more -5%), on or off globally and per car. It changes the rental charge only (not fees, deposits or add-ons), shows as one plain quote line, is locked when the offer or booking is made, and is off for insurer bookings by default. Related: REQ-379.
 - Owner (Nov 12, Dec 4 audit): "I'm not able to waive the short notice pricing upcharge, which I should be able to do." Added rule: Admin can waive the short notice upcharge with a reason.
 - Owner (Dec 1, Dec 4 audit): "you need to have 2 tiers of short notice fees. If it is within 12 hours of a booking, then it would be 15%. But anything between 12 hours and whatever the next tier is should be 10%." Added rule: short notice is 15% under 12 hours and 10% from 12 hours to the next tier (the next tier boundary is not stated: ask the owner).
+- Owner answer Dec 4 10:15: the 10% tier runs from 12 to 48 hours before pickup; no short-notice fee beyond 48 hours. Within 12 hours stays 15%.
 - Done when: each tier boundary prices correctly in Toronto time; the price locks at offer or booking; staff overrides work; a 99_ test covers each.
 
 ### REQ-422 Booking date picker broken on laptop and mobile; old JS chunks stay
@@ -6386,6 +6391,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "we need to do Black Friday sales and email every single contact we have and tell them about our sale. And not only that, we have to give them extra rewards into their accounts, and we have to create SEO pages, AEO and GEO pages about our Black Friday sales. / Sure, yeah, you can call it a holiday sale or something. ... Every single contact is fine to email. / add in that you should be setting up promos for all future holidays and all future sales as well, and all future events, because there's a lot of events that happen in Toronto and the GTA. / holiday pricing ... as well as marketing campaigns for them with emails and rewards and social media content."
 - Rule: A promo calendar sets up, ahead of time, a promo for every holiday, sale and major Toronto and GTA event: email to every contact, bonus rewards credited to accounts, SEO, AEO and GEO pages, and social posts. The first is a holiday sale. Holiday price uplift is REQ-612.
 - Conflict (Dec 4 audit): Nov 29 "Every single contact is fine to email" versus Nov 12 "If they unsubscribe then do not email them" (and the assistant kept the unsubscribe rule). Ask the owner whether unsubscribed contacts are skipped for sale emails.
+- Owner answer Dec 4 10:15: skip unsubscribed. Rule: the holiday sale goes to every contact except anyone who unsubscribed.
 - Done when: The calendar lists each event with its promo scheduled; the holiday sale email, rewards and pages are live.
 
 ### REQ-670 Full-screen prompt to turn on notifications, for everyone
@@ -6560,6 +6566,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "the order of the leads that show up is not great. It should be customers that are reaching out right now and submitting offers right now, from like hottest to coldest"
 - Rule: The leads list defaults to hottest first (active now, just submitted, urgent pickup), then colder.
 - Conflict (Dec 4 audit): REQ-109 (Nov 12) says leads lists default to arrival order. Ask the owner to confirm hottest first replaces arrival order for leads only.
+- Owner answer Dec 4 10:15: "have both filters available." Rule: lead lists offer both sorts, hottest first and newest first.
 - Done when: A live, just-submitted lead sorts above older ones; a test covers the score.
 
 ### REQ-689 Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off
