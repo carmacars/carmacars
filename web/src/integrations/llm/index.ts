@@ -9,7 +9,9 @@ import { fakeText } from './fake';
 // carmacars-llm), then Gemini (GEMINI_API_KEY) for what is not private. Each feature's order is its route in Admin >
 // Settings > Usage, and every call records which provider served it. With no link at all (a local server, next start) or
 // with LLM_PROVIDER=fake, the fake writes a plain draft from the facts.
-export async function textGenerator(model?: string, timeoutMs?: number): Promise<TextGenerator> {
+// REQ-672: o.claude adds Claude (ANTHROPIC_API_KEY) as the last link, for the AI interview's scores only; o.localTimeoutMs
+// gives the server's slow CPU model its own wait (the others keep timeoutMs).
+export async function textGenerator(model?: string, timeoutMs?: number, o: { claude?: boolean; localTimeoutMs?: number } = {}): Promise<TextGenerator> {
   if (env().LLM_PROVIDER === 'fake') return fakeText();
   const links: Partial<Record<Provider, TextGenerator>> = {};
   try {
@@ -27,7 +29,7 @@ export async function textGenerator(model?: string, timeoutMs?: number): Promise
   const c = localConf();
   if (c.llmUrl && (await localNow()).text) {
     const { localText } = await import('./local');
-    links.local = localText(c.llmUrl, c.textModel, timeoutMs);
+    links.local = localText(c.llmUrl, c.textModel, o.localTimeoutMs ?? timeoutMs);
   }
   const key = env().GEMINI_API_KEY?.trim();
   if (key) {
@@ -36,7 +38,9 @@ export async function textGenerator(model?: string, timeoutMs?: number): Promise
     // its free tier's own limit answers 429, which is a quota answer
     links.gemini = geminiText(key, geminiModelFor(model, env().GEMINI_TEXT_MODEL), timeoutMs || 60_000, fetch, geminiRelay());
   }
-  if (!links.workers_ai && !links.local && !links.gemini) return fakeText();
+  const ak = o.claude ? env().ANTHROPIC_API_KEY?.trim() : undefined;
+  if (ak) links.claude = (await import('./claude')).claudeText(ak, undefined, timeoutMs || 60_000);
+  if (!links.workers_ai && !links.local && !links.gemini && !links.claude) return fakeText();
   const { chainText } = await import('../ai/chain');
   return chainText(links, chainDeps());
 }

@@ -14,7 +14,7 @@ select test.mk_user('r35k_spr', 'va', 'sales');
 select test.mk_user('r35k_field', 'field');
 update staff_profiles set sales_work_mode = 'in_person' where user_id = test.id('r35k_spi');
 update staff_profiles set sales_work_mode = 'remote' where user_id = test.id('r35k_spr');
-update program_settings set academy_gate = true, staff_agreement_gate = true, hiring_refer_va_to_sales = true, hiring_ai_all_roles = true, hiring_auto_hire_sales = true, whatsapp_sales_group_url = 'https://chat.whatsapp.com/ExampleSalesGroup01',
+update program_settings set hiring_ai_short = false, academy_gate = true, staff_agreement_gate = true, hiring_refer_va_to_sales = true, hiring_ai_all_roles = true, hiring_auto_hire_sales = true, whatsapp_sales_group_url = 'https://chat.whatsapp.com/ExampleSalesGroup01',
        whatsapp_team_group_url = 'https://chat.whatsapp.com/ExampleTeamGroup001';
 create function test.r35k(p_who text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.door(test.id(p_who), null, p_call, p_name, p) $$;
 create temp table r35k_people (label text, fn text, grp text);

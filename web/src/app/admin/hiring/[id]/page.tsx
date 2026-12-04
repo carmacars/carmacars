@@ -79,6 +79,9 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
       <span className="ad-actions">
         {prev && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/${prev.id}#rubric`} data-testid="cand-prev" title={prev.full_name}>Previous call</Link>}
         {next && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/${next.id}#rubric`} data-testid="cand-next" title={next.full_name}>Next call: {next.full_name}</Link>}
+        {/* REQ-569: Hire at the top once the AI interview is done (the form opens at the Hire card, filled in) */}
+        {!a.purged && a.status !== 'hired' && !onboarding?.onboarding && ai && (ai.state === 'submitted' || ai.state === 'scored') &&
+          <a className="btn btn--primary btn--sm" href="#hire" data-testid="cand-hire-top">Hire</a>}
         {ai && !ai.live_call_at && ['invited', 'interviewed'].includes(a.status) && <Act action="hiring_ai_live_call" payload={{ id }} label="Invite to a live call" variant={ai.recommendation === 'live_call' ? 'primary' : undefined} testId="cand-ai-live"
           refresh={refresh} done="Invited to a live call: the booking link is on its way." confirm={`Send ${a.full_name} the link to book a live call?`} />}
         {aiOpen && a.status === 'invited' && <Act action="hiring_ai_new_link" payload={{ id }} label="New interview link" testId="cand-ai-link" refresh={refresh} done="A new link is on its way: it works 7 days."
@@ -155,7 +158,7 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
           {x.role.test_task && <p className="small"><b>The paid test:</b> {x.role.test_task}</p>}
         </Card>
         {/* r35 (0970): one-step Hire from any stage, a referred candidate too (into the role chosen in the form; no booking link) */}
-        {((a.status !== 'hired' && !a.purged) || onboarding?.onboarding) && <Card title={onboarding?.onboarding ? 'Onboarding' : 'Hire'} testId="cand-hire">
+        {((a.status !== 'hired' && !a.purged) || onboarding?.onboarding) && <Card title={onboarding?.onboarding ? 'Onboarding' : 'Hire'} id="hire" testId="cand-hire">
           <Hire id={id} name={a.full_name} status={onboarding} />
         </Card>}
         {gate && gate.sections > 0 && <AcademyGateCard g={gate} refresh={refresh} link />}

@@ -4,7 +4,7 @@ import type { Json } from '@/lib/db/types';
 import { textGenerator } from '@/integrations/llm';
 import { transcriber } from '@/integrations/transcribe';
 import {
-  audioExt, DETAILED_WORDS, FOLLOWUP_SCHEMA, FOLLOWUP_SYSTEM, followupPrompt, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, pickFollowup, SCORE_SCHEMA, scorePrompt, scoreSystem, topicsFor, videoExt, words,
+  audioExt, DETAILED_WORDS, FOLLOWUP_SCHEMA, FOLLOWUP_SYSTEM, followupPrompt, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, pickFollowup, SCORE_SCHEMA, scorePrompt, scoreSystem, strictScores, topicsFor, videoExt, words,
   type InterviewView, type ScoreInput, type Topic
 } from '@/features/careers/ai-interview';
 
@@ -163,9 +163,12 @@ export async function runInterviewJob(): Promise<Record<string, unknown>> {
   let scored = 0;
   for (const x of due.score) {
     const t0 = Date.now();
-    const g = await (await textGenerator(undefined, 60_000)).generate<Record<string, unknown>>({ task: 'interview_score', system: scoreSystem(topicsFor(due.topics, (due.in_person_roles ?? []).includes(x.role_slug)), x.va_function === 'sales'),
-      prompt: scorePrompt(x), schema: SCORE_SCHEMA, maxOutputTokens: 2400, temperature: 0.2 });
-    await rpc('server_ai_interview_scored', { p: { interview_id: x.interview_id, ok: g.ok, result: g.ok ? g.data : null, model: g.ok ? g.model : null,
+    // REQ-672: the server's own model first (CPU only: up to 90 seconds, Dec 4 its calls fail at 90), then Workers AI, then
+    // Claude (45 seconds each): at most 180 seconds, inside the job's 280; the scores are capped by strictScores before they are kept
+    const topics = topicsFor(due.topics, (due.in_person_roles ?? []).includes(x.role_slug));
+    const g = await (await textGenerator(undefined, 45_000, { claude: true, localTimeoutMs: 90_000 })).generate<Record<string, unknown>>({ task: 'interview_score', system: scoreSystem(topics, x.va_function === 'sales'),
+      prompt: scorePrompt(x), schema: SCORE_SCHEMA, maxOutputTokens: 1600, temperature: 0.2 });
+    await rpc('server_ai_interview_scored', { p: { interview_id: x.interview_id, ok: g.ok, result: g.ok ? strictScores(g.data, x.answers, topics) : null, model: g.ok ? g.model : null,
       neurons: g.usage?.neurons ?? 0, duration_ms: Date.now() - t0, error: g.ok ? null : g.message, reason: g.ok ? null : g.reason,
       called: g.ok || g.reason !== 'quota' } as unknown as Json }, SR);
     if (g.ok) scored++;

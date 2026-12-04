@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DateInput } from '@/components/DateInput';
 import { hireApplicant, hirePreview, sendHireAgreementNow, verifyStaffPay, type HirePreview } from '@/server/actions/hiring';
 import { HIRE_FUNCTION_LABEL, STEP_WORDS, payCents, type HireFunction, type HireStatus } from '@/features/careers/hire';
@@ -29,6 +29,16 @@ export function Hire({ id, name, status }: { id: string; name: string; status: H
     const p = r.data.standard_pay[r.data.function] ?? r.data.pay;
     setPay(p.cents ? (p.cents / 100).toFixed(2) : ''); setCur(p.currency ?? 'USD');
   };
+  // REQ-569: the Hire button at the top of the candidate page links to #hire: the form opens at once, filled in, so the
+  // next tap (Confirm hire) hires
+  useEffect(() => {
+    if (status?.onboarding) return;
+    const open = () => { if (window.location.hash === '#hire') void load(); };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const choose = (f: string) => {
     setFn(f);
     const p = pv?.standard_pay[f];

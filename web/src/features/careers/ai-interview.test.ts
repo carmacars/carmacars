@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { audioExt, fakeFollowup, fakeScores, followupPrompt, pickFollowup, PLAIN_FOLLOWUP, scorePrompt, scoreSystem, TEST_WORDS, transcribeNeurons, words } from './ai-interview.ts';
+import { audioExt, strictScores, STRICT_MIN_WORDS, fakeFollowup, fakeScores, followupPrompt, pickFollowup, PLAIN_FOLLOWUP, scorePrompt, scoreSystem, TEST_WORDS, transcribeNeurons, words } from './ai-interview.ts';
 import { fakeTranscriber, FAKE_SENTENCE } from '../../integrations/transcribe/fake.ts';
 import { base64, workersAiTranscriber } from '../../integrations/transcribe/workers-ai.ts';
 import { guardTranscriber, tierOf, TASK_PURPOSE } from '../../integrations/ai/guard.ts';
@@ -125,4 +125,41 @@ test('video: the types kept, the type each recording is served with, the clock, 
   for (const n of ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'Other']) assert.doesNotMatch(m.cannotRecordWhy({ name: n }, true), /[—–]|Error|getUserMedia/);
   // the scoring reads an answer the time ran out on as no answer
   assert.match(m.scorePrompt({ role_title: 'R', va_function: 'cs', hours: null, pay_text: 'P', answers: [{ seq: 1, kind: 'question', key: 'k', prompt: 'Q?', mode: 'none', transcript: 'No answer: the time ran out.' }] }), /A1 \(no answer\)/);
+});
+
+// REQ-672: a test set of weak answers scores below the auto-hire mark (80) and the live-call bar, whatever the model said
+const W = [{ key: 'internet', weight: 8 }, { key: 'english', weight: 12 }, { key: 'skills', weight: 15 }, { key: 'experience', weight: 15 }, { key: 'reliability', weight: 10 }, { key: 'hours_pay', weight: 8 }];
+/** The interview score as the database works it out (0380 server_ai_interview_scored): each topic score of 5 times its weight, out of 100. */
+const pct = (r: Record<string, unknown>) => {
+  const t = r.topics as Array<{ key: string; score: number }>;
+  const total = W.reduce((n, w) => n + w.weight, 0);
+  return Math.round(W.reduce((n, w) => n + ((t.find((x) => x.key === w.key)?.score ?? 1) / 5) * w.weight, 0) / total * 100);
+};
+const generous = (n: number, ev = 'I worked hard') => ({ topics: W.map((w) => ({ key: w.key, score: 5, evidence: ev })), answers: Array.from({ length: n }, (_, i) => ({ seq: i + 1, score: 9, reason: 'Good' })),
+  english: { level: 'fluent', score: 5, notes: '' }, red_flags: [], knockouts: [], recommendation: 'hire', reason: 'r', summary: 's' });
+const weakSets: Array<[string, string[]]> = [
+  ['one-liners', ['I am hardworking.', 'Yes I can do it.', 'I have good communication skills.', 'Yes.', 'I will not miss shifts.', 'The pay is ok.']],
+  ['no answers', ['', '', '', '', '', '']],
+  ['generic paragraphs under 40 words', Array.from({ length: 6 }, () => 'I am a very hardworking and dedicated person with good communication skills and I always do my best for every customer and every company that I work for.')]
+];
+for (const [name, said] of weakSets) {
+  test(`strict scores: weak answers (${name}) score low even when the model rates them 9 of 10 and "hire"`, () => {
+    const answers = said.map((t, i) => ({ seq: i + 1, mode: t ? 'voice' : 'none', transcript: t || '(no transcript)' }));
+    const r = strictScores(generous(answers.length), answers, W);
+    assert.ok((r.answers as Array<{ score: number }>).every((a) => a.score <= 3), 'every short answer at most 3 of 10');
+    assert.ok(pct(r) < 50, `score ${pct(r)} is below half`);
+    assert.notEqual(r.recommendation, 'hire');
+  });
+}
+test('strict scores: a detailed answer keeps the model\'s scores and "hire"', () => {
+  const long = Array.from({ length: STRICT_MIN_WORDS + 20 }, (_, i) => `word${i}`).join(' ');
+  const answers = Array.from({ length: 6 }, (_, i) => ({ seq: i + 1, mode: 'voice', transcript: long }));
+  const r = strictScores(generous(6, 'word3 word4 word5'), answers, W);
+  assert.equal(pct(r), 100);
+  assert.equal(r.recommendation, 'hire');
+  const noQuote = strictScores(generous(6, 'words they never said'), answers, W);
+  assert.ok((noQuote.topics as Array<{ score: number }>).every((t) => t.score <= 2), 'a topic whose quote is not in the answers at most 2 of 5');
+  assert.equal(noQuote.recommendation, 'live_call');
+  const missing = strictScores({ ...generous(6, 'word3 word4 word5'), topics: W.slice(1).map((w) => ({ key: w.key, score: 5, evidence: 'word3 word4 word5' })) }, answers, W);
+  assert.equal(missing.recommendation, 'live_call', 'a scored topic the model left out blocks "hire"');
 });

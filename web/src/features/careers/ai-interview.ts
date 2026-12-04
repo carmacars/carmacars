@@ -151,6 +151,44 @@ export function scorePrompt(x: ScoreInput): string {
   return `<role>${x.role_title}. Hours: ${x.hours ?? 'see the job page'} Pay: ${x.pay_text}</role>\n<interview>\n${qa}\n</interview>`;
 }
 
+// ---------------------------------------------------------------- REQ-672: strict scores, whatever the model said
+/** An answer shorter than this earns at most SHORT_CAP of 10, and no answer (or no transcript) 1. */
+export const STRICT_MIN_WORDS = 40;
+export const SHORT_CAP = 3;
+/** The caps the server puts on a model's scores before they are kept (the owner, Nov 13: "the AI interviewer is not being
+ *  strict enough"). A small model rates generously, so the rules of the prompt are enforced here:
+ *  1. an answer under STRICT_MIN_WORDS words earns at most SHORT_CAP of 10; no answer earns 1;
+ *  2. a topic without a quote of the candidate's own words as evidence earns at most 2 of 5;
+ *  3. no topic scores above half the mean answer score, rounded up (weak answers cannot add up to strong topics);
+ *  4. "hire" stands only when every scored topic (weight above 0) is 4 or 5 and the English is good or fluent; else "live_call".
+ *  Pure: the result as the model gave it in, the capped result out. */
+export function strictScores(result: Record<string, unknown>, answers: Array<{ seq: number; mode: string; transcript: string }>, scored: Array<Pick<Topic, 'key' | 'weight'>> = []): Record<string, unknown> {
+  const said = new Map(answers.map((a) => [a.seq, a.mode === 'none' || /^\(no transcript\)$/.test(a.transcript.trim()) ? 0 : words(a.transcript)]));
+  const capA = (seq: number, score: number) => { const n = said.get(seq) ?? 0; return n === 0 ? 1 : n < STRICT_MIN_WORDS ? Math.min(score, SHORT_CAP) : score; };
+  const num = (v: unknown, lo: number, hi: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, lo), hi) : lo; };
+  // a quote counts only when its words are in what the candidate said (the database drops any other, 0380)
+  const plain = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const all = ` ${plain(answers.map((a) => a.transcript).join(' '))} `;
+  const quoted = (ev: string) => { const q = plain(ev); return q.replace(/ /g, '').length >= 3 && all.includes(` ${q} `); };
+  const per = (Array.isArray(result.answers) ? result.answers : []).filter((a): a is { seq: unknown; score: unknown; reason?: unknown } => !!a && typeof a === 'object')
+    .map((a) => ({ ...a, seq: num(a.seq, 0, 9999), score: capA(num(a.seq, 0, 9999), num(a.score, 1, 10)) }));
+  // the answers the model skipped count as its lowest scores: 1 when nothing was said, SHORT_CAP when short, else 5 (average)
+  const seen = new Set(per.map((a) => a.seq));
+  const each = [...per.map((a) => a.score), ...answers.filter((a) => !seen.has(a.seq)).map((a) => capA(a.seq, 5))];
+  const mean = each.length ? each.reduce((x, y) => x + y, 0) / each.length : 1;
+  const topicCap = Math.max(1, Math.ceil(mean / 2));
+  const topics = (Array.isArray(result.topics) ? result.topics : []).filter((t): t is { key: unknown; score: unknown; evidence?: unknown } => !!t && typeof t === 'object')
+    .map((t) => ({ ...t, score: Math.min(num(t.score, 1, 5), quoted(String(t.evidence ?? '')) ? 5 : 2, topicCap) }));
+  const eng = (result.english && typeof result.english === 'object' ? result.english : {}) as { level?: unknown };
+  // "hire": every scored topic (weight above 0) present at 4 or 5; a topic the model left out scores 1 in the database
+  const need = scored.filter((t) => t.weight > 0).map((t) => t.key);
+  const keys = need.length ? need : topics.map((t) => String(t.key));
+  const strong = keys.length > 0 && keys.every((k) => (topics.find((t) => t.key === k)?.score ?? 1) >= 4);
+  let rec = result.recommendation;
+  if (rec === 'hire' && !(strong && (eng.level === 'good' || eng.level === 'fluent'))) rec = 'live_call';
+  return { ...result, answers: per, topics, recommendation: rec };
+}
+
 /** About what a transcription costs: Whisper large v3 turbo is 46.63 neurons a minute of audio (Workers AI pricing). */
 export function transcribeNeurons(seconds: number, perMinute = 46.63): number {
   return Math.max(1, Math.ceil((Math.max(seconds, 1) / 60) * perMinute));
