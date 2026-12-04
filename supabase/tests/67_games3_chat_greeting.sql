@@ -77,7 +77,7 @@ select test.eq('a request left a month ago no longer stops the games', test.g3st
 -- ================================================================ 4. eleven games, never the same twice in a row
 select test.eq('eleven games, the five new ones on at the same weight',
   array_to_string(app.game_kinds(), ' ') || ' | ' || (select string_agg(k || '=' || ((app.settings()).game_weights ->> k), ' ' order by k) from unnest(array['coin', 'dice', 'drop', 'mystery', 'slots']) k),
-  'wheel scratch blackjack cups plinko pack coin dice slots drop mystery | coin=1 dice=1 drop=1 mystery=1 slots=1');
+  'wheel scratch blackjack cups plinko pack coin dice slots drop mystery pump | coin=1 dice=1 drop=1 mystery=1 slots=1');
 select test.throws('a game not known is still refused', $$update program_settings set game_weights = '{"roulette": 1}'$$, 'check');
 insert into game_plays (visitor_id, game, prize, path, trigger) values (test.g3vid('rot'), 'coin', '{"key": "pct5", "percent_bps": 500, "weight": 69}', '/', 'pages');
 select test.eq('a browser that forgot its round never gets the game it was shown last',

@@ -3,9 +3,9 @@
 // unit tested and shared by the trigger and the games. The prize itself is drawn by the database; nothing here can
 // change it.
 
-export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery';
-/** The games, in the database's order (app.game_kinds; 0100 adds the last five). */
-export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'];
+export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'pump';
+/** The games, in the database's order (app.game_kinds; 0100 adds five, 5600 the gas pump). */
+export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'pump'];
 /** The browser's settings (app.game_cfg): the first show (page views, any page, since 0100: the key keeps its old name
  *  car_pages; or seconds on the site; exit intent), the re-show after a close (page views since the close or seconds
  *  since the close, whichever first), the most shows in one visit and in one day in this browser
@@ -442,3 +442,24 @@ export type CoinSide = 'heads' | 'tails';
 export const coinFlip = (r: () => number): CoinSide => (r() < 0.5 ? 'heads' : 'tails');
 /** The mystery boxes (0100): three closed boxes; whichever is picked opens on the drawn prize, the other two stay shut. */
 export const MYSTERY_BOXES = 3;
+
+/** 5600 (REQ-730): the gas pump. A run's meter is [ms, cents] points drawn by the database at Start (app.game_pump_curve);
+ *  the meter between two points is the straight line, rounded down, and after the last point it stays there. The same
+ *  rule as app.game_pump_cents, which decides the result: only exactly 10000 cents ($100.00) wins. */
+export type PumpKnots = Array<[number, number]>;
+export const PUMP_TARGET = 10000;
+export function pumpCents(knots: PumpKnots, ms: number): number {
+  const t = Math.floor(ms);
+  if (t < 0 || !knots.length) return 0;
+  for (let i = 0; i + 1 < knots.length; i++) {
+    const [t0, c0] = knots[i]!, [t1, c1] = knots[i + 1]!;
+    if (t >= t0 && t < t1) return c0 + Math.floor(((c1 - c0) * (t - t0)) / (t1 - t0));
+  }
+  return knots[knots.length - 1]![1];
+}
+/** The run's end: the last point's time (the browser stops the pump there by itself). */
+export const pumpEnd = (knots: PumpKnots) => (knots.length ? knots[knots.length - 1]![0] : 0);
+/** The meter as the pump shows it: "$99.87". */
+export const pumpMoney = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
+/** The preview's run (no server): one sample meter, $100.00 at 4,800 ms for 15 ms. */
+export const PUMP_SAMPLE: PumpKnots = [[0, 0], [1400, 3400], [2800, 6800], [3770, 9800], [4270, 9890], [4320, 9968], [4800, 10000], [5400, 10040]];
