@@ -6,7 +6,7 @@ alter table booking_extensions drop constraint if exists booking_extensions_opti
 alter table booking_extensions add constraint booking_extensions_option_code_check check (option_code in ('1h', '3h', '6h', '1d', '3d', '1w', '1m'));
 
 create or replace function app.extension_offers_pre1201(p_booking uuid, p_now timestamptz default now()) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
   s program_settings := app.settings();
