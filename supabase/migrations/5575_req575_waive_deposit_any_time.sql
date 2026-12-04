@@ -12,7 +12,8 @@
 --      out what is owed for the way the deposit is paid (app.deposit_state; a card deposit while card payments are off is
 --      paid by e-Transfer, as app.etransfer_owed asks). Nothing taken and all of it waived: the whole-deposit waiver.
 --      Otherwise the booking's deposit for every way but a credit card (bookings.debit_deposit_cents, 0262 and 3052) is
---      lowered by the amount, so the Money tab, the e-Transfer request and the pay page no longer ask for it. A part of
+--      lowered by the amount, so the Money tab, the e-Transfer request and the pay page no longer ask for it; an open
+--      e-Transfer request is lowered to what is still owed (closed when nothing is left), without a new message. A part of
 --      a credit card deposit is not waived here (Edit booking sets a lower deposit). Logged in the audit log and the
 --      booking history (staff only). Nothing is sent to the renter.
 --   3. The door: admin_do waive_deposit (the Money tab button) runs app.deposit_waive. The connector: waive_deposit,
@@ -58,6 +59,7 @@ declare
   v_taken bigint := 0;
   v_owed bigint;
   v_whole boolean;
+  v_dep_left bigint;
 begin
   perform app.assert_admin(p_by);
   select * into b from bookings
@@ -103,6 +105,12 @@ begin
       perform app.resolve_tasks(array['take_deposit', 'deposit_declined'], b.id, p_by, 'Deposit waived: ' || v_note);
     end if;
   end if;
+  -- an e-Transfer request already open asks only what is still owed (nothing is sent); one with nothing left is closed
+  v_dep_left := coalesce((app.etransfer_owed(b.id) ->> 'deposit_cents')::bigint, 0);
+  update etransfer_requests set status = 'replaced', closed_at = now()
+   where booking_id = b.id and status = 'open' and deposit_cents > v_dep_left and rental_cents + v_dep_left = 0;
+  update etransfer_requests set deposit_cents = v_dep_left, total_cents = rental_cents + v_dep_left
+   where booking_id = b.id and status = 'open' and deposit_cents > v_dep_left;
   insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
   values (p_by, 'deposit_waive', 'bookings', b.id::text,
           jsonb_build_object('required_cents', v_req, 'taken_cents', v_taken, 'debit_deposit_cents', b.debit_deposit_cents),

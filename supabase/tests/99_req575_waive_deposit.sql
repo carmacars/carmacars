@@ -46,8 +46,12 @@ select test.throws('nothing more to waive', $$select test.wd_do('wd_admin', '{"b
 -- 3. a part, while waiting for payment, by e-Transfer (nothing taken yet)
 select test.mk_booking('CC-WD3', 'WDC', 'wd_r', test.wd_at(30), test.wd_at(80), 'pending_payment');
 update bookings set deposit_cents = 30000, deposit_pay_method = 'e_transfer' where booking_number = 'CC-WD3';
+insert into etransfer_requests (booking_id, rental_cents, deposit_cents, total_cents, e_transfer_email, message, source)
+values ((test.wd('CC-WD3')).id, 20000, 60000, 80000, 'pay@example.test', 'CC-WD3', 'staff');
 select test.eq('$100 of $600 waived: $500 asked', (select (test.wd_do('wd_admin', '{"booking": "CC-WD3", "reason": "Agreed with the renter", "amount_cents": 10000}') ->> 'still_owed_cents')), '50000');
-select test.eq('the e-Transfer request asks $500 for the deposit', app.etransfer_owed((test.wd('CC-WD3')).id) ->> 'deposit_cents', '50000');
+select test.eq('the e-Transfer owed is $500 for the deposit, and the open request says $500 (total $700), no new request',
+  (app.etransfer_owed((test.wd('CC-WD3')).id) ->> 'deposit_cents') || '/' || (select string_agg(deposit_cents || ':' || total_cents || ':' || status, ',') from etransfer_requests where booking_id = (test.wd('CC-WD3')).id),
+  '50000/50000:70000:open');
 
 -- 4. not on an ended booking
 update bookings set status = 'cancelled' where booking_number = 'CC-WD3';
