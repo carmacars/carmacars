@@ -20,9 +20,11 @@ let slug = '';
 let vehicleId = '';
 
 test.beforeAll(async () => {
-  // the first published real car of the seed gets a full render set and a side cutout (paths of the seed's own drawings)
+  // the first published real car of the seed gets a full render set and a side cutout (paths of the seed's own drawings);
+  // its own side drawing must be the left shot, which every render below copies (Dec 4 CI: another suite left a car first
+  // whose side drawing was on another shot, so every copied render had no file)
   const [car] = await sql`select v.id, l.slug from vehicles v join vehicle_listings l on l.vehicle_id = v.id and l.status = 'published'
-                           where exists (select 1 from vehicle_photos p where p.vehicle_id = v.id and p.processed_path like 'vehicles/%-side.svg')
+                           where exists (select 1 from vehicle_photos p where p.vehicle_id = v.id and not p.r48 and p.shot_type = 'left' and p.processed_path like 'vehicles/%-side.svg')
                            order by l.slug limit 1`;
   test.skip(!car, 'the seed has no published car with photos');
   vehicleId = car!.id as string; slug = car!.slug as string;
