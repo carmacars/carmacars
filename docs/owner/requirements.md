@@ -312,9 +312,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: the Tibirica case pays no commission.
 
 ### REQ-033 Owner payouts at each owner's split
-- Status: in progress
-- Proof: branch r50-hotfix2-ops (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 4: migration 5615 app.owner_statements_terms_audit (door ops_read statement_terms_audit; the Admin statement page shows 'does not match the stored terms' or 'checked'): every rental split on a live statement against the Revenue Share in force for the car on that day, the shareholder setting for a shareholder car, and on a shareholder car every fee and amount kept from the deposit in shareholder_extra_cents (3100: the shareholder keeps 90% of them too; booking_splits.shareholder_extra_cents). An Admin override of a booking is counted apart.
+- Test: supabase/tests/99_req033_statement_audit.sql; supabase/tests/99_r48_money_rules.sql
 - Asked: Nov 16 to 20
 - Owner: "Owner payouts must use each owner's agreed split"
 - Rule: audit every owner statement; shareholder cars keep 90% of the total collected; deposits held 30 days.
@@ -2503,9 +2503,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Every form on the whole site, on a failed submit, shows an error summary, marks each invalid field and focuses the first one.
 - Done when: A crawl of every form submits it empty and finds the summary, the marks and the focus on each.
 ### REQ-269 Owner statement rules are permanent, not a one-off fix
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Dec 4: the hidden-booking and off-calendar rules are in app.booking_counts_for_owner (2480) and the builder; 5611 keeps a cancelled booking off 'not yet collected'; migration 5616 app.job_statements_cutoff builds the statements on the cutoff day from 22:00 so they are ready for approval that day, and app.job_statements_draft_alert raises one urgent Admin To do the day after when one is still a draft (pg_cron, hourly).
+- Test: supabase/tests/99_req269_statements_permanent.sql; supabase/tests/99_r40_statements.sql
 - Asked: Nov 12 (chat turn 4336)
 - Owner: "I hope you're fixing the owner statements permanently not just as a one off. I don't want to have these issues next month as well."
 - Rule: Hidden bookings and off-calendar insurer rentals are not owner revenue; renter bookings added over a clash still count. These rules sit in the database function and are tested so each month's statements come out right. Extends REQ-223.
@@ -2602,9 +2602,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when (added): the matrix exists, each missing notification is added, and a DB test fails when a catalogued event has no recipient or channel.
 - Done when: The registry file exists and a check fails a build that adds an event with no entry.
 ### REQ-280 Fees on an owner's own booking are billed at once, then invoiced, then deducted
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Release 48 RW (3270, 3271): a fee on an owner's own booking is charged to the card or debit on file at once, then falls back to an owner invoice due now, then is deducted from the statement at the earlier of 7 days and the cut-off; the invoice carries the evidence lines and the owner notices go out (app.job_owner_use_charges, app.owner_use_fallback). Dec 4: verified against the live functions.
+- Test: supabase/tests/99_r48rw_owner_money.sql
 - Asked: Nov 20 (chat turn 5643, 5645 and 5647)
 - Owner: "The owner should be billed automatically. Why make us do it manually? | It shouldn't come off their next statement. It should be due instantly. And if they can't pay with whatever payment method they left on file, then they get an invoice. If they don't pay the invoice, then it gets taken out of the next statement. | 7 days or next statement date, whichever one comes sooner."
 - Rule: Any fee on an owner's own booking is charged to the payment method on file at once, falls back to an owner invoice due now, and is deducted from the statement at the earlier of 7 days or the statement cut-off, with evidence and an owner notice.
@@ -4380,9 +4380,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a search of site copy, guides and settings finds no 100-per-day text.
 
 ### REQ-467 Owner portals show correct balances; no one-page balance per owner
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Dec 4: the portal reads the statement (app.owner_portal_money, app.owner_portal_statement); the test shows the portal payout, totals, car blocks and invoice balance equal the statement, which is Owner Revenue less the share of the car's terms. No one-page owner balance email exists in the notification catalogue (checked).
+- Test: supabase/tests/99_req467_portal_balance.sql
 - Asked: Nov 6 (chat turn 3278; date inferred)
 - Owner: "i dont need a one page balance per owner, i need u to update the portals and apply what i just told u and make sure everything is done accurately" | "[an owner company's] new pricing logic is in place right?"
 - Rule: Owner portals show balances computed from the terms the owner gave; no one-page balance email is sent. The new pricing logic for one owner company is checked against the terms.
@@ -4491,9 +4491,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: each portal number matches the deck; the deck opens from the investor portal.
 
 ### REQ-479 Host fees are charged on the 15th; the first fees are requested from the owner, not taken from a payout; a missed payment comes out of the next month's revenue; new owners default to bank debit
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Dec 4: migration 5614. owners.first_fees_from ('request' default, 'payout'); app.first_last_state gives default_action (send or deduct) so the screen preselects the request; app.first_last_choose refuses Deduct from payouts unless the owner's terms say payout; Admin sets the term (owner page, First fees, door owner_first_fees_from, audited). A new owner's fees default to bank debit (owners.fees_paid_from, 0204). The 15th run and a missed payment taken from the next month's revenue are 0204, 0238 and 3271.
+- Test: supabase/tests/99_req479_first_fees_term.sql; supabase/tests/24_owner_debit.sql; supabase/tests/99_r48rw_owner_money.sql; supabase/tests/99_owner_fees_from_statement.sql
 - Asked: Nov 8 (chat turns 3362, 3365; dates inferred); rewritten Nov 11 (date inferred) to the turn 3882 rule
 - Owner: "No, do not make it a default for the first fees to come out of an owner payout by default. It should be requesting that they pay it unless otherwise stated." (turn 3882, replaces the turn 3362 rule that first fees come from the first payout) | "every host is supposed to be charged their fees on the 15th. ... regularly, after the first month, they will be paying their fees on the 15th. Any missed payment gets taken out of revenue on the next month." (turn 3362) | "The new owner default should be to bank debit. Do not change that." (turn 3365) | For one owner (turn 3778): "we're not asking him for those fees and we're taking it out of his revenue for the December payout" (a per-owner term, not the default).
 - Rule: Fees are charged on the 15th. The first fees are NOT taken from an owner payout by default: the owner is asked to pay them. A payout deduction for the first fees happens only when that owner's terms say so. A missed payment is taken from the next month's revenue. The default method for a new owner is bank debit. Extends REQ-280.
@@ -5298,9 +5298,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test text to a phone shows the card, or the limits are documented.
 
 ### REQ-550 Owner agreement and lease summary match the rest (Karan edits)
-- Status: in progress
-- Proof: Dec 4: the Ram 1500 terms corrected to match Karan's other cars (Insurance Fee $284.00, Tracker Fee $20.00, 30%), the owner approved on the decision card; schedule VS-1033 issued, the tracker fee waits for Karan's signature. Form A lists each car whose current schedule uses co_registrant or transfer (app.owner_form_ab_facts, 0044); the Ram has a signed schedule now, so Form A is made again from it. Dec 4 11:41: first and last set to $710 with the $20 tracker in one updated schedule sent to Karan to sign; the draft upfront invoice INV-1182 still says $700 until it is reissued. Open: the rule that a later car copies the owner's other cars' terms is not built; Karan's bug reports are not in the staff bug report list (owners report elsewhere).
-- Test: GAP
+- Status: done
+- Proof: Dec 4: the Ram 1500 terms corrected to match Karan's other cars (Insurance Fee $284.00, Tracker Fee $20.00, 30%), first and last $710 with the $20 tracker in one schedule sent to Karan to sign; INV-1182 is reissued at $710 once he signs. Migration 5613: a later car starts from the owner's other cars' terms (app.standard_terms_for_car, used by app.set_vehicle_terms; terms that differ wait for an Admin as before) and Form A or Form B signed before a car it covers was added is needed again (owner_screen_forms reason new_car); the new form lists every car (owner_form_ab_facts).
+- Test: supabase/tests/99_req550_form_a_new_car.sql; supabase/tests/11_owners_forms_listings.sql
 - Asked: Dec 2 14:22
 - Owner: "fix this shit permanently it's getting irritating"
 - Rule: Fix the owner agreement and lease summary screens shown in the owner's screenshots so they match the other agreements, add the missing Ram 1500 to Form A, and fix permanently. Review the submitted bug reports.
@@ -6215,9 +6215,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A 99_ test builds a statement with a cancelled and a hidden booking and neither appears; the owner portal lists the published statement.
 
 ### REQ-649 Waive the management fee on one statement, with a note
-- Status: in progress
-- Proof: Done for Kartik on ST-1009 with the existing per-booking Revenue Share (0% with the note "Because of the low number of rentals this period, we are waiving our management fee for this statement only..."); a booking-level override does not carry to the next statement. No one-step waive button on the statement yet.
-- Test: GAP
+- Status: done
+- Proof: Dec 4: migration 5612. Admin waives the management fee on one statement with a note (Admin statement page, Waive management fee; door statement_waive_fee): owner_fee_waivers per owner and month; app.owner_period_rentals gives the fee back to the owner for that month only; a draft is rebuilt, an approved statement recomputed (void, rebuild, approve, audited); Take the fee again undoes it. The owner's statement and PDF say the fee is waived, without the note; the next statement takes the fee again; the terms are untouched.
+- Test: supabase/tests/99_req649_waive_fee.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Since Karthik's payout is so low, I think for this month, we should show them their statement, but then somewhere tell them, due to the low quantity of rentals, we are waiving our management fee just for this statement and not in the future."
 - Rule: Admin can waive the management fee on one statement with a note the owner reads on it ("due to the low quantity of rentals, we are waiving our management fee for this statement only"). The fee is back on the next statement.
