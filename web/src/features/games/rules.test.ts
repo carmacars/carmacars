@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { claimMemory, claimWait, CLAIM_RECHECK_DAYS, NEVER_RECHECK_MS, coinFlip, dieFace, isReplay, keptWords, mayPlayAgain, visitCap, nextGame, requestInProgress, reshowDue, savedPrize, savedWords, shortScale, slotStops, slotStrip, SAVED_DAYS, waitingWords, wonWords } from './rules.ts';
+import { claimMemory, claimWait, CLAIM_RECHECK_DAYS, NEVER_RECHECK_MS, coinFlip, dieFace, isReplay, keptWords, mayPlayAgain, nextGame, requestInProgress, reshowDue, savedPrize, savedWords, shortScale, slotStops, slotStrip, SAVED_DAYS, waitingWords, wonWords } from './rules.ts';
 import { addPage, addSeen, countShown, gameDay, shownToday, expectedCost, packCards, prizeCost, tearProgress, TORN, type PrizeRow, bookingIneligible, bookingPath, carSlug, claimProblems, closed, cupSwaps, deck, excludedPath, GAMES, handValue, ineligible, isSearchReferrer, nextCheck, plinkoPath, plinkoSlots,
   SEARCH_LANDING_DELAY, settle, shown, trigger, unseen, wheelSlices, wheelStop, type GameCfg, type GameKind, type PrizeWord, type Visit } from './rules.ts';
 
@@ -218,7 +218,7 @@ describe('0171: the card comes back, and the replay prize', () => {
     let v = closed(shown(visit({ pages: 2 })), NOW);
     assert.equal(ts(v), null);
     for (const p of ['/cars/a', '/cars/b', '/cars/c']) v = addPage(v, p);
-    assert.deepEqual(ts(v), { why: 'pages', slim: false });
+    assert.deepEqual(ts(v), { why: 'pages', slim: true, repop: true });
     assert.equal(ineligible({ cfg: CFG, mem: { won }, path: '/faq', visit: v, now: NOW, saved: true }), null);
   });
   it('REQ-102: in the visit the prize was won in, the next game comes only after the re-show wait, not at once', () => {

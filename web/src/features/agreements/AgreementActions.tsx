@@ -1,4 +1,5 @@
 'use client';
+import { VinScan } from '@/features/vin/VinScan';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { InsurerSelect } from '@/features/insurers/InsurerSelect';
@@ -50,8 +51,10 @@ export function MissingFields({ booking, missing, refresh, isAdmin, overrides }:
             // the renter's own insurer: the list of insurers, or Other with its name typed
             ? <div key={f.name} className="field" style={{ margin: 0 }}><label className="label" htmlFor="fill-coverage-insurer-name">{f.label}{missing.find((m) => f.name.startsWith(m.key))?.required ? ' *' : ''}</label>
                 <InsurerSelect id="fill-coverage-insurer-name" value={vals[f.name] ?? ''} onChange={(x) => setVals((v) => ({ ...v, [f.name]: x }))} testId="fill-coverage-insurer-name" /></div>
-            : <label key={f.name} className="field" style={{ margin: 0 }}><span className="label">{f.label}{missing.find((m) => f.name.startsWith(m.key))?.required ? ' *' : ''}</span>
-              <TypedInput className="input" type={f.type} value={vals[f.name] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [f.name]: e.target.value }))} data-testid={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`} /></label>
+            : <div key={f.name} className="field" style={{ margin: 0 }}><label className="label" htmlFor={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`}>{f.label}{missing.find((m) => f.name.startsWith(m.key))?.required ? ' *' : ''}</label>
+              <TypedInput className="input" id={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`} type={f.type} value={vals[f.name] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [f.name]: e.target.value }))} data-testid={`fill-${f.name.replace(/[^a-z0-9]+/gi, '-')}`} />
+              {/* REQ-194: the VIN has the camera and photo reader */}
+              {f.name === 'vehicle.vin' && <VinScan prefix="fill-vehicle-vin" compact onVin={(vin) => setVals((v) => ({ ...v, [f.name]: vin }))} />}</div>
           )}
         </div>
         {missing.some((m) => m.where === 'settings') && <p className="xs muted">CarmaCars&apos; HST number: Program settings, Company HST number.</p>}
@@ -146,8 +149,10 @@ export function AgreementEditAll({ booking, current, refresh, isAdmin }: { booki
     ? <div key={name} className="field" style={{ margin: 0 }}><label className="label" htmlFor="edit-coverage-insurer-name">{label}</label>
         <InsurerSelect id="edit-coverage-insurer-name" value={vals[name] ?? ''} disabled={disabled} onChange={(x) => setVals((v) => ({ ...v, [name]: x }))} testId="edit-coverage-insurer-name" /></div>
     : (
-    <label key={name} className="field" style={{ margin: 0 }}><span className="label">{label}</span>
-      <TypedInput className="input" type={type} value={vals[name] ?? ''} disabled={disabled} onChange={(e) => setVals((v) => ({ ...v, [name]: e.target.value }))} data-testid={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`} /></label>);
+    <div key={name} className="field" style={{ margin: 0 }}><label className="label" htmlFor={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`}>{label}</label>
+      <TypedInput className={name === 'vehicle.vin' ? 'input vin-input' : 'input'} id={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`} type={type} value={vals[name] ?? ''} disabled={disabled} onChange={(e) => setVals((v) => ({ ...v, [name]: name === 'vehicle.vin' ? e.target.value.toUpperCase() : e.target.value }))} data-testid={`edit-${name.replace(/[^a-z0-9]+/gi, '-')}`} />
+      {/* REQ-194: the VIN has the camera and photo reader like every other VIN field */}
+      {name === 'vehicle.vin' && !disabled && <VinScan prefix="edit-vehicle-vin" compact onVin={(vin) => setVals((v) => ({ ...v, [name]: vin }))} />}</div>);
   const save = () => start(async () => {
     setMsg(null);
     const p: Record<string, unknown> = {}; const drivers: Record<string, Record<string, string>> = {};

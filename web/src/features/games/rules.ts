@@ -176,7 +176,8 @@ export function trigger(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boo
   if (shows > 0) {
     if (v.closedAt === undefined) return null; // one is open
     const why = reshowDue(cfg, v, now);
-    return why ? { why, slim: false } : null;
+    // a prize won and not claimed comes back as the small card each time (never the full card)
+    return why ? (a.saved ? { why, slim: true, repop: true } : { why, slim: false }) : null;
   }
   return firstShow(a);
 }
