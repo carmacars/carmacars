@@ -21,6 +21,7 @@ import { MissingAngles } from '@/features/listing/MissingAngle';
 import { ShortVideo } from '@/features/social/ShortVideo';
 import { autoShown, autoText, type AutoPlate } from '@/features/listing/plate-auto-view';
 import { WideRow } from '@/features/listing/WideRow';
+import { recompose } from '@/features/listing/StudioMove';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Review a listing (09-listing-pipeline.md section 6): the copy, written by itself (0061: nothing to type), every photo
@@ -64,8 +65,9 @@ export function ListingReview({ l, plates, copy, exterior = [] }: { l: L; plates
   const edits = (publish: boolean) => ({
     photos: l.photos.map((p) => ({ photo_id: p.id, decision: ph[p.id] ?? undefined, cover: cover === p.id })).filter((p) => p.decision || p.cover), publish });
   const go = (approve: boolean, publish = true) => start(async () => {
-    const r = await adminAct<{ state?: string; slug?: string }>('listing_review', { intake: l.id, approve, edits: edits(publish), note: approve ? null : note }, [`/admin/listings/${l.id}`, '/admin/listings']);
-    setRes(r.ok ? { ok: true, text: approve ? (publish ? 'Approved and published.' : 'Approved.') : 'Sent back with your note.' } : { ok: false, text: r.message });
+    const r = await adminAct<{ state?: string; slug?: string; publish_waiting?: boolean; message?: string }>('listing_review', { intake: l.id, approve, edits: edits(publish), note: approve ? null : note }, [`/admin/listings/${l.id}`, '/admin/listings']);
+    // REQ-249 (5810): the car's own photos publish once 10 are approved with a cover; until then the approval holds the publish
+    setRes(r.ok ? { ok: true, text: approve ? (r.data?.publish_waiting ? (r.data.message ?? 'Approved. It goes on the site once 10 photos are approved and a cover is chosen.') : publish ? 'Approved and published.' : 'Approved.') : 'Sent back with your note.' } : { ok: false, text: r.message });
     if (r.ok) router.refresh();
   });
   const problems = [...(l.problems.copy ?? []), ...(l.problems.photos ?? []), ...(l.problems.specs ?? []), ...(l.problems.missing_shots ?? []).map((s) => `missing photo: ${s.replace(/_/g, ' ')}`),
@@ -133,10 +135,11 @@ export function ListingReview({ l, plates, copy, exterior = [] }: { l: L; plates
               <select className="select" id={`ph-${p.id}`} value={ph[p.id] ?? ''} disabled={!reviewable} onChange={(e) => setPh({ ...ph, [p.id]: e.target.value })}>
                 <option value="">Keep as is</option><option value="approve">Approve</option><option value="use_original">Use the original</option><option value="reject">Reject</option></select>
               <label className="check"><input type="radio" name="cover" checked={cover === p.id} disabled={!reviewable} onChange={() => setCover(p.id)} /> <span>Cover</span></label>
-              {/* 0568: the light touch-up; switching it makes the photo again (approve it again, and check an outside photo's plate) */}
+              {/* 0568, REQ-251 (5811): the light touch-up; switching it draws the photo again on our server from its kept plain file
+                  (a photo made before that is made again by the worker: approve it again, and check an outside photo's plate) */}
               {p.processed_path && p.processed_path !== p.original_path && <label className="check" title={p.enhance ? 'Touched up: exposure, levels, a little contrast and colour, mild sharpening' : 'Not touched up'}>
                 <input type="checkbox" checked={!!p.enhance_off} disabled={pending} data-testid={`enhance-off-${p.id}`}
-                  onChange={(e) => { const off = e.target.checked; start(async () => { const r = await staffDo('photo_enhance_set', { photo: p.id, off }); if (r.ok) { setRes({ ok: true, text: 'The photo is being made again. Approve it again when it is ready.' }); router.refresh(); } else setRes({ ok: false, text: r.message }); }); }} />
+                  onChange={(e) => { const off = e.target.checked; start(async () => { const r = await recompose({ photo: p.id, enhance_off: off }); if (r.ok) { setRes({ ok: true, text: r.queued ? 'The photo is being made again. Approve it again when it is ready.' : off ? 'Original colours: the photo is drawn again without the touch-up.' : 'Touched up again.' }); router.refresh(); } else setRes({ ok: false, text: r.message ?? 'The photo was not changed.' }); }); }} />
                 <span>Use original colours{p.enhance && !p.enhance_off ? ' (touched up now)' : ''}</span></label>}
               {/* 0700: the cut-out editor (move and size the car, erase or restore, reset); a new version is saved */}
               {exterior.includes(p.shot_type) && p.processed_path && p.processed_path !== p.original_path && p.status !== 'rejected' &&
