@@ -10,5 +10,5 @@ Owner: "Most of the stuff in the settings usage area is now irrelevant ... I wou
 
 ## Guides
 
-- admin/advertising-and-owner-recruitment (the Meta publishing section and its steps removed)
-- admin/settings (the Pair the card reader section removed)
+- `admin/advertising-and-owner-recruitment`: the Meta publishing section and its steps removed
+- `admin/settings`: the Pair the card reader section removed
