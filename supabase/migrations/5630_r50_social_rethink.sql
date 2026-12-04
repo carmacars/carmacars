@@ -24,6 +24,18 @@ end $$;
 alter table program_settings add column if not exists social_auto_post_paused boolean not null default true;
 comment on column program_settings.social_auto_post_paused is 'Social rethink (5630, REQ-615): while on, the Worker posts nothing to Meta by itself; due posts wait to be posted by hand. Turn off once the new social strategy is approved.';
 
+alter table program_settings add column if not exists social_ai_monthly_budget_microusd bigint not null default 50000000 check (social_ai_monthly_budget_microusd >= 0);
+comment on column program_settings.social_ai_monthly_budget_microusd is 'REQ-476: the most the owner will spend a month on AI photo and social tools (USD millionths): $50. Social pictures show what has been spent.';
+
+-- what the month has cost against the budget (provider_calls is the one ledger of paid AI use)
+create function app.social_ai_budget(p_now timestamptz default now()) returns jsonb
+language sql stable security definer set search_path = public, app as $$
+  select jsonb_build_object('spent_microusd', s.spent, 'budget_microusd', (app.settings()).social_ai_monthly_budget_microusd,
+                            'over', s.spent >= (app.settings()).social_ai_monthly_budget_microusd)
+    from (select coalesce(sum(c.cost_microusd), 0)::bigint as spent from provider_calls c
+           where c.created_at >= app.local_midnight(date_trunc('month', app.local_date(p_now))::date)) s
+$$;
+
 alter table social_videos add column if not exists kind text not null default 'slideshow' check (kind in ('slideshow', 'filmed'));
 comment on column social_videos.kind is 'Social rethink (5630): slideshow = stills with a slow zoom (never posted as a reel); filmed = real footage uploaded by staff.';
 
@@ -151,7 +163,7 @@ create function app.social_video_kit(p_by uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app as $$
 declare v_vehicle uuid := nullif(p ->> 'vehicle', '')::uuid;
 begin
-  return app.social_video_kit_pre5630(p_by, p) || jsonb_build_object(
+  return app.social_video_kit_pre5630(p_by, p) || jsonb_build_object('budget', app.social_ai_budget(),
     'videos', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'path', x.path, 'mime', x.mime, 'seconds', x.seconds, 'bytes', x.bytes, 'at', x.created_at, 'kind', x.kind) order by x.created_at desc)
                          from (select * from social_videos where vehicle_id = v_vehicle and removed_at is null order by created_at desc limit 10) x), '[]'::jsonb),
     'images', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'path', x.path, 'format', x.format, 'bytes', x.bytes, 'at', x.created_at) order by x.created_at desc)
@@ -212,7 +224,7 @@ declare f record;
 begin
   for f in
     select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'app' and p.proname = any (array['social_queue_designed', 'social_video_kit', 'social_video_save', 'social_video_kit_pre5630', 'social_video_save_pre5630', 'social_image_save', 'social_image_remove', 'door_pre5630'])
+     where n.nspname = 'app' and p.proname = any (array['social_queue_designed', 'social_ai_budget', 'social_video_kit', 'social_video_save', 'social_video_kit_pre5630', 'social_video_save_pre5630', 'social_image_save', 'social_image_remove', 'door_pre5630'])
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);

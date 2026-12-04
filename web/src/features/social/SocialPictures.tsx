@@ -6,7 +6,7 @@ import { IMAGE_MAX_BYTES, IMAGE_SIZES, bigEnough, drawSocialImage, type ImageFor
 // Social rethink (5630, REQ-615): "Social pictures" for a car: the feed (4:5) and story (9:16) pictures designed for social
 // media from one of its real approved photos. The only pictures a social photo post may use. Admin, Fleet, customer service, Sales.
 type Img = { id: string; path: string; format: ImageFormat; bytes: number; at: string };
-type Kit = ImageKit & { vehicle: string; photos: string[]; images: Img[] };
+type Kit = ImageKit & { vehicle: string; photos: string[]; images: Img[]; budget?: { spent_microusd: number; budget_microusd: number; over: boolean } };
 const WORDS: Record<ImageFormat, string> = { feed: 'Feed picture (4:5)', story: 'Story picture (9:16)' };
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -81,6 +81,7 @@ export function SocialPictures({ vehicle }: { vehicle: string }) {
       <label className="btn btn--ghost btn--sm" data-testid="social-picture-paste">Add a picture made in Gemini (4:5 or 9:16, from the car&apos;s real photos)
         <input type="file" accept="image/jpeg,image/png" hidden disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void paste(f); }} />
       </label>
+      {kit.budget && <p className="small muted" data-testid="social-ai-budget">AI spend this month: ${(kit.budget.spent_microusd / 1e6).toFixed(2)} of ${(kit.budget.budget_microusd / 1e6).toFixed(0)}{kit.budget.over ? '. The budget is used up: no paid AI runs until next month.' : '.'}</p>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {kit.images.length > 0 && <ul className="row" style={{ gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-start' }} data-testid="social-picture-list">{kit.images.map((i) => (
         <li key={i.id} className="stack" style={{ gap: '0.25rem', width: 120 }}>
