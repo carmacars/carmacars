@@ -16,6 +16,7 @@ import { depositAutoText } from '@/features/money/deposit-auto-text';
 import { money } from '@/lib/format';
 import { mergeAnswers, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
+import { SkipPhotos } from '@/features/handover/SkipPhotos';
 import { NO_CHOICE, afterReturnText, choicePayload, choiceProblem, decisionText, type LateChoice } from '@/features/handover/late-return';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -252,7 +253,10 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
         {pickup && (j.booking?.addons?.length ? <p className="small" data-testid="checklist-addons">Add-ons to put in the car: {j.booking.addons.map((a) => `${a.quantity > 1 ? `${a.quantity} x ` : ''}${a.name}`).join(', ')}{j.booking.prepaid_fuel ? '. Prepaid fuel: no fuel charge at the return.' : ''}</p>
           : j.booking?.extras?.length ? <p className="small">Extras ordered: {j.booking.extras.join(', ')}</p> : null)}
       </div>) },
-    { id: 'photos', title: 'Photos', ok: shotsDone === required.length, need: `Photos (${required.length - shotsDone} left)`, body: <Shots j={j} has={has} q={q} photo={photo} /> },
+    { id: 'photos', title: 'Photos', ok: shotsDone === required.length, need: `Photos (${required.length - shotsDone} left)`, body: <>
+      <Shots j={j} has={has} q={q} photo={photo} />
+      {/* REQ-558: no photos now: record this check-in or check-out and add them later (a report already recorded that way is in that mode) */}
+      {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && <SkipPhotos booking={j.booking.booking_number} kind={j.report_kind} km={r.odometer_km ? String(r.odometer_km) : ''} fuel={r.fuel_pct !== undefined ? String(r.fuel_pct) : ''} testId="ck-skip-photos" refresh={[]} />}</> },
     { id: 'damage', title: pickup ? 'Damage' : 'Damage, compared with pickup', ok: closeupsMissing.length === 0, need: 'Damage close-up', body: (
       <details className="fd-more" open={newDamage || (!pickup && (j.pickup?.damages ?? []).length > 0) || undefined}>
         <summary data-testid="damage-open">{newDamage ? `New damage: ${damages.filter((d) => d.is_new).length}` : 'No new damage. Found some? Add it here'}</summary>

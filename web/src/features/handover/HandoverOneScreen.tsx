@@ -10,6 +10,7 @@ import type { PickedPhoto } from './angles';
 import { oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
 import { reuseFuel, reuseNote } from './reuse';
+import { SkipPhotos } from './SkipPhotos';
 
 // One screen for a check-in or a check-out (migration 0545): the time (now unless changed), many photos at once with the
 // suggested angles, a note; 0910: the odometer and fuel from a required dashboard photo (read, then confirmed or typed) and
@@ -78,7 +79,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     setMsg(r.ok ? { ok: true, text: pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.' } : { ok: false, text: r.message });
     if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); router.refresh(); }
   });
-  return (
+  return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
       {who === 'staff' && <div className="stack">
         <button className="btn btn--ghost btn--sm" type="button" onClick={reuse} disabled={reusing || pending || !!reusedFrom} title={reusedFrom ? "Already added below" : reusing || pending ? "Wait for the save to finish" : undefined} data-testid={`os-${kind}-reuse`}>
@@ -104,5 +105,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={pending || busy > 0 || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>
     </form>
-  );
+    {who === 'staff' && <SkipPhotos booking={booking} kind={kind} at={instantOfTorontoInput(at) ?? undefined} refresh={refresh} testId={`os-${kind}-skip`}
+      extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} />}
+  </>);
 }
