@@ -12,6 +12,10 @@ import { ANSWER_SCHEMA, closest, isQuestion, readAnswer, systemPrompt, userPromp
 // done and decides the rest (a text held for the quiet hours, a To do for staff when the model is not sure). The caller
 // sends what comes back on its channel (sendSms, the email reply, the Meta message).
 const SR = { role: 'service_role' as const };
+/** One answer on the server's CPU model: long, so a slow answer still arrives; only a hung call ends. */
+export const MODEL_WAIT_MS = 10 * 60_000;
+/** An email's answer must fit inside the forwarder's 120 seconds. */
+export const EMAIL_MODEL_WAIT_MS = 75_000;
 interface Gate { allowed: boolean; reason?: string; model?: string; min_confidence?: number; handoff_text?: string | null; brand?: string }
 export interface Outcome { status: 'sent' | 'queued' | 'handoff' | 'skipped' | 'failed'; answer: string | null; reason: string | null; send: Array<{ id: string; to: string; body: string }>; handoff_text?: string | null }
 
@@ -53,8 +57,12 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     const entries = closest(text, await faqEntries());
     // nothing in the FAQ is close: no model call at all, straight to staff
     if (!entries.length) return await record({ ...base, answer: '', confident: false, reason: 'no FAQ entry is close to it' });
-    const gen = await textGenerator(gate.model, 12_000);
-    if (gen.name === 'fake') return await record({ ...base, status: 'skipped', reason: 'No AI model is connected here (Workers AI or Gemini)' });
+    // REQ-732: the server's own model only (route local_only), and the time it needs. Texts and Meta messages are answered
+    // after the webhook has its 200 (api/webhooks/quo, api/webhooks/meta: after()), so a slow answer costs nothing there.
+    // An email is answered inside the forwarder's request (infra/cloudflare/email-forwarder: 120 s, then the sender's
+    // server retries), so its model call ends at EMAIL_MODEL_WAIT_MS and a question it could not answer goes to staff.
+    const gen = await textGenerator(gate.model, channel === 'email' ? EMAIL_MODEL_WAIT_MS : MODEL_WAIT_MS);
+    if (gen.name === 'fake') return await record({ ...base, status: 'skipped', reason: 'No AI model is connected here (the server\'s model is not ready)' });
     const t0 = Date.now();
     const r = await gen.generate<unknown>({ task: 'faq_reply', system: systemPrompt(gate.brand ?? 'CarmaCars'), prompt: userPrompt(text, entries, channel), schema: ANSWER_SCHEMA,
       maxOutputTokens: channel === 'sms' ? 140 : 320, temperature: 0.1 });
