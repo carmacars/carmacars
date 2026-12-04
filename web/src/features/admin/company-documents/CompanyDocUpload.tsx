@@ -12,8 +12,9 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(!document);
-  const [mode, setMode] = useState<'pdf' | 'pdfsign' | 'text'>(pdfSign ? 'pdfsign' : signable ? 'text' : 'pdf');
-  const [signers, setSigners] = useState<Array<{ user_id: string; role_label: string }>>(initial);
+  const [mode, setMode] = useState<'pdf' | 'pdfsign' | 'text'>(pdfSign || !document ? 'pdfsign' : signable ? 'text' : 'pdf');
+  const [signers, setSigners] = useState<Array<{ user_id: string; role_label: string }>>(initial.length || document ? initial : admins.map((a) => ({ user_id: a.id, role_label: 'Signer' })));
+  const [name, setName] = useState(title ?? '');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
   const toggle = (id: string, on: boolean) => setSigners((x) => (on ? [...x, { user_id: id, role_label: '' }] : x.filter((s) => s.user_id !== id)));
@@ -35,7 +36,7 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
       {!document && <div className="ad-grid ad-grid--2">
         <label className="field"><span className="label">Kind</span>
           <select className="select" name="kind" defaultValue={kinds?.[0]?.key} data-testid={`${testId}-kind`}>{(kinds ?? []).map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select></label>
-        <label className="field"><span className="label">Title</span><input className="input" name="title" defaultValue={title} maxLength={120} minLength={3} required data-testid={`${testId}-title`} /></label>
+        <label className="field"><span className="label">Title</span><input className="input" name="title" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} minLength={3} required data-testid={`${testId}-title`} /></label>
       </div>}
       <fieldset className="stack"><legend className="label">What it is</legend>
         <span className="row" style={{ gap: 'var(--s-3)', flexWrap: 'wrap' }}>
@@ -45,7 +46,8 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
         </span></fieldset>
       {mode !== 'text' && (
         <label className="field"><span className="label">The file (PDF, under 20 MB)</span>
-          <input className="input" type="file" name="file" accept="application/pdf" data-testid={`${testId}-file`} /></label>)}
+          <input className="input" type="file" name="file" accept="application/pdf" data-testid={`${testId}-file`}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f && !name.trim() && !document) setName(f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120)); }} /></label>)}
       {mode !== 'pdf' && (<>
         {mode === 'text' && <label className="field"><span className="label">The text (Markdown; write fill-ins as {'{{name}}'}, for example {'{{holdco_a}}'})</span>
           <textarea className="textarea" name="body_md" rows={10} maxLength={200000} data-testid={`${testId}-body`} /></label>}

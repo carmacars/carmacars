@@ -46,6 +46,9 @@ export function PdfLayoutEditor({ document: documentId, version, signers, initia
     setBoxes(found); setSel(null);
     setMsg({ ok: found.length > 0, text: found.length ? `Found ${found.length} places. Move, resize, add or remove any of them, then save.` : 'No labels such as Signature or Date were found (a scanned PDF has no text). Add the boxes by hand.' });
   };
+  // a PDF with no boxes yet: look for the places to sign as soon as it opens, so upload is one step
+  const auto = useRef(false);
+  useEffect(() => { if (doc && !readOnly && !boxes.length && !auto.current) { auto.current = true; void detect(); } }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   const add = (page: number, kind: BoxKind) => { const [w, h] = SIZE[kind]; setBoxes((b) => { setSel(b.length); return [...b, fitBox({ kind, page, x: 0.1, y: 0.1, w, h, signer: who })]; }); };
   const patch = (i: number, p: Partial<Box>) => setBoxes((b) => b.map((x, n) => (n === i ? fitBox({ ...x, ...p }) : x)));
   const problems = layoutProblems(boxes, signers.length);

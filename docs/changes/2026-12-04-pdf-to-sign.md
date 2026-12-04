@@ -9,3 +9,6 @@ Queue sections 21 (PDF filler and signing), 17 and 182 (REQ-683).
 - Limits: 60 boxes (the database keeps a fill-in to 2000 characters). Printed names use Latin-1 letters; other letters print as ?. Scanned PDFs have no text to detect: add boxes by hand.
 - Not done: partner pages and staff onboarding links, the shareholder agreement upload (needs the PDF from the owner), the same tool in the Almash builds (port the same files).
 - REQ-683: files open on carmacars.ca (storage links start with the site; site.caddy passes /storage/v1/* to Kong). Sign-in emails still use api.carmacars.ca (the auth service's address; moving it breaks Google sign-in).
+
+Owner (Dec 4, 5:54 PM): make uploading easy and find the places to sign automatically. Done: "A PDF to sign" is the first choice for a new document, the title fills from the file name, every Admin is a signer until unticked, and the places to sign are found as soon as the page opens.
+Checked: the sign-in emails (GoTrue templates use the token hash and the site's /auth/callback) and the repository hold no customer link to api.carmacars.ca. Google sign-in only passes through the API host as a redirect (its redirect address is set in Google's console), no page is shown there.
