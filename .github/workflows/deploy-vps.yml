@@ -152,7 +152,6 @@ jobs:
       TWILIO_CALLER_ID: ${{ secrets.TWILIO_CALLER_ID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
       WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
       RENTALCOVER_API_KEY: ${{ secrets.RENTALCOVER_API_KEY }}
@@ -241,7 +240,7 @@ jobs:
             echo "### AI on the server"
             if [ -n "$WORKERS_AI_API_TOKEN" ]; then echo "- Workers AI: on (the free 10,000 neurons a day, behind the usage guard)"; else echo "- Workers AI: off. Add **Account > Workers AI Read** to the CLOUDFLARE_API_TOKEN token (or a WORKERS_AI_API_TOKEN secret with it)"; fi
             echo "- The server's own models (infra/vps/ai/models.env): warming up in the background after the deploy, then on"
-            if [ -n "${GEMINI_API_KEY:-}" ]; then echo "- Gemini: last, for what is not private"; else echo "- Gemini: not set"; fi
+            echo "- Gemini: off, the key is not given to the server (REQ-661, REQ-732)"
           } >> "$GITHUB_STEP_SUMMARY"
           # the server's own models (infra/vps/ai): the containers on the Supabase stack's network, the pinned names and digests
           set -a; . infra/vps/ai/models.env; set +a

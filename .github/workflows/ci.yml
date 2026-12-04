@@ -478,8 +478,6 @@ jobs:
       TWILIO_CALLER_ID: ${{ secrets.TWILIO_CALLER_ID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
-      # r35 (0990): the image model of the showroom listing photos (Google AI Studio); optional, without it the free showroom
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # r36 (2110): AI auto-replies on Messenger, Instagram and WhatsApp (the Meta app's secret checks the webhook; the WhatsApp
       # Cloud API token answers); optional, without them the Meta webhook answers nothing (or put them in the SOPS file)
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
@@ -643,7 +641,6 @@ jobs:
                  + (if env.GOOGLE_MAPS_API_KEY then {GOOGLE_MAPS_API_KEY: env.GOOGLE_MAPS_API_KEY} else {} end)
                  + (if env.GOOGLE_REVIEWS_CLIENT_SECRET then {GOOGLE_REVIEWS_CLIENT_ID: env.GOOGLE_REVIEWS_CLIENT_ID, GOOGLE_REVIEWS_CLIENT_SECRET: env.GOOGLE_REVIEWS_CLIENT_SECRET} else {} end)
                  + (if env.QUO_API_KEY then {QUO_API_KEY: env.QUO_API_KEY} else {} end)
-                 + (if env.GEMINI_API_KEY then {GEMINI_API_KEY: env.GEMINI_API_KEY} else {} end)
                  + (if env.META_APP_SECRET then {META_APP_SECRET: env.META_APP_SECRET} else {} end)
                  + (if env.WHATSAPP_TOKEN then {WHATSAPP_TOKEN: env.WHATSAPP_TOKEN} else {} end)
                  + (if env.RENTALCOVER_API_KEY then {RENTALCOVER_API_KEY: env.RENTALCOVER_API_KEY} else {} end)
