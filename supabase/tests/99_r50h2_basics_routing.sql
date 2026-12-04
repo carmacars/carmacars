@@ -6,6 +6,8 @@
 -- open job with nobody): work not done carries over, every pickup and return of the day reaches the person on shift, days
 -- without a shift go to the shift before (pickups) or after (returns). Fixtures start with "bas".
 select test.suite('99 r50h2 academy basics, payouts, stuck sections, field routing paused');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 select test.mk_user('bas_admin', 'admin');

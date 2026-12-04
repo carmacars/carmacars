@@ -3,6 +3,8 @@
 -- can never hold the field function (0882), so field work is "view as" only. A field person's shifts work as before.
 -- Fixtures "afs"; example.test only.
 select test.suite('99 admin field shifts');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 select test.mk_user('afs_admin', 'admin');
