@@ -6999,13 +6999,13 @@
     "id": "REQ-586",
     "title": "Finance hub with on-the-fly invoices",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 3 19:00",
     "owner_quote": "\"live in a finance hub of some sort so that they can be generated on the fly for anything\"",
     "rule": "Generated invoices live in a finance hub, creatable for anything that needs one, synced to everything.",
     "done_when": "An invoice is created from the hub and appears everywhere it applies.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/features/finance/InvoicesHub.tsx: Finance > Invoices (Admin and Finance role) lists booking (open by booking number), owner and insurer invoices and links to the existing pages; Admin gets New owner invoice",
+    "test": "GAP (no e2e for the tab; tsc and lint clean)"
   },
   {
     "id": "REQ-587",

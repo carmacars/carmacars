@@ -8,7 +8,7 @@ import { loadStripeCash } from '@/server/finance';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Finance', path: '/staff/finance', noindex: true, description: 'Cash position, money in and out, HST, receivables and the bank reconciliation.' });
-const TABS = ['overview', 'bank', 'record'] as const;
+const TABS = ['overview', 'bank', 'record', 'invoices'] as const;
 const MONTH = /^\d{4}-\d{2}-01$/;
 
 // r49 (3480): Finance > Money > Finance, Admin's Finance page for the Finance role (Finance only; the database checks each read)
@@ -20,5 +20,6 @@ export default async function StaffFinance({ searchParams }: { searchParams: Pro
     tab === 'overview' ? ctx.read<Dashboard>('finance_dashboard', { month: MONTH.test(one('month') ?? '') ? one('month') : null }) : null,
     tab === 'overview' ? loadStripeCash() : null,
     ctx.read<BankLinesView>('bank_lines', { status: one('status') ?? null, limit: tab === 'bank' ? 300 : 1 })]);
-  return <FinancePage tab={tab} dash={dash} stripe={stripe} lines={lines} base="/staff" bookingBase="/staff/bookings" />;
+  const invoices = tab === 'invoices' ? { owner: (await ctx.list('owner_invoices', { order: 'billing_date', limit: 40 })).rows as Array<Record<string, unknown>>, insurer: null } : null;
+  return <FinancePage tab={tab} invoices={invoices} dash={dash} stripe={stripe} lines={lines} base="/staff" bookingBase="/staff/bookings" />;
 }

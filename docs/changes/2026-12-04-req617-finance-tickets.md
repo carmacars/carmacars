@@ -35,6 +35,10 @@ reader and matching. This change fills the gaps against REQ-617's Done when.
 - `va/finance`
 - `admin/tolls-and-tickets`
 
+## Invoices tab (REQ-586)
+
+Finance > Invoices (Admin and Finance role): booking invoices open by booking number, the latest owner and insurer invoices with links to their existing pages, and New owner invoice for Admin. No database change.
+
 ## Tests
 
 - supabase/tests/99_req617_ticket_407.sql

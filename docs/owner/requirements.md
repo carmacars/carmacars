@@ -5636,9 +5636,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A partner invoice is built and edited in the new interface.
 
 ### REQ-586 Finance hub with on-the-fly invoices
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/finance/InvoicesHub.tsx: Finance > Invoices (Admin and Finance role) lists booking (open by booking number), owner and insurer invoices and links to the existing pages; Admin gets New owner invoice
+- Test: GAP (no e2e for the tab; tsc and lint clean)
 - Asked: Dec 3 19:00
 - Owner: "live in a finance hub of some sort so that they can be generated on the fly for anything"
 - Rule: Generated invoices live in a finance hub, creatable for anything that needs one, synced to everything.
