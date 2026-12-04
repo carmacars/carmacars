@@ -43,12 +43,28 @@ export interface ChainDeps {
 type Fail = { ok: false; reason: string; message: string };
 const PASS_ON = new Set(['quota', 'unavailable', 'timeout', 'invalid_output']);
 
+/** REQ-561 (Dec 4): a provider that timed out REST_AFTER times within REST_MS for one purpose is not asked for that purpose
+ *  for the next REST_MS (the chain goes on to the next link). The server's local vision model timed out on 2,831 photo
+ *  sorts in 96 hours (90 s each, all failed), holding 4 of the server's 8 cores and slowing the database for everyone. */
+export const REST_AFTER = 3;
+export const REST_MS = 30 * 60_000;
+const rest = new Map<string, { fails: number[]; until: number }>();
+export function resting(p: Provider, purpose: string, now: number): boolean { return (rest.get(`${p}:${purpose}`)?.until ?? 0) > now; }
+export function noteTimeout(p: Provider, purpose: string, now: number): void {
+  const k = `${p}:${purpose}`;
+  const e = rest.get(k) ?? { fails: [], until: 0 };
+  e.fails = [...e.fails.filter((t) => now - t < REST_MS), now];
+  if (e.fails.length >= REST_AFTER) { e.until = now + REST_MS; e.fails = []; }
+  rest.set(k, e);
+}
+export function resetRest(): void { rest.clear(); }
+
 /** Runs a call down the chain: the first link that answers wins. With no answer: the quota refusal if any link gave one
  *  (callers then wait for the allowance, nothing is counted), else the last failure. */
 async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null): Promise<R> {
   const now = deps.now ?? Date.now;
   const route = await deps.route(purpose).catch(() => 'auto' as Route);
-  const order = providerOrder(route, purpose).filter((p) => links[p]);
+  const order = providerOrder(route, purpose).filter((p) => links[p] && !resting(p, purpose, now()));
   let last: R | null = null, quota: R | null = null;
   for (const p of order) {
     const t0 = now();
@@ -57,6 +73,7 @@ async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Re
     const f = r as unknown as Fail;
     try { deps.served({ purpose, provider: p, ok: r.ok, reason: r.ok ? null : f.reason, ms: Math.max(0, now() - t0), model: modelOf(r) }); } catch { /* the record never stops a call */ }
     if (r.ok) return r;
+    if (f.reason === 'timeout') noteTimeout(p, purpose, now());
     last = r;
     if (f.reason === 'quota' && !quota) quota = r;
     if (!PASS_ON.has(f.reason)) break;
