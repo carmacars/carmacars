@@ -99,14 +99,21 @@ begin
   perform public.renter_save_details(v_user, jsonb_build_object('licence_number', 'N1234-12345-12345', 'licence_issuer', 'ON', 'licence_class', 'G',
     'licence_expiry', (now() + interval '3 years')::date), v_b);
   perform public.renter_approve_offer(v_b, 1, v_user);
-  perform set_config('app.confirm_offline', v_b::text, true);
-  update bookings set status = 'confirmed' where id = v_b and status <> 'confirmed';
+end $$`);
+  // the rental is paid by e-Transfer first (a booking is confirmed only when payment succeeds), as 99_req293 does
+  const [bn] = await sql`select booking_number from bookings where id = ${bookingId}`;
+  await sql`select app.door(${admin.id}, 'aal2', 'ops_do', 'record_booking_payment', ${sql.json({ booking: bn!.booking_number, covers: 'rental', method: 'e_transfer', reference: `SW-ET-${t}` })})`;
+  await sql.unsafe(`do $$ begin
+  perform set_config('app.confirm_offline', '${bookingId}', true);
+  update bookings set status = 'confirmed' where id = '${bookingId}' and status <> 'confirmed';
 end $$`);
   const [b0] = await sql`select booking_number, total_due_at_booking_cents::bigint as total, status from bookings where id = ${bookingId}`;
   expect(b0!.status).toBe('confirmed');
 
   await signIn(page, admin.email);
   await page.goto(`/admin/bookings/${b0!.booking_number}`, { waitUntil: 'networkidle' });
+  // the action sits in the More actions menu (closed on a phone)
+  if (!(await page.getByTestId('car-change').isVisible())) await page.getByTestId('more-actions-open').click();
   await page.getByTestId('car-change').click();
   const dlg = page.getByTestId('car-change-form');
   await expect(dlg).toBeVisible();
