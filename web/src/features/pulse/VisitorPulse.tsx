@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HOME_BOUNDS, REFRESH_MS, frameBounds } from '@/features/live-map/config';
 import { MapEngine, type EngineEvents, type PinSpec } from '@/features/live-map/engine';
-import { bars, change, type Pulse } from './model';
+import { bars, change, topLocations, type Pulse } from './model';
 import './pulse.css';
 
 // REQ-676 and REQ-677: the live visitor map and the visitor totals on the home page of every portal that is not Admin's
@@ -71,8 +71,13 @@ export function VisitorPulse() {
   useEffect(() => {
     const e = engine.current;
     if (!e || mode !== 'map' || !d) return;
-    const pins = d.places.map((p, i): PinSpec => ({ id: `p${i}`, lng: p.lng, lat: p.lat, colour: p.live > 0 ? '#22d3ee' : '#818cf8', stage: 'visitor', hot: p.n >= 5, live: p.live > 0, fresh: false,
+    // Shopify's Live View colours: blue dots are visitors, purple dots are orders (a rental confirmed in 24 hours), each order with an arc from home base
+    const orders = d.orders.map((o, i): PinSpec => ({ id: `o${i}`, lng: o.lng, lat: o.lat, colour: '#a855f7', stage: 'order', hot: true, live: false, fresh: false,
+      label: o.city ?? 'Order', who: o.city ?? 'Order', known: false, lead: false, score: 0 }));
+    const visitors = d.places.map((p, i): PinSpec => ({ id: `p${i}`, lng: p.lng, lat: p.lat, colour: p.live > 0 ? '#38bdf8' : '#3b82f6', stage: 'visitor', hot: p.n >= 5, live: p.live > 0, fresh: false,
       label: p.city ?? 'Visitor', who: p.city ?? 'Visitor', known: false, lead: false, score: 0 }));
+    const pins = [...visitors, ...orders];
+    e.setHq(d.hq); e.setOrders(d.hq ? d.orders.map((o): [number, number] => [o.lng, o.lat]) : []);
     e.setPins(pins);
     e.frame(HOME_BOUNDS, frameBounds(pins), { top: 24, right: 24, bottom: 24, left: 24 });
   }, [d, mode]);
@@ -87,12 +92,19 @@ export function VisitorPulse() {
       <div className="vp__tiles">
         <Tile label="Today" value={d?.today ?? 0} delta={d ? change(d.today, d.yesterday) : null} testId="vp-today" />
         <Tile label="Yesterday" value={d?.yesterday ?? 0} testId="vp-yesterday" />
+        <Tile label="Requests today" value={d?.requests_today ?? 0} testId="vp-requests" />
+        <Tile label="Booked today" value={d?.bookings_today ?? 0} testId="vp-booked" />
         <Tile label="This week" value={d?.this_week ?? 0} delta={d ? change(d.this_week, d.last_week) : null} testId="vp-week" />
         <Tile label="Last week" value={d?.last_week ?? 0} testId="vp-last-week" />
       </div>
       <div className="vp__map" ref={box} data-testid="vp-map" hidden={mode === 'list'} />
       {mode === 'list' && (
         <ul className="vp__cities" data-testid="vp-cities">{cities.length ? cities.map((c) => <li key={`${c.lat},${c.lng}`}>{c.city}: {c.n}</li>) : <li>No visits to place yet.</li>}</ul>)}
+      {d && (
+        <div className="vp__top" data-testid="vp-top">
+          <p className="vp__legend"><span className="vp__sw vp__sw--v" aria-hidden="true" /> Visitors <span className="vp__sw vp__sw--o" aria-hidden="true" /> Orders, last 24 hours</p>
+          <ol>{topLocations(d.places).map((c) => <li key={c.city}><span>{c.city}</span><b>{c.n}</b></li>)}</ol>
+        </div>)}
       {err && <p className="vp__err" role="status">The visitors could not be read. Trying again in 30 seconds.</p>}
       {d && (
         <div className="vp__charts">

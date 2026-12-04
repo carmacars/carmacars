@@ -86,6 +86,7 @@ export class MapEngine {
   private where = new Map<string, [number, number]>();
   private seen: Set<string> | null = null;
   private lastPins: PinSpec[] = [];
+  private orders: Array<[number, number]> = [];
   /** Release 27: the bubbles drawn now (by key), and the bubble opened on the spot (its members round its middle) */
   private bubbles = new Map<string, Cluster>();
   private spider: { ids: string[]; at: [number, number]; zoom: number } | null = null;
@@ -164,6 +165,8 @@ export class MapEngine {
   /** 3350: the people layer (an empty list hides it). */
   setPeople(p: PersonSpec[]) { this.lastPeople = p; if (this.map) this.syncPeople(); }
   /** Home base (the delivery origin of Program settings): a branded marker with a soft pulse, and where the arcs start. */
+  /** 5680 (REQ-677): orders for the visitor pulse: an arc from home base to each, as Shopify's live map draws every order. */
+  setOrders(p: Array<[number, number]>) { this.orders = p; if (this.map) this.syncPins(true); }
   setHq(at: { lat: number; lng: number } | null) { this.hqAt = at ? [at.lng, at.lat] : null; if (this.map) { this.syncHq(); this.syncPins(true); } }
 
   /** Fleet tracking (0400): a trip's route as a line under the cars (null: none). */
@@ -476,9 +479,10 @@ export class MapEngine {
     this.map.getSource('heat').setData({ type: 'FeatureCollection', features: this.lastPins.map((p) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { w: p.hot ? 1 : 0.55 } })) });
     const hq = this.hqAt, routes = hq ? photos.filter((p) => p.photo?.route) : [];
-    this.map.getSource('arcs').setData({ type: 'FeatureCollection', features: routes.map((p) => ({
-      type: 'Feature', geometry: { type: 'LineString', coordinates: arc(hq!, [p.lng, p.lat]) }, properties: {} })) });
-    this.box.dataset.arcs = String(routes.length);
+    const to = [...routes.map((p): [number, number] => [p.lng, p.lat]), ...(hq ? this.orders : [])];
+    this.map.getSource('arcs').setData({ type: 'FeatureCollection', features: to.map((q) => ({
+      type: 'Feature', geometry: { type: 'LineString', coordinates: arc(hq!, q) }, properties: {} })) });
+    this.box.dataset.arcs = String(to.length);
     this.map.getSource('pins').setData({ type: 'FeatureCollection', features: dots.map((p) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
       properties: { id: p.id, colour: p.colour, stage: p.stage, hot: p.hot ? 1 : 0, live: p.live ? 1 : 0, who: p.who, known: p.known ? 1 : 0, named: p.hot || (p.lead && p.known) ? 1 : 0 }

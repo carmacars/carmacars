@@ -23,6 +23,7 @@ select test.eq('live now counts the same two', (select (r ->> 'live_now')::integ
 select test.ok('14 days and 8 weeks, oldest first', (select jsonb_array_length(r -> 'days') = 14 and jsonb_array_length(r -> 'weeks') = 8 and (r #>> '{weeks,7,week_of}')::date = date_trunc('week', app.today())::date from vp_r));
 select test.ok('the place is a city with a count', (select exists (select 1 from jsonb_array_elements(r -> 'places') p where p ->> 'city' = 'Vpville' and (p ->> 'n')::integer >= 2) from vp_r));
 select test.ok('no name, id or page in the answer', (select r::text !~* 'Vp Secret|vp-secret|visitor_id|session' from vp_r));
+select test.ok('orders, base and today counts are in the answer', (select r ? 'orders' and r ? 'hq' and (r ->> 'requests_today')::integer >= 0 and (r ->> 'bookings_today')::integer >= 0 from vp_r));
 select test.ok('staff read it', (select app.visitor_pulse(test.id('vp_cs')) ? 'today'));
 select test.ok('field staff read it', (select app.visitor_pulse(test.id('vp_field')) ? 'today'));
 select test.throws('a renter cannot', format('select app.visitor_pulse(%L)', test.id('vp_renter')), 'Only Admin, staff, owners and investors');

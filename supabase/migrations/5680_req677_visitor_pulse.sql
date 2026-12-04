@@ -6,7 +6,7 @@
 -- Places are cities (position rounded to 0.1 degree, about 10 km) with a count. Bots and staff are left out
 -- (exclude_reason), and so is any live session that already looks like automation (more than 60 pages: the closing
 -- rule app.visit_is_bot only runs when a visit ends, so a crawler stayed in "Live now" until then).
--- Totals are unique browsers per Toronto day: today, yesterday, this week (Monday on), last week, 14 days, 8 weeks.
+-- Orders are rentals confirmed in 24 hours at the renter's home city; the base is rounded to 0.1 degree. Totals are unique browsers per Toronto day: today, yesterday, this week (Monday on), last week, 14 days, 8 weeks.
 create function app.visitor_pulse(p_user uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
@@ -31,6 +31,14 @@ begin
              count(distinct visitor_id) as n, count(distinct visitor_id) filter (where last_seen_at > now() - v_live and ended_at is null) as live
         from s where day >= v_today - 1 and geo_lat is not null and geo_lng is not null
        group by 1, 2 order by n desc limit 150
+    ), orders as (
+      -- Shopify's purple dots: a rental confirmed in the last 24 hours, at the renter's home city (no name, no booking number)
+      select round(c.lat::numeric, 1) as lat, round(c.lng::numeric, 1) as lng, c.name as city
+        from bookings b join renters r on r.id = b.renter_id
+        join lateral (select p.name, p.lat, p.lng from places p where lower(p.name) = lower(btrim(r.city)) and p.kind = 5 and p.country = 'CA' and p.lat is not null
+                       order by (p.region_id = (select id from place_regions where code = 'CA-ON')) desc nulls last, p.population desc nulls last limit 1) c on true
+       where b.confirmed_at > now() - interval '24 hours' and b.booking_type <> 'owner' and b.status not in ('cancelled', 'declined', 'expired')
+       order by b.confirmed_at desc limit 40
     ), days as (select day, count(distinct visitor_id) as n from s where day >= v_today - 13 group by 1),
     weeks as (select date_trunc('week', day)::date as week_of, count(distinct visitor_id) as n from s group by 1)
     select jsonb_build_object(
@@ -44,6 +52,10 @@ begin
                  from generate_series(v_today - 13, v_today, interval '1 day') g left join days d on d.day = g::date),
       'weeks', (select coalesce(jsonb_agg(jsonb_build_object('week_of', g::date, 'n', coalesce(w.n, 0)) order by g), '[]'::jsonb)
                   from generate_series(v_week - 49, v_week, interval '7 days') g left join weeks w on w.week_of = g::date),
+      'requests_today', (select count(*) from bookings b where b.booked_at >= (v_today::timestamp at time zone 'America/Toronto') and b.booking_type <> 'owner'),
+      'bookings_today', (select count(*) from bookings b where b.confirmed_at >= (v_today::timestamp at time zone 'America/Toronto') and b.booking_type <> 'owner' and b.status not in ('cancelled', 'declined', 'expired')),
+      'orders', (select coalesce(jsonb_agg(jsonb_build_object('lat', lat, 'lng', lng, 'city', city)), '[]'::jsonb) from orders),
+      'hq', (select jsonb_build_object('lat', round((o ->> 'lat')::numeric, 1), 'lng', round((o ->> 'lng')::numeric, 1)) from (select app.delivery_origin() o) x where o is not null),
       'places', (select coalesce(jsonb_agg(jsonb_build_object('lat', lat, 'lng', lng, 'city', city, 'n', n, 'live', live) order by n desc), '[]'::jsonb) from spots),
       'note', 'Unique browsers per Toronto day. Bots, crawlers and staff are left out. Places are cities, no one is named.')
   );
