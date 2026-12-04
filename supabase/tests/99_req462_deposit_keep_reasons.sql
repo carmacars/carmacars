@@ -52,6 +52,12 @@ create temp table r462_k1 as select app.door(test.id('r462_admin'), 'aal2', 'ops
 select test.eq('a listed reason: the whole deposit is kept, the line says the reason and keeps the code',
   (select amount_cents || '/' || description || '/' || (supporting_refs ->> 'reason_code') from booking_line_items where booking_id = test.r462_b('R462-2') and charge_type = 'damage_at_cost'),
   '100000/Cleaning needed: Pet hair on every seat/cleaning');
+select test.eq('the renter''s charge event carries the reason from the start (not Damage: and the label)',
+  (select (e.payload ->> 'description') || '/' || (e.payload ->> 'reason') from app_events e
+    where e.code = 'renter_extra_charge' and e.payload ->> 'booking_id' = test.r462_b('R462-2')::text),
+  'Cleaning needed: Pet hair on every seat/Cleaning needed: Pet hair on every seat');
+select test.eq('the booking''s history names the reason of the charge, never Damage: for a cleaning',
+  (select count(*) from booking_events e where e.booking_id = test.r462_b('R462-2') and e.note like '%Damage: Cleaning%'), 0::bigint);
 create temp table r462_k2 as select app.door(test.id('r462_admin'), 'aal2', 'ops_do', 'deposit_keep_whole',
   jsonb_build_object('booking', 'R462-3', 'reason_code', 'other', 'reason_detail', 'Roof rack not returned', 'photos', '["Return photo 9"]'::jsonb)) r;
 select test.eq('Other with words: the words are the reason',
