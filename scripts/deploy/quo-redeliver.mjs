@@ -56,6 +56,23 @@ const times = failed.map((d) => String(d.createdAt ?? '')).filter(Boolean).sort(
 console.log(`Failed deliveries since ${since}: ${failed.length}${failed.length ? ` (first ${times[0]}, last ${times[times.length - 1]})` : ''}`);
 for (const [t, n] of Object.entries(byType).sort()) console.log(`  ${t}: ${n}`);
 
+if (cmd === 'list') {
+  // every delivery since then (any status), by day and status: shows when the failures started and whether any got through
+  const all = new Map();
+  let a = null, n = 0;
+  do {
+    const q = new URLSearchParams({ limit: '50', 'createdAt[gt]': new Date(since).toISOString() });
+    if (a) q.set('after', a);
+    const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
+    for (const d of Array.isArray(j.data) ? j.data : []) if (d?.id) all.set(d.id, d);
+    a = j.nextCursor ?? null;
+  } while (a && ++n < 200);
+  const days = {};
+  for (const d of all.values()) { const k = `${String(d.createdAt ?? '').slice(0, 10)} ${d.status}`; days[k] = (days[k] ?? 0) + 1; }
+  console.log(`All deliveries since ${since}: ${all.size}`);
+  for (const [k, v] of Object.entries(days).sort()) console.log(`  ${k}: ${v}`);
+}
+
 if (cmd === 'retry') {
   let ok = 0, bad = 0;
   for (const d of failed.sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))) {
