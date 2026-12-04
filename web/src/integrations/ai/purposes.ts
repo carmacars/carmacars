@@ -5,7 +5,7 @@ export const TASK_PURPOSE: Record<GenerateRequest['task'], string> = {
   listing_draft: 'draft_copy', guide_rewrite: 'guide_rewrite', chat: 'chat', car_copy: 'seo_car', seo_page: 'seo_page', article: 'seo_article',
   turo_email: 'turo_email', phone_draft: 'phone_draft', phone_summary: 'phone_summary',
   interview_followup: 'interview_followup', interview_score: 'interview_score', faq_reply: 'faq_reply', value_estimate: 'car_value',
-  intent_read: 'intent_enrich', claim_read: 'claim_read'
+  intent_read: 'intent_enrich', claim_read: 'claim_read', translate: 'translate'
 };
 
 /** REQ-732: purposes a person is waiting for (a visitor, staff, a renter at a screen). They go first in the local model's
