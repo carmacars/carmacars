@@ -6,13 +6,13 @@ import type { CompanyDocAdmin } from '@/features/company-documents/model';
 
 // Admin > Company documents (r50, migration 5060): add a document (a kind, a title, notes, then a PDF or a text to sign with
 // its signers), or, with `document`, its next version (a text starts with the signers of the version before). A text to sign goes to its page for the fill-ins.
-export function CompanyDocUpload({ kinds, admins, document, title, signable, signers: initial = [], testId }: {
-  kinds?: Array<{ key: string; label: string }>; admins: CompanyDocAdmin[]; document?: string; title?: string; signable?: boolean;
+export function CompanyDocUpload({ kinds, admins, document, title, signable, pdfSign, signers: initial = [], testId }: {
+  kinds?: Array<{ key: string; label: string }>; admins: CompanyDocAdmin[]; document?: string; title?: string; signable?: boolean; /** a new version of a PDF to sign starts as one */ pdfSign?: boolean;
   /** a new version starts with the signers of the one before */ signers?: Array<{ user_id: string; role_label: string }>; testId: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(!document);
-  const [mode, setMode] = useState<'pdf' | 'text'>(signable ? 'text' : 'pdf');
+  const [mode, setMode] = useState<'pdf' | 'pdfsign' | 'text'>(pdfSign ? 'pdfsign' : signable ? 'text' : 'pdf');
   const [signers, setSigners] = useState<Array<{ user_id: string; role_label: string }>>(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
@@ -40,14 +40,15 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, sig
       <fieldset className="stack"><legend className="label">What it is</legend>
         <span className="row" style={{ gap: 'var(--s-3)', flexWrap: 'wrap' }}>
           <label className="check"><input type="radio" name="mode_pick" checked={mode === 'pdf'} onChange={() => setMode('pdf')} data-testid={`${testId}-mode-pdf`} /><span>A PDF to keep</span></label>
+          <label className="check"><input type="radio" name="mode_pick" checked={mode === 'pdfsign'} onChange={() => setMode('pdfsign')} data-testid={`${testId}-mode-pdfsign`} /><span>A PDF to sign: the site finds where to sign</span></label>
           <label className="check"><input type="radio" name="mode_pick" checked={mode === 'text'} onChange={() => setMode('text')} data-testid={`${testId}-mode-text`} /><span>A text to sign in Admin</span></label>
         </span></fieldset>
-      {mode === 'pdf' ? (
+      {mode !== 'text' && (
         <label className="field"><span className="label">The file (PDF, under 20 MB)</span>
-          <input className="input" type="file" name="file" accept="application/pdf" data-testid={`${testId}-file`} /></label>
-      ) : (<>
-        <label className="field"><span className="label">The text (Markdown; write fill-ins as {'{{name}}'}, for example {'{{holdco_a}}'})</span>
-          <textarea className="textarea" name="body_md" rows={10} maxLength={200000} data-testid={`${testId}-body`} /></label>
+          <input className="input" type="file" name="file" accept="application/pdf" data-testid={`${testId}-file`} /></label>)}
+      {mode !== 'pdf' && (<>
+        {mode === 'text' && <label className="field"><span className="label">The text (Markdown; write fill-ins as {'{{name}}'}, for example {'{{holdco_a}}'})</span>
+          <textarea className="textarea" name="body_md" rows={10} maxLength={200000} data-testid={`${testId}-body`} /></label>}
         <fieldset className="stack" data-testid={`${testId}-signers`}><legend className="label">Who signs it (Admins only)</legend>
           {admins.map((a) => {
             const s = signers.find((x) => x.user_id === a.id);
