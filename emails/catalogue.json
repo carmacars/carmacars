@@ -540,12 +540,6 @@
           "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
         },
         {
-          "name": "contact_email",
-          "type": "string",
-          "sample": "contact@carmacars.ca",
-          "note": "Public contact address shown in the footer (site_settings public email)."
-        },
-        {
           "name": "first_name",
           "type": "string",
           "sample": "Maya",
@@ -563,12 +557,6 @@
           "note": "Instagram profile address (social_links)."
         },
         {
-          "name": "opening_hours",
-          "type": "string",
-          "sample": "Open 24 hours, every day",
-          "note": "Opening hours wording (site_settings.opening_hours_text)."
-        },
-        {
           "name": "preheader_text",
           "type": "string",
           "sample": "From $59 a day. Ready to book now."
@@ -578,12 +566,6 @@
           "type": "string",
           "sample": "within 2 hours",
           "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
-        },
-        {
-          "name": "support_phone",
-          "type": "string",
-          "sample": "289-312-5991",
-          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
         },
         {
           "name": "tiktok_url",
@@ -619,12 +601,6 @@
           "type": "string",
           "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
           "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
-        },
-        {
-          "name": "contact_email",
-          "type": "string",
-          "sample": "contact@carmacars.ca",
-          "note": "Public contact address shown in the footer (site_settings public email)."
         },
         {
           "name": "deal_url",
@@ -669,12 +645,6 @@
           "sample": "our holiday sale is on. Use the code below on any car."
         },
         {
-          "name": "opening_hours",
-          "type": "string",
-          "sample": "Open 24 hours, every day",
-          "note": "Opening hours wording (site_settings.opening_hours_text)."
-        },
-        {
           "name": "preheader_text",
           "type": "string",
           "sample": "Use code HOLIDAYSALE until Mon, Dec 7, 2026."
@@ -699,12 +669,6 @@
           "name": "reward_text",
           "type": "string",
           "sample": "Have a CarmaCars account? We added a $25 reward to it. See it under Rewards when you sign in."
-        },
-        {
-          "name": "support_phone",
-          "type": "string",
-          "sample": "289-312-5991",
-          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
         },
         {
           "name": "tiktok_url",

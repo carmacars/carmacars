@@ -7,6 +7,9 @@ export default {
   category: 'marketing',
   from: FROM.hello,
   digest: false,
+  // REQ-613: no email address or phone number in the email; replies go to the marketing reply-to (contact@)
+  noContact: true,
+  help: '**Questions?** Reply to this email. We reply {{reply_time}}.',
   trigger: 'Promo calendar campaign (5825, REQ-669, app.job_promo_calendar): a holiday, sale or GTA event promo whose discount, reward and end date an Admin has filled in, from its start (the email lead days before the promo starts). Once per promo and year, to every address in the marketing audience, minus anyone unsubscribed, bounced, complained or suppressed. Queued at the marketing priority and spread over the days within the free email budgets.',
   timing: 'Before each holiday, sale and event on the promo calendar',
   subject: '{{headline}}',

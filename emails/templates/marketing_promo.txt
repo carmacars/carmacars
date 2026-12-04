@@ -23,12 +23,10 @@ Enter the code on the request form. Sending a request is free: we reply with a f
 
 ----------------------------------------
 
-Help: reply to this email or call {{support_phone}}. We reply {{reply_time}}, day or night.
+Questions? Reply to this email. We reply {{reply_time}}.
 
 You are receiving this because you gave us your email address on carmacars.ca.
 Unsubscribe at any time (it takes effect at once): {{unsubscribe_url}}
-
-Questions: {{contact_email}} or {{support_phone}}. {{opening_hours}}. We reply {{reply_time}}.
 
 CarmaCars
 {{#if company_address}}{{company_address}}
