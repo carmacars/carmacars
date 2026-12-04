@@ -91,6 +91,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
           <li><Link prefetch={false} href="/detailing">Car detailing</Link></li>
           <li><Link prefetch={false} href="/body-shop">Auto body shop</Link></li>
           <li><Link prefetch={false} href="/accident-help">What to do after a car accident</Link></li>
+          <li><Link prefetch={false} href="/turo-problems">Turo problems and alternatives</Link></li>
           <li><Link prefetch={false} href="/buy/cars-for-sale/toronto">Buying a car</Link></li>
           <li><Link prefetch={false} href="/places">Every place we cover</Link></li>
           <li><Link prefetch={false} href="/makes">Every make and model</Link></li>
