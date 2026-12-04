@@ -3,8 +3,8 @@
 // the map looks the same with or without internet and needs no tile service, key or change to the security policy.
 // No imports: the Worker entry bundles this file.
 
-/** MapLibre GL JS 4.7.1 (BSD-3-Clause), its build for a strict content security policy, and its worker, from /vendor. */
-export const MAPLIBRE_VERSION = '4.7.1';
+/** MapLibre GL JS 5.24.1 (BSD-3-Clause; 5.x for the globe), its build for a strict content security policy, and its worker, from /vendor. */
+export const MAPLIBRE_VERSION = '5.24.1';
 const VENDOR = `/vendor/maplibre-gl-${MAPLIBRE_VERSION}`;
 export const MAPLIBRE_JS = `${VENDOR}/maplibre-gl-csp.js`;
 export const MAPLIBRE_WORKER = `${VENDOR}/maplibre-gl-csp-worker.js`;

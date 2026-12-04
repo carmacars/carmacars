@@ -87,6 +87,7 @@ export class MapEngine {
   private seen: Set<string> | null = null;
   private lastPins: PinSpec[] = [];
   private orders: Array<[number, number]> = [];
+  private globe = false;
   /** Release 27: the bubbles drawn now (by key), and the bubble opened on the spot (its members round its middle) */
   private bubbles = new Map<string, Cluster>();
   private spider: { ids: string[]; at: [number, number]; zoom: number } | null = null;
@@ -175,6 +176,22 @@ export class MapEngine {
   setZone(ring: Array<[number, number]> | null) { this.zone = ring; if (this.map) this.syncLines(); }
   /** Fleet tracking (0400): the chosen car's ring stands out. */
   selectCar(id: string | null) { this.selCar = id; for (const [k, v] of this.cars) v.el.classList.toggle('lm-car--sel', k === id); }
+  /** 5680 (REQ-677): the globe (MapLibre 5): the whole world turns under the dots and arcs; off, the flat map frames the pins again. */
+  setGlobe(on: boolean) {
+    const m = this.map;
+    if (!m || this.globe === on) return;
+    this.globe = on;
+    m.setProjection({ type: on ? 'globe' : 'mercator' });
+    if (on) {
+      m.setMaxBounds(null); m.setMinZoom(0.8);
+      m.easeTo({ center: [-79.4, 43.7], zoom: 1.8, duration: 900 });
+    } else {
+      m.setMinZoom(5.5); m.setMaxBounds([[MAX_BOUNDS[0], MAX_BOUNDS[1]], [MAX_BOUNDS[2], MAX_BOUNDS[3]]]);
+      this.held = false;
+      if (this.lastFrame) this.frame(...this.lastFrame);
+    }
+    this.box.dataset.globe = on ? '1' : '0';
+  }
   /** The map's box changed size (a layout that settles after the map started). */
   resize() { this.map?.resize(); }
   /** Moves the map to a point (a car or an alert). */
@@ -186,6 +203,7 @@ export class MapEngine {
   frame(home: Bounds, all: Bounds, pad: Pad) {
     if (!this.map) return;
     this.lastFrame = [home, all, pad];
+    if (this.globe) return;
     if (this.held && !this.o.tv) return;
     const k = this.o.scale, half = this.pinSize(false).h / 2 + 6 * k;
     const w = this.box.clientWidth, h = this.box.clientHeight;

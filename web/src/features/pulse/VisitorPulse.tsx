@@ -39,6 +39,8 @@ function Bars({ title, items, testId }: { title: string; items: Array<{ key: str
 export function VisitorPulse() {
   const [d, setD] = useState<Pulse | null>(null);
   const [err, setErr] = useState(false);
+  const [globe, setGlobe] = useState(false);
+  const [hide, setHide] = useState(false);
   const [mode, setMode] = useState<'loading' | 'map' | 'list'>('loading');
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<MapEngine | null>(null);
@@ -82,11 +84,20 @@ export function VisitorPulse() {
     e.frame(HOME_BOUNDS, frameBounds(pins), { top: 24, right: 24, bottom: 24, left: 24 });
   }, [d, mode]);
 
+  // read once after the first paint (the server cannot know it)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { try { setHide(localStorage.getItem('cc-vp-hide') === '1'); } catch { /* private mode */ } }, []);
+  useEffect(() => { if (mode === 'map') engine.current?.setGlobe(globe); }, [globe, mode]);
+  const toggleHide = () => setHide((h) => { try { localStorage.setItem('cc-vp-hide', h ? '0' : '1'); } catch { /* private mode */ } return !h; });
   const cities = d ? d.places.filter((p) => p.city).slice(0, 5) : [];
   return (
-    <section className="vp" aria-label="Visitors" data-testid="visitor-pulse">
+    <section className={`vp${hide ? ' vp--hide' : ''}`} aria-label="Visitors" data-testid="visitor-pulse">
       <header className="vp__head">
         <h2>Visitors</h2>
+        <div className="vp__acts">
+          <button type="button" className="btn btn--sm btn--ghost" aria-pressed={hide} onClick={toggleHide} data-testid="vp-hide">{hide ? 'Show numbers' : 'Hide numbers'}</button>
+          {mode === 'map' && <button type="button" className="btn btn--sm btn--ghost" aria-pressed={globe} onClick={() => setGlobe((g) => !g)} data-testid="vp-globe">{globe ? 'Flat map' : 'Globe'}</button>}
+        </div>
         <p className="vp__live" data-testid="vp-live"><span className="vp__dot" aria-hidden="true" />{d ? `${d.live_now} on the site now` : 'Loading'}</p>
       </header>
       <div className="vp__tiles">

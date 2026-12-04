@@ -34,3 +34,7 @@
 .vp__sw--o { background: #34d399; margin-left: 10px; }
 .vp__top ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 6px 16px; }
 .vp__top li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+
+.vp__acts { display: flex; gap: 8px; flex-wrap: wrap; }
+/* hide numbers: for a screen share or a room; the figures blur, the map and bars stay */
+.vp--hide .vp-tile__value, .vp--hide .vp__live, .vp--hide .vp-bars__n, .vp--hide .vp__top b, .vp--hide .vp-tile__delta { filter: blur(9px); user-select: none; }
