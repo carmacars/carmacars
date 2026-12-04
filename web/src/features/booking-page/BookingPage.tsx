@@ -56,6 +56,7 @@ import { BookingCheckins } from '@/features/checkins/BookingCheckins';
 import type { VisitRead } from '@/features/checkins/model';
 import type { RollingState } from '@/features/rolling-weekly/model';
 import { PayPlanCard } from '@/features/bookings-now/PayPlanCard';
+import { BillingChange } from '@/features/bookings-now/BillingChange';
 import type { Pay } from '@/features/bookings-now/model';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { LatePanel, type Late } from '@/features/va/LatePanel';
@@ -286,7 +287,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // Release 47: the deposit in one chip beside the status, for every role (Sales could not easily tell whether a hold was taken)
   const depChip = b.bill_to === 'insurer' ? null : depositChip(b.status, Number(b.deposit_cents ?? 0), b.deposit, !!(b as unknown as R).deposit_waived_at, depPending);
   const depLine = depositPendingLine(depPending);
-  const showRolling = !!rolling && (rolling.on || (rolling.may_turn_on && rolling.may_change));
+  const showRolling = !!rolling && !!(rolling.on || (rolling.may_turn_on && rolling.may_change));
   const showCheckins = !!checkins && (checkins.on || checkins.may_switch);
   // the next step under the status (2026-10-30): one sentence, and a button only when the viewer can do the step
   const step = nextStep({ status: b.status, base, now: new Date(), pickupAt: b.pickup_at, returnAt: b.return_at, offerExpiresAt: b.offer_expires_at,
@@ -461,6 +462,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <div className="stack">
             {pay && <PayPlanCard bare booking={b.id} pay={pay} refresh={[base]} admin={viewer.role === 'admin'} />}
             {showRolling && rolling && <RollingCard bare booking={b.booking_number} x={rolling} refresh={[base]} />}
+            <BillingChange booking={b.booking_number} bookingId={b.id} refresh={[base]}
+              now={{ plan: pay?.set ? pay.plan : 'auto', rolling: !!rolling?.on, checkins: !!checkins?.on, fixed: pay?.fixed_cents ?? null }}
+              may={{ plan: !!pay?.may_change && !['insurer', 'owner'].includes(pay?.plan ?? ''), rolling: showRolling && !!rolling?.may_change, checkins: showCheckins && !!checkins?.may_switch, fixed: viewer.role === 'admin' }} />
             {showCheckins && checkins && <BookingCheckins bare d={checkins} base={base.startsWith('/admin') ? '/admin' : '/staff'} refresh={[base]} />}
           </div>
         </Card>)}

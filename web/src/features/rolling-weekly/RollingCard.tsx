@@ -14,7 +14,7 @@ export function RollingCard({ booking, x, refresh, bare = false }: { booking: st
       {x.on && x.next && <p className="small" data-testid="rolling-weekly-next">Next week: {$(x.next.total_cents)}, to {t(x.next.new_return_at)}.{x.next.link_sent ? ' The pay link is sent.' : ''}</p>}
       {x.may_change && (
         <span className="ad-actions">
-          {(x.on || x.may_turn_on) && <Act ops action="rolling_weekly_set" payload={{ booking, on: !x.on }} label={x.on ? 'Turn off' : 'Turn on'} testId="rolling-weekly-toggle" refresh={refresh}
+          {!bare && (x.on || x.may_turn_on) && <Act ops action="rolling_weekly_set" payload={{ booking, on: !x.on }} label={x.on ? 'Turn off' : 'Turn on'} testId="rolling-weekly-toggle" refresh={refresh}
             done={x.on ? 'No longer long-term weekly.' : 'Long-term, paid weekly: the car stays out until the renter gives notice.'}
             confirm={x.on ? 'Turn off long-term weekly? The car shows free after the current return again.' : 'Make this a long-term rental paid weekly? The car stays out on the calendar until the renter gives notice.'} />}
           {x.on && <Act ops action="rolling_weekly_end" payload={{ booking }} label={x.end_at ? 'Change the end date' : 'End rental on'} testId="rolling-weekly-end" refresh={refresh} done="End date saved."

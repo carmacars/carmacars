@@ -24,7 +24,7 @@ export function PayPlanCard({ booking, pay, refresh, admin = false, bare = false
         })}</ol>)}
       <p className="small">Owed by the renter {$(pay.owed_cents)}, paid {$(pay.paid_cents)}{openToShow(pay.open_cents) ? `, open ${$(pay.open_cents)}` : ''}.
         {pay.insurer ? ` The insurer${pay.insurer.name ? ` (${pay.insurer.name})` : ''} pays ${$(pay.insurer.share_cents)}.` : ''}</p>
-      {pay.may_change && !['insurer', 'owner'].includes(pay.plan) && (
+      {!bare && pay.may_change && !['insurer', 'owner'].includes(pay.plan) && (
         <Act ops action="booking_pay_every" payload={{ booking }} label="Change the plan" testId="pay-plan-change" refresh={refresh} done="Payment plan changed."
           fields={[{ name: 'pay_every', label: 'The renter pays', type: 'select', required: true, value: pay.set ? pay.plan : 'auto',
             options: [['auto', 'Automatic (monthly when the rental has periods, else in full)'], ['whole', PLAN.whole], ['weekly', PLAN.weekly], ['biweekly', PLAN.biweekly], ['monthly', PLAN.monthly]] },

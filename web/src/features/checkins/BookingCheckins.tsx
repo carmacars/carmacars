@@ -13,7 +13,7 @@ export function BookingCheckins({ d, base, refresh, bare = false }: { d: VisitRe
       <p className="small">{d.on ? `Monthly visits (${d.why ? WHY_WORDS[d.why] : ''}). ${v ? `Open: ${v.time_words}.` : d.next_on ? `Next around ${dayWords(d.next_on)}.` : 'No visit before the return.'}` : 'No monthly check-in visits on this rental.'}{d.switch ? ` Switched ${d.switch} by staff.` : ''}</p>
       <span className="ad-actions">
         {v && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/check-ins/${v.id}`} data-testid="booking-checkins-open">Open the visit</Link>}
-        {d.may_switch && <>
+        {d.may_switch && !bare && <>
           {!d.on && <Act ops action="checkin_do" payload={{ op: 'switch', booking: n, mode: 'on' }} label="Turn on" testId="booking-checkins-on" refresh={refresh} done="Check-in visits on." />}
           {d.on && <Act ops action="checkin_do" payload={{ op: 'switch', booking: n, mode: 'off' }} label="Turn off" testId="booking-checkins-off" refresh={refresh} done="Check-in visits off for this rental."
             confirm="No more check-in visits or reminders for this rental?" />}
