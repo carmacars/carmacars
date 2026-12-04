@@ -16,9 +16,48 @@ export interface OllamaChat {
   images?: string[];
   /** a JSON schema (Ollama's structured outputs) or 'json' */
   format: Record<string, unknown> | 'json';
+  /** REQ-732: the feature (its task or purpose): background work waits for people (BACKGROUND_PURPOSES) */
+  purpose?: string;
   maxTokens: number;
   temperature: number;
 }
+
+/** REQ-732: no time limit on the free model; this only ends a connection that hangs for good (a dead container). */
+export const LOCAL_TIMEOUT_MS = 20 * 60_000;
+
+/** REQ-732: work nobody waits for (sorting photos, car values, intent, SEO copy, guide reviews). It takes at most one of the
+ *  model's two slots (OLLAMA_NUM_PARALLEL 2), and only when no person's request waits, so a person's request starts as soon
+ *  as one running call ends. */
+export const BACKGROUND_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'colour_read', 'guide_review', 'guide_rewrite',
+  'intent_read', 'intent_enrich', 'value_estimate', 'car_value', 'car_copy', 'seo_car', 'seo_page', 'seo_article', 'article', 'listing_draft', 'draft_copy', 'turo_email']);
+export const isBackground = (purpose: string | undefined) => !!purpose && BACKGROUND_PURPOSES.has(purpose);
+
+/** The model's slots: people first, background on one slot at most. Pure (the tests drive it). */
+export class LocalSlots {
+  private busy = 0; private busyBg = 0;
+  private readonly people: Array<() => void> = []; private readonly bg: Array<() => void> = [];
+  private readonly slots: number; private readonly bgSlots: number;
+  constructor(slots = 2, bgSlots = 1) { this.slots = slots; this.bgSlots = bgSlots; }
+  /** Waits for a slot; the function returned gives it back (safe to call twice). */
+  enter(background: boolean): Promise<() => void> {
+    return new Promise((resolve) => { (background ? this.bg : this.people).push(() => resolve(this.leave(background))); this.next(); });
+  }
+  get waiting() { return { people: this.people.length, background: this.bg.length, busy: this.busy }; }
+  private next() {
+    while (this.busy < this.slots) {
+      const go = this.people.length ? this.people.shift()! : this.busyBg < this.bgSlots ? this.bg.shift() : undefined;
+      if (!go) return;
+      this.busy++;
+      go();
+    }
+  }
+  private leave(background: boolean): () => void {
+    if (background) this.busyBg++;
+    let done = false;
+    return () => { if (done) return; done = true; this.busy--; if (background) this.busyBg--; this.next(); };
+  }
+}
+const slots = new LocalSlots();
 
 const WARMING = 'The server\'s local model is warming up (it is still downloading or loading): try again in a few minutes';
 
@@ -28,7 +67,11 @@ export function formatFor(schema: Record<string, unknown> | undefined): Record<s
 }
 
 /** One chat turn on Ollama (/api/chat, no streaming). A schema Ollama refuses is asked again in plain JSON mode. */
-export async function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
+export async function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch, gate: LocalSlots = slots): Promise<ChatOut> {
+  const leave = await gate.enter(isBackground(c.purpose));
+  try { return await ollamaChatNow(base, model, c, timeoutMs, f); } finally { leave(); }
+}
+async function ollamaChatNow(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch): Promise<ChatOut> {
   const ask = async (format: OllamaChat['format']): Promise<ChatOut | { refused: true }> => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeoutMs);

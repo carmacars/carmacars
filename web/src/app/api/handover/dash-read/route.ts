@@ -1,3 +1,4 @@
+import { SERVER_MODEL_ONLY } from '@/integrations/ai/policy';
 import { NextResponse } from 'next/server';
 import { chainDeps } from '@/integrations/ai/links';
 import { currentUser } from '@/server/portal/data';
@@ -38,7 +39,8 @@ export async function POST(req: Request) {
     const ask = { purpose: 'dash_read' as const, imageDataUrl: image, system: DASH_SYSTEM, prompt: DASH_PROMPT, maxOutputTokens: 120 };
     const t0 = Date.now();
     let r = gate?.allowed && gate.model ? await (await visionModel()).read(ask, [gate.model, gate.fallback_model ?? ''].filter(Boolean)) : null;
-    const key = env().GEMINI_API_KEY;
+    // REQ-732: the server's own model only (no direct Gemini)
+    const key = SERVER_MODEL_ONLY ? undefined : env().GEMINI_API_KEY;
     // the gate refused or the chain (Workers AI, the server's model, Gemini) did not read it: Gemini once more directly (a
     // dashboard photo: not private), recorded with the chain's calls (r48 part AI)
     if ((!r || !r.ok) && key) {

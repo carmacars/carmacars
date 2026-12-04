@@ -5,6 +5,7 @@ import { door } from '@/server/door';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { ask, type AssistantModel, type Deps, type Details, type Out, type Turn } from '@/features/assistant/agent';
+import { SERVER_MODEL_ONLY } from '@/integrations/ai/policy';
 import { chainModels, claudeModel, fakeModel, localModel, workersAiModel } from '@/features/assistant/models';
 import type { Portal, VaFn, Who } from '@/features/assistant/tools';
 import type { FieldList } from '@/features/field/types';
@@ -21,7 +22,8 @@ const SR = { role: 'service_role' as const };
  *  AI, 3095) the server's local model, free and private; Claude only when an Admin allows it (Claude's own budget in Settings
  *  > Usage, US$0 included by default: no new spend), else the stub for local work and the tests. */
 export async function workersModel(): Promise<AssistantModel> {
-  if (env().LLM_PROVIDER !== 'fake' && process.env.ASSISTANT_PROVIDER !== 'fake') {
+  // REQ-732: the server's own model only (localAssistant): Workers AI is not asked
+  if (!SERVER_MODEL_ONLY && env().LLM_PROVIDER !== 'fake' && process.env.ASSISTANT_PROVIDER !== 'fake') {
     try {
       const ai = await (await import('@/lib/platform/runtime')).aiBinding();
       if (ai) {
@@ -50,7 +52,8 @@ export async function localAssistant(): Promise<AssistantModel | null> {
 }
 export function claudeFallback(settings: { claude_model?: string; claude_in_usd_per_m?: number; claude_out_usd_per_m?: number }): AssistantModel | null {
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key || process.env.ASSISTANT_PROVIDER === 'fake') return null;
+  // REQ-732: no Claude
+  if (SERVER_MODEL_ONLY || !key || process.env.ASSISTANT_PROVIDER === 'fake') return null;
   return claudeModel({ key, model: settings.claude_model || 'claude-haiku-4-5', inUsdPerM: Number(settings.claude_in_usd_per_m ?? 1), outUsdPerM: Number(settings.claude_out_usd_per_m ?? 5) });
 }
 

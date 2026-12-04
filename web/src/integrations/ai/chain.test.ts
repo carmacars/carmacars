@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cachedRoutes, chainText, chainTranscriber, chainVision, providerOrder, REST_MS, resetRest, type Provider, type Route, type Served } from './chain.ts';
+import { cachedRoutes, chainText, chainTranscriber, chainVision, providerOrder, type Provider, type Route, type Served } from './chain.ts';
 import { guardText } from './guard.ts';
 import { formatFor, localReady, ollamaChat } from './ollama.ts';
 import { localText } from '../llm/local.ts';
@@ -237,27 +237,27 @@ test('the staff assistant: Workers AI out, the local model takes the step; each 
   assert.equal(!q.ok && q.reason, 'quota');
 });
 
-test('REQ-561: a provider that times out 3 times for a purpose rests 30 minutes for it; others and other purposes go on', async () => {
-  resetRest();
-  const calls: string[] = [];
-  const v = (name: VisionModel['name'], r: VisionResult): VisionModel => ({ name, read: async () => { calls.push(name); return r; } });
-  const slow: VisionResult = { ok: false, reason: 'timeout', message: 'did not answer within 90 seconds', tried: ['local:vl'] };
-  const yes: VisionResult = { ok: true, data: { room: 'front' }, model: 'gemini:f', usage, tried: ['gemini:f'] };
-  const links = { local: v('local', slow), gemini: v('gemini', yes) };
-  let t = 1_000_000;
-  const d = { route: async () => 'auto' as Route, served: () => undefined, now: () => t };
-  const req = { system: 's', prompt: 'p', imageDataUrl: 'data:image/jpeg;base64,AA', maxOutputTokens: 5, purpose: 'photo_sort' as const };
-  for (let i = 0; i < 3; i++) { assert.equal((await chainVision(links, d).read(req, [])).ok, true); t += 60_000; }
-  assert.deepEqual(calls, ['local', 'gemini', 'local', 'gemini', 'local', 'gemini']);
-  calls.length = 0;
-  await chainVision(links, d).read(req, []);
-  assert.deepEqual(calls, ['gemini'], 'local rests for photo_sort');
-  calls.length = 0;
-  await chainVision(links, d).read({ ...req, purpose: 'licence_read' as const }, []);
-  assert.deepEqual(calls, ['local'], 'another purpose still asks it (a licence never goes to Gemini)');
-  calls.length = 0;
-  t += REST_MS + 1;
-  await chainVision(links, d).read(req, []);
-  assert.deepEqual(calls, ['local', 'gemini'], 'asked again after the rest');
-  resetRest();
+
+test('REQ-732: the model\'s slots: a person\'s request goes before background work, which takes one slot at most', async () => {
+  const { LocalSlots, isBackground } = await import('./ollama.ts');
+  assert.equal(isBackground('photo_sort'), true);
+  assert.equal(isBackground('intent_read'), true);
+  assert.equal(isBackground('licence_read'), false);
+  assert.equal(isBackground('chat'), false);
+  assert.equal(isBackground(undefined), false);
+  const s = new LocalSlots(2, 1);
+  const order: string[] = [];
+  const bg1 = await s.enter(true); order.push('bg1');
+  const bg2p = s.enter(true).then((l) => { order.push('bg2'); return l; });
+  const p1 = await s.enter(false); order.push('p1');
+  assert.deepEqual(s.waiting, { people: 0, background: 1, busy: 2 }, 'the second photo waits: background has one slot');
+  const p2p = s.enter(false).then((l) => { order.push('p2'); return l; });
+  bg1();
+  const p2 = await p2p;
+  assert.deepEqual(order, ['bg1', 'p1', 'p2'], 'the free slot goes to the person, not the waiting photo');
+  p1(); p2();
+  const bg2 = await bg2p;
+  assert.deepEqual(order, ['bg1', 'p1', 'p2', 'bg2']);
+  bg2(); bg2();
+  assert.deepEqual(s.waiting, { people: 0, background: 0, busy: 0 }, 'giving a slot back twice counts once');
 });

@@ -1,4 +1,5 @@
 import 'server-only';
+import { SERVER_MODEL_ONLY } from '@/integrations/ai/policy';
 import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
@@ -72,7 +73,8 @@ function servedGemini(purpose: string, r: { ok: boolean; model?: string; reason?
 
 /** r44: Gemini as the vision model of the listing photos (plates, the second sort), when GEMINI_API_KEY is set. */
 function gemini() {
-  const key = env().GEMINI_API_KEY;
+  // REQ-732: the server's own model only
+  const key = SERVER_MODEL_ONLY ? undefined : env().GEMINI_API_KEY;
   return key ? geminiVision(key, env().GEMINI_VISION_MODEL || GEMINI_VISION_DEFAULT, 30_000, fetch, geminiRelay()) : null;
 }
 
