@@ -3365,9 +3365,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a new OnlineJobs.ph applicant gets the message within about 2 hours; Indeed is checked daily; a passed applicant who has not booked gets one follow-up, never two.
 
 ### REQ-367 Backup storage: shrink photos and slow the log growth
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5813 (Program settings photo_shrink_max_px 2000, photo_shrink_quality 82, photo_shrink_old_days 90, photo_shrink_old_px empty; public.server_photo_shrink_due, _save, _skip; storage warns at 70%: usage_services.warn_bps 7000 for supabase_storage and r2_storage); web server/photo-shrink.ts (sharp WebP on our server, run by api/jobs/listing), Settings > Usage card "Photo shrinking". WAL: infra/vps/supabase/docker-compose.yml:364 (wal_compression lz4) and :366 (checkpoint_timeout 15min), already there. Open: the second shrink size after 90 days (photo_shrink_old_px) is not given by the owner, so that pass does not run; WAL growth and the bucket size are measured only after deploy
+- Test: supabase/tests/99_req367_photo_shrink.sql; web/src/features/listing/shrink.test.ts
 - Asked: Oct 27 and Oct 28 (chat turns 2133, 2135, 2252; date inferred)
 - Owner: "won't r2 fill up very quickly?" "After weekly limit resets" | "Do both during release 20"
 - Rule: Two fixes: database server WAL compression and fewer full-page writes; stored photos shrunk to 2000 px WebP, and shrunk again after 90 days. Admin gets a warning at 70% of the bucket. The bucket was at 82.5% of 10 GB when asked. REQ-115 is the nightly cleanup, a different job.

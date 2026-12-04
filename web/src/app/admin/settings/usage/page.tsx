@@ -17,19 +17,26 @@ type Row = ServiceState & { history: Array<{ day: string; used: number }>; decis
 interface Data { ai?: AiUsage; ai_providers?: AiProvidersData; services: Row[]; alerts: Array<{ service: string; level: number; period_start: string; at: string; emailed_at: string | null; email_note: string | null }>; alert_email: string; cloudflare_at: string | null;
   cached_only?: { on: boolean; since: string | null; line_pct: number; service: string | null; label: string | null; share_bps: number; used_text: string | null; included_text: string | null; resets_at: string } }
 
+type Shrink = { max_px: number; old_days: number; old_px: number | null; waiting: number; shrunk: number; old_waiting: number; old_blocked: string | null };
 const STATE: Record<string, string> = { ok: 'Within the allowance', warn: 'Near the allowance', paused: 'Used up: paused', paid: 'Used up: paid usage allowed', held: 'Used up: held', over: 'Used up: never paused, small cost', free: 'Free', used_up: 'Used up' };
 
 // Settings > Usage (migration 0080): each metered service, what is used against what the plan includes, when it resets,
 // whether paid usage is allowed and up to how much, and the last 30 days.
 export default async function UsagePage() {
   const { read, user } = await page('/admin/settings/usage');
-  const u = await read<Data>('usage');
+  const [u, shrink] = await Promise.all([read<Data>('usage'), read<Shrink>('photo_shrink').catch(() => null)]);
   const bytes = (s: Row) => s.unit === 'bytes';
   return (
     <>
       <PageHead title="Usage" kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} />
       <p className="small muted" style={{ maxWidth: '52rem' }} data-testid="usage-intro">What the plans include and what is used. When an allowance runs out, AI and photo features pause with a short message until it resets, unless you allow paid usage up to an amount. The website, the portals, the database and storage are never paused: they alert at 80% and when used up, with the estimated cost.
         Alerts go to {u.alert_email} (once per service and period, never at night). Cloudflare figures: {u.cloudflare_at ? `last reported ${t(u.cloudflare_at)}` : 'not reported yet (the usage workflow sends them every hour)'}.</p>
+      {/* REQ-367 (5813): the listing originals kept as 2000 px WebP, and the second shrink after 90 days */}
+      {shrink && <Card title="Photo shrinking" testId="usage-photo-shrink" tone={shrink.old_blocked ? 'warn' : undefined}>
+        <p className="small" data-testid="usage-photo-shrink-line">Listing photos&apos; original uploads are kept as WebP at most {shrink.max_px} px on the long side: <span className="tnum">{shrink.shrunk}</span> done, <span className="tnum">{shrink.waiting}</span> waiting (a few every 5 minutes). Storage warns at 70% of its allowance.</p>
+        {shrink.old_blocked ? <p className="small ad-late" data-testid="usage-photo-shrink-old">{shrink.old_blocked}{shrink.old_waiting ? ` ${shrink.old_waiting} photos are older than ${shrink.old_days} days now.` : ''}</p>
+          : <p className="small muted">After {shrink.old_days} days a photo&apos;s original is shrunk again to {shrink.old_px} px: <span className="tnum">{shrink.old_waiting}</span> waiting.</p>}
+      </Card>}
       {/* 0320: whether Cloudflare Email Service sends, and the steps when it does not */}
       <EmailSetup userId={user.id} />
       {/* 1860 (owner, 2026-10-31): from the Program setting's share of the month's Worker requests or CPU time, vehicle and SEO pages come from the edge copy only */}
