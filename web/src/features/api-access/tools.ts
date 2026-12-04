@@ -583,3 +583,10 @@ export const MONEY_5350_TOOLS: Tool[] = [
   write('dispute_pack_mark_submitted', 'Mark a dispute pack submitted', 'After the owner submitted the built pack in the Stripe Dashboard: marks it submitted and closes the To do. Admins only.', ['booking'], { ...booking })
 ];
 TOOLS.push(...MONEY_5350_TOOLS);
+
+// r50 hotfix2 (5575, REQ-575, REQ-726): waive all or part of a deposit at any time, as the Money tab's Waive the deposit does
+export const DEPOSIT_WAIVE_TOOLS: Tool[] = [
+  write('waive_deposit', 'Waive a deposit', 'Waive all or part of what is still owed on a booking\'s deposit, at any stage (a request, waiting for payment, confirmed, on the road, returned), with the reason. amount_cents empty: all that is still owed. What is owed is worked out for the way the deposit is paid (an e-Transfer or cash deposit is the 2x rule; a card deposit while card payments are off is paid by e-Transfer). Nothing taken and all of it waived: the whole-deposit waiver, the car may go out without one. Otherwise the deposit asked for this booking is lowered by the amount. Refused on a cancelled, no-show, expired or declined booking. Nothing is sent to the renter; logged in the booking history and the audit log. Admins only.',
+    ['booking', 'reason'], { ...booking, amount_cents: cents('The amount to waive; empty: all that is still owed'), reason: str('Why it is waived (5 characters or more)') })
+];
+TOOLS.push(...DEPOSIT_WAIVE_TOOLS);

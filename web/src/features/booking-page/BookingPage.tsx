@@ -532,7 +532,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   ...(can.refundApprove ? [{ key: 'act', label: '', render: (r: R) => r.status === 'pending_approval' ? <Act action="refund_approve" payload={{ id: r.id }} label="Approve (within my limit)" refresh={[base]} /> : null }] : [])]} />}</div>}
             </>}
             depositExtras={can.admin ? <div className="ad-actions" data-testid="booking-debit-override">
-              {['confirmed', 'pending_payment'].includes(b.status) && !b.deposit && !(b as unknown as R).deposit_waived_at && <Act key="dep-waive" action="waive_deposit" payload={P} label="Waive the deposit" fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={[base]} testId="bm-waive" />}
+              {/* 5575 (REQ-575): all or part of the deposit, at any time, with a note; the database works out what is owed */}
+              {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && Number(b.deposit_cents ?? 0) > 0 && !(b as unknown as R).deposit_waived_at && <Act key="dep-waive" action="waive_deposit" payload={P} label="Waive the deposit" refresh={[base]} testId="bm-waive"
+                done="Waived. It is in the booking history. Nothing is sent to the renter."
+                fields={[{ name: 'amount_cents', label: 'Amount to waive (empty: all that is still owed)', type: 'money' }, { name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} />}
               <MoreActions key="deposit-more" start label="More" testId="deposit-more">
               {/* 0262: the deposit with a debit or prepaid card, for this booking */}
               {moneyByPart.debit_deposit?.takes && <Act key="dep-debitdep" action="booking_debit_deposit" payload={{ booking: b.booking_number }} label="Change the debit deposit" refresh={refresh} testId="booking-debit-deposit"

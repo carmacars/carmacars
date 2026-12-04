@@ -417,3 +417,18 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
   assert.match(SQL5245, /app\.renter_edit\(p_by/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5245), 'search_path ends with pg_temp');
 });
+
+// r50 hotfix2 (5575, REQ-575): waive_deposit, previewed then confirmed, Admin only
+const SQL5575 = readFileSync(new URL('../../../../supabase/migrations/5575_req575_waive_deposit_any_time.sql', import.meta.url), 'utf8');
+test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive with preview and confirm', async () => {
+  const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
+  const t = DEPOSIT_WAIVE_TOOLS[0]!;
+  assert.equal(t.name, 'waive_deposit');
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.equal(TOOLS.filter((x) => x.name === 'waive_deposit').length, 1);
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'reason']);
+  assert.match(SQL5575, /app\.api_call_pre5575\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5575, /api_key_check\(p_hash, 'admin:write'/);
+  assert.match(SQL5575, /pv\.args is distinct from v_args/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5575), 'search_path ends with pg_temp');
+});
