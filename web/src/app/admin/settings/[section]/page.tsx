@@ -51,7 +51,6 @@ import { SalesModesCard, type SalesModes } from '@/features/sales/SalesModesAdmi
 import { StaffFunctions } from '@/features/staff/StaffFunctions';
 import { StaffLine, type LineRow } from '@/features/phone/StaffLine';
 type Teams = { managers: Array<{ id: string; name: string }>; people: Record<string, { is_manager: boolean; manager_id: string | null; manager: string | null; team: number }> };
-import { CardReaderAdmin, type TerminalState } from '@/features/terminal/CardReaderAdmin';
 import { LeadTimeSettings } from '@/features/rates/LeadTimeEditor';
 import { StuckReport, type StuckReportData } from '@/features/help/StuckReport';
 import type { Tier } from '@/features/rates/lead-time';
@@ -70,7 +69,7 @@ type S = { site: R; program: R; program_rows: R[]; content: R[]; fee_types: R[];
 
 const SITE_GROUPS: Array<[string, string[]]> = [
   ['Brand and tagline', ['brand_name', 'tagline', 'wordmark_text', 'logo_alt', 'logo_width', 'logo_height', 'site_url']],
-  ['Contact', ['phone', 'phone_display', 'whatsapp', 'whatsapp_display', 'roadside_phone', 'roadside_phone_display', 'public_email', 'owners_email', 'mailing_address', 'street_address', 'show_street_address']],
+  ['Contact', ['phone', 'phone_display', 'roadside_phone', 'roadside_phone_display', 'public_email', 'owners_email', 'mailing_address', 'street_address', 'show_street_address']],
   ['Hours and handover', ['opening_hours_text', 'handover_any_time', 'handover_slots', 'city', 'region', 'service_area', 'delivery_area_text', 'delivery_areas', 'airport_delivery']],
   ['Social, reviews and search', ['social_links', 'google_place_id', 'review_source', 'reply_wording', 'seo_default_title', 'seo_title_suffix', 'seo_default_description', 'listing_time_promise', 'featured_mode']],
   ['Search engines', ['google_site_verification', 'google_verification_file', 'bing_site_verification']],
@@ -78,6 +77,9 @@ const SITE_GROUPS: Array<[string, string[]]> = [
   ['Deposit link by text', ['deposit_link_auto', 'deposit_link_hours']],
   ['Business name, address and phone', ['business_name', 'business_street', 'business_city', 'business_region', 'business_postal_code', 'business_latitude', 'business_longitude', 'business_categories', 'business_description']]
 ];
+// Settings of providers the site no longer uses (Dec 4 2026): Workers AI budgets (the site's AI runs on the server's own model),
+// WhatsApp, Messenger and Instagram auto-replies. The columns stay for old rows; they are not shown.
+const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|release_hour|assistant_cushion|vision_daily_neurons)|chat_ai_(model|daily_neurons|total_daily_neurons)|phone_ai_daily_neurons|auto_reply_(whatsapp|whatsapp_phone_id|messenger|instagram|model|meta_verify_token))$/;
 const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   // hotfix 3650: the one switch for card payments (off, or the processor not taking charges: renters pay by e-Transfer)
   ['Card payments (off: renters pay by e-Transfer and upload the screenshot)', (k) => ['card_payments', 'card_provider', 'e_transfer_email'].includes(k)],
@@ -114,7 +116,7 @@ const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   ['Staff commissions and prices typed by hand', (k) => /^(staff_commission_|sales_tier_|sales_remote_|custom_price_)/.test(k)],
   ['Referral partners (body shops, tow trucks)', (k) => k.startsWith('referral_partner_')],
   ['Advertising and owner recruitment', (k) => /^(ads_|recruit_)/.test(k)],
-  ['AI auto-replies (FAQ answers by text, email, chat, WhatsApp, Messenger, Instagram)', (k) => k.startsWith('auto_reply_')],
+  ['AI auto-replies (FAQ answers by text, email and chat)', (k) => k.startsWith('auto_reply_')],
   ['Live visitors and live chat', (k) => /^(visitor_|chat_)/.test(k)],
   ['The CarmaCars app (App Store and Google Play)', (k) => ['app_store_url', 'play_store_url'].includes(k)],
   ['Review requests', (k) => k.startsWith('review_')],
@@ -415,7 +417,6 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SaveForm table="program_settings" rowKey="current" testId="program-lead-alerts" fields={fieldsFrom(s.program, leadAlerts)} />
       </Card></>);
   }
-  case 'card-reader': return (<>{head}<CardReaderAdmin s={await door<TerminalState>(user.id, 'ops_read', 'terminal_state')} /></>);
   case 'class-rules': return (<>{head}<ClassRules data={await door<ClassRulesData>(user.id, 'ops_read', 'class_rules')} /></>);
   case 'forms': {
     // the registry forms, then the forms filled for every booking (0127: Blind Spot's rental agreement)
@@ -455,7 +456,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         <p className="small" data-testid="drive-key-state">{s.program.google_drive_api_key_set ? `A Google API key is set (ends ${String(s.program.google_drive_api_key_last4 ?? '')}). It is never shown in full.` : 'No key is set: the import reads the public folder page.'}</p>
         <SaveForm table="program_settings" rowKey="current" testId="program-drive-key" label="Save the key" fields={[{ name: 'google_drive_api_key', label: s.program.google_drive_api_key_set ? 'New key (replaces the one set; empty and Save removes it)' : 'Google API key (optional)', value: '', hint: 'A Google API key with the Drive API on. Set: the import lists and downloads through the Drive API and reads folders of any size.' }]} />
       </Card>
-      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length) return null; return (
+      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length) return null; return (
         <Card key={title} title={title}><details open={title === 'Booking requests and offers' || title.startsWith('Card payments')}><summary className="link">{ks.length} settings</summary>
           <SaveForm table="program_settings" rowKey="current" testId={`program-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.program, ks)} /></details></Card>); })}
       {/* r36 (2110): what the AI auto-replies did (their settings are the group above) */}
