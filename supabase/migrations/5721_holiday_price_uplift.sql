@@ -37,7 +37,7 @@ comment on column reward_holidays.uplift_bps is 'Holiday pricing (5721): the ren
 alter table bookings add column if not exists lead_time_holiday_bps integer check (lead_time_holiday_bps between 0 and 5000);
 comment on column bookings.lead_time_holiday_bps is 'The holiday part of lead_time_bps (5721), kept for the words of the price line.';
 
--- peak holidays 15%, the others 10% (proposed Dec 4, to confirm with the owner)
+-- peak holidays 15%, the others 10% (the owner's choice, Dec 4)
 update reward_holidays set uplift_bps = case when code in ('christmas', 'boxing_day', 'new_year', 'thanksgiving') then 1500 else 1000 end where enabled;
 
 -- ================================================================ 2. the money
