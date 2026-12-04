@@ -28,9 +28,6 @@ export function BugTable({ rows, href, who }: { rows: BugRow[]; href: (r: BugRow
   );
 }
 
-type Voice = { seconds?: number; transcribed?: 'browser' | 'server' | 'none' };
-const voiceOf = (r: BugFull): Voice | null => { const v = (r.context ?? {}).voice; return v && typeof v === 'object' ? (v as Voice) : null; };
-
 export function BugDetail({ r, admin }: { r: BugFull; admin: boolean }) {
   const ctx = r.context ?? {};
   return (<>
@@ -42,12 +39,6 @@ export function BugDetail({ r, admin }: { r: BugFull; admin: boolean }) {
       {r.steps ? <><h3>Steps</h3><p className="br-pre">{r.steps}</p></> : null}
       {r.admin_notes && admin ? <><h3>Notes</h3><p className="br-pre">{r.admin_notes}</p></> : null}
     </Card>
-    {voiceOf(r) ? (
-      <Card title="Voice recording">
-        <audio controls preload="none" src={`/api/bug-report?id=${r.id}&voice=1`} data-testid="bug-voice" />
-        <p className="small muted">Spoken by the reporter ({voiceOf(r)?.seconds ?? 0} seconds). {voiceOf(r)?.transcribed === 'none' ? 'It could not be turned into text: listen to it.' : `Its words were typed into the report by ${voiceOf(r)?.transcribed === 'server' ? 'the server' : 'the browser'}.`}</p>
-      </Card>
-    ) : null}
     {r.screenshots.length ? (
       <Card title={`Pictures (${r.screenshots.length})`}>
         <div className="br-shots">{r.screenshots.map((s, i) => (
@@ -60,7 +51,7 @@ export function BugDetail({ r, admin }: { r: BugFull; admin: boolean }) {
       </Card>
     ) : null}
     <Card title="Browser and build">
-      <Kv rows={Object.entries(ctx).filter(([k]) => !['roles', 'functions', 'voice'].includes(k)).map(([k, v]) => [k.replace(/_/g, ' '), typeof v === 'object' ? JSON.stringify(v) : String(v ?? '')])
+      <Kv rows={Object.entries(ctx).filter(([k]) => !['roles', 'functions'].includes(k)).map(([k, v]) => [k.replace(/_/g, ' '), typeof v === 'object' ? JSON.stringify(v) : String(v ?? '')])
         .concat([['roles', JSON.stringify(ctx.roles ?? [])], ['functions', JSON.stringify(ctx.functions ?? [])]]) as Array<[string, string]>} />
     </Card>
     <Card title={`Errors in the browser (${r.client_logs.length}, newest last)`}>

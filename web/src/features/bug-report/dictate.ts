@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_RECORD_SECONDS, pickRecorderType } from './dictate-core';
 
-// REQ-745: speak the description of a bug report. The microphone is always recorded (the clip goes with the report, so an
-// Admin can listen). Where the browser has its own speech recognition (Chrome, Edge, Android) the words appear while the
+// REQ-745: speak the description of a bug report. Only the words are kept: the recording is used to make them and then thrown
+// away (Abbas, Dec 4: submit the transcription, never the clip). Where the browser has its own speech recognition (Chrome, Edge, Android) the words appear while the
 // person speaks; where it has none (Safari, iOS, Firefox) or it fails, the clip is turned into text by the server's own
 // speech model when they stop (POST /api/bug-report/transcribe). No paid service is used.
 type RecResult = { isFinal: boolean; 0: { transcript: string } };
@@ -14,7 +14,6 @@ const recognitionCtor = (): RecCtor | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-export type Clip = { blob: Blob; url: string; seconds: number; transcribed: 'browser' | 'server' | 'none' };
 export type DictState = 'idle' | 'listening' | 'transcribing';
 
 export function supportsRecording(): boolean {
@@ -23,7 +22,6 @@ export function supportsRecording(): boolean {
 
 export function useDictation(onText: (text: string) => void) {
   const [state, setState] = useState<DictState>('idle');
-  const [clip, setClip] = useState<Clip | null>(null);
   const [interim, setInterim] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const rec = useRef<Rec | null>(null);
@@ -34,10 +32,8 @@ export function useDictation(onText: (text: string) => void) {
   const live = useRef(false);
   const started = useRef(0);
   const chunks = useRef<Blob[]>([]);
-  const clipRef = useRef<Clip | null>(null);
   const cb = useRef(onText);
   useEffect(() => { cb.current = onText; }, [onText]);
-  useEffect(() => { clipRef.current = clip; }, [clip]);
 
   const release = useCallback(() => {
     live.current = false;
@@ -47,7 +43,7 @@ export function useDictation(onText: (text: string) => void) {
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
   }, []);
-  useEffect(() => () => { release(); try { if (mr.current?.state === 'recording') mr.current.stop(); } catch { /* gone */ } if (clipRef.current) URL.revokeObjectURL(clipRef.current.url); }, [release]);
+  useEffect(() => () => { release(); try { if (mr.current?.state === 'recording') mr.current.stop(); } catch { /* gone */ } }, [release]);
 
   const stop = useCallback(() => {
     live.current = false;
@@ -63,7 +59,6 @@ export function useDictation(onText: (text: string) => void) {
     try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch { setNote('The microphone is blocked. Allow it for this site in the browser, then press the microphone again.'); return; }
     stream.current = s;
-    if (clipRef.current) { URL.revokeObjectURL(clipRef.current.url); setClip(null); }
     heard.current = false; chunks.current = []; started.current = Date.now(); live.current = true;
     const type = pickRecorderType((t) => MediaRecorder.isTypeSupported(t));
     let m: MediaRecorder;
@@ -76,7 +71,6 @@ export function useDictation(onText: (text: string) => void) {
       const blob = new Blob(chunks.current, { type: m.mimeType || type || 'audio/webm' });
       release(); setInterim('');
       if (!blob.size) { setState('idle'); setNote('Nothing was recorded. Try again.'); return; }
-      let transcribed: Clip['transcribed'] = heard.current ? 'browser' : 'none';
       if (!heard.current) {
         setState('transcribing');
         try {
@@ -85,11 +79,10 @@ export function useDictation(onText: (text: string) => void) {
           fd.set('seconds', String(seconds));
           const res = await fetch('/api/bug-report/transcribe', { method: 'POST', body: fd });
           const j = (await res.json().catch(() => ({}))) as { ok?: boolean; text?: string; message?: string };
-          if (res.ok && j.ok && j.text) { cb.current(j.text); transcribed = 'server'; }
-          else setNote(j.ok && !j.text ? 'No words were heard. Speak closer to the microphone, or type the report. The recording is still sent with it.' : `${j.message ?? 'The recording could not be turned into text.'} The recording is still sent with the report.`);
-        } catch { setNote('The recording could not be turned into text (no connection). It is still sent with the report.'); }
+          if (res.ok && j.ok && j.text) cb.current(j.text);
+          else setNote(j.ok && !j.text ? 'No words were heard. Speak closer to the microphone, or type the report.' : `${j.message ?? 'The recording could not be turned into text.'} Type the report instead.`);
+        } catch { setNote('The recording could not be turned into text (no connection). Type the report instead.'); }
       }
-      setClip({ blob, url: URL.createObjectURL(blob), seconds, transcribed });
       setState('idle');
     };
     m.start(1000);
@@ -116,6 +109,6 @@ export function useDictation(onText: (text: string) => void) {
     timer.current = setTimeout(stop, MAX_RECORD_SECONDS * 1000);
   }, [release, stop]);
 
-  const discard = useCallback(() => { setClip((c) => { if (c) URL.revokeObjectURL(c.url); return null; }); setNote(null); }, []);
-  return { state, clip, interim, note, start, stop, discard };
+  const discard = useCallback(() => setNote(null), []);
+  return { state, interim, note, start, stop, discard };
 }

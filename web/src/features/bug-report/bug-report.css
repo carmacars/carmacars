@@ -33,5 +33,3 @@
 .br-mic { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; }
 @media (pointer: coarse) { .br-mic { min-height: 48px; } }
 .br-mic--on { background: var(--red-600); color: var(--white); border-color: var(--red-600); }
-.br-clip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2, .5rem); width: 100%; }
-.br-clip audio { max-width: 100%; }

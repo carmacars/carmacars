@@ -33,7 +33,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
   const [sent, setSent] = useState<string | null>(null);
 
   const [canScreen, setCanScreen] = useState(false);
-  // REQ-745: speak the description (the clip goes with the report)
+  // REQ-745: speak the description (only the words are kept, never the recording)
   const dict = useDictation((t) => setHappened((h) => joinSpoken(h, t)));
   const [canSpeak, setCanSpeak] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -104,7 +104,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
     const fd = new FormData();
     fd.set('report', JSON.stringify({
       happened, expected, steps, severity, portal: fieldPortal ? 'field' : portal, page: window.location.pathname + window.location.search, auto_shot: pics[0]?.auto === true,
-      logs: bugRingEntries(), voice: dict.clip ? { seconds: dict.clip.seconds, transcribed: dict.clip.transcribed } : undefined,
+      logs: bugRingEntries(),
       context: { viewport: `${window.innerWidth}x${window.innerHeight}`, screen: `${window.screen?.width ?? 0}x${window.screen?.height ?? 0}`, dpr: window.devicePixelRatio,
         device: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'phone or tablet' : 'computer', browser: navigator.userAgent,
         platform: (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform, language: navigator.language,
@@ -112,7 +112,6 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
         capture: pics[0]?.auto ? 'page' : pics.length ? 'upload' : 'none', popup: popup.current }
     }));
     pics.forEach((p, i) => fd.append('shot', p.blob, `shot-${i + 1}.${p.blob.type.split('/')[1]}`));
-    if (dict.clip) fd.set('voice', dict.clip.blob, `voice.${dict.clip.blob.type.includes('mp4') ? 'm4a' : dict.clip.blob.type.includes('ogg') ? 'ogg' : 'webm'}`);
     try {
       const res = await fetch('/api/bug-report', { method: 'POST', body: fd });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; data?: { number?: string } };
@@ -155,15 +154,8 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
               <div className="br-voice" data-testid="bug-report-voice">
                 {dict.state === 'listening'
                   ? <button type="button" className="btn btn--sm br-mic br-mic--on" onClick={dict.stop} aria-pressed="true" data-testid="bug-report-mic-stop"><MicIcon />Stop speaking</button>
-                  : <button type="button" className="btn btn--sm br-mic" onClick={dict.start} disabled={dict.state === 'transcribing'} data-testid="bug-report-mic"><MicIcon />{dict.state === 'transcribing' ? 'Turning your voice into text…' : dict.clip ? 'Speak again' : 'Speak instead of typing'}</button>}
+                  : <button type="button" className="btn btn--sm br-mic" onClick={dict.start} disabled={dict.state === 'transcribing'} data-testid="bug-report-mic"><MicIcon />{dict.state === 'transcribing' ? 'Turning your voice into text…' : 'Speak instead of typing'}</button>}
                 <span className="small muted" role="status" aria-live="polite">{dict.state === 'listening' ? (dict.interim ? `Hearing: ${dict.interim}` : 'Listening. Say what happened, then press Stop speaking.') : 'Your words are added above. You can fix them before you send.'}</span>
-                {dict.clip ? (
-                  <div className="br-clip">
-                    <audio controls src={dict.clip.url} preload="metadata" data-testid="bug-report-clip" />
-                    <button type="button" className="btn btn--quiet btn--sm" onClick={dict.discard}>Remove recording</button>
-                    <span className="small muted">The recording is sent with the report so an Admin can listen.</span>
-                  </div>
-                ) : null}
                 {dict.note ? <p className="small err" role="alert" data-testid="bug-report-voice-note">{dict.note}</p> : null}
               </div>
             ) : null}

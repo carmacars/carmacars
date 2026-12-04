@@ -6,7 +6,7 @@ import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, audioKind } from '@/features/bug-re
 
 // REQ-745: speech to text for the Report a bug form, for browsers with no speech recognition of their own (Safari, iOS,
 // Firefox). The clip goes only to the server's own speech model (whisper.cpp, LOCAL_STT_URL): never Workers AI, Claude or
-// Gemini (REQ-732). Staff and Admins only. Nothing is stored here: the form keeps the clip with the report when it is sent.
+// Gemini (REQ-732). Staff and Admins only. Nothing is stored: the recording is thrown away once its words are returned (Abbas, Dec 4).
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   else {
     const { localConf, localNow } = await import('@/integrations/ai/links');
     const url = localConf().sttUrl;
-    if (!url || !(await localNow()).stt) return NextResponse.json({ ok: false, message: 'Speech to text is not ready on the server. Type the report; your recording is still sent with it.' }, { status: 503, headers: H });
+    if (!url || !(await localNow()).stt) return NextResponse.json({ ok: false, message: 'Speech to text is not ready on the server. Type the report.' }, { status: 503, headers: H });
     t = await (await import('@/integrations/transcribe/local')).localTranscriber(url).transcribe({ audio, type: kind.mime, seconds });
   }
   if (!t.ok) return NextResponse.json({ ok: false, message: t.message }, { status: 503, headers: H });
