@@ -86,4 +86,3 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
     </Card>
   </>);
 }
-
