@@ -36,7 +36,12 @@ async function realNumber(userId: string, n: string, p: Record<string, unknown>)
 }
 const msg = (e: unknown) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'Something went wrong');
 // r27b: a busy server (a gateway's "error code: 504", a call that gave up) is never shown raw: a sentence and 503
-const SLOW = /^error code: 5\d\d|<html|<!doctype|gave up|statement timeout|did not answer in time|too slow to confirm/i;
+// REQ-561, REQ-715: no free database connection ("Timed out acquiring connection", "The system was busy") is the same
+// busy server: it was a 400 or 403 with the raw text; now a 503 with slow: true, which the call screen tries once more
+const SLOW = /^error code: 5\d\d|<html|<!doctype|gave up|statement timeout|did not answer in time|too slow to confirm|acquiring connection|system was busy|busy right now/i;
+const BUSY_WORDS = 'The server is busy right now and the call did not start. Try again in a moment.';
+/** A call or token answer that failed on a busy server says so plainly and carries slow: true (the browser tries once more). */
+const plain = <T extends { ok: boolean; message?: string }>(r: T): T & { slow?: boolean } => (!r.ok && SLOW.test(r.message ?? '') ? { ...r, message: BUSY_WORDS, slow: true } : r);
 const fail = (e: unknown, status = 400) => {
   const m = msg(e);
   return SLOW.test(m)
@@ -76,7 +81,7 @@ export async function GET(req: Request) {
   // r44 (2790): the browser's phone. Never while viewing as someone else: the token would be theirs
   if (what === 'voice_token') {
     if (await viewAs()) return NextResponse.json({ ok: false, message: 'Viewing as someone else: calls are not made or taken from this view.' }, { headers: H });
-    return NextResponse.json(await voiceToken(w.user.id), { headers: H });
+    return NextResponse.json(plain(await voiceToken(w.user.id)), { headers: H });
   }
   // r50 hotfix 2 (5092): the call screen's contacts (Sales: their own leads, masked; the call goes by the record)
   if (what === 'voice_contacts') {
@@ -137,7 +142,7 @@ export async function POST(req: Request) {
       // the browser gets only the call's id and our token for it
       if (await viewAs()) return NextResponse.json({ ok: false, message: 'Viewing as someone else: calls are not made from this view.' }, { headers: H });
       const n = await realNumber(w.user.id, String(p.number ?? ''), p);
-      const r = await startBrowserCall(w.user.id, n, typeof p.booking_number === 'string' ? p.booking_number : null);
+      const r = plain(await startBrowserCall(w.user.id, n, typeof p.booking_number === 'string' ? p.booking_number : null));
       if (r.ok) void d(call, 'phone_call_log', { number: n, ...(typeof p.booking_number === 'string' ? { booking_number: p.booking_number } : {}) }).catch(() => undefined);
       return NextResponse.json(r, { headers: H });
     }

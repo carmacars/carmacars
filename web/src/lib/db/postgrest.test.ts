@@ -116,3 +116,35 @@ test('r27b: a gateway answer ("error code: 504", an HTML page) becomes a sentenc
       (e: Error) => /did not answer in time \(HTTP 504\)/.test(e.message) && !/error code/.test(e.message));
   }
 });
+
+test('REQ-561: staff calls choose the staff pool; public page reads stay on the public one', async () => {
+  const { staffPool } = await import('./postgrest.ts');
+  assert.equal(staffPool('door', 'service_role', { p_user: 'u' }), true);
+  assert.equal(staffPool('my_roles', 'service_role', {}), true);
+  assert.equal(staffPool('server_twilio_browser_call_start', 'service_role', { p: {} }), true);
+  assert.equal(staffPool('server_voice_presence', 'service_role', {}), true);
+  assert.equal(staffPool('my_notifications', 'authenticated', {}), true);
+  assert.equal(staffPool('server_request_failures', 'service_role', { p_by: 'u' }), true);
+  for (const fn of ['fleet', 'vehicle_tier_page', 'place_hub', 'seo_links']) assert.equal(staffPool(fn, 'anon', { p_slug: 'x' }), false);
+  for (const fn of ['vehicle_tier_sitemap', 'server_seo_snapshots', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
+});
+
+test('REQ-561: the staff pool is PostgREST itself (no /rest/v1); a full pool (PGRST003) is not tried again at run time', async () => {
+  const { didNotRun, neverReached } = await import('./postgrest.ts');
+  const m = mock(200, 'null');
+  await postgrestRpc(m.f, { ...T, url: 'http://carmacars-rest-staff:3000', direct: true }, 'door', {}, { role: 'service_role' });
+  assert.equal(m.calls[0]!.url, 'http://carmacars-rest-staff:3000/rpc/door');
+  assert.equal(didNotRun(new RpcError('Timed out acquiring connection from connection pool.', 'PGRST003')), false);
+  assert.equal(didNotRun(new RpcError('schema cache', 'PGRST002')), true);
+  let calls = 0;
+  const full = (async () => { calls++; return new Response('{"code":"PGRST003","message":"Timed out acquiring connection from connection pool."}', { status: 504 }); }) as unknown as typeof fetch;
+  await assert.rejects(withBuildRetry(() => postgrestRpc(full, T, 'door', {}, { role: 'service_role' }), { building: false, sleep: async () => {} }), (e: unknown) => e instanceof RpcError && e.code === 'PGRST003');
+  assert.equal(calls, 1, 'not repeated');
+  // only a call that never left (no such host, refused) may go to the public API instead
+  const refused = new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNREFUSED' }) });
+  const reset = new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNRESET' }) });
+  assert.equal(neverReached(refused), true);
+  assert.equal(neverReached(new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ENOTFOUND' }) })), true);
+  assert.equal(neverReached(reset), false);
+  assert.equal(neverReached(new RpcError('x', 'PGRST003')), false);
+});

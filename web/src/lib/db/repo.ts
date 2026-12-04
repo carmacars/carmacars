@@ -2,6 +2,7 @@ import 'server-only';
 import { env } from '@/lib/env';
 import { hostingTarget } from '@/lib/platform/runtime';
 import type { Database, Json } from './types';
+import { staffPool } from './postgrest';
 
 // The one way the app reaches the database: by calling a function in the public schema, as one
 // of the three API roles, exactly as PostgREST would. Two backends:
@@ -27,6 +28,8 @@ export interface CallOptions {
   skipViewAs?: boolean;
   /** r50 hotfix 2: an anonymous read's own deadline (the shared reads: one call answers every visitor). */
   deadlineMs?: number;
+  /** REQ-561: which connection pool answers (set by rpc() from the call; staffPool) */
+  pool?: 'staff' | 'public';
 }
 
 export class DbError extends Error {
@@ -80,7 +83,7 @@ export async function rpc<F extends FnName>(fn: F, args: ArgsOf<F>, opts: CallOp
     accessToken = (await (await (await import('@/lib/auth')).auth()).accessToken()) ?? undefined;
     if (!accessToken) throw new DbError('Sign in first', '42501');
   }
-  const rest: CallOptions = { ...opts };
+  const rest: CallOptions = { ...opts, pool: opts.pool ?? (staffPool(fn, role, a) ? 'staff' : 'public') };
   delete rest.skipViewAs;
   // While `next build` pre-renders the public pages, each build worker reads the same public rows (settings, page
   // texts, the fleet, the footer links) once instead of once per page: about 145 reads became about 35, so a slow

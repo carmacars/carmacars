@@ -99,6 +99,18 @@ if docker inspect carmacars-livekit > /dev/null 2>&1; then
 fi
 conns=$(dbq -c "select round(100.0 * count(*) / current_setting('max_connections')::integer) from pg_stat_activity" || true)
 [ -n "$conns" ] && [ "$conns" -ge 85 ] && problems+=("{\"key\":\"db_connections\",\"title\":\"Database connections at ${conns}% of the limit\",\"detail\":\"${conns}% of max_connections\",\"state\":\"high\"}")
+# REQ-561 (Dec 4): the database API's pools (supabase-rest 20, carmacars-rest-staff 30). Early: 15 or more of its queries
+# running over 3 seconds at once (a pool is about to run out); late: pages already refused ("Timed out acquiring
+# connection", logged as 504) in the last 2 minutes. Either one opens an incident, which alerts the Admins.
+slowq=$(dbq -c "select count(*) from pg_stat_activity where usename = 'authenticator' and state = 'active' and now() - query_start > interval '3 seconds'" || true)
+[ -n "$slowq" ] && [ "$slowq" -ge 15 ] && problems+=("{\"key\":\"db_pool_busy\",\"title\":\"The database API is nearly out of connections\",\"detail\":\"$slowq queries running over 3 s at once\",\"state\":\"busy\"}")
+pool_to=0
+for c in supabase-rest carmacars-rest-staff; do
+  docker inspect "$c" > /dev/null 2>&1 || continue
+  n=$(docker logs --since 2m "$c" 2>&1 | grep -cE '" 504 |acquiring connection' || true)
+  pool_to=$(( pool_to + ${n:-0} ))
+done
+[ "$pool_to" -ge 5 ] && problems+=("{\"key\":\"db_pool_timeouts\",\"title\":\"Pages refused: no free database connection\",\"detail\":\"$pool_to refused calls in 2 minutes\",\"state\":\"timeouts\"}")
 
 # ---------------------------------------------------------------- 2. on its own while the database is away (or the site is down long)
 local_json=""
