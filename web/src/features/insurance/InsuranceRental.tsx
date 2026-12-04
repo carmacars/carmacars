@@ -93,7 +93,7 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
           <p className="ins-actions"><b>Version {v.version}: {v.kind === 'estimate' ? 'estimate' : 'invoice'}</b><span>{$(v.snapshot.total_cents)}</span>
             <span className="small muted">{t(v.sent_at)}{v.sent_by ? `, by ${v.sent_by}` : ''}{v.emailed_to ? `, to ${v.emailed_to}` : ', sent another way'}</span>
             <a className="link small" href={`/files/insurer_invoice/${i?.id}:v${v.version}`} data-testid="ins-version-pdf">PDF</a>
-            <FaxVersion booking={n} version={v.version} lastTo={null} mayMoney={x.may_money} /></p>
+            {i && <FaxVersion booking={n} version={v.version} invoiceId={i.id} invoiceNumber={i.invoice_number} claim={x.claim.claim_number} kind={v.kind === 'estimate' ? 'estimate' : 'invoice'} mayMoney={x.may_money} />}</p>
           {prev ? changes.length ? <ul className="ins-diff" data-testid="ins-version-diff">{changes.map((c) => <li key={c.label}><span>{c.label}</span><span><del>{c.before}</del> to <ins>{c.after}</ins></span></li>)}</ul>
             : <p className="small muted">The same as version {prev.version}.</p> : null}
           {/* 5204 (REQ-136): delivered means sent with no bounce in 24 hours (the provider gives no receipt) */}

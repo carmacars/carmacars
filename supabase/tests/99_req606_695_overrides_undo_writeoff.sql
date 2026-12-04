@@ -83,3 +83,8 @@ select test.eq('REQ-694: delivered, and in the rental''s history', ((select stat
   (select count(*) from booking_events e where e.booking_id = (test.rn6b('r')).id and e.note = 'Fax of version 1 delivered to +14165550123'))::text, '(delivered,1)');
 select public.server_insurer_fax_update('fake-fax-1', 'failed', 'late');
 select test.eq('REQ-694: delivered is final', (select status from insurer_faxes where provider_id = 'fake-fax-1'), 'delivered');
+
+-- REQ-694 (Dec 4): sent by hand through a free fax site, then marked faxed
+select public.server_insurer_fax_record(test.id('rn6_fin'), (test.rn6b('r')).id, (test.rn6i('r')).id, 1, '+14165550199', 'manual', '', 'sent', '');
+select test.eq('REQ-694: a fax marked as sent by hand is kept and in the history', ((select status from insurer_faxes where provider = 'manual' and to_number = '+14165550199'),
+  (select count(*) from booking_events e where e.booking_id = (test.rn6b('r')).id and e.note = 'Version 1 faxed to +14165550199 (sent)'))::text, '(sent,1)');

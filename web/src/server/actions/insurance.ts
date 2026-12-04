@@ -83,3 +83,30 @@ export async function insuranceFax(p: { booking: string; to: string; version?: n
     return { ok: true, data: { version: pre.version, to, status: r.status } };
   } catch (e) { return fail(e); }
 }
+
+/** REQ-694: how a fax goes: by the fax account (FAX_PROVIDER set up) or by hand through a free fax site; and the last number used. */
+export async function insuranceFaxInfo(booking: string): Promise<R<{ auto: boolean; last_to: string | null }>> {
+  try {
+    const { user } = await me();
+    const { faxProvider } = await import('@/integrations/fax');
+    const { rpc } = await import('@/lib/db/repo');
+    const pre = (await rpc('server_insurer_fax_prepare', { p_by: user.id, p_booking: booking }, { role: 'service_role' })) as unknown as { last_to: string | null };
+    return { ok: true, data: { auto: faxProvider().ready, last_to: pre.last_to ?? null } };
+  } catch (e) { return fail(e); }
+}
+
+/** REQ-694: the person sent the fax themselves through a free fax site: kept like an email send and written to the history. */
+export async function insuranceFaxMarked(p: { booking: string; to: string; version: number }): Promise<R<{ version: number; to: string }>> {
+  try {
+    const { user } = await me();
+    const { faxNumber } = await import('@/integrations/fax/number');
+    const { rpc } = await import('@/lib/db/repo');
+    const to = faxNumber(p.to);
+    if (!to) return { ok: false, code: 'invalid', message: 'Type the fax number with its area code, for example (416) 555-0123.' };
+    const SR = { role: 'service_role' as const };
+    const pre = (await rpc('server_insurer_fax_prepare', { p_by: user.id, p_booking: p.booking, p_version: p.version }, SR)) as unknown as { booking_id: string; invoice_id: string; version: number };
+    await rpc('server_insurer_fax_record', { p_by: user.id, p_booking: pre.booking_id, p_invoice: pre.invoice_id, p_version: pre.version, p_to: to, p_provider: 'manual', p_provider_id: '', p_status: 'sent', p_error: '' }, SR);
+    for (const x of PAGES) revalidatePath(x, 'layout');
+    return { ok: true, data: { version: pre.version, to } };
+  } catch (e) { return fail(e); }
+}
