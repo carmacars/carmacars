@@ -7,7 +7,7 @@
 // milliseconds only. It only reads.
 const STAFF = Number(process.env.STAFF_WORKERS || 20), PUBLIC = Number(process.env.PUBLIC_WORKERS || 60);
 const direct = process.env.DB_STAFF_REST_URL;
-const kong = 'http://supabase-kong:8000/rest/v1';
+const kong = process.env.PUBLIC_REST_URL || 'http://supabase-kong:8000/rest/v1';   // local test: PUBLIC_REST_URL
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, svc = process.env.SUPABASE_SERVICE_ROLE_KEY, admin = process.env.ADMIN_ID;
 if (!anon || !svc || !admin) { console.log('missing keys or ADMIN_ID'); process.exit(2); }
 const staffUrl = (direct ? direct.replace(/\/$/, '') : kong) + '/rpc/door';
