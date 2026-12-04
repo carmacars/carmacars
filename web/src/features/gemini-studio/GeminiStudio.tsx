@@ -1,0 +1,96 @@
+'use client';
+import './gemini-studio.css';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from '@/components/Link';
+import { Card } from '@/features/admin/ui';
+import type { StudioItem, StudioSource } from './studio';
+
+// REQ-743: the Gemini studio screen. Per view: copy each image (in the words' numbering) and the words into the Gemini app,
+// then paste the image Gemini made here (Ctrl or Cmd+V on the paste box, or choose the file).
+type Car = { vehicleId: string; car: string; slug: string | null; items: StudioItem[] };
+type State = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string };
+
+const srcUrl = (s: StudioSource) => `/api/admin/gemini-studio/source?bucket=${encodeURIComponent(s.bucket)}&path=${encodeURIComponent(s.path)}`;
+
+/** The clipboard takes PNG only: any picture is drawn once and copied as PNG. */
+async function copyImage(s: StudioSource): Promise<void> {
+  const r = await fetch(srcUrl(s), { cache: 'no-store' });
+  if (!r.ok) throw new Error(`the image could not be read (${r.status})`);
+  const bmp = await createImageBitmap(await r.blob());
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d')!.drawImage(bmp, 0, 0);
+  const png = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('the image could not be copied'))), 'image/png'));
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+}
+
+function View({ it, onDone }: { it: StudioItem; onDone: () => void }) {
+  const [st, setSt] = useState<State>({ kind: 'idle', text: '' });
+  const [preview, setPreview] = useState<string | null>(null);
+  const say = (kind: State['kind'], text: string) => setSt({ kind, text });
+  const send = async (file: File | Blob) => {
+    if (!/^image\/(png|jpeg)$/.test(file.type)) return say('error', 'Paste a PNG or JPEG image.');
+    setPreview(URL.createObjectURL(file));
+    say('busy', 'Saving the image...');
+    const fd = new FormData();
+    fd.set('photo', it.photoId);
+    fd.set('image', file);
+    const r = await fetch('/api/admin/gemini-studio/paste', { method: 'POST', body: fd }).catch(() => null);
+    const j = (await r?.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
+    if (!r?.ok || !j?.ok) return say('error', j?.message ?? 'The image could not be saved. Try again.');
+    say('done', 'Saved. The site puts it on the backdrop and publishes it within a few minutes.');
+    onDone();
+  };
+  return (
+    <li className="gs-view" data-testid={`gs-view-${it.shot}`}>
+      <div className="gs-view__head"><strong>{it.label}</strong>{it.refused ? <span className="gs-note">Last paste refused: {it.refused}</span> : null}</div>
+      <div className="gs-actions">
+        {it.sources.map((s) => (
+          <button key={s.path} type="button" className="btn btn--ghost btn--sm" data-testid="gs-copy-image"
+            onClick={() => copyImage(s).then(() => say('idle', `${s.label.split(':')[0]} copied. Paste it into Gemini.`), (e: unknown) => say('error', `Not copied: ${e instanceof Error ? e.message : 'error'}`))}>
+            Copy {s.label}
+          </button>
+        ))}
+        <button type="button" className="btn btn--sm" data-testid="gs-copy-words"
+          onClick={() => navigator.clipboard.writeText(it.prompt).then(() => say('idle', 'The words are copied. Paste them into Gemini after the images.'), () => say('error', 'The words could not be copied.'))}>
+          Copy the words
+        </button>
+      </div>
+      <details className="gs-words"><summary>Show the words</summary><p>{it.prompt}</p></details>
+      <div className="gs-paste ad-empty" tabIndex={0} role="button" data-testid="gs-paste" aria-label={`Paste the image Gemini made: ${it.car}, ${it.label}`}
+        onPaste={(e) => { const f = [...e.clipboardData.items].find((x) => x.type.startsWith('image/'))?.getAsFile(); if (f) { e.preventDefault(); void send(f); } else say('error', 'The clipboard holds no image. Use Copy image in Gemini first.'); }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a blob of the paste, not a site image */}
+        {preview ? <img src={preview} alt={`The pasted ${it.label}`} className="gs-preview" /> : <span>Click here, then paste the image Gemini made (Cmd+V or Ctrl+V)</span>}
+      </div>
+      <label className="gs-file">Or choose the file <input type="file" accept="image/png,image/jpeg" onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); }} /></label>
+      {st.text ? <p className={st.kind === 'error' ? 'alert alert--error' : 'gs-note'} role="status">{st.text}</p> : null}
+    </li>
+  );
+}
+
+export function GeminiStudio({ cars }: { cars: Car[] }) {
+  const router = useRouter();
+  const [fill, setFill] = useState<string>('');
+  const queue = async () => {
+    setFill('Queuing...');
+    const r = await fetch('/api/admin/gemini-studio/fill', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cars: 3 }) }).catch(() => null);
+    const j = (await r?.json().catch(() => null)) as { ok?: boolean; cars?: number; queued?: number; message?: string } | null;
+    setFill(j?.ok ? `${j.queued ?? 0} views of ${j.cars ?? 0} cars queued. They show here within a few minutes.` : j?.message ?? 'Could not queue the cars.');
+    router.refresh();
+  };
+  return (
+    <div className="gs">
+      <div className="gs-actions">
+        <button type="button" className="btn btn--primary" data-testid="gs-fill" onClick={queue}>Queue the next 3 cars</button>
+        <button type="button" className="btn btn--ghost" onClick={() => router.refresh()}>Refresh the list</button>
+        {fill ? <span className="gs-note" role="status">{fill}</span> : null}
+      </div>
+      {cars.length === 0 ? <p className="ad-empty">No view is waiting for an image. Queue the next cars to start.</p> : cars.map((c) => (
+        <Card key={c.vehicleId} title={c.car} aside={c.slug ? <Link className="link" href={`/cars/${c.slug}`}>Car page</Link> : undefined} testId="gs-car">
+          <ol className="gs-views">{c.items.map((it) => <View key={it.photoId} it={it} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>
+        </Card>
+      ))}
+    </div>
+  );
+}

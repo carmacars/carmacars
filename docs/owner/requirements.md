@@ -5125,3 +5125,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AX. Turns 3751 and 3757 (Nov 11): the partner's AI session asked for more connector tools and its own key; the owner asked "Thoughts?" and said to apply for the RentalCover API key. Open: answer the connector request and apply for the key.
 - AY. Turns 3549, 3589 and 3551 (Nov 8): make one Sales person Sales-only (turn 3549), hire a staff member at 350 a month, send that hire a WhatsApp message, send an email to a contact and remove an unknown number from the chat. Open: do each and record it (role-level here, no names kept).
 - AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
+
+### REQ-743 Gemini subscription photo studio: every angle in the owner's order and backdrop, made and uploaded by Claude
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 12:20 (Toronto), after REQ-661 (no Gemini API key)
+- Owner: "But make sure there's something built where we have a Gemini subscription and all of the photos get prompted to be in the exact order that I want, with the exact same angles that I want, and they get generated in those angles with the exact same backdrop as needed. And you are prompting Gemini for me and putting in the photos into the website for me."
+- Rule: no Gemini API key and no API spend. Photos are made in the Gemini app on the owner's subscription: Claude (Claude in Chrome) copies each car's source photos and the site's exact prompt for each angle (the r48 order: side profile, front three-quarter, rear three-quarter, front, rear, dashboard, front seats, wheel) into Gemini, then pastes the result into the site's Gemini studio page. The site puts every outside view on the same dealership backdrop, checks it, and publishes it in the standard order.
+- Done when: an Admin page lists every car view waiting for an image with its source photos and exact prompt; a pasted image becomes the published view on the same backdrop in the right slot; one real car is done end to end in Chrome and checked on the car page.

@@ -52,7 +52,9 @@ export const ADMIN_HUBS: Hub[] = [
   // R50 hotfix 2 (5185): Add old photos beside Check-in visits (Cars keeps five items)
   { key: 'visits', label: 'Check-in visits', tabs: [{ href: '/admin/check-ins', label: 'Check-in visits' }, { href: '/admin/old-photos', label: 'Add old photos' }] },
   // REQ-152: Calendar sync is a listing tool (the Turo and other calendars of a listing), as in the staff portal
-  { key: 'listings', label: 'Listings', tabs: [{ href: '/admin/listings', label: 'Listings' }, { href: '/admin/similar-cars', label: 'Similar cars' }, { href: '/admin/calendar-sync', label: 'Calendar sync' }] },
+  { key: 'listings', label: 'Listings', tabs: [{ href: '/admin/listings', label: 'Listings' }, { href: '/admin/similar-cars', label: 'Similar cars' }, { href: '/admin/calendar-sync', label: 'Calendar sync' },
+    // REQ-743 (5740): the car views made in the Gemini app on the owner's subscription
+    { href: '/admin/gemini-studio', label: 'Gemini studio' }] },
   // the owner: "People -> Owners (tabs: Applications, Owners, Owner forms, Paid and signed; Add a car for an owner as a button)"
   { key: 'owners', label: 'Owners', tabs: [
     { href: '/admin/applications', label: 'Applications' }, { href: '/admin/owners', label: 'Owners' }, { href: '/admin/owner-forms', label: 'Owner forms' },
