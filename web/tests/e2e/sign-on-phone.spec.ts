@@ -72,8 +72,10 @@ test('a renter signs on a phone without leaving the name field, and a missing st
     await noOverflow(page);
     await page.getByTestId('rental-sign').click();
     await page.waitForURL(/\?signed=1/, { timeout: 30_000 });
-    const [a] = await sql`select g.signed_at from rental_agreements a join rental_agreement_signers g on g.agreement_id = a.id where a.booking_id = ${bk!.booking_id} and g.signer_role = 'renter'`;
-    expect(a?.signed_at).toBeTruthy();
+    // the booking can hold earlier agreements voided when the details were saved: exactly one carries the renter's signature
+    const [a] = await sql`select count(*)::int n from rental_agreements a join rental_agreement_signers g on g.agreement_id = a.id
+      where a.booking_id = ${bk!.booking_id} and g.signer_role = 'renter' and g.signed_at is not null`;
+    expect(a?.n).toBe(1);
     expect(errors).toEqual([]);
   } finally {
     await sql.end();
