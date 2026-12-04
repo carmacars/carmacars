@@ -44,6 +44,10 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const [showCode, setShowCode] = useState(false);
   // initials drawn or typed but not saved yet, by key term (saved only on Save initials)
   const [drafts, setDrafts] = useState<Record<string, string | null>>({});
+  // REQ-722: the initials and the signature drawn once in this signing, offered with one tap on each next box
+  const [myInitials, setMyInitials] = useState<string | null>(null);
+  const [drawOwn, setDrawOwn] = useState<Record<string, boolean>>({});
+  const [mySig, setMySig] = useState<string | null>(null);
   const geoAsked = useRef(false);
   // r48: the drawing is stored once the signer stops drawing (not at every stroke), and the Sign button waits for it:
   // a Sign pressed while the last stroke was uploading sent an earlier stroke ("does not match the one drawn")
@@ -153,6 +157,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
       if (redraw) setPadKey((k) => k + 1);
       const p = (d as { path?: string } | null)?.path ?? null;
       setSigPath(p); setSigBusy(false); setSigFailed(!p && !redraw ? png : null);
+      if (p) setMySig(png);
     });
   };
   const useSavedSignature = () => {
@@ -173,7 +178,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const askCode = v.code_required || v.verified || showCode;
   const n0 = askCode ? 1 : 0;
   const saveInitials = (code: string, step: { png?: string }) => run(() => esignStep(ctx, v.id, { kind: 'initial', code, ...step }))
-    .then((d) => { if (d) setDrafts((x) => ({ ...x, [code]: null })); });
+    .then((d) => { if (d) { setDrafts((x) => ({ ...x, [code]: null })); if (step.png) setMyInitials(step.png); } });
   // clearing a saved initial removes it from the session: the signer initials again (and signs again after)
   const clearInitials = (code: string) => run(() => esignStep(ctx, v.id, { kind: 'initial_clear', code }))
     .then((d) => { if (d) { setDrafts((x) => ({ ...x, [code]: null })); setSigPath(null); } });
@@ -228,6 +233,12 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
           <p className="small"><b>{t.title}.</b> {t.text}</p>
           {v.initials.includes(t.code) ? <div className="row" style={{ gap: 'var(--s-2)', alignItems: 'center' }}><p className="fd-line is-ok" style={{ margin: 0 }}><span aria-hidden="true">✓</span> Initialled</p>
               <button className="btn btn--quiet btn--sm" type="button" disabled={busy} onClick={() => void clearInitials(t.code)} aria-label={`Clear your initials for ${t.title} and initial again`} data-testid={`esign-clear-initials-${t.code}`}>Clear</button></div>
+            : myInitials && !drawOwn[t.code] ? <div className="stack" style={{ gap: 'var(--s-1)' }}>
+                <button className="sigpad__box sigpad--small es-reuse" type="button" disabled={busy} onClick={() => void saveInitials(t.code, { png: myInitials })}
+                  aria-label={`Initial ${t.title} with the same initials`} data-testid={`esign-reuse-initials-${t.code}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={myInitials} alt="" style={{ display: 'block', height: 72, maxWidth: '100%' }} /><span className="sigpad__hint">Tap to initial here</span></button>
+                <div><button className="link small" type="button" onClick={() => setDrawOwn((x) => ({ ...x, [t.code]: true }))} data-testid={`esign-draw-initials-${t.code}`}>Draw different initials</button></div></div>
             : <div className="stack" style={{ gap: 'var(--s-1)' }}>
                 <SignaturePad id={`es-in-${t.code}`} small minPoints={4} testId={`initials-${t.code}`} label={`Initials box for ${t.title}: draw your initials`}
                   onChange={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
@@ -252,8 +263,10 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
               <><button className={`btn btn--sm ${usedSaved ? 'btn--ghost' : 'btn--primary'}`} type="button" disabled={busy || usedSaved} onClick={useSavedSignature} data-testid="esign-saved-signature" aria-describedby="why-esignflow-196">
                 {usedSaved ? 'Your saved signature is in' : 'Sign with your saved signature'}</button><WhyDisabled id="why-esignflow-196" why={((usedSaved)) ? 'Your saved signature is already used' : null} /></>
               <span className="small muted">{usedSaved ? 'Press the button below to finish. To change it, draw a new one in the box.' : 'The one you used last time. Or draw a new one below.'}</span></div>}
+            {mySig && !sigPath && !sigBusy && !sigFailed && <button className="btn btn--primary btn--sm" type="button" disabled={busy} onClick={() => saveSignature(mySig, ++sigSeq.current)} data-testid="esign-reuse-signature">
+              Tap to sign with the signature you drew</button>}
             <SignaturePad key={padKey} id="es-sig" onChange={drew} />
-            {sigBusy && <p className="xs muted" role="status" data-testid="esign-sig-saving">Saving your signature…</p>}
+            {sigBusy && <p className="xs muted" role="status" data-testid="esign-sig-saving">Checking your signature against your ID. This can take up to 30 seconds.</p>}
             {sigFailed && !sigBusy && <button className="btn btn--primary btn--sm" type="button" id="es-sig-retry" onClick={() => saveSignature(sigFailed, ++sigSeq.current)} data-testid="esign-sig-retry">Save my signature again</button>}
           </>
         {nameDiffers && <p className="small muted" data-testid="esign-name-differs">This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</p>}
