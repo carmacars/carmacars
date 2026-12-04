@@ -157,7 +157,7 @@ declare
 begin
   perform app.referral_sourced_sync_pre5674(p_booking);
   for c in select * from staff_commissions x where x.booking_id = p_booking and x.kind = 'partner_sourced' and x.status = 'paid' loop
-    select * into e from referral_partner_earnings x where x.booking_id = p_booking and x.partner_id = c.referral_partner_id and x.kind = 'earning';
+    select * into e from referral_partner_earnings x where x.booking_id = p_booking and x.partner_id = c.referral_partner_id and x.kind = 'earning' order by x.created_at desc limit 1;
     v_due := case when e.id is null or e.status in ('void', 'reversed') or e.reversed_at is not null then 0
                   else round(greatest(e.base_cents, 0) * c.rate_bps / 10000.0)::bigint end;
     select c.amount_cents + coalesce(sum(x.amount_cents), 0) into v_net from staff_commissions x where x.clawback_of = c.id and x.status not in ('void', 'reversed');
@@ -186,7 +186,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                  'status', coalesce(c.status, 'none'), 'reason', c.reason) order by coalesce(b.checked_in_at, b.pickup_at) desc), '[]'::jsonb)
                  from bookings b
                  left join renters r on r.id = b.renter_id
-                 left join referral_partner_earnings e on e.booking_id = b.id and e.partner_id = pr.id and e.kind = 'earning'
+                 left join lateral (select y.* from referral_partner_earnings y where y.booking_id = b.id and y.partner_id = pr.id and y.kind = 'earning' order by y.created_at desc limit 1) e on true
                  left join lateral (select x.* from staff_commissions x where x.booking_id = b.id and x.staff_id = p_by and x.kind = 'partner_sourced'
                                      order by (x.status <> 'void') desc, x.created_at desc limit 1) c on true
                 where b.referral_partner_id = pr.id)) order by pr.business_name), '[]'::jsonb))
