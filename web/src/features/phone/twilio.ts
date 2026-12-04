@@ -176,7 +176,7 @@ export function noAnswerTwiml(o: { forwardTo?: string | null; callerId?: string 
   return hangupTwiml(o.message?.trim() || 'Sorry, we could not take your call. We will call you back shortly.');
 }
 
-/** REQ-764 (Dec 4): a caller on the Twilio line who enters no extension goes to the Quo main line (no staff browser rings).
+/** REQ-766 (Dec 4): a caller on the Twilio line who enters no extension goes to the Quo main line (no staff browser rings).
  *  The caller's own number is shown to Quo when it is a real number, else ours. Not answered there: actionUrl. */
 export function mainLineTwiml(o: { mainLine: string | null | undefined; callerId: string | null | undefined; ours: string | null | undefined; actionUrl: string }): string | null {
   const to = o.mainLine && E164.test(o.mainLine) ? o.mainLine : null;

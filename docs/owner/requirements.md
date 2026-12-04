@@ -6973,7 +6973,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Many open staff tabs never multiply the load on the server or the phone. One tab per browser holds the ringing phone; every tab shows and works an incoming call; hidden tabs do no work.
 - Done when: 100 staff tabs open at once load with no failure, a staff page stays fast while they are open, each browser registers one phone, and a call is answered from any tab.
 
-### REQ-764 A caller who enters no extension goes to the Quo main line
+### REQ-766 A caller who enters no extension goes to the Quo main line
 - Status: in progress
 - Proof: branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts incomingWebhook, mainLineTwiml); not live until deployed
 - Test: web/src/features/phone/twilio.test.ts

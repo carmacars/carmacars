@@ -367,7 +367,7 @@ export async function incomingWebhook(req: Request): Promise<Response> {
   if (!ring?.line) {
     const m = (await rpc('server_ext_menu', {}, SR).catch(() => null)) as unknown as { on?: boolean; prompt?: string } | null;
     if (m?.on && new URL(req.url).searchParams.get('ext') !== 'none') return xmlResponse(extGatherTwiml({ prompt: m.prompt ?? 'Enter the extension now.', actionUrl: `${c.base}/api/webhooks/twilio/ext`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
-    // REQ-764 (Dec 4): no extension entered: the call goes to the Quo main line (the site's phone number); no staff browser rings
+    // REQ-766 (Dec 4): no extension entered: the call goes to the Quo main line (the site's phone number); no staff browser rings
     if (m?.on) {
       const t = mainLineTwiml({ mainLine: toE164(ring?.caller_id), callerId: params.From ?? null, ours: toE164(params.To ?? params.Called ?? null), actionUrl: `${c.base}/api/webhooks/twilio/ring-end` });
       if (t) return xmlResponse(t);

@@ -244,7 +244,7 @@ test('a voicemail is kept under its own id', () => {
   assert.throws(() => voicemailKey('../x'));
 });
 
-// REQ-764 (Dec 4): no extension entered on the Twilio line: the Quo main line, no staff browser
+// REQ-766 (Dec 4): no extension entered on the Twilio line: the Quo main line, no staff browser
 test('a caller with no extension goes to the Quo main line', () => {
   const t = mainLineTwiml({ mainLine: '+16475550100', callerId: '+14165550111', ours: '+16475550199', actionUrl: 'https://x.test/api/webhooks/twilio/ring-end' });
   assert.match(t ?? '', /<Dial callerId="\+14165550111" timeout="60" action="https:\/\/x\.test\/api\/webhooks\/twilio\/ring-end" method="POST"><Number>\+16475550100<\/Number><\/Dial>/);

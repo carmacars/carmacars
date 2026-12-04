@@ -8736,7 +8736,7 @@
     "test": "web/src/lib/tabs/lead.test.ts; web/src/features/phone/voice-tabs.test.ts; web/src/features/live/realtime/hub.test.ts; supabase/tests/99_req763_voice_busy.sql; web/tests/load/staff-tabs.mjs"
   },
   {
-    "id": "REQ-764",
+    "id": "REQ-766",
     "title": "A caller who enters no extension goes to the Quo main line",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "in progress",
