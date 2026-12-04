@@ -1888,7 +1888,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.
 
 ### REQ-200 Agreement changes do not force a new signature
-- Status: done (Dec 4)
+- Status: done
 - Proof: 0542 (app.agreement_plan: a change after signing is an amended version, rental terms 15.4 in docs/source/v2_rental.md:231) and 5532 (an Admin wording change follows the same rule); 15.4 now also says CarmaCars may correct or reword a clause for the booking; only an Additional Driver who never signed signs; switch program_settings.amend_without_signature (default on). Commit 5d5f27522
 - Test: supabase/tests/99_agreement_wording.sql (renter not asked to sign; switch off asks again), 87_agreement_accuracy.sql (switch off), 99_r35u_coverage_switch
 - Asked: early Nov (chat turn 3002)
@@ -3495,7 +3495,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a signer signs with no code step while esign_code_required is off; the certificate says no code was used; Admin can switch it on; a test covers both settings.
 
 ### REQ-372 Admin edits an agreement directly, with versions
-- Status: done (Dec 4)
+- Status: done
 - Proof: Wording per booking with a reason, versions and audit: 0198 (app.agreement_wording_save, booking_clause_overrides); a field changes through the booking change, which files a version (0154 plan); a signed agreement stays signed, no re-sign (0542, 5532); core clauses cannot be removed (0198). Commit 5d5f27522
 - Test: supabase/tests/99_agreement_wording.sql, 87_agreement_accuracy.sql
 - Asked: Oct 28 (chat turns 2285, 2320, 2325; date inferred)
