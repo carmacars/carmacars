@@ -105,3 +105,16 @@ select test.eq('link: previewed first', test.xa_call('airwallex_payment_link', '
 select test.eq('link: an amount over 50,000 dollars is refused', test.xa_call('airwallex_payment_link', '{"booking": "XA-3", "amount_cents": 6000000}'::jsonb) ->> 'status', '400');
 select test.eq('payouts: previewed first', test.xa_call('airwallex_import_payouts', '{}'::jsonb) #>> '{result,run}', 'airwallex_payouts_preview');
 select test.eq('the Stripe tools still answer (history)', test.xa_call('stripe_find_payments', '{}'::jsonb) #>> '{result,run}', 'stripe_find');
+
+-- ================================================================ 8. the pairing sweep (REQ-580)
+select test.eq('the first run is due and reads from Nov 1 2026',
+  (select (d ->> 'due') || '/' || ((d ->> 'since')::timestamptz = '2026-11-01 00:00 America/Toronto'::timestamptz) from public.server_airwallex_sweep_due() d), 'true/true');
+select test.lives('a failed run is saved', $$select public.server_airwallex_sweep_save('{"ok": false, "since": "2026-11-01T04:00:00Z", "until": "2026-12-04T20:00:00Z", "error": "401"}'::jsonb)$$);
+select test.eq('and tried again after an hour, from the same start', (select (d ->> 'due') || '/' || ((d ->> 'since')::timestamptz = '2026-11-01 00:00 America/Toronto'::timestamptz) from public.server_airwallex_sweep_due() d), 'false/true');
+update airwallex_sweeps set ran_at = now() - interval '61 minutes';
+select test.eq('an hour later it is due again', public.server_airwallex_sweep_due() ->> 'due', 'true');
+select test.lives('a good run is saved', $$select public.server_airwallex_sweep_save('{"ok": true, "since": "2026-11-01T04:00:00Z", "until": "2026-12-04T20:00:00Z", "checked": 3, "recorded": 1, "flagged": 2}'::jsonb)$$);
+select test.eq('not due for 6 hours; the next reads from 3 days before its end',
+  (select (d ->> 'due') || '/' || ((d ->> 'since')::timestamptz = '2026-12-01T20:00:00Z'::timestamptz) from public.server_airwallex_sweep_due() d), 'false/true');
+select test.ok('only the server reads the runs', not has_table_privilege('authenticated', 'airwallex_sweeps', 'select')
+  and not has_function_privilege('authenticated', 'public.server_airwallex_sweep_save(jsonb)', 'execute'));

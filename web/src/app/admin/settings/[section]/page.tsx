@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { MONTHS, birthdayOfKey } from '@/features/staff/birthday';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
@@ -415,7 +416,11 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SaveForm table="program_settings" rowKey="current" testId="program-lead-alerts" fields={fieldsFrom(s.program, leadAlerts)} />
       </Card></>);
   }
-  case 'card-reader': return (<>{head}<CardReaderAdmin s={await door<TerminalState>(user.id, 'ops_read', 'terminal_state')} /></>);
+  // REQ-358, REQ-689: the S700 pairing is Stripe's (closed). With Airwallex, a payment taken on its reader is paired by itself
+  // (REQ-580 sweep) or linked on the booking with its int_ id (Link a payment, Record card payment).
+  case 'card-reader': return env().PAYMENTS_PROVIDER === 'airwallex'
+    ? (<>{head}<p className="small" data-testid="card-reader-airwallex">Card readers come with Airwallex (Airwallex POS), ordered and set up in the Airwallex web app. A payment taken on the reader is paired with its booking by itself within 6 hours, or flagged as a To do; to pair one at once, use Link a payment on the booking with the Airwallex payment id (int_...).</p></>)
+    : (<>{head}<CardReaderAdmin s={await door<TerminalState>(user.id, 'ops_read', 'terminal_state')} /></>);
   case 'class-rules': return (<>{head}<ClassRules data={await door<ClassRulesData>(user.id, 'ops_read', 'class_rules')} /></>);
   case 'forms': {
     // the registry forms, then the forms filled for every booking (0127: Blind Spot's rental agreement)

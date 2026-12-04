@@ -7,6 +7,7 @@ import { airwallexAdapter, cardOf, readDropInToken, refundOf, statusOf, toIntent
 import { cardProvider, holdWindowDays } from './provider.ts';
 import { airwallexStep, disputeStatus } from '../../server/airwallex-events.ts';
 import { findAirwallexPayments, payoutOf, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
+import { sweepPlan } from '../../features/money/airwallex-sweep-plan.ts';
 
 const T0 = Date.parse('2026-12-04T15:00:00Z');
 
@@ -112,6 +113,7 @@ test('booking payment: a hold with the card saved, the browser token, then captu
   assert.equal(i.status, 'requires_payment_method');
   assert.equal(i.metadata.purpose, 'booking_total');
   assert.equal(fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.amount, 412.98);
+  assert.equal(fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.descriptor, '18122211 CANADA INC', 'REQ-358: the numbered company only');
   const t = readDropInToken(i.clientSecret!)!;
   assert.deepEqual([t.intent, t.mode, t.save, t.customer, t.env], [i.id, 'manual', true, cus.id, 'demo']);
   // the same key gives the same intent (Airwallex answers a repeated request_id with the first result)
@@ -226,4 +228,16 @@ test('connector: find flags untied payments; a settlement becomes reconciliation
     { transaction_id: 't2', transaction_type: 'REFUND', payment_intent_id: 'int_b', gross_amount: 20 }]);
   assert.deepEqual([p.ref, p.paid_on, p.amount_cents], ['stl_1', '2026-12-05', 70000]);
   assert.deepEqual(p.items.map((x) => [x.kind, x.amount_cents, x.fee_cents]), [['charge', 41298, 1230], ['refund', -2000, 0]]);
+});
+
+test('REQ-580 sweep: known payments are left alone, the site\'s own are settled, the rest are untied', () => {
+  const p = sweepPlan([
+    { id: 'int_known1', status: 'SUCCEEDED', amount: 10, currency: 'CAD', metadata: { purpose: 'booking_total' } },
+    { id: 'int_site01', status: 'SUCCEEDED', amount: 20, currency: 'CAD', metadata: { purpose: 'booking_total', booking_id: 'b1' } },
+    { id: 'int_link01', status: 'SUCCEEDED', amount: 30, currency: 'CAD', payment_link_id: 'pl_1', metadata: { booking_id: 'b2', kind: 'airwallex_link' } },
+    { id: 'int_dash01', status: 'SUCCEEDED', amount: 40, currency: 'CAD' },
+    { id: 'int_open01', status: 'REQUIRES_PAYMENT_METHOD', amount: 50, currency: 'CAD' }
+  ], { int_known1: { booking_number: 'CC-1' } });
+  assert.deepEqual(p.settle.map((i) => i.id), ['int_site01']);
+  assert.deepEqual(p.untied.map((i) => i.id), ['int_link01', 'int_dash01']);
 });

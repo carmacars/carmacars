@@ -234,6 +234,49 @@ begin
             from payout_reconciliations r where r.id = v_id);
 end $$;
 
+-- ================================================================ 6b. the pairing sweep (REQ-580)
+-- Every Airwallex payment is paired or flagged: the deposit guard reads Airwallex once the key is set. The first run reads
+-- every payment since Nov 1 2026 (the one-off pairing of the charges taken before the site took Airwallex); later runs
+-- the three days before the last good run. Every 6 hours; a failed run is tried again after an hour.
+create table airwallex_sweeps (
+  id         bigint generated always as identity primary key,
+  ran_at     timestamptz not null default now(),
+  ok         boolean not null,
+  since      timestamptz not null,
+  until      timestamptz not null,
+  checked    integer not null default 0,
+  recorded   integer not null default 0,
+  flagged    integer not null default 0,
+  error      text
+);
+alter table airwallex_sweeps enable row level security;
+revoke all on airwallex_sweeps from public, anon, authenticated;
+comment on table airwallex_sweeps is 'REQ-580 (5730): each run of the Airwallex pairing sweep: the window read, payments checked, recorded on bookings and flagged as To dos.';
+
+create or replace function public.server_airwallex_sweep_due() returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select jsonb_build_object(
+    'due', not exists (select 1 from airwallex_sweeps s where s.ok and s.ran_at > now() - interval '6 hours')
+           and not exists (select 1 from airwallex_sweeps s where not s.ok and s.ran_at > now() - interval '1 hour'),
+    'since', coalesce((select max(s.until) - interval '3 days' from airwallex_sweeps s where s.ok), '2026-11-01 00:00 America/Toronto'::timestamptz))
+$$;
+
+create or replace function public.server_airwallex_sweep_save(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare r airwallex_sweeps;
+begin
+  insert into airwallex_sweeps (ok, since, until, checked, recorded, flagged, error)
+  values (coalesce((p ->> 'ok')::boolean, false), (p ->> 'since')::timestamptz, coalesce((p ->> 'until')::timestamptz, now()),
+          coalesce((p ->> 'checked')::int, 0), coalesce((p ->> 'recorded')::int, 0), coalesce((p ->> 'flagged')::int, 0), left(nullif(p ->> 'error', ''), 300))
+  returning * into r;
+  return jsonb_build_object('id', r.id, 'ok', r.ok);
+end $$;
+revoke all on function public.server_airwallex_sweep_due() from public, anon, authenticated;
+revoke all on function public.server_airwallex_sweep_save(jsonb) from public, anon, authenticated;
+grant execute on function public.server_airwallex_sweep_due() to service_role;
+grant execute on function public.server_airwallex_sweep_save(jsonb) to service_role;
+grant select, insert on airwallex_sweeps to service_role;
+
 -- ================================================================ 7. the connector
 alter function app.api_call(text, text, jsonb, text) rename to api_call_pre5730;
 create function app.api_call(p_hash text, p_tool text, p_args jsonb, p_client text default null) returns jsonb

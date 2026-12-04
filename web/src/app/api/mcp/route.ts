@@ -427,7 +427,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       const amount = Number(p.amount_cents);
       const link = await a.api.createPaymentLink({ title: `CarmaCars booking ${String(p.booking_number)}`, amount: amount / 100, currency: 'CAD', reusable: false,
         reference: String(p.booking_number), description: String(p.note || 'Rental payment'), expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
-        metadata: { booking_id: String(p.id), booking_number: String(p.booking_number), created_by: String(res.actor ?? ''), purpose: 'airwallex_link' } });
+        metadata: { booking_id: String(p.id), booking_number: String(p.booking_number), created_by: String(res.actor ?? ''), kind: 'airwallex_link' } });
       return { ok: true, result: { done: true, booking_number: p.booking_number, link: link.url, link_id: link.id, amount_cents: amount, expires_at: link.expires_at ?? null, sent: false,
         next: 'Send the link to the renter. When it is paid, the payment is recorded on the booking by itself.' } };
     }

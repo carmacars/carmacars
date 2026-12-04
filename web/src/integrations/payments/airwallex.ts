@@ -47,6 +47,9 @@ export function cardOf(i: Pick<AwxIntent, 'latest_payment_attempt'>): IntentCard
   };
 }
 
+/** REQ-358: the card statement shows the numbered company only, never an operating name (the insurers require it). */
+export const DESCRIPTOR = '18122211 CANADA INC';
+
 export const modeOf = (md: Record<string, string> | undefined): CaptureMode => (md?.capture === 'preauth' ? 'preauth' : md?.capture === 'manual' ? 'manual' : 'auto');
 
 export function toIntent(i: AwxIntent, env: 'prod' | 'demo', now = Date.now()): Intent {
@@ -100,7 +103,7 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
   /** a new intent (request_id: our key); one whose client secret is past its life gets a fresh one under a new key */
   async function create(key: string, amountCents: number, customerId: string | null, description: string, metadata: Record<string, string>, mode: CaptureMode, save: boolean, renew = true): Promise<Intent> {
     const md = str({ ...metadata, processor: 'airwallex', capture: mode === 'auto' ? 'automatic' : mode, ...(save ? { save_card: 'true' } : {}) });
-    const body = (rid: string) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: 'CARMACARS', metadata: { ...md, description: description.slice(0, 500) },
+    const body = (rid: string) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: DESCRIPTOR, metadata: { ...md, description: description.slice(0, 500) },
       ...(customerId ? { customer_id: customerId } : {}) });
     let i = await api.createIntent(body(await requestId(key)));
     const stale = statusOf(i.status) === 'requires_payment_method' && Date.parse(String(i.created_at ?? '')) <= now() - SECRET_LIFE_MS;
