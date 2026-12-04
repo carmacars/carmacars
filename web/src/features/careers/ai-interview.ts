@@ -102,22 +102,6 @@ export function pickFollowup(answer: string, model: { vague?: unknown; followup?
 export const cleanLine = (s: string, max: number) => s.replace(/\s+/g, ' ').replace(/—/g, ',').replace(/–/g, '-').trim().slice(0, max);
 
 // ---------------------------------------------------------------- the scores and the recommendation
-export const SCORE_SCHEMA = {
-  type: 'object',
-  properties: {
-    topics: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, score: { type: 'integer' }, evidence: { type: 'string' } }, required: ['key', 'score', 'evidence'] } },
-    /** 2680: each answer scored out of 10 on its own, with a one-line reason (kept as shown to the Admin under the answer) */
-    answers: { type: 'array', items: { type: 'object', properties: { seq: { type: 'integer' }, score: { type: 'integer' }, reason: { type: 'string' } }, required: ['seq', 'score', 'reason'] } },
-    english: { type: 'object', properties: { level: { type: 'string', enum: ['fluent', 'good', 'basic'] }, score: { type: 'integer' }, notes: { type: 'string' } }, required: ['level', 'score', 'notes'] },
-    red_flags: { type: 'array', items: { type: 'string' } },
-    knockouts: { type: 'array', items: { type: 'string' } },
-    recommendation: { type: 'string', enum: ['live_call', 'hire', 'decline', 'sales'] },
-    reason: { type: 'string' },
-    summary: { type: 'string' }
-  },
-  required: ['topics', 'answers', 'english', 'red_flags', 'knockouts', 'recommendation', 'reason', 'summary']
-};
-
 export interface ScoreInput {
   role_title: string; va_function: string | null; hours: string | null; pay_text: string;
   answers: Array<{ seq: number; kind: string; key: string; prompt: string; mode: string; transcript: string }>;
@@ -128,29 +112,6 @@ export function topicsFor(topics: Topic[], inPerson: boolean): Topic[] {
   if (!inPerson) return topics;
   return topics.map((t) => (t.key === 'internet' ? { ...t, label: 'Getting to work and the licence', good: 'Reliable transport to Toronto locations with a backup plan; a full Ontario G licence with a clean record where the role drives' } : t));
 }
-export function scoreSystem(topics: Topic[], salesRole: boolean): string {
-  return [
-    'You help the hiring team of CarmaCars, a car rental company in Toronto, review a recorded interview for a role. The interview is the pre-screen to our training academy: the score decides by itself who is hired into the academy, so be strict and score only what is shown, never what is promised. Every answer was recorded on video, spoken out loud (transcribed by speech-to-text, so small transcription errors are not the candidate\'s).',
-    'Score each topic from 1 (poor or not answered) to 5 (excellent) using only what the candidate said. For each topic give as evidence one short quote copied word for word from the answers (empty when nothing was said about it).',
-    'Topics (key: label; what good looks like):',
-    ...topics.map((t) => `- ${t.key}: ${t.label}; ${t.good}`),
-    'Answers: also score every answer on its own from 1 (no answer, off the question or vague) to 10 (specific, honest, convincing, with a real example), by its number (seq, the Q and A number below), with one plain line of reason (200 characters at most). One entry for each answer.',
-    'Spoken English: judge clarity, grammar and vocabulary from the wording; level fluent, good or basic, a score 1 to 5, and one sentence of notes.',
-    'Red flags: short plain statements of anything that needs checking (refuses the schedule or the pay, works for another car rental business serving Ontario, classes or other jobs during the hours, no backup internet, contradictions, an answer read from somewhere). An empty list when none.',
-    'The minimum for every role: at least a year of relevant experience and good spoken English.',
-    'Score 5 only for a specific, convincing answer with a real example; 3 for adequate but general; 1 or 2 for vague, rehearsed or missing. The written English topic is judged from the spoken customer message only.',
-    'Calibration (2695): most applicants are average. Expect a typical candidate to land around 3 of 5 on topics and 5 or 6 of 10 on answers; give 4 or 5 (8 to 10) only with concrete proof in the answer itself: a named past employer or tool, numbers, a real situation and what they did. Generic claims ("I am hardworking", "I have good communication skills", "I can handle it") earn at most 2 of 5 and 4 of 10. An answer under about 40 words, off the question, repeated from the question, or that sounds read from a script or written by AI earns at most 3 of 10. When unsure between two scores, give the lower one. "hire" should be rare: only when every topic is 4 or 5 and English is good or fluent.',
-    'Knock-outs: short plain statements of any answer that rules the candidate out by itself: refuses or cannot work the schedule, refuses the pay, works for another car rental business serving Ontario, classes or another job during the hours, no internet backup for a remote role, no licence where the role drives, an answer clearly read or written by someone else. An empty list when none. Any knock-out fails the interview.',
-    `Recommendation, one of: "hire" (clearly strong on every point), "live_call" (promising, with points to check in a short live call), ${salesRole ? '"decline" (the minimum is not met, or a red flag rules them out; never "sales" for this Sales role)' : '"sales" (does not pass for this role but could sell: good English and motivation; this is the usual outcome for a candidate who does not pass), "decline" (only when a red flag rules them out of any role)'}.`,
-    'The hiring team decides; you only recommend. Reason: one sentence for the recommendation. Summary: two or three plain sentences about the candidate. Never call the interview a test or an exam. No long dashes.',
-    'Answer in JSON with the keys topics, answers, english, red_flags, knockouts, recommendation, reason, summary.'
-  ].join('\n');
-}
-export function scorePrompt(x: ScoreInput): string {
-  const qa = x.answers.map((a) => `Q${a.seq}${a.kind === 'followup' ? ' (follow-up)' : ''} [${a.key}]: ${a.prompt}\nA${a.seq} (${a.mode === 'none' ? 'no answer' : 'spoken'}): ${a.transcript.slice(0, 2500)}`).join('\n\n');
-  return `<role>${x.role_title}. Hours: ${x.hours ?? 'see the job page'} Pay: ${x.pay_text}</role>\n<interview>\n${qa}\n</interview>`;
-}
-
 // ---------------------------------------------------------------- REQ-672: strict scores, whatever the model said
 /** An answer shorter than this earns at most SHORT_CAP of 10, and no answer (or no transcript) 1. */
 export const STRICT_MIN_WORDS = 40;
@@ -189,6 +150,89 @@ export function strictScores(result: Record<string, unknown>, answers: Array<{ s
   return { ...result, answers: per, topics, recommendation: rec };
 }
 
+// ---------------------------------------------------------------- REQ-732: the scores in small steps for the server's own model
+// The owner, Dec 4: "Just make sure that the free model has extremely clear instructions and very good workflow of steps
+// because it probably is dumb." A small CPU model cannot score a whole interview in one answer, so the work is split:
+//   step 1 (the model, once per answer): one answer, one question, five plain checks, a tiny JSON answer;
+//   step 2 (this code): the topic scores, the English level, the flags and the recommendation, by fixed rules.
+// strictScores then caps the result like any other.
+
+/** The topics each question of the interview informs (5500's short interview; a long interview's keys are topic keys). */
+export const QUESTION_TOPICS: Record<string, string[]> = {
+  experience: ['experience', 'english', 'career'], objection: ['skills', 'understanding'], skills: ['skills'], scenario: ['understanding', 'skills'],
+  hours_pay: ['hours_pay', 'other_jobs', 'education'], internet: ['internet', 'reliability'], written: ['written', 'english']
+};
+export const topicsOfKey = (key: string): string[] => QUESTION_TOPICS[key] ?? [key];
+
+export const STEP_SCHEMA = {
+  type: 'object',
+  properties: {
+    score: { type: 'integer' }, reason: { type: 'string' }, quote: { type: 'string' },
+    english: { type: 'string', enum: ['fluent', 'good', 'basic'] }, knockout: { type: 'string' }, red_flag: { type: 'string' }
+  },
+  required: ['score', 'reason', 'quote', 'english', 'knockout', 'red_flag']
+};
+export interface StepResult { score: number; reason: string; quote: string; english: 'fluent' | 'good' | 'basic'; knockout: string; red_flag: string }
+
+export function stepSystem(salesRole: boolean): string {
+  return [
+    'You check ONE answer from a job interview at CarmaCars, a car rental company in Toronto. You only read the one question and the one answer below.',
+    'Do these steps in order.',
+    'Step 1. Read the question. Read the answer.',
+    'Step 2. Score the answer from 1 to 10:',
+    '  1 or 2: no answer, off the question, or only general words.',
+    '  3 or 4: short or general, no real example.',
+    '  5 or 6: answers the question with some detail.',
+    '  7 or 8: a real example with names, numbers or what they did.',
+    '  9 or 10: a strong, specific example that proves the skill. Rare.',
+    '  Words like "I am hardworking" or "I have good communication skills" with no example score 4 or less. If unsure, pick the lower score.',
+    'Step 3. reason: one short sentence that says why you gave that score.',
+    'Step 4. quote: copy the best sentence of the answer word for word. Do not change any word. Write "" if there is no answer.',
+    'Step 5. english: "fluent" (clear and correct), "good" (small mistakes), or "basic" (hard to follow).',
+    `Step 6. knockout: if the answer says they cannot work the hours, refuse the pay, work for another car rental company in Ontario, have classes or another job during the hours${salesRole ? '' : ', have no backup internet for a remote role'}, or have no driving licence for a driving role, write that in a few words. Otherwise write "".`,
+    'Step 7. red_flag: anything the hiring team should check (a contradiction, an answer that sounds read or copied), in a few words. Otherwise write "".',
+    'Answer only with JSON: {"score": 1-10, "reason": "...", "quote": "...", "english": "fluent|good|basic", "knockout": "", "red_flag": ""}. Never call the interview a test. No long dashes.'
+  ].join('\n');
+}
+export function stepPrompt(role: string, a: ScoreInput['answers'][number]): string {
+  return `Role: ${role}\nQuestion: ${a.prompt}\nAnswer: ${a.mode === 'none' || !a.transcript.trim() ? '(no answer)' : a.transcript.slice(0, 2500)}`;
+}
+
+const ENGLISH_RANK = { basic: 0, good: 1, fluent: 2 } as const;
+const LEVELS = ['basic', 'good', 'fluent'] as const;
+/** Step 2: the whole result from the answers' checks, by fixed rules (pure). */
+export function combineSteps(x: Pick<ScoreInput, 'answers'>, steps: Array<StepResult | null>, topics: Array<Pick<Topic, 'key' | 'weight'>>, salesRole: boolean): Record<string, unknown> {
+  const num = (v: unknown, lo: number, hi: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, lo), hi) : lo; };
+  const rows = x.answers.map((a, i) => ({ a, s: steps[i] ?? null }));
+  const answers = rows.map(({ a, s }) => ({ seq: a.seq, score: s ? num(s.score, 1, 10) : 1, reason: cleanLine(s?.reason ?? 'No answer to check', 200) }));
+  const topicRows = topics.map((t) => {
+    const mine = rows.map((r, i) => ({ ...r, score: answers[i]!.score })).filter((r) => topicsOfKey(r.a.key).includes(t.key));
+    if (!mine.length) return { key: t.key, score: 1, evidence: '' };
+    const mean = mine.reduce((n, r) => n + r.score, 0) / mine.length;
+    const best = [...mine].sort((p, q) => q.score - p.score)[0]!;
+    return { key: t.key, score: num(Math.round(mean / 2), 1, 5), evidence: cleanLine(best.s?.quote ?? '', 300) };
+  });
+  // the English level: the lowest the answers that were spoken show, most often given (a tie goes to the lower level)
+  const spoken = rows.filter((r) => r.s && r.a.mode !== 'none' && r.a.transcript.trim());
+  const counts = [0, 0, 0];
+  for (const r of spoken) counts[ENGLISH_RANK[r.s!.english] ?? 0]!++;
+  const level = spoken.length ? LEVELS[counts.indexOf(Math.max(...counts))]! : 'basic';
+  const flags = (k: 'knockout' | 'red_flag') => [...new Set(rows.map((r) => cleanLine(r.s?.[k] ?? '', 200)).filter((v) => v && !/^(none|no|n\/a)$/i.test(v)))];
+  const knockouts = flags('knockout');
+  const mean = answers.length ? answers.reduce((n, a) => n + a.score, 0) / answers.length : 1;
+  const weighted = topicRows.filter((t) => (topics.find((x2) => x2.key === t.key)?.weight ?? 0) > 0);
+  const strong = weighted.length > 0 && weighted.every((t) => t.score >= 4) && level !== 'basic';
+  const recommendation = knockouts.length ? 'decline' : strong ? 'hire' : mean >= 6 ? 'live_call' : salesRole ? 'decline' : 'sales';
+  const avg = Math.round(mean * 10) / 10;
+  const reason = knockouts.length ? `Ruled out: ${knockouts[0]}.` : strong ? 'Strong, specific answers on every point.'
+    : mean >= 6 ? `Answers average ${avg} of 10: promising, with points to check in a short live call.` : `Answers average ${avg} of 10: too general for this role.`;
+  return {
+    topics: topicRows, answers, english: { level, score: level === 'fluent' ? 5 : level === 'good' ? 4 : 2, notes: `Spoken English judged ${level} across ${spoken.length} answer${spoken.length === 1 ? '' : 's'}.` },
+    red_flags: flags('red_flag'), knockouts, recommendation, reason,
+    summary: `${answers.length} answers checked one by one; average ${avg} of 10. Spoken English ${level}.${knockouts.length ? ` Knock-out: ${knockouts.join('; ')}.` : ''}`
+  };
+}
+
 /** About what a transcription costs: Whisper large v3 turbo is 46.63 neurons a minute of audio (Workers AI pricing). */
 export function transcribeNeurons(seconds: number, perMinute = 46.63): number {
   return Math.max(1, Math.ceil((Math.max(seconds, 1) / 60) * perMinute));
@@ -201,23 +245,13 @@ export function fakeFollowup(prompt: string): { vague: boolean; followup: string
   return words(answer) < 25 ? { vague: true, followup: 'Could you give one specific example, with the tools you used and how often?' } : { vague: false, followup: '' };
 }
 /** Deterministic scores from the answers' lengths, each with a real quote: the first words of the answer to its question. */
-export function fakeScores(prompt: string, topics: Array<Pick<Topic, 'key'>>): Record<string, unknown> {
-  const answers = [...prompt.matchAll(/^Q\d+(?: \(follow-up\))? \[([a-z_]+)\]: [^\n]*\nA\d+ \([a-z ]+\): ([^\n]*)$/gm)].map((m) => ({ key: m[1]!, text: m[2]! }));
-  const by = (k: string) => answers.filter((a) => a.key === k).map((a) => a.text).join(' ');
-  const map: Record<string, string> = { internet: 'internet', english: 'experience', social: 'social', skills: 'skills', experience: 'experience', understanding: 'understanding',
-    hours_pay: 'hours_pay', other_jobs: 'other_jobs', education: 'other_jobs', career: 'career', canada: 'career', reliability: 'reliability', written: 'written' };
-  const out = topics.map((t) => {
-    const text = by(map[t.key] ?? t.key);
-    const n = words(text);
-    return { key: t.key, score: n === 0 ? 1 : n < 10 ? 2 : n < 25 ? 3 : 4, evidence: text.split(/\s+/).slice(0, 8).join(' ') };
-  });
-  const avg = out.reduce((s, x) => s + x.score, 0) / Math.max(out.length, 1);
-  const per = answers.length ? [...prompt.matchAll(/^Q(\d+)(?: \(follow-up\))? \[[a-z_]+\]: [^\n]*\nA\d+ \([a-z ]+\): ([^\n]*)$/gm)].map((m) => {
-    const n = words(m[2]);
-    return { seq: Number(m[1]), score: n === 0 ? 1 : n < 10 ? 3 : n < 25 ? 5 : 7, reason: n === 0 ? 'No answer.' : n < 25 ? 'Short and general (fake model).' : 'Detailed enough (fake model).' };
-  }) : [];
-  return { topics: out, answers: per, english: { level: avg >= 3.5 ? 'good' : 'basic', score: Math.round(avg), notes: 'Read from the transcript (fake model).' },
-    red_flags: answers.some((a) => /\bno\b/i.test(a.text) && a.key === 'hours_pay') ? ['Did not agree to the schedule or the pay'] : [],
-    knockouts: answers.some((a) => /\bno\b/i.test(a.text) && a.key === 'hours_pay') ? ['Did not agree to the schedule or the pay'] : [],
-    recommendation: avg >= 3.5 ? 'live_call' : 'sales', reason: 'Scored by the fake model from the answers.', summary: `Answered ${answers.length} questions.` };
+/** The fake model's check of one answer (stepPrompt): longer answers score higher; the first words are the quote; a "no" to
+ *  the hours or the pay is a knock-out (the end-to-end tests read these). */
+export function fakeStep(prompt: string): StepResult {
+  const q = /^Question: (.*)$/m.exec(prompt)?.[1] ?? '';
+  const t = /^Answer: (.*)$/m.exec(prompt)?.[1] ?? '';
+  const n = t === '(no answer)' ? 0 : words(t);
+  const out = /\b(hours|pay|schedule)\b/i.test(q) && /\bno\b/i.test(t) ? 'Did not agree to the schedule or the pay' : '';
+  return { score: n === 0 ? 1 : n < 10 ? 3 : n < 25 ? 5 : 7, reason: n === 0 ? 'No answer.' : n < 25 ? 'Short and general (fake model).' : 'Detailed enough (fake model).',
+    quote: n ? t.split(/\s+/).slice(0, 8).join(' ') : '', english: n >= 25 ? 'good' : 'basic', knockout: out, red_flag: out };
 }

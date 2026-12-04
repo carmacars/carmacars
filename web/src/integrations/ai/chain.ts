@@ -12,7 +12,7 @@ import { TASK_PURPOSE } from './guard.ts';
 // Usage sets the order per feature (the route) and shows which provider served each call, with a 7-day count.
 // Pure: the providers, the route and the record of each call are passed in (index.ts of each integration builds them).
 
-export type Provider = 'workers_ai' | 'local' | 'gemini' | 'claude';
+export type Provider = 'workers_ai' | 'local' | 'gemini';
 export type Route = 'auto' | 'no_gemini' | 'local_first' | 'workers_ai_only' | 'local_only';
 export const ROUTES: readonly Route[] = ['auto', 'no_gemini', 'local_first', 'workers_ai_only', 'local_only'];
 
@@ -22,13 +22,8 @@ export const ROUTES: readonly Route[] = ['auto', 'no_gemini', 'local_first', 'wo
 export const PRIVATE_PURPOSES: ReadonlySet<string> = new Set(['licence_read', 'permit_read', 'interview_transcribe', 'call_transcribe', 'phone_summary', 'interview_followup', 'interview_score',
   'faq_reply', 'claim_read', 'receipt_read', 'agreement_fields']);
 
-/** REQ-672: the purposes that ask the server's own model first when no route is set (auto): the AI interview's scores
- *  (a background job with minutes to spare, so the slow CPU model is no cost to the applicant). */
-export const LOCAL_FIRST_PURPOSES: ReadonlySet<string> = new Set(['interview_score']);
-
-/** The providers a purpose is asked, in order, for a route (Claude is added last by run, only where the caller gave it). */
+/** The providers a purpose is asked, in order, for a route. */
 export function providerOrder(route: Route | string | null | undefined, purpose: string): Provider[] {
-  if ((!route || route === 'auto') && LOCAL_FIRST_PURPOSES.has(purpose)) route = 'local_first';
   const r: Provider[] = route === 'no_gemini' ? ['workers_ai', 'local'] : route === 'local_first' ? ['local', 'workers_ai', 'gemini']
     : route === 'workers_ai_only' ? ['workers_ai'] : route === 'local_only' ? ['local'] : ['workers_ai', 'local', 'gemini'];
   return PRIVATE_PURPOSES.has(purpose) ? r.filter((p) => p !== 'gemini') : r;
@@ -53,8 +48,7 @@ const PASS_ON = new Set(['quota', 'unavailable', 'timeout', 'invalid_output']);
 async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null): Promise<R> {
   const now = deps.now ?? Date.now;
   const route = await deps.route(purpose).catch(() => 'auto' as Route);
-  // REQ-672: Claude (given only by the interview scoring) is last, and never under a route an Admin narrowed to one provider
-  const order = [...providerOrder(route, purpose), ...(route === 'workers_ai_only' || route === 'local_only' ? [] : ['claude' as const])].filter((p) => links[p]);
+  const order = providerOrder(route, purpose).filter((p) => links[p]);
   let last: R | null = null, quota: R | null = null;
   for (const p of order) {
     const t0 = now();
@@ -74,7 +68,7 @@ async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Re
 const NONE_MSG = 'No AI provider is connected for this feature (Workers AI, the server\'s local model or Gemini)';
 
 export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps: ChainDeps): TextGenerator {
-  const first = (['workers_ai', 'local', 'gemini', 'claude'] as const).map((p) => links[p]).find(Boolean);
+  const first = (['workers_ai', 'local', 'gemini'] as const).map((p) => links[p]).find(Boolean);
   return {
     name: first?.name ?? 'fake',
     model: first?.model ?? 'none',

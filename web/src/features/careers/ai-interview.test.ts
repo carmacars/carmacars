@@ -1,14 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { audioExt, strictScores, STRICT_MIN_WORDS, fakeFollowup, fakeScores, followupPrompt, pickFollowup, PLAIN_FOLLOWUP, scorePrompt, scoreSystem, TEST_WORDS, transcribeNeurons, words } from './ai-interview.ts';
+import { audioExt, combineSteps, strictScores, STRICT_MIN_WORDS, fakeFollowup, fakeStep, followupPrompt, pickFollowup, PLAIN_FOLLOWUP, stepPrompt, stepSystem, TEST_WORDS, topicsOfKey, transcribeNeurons, words, type StepResult } from './ai-interview.ts';
 import { fakeTranscriber, FAKE_SENTENCE } from '../../integrations/transcribe/fake.ts';
 import { base64, workersAiTranscriber } from '../../integrations/transcribe/workers-ai.ts';
 import { guardTranscriber, tierOf, TASK_PURPOSE } from '../../integrations/ai/guard.ts';
 
 // The AI interview (migration 0380): the follow-up rule, the prompts, the recordings kept, the speech to text behind the
 // usage guard, and the fake providers the end-to-end tests use.
-const topics = [{ key: 'internet', label: 'Internet and backup', weight: 10, good: 'fiber' }, { key: 'experience', label: 'Experience', weight: 20, good: 'a year' },
-  { key: 'canada', label: 'Moving to Canada', weight: 0, good: 'noted' }];
 
 test('follow-ups: a long answer never gets one; a vague one gets the model\'s question, or the plain one without the model', () => {
   const long = 'word '.repeat(170);
@@ -22,35 +20,47 @@ test('follow-ups: a long answer never gets one; a vague one gets the model\'s qu
   assert.ok(!TEST_WORDS.test(PLAIN_FOLLOWUP));
 });
 
-test('the prompts: the answer is quoted for the follow-up; the scores see every answer, the topics and the Sales rule', () => {
+test('the prompts: the answer is quoted for the follow-up; each answer is checked alone, in numbered steps (REQ-732)', () => {
   assert.match(followupPrompt('What did you do?', 'Support.'), /<question>\nWhat did you do\?\n<\/question>\n<answer>\nSupport\.\n<\/answer>/);
-  const sys = scoreSystem(topics, false);
-  assert.match(sys, /^- internet: Internet and backup; fiber$/m);
-  assert.match(sys, /"sales" \(does not pass for this role but could sell/);
-  assert.match(scoreSystem(topics, true), /never "sales" for this Sales role/);
-  assert.doesNotMatch(sys, /—|–/, 'no long dashes');
-  const p = scorePrompt({ role_title: 'Customer Service', va_function: 'cs', hours: '6 days.', pay_text: 'US$400 a month', answers: [
-    { seq: 1, kind: 'question', key: 'experience', prompt: 'Your last job?', mode: 'voice', transcript: 'Two years of chat support.' },
-    { seq: 2, kind: 'followup', key: 'experience', prompt: 'Which tools?', mode: 'voice', transcript: 'Zendesk.' }] });
-  assert.match(p, /Q1 \[experience\]: Your last job\?\nA1 \(spoken\): Two years of chat support\./);
-  assert.match(p, /Q2 \(follow-up\) \[experience\]: Which tools\?\nA2 \(spoken\): Zendesk\./);
+  const sys = stepSystem(false);
+  for (let i = 1; i <= 7; i++) assert.match(sys, new RegExp(`^Step ${i}\\. `, 'm'), `step ${i}`);
+  assert.match(sys, /no backup internet/);
+  assert.doesNotMatch(stepSystem(true), /no backup internet/, 'Sales in person is not asked about internet');
+  assert.doesNotMatch(sys, /[—–]/, 'no long dashes');
+  assert.equal(stepPrompt('Customer Service', { seq: 1, kind: 'question', key: 'experience', prompt: 'Your last job?', mode: 'voice', transcript: 'Two years of chat support.' }),
+    'Role: Customer Service\nQuestion: Your last job?\nAnswer: Two years of chat support.');
+  assert.match(stepPrompt('R', { seq: 1, kind: 'question', key: 'k', prompt: 'Q?', mode: 'none', transcript: 'No answer: the time ran out.' }), /Answer: \(no answer\)$/);
+  assert.deepEqual(topicsOfKey('hours_pay'), ['hours_pay', 'other_jobs', 'education']);
+  assert.deepEqual(topicsOfKey('internet'), ['internet', 'reliability']);
+  assert.deepEqual(topicsOfKey('canada'), ['canada'], 'a long interview\'s key is its topic');
 });
 
-test('the fake model: a follow-up below 25 words; scores with quotes taken from the answers', () => {
+test('the fake model checks one answer: longer scores higher, quotes its first words, a "no" to the hours is a knock-out', () => {
   assert.equal(fakeFollowup(followupPrompt('Q', 'Short answer.')).vague, true);
   assert.equal(fakeFollowup(followupPrompt('Q', 'word '.repeat(30))).vague, false);
-  const p = scorePrompt({ role_title: 'R', va_function: 'cs', hours: null, pay_text: 'US$400', answers: [
-    { seq: 1, kind: 'question', key: 'experience', prompt: 'Q', mode: 'voice', transcript: 'I answered sixty chats a day for an internet provider in Texas for two full years' },
-    { seq: 2, kind: 'question', key: 'internet', prompt: 'Q', mode: 'voice', transcript: 'Fiber 100 Mbps' }] });
-  const s = fakeScores(p, topics) as { topics: Array<{ key: string; score: number; evidence: string }>; recommendation: string };
-  assert.deepEqual(s.topics.map((t) => [t.key, t.score]), [['internet', 2], ['experience', 3], ['canada', 1]]);
-  assert.equal(s.topics[1]!.evidence, 'I answered sixty chats a day for an');
-  assert.ok(p.includes(s.topics[1]!.evidence));
-  // 2680: every answer is scored out of 10 on its own, by its number, with a reason
-  const per = (fakeScores(p, topics) as { answers: Array<{ seq: number; score: number; reason: string }> }).answers;
-  assert.deepEqual(per.map((a) => [a.seq, a.score]), [[1, 5], [2, 3]]);
-  assert.ok(per.every((a) => a.score >= 1 && a.score <= 10 && a.reason.length > 0 && a.reason.length <= 200));
-  assert.match(scoreSystem(topics, false), /score every answer on its own from 1/);
+  const a = fakeStep(stepPrompt('R', { seq: 1, kind: 'question', key: 'experience', prompt: 'Q', mode: 'voice', transcript: 'I answered sixty chats a day for an internet provider in Texas for two full years' }));
+  assert.deepEqual([a.score, a.quote, a.knockout], [5, 'I answered sixty chats a day for an', '']);
+  assert.equal(fakeStep(stepPrompt('R', { seq: 2, kind: 'question', key: 'hours_pay', prompt: 'Do the hours and the pay work for you?', mode: 'voice', transcript: 'No, I have classes.' })).knockout, 'Did not agree to the schedule or the pay');
+});
+
+test('step 2: the topics, the English, the flags and the recommendation follow fixed rules (REQ-732)', () => {
+  const ans = [
+    { seq: 1, kind: 'question', key: 'experience', prompt: 'Q1', mode: 'voice', transcript: 'x' },
+    { seq: 2, kind: 'question', key: 'internet', prompt: 'Q2', mode: 'voice', transcript: 'y' },
+    { seq: 3, kind: 'question', key: 'hours_pay', prompt: 'Q3', mode: 'none', transcript: '' }];
+  const st = (score: number, english: StepResult['english'], extra: Partial<StepResult> = {}): StepResult => ({ score, reason: 'r', quote: `q${score}`, english, knockout: '', red_flag: '', ...extra });
+  const tw = [{ key: 'experience', weight: 20 }, { key: 'internet', weight: 10 }, { key: 'english', weight: 10 }, { key: 'canada', weight: 0 }, { key: 'hours_pay', weight: 8 }];
+  const r = combineSteps({ answers: ans }, [st(9, 'fluent'), st(8, 'good'), null], tw, false) as { topics: Array<{ key: string; score: number; evidence: string }>; answers: Array<{ seq: number; score: number }>; english: { level: string }; recommendation: string };
+  assert.deepEqual(r.topics.map((t) => [t.key, t.score, t.evidence]), [['experience', 5, 'q9'], ['internet', 4, 'q8'], ['english', 5, 'q9'], ['canada', 1, ''], ['hours_pay', 1, '']]);
+  assert.deepEqual(r.answers.map((a) => [a.seq, a.score]), [[1, 9], [2, 8], [3, 1]], 'no answer scores 1');
+  assert.equal(r.english.level, 'good', 'one fluent and one good answer: a tie goes to the lower level');
+  assert.equal(r.recommendation, 'live_call', 'the unanswered hours question (a weighted topic at 1) rules out hire; the mean of 6 is a live call');
+  const strong = combineSteps({ answers: ans.slice(0, 2) }, [st(9, 'good'), st(8, 'good')], tw.slice(0, 3), false) as { recommendation: string };
+  assert.equal(strong.recommendation, 'hire');
+  const ko = combineSteps({ answers: ans.slice(0, 2) }, [st(9, 'good'), st(8, 'good', { knockout: 'Has classes during the hours' })], tw.slice(0, 3), false) as { recommendation: string; knockouts: string[] };
+  assert.deepEqual([ko.recommendation, ko.knockouts], ['decline', ['Has classes during the hours']]);
+  const weak = (sales: boolean) => (combineSteps({ answers: ans.slice(0, 2) }, [st(3, 'basic'), st(4, 'basic')], tw.slice(0, 3), sales) as { recommendation: string }).recommendation;
+  assert.deepEqual([weak(false), weak(true)], ['sales', 'decline'], 'never "sales" for a Sales role');
 });
 
 test('recordings: the browser types kept, with their file extension; anything else refused', () => {
@@ -123,8 +133,6 @@ test('video: the types kept, the type each recording is served with, the clock, 
   assert.match(m.cannotRecordWhy({ name: 'NotFoundError' }, true), /could not find a camera/);
   assert.match(m.cannotRecordWhy(null, false), /cannot record video/);
   for (const n of ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'Other']) assert.doesNotMatch(m.cannotRecordWhy({ name: n }, true), /[—–]|Error|getUserMedia/);
-  // the scoring reads an answer the time ran out on as no answer
-  assert.match(m.scorePrompt({ role_title: 'R', va_function: 'cs', hours: null, pay_text: 'P', answers: [{ seq: 1, kind: 'question', key: 'k', prompt: 'Q?', mode: 'none', transcript: 'No answer: the time ran out.' }] }), /A1 \(no answer\)/);
 });
 
 // REQ-672: a test set of weak answers scores below the auto-hire mark (80) and the live-call bar, whatever the model said

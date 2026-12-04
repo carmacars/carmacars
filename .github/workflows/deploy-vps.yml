@@ -153,8 +153,6 @@ jobs:
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      # REQ-672: Claude, the last link of the AI interview scoring (optional: without it the scoring waits for the free models)
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
       WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
       RENTALCOVER_API_KEY: ${{ secrets.RENTALCOVER_API_KEY }}

@@ -33,10 +33,6 @@ test('the order: Workers AI, the server, Gemini; a private feature never reaches
   // r50 hotfix 2 (5091): an auto-reply reads a renter's message, so it is private by default
   assert.deepEqual(providerOrder('auto', 'faq_reply'), ['workers_ai', 'local']);
   assert.deepEqual(providerOrder('local_only', 'chat'), ['local']);
-  // REQ-672: the AI interview's scores ask the server's own model first when no route is set
-  assert.deepEqual(providerOrder('auto', 'interview_score'), ['local', 'workers_ai']);
-  assert.deepEqual(providerOrder(undefined, 'interview_score'), ['local', 'workers_ai']);
-  assert.deepEqual(providerOrder('workers_ai_only', 'interview_score'), ['workers_ai']);
   for (const p of ['licence_read', 'permit_read', 'interview_transcribe', 'call_transcribe', 'phone_summary', 'interview_followup', 'interview_score']) {
     assert.ok(!providerOrder('auto', p).includes('gemini'), p);
     assert.ok(!providerOrder('local_first', p).includes('gemini'), p);
@@ -95,25 +91,6 @@ test('no provider at all: unavailable, recorded as none', async () => {
   const r = await chainText({}, d).generate(chatReq);
   assert.equal(!r.ok && r.reason, 'unavailable');
   assert.deepEqual(served.map((s) => s.provider), ['none']);
-});
-
-test('REQ-672: interview scores go to the server first, then Workers AI, then Claude; a chain without Claude waits', async () => {
-  const calls: string[] = [];
-  const scoreReq = { ...chatReq, task: 'interview_score' as const };
-  const links = () => ({ workers_ai: text('workers-ai', fail('quota'), calls), local: text('local', fail('timeout'), calls) });
-  const { served, d } = deps();
-  const r = await chainText({ ...links(), claude: text('claude', okText('claude:h'), calls) }, d).generate(scoreReq);
-  assert.equal(r.ok && r.model, 'claude:h');
-  assert.deepEqual(calls, ['local', 'workers-ai', 'claude']);
-  assert.deepEqual(served.map((s) => [s.purpose, s.provider, s.ok]), [['interview_score', 'local', false], ['interview_score', 'workers_ai', false], ['interview_score', 'claude', true]]);
-  calls.length = 0;
-  const only = await chainText({ ...links(), claude: text('claude', okText('claude:h'), calls) }, deps('local_only').d).generate(scoreReq);
-  assert.equal(only.ok, false, 'an Admin route of one provider never reaches Claude');
-  assert.deepEqual(calls, ['local']);
-  calls.length = 0;
-  const w = await chainText(links(), deps().d).generate(scoreReq);
-  assert.equal(!w.ok && w.reason, 'quota');
-  assert.deepEqual(calls, ['local', 'workers-ai']);
 });
 
 test('vision: a licence is read by Workers AI or the server, never Gemini; a car photo may go to Gemini', async () => {

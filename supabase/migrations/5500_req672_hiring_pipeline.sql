@@ -10,7 +10,7 @@
 --      (0380: score_attempts < 5), with no alert. Now a failed scoring keeps trying every 6 hours past the 5th failure, an
 --      interview still unscored 2 hours after it was sent in raises a high Admin To do (closed by itself once it is scored), and
 --      every interview waiting now is scored again at once. The order of the models is on the site (chain.ts: the server's own
---      model, Workers AI, then Claude).
+--      model only: one small step per answer, REQ-732).
 --   3. Shorter, easier interviews (REQ-673): 6 questions instead of 9 to 12 (the old topics merged into them, so the score
 --      keeps its scale), and at most 1 follow-up (was 4).
 --   4. An applicant who fails a requirement may change those answers and send again (REQ-673): the same application is
@@ -40,7 +40,7 @@ comment on column program_settings.hiring_refer_va_to_sales is 'Hiring (1060; of
 -- ================================================================ 2. scoring never stalls in silence
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description) values
   ('ai_interview_stuck', 'admin', 'An AI interview is not scored', 'high', 'none', null,
-   'A finished AI interview is still unscored 2 hours after it was sent in (5500): the server''s model, Workers AI and Claude all failed or are out of their allowance. The interview keeps trying every few hours; open the applicant in Hiring to decide by hand, or check Settings > Usage. Closed by itself once it is scored.')
+   'A finished AI interview is still unscored 2 hours after it was sent in (5500): the server''s own model failed or is busy. The interview keeps trying every few hours; open the applicant in Hiring to decide by hand, or check Settings > Usage. Closed by itself once it is scored.')
 on conflict (task_type) do nothing;
 
 alter function public.server_ai_interview_scored(jsonb) rename to server_ai_interview_scored_pre5500;

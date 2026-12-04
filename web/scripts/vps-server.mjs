@@ -102,12 +102,14 @@ const jobSecret = typeof env.LINK_SIGNING_KEY === 'string' ? env.LINK_SIGNING_KE
 const jobToken = jobSecret ? createHmac('sha256', jobSecret).update('carmacars-listing-worker-v1').digest('hex') : '';
 const appUrl = (() => { try { return new URL(env.NEXT_PUBLIC_APP_URL ?? ''); } catch { return null; } })();
 const running = new Set();
+// REQ-732: the AI interviews' job scores with the server's own model, one step per answer, as long as it needs (a 3 hour stuck guard)
+const JOB_WAIT = { '/api/jobs/interviews': 3 * 3600_000 };
 /** POSTs one of the app's protected job routes, straight to the app; a job still running is not started again. */
 async function runJob(pathname, body) {
   if (!jobToken || running.has(pathname)) return;
   running.add(pathname);
   try {
-    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: body ?? undefined, signal: AbortSignal.timeout(280_000),
+    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: body ?? undefined, signal: AbortSignal.timeout(JOB_WAIT[pathname] ?? 280_000),
       headers: { authorization: `Bearer ${jobToken}`, 'content-type': 'application/json', ...(appUrl ? { 'x-forwarded-host': appUrl.host, 'x-forwarded-proto': appUrl.protocol.replace(':', '') } : {}) } });
     await r.arrayBuffer();
     if (r.status >= 500) log(`job ${pathname}: ${r.status}`);

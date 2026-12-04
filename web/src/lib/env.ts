@@ -46,8 +46,6 @@ const schema = z.object({
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   /** 0910: Google Gemini, the vision fallback when set (free trial tier: its quota and model errors fall back to typing) */
   GEMINI_API_KEY: z.string().optional(),
-  /** REQ-672: Claude, the last link of the AI interview scoring (integrations/llm/claude.ts) */
-  ANTHROPIC_API_KEY: z.string().optional(),
   GEMINI_VISION_MODEL: z.string().optional(),
   /** r45 (2840): the model of the second pass on a made listing photo (default gemini-2.5-flash). */
   GEMINI_CHECK_MODEL: z.string().optional(),
