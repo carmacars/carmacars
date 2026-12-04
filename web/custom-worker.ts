@@ -13,7 +13,7 @@ import { parseCookieHeader, readSession } from './src/lib/auth/session-cookie';
 import { BEACON_GIVE_UP_MS, BEACON_WAIT_MS, BEAT_WAIT_MS, MAX_BEACON_BYTES, cleanBeacon, cleanBeat, emailLinkCookie, ipKey, isBeat, isBot, within } from './src/lib/track/shared';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from './src/lib/schema-marker';
 import { EDGE_CACHE_NAME, STALE_HEADER, STALE_TTL_S, busyPage, crawlerCopy, hasSession, deploymentOf, edgeKey, isProbe, serveEdge, staleKey } from './src/lib/edge/page-cache';
-import { BUSY_KEY, BUSY_MS, BusyMeter, PLACE_FOREIGN_KEY, PLACE_MARKET_KEY, USAGE_CACHED_KEY, VPAGE_MIN_YEAR_KEY, checkPage, httpsRedirect, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, renderFailed, scraperGuard, tailServing, tooMany, vehiclePageYear, verifiedSearchEngine } from './src/lib/edge/scraper-guard';
+import { BUSY_KEY, BUSY_MS, BusyMeter, PLACE_FOREIGN_KEY, PLACE_MARKET_KEY, USAGE_CACHED_KEY, VPAGE_MIN_YEAR_KEY, checkPage, deletedPlace, httpsRedirect, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, renderFailed, scraperGuard, tailServing, tooMany, vehiclePageYear, verifiedSearchEngine } from './src/lib/edge/scraper-guard';
 import { jobsToRun, pushWaiting } from './src/lib/edge/cron-gate';
 import { RATE_LIMITED_BOT, isCrawler, keptToScope, shield, shieldResponse } from './src/lib/edge/bot-shield';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from './src/lib/edge/portal-gate';
@@ -397,7 +397,7 @@ const worker = {
     // 2402: any region that is off (release 40 keeps the place pages to Ontario), from the tick's mask; and a vehicle page of
     // a model year below the oldest one with pages (Program setting vpage_min_year). The tag store is read only for such an address.
     if (request.method === 'GET' || request.method === 'HEAD') {
-      if (placeRegionBit(path) !== null && offMarketPlace(path, marketOf(await storedNumber(env, PLACE_MARKET_KEY)))) return outOfMarket(securityHeaders());
+      if (placeRegionBit(path) !== null && (deletedPlace(path) || offMarketPlace(path, marketOf(await storedNumber(env, PLACE_MARKET_KEY))))) return outOfMarket(securityHeaders());
       if (vehiclePageYear(path) !== null && oldModelYear(path, await storedNumber(env, VPAGE_MIN_YEAR_KEY))) return oldYearGone(securityHeaders());
     }
     const ua0 = request.headers.get('user-agent');

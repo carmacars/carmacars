@@ -3,6 +3,9 @@
 -- listed on the group's pages). Fixtures start with "r40".
 select test.suite('99 r40 SEO scope');
 select test.mk_user('r40s_admin', 'admin');
+-- 5491 (REQ-680) deleted the places outside Ontario and switched every region on; this suite checks the switches from
+-- the Ontario-only state 2402 left, and switches every region on again at its end
+update place_regions set is_enabled = (code = 'CA-ON') where is_enabled <> (code = 'CA-ON');
 
 -- ================================================================ A. Ontario only
 select test.eq('market: Ontario is the only region on', (select string_agg(code, ',') from place_regions where is_enabled), 'CA-ON');
@@ -166,3 +169,5 @@ delete from vehicle_catalog_years where make_slug = 'r40make';
 delete from vehicle_catalog_models where make_slug = 'r40make';
 delete from vehicle_catalog_makes where slug = 'r40make';
 select app.vehicle_sitemap_files_refresh();
+
+update place_regions set is_enabled = true where not is_enabled;

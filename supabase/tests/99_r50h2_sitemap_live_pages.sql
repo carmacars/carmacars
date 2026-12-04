@@ -4,6 +4,9 @@
 -- term's twin. Fixtures start with "h48l": a town in Quebec (off), a town in Ontario, a 2001 trim (before vpage_min_year),
 -- an unpublished car, a landing page switched off.
 select test.suite('99 r50h2 sitemaps list live pages only (REQ-167)');
+-- 5491 (REQ-680) switched every region on; the fixtures below put places in other provinces, which production no longer
+-- holds, so this suite runs from the Ontario-only state and switches every region on again at its end
+update place_regions set is_enabled = (code = 'CA-ON') where is_enabled <> (code = 'CA-ON');
 
 -- the checker: null when the page answers 200 and is indexed, else why not
 create function pg_temp.h48l_place_ok(p_vertical text, p_term text, p_place text) returns text language sql stable as $$
@@ -124,3 +127,5 @@ delete from vehicle_catalog_makes where slug = 'h48lmk';
 delete from places where slug like 'h48l-%';
 delete from seo_pages where slug = 'h48l-no-copy';
 select app.place_roots_refresh(), app.place_directory_refresh(), app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.sitemap_rows_refresh();
+
+update place_regions set is_enabled = true where not is_enabled;

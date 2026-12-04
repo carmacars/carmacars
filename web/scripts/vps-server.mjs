@@ -39,7 +39,7 @@ import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
 import { EDGE_HEADER, ORIGIN_WAIT_MS, STALE_HEADER, hasSession, isProbe, keptCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
-import { checkPage, fromEngine, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
+import { checkPage, deletedPlace, fromEngine, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
@@ -277,7 +277,7 @@ async function handle(req, res) {
   const altHost = hostWhat.kind === 'noindex';
   const ua = head('user-agent');
   if (method === 'GET' || method === 'HEAD') {
-    if (placeRegionBit(pathname) !== null && offMarketPlace(pathname, marketOf(flags.placeMarket))) return sendWeb(res, outOfMarket(secHeaders()));
+    if (placeRegionBit(pathname) !== null && (deletedPlace(pathname) || offMarketPlace(pathname, marketOf(flags.placeMarket)))) return sendWeb(res, outOfMarket(secHeaders()));
     if (vehiclePageYear(pathname) !== null && oldModelYear(pathname, flags.vpageMinYear)) return sendWeb(res, oldYearGone(secHeaders()));
   }
   const core = await keptToScope(ua, pathname, async () => flags.searchCore, async () => flags.cpuGuard);
