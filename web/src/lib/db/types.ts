@@ -6882,6 +6882,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      company_subscriptions: {
+        Row: {
+          id: string;
+          name: string;
+          purpose: string | null;
+          amount_cents: number;
+          hst_cents: number;
+          cadence: string;
+          renews_on: string;
+          category: string;
+          needed: boolean;
+          cancel_flag_at: string | null;
+          cancel_flag_by: string | null;
+          cancel_reason: string | null;
+          cancelled_on: string | null;
+          task_id: string | null;
+          last_expense_id: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          purpose?: string | null;
+          amount_cents: number;
+          hst_cents?: number;
+          cadence?: string;
+          renews_on: string;
+          category?: string;
+          needed?: boolean;
+          cancel_flag_at?: string | null;
+          cancel_flag_by?: string | null;
+          cancel_reason?: string | null;
+          cancelled_on?: string | null;
+          task_id?: string | null;
+          last_expense_id?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          purpose?: string | null;
+          amount_cents?: number;
+          hst_cents?: number;
+          cadence?: string;
+          renews_on?: string;
+          category?: string;
+          needed?: boolean;
+          cancel_flag_at?: string | null;
+          cancel_flag_by?: string | null;
+          cancel_reason?: string | null;
+          cancelled_on?: string | null;
+          task_id?: string | null;
+          last_expense_id?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       condition_report_damages: {
         Row: {
           id: string;
@@ -12402,6 +12465,7 @@ export type Database = {
           agent_answer_minutes: number;
           max_new_per_tick: number;
           updated_at: string;
+          db_busy_pattern: string;
         };
         Insert: {
           id?: boolean;
@@ -12414,6 +12478,7 @@ export type Database = {
           agent_answer_minutes?: number;
           max_new_per_tick?: number;
           updated_at?: string;
+          db_busy_pattern?: string;
         };
         Update: {
           id?: boolean;
@@ -12426,6 +12491,7 @@ export type Database = {
           agent_answer_minutes?: number;
           max_new_per_tick?: number;
           updated_at?: string;
+          db_busy_pattern?: string;
         };
         Relationships: [];
       };
@@ -14058,6 +14124,8 @@ export type Database = {
           transferred_from_investment_id: string | null;
           created_by: string | null;
           created_at: string;
+          repayment: string;
+          blended_months: number | null;
         };
         Insert: {
           id?: string;
@@ -14076,6 +14144,8 @@ export type Database = {
           transferred_from_investment_id?: string | null;
           created_by?: string | null;
           created_at?: string;
+          repayment?: string;
+          blended_months?: number | null;
         };
         Update: {
           id?: string;
@@ -14094,6 +14164,8 @@ export type Database = {
           transferred_from_investment_id?: string | null;
           created_by?: string | null;
           created_at?: string;
+          repayment?: string;
+          blended_months?: number | null;
         };
         Relationships: [];
       };
@@ -22577,7 +22649,6 @@ export type Database = {
           game_reshow_car_pages: number;
           game_reshow_seconds: number;
           game_max_per_visit: number;
-          game_site_max_per_day: number;
           game_booking_offer: boolean;
           phone_enabled: boolean;
           phone_record_calls: boolean;
@@ -23078,7 +23149,6 @@ export type Database = {
           auto_reply_handoff_text: string;
           auto_reply_meta_verify_token: string;
           auto_reply_whatsapp_phone_id: string | null;
-          auto_reply_whatsapp_call_text: string;
           listing_angle_prompt: string;
           social_video_cta: string;
           social_video_brand: string;
@@ -23290,12 +23360,19 @@ export type Database = {
           lead_gen_wait_days: number;
           townhall_attend_share_bps: number;
           exit_notice_months: number;
+          game_site_max_per_day: number;
+          auto_reply_whatsapp_call_text: string;
           listing_max_photos: number;
           listing_photo_cf_redo: boolean;
           photo_shrink_max_px: number;
           photo_shrink_quality: number;
           photo_shrink_old_days: number;
           photo_shrink_old_px: number | null;
+          close_returned_enabled: boolean;
+          close_returned_pattern: string;
+          close_returned_exclude: string;
+          close_returned_actor: string | null;
+          investor_blended_months: number;
         };
         Insert: {
           id?: string;
@@ -23613,7 +23690,6 @@ export type Database = {
           game_reshow_car_pages?: number;
           game_reshow_seconds?: number;
           game_max_per_visit?: number;
-          game_site_max_per_day?: number;
           game_booking_offer?: boolean;
           phone_enabled?: boolean;
           phone_record_calls?: boolean;
@@ -24114,7 +24190,6 @@ export type Database = {
           auto_reply_handoff_text?: string;
           auto_reply_meta_verify_token?: string;
           auto_reply_whatsapp_phone_id?: string | null;
-          auto_reply_whatsapp_call_text?: string;
           listing_angle_prompt?: string;
           social_video_cta?: string;
           social_video_brand?: string;
@@ -24326,12 +24401,19 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          game_site_max_per_day?: number;
+          auto_reply_whatsapp_call_text?: string;
           listing_max_photos?: number;
           listing_photo_cf_redo?: boolean;
           photo_shrink_max_px?: number;
           photo_shrink_quality?: number;
           photo_shrink_old_days?: number;
           photo_shrink_old_px?: number | null;
+          close_returned_enabled?: boolean;
+          close_returned_pattern?: string;
+          close_returned_exclude?: string;
+          close_returned_actor?: string | null;
+          investor_blended_months?: number;
         };
         Update: {
           id?: string;
@@ -24649,7 +24731,6 @@ export type Database = {
           game_reshow_car_pages?: number;
           game_reshow_seconds?: number;
           game_max_per_visit?: number;
-          game_site_max_per_day?: number;
           game_booking_offer?: boolean;
           phone_enabled?: boolean;
           phone_record_calls?: boolean;
@@ -25150,7 +25231,6 @@ export type Database = {
           auto_reply_handoff_text?: string;
           auto_reply_meta_verify_token?: string;
           auto_reply_whatsapp_phone_id?: string | null;
-          auto_reply_whatsapp_call_text?: string;
           listing_angle_prompt?: string;
           social_video_cta?: string;
           social_video_brand?: string;
@@ -25362,12 +25442,19 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          game_site_max_per_day?: number;
+          auto_reply_whatsapp_call_text?: string;
           listing_max_photos?: number;
           listing_photo_cf_redo?: boolean;
           photo_shrink_max_px?: number;
           photo_shrink_quality?: number;
           photo_shrink_old_days?: number;
           photo_shrink_old_px?: number | null;
+          close_returned_enabled?: boolean;
+          close_returned_pattern?: string;
+          close_returned_exclude?: string;
+          close_returned_actor?: string | null;
+          investor_blended_months?: number;
         };
         Relationships: [];
       };
@@ -26181,6 +26268,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      recruit_campaigns: {
+        Row: {
+          id: string;
+          channel: string;
+          subject: string | null;
+          body: string;
+          lead_status: string;
+          sent: number;
+          held: number;
+          held_reasons: Json;
+          sent_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          channel: string;
+          subject?: string | null;
+          body: string;
+          lead_status?: string;
+          sent?: number;
+          held?: number;
+          held_reasons?: Json;
+          sent_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          channel?: string;
+          subject?: string | null;
+          body?: string;
+          lead_status?: string;
+          sent?: number;
+          held?: number;
+          held_reasons?: Json;
+          sent_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       recruit_consents: {
         Row: {
           id: string;
@@ -26241,6 +26367,7 @@ export type Database = {
           phone_outbox_id: string | null;
           sent_by: string | null;
           created_at: string;
+          campaign_id: string | null;
         };
         Insert: {
           id?: string;
@@ -26256,6 +26383,7 @@ export type Database = {
           phone_outbox_id?: string | null;
           sent_by?: string | null;
           created_at?: string;
+          campaign_id?: string | null;
         };
         Update: {
           id?: string;
@@ -26271,6 +26399,7 @@ export type Database = {
           phone_outbox_id?: string | null;
           sent_by?: string | null;
           created_at?: string;
+          campaign_id?: string | null;
         };
         Relationships: [];
       };
@@ -27369,6 +27498,54 @@ export type Database = {
           condition_report_id?: string | null;
           task_id?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      return_closures: {
+        Row: {
+          id: string;
+          booking_id: string;
+          status: string;
+          source: string;
+          source_id: string | null;
+          quote: string;
+          evidence_at: string;
+          on_time: boolean | null;
+          minutes_late: number | null;
+          error: string | null;
+          attempts: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          status: string;
+          source: string;
+          source_id?: string | null;
+          quote: string;
+          evidence_at: string;
+          on_time?: boolean | null;
+          minutes_late?: number | null;
+          error?: string | null;
+          attempts?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          status?: string;
+          source?: string;
+          source_id?: string | null;
+          quote?: string;
+          evidence_at?: string;
+          on_time?: boolean | null;
+          minutes_late?: number | null;
+          error?: string | null;
+          attempts?: number;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -37878,6 +38055,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      wallet_devices: {
+        Row: {
+          device_id: string;
+          pass_id: string;
+          push_token: string;
+          created_at: string;
+        };
+        Insert: {
+          device_id: string;
+          pass_id: string;
+          push_token: string;
+          created_at?: string;
+        };
+        Update: {
+          device_id?: string;
+          pass_id?: string;
+          push_token?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      wallet_passes: {
+        Row: {
+          id: string;
+          booking_id: string;
+          platform: string;
+          serial: string;
+          auth_token: string;
+          changed_at: string;
+          pushed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          platform: string;
+          serial: string;
+          auth_token?: string;
+          changed_at?: string;
+          pushed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          platform?: string;
+          serial?: string;
+          auth_token?: string;
+          changed_at?: string;
+          pushed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       web_presence_log: {
         Row: {
           id: number;
@@ -38025,6 +38256,21 @@ export type Database = {
           processed_at?: string | null;
           result?: Json | null;
           error?: string | null;
+        };
+        Relationships: [];
+      };
+      whatsapp_call_replies: {
+        Row: {
+          call_id: string;
+          created_at: string;
+        };
+        Insert: {
+          call_id: string;
+          created_at?: string;
+        };
+        Update: {
+          call_id?: string;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -39503,7 +39749,6 @@ export type Database = {
       server_mark_documents_purged: { Args: { p_ids: string[] }; Returns: number };
       server_marketing_emails: { Args: { p_user: string }; Returns: Json };
       server_meta_messaging: { Args: never; Returns: Json };
-      server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
       server_my_account_links: { Args: { p_user: string }; Returns: Json };
@@ -39813,8 +40058,17 @@ export type Database = {
       server_voice_presence: { Args: { p_user: string; p: Json }; Returns: Json };
       server_voice_ring: { Args: { p: Json }; Returns: Json };
       server_voice_settings: { Args: never; Returns: Json };
+      server_wallet_check: { Args: { p_serial: string; p_token: string }; Returns: Json };
+      server_wallet_due: { Args: { p_limit?: number }; Returns: Json };
+      server_wallet_facts: { Args: { p_booking: string }; Returns: Json };
+      server_wallet_issue: { Args: { p_booking: string; p_platform: string }; Returns: Json };
+      server_wallet_pushed: { Args: { p_ids: string[] }; Returns: number };
+      server_wallet_register: { Args: { p_serial: string; p_token: string; p_device: string; p_push: string }; Returns: string };
+      server_wallet_serials: { Args: { p_device: string; p_since: string }; Returns: Json };
+      server_wallet_unregister: { Args: { p_serial: string; p_token: string; p_device: string }; Returns: string };
       server_webhook_event_claim: { Args: { p_provider: string; p_event_id: string; p_event_type?: string; p_booking?: string; p_summary?: Json }; Returns: Json };
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
+      server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
       server_witnessed_form_facts: { Args: { p_by: string; p_code: string; p_vehicle?: string }; Returns: Json };
       service_facts: { Args: never; Returns: Json };
@@ -39899,7 +40153,7 @@ export type Database = {
       retention_class: "id_face_90d" | "tracker_12m" | "records_7y" | "until_unsubscribe" | "permanent";
       revenue_class: "owner_revenue" | "company_only" | "pass_through" | "booking_expense" | "claim_funds";
       title_status: "owned_outright" | "financed" | "leased";
-      va_function: "finance" | "fleet" | "cs" | "sales";
+      va_function: "finance" | "fleet" | "cs" | "sales" | "growth";
       vehicle_class: "economy" | "standard" | "premium" | "suv" | "luxury" | "exotic" | "convertible" | "coupe" | "sedan" | "van" | "pickup";
       vehicle_onboarding_status: "intake" | "declined" | "terms_set" | "documents_sent" | "documents_signed" | "upfront_paid" | "registry_booked" | "registered" | "tracker_installed" | "on_fleet_policy" | "enrolled" | "withdrawn";
       vehicle_status: "onboarding" | "ready_to_list" | "available" | "on_rent" | "cleaning" | "out_of_service" | "exit_notice" | "exited" | "total_loss" | "declined";
