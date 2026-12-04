@@ -84,3 +84,12 @@ select test.eq('the invited remote applicant gets one AI interview and one email
   (select count(*) from ai_interviews where application_id = (select id from job_applications where email = 'catchup@g5504.example.test'))
   || '/' || (select count(*) from app_events where code = 'applicant_ai_interview_sorry' and entity_id = (select id from job_applications where email = 'catchup@g5504.example.test'))
   || '/' || (select count(*) from phone_outbox where to_number = '+639170005508'), '1/1/0');
+
+-- ================================================================ REQ-365: every remote VA who fails the AI interview is referred to Remote Sales
+update program_settings set hiring_ai_auto_decide = true, hiring_auto_hire_mark = 80;
+insert into job_applications (role_id, status, full_name, email, phone) select id, 'interviewed', 'G5504 Bounced Va', 'bounced@g5504.example.test', '+639170005515' from hiring_roles where slug = 'va-fleet-operations';
+insert into ai_interviews (application_id, role_id, questions, state, expires_at, interview_score, recommendation, scored_at, result)
+  select a.id, a.role_id, '[]'::jsonb, 'scored', now() + interval '7 days', 40, 'decline', now(), '{}'::jsonb from job_applications a where a.email = 'bounced@g5504.example.test';
+select app.hiring_ai_auto_decide(now());
+select test.eq('a remote VA under the bar is referred to Sales even when the AI said decline',
+  (select o.outcome || '/' || a.status from hiring_ai_outcomes o join job_applications a on a.id = o.application_id where a.email = 'bounced@g5504.example.test'), 'sales/referred');
