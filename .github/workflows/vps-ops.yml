@@ -235,7 +235,7 @@ jobs:
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          P() { docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 60; }
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 60; }
           echo "== host"; nproc; uptime; free -m | head -2
           docker stats --no-stream --format '{{.Name}} cpu {{.CPUPerc}} mem {{.MemUsage}}' | sort
           echo "== settings"
@@ -264,6 +264,9 @@ jobs:
           grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}' /tmp/slow.txt | sort | uniq -c | tail -n 96
           echo "== Postgres errors by kind (96 h)"
           docker logs --since 96h supabase-db 2>&1 | grep -E 'ERROR|FATAL' | sed -E 's/^.*(ERROR|FATAL): +//' | cut -c1-70 | sed -E 's/[0-9]+/N/g; s/"[^"]*"/"x"/g' | sort | uniq -c | sort -rn | head -n 20
+          echo "== local AI model: requests per hour (96 h)"
+          docker logs --since 96h carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | grep -oE '[0-9]{4}/[0-9]{2}/[0-9]{2} - [0-9]{2}' | sort | uniq -c | tail -n 96
+          docker logs --since 96h carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | tail -n 3 | cut -c1-120
           echo "== Caddy: requests per hour by kind (bot or person), 96 h"
           docker logs --since 96h supabase-caddy 2>&1 | grep -F '"request"' > /tmp/caddy.txt || true
           python3 - <<'PY'
