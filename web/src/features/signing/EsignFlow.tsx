@@ -112,7 +112,8 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (done < want.length) return { text: `Initial the key terms: ${done} of ${want.length} saved. Draw your initials in each box, then press Save initials under it.`, target: 'es-3' };
     if (!v.required_consents.every((c) => v.consents.includes(c))) return { text: 'Tick each consent box.', target: 'es-4' };
     if (fullName.trim().length < 3) return { text: 'Type your full name, as on your ID, above the signature box.', target: 'es-full-name' };
-    if (!nameSaved) return { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' };
+    if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' }
+      : { text: 'Your name did not save. Tap the name box, then tap outside it to save it again.', target: 'es-full-name' };
     if (sigFailed) return { text: 'Your signature did not save. Press "Save my signature again".', target: 'es-sig-retry' };
     if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig' };
     if (!sigPath) return { text: 'Draw your signature in the box.', target: 'es-sig' };
@@ -122,7 +123,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (v?.ready && sigPath && !sigBusy && nameSaved) onReady({ session: v.id, method: 'drawn', drawnPath: sigPath, typedName: nameSaved });
     else onReady(null, firstMissing());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v, sigPath, sigBusy, nameSaved, fullName, sigFailed]);
+  }, [v, sigPath, sigBusy, nameSaved, fullName, sigFailed, busy]);
   // REQ-671: the name saves as it is typed (a short pause), not only when the field is left: on an iPhone, a finger on
   // the signature box does not take the focus from the field, so the name was never saved and Sign stayed refused
   useEffect(() => {
@@ -157,7 +158,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const useSavedSignature = () => {
     if (sigTimer.current) clearTimeout(sigTimer.current);
     const seq = ++sigSeq.current;
-    setSigBusy(true);
+    setSigBusy(true); setSigFailed(null);
     void run(() => esignUseSaved(ctx, v.id, 'signature')).then((d) => {
       if (seq !== sigSeq.current) return;
       const p = (d as { path?: string } | null)?.path ?? null;
