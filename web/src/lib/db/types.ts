@@ -22541,6 +22541,7 @@ export type Database = {
           game_reshow_car_pages: number;
           game_reshow_seconds: number;
           game_max_per_visit: number;
+          game_site_max_per_day: number;
           game_booking_offer: boolean;
           phone_enabled: boolean;
           phone_record_calls: boolean;
@@ -23569,6 +23570,7 @@ export type Database = {
           game_reshow_car_pages?: number;
           game_reshow_seconds?: number;
           game_max_per_visit?: number;
+          game_site_max_per_day?: number;
           game_booking_offer?: boolean;
           phone_enabled?: boolean;
           phone_record_calls?: boolean;
@@ -24597,6 +24599,7 @@ export type Database = {
           game_reshow_car_pages?: number;
           game_reshow_seconds?: number;
           game_max_per_visit?: number;
+          game_site_max_per_day?: number;
           game_booking_offer?: boolean;
           phone_enabled?: boolean;
           phone_record_calls?: boolean;

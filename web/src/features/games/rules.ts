@@ -8,9 +8,9 @@ export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | '
 export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'];
 /** The browser's settings (app.game_cfg): the first show (page views, any page, since 0100: the key keeps its old name
  *  car_pages; or seconds on the site; exit intent), the re-show after a close (page views since the close or seconds
- *  since the close, whichever first), the most shows in one visit and in one day in this browser
- *  (0094), and the offer in the request-to-book form. */
-export interface GameCfg { on: boolean; car_pages: number; seconds: number; exit: boolean; reshow_pages: number; reshow_seconds: number; per_visit: number; per_day?: number | null; booking: boolean;
+ *  since the close, whichever first), the most shows in one day in this browser
+ *  (0094; REQ-102: no limit per visit), and the offer in the request-to-book form. */
+export interface GameCfg { on: boolean; car_pages: number; seconds: number; exit: boolean; reshow_pages: number; reshow_seconds: number; per_day?: number | null; booking: boolean;
   /** 0353: minutes away after which the next page starts a new visit (30) */
   visit_gap?: number }
 /** A prize this browser already won and has not claimed (0100): shown as "Your 5% off is saved", never as a new win. */
@@ -137,7 +137,6 @@ export function ineligible(a: { cfg: GameCfg | null; mem: GameMemory; path: stri
   if (a.busy) return 'in_progress';
   if (!a.cfg) return 'no_settings';
   if (!a.cfg.on) return 'off';
-  if (a.visit && (a.visit.shows ?? 0) >= visitCap(a.cfg, a.saved)) return 'visit_cap';
   return null;
 }
 
@@ -171,10 +170,9 @@ export function reshowDue(cfg: GameCfg, v: Visit, now: number): Trigger | null {
 export function trigger(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boolean; phone: boolean; today?: number; saved?: boolean }): Fire | null {
   const { cfg, visit: v, now } = a;
   const shows = v.shows ?? 0;
-  if (shows >= visitCap(cfg, a.saved)) return null;
   if (cfg.per_day && (a.today ?? 0) >= cfg.per_day) return null;
   // 0176: a prize won and not claimed pops up again once a visit, on the first-show rules, as the small slide-in
-  if (a.saved) { const f = firstShow(a); return f ? { ...f, slim: true, repop: true } : null; }
+  if (a.saved && shows === 0) { const f = firstShow(a); return f ? { ...f, slim: true, repop: true } : null; }
   if (shows > 0) {
     if (v.closedAt === undefined) return null; // one is open
     const why = reshowDue(cfg, v, now);
@@ -182,10 +180,6 @@ export function trigger(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boo
   }
   return firstShow(a);
 }
-
-/** 0176: the most cards in one visit: the setting (at least 1); with a prize won and not claimed, 1 (it pops up again
- *  once a visit; the small badge stays between). */
-export const visitCap = (cfg: GameCfg, saved?: boolean) => (saved ? 1 : Math.max(1, cfg.per_visit));
 
 /** The first card of a visit: enough page views, enough time or exit intent (the phone search landing waits). */
 function firstShow(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boolean; phone: boolean }): Fire | null {
@@ -208,10 +202,9 @@ function firstShow(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boolean;
 export function nextCheck(a: { cfg: GameCfg; visit: Visit; now: number; phone: boolean; today?: number; saved?: boolean }): number | null {
   const { cfg, visit: v, now } = a;
   const shows = v.shows ?? 0;
-  if (shows >= visitCap(cfg, a.saved)) return null;
   if (cfg.per_day && (a.today ?? 0) >= cfg.per_day) return null;
   let at: number | null = null;
-  if (shows > 0 && !a.saved) {
+  if (shows > 0) {
     // the time rule is the one a timer can wait for; the page rule is checked on each page
     if (v.closedAt !== undefined && cfg.reshow_seconds > 0) at = v.closedAt + cfg.reshow_seconds * 1000;
   } else {
