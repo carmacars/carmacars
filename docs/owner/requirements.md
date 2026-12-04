@@ -5781,3 +5781,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "make sure that salespeople always receive and get alerted for messages and live chats From the customers that they handle."
 - Rule: every message and live chat from a customer a salesperson handles (claimed lead, their offer or booking) reaches that salesperson's inbox and fires a push alert, every time.
 - Done when: a test message and a live chat from a salesperson's customer both reach their inbox and alert their phone.
+
+### REQ-615 Social media content: designated social images, never sample cards, real reels only
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 09:55
+- Owner: "the social media content that gets generated is god-awful. Those pictures are not meant for social media. You need designated pictures for social media. And obviously, sample cards should never get posted to social media. You really have to rethink your strategy. And some of them say real, when in reality, they're literally just static images."
+- Rule: rebuild the social content pipeline. Posts use images made for social media (per-platform sizes and layouts, designed for the feed), never website car cards or sample cards. A post labelled a reel is a real video, never a static image. Write the new strategy (formats, sources, cadence) and get it right before anything posts again; pause the current auto-posting until then.
+- Done when: no sample card or website card image appears in any queued or posted social post, every reel is a video, and the new strategy is written in the queue doc.
