@@ -124,9 +124,14 @@ export function Effects() {
       watch(location.href, covered);
     };
     const onPop = () => { window.setTimeout(enter, 0); };
+    // Chrome rejects a view transition's promise with InvalidStateError "Page already revealed" when the page changes under
+    // a running transition (the CSS cross-page transition and the click transition above overlap). Nothing is lost; it
+    // only showed as an uncaught error in the logs.
+    const onReject = (e: PromiseRejectionEvent) => { const r = e.reason as { name?: string; message?: string } | null; if (r?.name === 'InvalidStateError' && /transition/i.test(r.message ?? '')) e.preventDefault(); };
+    window.addEventListener('unhandledrejection', onReject);
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPop);
-    return () => { document.removeEventListener('click', onClick, true); window.removeEventListener('popstate', onPop); window.clearTimeout(timer); cancelAnimationFrame(raf); bar.remove(); };
+    return () => { window.removeEventListener('unhandledrejection', onReject); document.removeEventListener('click', onClick, true); window.removeEventListener('popstate', onPop); window.clearTimeout(timer); cancelAnimationFrame(raf); bar.remove(); };
   }, []);
 
   // reveals, image fade-in, counters (and again for what client components add later)
