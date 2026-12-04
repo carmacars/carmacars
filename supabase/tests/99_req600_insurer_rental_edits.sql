@@ -1,4 +1,4 @@
--- 99: The partner's edits to Insurance replacements (migration 5560, REQ-600 to 605, REQ-607): View PDF prints the latest edit,
+-- 99: The partner's edits to Insurance replacements (migration 5560, REQ-600 to 605, REQ-607, REQ-646): View PDF prints the latest edit,
 -- a past return keeps the rental open and saves on Add and Extend, a typed car needs no plate, a total instead of the rate,
 -- the claim status in the list, and a rental with no renter email or phone. Fixtures start with "rq6".
 select test.suite('99 req600 insurer rental edits');
@@ -82,5 +82,15 @@ insert into test.rq6 select 'ins_on', app.insurer_rental_create(test.id('rq6_cs'
   'pickup_at', date_trunc('hour', now()) + interval '50 days', 'return_at', date_trunc('hour', now()) + interval '53 days')));
 select test.eq('REQ-607: an insurance rental on the calendar saves with no email and no phone',
   (select (b.blocks_calendar, r.email is null, r.mobile is null)::text from bookings b join renters r on r.id = b.renter_id where b.id = (test.rq6b('ins_on')).id), '(t,t,t)');
+
+-- ================================================================ REQ-646: a closed insurer rental still gets its agreement, signed on the staff device
+set session_replication_role = replica;
+update bookings set status = 'closed', checked_in_at = return_at where id = (test.rq6b('past')).id;
+set session_replication_role = origin;
+select test.eq('REQ-646: Sign now on a closed insurer rental with no renter account: staff make the agreement after the trip',
+  (select (x ->> 'ready', x ->> 'after_trip', x ->> 'as_staff')::text from public.server_sign_now_prepare((test.rq6b('past')).id, test.id('rq6_admin')) x), '(false,true,true)');
+select test.eq('REQ-646: an Admin marks it to be made after the trip',
+  app.door(test.id('rq6_admin'), 'aal2', 'ops_do', 'agreement_after_trip', jsonb_build_object('booking', (test.rq6b('past')).id)) ->> 'after_trip', 'true');
+select test.eq('REQ-646: the invoice of the closed rental is still made from the booking', (app.insurer_from_booking((test.rq6b('past')).id) #>> '{lines,0,quantity}') is not null, true);
 
 select test.ok('REQ-605: the functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_rental_update_pre5560(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.pdf_facts_pre5560(text, text, uuid)', 'execute'));

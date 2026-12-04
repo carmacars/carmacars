@@ -1,4 +1,4 @@
-# The partner's edits to Insurance replacements (REQ-600 to REQ-609, REQ-647; queue sections 19, 97 to 106, 146)
+# The partner's edits to Insurance replacements (REQ-577, REQ-600 to REQ-609, REQ-646, REQ-647; queue sections 19, 73, 97 to 106, 145, 146)
 
 The partner's doc "CarmaCars Website Edits - Insurance Replacement" (Dec 2), approved by the owner Dec 4: "All the other ones
 are fine." Owner correction Dec 4 (REQ-607): "U can sign an agreement without an email or phone number."
@@ -26,6 +26,11 @@ changed rules in `99_r50i_insurance_replacements.sql`, `99_r37_insurer_no_contac
   (`/files/insurer-pack/<booking>`). Never the CarmaCars agreement.
 - REQ-609: the Winter tire fee card moved to the booking's Money tab.
 - REQ-647: the cheque line reads "Issue cheque to" the company's legal name (from Settings), also when no address is set.
+- REQ-577: Admin > Insurers has **By insurer: rates charged and paid** (bookings, days, average daily rate, billed, paid,
+  outstanding for each company), and a Paid column in the billed list; an insurer's page has Paid by adjuster, by car and
+  by class (`web/src/features/insurers/by-insurer.ts`, unit test beside it).
+- REQ-646: a closed insurer rental still gets its agreement made by staff after the trip and signed with **Sign now on this
+  device** (r44, 2812); blanks print blank, never MISSING. Proved for an insurer rental in the 99_req600 test.
 - Queue section 19: the invoice says **This invoice differs from the booking** when the booking's figures changed, with
   **Use the booking's figures**.
 
