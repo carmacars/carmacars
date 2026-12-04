@@ -8,7 +8,8 @@
 --    here signs in to a provider or moves money. Mark cancelled records the date and closes the To do.
 -- 3. The daily job: a subscription not cancelled whose renewal date has come is noted as a company expense (category,
 --    amount and HST of a charge, "Subscription renewal: <service>") and its renewal date moves on by its cadence. Admin
---    voids the expense if the charge was different.
+--    voids the expense if the charge was different. The renewal keeps the day of the month it was entered with (a
+--    subscription that renews on the 31st renews on Feb 28, then Mar 31). Editing the renewal date moves the open cancel To do.
 -- 4. The door: ops_read subscriptions; ops_do subscription_save, subscription_flag, subscription_cancelled (Admin and
 --    Finance; the database checks).
 -- No applied migration is edited.
@@ -17,10 +18,11 @@ create table company_subscriptions (
   id              uuid primary key default gen_random_uuid(),
   name            text not null check (length(btrim(name)) between 1 and 120),
   purpose         text check (char_length(purpose) <= 300),
-  amount_cents    bigint not null check (amount_cents >= 0),
+  amount_cents    bigint not null check (amount_cents > 0),
   hst_cents       bigint not null default 0 check (hst_cents >= 0),
   cadence         text not null default 'monthly' check (cadence in ('monthly', 'yearly')),
   renews_on       date not null,
+  renew_day       smallint not null check (renew_day between 1 and 31),   -- the day of the month it renews on (31 stays 31, not 28 after February)
   category        text not null default 'software' references company_expense_categories (code),
   needed          boolean not null default true,
   cancel_flag_at  timestamptz,
@@ -79,20 +81,27 @@ declare
 begin
   perform app.subscription_gate(p_by);
   if v_name = '' then raise exception 'Write the service''s name' using errcode = '22023'; end if;
-  if v_amount is null or v_amount < 0 then raise exception 'Enter the amount of one charge' using errcode = '22023'; end if;
+  if v_amount is null or v_amount <= 0 then raise exception 'Enter the amount of one charge' using errcode = '22023'; end if;
   if v_on is null then raise exception 'Enter the next renewal date' using errcode = '22023'; end if;
   if coalesce(p ->> 'cadence', 'monthly') not in ('monthly', 'yearly') then raise exception 'Choose monthly or yearly' using errcode = '22023'; end if;
   if v_id is null then
-    insert into company_subscriptions (name, purpose, amount_cents, hst_cents, cadence, renews_on, category, created_by)
+    insert into company_subscriptions (name, purpose, amount_cents, hst_cents, cadence, renews_on, renew_day, category, created_by)
     values (v_name, nullif(btrim(p ->> 'purpose'), ''), v_amount, coalesce(nullif(p ->> 'hst_cents', '')::bigint, 0), coalesce(p ->> 'cadence', 'monthly'), v_on,
+            extract(day from v_on)::smallint,
             coalesce(nullif(p ->> 'category', ''), 'software'), p_by)
     returning * into s;
   else
     update company_subscriptions set name = v_name, purpose = nullif(btrim(p ->> 'purpose'), ''), amount_cents = v_amount,
-           hst_cents = coalesce(nullif(p ->> 'hst_cents', '')::bigint, 0), cadence = coalesce(p ->> 'cadence', cadence), renews_on = v_on,
+           hst_cents = coalesce(nullif(p ->> 'hst_cents', '')::bigint, 0), cadence = coalesce(p ->> 'cadence', cadence),
+           renew_day = case when renews_on = v_on then renew_day else extract(day from v_on)::smallint end, renews_on = v_on,
            category = coalesce(nullif(p ->> 'category', ''), category)
      where id = v_id returning * into s;
     if s.id is null then raise exception 'Subscription not found' using errcode = 'P0002'; end if;
+    -- the open cancel To do follows the renewal date
+    update tasks set due_at = (s.renews_on::timestamp at time zone 'America/Toronto'),
+           title = 'Cancel ' || s.name || ' before ' || to_char(s.renews_on, 'FMMon FMDD, YYYY')
+     where id = s.task_id and status in ('open', 'in_progress', 'waiting')
+       and (due_at is distinct from (s.renews_on::timestamp at time zone 'America/Toronto') or title is distinct from 'Cancel ' || s.name || ' before ' || to_char(s.renews_on, 'FMMon FMDD, YYYY'));
   end if;
   return to_jsonb(s);
 end $$;
@@ -133,6 +142,13 @@ begin
   return to_jsonb(s);
 end $$;
 
+-- the next renewal after p_on: one month or one year on, on the subscription's day of the month (the month's last day when shorter)
+create function app.subscription_next(p_on date, p_cadence text, p_day integer) returns date
+language sql immutable set search_path = public, app, pg_temp as $$
+  select m + (least(p_day, extract(day from (m + interval '1 month' - interval '1 day'))::integer) - 1)
+    from (select (date_trunc('month', p_on) + case p_cadence when 'yearly' then interval '1 year' else interval '1 month' end)::date as m) x
+$$;
+
 -- the daily job: each renewal that has come is noted as an expense, and the next renewal date set
 create function app.job_subscriptions(p_today date default null) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -147,7 +163,7 @@ begin
       insert into company_expenses (expense_on, category, description, amount_cents, hst_cents)
       values (s.renews_on, s.category, 'Subscription renewal: ' || s.name, s.amount_cents, s.hst_cents) returning id into v_exp;
       update company_subscriptions set last_expense_id = v_exp,
-             renews_on = (s.renews_on + case s.cadence when 'yearly' then interval '1 year' else interval '1 month' end)::date
+             renews_on = app.subscription_next(s.renews_on, s.cadence, s.renew_day)
        where id = s.id;
       n := n + 1;
     exception when others then
@@ -196,6 +212,8 @@ begin
   perform cron.schedule('carmacars-req475-subscriptions', '17 11 * * *', $q$select app.job_subscriptions()$q$);
 end $$;
 
+revoke all on function app.subscription_next(date, text, integer) from public, anon, authenticated;
+grant execute on function app.subscription_next(date, text, integer) to service_role;
 revoke all on function app.subscription_gate(uuid), app.subscriptions_read(uuid), app.subscription_save(uuid, jsonb), app.subscription_flag(uuid, jsonb),
   app.subscription_cancelled(uuid, jsonb), app.job_subscriptions(date) from public, anon, authenticated;
 grant execute on function app.subscription_gate(uuid), app.subscriptions_read(uuid), app.subscription_save(uuid, jsonb), app.subscription_flag(uuid, jsonb),
