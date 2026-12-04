@@ -43,8 +43,9 @@ test('Settings > Partners > 01 Motors: connect, test, sync, what they see (no pa
   const [{ partner_id: partnerId }] = await sql`select id partner_id from partners where business_name = '01 Motors'` as unknown as [{ partner_id: string }];
   const partnerCodes = (await sql`select car_code from vehicles where supply_type = 'partner' and car_code is not null` as unknown as Array<{ car_code: string }>).map((r) => r.car_code);
   // other tests in this job may have published real cars of their own: they are made samples for this test (put back
-  // after), so our one car is the only one shared
-  const others = (await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id where l.status = 'published' and not v.is_sample and v.supply_type <> 'partner' and v.id <> ${car.id}` as unknown as Array<{ id: string }>).map((r) => r.id);
+  // after), so our one car is the only one shared. The same rule as app.partner_crm_outbound_cars (a car on the site by
+  // app.public_listing_row, not only a published listing row: Dec 4 CI counted 2)
+  const others = (await sql`select v.id from vehicles v where v.supply_type in ('company', 'program_owner') and v.partner_id is null and v.retired_at is null and not coalesce(v.is_sample, false) and app.public_listing_row(v.id) is not null and v.id <> ${car.id}` as unknown as Array<{ id: string }>).map((r) => r.id);
   try {
     if (others.length) await sql`update vehicles set is_sample = true where id = any(${others}::uuid[])`;
     await sql`update vehicles set is_sample = false where id = ${car.id}`;

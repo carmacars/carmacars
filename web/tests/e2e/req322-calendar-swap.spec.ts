@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
-import { acceptCookies, db, noOverflow } from './helpers';
+import { acceptCookies, db, noOverflow, storeFixtureJpeg } from './helpers';
 
 // REQ-322 and REQ-293 (Nov 29). The owner: "Staff shifts and townhall and interviews and admin calls are still not on my
 // calendar. Fix that" and "When swapping a car, u should be able to keep the same price or adjust the price."
@@ -79,7 +79,7 @@ test('REQ-293: change the car, Keep the same price by default, Adjust previews t
   const admin = await mkStaff(sql, 'admin');
   const t = tag();
   const car = async (i: number, daily: number) => (await sql`select (app.vehicle_add(${admin.id}, ${sql.json({ supply_type: 'company', vin: `3RX29${t}${i}`.padEnd(17, '0').slice(0, 17).toUpperCase(),
-    plate: `S${t}${i}`.slice(0, 7).toUpperCase(), year: 2024, make: 'Kia', model: 'Forte', rates: { daily, weekend: daily, weekly: daily * 7, monthly: daily * 30, deposit: 30000 } })}) ->> 'vehicle_id')::uuid as id`)[0]!.id as string;
+    plate: `S${t.slice(0, 5)}${i}`.toUpperCase(), year: 2024, make: 'Kia', model: 'Forte', rates: { daily, weekend: daily, weekly: daily * 7, monthly: daily * 30, deposit: 30000 } })}) ->> 'vehicle_id')::uuid as id`)[0]!.id as string;
   const car1 = await car(1, 10000); const car2 = await car(2, 6000);
   const [o] = await sql`select app.door(${admin.id}, 'aal2', 'ops_do', 'offer_create', ${sql.json({ vehicle_id: car1,
     pickup_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), return_at: new Date(Date.now() + 9 * 86_400_000).toISOString(),
@@ -88,25 +88,34 @@ test('REQ-293: change the car, Keep the same price by default, Adjust previews t
   const bookingId = (o!.r as { booking_id: string }).booking_id;
   // the renter approves (licence on file), then the booking is confirmed as Confirm offline does (99_req293 does the same)
   if (!/^[0-9a-f-]{36}$/.test(bookingId)) throw new Error('not a booking id');
+  // a real file behind each row: the admin crawl opens every document link of the booking
+  for (const k of ['licence_front', 'licence_back', 'selfie']) storeFixtureJpeg('identity', `renters/req293/${k}-${t}.jpg`);
   await sql.unsafe(`do $$
 declare v_b uuid := '${bookingId}'; v_driver uuid; v_user uuid; k text;
 begin
   select bd.driver_id into v_driver from booking_drivers bd where bd.booking_id = v_b and bd.role = 'renter';
   select r.user_id into v_user from renters r join bookings b on b.renter_id = r.id where b.id = v_b;
   foreach k in array array['licence_front', 'licence_back', 'selfie'] loop
-    perform app.register_verification_upload(v_b, v_user, k, v_driver, 'renters/req293/' || k || '-' || gen_random_uuid() || '.jpg', repeat('e', 64), 'image/jpeg', null, 'identity');
+    perform app.register_verification_upload(v_b, v_user, k, v_driver, 'renters/req293/' || k || '-${t}.jpg', repeat('e', 64), 'image/jpeg', null, 'identity');
   end loop;
   perform public.renter_save_details(v_user, jsonb_build_object('licence_number', 'N1234-12345-12345', 'licence_issuer', 'ON', 'licence_class', 'G',
     'licence_expiry', (now() + interval '3 years')::date), v_b);
   perform public.renter_approve_offer(v_b, 1, v_user);
-  perform set_config('app.confirm_offline', v_b::text, true);
-  update bookings set status = 'confirmed' where id = v_b and status <> 'confirmed';
+end $$`);
+  // the rental is paid by e-Transfer first (a booking is confirmed only when payment succeeds), as 99_req293 does
+  const [bn] = await sql`select booking_number from bookings where id = ${bookingId}`;
+  await sql`select app.door(${admin.id}, 'aal2', 'ops_do', 'record_booking_payment', ${sql.json({ booking: bn!.booking_number, covers: 'rental', method: 'e_transfer', reference: `SW-ET-${t}` })})`;
+  await sql.unsafe(`do $$ begin
+  perform set_config('app.confirm_offline', '${bookingId}', true);
+  update bookings set status = 'confirmed' where id = '${bookingId}' and status <> 'confirmed';
 end $$`);
   const [b0] = await sql`select booking_number, total_due_at_booking_cents::bigint as total, status from bookings where id = ${bookingId}`;
   expect(b0!.status).toBe('confirmed');
 
   await signIn(page, admin.email);
   await page.goto(`/admin/bookings/${b0!.booking_number}`, { waitUntil: 'networkidle' });
+  // the action sits in the More actions menu (closed on a phone)
+  if (!(await page.getByTestId('car-change').isVisible())) await page.getByTestId('more-actions-open').click();
   await page.getByTestId('car-change').click();
   const dlg = page.getByTestId('car-change-form');
   await expect(dlg).toBeVisible();
@@ -124,7 +133,7 @@ end $$`);
   const [b1] = await sql`select vehicle_id, total_due_at_booking_cents::bigint as total from bookings where id = ${bookingId}`;
   expect(b1!.vehicle_id).toBe(car2);
   expect(String(b1!.total)).toBe(String(b0!.total));
-  const [a] = await sql`select after ->> 'price' as price from audit_log where action = 'booking_car_changed' and entity_id = ${bookingId} order by created_at desc limit 1`;
+  const [a] = await sql`select after ->> 'price' as price from audit_log where action = 'booking_car_changed' and entity_id = ${bookingId} order by at desc limit 1`;
   expect(a!.price).toBe('keep');
   await sql.end();
 });
