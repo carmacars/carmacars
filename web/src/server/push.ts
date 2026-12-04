@@ -101,3 +101,14 @@ export type AlertsAsk = { ask: boolean; why: 'staff_first' | 'owner_approved' | 
 export async function alertsAsk(userId: string): Promise<AlertsAsk | null> {
   try { return (await rpc('server_alerts_ask', { p_user: userId }, SR)) as unknown as AlertsAsk; } catch { return null; }
 }
+
+export type StaffWithoutAlerts = { user_id: string; name: string; role: 'admin' | 'va' | 'field'; reason: string | null; since: string | null };
+/** REQ-557, REQ-670 (5630): active staff with no device on, for the Admin Alerts page and the Team WhatsApp reminder. */
+export async function staffWithoutAlerts(): Promise<StaffWithoutAlerts[]> {
+  try { return ((await rpc('server_staff_without_alerts', {}, SR)) as unknown as StaffWithoutAlerts[]) ?? []; } catch { return []; }
+}
+/** The reminder to paste in the Team WhatsApp group: first names only, no contact details. */
+export function alertsReminderText(list: StaffWithoutAlerts[]): string {
+  const names = list.map((s) => s.name.split(' ')[0]).join(', ');
+  return `Alerts reminder: ${names}, your phone alerts are off. Open the portal and press Turn on, then allow notifications. It takes one tap and you will not miss a message, a payment or a pickup change.`;
+}

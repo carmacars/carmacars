@@ -39409,6 +39409,7 @@ export type Database = {
       server_push_test: { Args: { p_user: string }; Returns: Json };
       server_push_unsubscribe: { Args: { p_user: string; p: Json }; Returns: Json };
       server_push_waiting: { Args: { p_kinds?: string[] }; Returns: boolean };
+      server_staff_without_alerts: { Args: Record<string, never>; Returns: Json };
       server_quo_contact_done: { Args: { p: Json }; Returns: Json };
       server_quo_contacts_due: { Args: { p_limit?: number }; Returns: Json };
       server_quo_contacts_found: { Args: { p: Json }; Returns: Json };

@@ -33,7 +33,7 @@ select test.eq('step 1, every role: held by the academy, not yet by the agreemen
   (select string_agg(p.label || '=' || app.academy_locked(test.id(p.label)) || '/' || app.agreement_locked(test.id(p.label)) || '/' || jsonb_array_length(app.staff_team_groups(test.id(p.label))), ',' order by p.label) from r35k_people p),
   'r35k_cs=true/true/0,r35k_field=true/true/0,r35k_fin=true/true/0,r35k_fleet=true/true/0,r35k_spi=true/true/0,r35k_spr=true/true/0');
 select test.eq('my_roles carries both locks', (app.my_roles(test.id('r35k_cs')) ->> 'academy_locked')::boolean and (app.my_roles(test.id('r35k_cs')) ->> 'agreement_locked')::boolean, true);
-select app.academy_waive(test.id('r35k_admin'), jsonb_build_object('user_id', test.id(label), 'reason', 'Passed in the test')) from r35k_people;
+insert into academy_waivers (user_id, waived_by, reason) select test.id(label), test.id('r35k_admin'), 'Passed in the test' from r35k_people;
 select test.eq('step 2, every role: the academy done, the agreement holds the portal, still no team group',
   (select string_agg(p.label || '=' || app.academy_locked(test.id(p.label)) || '/' || app.agreement_locked(test.id(p.label)) || '/' || jsonb_array_length(app.staff_team_groups(test.id(p.label))), ',' order by p.label) from r35k_people p),
   'r35k_cs=false/true/0,r35k_field=false/true/0,r35k_fin=false/true/0,r35k_fleet=false/true/0,r35k_spi=false/true/0,r35k_spr=false/true/0');

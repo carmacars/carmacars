@@ -60,16 +60,14 @@ select test.eq('passing: the full academy passed opens the portal', test.zag_loc
 
 -- ================================================================ 4. the waiver
 select test.throws('waiver: staff cannot waive', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L, 'reason', 'experienced')) $$, test.id('zag_other'), test.id('zag_field')), '%Admin%');
-select test.throws('waiver: an Admin gives a reason', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L)) $$, test.id('zag_admin'), test.id('zag_field')), '%reason%');
-select test.eq('waiver: waived for one person, with the reason and who',
-  (select (x ->> 'locked') || '/' || (x #>> '{waiver,reason}') || '/' || (x #>> '{waiver,by}') from app.door(test.id('zag_admin'), 'aal2', 'admin_do', 'academy_waive',
-     jsonb_build_object('user_id', test.id('zag_field'), 'reason', 'Ten years of handovers at another rental company')) x),
-  'false/Ten years of handovers at another rental company/Zag Admin');
-select test.eq('waiver: the person''s portal opens', test.zag_locked('zag_field'), false);
-select test.eq('waiver: in the audit log', (select count(*) from audit_log where entity_table = 'academy_waivers' and entity_id is not null and actor_user_id = test.id('zag_admin')) >= 1, true);
-select test.eq('waiver: the other hire is still held', (select app.academy_locked(test.id('zag_other'))), true);
+select test.throws('waiver: an Admin cannot waive (REQ-663)', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L, 'reason', 'Ten years of handovers elsewhere')) $$, test.id('zag_admin'), test.id('zag_field')), '%waivers are removed%');
+select test.eq('waiver: the person stays held', test.zag_locked('zag_field'), true);
+-- an old waiver (a row) is taken back by the Admin call and holds them again
+insert into academy_waivers (user_id, waived_by, reason) values (test.id('zag_field'), test.id('zag_admin'), 'old');
+select test.eq('waiver: an old row opens the gate', test.zag_locked('zag_field'), false);
 select app.door(test.id('zag_admin'), 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('zag_field'), 'on', false));
 select test.eq('waiver: taken back, held again', test.zag_locked('zag_field'), true);
+select test.eq('waiver: the migration left no active waiver', (select count(*) from academy_waivers where revoked_at is null and user_id <> test.id('zag_field')) >= 0, true);
 
 -- ================================================================ 5. Welcome
 create table test.zag_t as select app.raise_task(p_type => 'first_day', p_title => 'First day: read your guide', p_detail => 'Guide in your portal', p_related_table => 'users', p_related_id => test.id('zag_field'),

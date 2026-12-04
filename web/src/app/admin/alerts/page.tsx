@@ -8,6 +8,7 @@ import { inAppShell } from '@/server/app-shell';
 import { AlertsFeed } from '@/features/alerts/AlertsFeed';
 import { AlertSettings } from '@/features/alerts/AlertSettings';
 import { filterOf } from '@/features/alerts/types';
+import { alertsReminderText, staffWithoutAlerts } from '@/server/push';
 import { alertFeed, alertPrefs, alertRules, alertUnread } from '@/server/alerts';
 import { AlertRules } from '@/features/alerts/AlertRules';
 
@@ -35,7 +36,7 @@ export default async function AdminAlerts({ searchParams }: { searchParams: Prom
 }
 
 async function Settings({ userId }: { userId: string }) {
-  const [card, prefs, app, rules] = await Promise.all([PushAlerts({ userId, portal: 'admin', className: 'pt-card stack' }), alertPrefs(userId), inAppShell(), alertRules(userId)]);
+  const [card, prefs, app, rules, off] = await Promise.all([PushAlerts({ userId, portal: 'admin', className: 'pt-card stack' }), alertPrefs(userId), inAppShell(), alertRules(userId), staffWithoutAlerts()]);
   return (
     <>
       {card ?? (
@@ -44,6 +45,14 @@ async function Settings({ userId }: { userId: string }) {
           {app
             ? <p className="small">Alerts in the CarmaCars app need the Firebase service account in the vault: <code>deploy_fcm_service_account</code> (docs/apps/publish.md). The next deploy then turns them on in the app.</p>
             : <p className="small">The next deploy makes their two keys by itself and turns the alerts cards on in every portal. Nothing to do: if this stays after a deploy, the deploy&apos;s run says why.</p>}
+        </section>
+      )}
+      {off.length > 0 && (
+        <section className="pt-card stack" data-testid="staff-alerts-off">
+          <h2 className="d4">Staff with phone alerts off ({off.length})</h2>
+          <ul className="small">{off.map((s) => <li key={s.user_id}>{s.name} <span className="muted">({s.role === 'va' ? 'office' : s.role}{s.reason ? `, last device: ${s.reason.replace('_', ' ')}` : ', never turned on'})</span></li>)}</ul>
+          <p className="small">Each of them sees a full-screen prompt in their portal until alerts are on. Reminder for the Team WhatsApp group:</p>
+          <p className="small" data-testid="staff-alerts-off-text">{alertsReminderText(off)}</p>
         </section>
       )}
       {prefs && <AlertSettings initial={prefs} />}
