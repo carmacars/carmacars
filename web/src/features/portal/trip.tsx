@@ -14,10 +14,7 @@ import { StockFigure, stockAlt, stockNote, stockPhoto } from '@/features/vehicle
 // the clock, pickup and return with a map link, the key numbers and the next step), the trip cards of the lists and the
 // header of the step pages. Display only: every value comes from the existing loaders.
 
-/** The car's photo for a booking: the photo of the car booked (0152; its sample photo when it has none), else the
- *  listing's cover, else none (the placeholder). */
-export const tripPhoto = (photos: Record<string, Photo> | null, b: Pick<BookingSummary, 'vehicle_id'>, cover?: Photo | null): Photo | null =>
-  photos?.[b.vehicle_id] ?? cover ?? null;
+export { tripPhoto } from './trip-photo';
 
 /** The hero's image: the car's own photo; when it has none (no photo, or only a sample), the licensed stock photo of
  *  the model (0149), shown with its credit and "not one of our cars"; else the sample photo or the placeholder. */

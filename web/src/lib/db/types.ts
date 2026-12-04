@@ -39529,6 +39529,7 @@ export type Database = {
       server_terms_pending: { Args: { p_by: string }; Returns: Json };
       server_tip_options: { Args: { p_booking: string }; Returns: Json };
       server_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
+      server_today_board: { Args: { p_user: string }; Returns: Json };
       server_tracker_ingest: { Args: { p: Json }; Returns: Json };
       server_tracker_ingest_key: { Args: never; Returns: string };
       server_tracker_ingest_signed: { Args: { p: Json; p_sig: string; p_ts: number }; Returns: Json };

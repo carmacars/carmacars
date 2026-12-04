@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
 import { cardPhotos } from '@/lib/card-photos';
+import { CAR_OUTLINE_SVG, PHOTO_SELECTOR, imageBroken } from '@/lib/car-placeholder';
 
 // The site's motion runtime (src/styles/motion.css, docs/changes/2026-10-21-motion.md). One listener set for the
 // whole app, no library:
@@ -55,14 +56,18 @@ export function Effects() {
   // r50 hotfix2: a car photo that does not load (a missing file, the photo host down) shows the branded placeholder,
   // never the browser's broken-image icon ("?" on an iPhone)
   useEffect(() => {
-    const SEL = '.pu-photo img, .car-card img, .gallery img';
+    const SEL = PHOTO_SELECTOR;
     const broken = (img: HTMLImageElement) => {
       img.style.visibility = 'hidden';
-      img.closest('.pu-photo')?.classList.add('pu-photo--empty');
+      const box = img.closest('.pu-photo');
+      if (!box) return;
+      box.classList.add('pu-photo--empty');
+      // the car outline in its place (the photo box has no outline of its own when its file was the only content)
+      if (!box.querySelector('[data-car-placeholder]')) box.insertAdjacentHTML('beforeend', CAR_OUTLINE_SVG);
     };
     const onError = (e: Event) => { const t = e.target; if (t instanceof HTMLImageElement && t.matches(SEL)) broken(t); };
     document.addEventListener('error', onError, true);
-    document.querySelectorAll<HTMLImageElement>(SEL).forEach((img) => { if (img.complete && img.naturalWidth === 0 && img.currentSrc) broken(img); });
+    document.querySelectorAll<HTMLImageElement>(SEL).forEach((img) => { if (imageBroken(img)) broken(img); });
     return () => document.removeEventListener('error', onError, true);
   }, [path]);
 

@@ -304,6 +304,9 @@ button.pu-bar { cursor: pointer; }
   background: radial-gradient(120% 90% at 80% 10%, var(--grey-800) 0%, var(--pu-ink) 60%), var(--pu-ink); }
 .pu-photo--empty::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 22%; height: 2px; background: linear-gradient(90deg, transparent, var(--red-600), transparent); opacity: 0.75; }
 .pu-photo--empty svg { width: min(60%, 18rem); height: auto; }
+.pu-photo__outline { display: contents; }
+/* REQ-011: a photo that failed to load leaves the box and the car outline shows alone */
+.pu-photo--empty img { position: absolute; inset: 0; visibility: hidden; }
 
 /* ---------------------------------------------------------------- photo hero */
 .pu-ph { background: var(--pu-card); border-radius: var(--pu-radius); box-shadow: var(--pu-shadow-3); overflow: hidden; display: grid; min-width: 0; border: 1px solid var(--pu-hair); }

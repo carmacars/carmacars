@@ -16,7 +16,7 @@ import { PrepareAgreement } from '@/features/portal/PrepareAgreement';
 import { ReceiptEmail } from '@/features/portal/ReceiptEmail';
 import { CompleteDetails } from '@/features/portal/CompleteDetails';
 import { StepHeader } from '@/features/portal/trip';
-import { signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
+import { payBoxPlan, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
 import { myBooking, myCoverage, myTripPhotos } from '@/server/portal/data';
 import { blocksFor, openAgreement, unsignedBundle } from '@/server/portal/agreement';
 import { keyTerms, loadBundle } from '@/server/agreements/bundle';
@@ -106,6 +106,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // 0750: a deposit charged (not held) on a debit or prepaid card carries the card processing fee, non-refundable
   const debitFee = debitDeposit ? Number((await rpc('server_debit_deposit_fee', { p_amount: debitDeposit }, SR).catch(() => 0)) ?? 0) : 0;
   s = signPayOf(b);
+  const { notices } = payBoxPlan({ detailsMissing: detailsMissing.length, gate });
   const words = signPayWords(s);
   const steps = signPaySteps(s);
   const facts = bundle?.f;
@@ -230,11 +231,12 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                   </section>
                 ) : (
                   <section className="pt-card" aria-labelledby="pt-pay"><h3 className="d4" id="pt-pay">Card</h3>
-                    {detailsMissing.length > 0 ? <CompleteDetails number={b.booking_number} missing={detailsMissing} known={rd.known} then="pay" />
-                      : gate?.ok ? <><GiftPay number={b.booking_number} state={gift} depositCents={b.deposit_cents} coverageOption={b.coverage_option} debitOk={debitOk} />
-                        {!va && b.status === 'pending_payment' && (etAll?.rental_cents ?? 0) > 0 && <EtransferChoose number={b.booking_number} />}</>
-                      : gate?.reason === 'email_needed' ? <ReceiptEmail path={bookingPath(b.booking_number, 'checkout')} />
-                      : <p className="alert alert--error" role="alert" data-testid="pay-unconfirmed"><span>{GATE_MESSAGE} <Link prefetch={false} className="link" href="/account/profile">Profile</Link></span></p>}
+                    {/* REQ-294: the box always shows; what is missing is a notice above it, never in its place */}
+                    {notices.includes('details') && <CompleteDetails number={b.booking_number} missing={detailsMissing} known={rd.known} then="pay" />}
+                    {notices.includes('email') && <ReceiptEmail path={bookingPath(b.booking_number, 'checkout')} />}
+                    {notices.includes('unconfirmed') && <p className="alert alert--error" role="alert" data-testid="pay-unconfirmed"><span>{GATE_MESSAGE} <Link prefetch={false} className="link" href="/account/profile">Profile</Link></span></p>}
+                    <div data-testid="pay-box"><GiftPay number={b.booking_number} state={gift} depositCents={b.deposit_cents} coverageOption={b.coverage_option} debitOk={debitOk} />
+                      {!va && b.status === 'pending_payment' && (etAll?.rental_cents ?? 0) > 0 && <EtransferChoose number={b.booking_number} />}</div>
                   </section>)}
                 <aside className="pt-split__aside pt-first">
                   <section className="pt-card" aria-labelledby="pt-sum"><h3 className="d4" id="pt-sum">What you pay now</h3>

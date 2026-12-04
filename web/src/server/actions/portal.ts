@@ -16,6 +16,8 @@ import { requestMeta } from '@/server/request';
 import { readToken, sha256Hex, signToken } from '@/server/links';
 import { findBooking, requireUser } from '@/server/portal/data';
 import { openAgreement } from '@/server/portal/agreement';
+import { renterDetailsMissing } from '@/server/portal/renter-details';
+import { signBlockers, signBlockMessage } from '@/features/portal/renter-details';
 import { enqueuePdfJobs, kickPdfJobs } from '@/server/pdf-jobs';
 import { chargeAddedRental } from '@/server/portal/added-charge';
 import { bookingIntent, paymentFacts, reasonMessage, settleIntent, type SettleResult } from '@/server/portal/payment';
@@ -192,6 +194,10 @@ export async function signAgreement(number: string, input: SignInput): Promise<R
     const { all, need, ticked } = await signatureArgs(input, userId);
     if (!need.every((c) => ticked.has(c))) return { ok: false, code: 'invalid', message: 'Tick all four statements to sign.', fieldErrors: { consents: 'Tick all four statements.' } };
     if (!b.agreement || b.agreement.status !== 'open') return fail('There is no agreement waiting for your signature. Reload the page.');
+    // REQ-360: a renter with an address, a licence or an insurance detail still missing is stopped here until it is filled
+    // (it is saved to their account, 0195); the page shows the form in place of the signature
+    const stop = signBlockers(await renterDetailsMissing(b, userId));
+    if (stop.length) return { ok: false, code: 'invalid', message: signBlockMessage(stop), fieldErrors: { details: signBlockMessage(stop) } };
     let drawnPath: string | null = sessionPath(input);
     if (!drawnPath && input.drawn) {
       const png = pngBytes(input.drawn);
