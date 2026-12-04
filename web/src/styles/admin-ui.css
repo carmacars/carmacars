@@ -372,3 +372,7 @@ td .ad-sub { display: block; font-size: var(--fs-2xs); color: var(--text-2); mar
 @media (max-width: 30rem) { .mm__list { left: auto; right: 0; } }
 .ad__find .gn-search .gn-search__kbd { display: none; position: absolute; right: 44px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 @media (min-width: 64rem) { .ad__find .gn-search .gn-search__kbd { display: inline-grid; } .ad__find .gn-search .input { padding-right: 5.6rem; } }
+
+/* REQ-455: the Rental agreements card keeps its summary in view and folds the editing tools */
+.agreement-tools > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-size: var(--fs-sm); font-weight: 600; }
+.agreement-tools[open] > summary { margin-bottom: var(--s-2); }
