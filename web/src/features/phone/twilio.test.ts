@@ -225,7 +225,7 @@ test('r48 CM: a Voice SDK error is named with its code', async () => {
   assert.match(voiceErrorText(null), /did not go through/);
 });
 
-// 5520 (REQ-543, REQ-544, REQ-722): staff extensions
+// 5520 (REQ-543, REQ-544, REQ-725): staff extensions
 test('the business number asks for an extension, and rings as before when none is entered', () => {
   const x = extGatherTwiml({ prompt: 'Enter the extension & wait', actionUrl: 'https://carmacars.ca/api/webhooks/twilio/ext', noInputUrl: 'https://carmacars.ca/api/webhooks/twilio/incoming?ext=none' });
   assert.match(x, /<Gather input="dtmf" timeout="5" finishOnKey="#" action="https:\/\/carmacars\.ca\/api\/webhooks\/twilio\/ext" method="POST"><Say[^>]*>Enter the extension &amp; wait<\/Say><\/Gather>/);

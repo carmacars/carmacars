@@ -176,7 +176,7 @@ export function noAnswerTwiml(o: { forwardTo?: string | null; callerId?: string 
   return hangupTwiml(o.message?.trim() || 'Sorry, we could not take your call. We will call you back shortly.');
 }
 
-/** 5520 (REQ-722): the business number asks for a staff extension (the caller pressed the Quo option for it, or called the
+/** 5520 (REQ-725): the business number asks for a staff extension (the caller pressed the Quo option for it, or called the
  *  number). Digits go to actionUrl; no digits in a few seconds: noInputUrl (the usual ring of the business number). */
 export function extGatherTwiml(o: { prompt: string; actionUrl: string; noInputUrl: string }): string {
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" timeout="5" finishOnKey="#" action="${xml(o.actionUrl)}" method="POST">`

@@ -1,4 +1,4 @@
--- 99: staff extensions (migration 5520; REQ-543, REQ-544, REQ-545, REQ-547, REQ-722). Every active staff member holds an
+-- 99: staff extensions (migration 5520; REQ-543, REQ-544, REQ-545, REQ-547, REQ-725). Every active staff member holds an
 -- extension at once; a leaver frees it for the next hire; a call for an extension rings only that person, else the blanket
 -- greeting and a voicemail, never another leg; staff are told how callers reach them once the Quo option is set.
 -- Fixtures "se43". No number is bought and nothing is sent to Twilio.

@@ -363,7 +363,7 @@ export async function incomingWebhook(req: Request): Promise<Response> {
   const ring = (await rpc('server_voice_ring', { p: { from: params.From ?? null, to: params.To ?? params.Called ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as
     { enabled?: boolean; line?: boolean; ring?: Array<{ identity: string; who: string }>; seconds?: number; forward_to?: string | null; message?: string | null; caller_id?: string | null; record?: boolean } | null;
   await logIncoming(params, 'call.ringing');
-  // 5520 (REQ-722): the business number asks for a staff extension first (Quo's option forwards here); no digits: as before
+  // 5520 (REQ-725): the business number asks for a staff extension first (Quo's option forwards here); no digits: as before
   if (!ring?.line && new URL(req.url).searchParams.get('ext') !== 'none') {
     const m = (await rpc('server_ext_menu', {}, SR).catch(() => null)) as unknown as { on?: boolean; prompt?: string } | null;
     if (m?.on) return xmlResponse(extGatherTwiml({ prompt: m.prompt ?? 'Enter the extension now.', actionUrl: `${c.base}/api/webhooks/twilio/ext`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
@@ -396,7 +396,7 @@ export async function ringEndWebhook(req: Request): Promise<Response> {
   return xmlResponse(noAnswerTwiml({ forwardTo: toE164(v.forward_to), callerId: params.From ?? null, message: v.message, timeoutSeconds: v.seconds }));
 }
 
-// ================================================================ 5520: staff extensions (REQ-543, REQ-544, REQ-545, REQ-722)
+// ================================================================ 5520: staff extensions (REQ-543, REQ-544, REQ-545, REQ-725)
 type ExtRing = { found?: boolean; extension?: string; enabled?: boolean; ring?: Array<{ identity: string; who: string }>; seconds?: number; record?: boolean;
   caller_id?: string | null; greeting?: string };
 const extOf = (req: Request) => (new URL(req.url).searchParams.get('ext') ?? '').replace(/\D/g, '').slice(0, 4);

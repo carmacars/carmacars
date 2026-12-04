@@ -1,6 +1,6 @@
 # Staff extensions (Dec 4, migration 5520)
 
-REQ-132, REQ-543, REQ-544, REQ-545, REQ-547, REQ-722. Queue doc sections 2, 38 to 41 and 43.
+REQ-132, REQ-543, REQ-544, REQ-545, REQ-547, REQ-725. Queue doc sections 2, 38 to 41 and 43.
 
 ## What changed
 
@@ -8,7 +8,7 @@ REQ-132, REQ-543, REQ-544, REQ-545, REQ-547, REQ-722. Queue doc sections 2, 38 t
   being active frees it, and the next hire gets the lowest free one (REQ-545).
 - Quo's phone menu takes one digit (0 to 9), so per-person menu options cannot hold 25 or more people. Quo gets one
   option that forwards to the Twilio business number. Twilio asks the caller for the extension and rings only that
-  person's browser phone (portal and app). No Twilio number is bought per person (REQ-722: the cheaper way).
+  person's browser phone (portal and app). No Twilio number is bought per person (REQ-725: the cheaper way).
 - Not online or not answered: one blanket greeting with the person's name and position (Program setting
   phone_ext_greeting; staff cannot change it), then a voicemail of up to 2 minutes. The call is never forwarded to the
   main line or anyone else (REQ-543, REQ-544).
