@@ -24,6 +24,7 @@
 //   ENV_FILE=.env.local                          optional: NAME=value lines read into the environment (names already set win)
 import fs from 'node:fs';
 import http from 'node:http';
+import dns from 'node:dns/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -47,7 +48,7 @@ import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { cronEnabled, jobsForTick } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
 import { INBOUND_PATH, MAX_INBOUND_BYTES, SIGNATURE_HEADER, inboundSecret, routeInbound, verifyInbound } from '../src/lib/platform/inbound-email.ts';
-import { RenderGate, WindowLimiter, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
+import { RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
 
 if (process.env.ENV_FILE) {
@@ -146,6 +147,11 @@ const crawlLimiter = new WindowLimiter(60, 60_000);
 // (src/lib/platform/node-edge.ts RenderGate); a visitor from a search engine or an answer engine never waits here
 const tailGate = new RenderGate(Number(env.LONGTAIL_RENDERS) || 6, 60);
 const TAIL_WAIT_MS = 3_000;
+// REQ-667 (Dec 4): a verified Google or Bing crawler never meets the visitors' gate: it gets the page's kept copy (up to a
+// week old) or a turn in its own lane, waiting up to 20 s, so Search Console stops seeing "Busy" 503 on the pages we keep
+const crawlGate = new RenderGate(Number(env.CRAWLER_RENDERS) || 2, 100);
+const CRAWL_WAIT_MS = 20_000;
+const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), lookup: (h, o) => dns.lookup(h, o) });
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
 let sitemaps = null;
@@ -357,7 +363,12 @@ async function handle(req, res) {
     return true;
   };
   if ((method === 'GET' || method === 'HEAD') && head('rsc') !== '1' && !hasSession(head('cookie')) && !fromEngine(head('referer')) && longTail(pathname)) {
-    const leave = await tailGate.enter(TAIL_WAIT_MS);
+    const crawler = await isSearchCrawler(head('cf-connecting-ip'), ua);
+    if (crawler && sKey) {
+      const c = await copies.get(sKey);
+      if (c) { req.resume(); return htmlOut(200, copyHeaders('crawler'), c.body); }
+    }
+    const leave = crawler ? await crawlGate.enter(CRAWL_WAIT_MS) : await tailGate.enter(TAIL_WAIT_MS);
     if (!leave) {
       req.resume();
       if (await serveCopy('busy')) return;
@@ -365,6 +376,8 @@ async function handle(req, res) {
       res.end('Busy: try again in a couple of minutes.');
       return;
     }
+    // the visitor may have gone while it waited for a turn: 'close' has then fired, so the turn is given back here
+    if (res.destroyed || !res.socket || res.socket.destroyed) { leave(); req.resume(); return; }
     res.on('close', leave);
   }
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;

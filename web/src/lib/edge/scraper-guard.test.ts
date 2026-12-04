@@ -92,7 +92,7 @@ test('2350: US and Mexican term-and-place pages are out of market; Canadian plac
     '/car-rental/car-rental-near-me', '/car-rental/toronto', '/buy/ford/f-150-ca', '/buy/honda/civic', '/car-rental/suv-rental/yyz-airport', '/cars/bmw/x5/2021/xdrive40i/austin-tx',
     '/detailing/clear-bra/kingston-on', '/car-rental/suv-rental/st-louis-qc']) assert.equal(foreignPlacePage(p), false, p);
   const r = outOfMarket();
-  assert.equal(r.status, 404);
+  assert.equal(r.status, 410);
   assert.match(r.headers.get('cache-control') ?? '', /max-age=86400/);
   assert.equal(r.headers.get('x-robots-tag'), 'noindex');
   assert.ok(verifiedSearchEngine({ verifiedBotCategory: 'Search Engine Crawler' }));
@@ -134,7 +134,7 @@ test('2402: a vehicle page of a model year below the oldest one answers 404 at t
   assert.equal(oldModelYear('/cars/honda/civic/2004', 0), false, 'not known yet: never');
   assert.equal(vehiclePageYear('/t/car-detailing/honda/civic/2019/ex'), 2019);
   const r = oldYearGone();
-  assert.equal(r.status, 404);
+  assert.equal(r.status, 410);
   assert.equal(r.headers.get('x-robots-tag'), 'noindex');
 });
 test('2402: province, territory and country pages follow their region (the /car-rental hub links, every place tree)', () => {

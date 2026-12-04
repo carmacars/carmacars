@@ -107,6 +107,10 @@ select test.eq('Edit booking: on car 1, rental, plan and total unchanged', ((tes
 
 -- ================================================================ cleanup
 update program_settings p set weekend_premium_bps = s.weekend_premium_bps from sw293_prog s where p.id = s.id;
+-- the three cars' weekend rate equals daily (allowed only while the premium was 0): raise it, so the rule of
+-- 99_weekend_above_daily (no current card with weekend at or below daily) holds for the files after this one
+update rate_cards r set weekend_rate_cents = r.daily_rate_cents + 100 from test.sw293 t
+ where r.vehicle_id = (t.v ->> 'vehicle_id')::uuid and r.effective_to is null;
 update fee_defaults f set amount_cents = s.amount_cents, note = s.note from sw293_fee s where f.id = s.id;
 update fee_defaults f set amount_cents = s.amount_cents, note = s.note from sw293_lux s where f.id = s.id;
 delete from fee_defaults where note = 'test sw293';

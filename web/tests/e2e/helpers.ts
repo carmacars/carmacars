@@ -229,15 +229,16 @@ export async function drawOn(page: Page, pad: Locator, points = 24) {
  *  line), the reading, each key term initialled, each consent, the drawn signature; resolves once the page's Sign
  *  button may be pressed. */
 /** REQ-186 (5420): the full name in its own field (the signature itself is drawn), saved when the field is left. */
-export async function signFullName(flow: Locator, name?: string) {
+export async function signFullName(flow: Locator, name?: string, stayInField = false) {
   const f = flow.getByTestId('esign-full-name');
   // the name on file unless a test types another (a different name raises a To do for staff)
   await f.fill(name ?? (await f.getAttribute('data-signer')) ?? '');
-  await f.blur();
+  // REQ-671: an iPhone does not leave the field when the finger goes to the signature box; stayInField signs that way
+  if (!stayInField) await f.blur();
   await expect(flow.getByTestId('esign-name-saved')).toBeVisible({ timeout: 15_000 });
 }
 
-export async function strongSign(page: Page, scope: Page | Locator = page, channel: 'sms' | 'email' = 'sms', useCode = false) {
+export async function strongSign(page: Page, scope: Page | Locator = page, channel: 'sms' | 'email' = 'sms', useCode = false, stayInNameField = false) {
   const flow = scope.getByTestId('esign-flow');
   await expect(flow).toBeVisible({ timeout: 20_000 });
   // 0186: the code is optional (Program settings, off by default): the step is a link then; useCode opens it anyway
@@ -288,7 +289,7 @@ export async function strongSign(page: Page, scope: Page | Locator = page, chann
     await expect(flow.getByTestId(id!)).toBeChecked({ timeout: 10_000 });
   }
   await expect(flow.locator('input[data-testid^="esign-consent-"]:not(:checked)')).toHaveCount(0, { timeout: 15_000 });
-  await signFullName(flow);
+  await signFullName(flow, undefined, stayInNameField);
   await drawOn(page, flow.getByTestId('signature-pad'), 30);
   await expect(flow).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
   // the page's Sign button takes the session once the drawn signature is stored

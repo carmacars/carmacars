@@ -26,3 +26,6 @@ export interface EsignView {
 
 /** What the sign button sends once the session is ready. */
 export interface EsignReady { session: string; method: 'drawn' | 'typed'; drawnPath?: string; typedName?: string }
+
+/** REQ-671: the first signing step still missing: what to do, and the id of the element on the page that holds it. */
+export interface EsignMissing { text: string; target: string | null }
