@@ -90,7 +90,7 @@ const booking = { booking: str('The booking number, for example CC-10482') };
 const FNS = ['cs', 'fleet', 'finance', 'sales_in_person', 'sales_remote', 'field'];
 
 export const ADMIN_TOOLS: Tool[] = [
-  read('get_settings', 'Settings', 'Settings as Admin > Settings shows them. Without section: the Program settings (prices, policies, switches) and the site settings, with the names of the other parts, and card_payments (on, provider stripe | helcim | off, why off, the processor\'s charges and payouts, the e-Transfer email renters send to); with section (fee_defaults, fee_types, deposit_tiers, classes, coverage, promo_codes, ...): that part. Read only.',
+  read('get_settings', 'Settings', 'Settings as Admin > Settings shows them. Without section: the Program settings (prices, policies, switches) and the site settings, with the names of the other parts, and card_payments (on, provider airwallex | off, why off, the processor\'s charges and payouts, the e-Transfer email renters send to); with section (fee_defaults, fee_types, deposit_tiers, classes, coverage, promo_codes, ...): that part. Read only.',
     { section: str('One part, for example program, site, fee_defaults, deposit_tiers, staff') }),
   read('list_cars', 'List cars', 'Cars in the fleet with their status, owner, current rates and fee overrides. Filter by status or search by plate, name or VIN.',
     { query: str('A plate, a car name or a VIN'), status: str('A vehicle status'), ...PAGE }),
@@ -313,7 +313,24 @@ export const HELCIM_TOOLS: Tool[] = [
   write('helcim_record_paid', 'Record a Helcim payment', 'Record on its booking a Helcim card transaction that Helcim shows approved but the site never recorded, and never charge, capture or refund. A payment the site started for the booking (its card window closed before it came back): recorded exactly as Helcim\'s webhook would. Untied, taken in the Helcim dashboard or on its terminal: linked when its amount is exactly what is open on the booking (the rental and fees, the deposit, or both), the preview says how. Refused when it is not approved, for another booking, already recorded, or of another amount.', ['booking', 'transaction_id'],
     { booking: str('The booking number'), transaction_id: str('The Helcim transaction id (digits), as helcim_find_payments lists it') })
 ];
-TOOLS.push(...HELCIM_TOOLS);
+// REQ-689 (Dec 2026): Helcim rejected the account and never went live: its tools are kept off the list.
+
+// REQ-741 (5730): Airwallex, the card processor since Dec 2026, read live beside what the site recorded (airwallex-inspect.ts).
+// Never moves money: the reads only GET; airwallex_record_paid only records a payment Airwallex shows succeeded, as its
+// webhook would; airwallex_payment_link makes a link and sends nothing; airwallex_import_payouts writes reconciliation rows.
+export const AIRWALLEX_TOOLS: Tool[] = [
+  read('airwallex_account', 'Airwallex account', 'Live from Airwallex: whether the API key works, whether the webhook secret is set, the environment, the last 24 hours of payments (succeeded, held, failed, refunded), open disputes and the last settlements to the bank. Read only.'),
+  read('airwallex_find_payments', 'Find Airwallex payments', 'Live from Airwallex: the payments (succeeded, and holds waiting for capture) in a time window (the last 24 hours by default; hours up to 2160, or from and to; 90 days at most), newest first, optionally only one amount (amount_cents). Each with its id (int_...), amount, status, when, the card brand and last 4 only, the payment link it came from, and whether the site recorded it (and on which booking). Payments no booking knows (an Airwallex payment link or the dashboard) are flagged untied: airwallex_record_paid with the booking links them. Read only.',
+    { hours: { type: 'number', minimum: 1, maximum: 2160, description: 'The window, in hours back from to (24 by default, 2160 at most)' }, from: { type: 'string', format: 'date-time', description: 'The start of the window (instead of hours)' },
+      to: { type: 'string', format: 'date-time', description: 'The end of the window (now by default)' }, amount_cents: { type: 'integer', minimum: 1, description: 'Only payments of exactly this amount, in cents' } }),
+  write('airwallex_record_paid', 'Record an Airwallex payment', 'Record on its booking an Airwallex payment that Airwallex shows succeeded but the site never recorded, and never charge, capture or refund. A payment the site started for the booking: recorded exactly as the webhook would. Untied (an Airwallex payment link or the dashboard): linked when its amount is exactly what is open on the booking (the rental and fees, the deposit, or both); the preview says how. Refused when it did not succeed, belongs to another booking, is already recorded, or is of another amount.', ['booking', 'payment_intent'],
+    { booking: str('The booking number'), payment_intent: str('The Airwallex payment id (int_...), as airwallex_find_payments lists it') }),
+  write('airwallex_payment_link', 'Make an Airwallex payment link', 'Make an Airwallex payment link for a booking (card, Apple Pay, Google Pay; one use; expires in 7 days). Nothing is sent: the result has the link to send. When it is paid, the payment is recorded on the booking by itself (or a To do says why not).', ['booking', 'amount_cents'],
+    { booking: str('The booking number'), amount_cents: { type: 'integer', minimum: 1, description: 'The amount to collect, in cents' }, note: str('What it is for, shown on the payment page (optional)') }),
+  write('airwallex_import_payouts', 'Import Airwallex payouts', 'Import the Airwallex settlements paid to the bank in a window of dates (the last 30 days by default, 92 at most) into Payout reconciliation, each with the payments, refunds and fees it holds, matched to the site\'s payments. Nothing moves money; importing again adds only what is new.', [],
+    { from: { type: 'string', format: 'date', description: 'The first day (30 days before to by default)' }, to: { type: 'string', format: 'date', description: 'The last day (today by default)' } })
+];
+TOOLS.push(...AIRWALLEX_TOOLS);
 
 // r50 (3730): an owner's cars, as the Admin owner and application pages: approve with terms (a fleet supplier's car goes on
 // the lease at its requested tier, with the lease agreement and the ServiceOntario forms for e-signing), put a car on the

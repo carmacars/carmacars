@@ -1,6 +1,7 @@
 'use server';
 import type { ActionResult } from '@/features/forms/schemas';
 import { env } from '@/lib/env';
+import { rpc } from '@/lib/db/repo';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { extendedRefusedText } from '@/server/pay-card';
 import { payLinkFacts, settlePayreq, type PayLinkFacts } from '@/server/paylink';
@@ -11,14 +12,25 @@ import { CARD_OFF_RENTER, cardPaymentsOn } from '@/server/card-provider';
 type R<T = unknown> = ActionResult<T>;
 const fail = (m: string): R<never> => ({ ok: false, code: 'refused', message: m });
 
-export interface PayLinkStart { provider: 'stripe' | 'fake' | 'helcim' | 'off'; clientSecret: string; publishableKey: string | null; kind: PayLinkFacts['kind']; amountCents: number; legalName: string }
+export interface PayLinkStart { provider: 'airwallex' | 'stripe' | 'fake' | 'helcim' | 'off'; clientSecret: string; publishableKey: string | null; kind: PayLinkFacts['kind']; amountCents: number; legalName: string }
 export async function payLinkStart(token: string): Promise<R<PayLinkStart>> {
   const f = await payLinkFacts(token);
   if (!f || f.status !== 'open' || !f.intent_id) return fail('This link is no longer open. Ask us for a new one.');
   // hotfix 3650: card payments paused: no card form (the page shows the e-Transfer details once it reloads)
   if (!(await cardPaymentsOn())) return fail(CARD_OFF_RENTER);
   const p = await payments();
-  const i = f.kind === 'setup' ? await p.retrieveCardSetup(f.intent_id) : await p.retrieveIntent(f.intent_id);
+  let i = f.kind === 'setup' ? await p.retrieveCardSetup(f.intent_id) : await p.retrieveIntent(f.intent_id);
+  // REQ-741: an Airwallex client secret lasts 60 minutes and cannot be renewed: a link opened later gets a new intent with
+  // the same amount and purpose, captured by settlePayreq after its checks as before. The old one is cancelled first, so a
+  // tab still open on it can never pay it too.
+  if (p.name === 'airwallex' && f.kind !== 'setup' && i.status === 'requires_payment_method' && !i.clientSecret) {
+    try { await p.cancelIntent(i.id, `payreq:${f.id}:renew-cancel:${i.id}`); } catch { return fail('This link was just used. Reload the page.'); }
+    const fresh = await p.createStaffIntent({ amountCents: i.amountCents, customerId: i.customerId ?? '', capture: 'manual',
+      extendedHold: f.kind === 'hold' && i.metadata.capture === 'preauth', description: `CarmaCars booking ${i.metadata.booking_number ?? ''}`.trim(),
+      metadata: { ...i.metadata }, idempotencyKey: `payreq:${f.id}:renew:${i.id}` });
+    await rpc('server_payreq_attach', { p_id: f.id, p_intent: fresh.id }, { role: 'service_role' });
+    i = fresh;
+  }
   return { ok: true, data: { provider: p.name, clientSecret: i.clientSecret ?? '', publishableKey: env().NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null, kind: f.kind, amountCents: f.amount_cents, legalName: f.renter_name } };
 }
 

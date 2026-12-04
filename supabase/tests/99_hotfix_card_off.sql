@@ -47,12 +47,12 @@ begin
 end $$;
 
 -- ================================================================ 1. the switch: on by default, off by the setting
-select test.eq('card_payments is on and the provider stripe by default',
+select test.eq('card_payments is on and the provider airwallex by default (REQ-741)',
   (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'card_payments') || '/'
-  || (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'card_provider'), 'true/''stripe''::text');
+  || (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'card_provider'), 'true/''airwallex''::text');
 select test.throws('the provider is stripe or helcim', $$update program_settings set card_provider = 'square'$$, 'card_provider');
-select test.eq('with the processor taking charges, card payments are on (stripe)',
-  (select (s ->> 'on') || '/' || (s ->> 'provider') from (select app.card_payments_state() s) x), 'true/stripe');
+select test.eq('with the processor taking charges, card payments are on (airwallex, REQ-741)',
+  (select (s ->> 'on') || '/' || (s ->> 'provider') from (select app.card_payments_state() s) x), 'true/airwallex');
 update program_settings set card_payments = false;
 select test.eq('the setting off: provider off, reason setting', (select (s ->> 'on') || '/' || (s ->> 'provider') || '/' || (s ->> 'reason') from (select app.card_payments_state() s) x), 'false/off/setting');
 update program_settings set card_payments = true, card_provider = 'helcim';

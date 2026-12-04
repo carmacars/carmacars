@@ -4,6 +4,7 @@ import type { PaymentsAdapter } from './types';
 import type { TerminalAdapter } from './terminal';
 import type { FakePayments } from './fake';
 import type { HelcimAdapter } from './helcim';
+import type { AirwallexAdapter } from './airwallex';
 import { cardProvider, CardsOffError, type CardProvider } from './provider';
 
 /** r50: the card processor in use (provider.ts): helcim, stripe, off or fake. */
@@ -19,7 +20,11 @@ let cached: PaymentsAdapter | undefined;
 export async function payments(): Promise<PaymentsAdapter> {
   if (cached) return cached;
   const p = provider();
-  if (p === 'helcim') {
+  if (p === 'airwallex') {
+    const [{ airwallexAdapter }, { airwallexApi }] = await Promise.all([import('./airwallex'), import('./airwallex-api')]);
+    const e = env();
+    cached = airwallexAdapter(airwallexApi({ clientId: required('AIRWALLEX_CLIENT_ID'), apiKey: required('AIRWALLEX_API_KEY'), env: e.AIRWALLEX_ENV }), { env: e.AIRWALLEX_ENV });
+  } else if (p === 'helcim') {
     const [{ helcimAdapter }, { dbHelcimStore }] = await Promise.all([import('./helcim'), import('./helcim-store')]);
     const t = env().HELCIM_TERMINAL_ID;
     cached = helcimAdapter(required('HELCIM_API_TOKEN'), dbHelcimStore(), { terminalId: t ? Number(t) : undefined });
@@ -56,6 +61,25 @@ export async function helcimAccount(): Promise<{ charges: boolean; payouts: bool
   }
 }
 
+/** REQ-741: the Airwallex adapter, only when Airwallex is the processor (the webhook, the connector, the account check). */
+export async function airwallexOnly(): Promise<AirwallexAdapter | null> {
+  const p = await payments();
+  return p.name === 'airwallex' ? (p as AirwallexAdapter) : null;
+}
+
+/** REQ-741: Airwallex's account as the card-off seam reads a processor: a sign-in that works counts as taking charges (the
+ *  account's own state is in the dashboard); refused credentials as not. */
+export async function airwallexAccount(): Promise<{ charges: boolean; payouts: boolean; reason: string | null } | null> {
+  const a = await airwallexOnly();
+  if (!a) return null;
+  try { await a.api.login(); return { charges: true, payouts: true, reason: null }; }
+  catch (e) {
+    const status = (e as { status?: number }).status ?? 0;
+    if (status === 401 || status === 403) return { charges: false, payouts: false, reason: `Airwallex refused the API key (${status})` };
+    throw e;
+  }
+}
+
 /** The fake adapter, only when it is the one in use (local and tests). */
 export async function fakeOnly(): Promise<FakePayments | null> {
   const p = await payments();
@@ -71,9 +95,9 @@ export async function terminal(): Promise<TerminalAdapter> {
     const { stripeTerminal } = await import('./terminal');
     terminalCached = stripeTerminal(required('STRIPE_SECRET_KEY'));
   } else if (p !== 'fake') {
-    // r50: Stripe Terminal readers belong to Stripe; with Helcim (or cards off) a card on a reader is taken on Helcim's own
+    // r50: Stripe Terminal readers belong to Stripe; with Airwallex, Helcim (or cards off) a card on a reader is taken on Helcim's own
     // terminal and recorded with the connector's helcim_record_paid
-    const no = async (): Promise<never> => { throw new Error('Card readers are Stripe\'s and Stripe is not the card processor: take the card on the Helcim terminal, then record it (helcim_record_paid)'); };
+    const no = async (): Promise<never> => { throw new Error('Card readers are Stripe\'s and Stripe is not the card processor: take the card in Airwallex (a payment link or its app), then record it (airwallex_record_paid)'); };
     terminalCached = new Proxy({ name: 'stripe' } as unknown as TerminalAdapter, { get: (t, k) => (k === 'then' ? undefined : k === 'name' ? 'off' : (t as unknown as Record<string, unknown>)[k as string] ?? no) });
   } else {
     const { fakeTerminal } = await import('./terminal-fake');

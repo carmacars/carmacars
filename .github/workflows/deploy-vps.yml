@@ -146,6 +146,10 @@ jobs:
       # Workers AI over its REST API (the free daily allowance): a token with Account > Workers AI > Read only
       WORKERS_AI_API_TOKEN: ${{ secrets.WORKERS_AI_API_TOKEN }}
       QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+      # REQ-741: Airwallex, the card processor (docs/ops/airwallex-setup.md). Without both keys cards stay off (e-Transfer)
+      AIRWALLEX_CLIENT_ID: ${{ secrets.AIRWALLEX_CLIENT_ID }}
+      AIRWALLEX_API_KEY: ${{ secrets.AIRWALLEX_API_KEY }}
+      AIRWALLEX_WEBHOOK_SECRET: ${{ secrets.AIRWALLEX_WEBHOOK_SECRET }}
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_API_KEY: ${{ secrets.TWILIO_API_KEY }}
       TWILIO_API_SECRET: ${{ secrets.TWILIO_API_SECRET }}
@@ -220,7 +224,7 @@ jobs:
           RENTALCOVER_API_BASE: ${{ vars.RENTALCOVER_API_BASE }}
         run: |
           set -euo pipefail
-          export APP_ENV=production DATA_BACKEND=supabase NEXT_PUBLIC_APP_URL="$APP_URL" PAYMENTS_PROVIDER=helcim VIN_DECODER=vpic QUO_PROVIDER=quo AUTH_OAUTH_PROVIDERS=google
+          export APP_ENV=production DATA_BACKEND=supabase NEXT_PUBLIC_APP_URL="$APP_URL" PAYMENTS_PROVIDER=airwallex VIN_DECODER=vpic QUO_PROVIDER=quo AUTH_OAUTH_PROVIDERS=google
           export MAPS_PROVIDER="${MAPS_PROVIDER:-fake}"
           # files: Supabase Storage on the server (the Worker's R2 bindings do not exist there); photos from its public bucket
           export STORAGE_PROVIDER=supabase

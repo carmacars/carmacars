@@ -2,11 +2,11 @@
 // database (app.card_payments_state: the Program setting card_payments and the processor's own state); this file holds
 // the words and the small rules the renter pages, the staff Money tab and the tests share. Pure.
 
-/** The card processor seam: stripe today, helcim once its adapter is in, off when cards cannot be taken. */
-export type CardProvider = 'stripe' | 'helcim' | 'off';
+/** The card processor seam: airwallex (REQ-741), stripe and helcim for history, off when cards cannot be taken. */
+export type CardProvider = 'airwallex' | 'stripe' | 'helcim' | 'off';
 
 export interface CardPayments {
-  on: boolean; provider: CardProvider; configured_provider: 'stripe' | 'helcim'; setting_on: boolean;
+  on: boolean; provider: CardProvider; configured_provider: 'airwallex' | 'stripe' | 'helcim'; setting_on: boolean;
   reason: 'setting' | 'processor' | null; e_transfer_email: string | null;
   /** 5110: the company's deposit account for direct deposit (Program settings cc_pay_*, typed by an Admin); null when not set */
   direct_deposit?: { account_name: string | null; bank: string | null; institution: string | null; transit: string | null; account: string } | null;
