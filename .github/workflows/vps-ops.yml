@@ -260,6 +260,9 @@ jobs:
           docker logs --since 96h supabase-db 2>&1 | grep -E 'duration: [0-9]{4,}' > /tmp/slow.txt || true
           wc -l < /tmp/slow.txt
           grep -oE '"public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\(' /tmp/slow.txt | sort | uniq -c | sort -rn | head -n 25
+          echo "== slow door calls (over 2 s) by call and name, 96 h (identifiers only)"
+          docker logs --since 96h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | grep -oE '\\?"p_call\\?": ?\\?"[a-z_]+\\?", ?\\?"p_name\\?": ?\\?"[a-z_]*' | tr -d '\\"' | sed -E 's/p_call: ?//; s/, ?p_name: ?/ /' | sort | uniq -c | sort -rn | head -n 30
+          echo "door slow lines: $(docker logs --since 96h supabase-db 2>&1 | grep -cE 'duration: [0-9]{4,}.*"public"\."?door' || true), with parameters after: $(docker logs --since 96h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | grep -c 'parameters:' || true)"
           echo "== slow statements per hour"
           grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}' /tmp/slow.txt | sort | uniq -c | tail -n 96
           echo "== Postgres errors by kind (96 h)"
