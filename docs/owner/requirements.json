@@ -8650,5 +8650,17 @@
     "done_when": "On production, 5 test signatures in a row each get match, unsure or mismatch from the model within 30 seconds; a forced model failure records unsure with a To do; no signature is left \"not checked\".",
     "proof": "not started",
     "test": "to be added with the work"
+  },
+  {
+    "id": "REQ-724",
+    "title": "A short sound plays for a new lead, a new visitor, a new live chat message and a new notification",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 4 11:11",
+    "owner_quote": "\"there should be some sort of noise that happens on the website when you are getting a new lead or a new visitor or a new live chat message, or a new notification pops up in your account.\"",
+    "rule": "In the Admin and staff portals, an open tab plays a distinct short sound for a new lead, a new website visitor, a new live chat message from a customer and any new in-app notification. Nothing plays for the person's own action (a lead they added, their own visit, their own chat reply, an alert their own action caused) or for test records. Sounds unlock on the first click or key press (browser autoplay rules). Each person can mute all sounds from the header and each kind in Alerts, Settings. Related: REQ-614, REQ-670.",
+    "done_when": "in an open Admin or staff tab, a new lead, visitor, customer chat message and notification each play their own sound (leads, chats and notifications within a few seconds, visitors within 20 seconds); the person's own actions play nothing; muting stops it; unit tests cover the choice of sound and the mute.",
+    "proof": "not started",
+    "test": "to be added with the work"
   }
 ]
