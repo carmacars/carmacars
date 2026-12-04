@@ -27,11 +27,13 @@ create table web_presence_targets (
   live_url      text check (live_url is null or live_url ~ '^https://[^[:space:]]+$'),
   partner_id    uuid unique references partners (id) on delete cascade,
   referral_partner_id uuid unique references referral_partners (id) on delete cascade,
+  -- where the ask comes from: a partner and a referral partner with the same business name are two asks
+  source        text generated always as (case when partner_id is not null then 'partner' when referral_partner_id is not null then 'referral' else 'list' end) stored,
   live_at       timestamptz,
   updated_by    uuid references users (id),
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
-  unique (name, kind),
+  unique (name, kind, source),
   check (status <> 'live' or live_url is not null)
 );
 comment on table web_presence_targets is 'REQ-665 (5825): the backlink and web presence work list: profiles, directories and backlink asks, with the live link once made.';
