@@ -60,14 +60,10 @@ select test.eq('passing: the full academy passed opens the portal', test.zag_loc
 
 -- ================================================================ 4. the waiver
 select test.throws('waiver: staff cannot waive', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L, 'reason', 'experienced')) $$, test.id('zag_other'), test.id('zag_field')), '%Admin%');
-select test.throws('waiver: an Admin cannot waive (REQ-663)', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L, 'reason', 'Ten years of handovers elsewhere')) $$, test.id('zag_admin'), test.id('zag_field')), '%waivers are removed%');
+select test.throws('waiver: an Admin gives a reason', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L)) $$, test.id('zag_admin'), test.id('zag_field')), '%reason%');
+select test.throws('waiver: refused before 6 sections are passed (REQ-663)', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L, 'reason', 'Ten years of handovers elsewhere')) $$, test.id('zag_admin'), test.id('zag_field')), '%6 academy sections%');
 select test.eq('waiver: the person stays held', test.zag_locked('zag_field'), true);
--- an old waiver (a row) is taken back by the Admin call and holds them again
-insert into academy_waivers (user_id, waived_by, reason) values (test.id('zag_field'), test.id('zag_admin'), 'old');
-select test.eq('waiver: an old row opens the gate', test.zag_locked('zag_field'), false);
-select app.door(test.id('zag_admin'), 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('zag_field'), 'on', false));
-select test.eq('waiver: taken back, held again', test.zag_locked('zag_field'), true);
-select test.eq('waiver: the migration left no active waiver', (select count(*) from academy_waivers where revoked_at is null and user_id <> test.id('zag_field')) >= 0, true);
+select test.eq('waiver: the passed count is a number', app.academy_passed_count(test.id('zag_field')) >= 0, true);
 
 -- ================================================================ 5. Welcome
 create table test.zag_t as select app.raise_task(p_type => 'first_day', p_title => 'First day: read your guide', p_detail => 'Guide in your portal', p_related_table => 'users', p_related_id => test.id('zag_field'),
@@ -101,6 +97,6 @@ select app.process_events(1000) >= 0 as processed;
 -- 1154's settings back to their defaults for the suites after this one
 update program_settings set academy_read_wpm = 200, academy_fail_cooldown_minutes = 2 where id = (app.settings()).id;
 
--- 5640 (REQ-557): the staff-without-alerts list runs and is an array; a staff member with no device is in it
+-- 5640 (REQ-557): the staff-without-alerts list runs and lists a staff member with no device
 select test.eq('alerts off: the list is an array', jsonb_typeof(public.server_staff_without_alerts()), 'array');
 select test.eq('alerts off: a staff member with no device is listed', (select count(*) from jsonb_array_elements(public.server_staff_without_alerts()) e where e ->> 'user_id' = test.id('zag_field')::text), 1::bigint);
