@@ -201,9 +201,8 @@ export function parseQuoEvent(body: unknown, deliveryId?: string | null, ourNumb
   };
 }
 
-/** 2026-12-04: a text Quo delivers later than this (its retries, or failed deliveries sent again after an outage) gets no
- *  AI auto-reply. The missed-call text is decided in the database (app.phone_missed): turn it off in Program settings
- *  while old deliveries are sent again. */
+/** 2026-12-04 (REQ-707): an event Quo delivers later than this (its retries, or failed deliveries sent again after an
+ *  outage) is recorded only: no AI auto-reply, and the text it queued is closed unsent (server/phone.ts). */
 export const LATE_MINUTES = 30;
 export function isLate(at: string | null | undefined, nowMs = Date.now()): boolean {
   const t = at ? Date.parse(at) : NaN;
