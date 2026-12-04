@@ -98,7 +98,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
         <aside className="pt-split__aside stack-lg">
           <section className="pt-card" aria-labelledby="pt-price"><h2 className="d4" id="pt-price">Price</h2>
             <PriceBreakdown lines={lines} hst={o.hst_cents} total={o.renter_due_cents} totalLabel="Total due at booking" insurer={o.insurer_share_cents || undefined} deposit={o.deposit_cents} />
-            <OfferActions number={b.booking_number} version={o.version} licenceMissing={!!missing?.length} />
+            <OfferActions number={b.booking_number} version={o.version} />
           </section>
         </aside>
       </div>

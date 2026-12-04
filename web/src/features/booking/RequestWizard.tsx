@@ -30,6 +30,7 @@ import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
 import { addonsPayload } from '@/features/addons/model';
 import { useBookingGame } from '@/features/games/BookingGame';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
+import { StuckHelp } from './StuckHelp';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { gatePhone, usePhoneGate } from '@/features/phone-gate/usePhoneGate';
@@ -48,6 +49,8 @@ export interface WizardProps {
   options: CarOption[]; initialCar: WizardCar | null; initialSlug: string | null; rules: RequestRules; airports: { code: string; name: string; surcharge_cents: number | null }[];
   tokens: LabelTokens & Record<'notice' | 'turnaround' | 'offerHours' | 'hst' | 'minAge' | 'licence' | 'addDrvPct' | 'cEarly' | 'c2' | 'nonRef' | 'winter' | 'winterCap' | 'baby' | 'babyCap' | 'maxDays' | 'brand', string>;
   agreeLine: string; ourAddress: string | null;
+  /** REQ-711: the business phone for the call-us note on the pricing steps (null when none is set) */
+  phone?: { tel: string; display: string } | null;
   /** the RentalCoverage suggestion's name when an Admin has turned it on, else null */
   affiliate?: string | null;
   /** 0280: the phone number box (site_facts().phone_gate) */
@@ -623,6 +626,7 @@ export function RequestWizard(p: WizardProps) {
         </aside>
       </div>
       {game.popup}
+      <StuckHelp active={step === 4 || step === 5} stepKey={step} phone={p.phone ?? null} />
     </div>
   );
 }

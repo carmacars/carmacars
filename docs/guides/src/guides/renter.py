@@ -151,7 +151,7 @@ def build():
     g.task('Approve, ask for a change, or decline')
     g.steps([
         'Check the price, the dates, the place and any message from our team. The black bar shows how long the offer stays open.',
-        f'All good? Press {B("Approve and continue")} to sign and pay. No licence on file yet? The button says {B("Upload your licence to accept")}: upload it, then come back.',
+        f'All good? Press {B("Approve and continue")} to sign and pay. No licence on file yet? You can still approve: we check the licence before pickup, and sending it early makes pickup faster.',
         f'Want something different? Press {B("Ask for a change")}, write what you need, then {B("Send request")}.',
         f'Not going ahead? Press {B("Decline offer")}, then {B("Decline this offer")}.',
     ], shot=S('renter/03-offer-desktop', 0, 280, 1440, 1110,
