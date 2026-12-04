@@ -45,8 +45,10 @@ create or replace function test.s37r(p_vehicle uuid, p_from interval, p_to inter
                             'source', 'phone', 'coverage_option', 1, 'renter_id', test.id('renter:sc_rita'), 'payment', jsonb_build_object('mode', 'link')) || p $$;
 create or replace function test.s37m() returns date language sql stable as $$ select (app.month_start(app.today()) - interval '1 month')::date $$;
 create or replace function test.s37past(p_vehicle uuid, p_day integer, p_days integer, p_renter text default 'sc_rita') returns jsonb language sql as $$
-  select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', app.local_midnight(test.s37m() + p_day - 1) + interval '10 hours',
-    'return_at', app.local_midnight(test.s37m() + p_day - 1 + p_days) + interval '10 hours', 'source', 'phone', 'coverage_option', 1, 'past', true,
+  -- 10:00 Toronto time at both ends: midnight plus ten hours is 09:00 on the day the clocks fall back (Nov 1, 2026),
+  -- which made a rental starting that day an hour longer and a day more (Dec 2 CI: 52 days, not 49)
+  select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', ((test.s37m() + p_day - 1) + time '10:00') at time zone 'America/Toronto',
+    'return_at', ((test.s37m() + p_day - 1 + p_days) + time '10:00') at time zone 'America/Toronto', 'source', 'phone', 'coverage_option', 1, 'past', true,
     'renter_id', test.id('renter:' || p_renter), 'payment', jsonb_build_object('mode', 'other_way', 'method', 'cash')) $$;
 -- an Admin records a completed, paid past rental and credits a staff member as having sourced it
 create or replace function test.s37sold(p_k text, p_staff text, p_spec jsonb) returns void language plpgsql as $$
