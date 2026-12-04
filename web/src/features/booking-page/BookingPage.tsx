@@ -287,6 +287,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // Release 47: the deposit in one chip beside the status, for every role (Sales could not easily tell whether a hold was taken)
   const depChip = b.bill_to === 'insurer' ? null : depositChip(b.status, Number(b.deposit_cents ?? 0), b.deposit, !!(b as unknown as R).deposit_waived_at, depPending);
   const depLine = depositPendingLine(depPending);
+  // the winter tire fee (5142): Admins, Finance; customer service and Sales while Program settings let them change fees
+  const mayWinter = notOwner && (can.admin || fn === 'finance' || fn === 'cs' || fn === 'sales') && !['cancelled', 'declined', 'expired', 'no_show', 'closed'].includes(String(b.status));
+  const winterAddon = (b.addons ?? []).find((a) => a.code === 'winter_tire');
+  const winterLine = winterAddon ? `Winter tires: ${money(Number(winterAddon.unit_price_cents), { cents: true })} a day${mayWinter ? ' (change it on the Money tab)' : ''}` : null;
   const showRolling = !!rolling && !!(rolling.on || (rolling.may_turn_on && rolling.may_change));
   const showCheckins = !!checkins && (checkins.on || checkins.may_switch);
   // the next step under the status (2026-10-30): one sentence, and a button only when the viewer can do the step
@@ -493,9 +497,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               <div><dt><b>Total at booking</b></dt><dd><b>{$(b.total_due_at_booking_cents)}</b></dd></div></dl>
           </Card>}
           <Card title="Add-ons" testId="booking-addons-card"><BookingAddons items={b.addons ?? []} status={b.status} refresh={[base]} canRemove={can.addonRemove} /></Card>
-          {/* R50 hotfix 2 (5142): the winter tire fee of this rental, insurer rentals too (Admins, Finance; customer service and Sales while Program settings let them change fees) */}
-          {notOwner && (can.admin || fn === 'finance' || fn === 'cs' || fn === 'sales') && !['cancelled', 'declined', 'expired', 'no_show', 'closed'].includes(String(b.status)) &&
-            <Card title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}
+          {/* REQ-686/queue note: the winter tire fee form lives on the Money tab with the other fees; the overview shows one line */}
+          {winterLine && <p className="small" data-testid="booking-winter-line">{winterLine}</p>}
           <Card title="Open tasks"><Table rows={b.tasks} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap' }, { key: 'queue', label: 'Queue' }, { key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }]} /></Card>
         </div>
       )}
@@ -510,6 +513,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             waived={!!(b as unknown as R).deposit_waived_at} lineAdmin={can.admin} expiredSettle={can.admin || can.settleDeposit || (viewer.role === 'staff' && viewer.fn === 'fleet')}
             rentalExtras={<>
               {fees && <BookingFees key="bm-fees" x={fees} withBalance={false} />}
+              {mayWinter && <Card key="bm-winter" title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}
               {payments?.some((r) => r.status === 'failed') && <Card key="bm-failed" title="Card payments that failed"><Table rows={payments.filter((r) => r.status === 'failed')} empty="No payments."
                 cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'purpose', label: 'Purpose' }, ...(can.admin ? [{ key: 'method', label: 'Method' }] : []), { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'card_last4', label: 'Card' },
                   // r44: what became of the attempt, from real money only: settled by a payment recorded another way, nothing
