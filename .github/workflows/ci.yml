@@ -657,6 +657,8 @@ jobs:
                  + (if env.WALLET_PASS_CERT and env.WALLET_PASS_KEY and env.WALLET_WWDR_CERT and env.WALLET_PASS_TYPE_ID and env.WALLET_TEAM_ID
                     then {WALLET_PASS_CERT: env.WALLET_PASS_CERT, WALLET_PASS_KEY: env.WALLET_PASS_KEY, WALLET_WWDR_CERT: env.WALLET_WWDR_CERT,
                           WALLET_PASS_TYPE_ID: env.WALLET_PASS_TYPE_ID, WALLET_TEAM_ID: env.WALLET_TEAM_ID} else {} end)
+                 + (if env.GOOGLE_WALLET_ISSUER_ID and env.GOOGLE_WALLET_SA_EMAIL and env.GOOGLE_WALLET_SA_KEY
+                    then {GOOGLE_WALLET_ISSUER_ID: env.GOOGLE_WALLET_ISSUER_ID, GOOGLE_WALLET_SA_EMAIL: env.GOOGLE_WALLET_SA_EMAIL, GOOGLE_WALLET_SA_KEY: env.GOOGLE_WALLET_SA_KEY} else {} end)
                  + (if env.FCM_SERVICE_ACCOUNT then {FCM_SERVICE_ACCOUNT: env.FCM_SERVICE_ACCOUNT} else {} end)' > "$f"
           # R23 (0222): the Cloudflare Email Service binding, once the owner has set Email Service up for carmacars.ca and set
           # the repository variable CF_EMAIL_BINDING to 1 (docs/changes/2026-11-03-cloudflare-email.md); without it the

@@ -15,7 +15,9 @@ const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Routes that authenticate the sender themselves (signature or bearer token), so a missing or foreign Origin is fine. */
 export const SIGNED_SENDER_PREFIXES = [
-  '/api/webhooks/', '/api/inbound/', '/api/tracker/ingest', '/api/jobs/', '/api/oauth/', '/api/mcp', '/api/email/send', '/api/unsubscribe'
+  '/api/webhooks/', '/api/inbound/', '/api/tracker/ingest', '/api/jobs/', '/api/oauth/', '/api/mcp', '/api/email/send', '/api/unsubscribe',
+  // REQ-351 (5845): Apple's PassKit web service, from the phone with the pass's own token
+  '/api/wallet/'
 ] as const;
 
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, '');

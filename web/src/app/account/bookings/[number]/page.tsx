@@ -13,7 +13,7 @@ import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { AddToCalendar } from '@/features/portal/AddToCalendar';
 import { PickupCountdown } from '@/features/portal/PickupCountdown';
 import { requestNow } from '@/features/va/lanes';
-import { walletReady } from '@/server/wallet';
+import { googleWalletReady, walletReady } from '@/server/wallet';
 import { InfoReply } from '@/features/portal/InfoReply';
 import { Messages, type Msg } from '@/features/portal/Messages';
 import { rpc } from '@/lib/db/repo';
@@ -134,6 +134,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const waiting = b.change_requests.find((c) => ['proposed', 'approved'].includes(c.status));
   const live = ['confirmed', 'on_rent'].includes(b.status);
   const wallet = live && walletReady();
+  const gwallet = live && googleWalletReady();
   const ext = b.extensions[b.extensions.length - 1];
   const phone = s.phone_display ?? s.phone;
   const tel = s.phone ?? phone;
@@ -173,7 +174,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     ...files.filter((f) => ['receipt', 'renter_statement', 'statement'].includes(f.kind)).map((f) => ({ key: `${f.kind}:${f.key}`, kind: f.kind, title: f.title, at: f.at, href: `/files/${f.kind}/${f.key}` }))];
 
   const next = <NextActionPanel a={act} testId="booking-next-step" titleId="booking-next-step-h" primaryTestId={stepId} dropTrip
-    extra={live ? <>{wallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'wallet')} data-testid="add-to-wallet">Add to Apple Wallet</a>}{phone && <a className="btn now__btn" href={`tel:${tel}`}>Call us {phone}</a>}</> : null} />;
+    extra={live ? <>{wallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'wallet')} data-testid="add-to-wallet">Add to Apple Wallet</a>}{gwallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'google-wallet')} data-testid="add-to-google-wallet">Add to Google Wallet</a>}{phone && <a className="btn now__btn" href={`tel:${tel}`}>Call us {phone}</a>}</> : null} />;
 
   return (
     <>

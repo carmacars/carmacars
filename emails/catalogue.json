@@ -1793,6 +1793,11 @@
           "name": "verify_by",
           "type": "string",
           "sample": "Thu, Oct 22 at 10:00 am"
+        },
+        {
+          "name": "wallet_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/account/bookings/CC-10042"
         }
       ],
       "template_html": "templates/renter_booking_confirmed.html",
