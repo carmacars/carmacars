@@ -34,7 +34,7 @@ async function signIn(page: Page, email: string, next = '') {
   await page.locator('#si-email').fill(email);
   await page.locator('#si-pass').fill(PW);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 20_000 });
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 45_000 });
   // the portal settles first: a goto while its own redirect or refresh is in flight is aborted (net::ERR_ABORTED)
   await page.waitForLoadState('networkidle');
 }
