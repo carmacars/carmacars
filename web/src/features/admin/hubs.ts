@@ -36,7 +36,7 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
     { href: '/admin/logs?tab=emails', label: 'Emails' }, { href: '/admin/logs?tab=blocked', label: 'Blocked addresses' },
-    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }] },
+    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' }] },
   // r35 (0950): every lead in one place (renters, owners, partners), with the Sales team's numbers
   // REQ-152: the renters and their unanswered conversations; every lead and the Sales team's work is the Leads group
   { key: 'renters', label: 'Renters', tabs: [{ href: '/admin/renters?tab=renters', label: 'Renters' }, { href: '/admin/unanswered', label: 'Unanswered' }] },

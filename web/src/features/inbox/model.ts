@@ -5,7 +5,7 @@ export interface InboxData { scope: 'all' | 'sales' | 'field'; rows: InboxRow[] 
 export const SCOPE_WORDS: Record<InboxData['scope'], string> = {
   all: 'Everything that came in: renter messages, texts, live chats, leads and questions left for a person.',
   sales: 'Your leads: the ones you claimed and the open ones nobody has claimed yet, with their chats and texts.',
-  field: 'Messages and texts about confirmed bookings and cars on rent.'
+  field: 'Messages, texts and chats about the bookings of the jobs assigned to you.'
 };
 const CHANNEL: Record<string, string> = { email: 'Email', sms: 'Text', whatsapp: 'WhatsApp', portal: 'Portal', chat: 'Live chat', form: 'Form', messenger: 'Messenger', instagram: 'Instagram' };
 export const channelWord = (c: string) => CHANNEL[c] ?? c;

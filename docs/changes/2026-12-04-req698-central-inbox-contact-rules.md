@@ -15,8 +15,8 @@ to any customers." Correction (11:10): our own phone numbers and email addresses
   AI reply: the contact becomes "[contact removed]" and the message still goes.
 - Every blocked or removed contact is a row in `contact_blocks` (value masked, Admin read only). The website logs a staff
   refusal in `web/src/lib/db/repo.ts` (`server_log_contact_block`).
-- Not covered: messages made from a template (the system's own emails and texts, which carry the renter's own details),
-  and a visitor's own words. Suggested next: an Admin screen over `contact_blocks`.
+- Admins read the log at Admin > Logs > Blocked contacts (`/admin/contact-blocks`, 5693). Not covered: messages made from a template (the system's own emails and texts, which carry the renter's own details),
+  and a visitor's own words.
 
 ## REQ-699: the owner invite link, with the referrer tracked
 
@@ -36,7 +36,7 @@ Owner, Dec 1: field staff see confirmed bookings, Sales the leads they claimed o
 `/staff/inbox` (To do for office roles, a link in Field work) and `/admin/inbox`. `server_inbox` (5692) reads renter
 messages (email, text, WhatsApp, portal), texts and calls, live chats, leads and questions left for a person (social),
 last 30 days, 200 at most. Scope: Admin, Customer service, Finance, Fleet see all; Sales see leads claimed by them or open
-and unclaimed (with their chats and texts); field work sees confirmed and on-rent bookings only. Field rows have no office
+and unclaimed (with their chats and texts); field work sees only the bookings of field jobs assigned to them (5693). Field rows have no office
 link. Notifications and the live chat alerts stay with the live chat work.
 
 ## REQ-624: a listing partner's key reads prices and availability only
