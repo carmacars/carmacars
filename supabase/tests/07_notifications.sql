@@ -930,6 +930,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code <> 'applicant_ai_interview_reminder' -- interview reminders (5161), built in 99_r50h2_seo_hiring_traction
       and c.code not in ('owner_buyout_requested', 'owner_buyout_decided', 'staff_buyout_requested') -- owner buyouts (5322, REQ-172), emitted in 99_h51o_owner_exit_terms
       and c.code not in ('staff_calendar_invite', 'staff_calendar_cancelled') -- shift and interview invites (5472, REQ-322), built in 99_req322_calendar_invites
+      and c.code not in ('marketing_new_vehicles', 'marketing_promo') -- the new-car batch and the promo email (5822, REQ-262, REQ-669), built in 99_req262_new_cars_batch and 99_req669_promo_calendar
       and not exists (select 1 from notification_outbox o where o.code = c.code)
       and not exists (select 1 from staff_digest_items d where d.code = c.code)),
   null::text);
