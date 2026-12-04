@@ -76,7 +76,7 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
            'week_of', w.week_of, 'in_progress', w.t1 > now(),
-           'visits', coalesce(v.visits, 0), 'pages2', coalesce(v.pages2, 0), 'car', coalesce(v.car, 0), 'quote', v.quote, 'started', v.started,
+           'visits', coalesce(v.visits, 0), 'pages2', coalesce(v.pages2, 0), 'car', coalesce(v.car, 0), 'quote', case when w.t0 >= v_keep then coalesce(v.quote, 0) end, 'started', case when w.t0 >= v_keep then coalesce(v.started, 0) end,
            'sent', coalesce(v.request, 0), 'made_booking', coalesce(v.booking, 0),
            'requests', coalesce(r.requests, 0), 'offered', coalesce(r.offered, 0), 'approved', coalesce(r.approved, 0),
            'booked', coalesce(r.booked, 0), 'lost', coalesce(r.lost, 0), 'open', coalesce(r.open, 0)) order by w.week_of desc), '[]'::jsonb)

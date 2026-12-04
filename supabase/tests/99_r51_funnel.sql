@@ -17,13 +17,13 @@ values ('f0000000-0000-4000-8000-000000000001', gen_random_uuid(), 1, '{}', '{}'
 insert into visitor_events (session_id, kind) values ('f0000000-0000-4000-8000-000000000002', 'quote_seen'), ('f0000000-0000-4000-8000-000000000002', 'request_started');
 
 create temp table fnl_now as select (app.funnel_weekly(test.id('fnl_admin'), '{"weeks":2}') -> 'weeks' -> 0) as w;
-select test.eq('the newest week is this week and in progress', (select (w ->> 'in_progress')::boolean from fnl_now), true);
-select test.eq('two visits counted, the bot left out', (select (w ->> 'visits')::int - (b.w ->> 'visits')::int from fnl_now, fnl_base b), 2);
-select test.eq('one visit had 2 pages', (select (w ->> 'pages2')::int - (b.w ->> 'pages2')::int from fnl_now, fnl_base b), 1);
-select test.eq('one visit looked at a car', (select (w ->> 'car')::int - (b.w ->> 'car')::int from fnl_now, fnl_base b), 1);
-select test.eq('one saw a price', (select (w ->> 'quote')::int - (b.w ->> 'quote')::int from fnl_now, fnl_base b), 1);
-select test.eq('one started the form', (select (w ->> 'started')::int - (b.w ->> 'started')::int from fnl_now, fnl_base b), 1);
-select test.eq('one sent a request', (select (w ->> 'sent')::int - (b.w ->> 'sent')::int from fnl_now, fnl_base b), 1);
+select test.eq('the newest week is this week and in progress', (select (n.w ->> 'in_progress')::boolean from fnl_now n), true);
+select test.eq('two visits counted, the bot left out', (select (n.w ->> 'visits')::int - (b.w ->> 'visits')::int from fnl_now n, fnl_base b), 2);
+select test.eq('one visit had 2 pages', (select (n.w ->> 'pages2')::int - (b.w ->> 'pages2')::int from fnl_now n, fnl_base b), 1);
+select test.eq('one visit looked at a car', (select (n.w ->> 'car')::int - (b.w ->> 'car')::int from fnl_now n, fnl_base b), 1);
+select test.eq('one saw a price', (select (n.w ->> 'quote')::int - (b.w ->> 'quote')::int from fnl_now n, fnl_base b), 1);
+select test.eq('one started the form', (select (n.w ->> 'started')::int - (b.w ->> 'started')::int from fnl_now n, fnl_base b), 1);
+select test.eq('one sent a request', (select (n.w ->> 'sent')::int - (b.w ->> 'sent')::int from fnl_now n, fnl_base b), 1);
 
 -- who may read it
 select test.ok('customer service may read it', (app.funnel_weekly(test.id('fnl_cs'), '{}') ? 'weeks'));
