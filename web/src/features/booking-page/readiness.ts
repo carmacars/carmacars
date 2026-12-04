@@ -38,7 +38,7 @@ export function readinessLines(f: ReadyFacts): ReadyLine[] {
   const lines: ReadyLine[] = [
     { key: 'offer', label: 'Offer accepted', done: !['requested', 'offered'].includes(f.status), hint: 'Edit the offer or send it again with a later expiry.' },
     { key: 'paid', label: f.insurerBilled ? 'Renter\'s part paid' : 'Rental paid', done: f.dueCents <= 0 || f.paidCents >= f.dueCents, hint: 'Send a pay link on Money (text or email), or take the card on this device.' },
-    { key: 'identity', label: 'Licence and selfie verified', done: flag('all_drivers_verified'), hint: 'Review documents: approve, or reject with the reason the renter sees.' },
+    { key: 'identity', label: flag('all_drivers_verified') ? 'Licence and selfie reviewed and approved' : 'Licence and selfie verified', done: flag('all_drivers_verified'), hint: 'Review documents: approve, or reject with the reason the renter sees.' },
     { key: 'coverage', label: 'Coverage confirmed', done: flag('coverage_confirmed'), hint: coverageHint(r) },
     { key: 'deposit', label: 'Deposit held', done: flag('deposit_ok') || flag('deposit_taken') || flag('deposit_waived'), hint: 'Send the deposit link on Money.' },
     // r48 part 2: one driver only is "No additional drivers", not a ticked "Additional drivers accepted"
