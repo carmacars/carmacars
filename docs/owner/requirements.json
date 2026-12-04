@@ -8647,8 +8647,8 @@
     "asked": "Dec 4 11:00",
     "owner_quote": "\"I know the saving the signature should wait for the AI to compare it, but it seems like that wasn't working, so make sure that's working.\"",
     "rule": "The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked \"The model did not answer\"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.",
-    "done_when": "On production, 5 test signatures in a row each get match, unsure or mismatch from the model within 30 seconds; a forced model failure records unsure with a To do; no signature is left \"not checked\".",
-    "proof": "not started",
+    "done_when": "On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left \"not checked\".",
+    "proof": "branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)",
     "test": "to be added with the work"
   },
   {

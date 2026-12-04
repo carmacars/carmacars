@@ -6901,12 +6901,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-723 The AI signature check answers before the signature is saved
 - Status: in progress
-- Proof: not started
+- Proof: branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)
 - Test: to be added with the work
 - Asked: Dec 4 11:00
 - Owner: "I know the saving the signature should wait for the AI to compare it, but it seems like that wasn't working, so make sure that's working."
 - Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
-- Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the model within 30 seconds; a forced model failure records unsure with a To do; no signature is left "not checked".
+- Owner Dec 4 11:54: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb." Rule: the signature step waits for the server's own model with no time limit and shows the signer a clear waiting state; the model gets numbered step-by-step instructions; a model that fails records unsure with a staff To do.
+- Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
 - Status: in progress
