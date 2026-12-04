@@ -1,41 +1,44 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_PREFS, pick, playedId, readPrefs, TONES, KINDS, type Marks } from './sounds.ts';
+import { DEFAULT_PREFS, merge, pick, playedId, readPrefs, TONES, KINDS, type Marks } from './sounds.ts';
 
 // REQ-724: which sound a read plays, the mute, and the shared key that stops two tabs playing the same thing.
-const base: Marks = { lead: 'l1', visitor: 'v1', chat: 'c1', alert: { id: 'n1', kind: 'alert' } };
+const base: Marks = { lead: 100, visitor: 100, chat: 7, alert: { at: 100, kind: 'alert' } };
+const seen = merge(null, base);
 
 test('the first read is the start: no sound when a tab opens', () => {
   assert.equal(pick(null, base, DEFAULT_PREFS), null);
 });
 
 test('nothing new, nothing plays', () => {
-  assert.equal(pick(base, { ...base }, DEFAULT_PREFS), null);
-  assert.equal(pick(base, { ...base, alert: { id: 'n1', kind: 'alert' } }, DEFAULT_PREFS), null);
+  assert.equal(pick(seen, { ...base }, DEFAULT_PREFS), null);
 });
 
 test('each kind plays its own sound', () => {
-  assert.equal(pick(base, { ...base, lead: 'l2' }, DEFAULT_PREFS), 'lead');
-  assert.equal(pick(base, { ...base, visitor: 'v2' }, DEFAULT_PREFS), 'visitor');
-  assert.equal(pick(base, { ...base, chat: 'c2' }, DEFAULT_PREFS), 'chat');
-  assert.equal(pick(base, { ...base, alert: { id: 'n2', kind: 'alert' } }, DEFAULT_PREFS), 'alert');
+  assert.equal(pick(seen, { ...base, lead: 101 }, DEFAULT_PREFS), 'lead');
+  assert.equal(pick(seen, { ...base, visitor: 101 }, DEFAULT_PREFS), 'visitor');
+  assert.equal(pick(seen, { ...base, chat: 8 }, DEFAULT_PREFS), 'chat');
+  assert.equal(pick(seen, { ...base, alert: { at: 101, kind: 'alert' } }, DEFAULT_PREFS), 'alert');
 });
 
-test('a mark that goes away (nothing in the last day) plays nothing, its return does', () => {
-  assert.equal(pick(base, { ...base, lead: null }, DEFAULT_PREFS), null);
-  assert.equal(pick({ ...base, lead: null }, base, DEFAULT_PREFS), 'lead');
+test('a mark that falls back (a notification read, a lead closed) or goes away plays nothing, now or later', () => {
+  assert.equal(pick(seen, { ...base, alert: { at: 50, kind: 'alert' } }, DEFAULT_PREFS), null);
+  assert.equal(pick(seen, { ...base, lead: null, alert: null }, DEFAULT_PREFS), null);
+  const after = merge(seen, { ...base, lead: null, alert: { at: 50, kind: 'alert' } });
+  assert.equal(pick(after, base, DEFAULT_PREFS), null);
+  assert.equal(pick(after, { ...base, lead: 120 }, DEFAULT_PREFS), 'lead');
 });
 
 test('a notification about a lead plays the lead sound; one sound a read, chat first', () => {
-  assert.equal(pick(base, { ...base, alert: { id: 'n2', kind: 'lead' } }, DEFAULT_PREFS), 'lead');
-  assert.equal(pick(base, { lead: 'l2', visitor: 'v2', chat: 'c2', alert: { id: 'n2', kind: 'alert' } }, DEFAULT_PREFS), 'chat');
-  assert.equal(pick(base, { ...base, visitor: 'v2', alert: { id: 'n2', kind: 'alert' } }, DEFAULT_PREFS), 'alert');
+  assert.equal(pick(seen, { ...base, alert: { at: 101, kind: 'lead' } }, DEFAULT_PREFS), 'lead');
+  assert.equal(pick(seen, { lead: 101, visitor: 101, chat: 8, alert: { at: 101, kind: 'alert' } }, DEFAULT_PREFS), 'chat');
+  assert.equal(pick(seen, { ...base, visitor: 101, alert: { at: 101, kind: 'alert' } }, DEFAULT_PREFS), 'alert');
 });
 
 test('muted: nothing; one kind off: the next kind still plays', () => {
-  assert.equal(pick(base, { ...base, chat: 'c2' }, { on: false, off: [] }), null);
-  assert.equal(pick(base, { ...base, visitor: 'v2' }, { on: true, off: ['visitor'] }), null);
-  assert.equal(pick(base, { ...base, chat: 'c2', lead: 'l2' }, { on: true, off: ['chat'] }), 'lead');
+  assert.equal(pick(seen, { ...base, chat: 8 }, { on: false, off: [] }), null);
+  assert.equal(pick(seen, { ...base, visitor: 101 }, { on: true, off: ['visitor'] }), null);
+  assert.equal(pick(seen, { ...base, chat: 8, lead: 101 }, { on: true, off: ['chat'] }), 'lead');
 });
 
 test('the saved choices: unreadable or missing is all on; unknown kinds are dropped', () => {
@@ -45,9 +48,9 @@ test('the saved choices: unreadable or missing is all on; unknown kinds are drop
 });
 
 test('two tabs that see the same new thing share one played key', () => {
-  const now: Marks = { ...base, lead: 'l2' };
+  const now: Marks = { ...base, lead: 101 };
   assert.equal(playedId('lead', now), playedId('lead', { ...now }));
-  assert.notEqual(playedId('lead', now), playedId('lead', { ...now, lead: 'l3' }));
+  assert.notEqual(playedId('lead', now), playedId('lead', { ...now, lead: 102 }));
 });
 
 test('every kind has a short sound of its own', () => {

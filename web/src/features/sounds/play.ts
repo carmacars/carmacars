@@ -13,8 +13,12 @@ export function unlock(): void {
     if (!AC) return;
     try { ctx = new AC(); } catch { return; }
   }
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+  // 'interrupted': Safari after a call or another app took the sound
+  if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
 }
+
+/** Whether a sound can play now (the page was clicked and the browser let the sound start). */
+export const canPlay = (): boolean => ctx?.state === 'running';
 
 /** Plays the kind's sound; nothing before the page was clicked (the browser would refuse it). */
 export function playSound(kind: SoundKind): void {
