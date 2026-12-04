@@ -94,7 +94,7 @@ async function workersAiPaused(): Promise<boolean> {
 export async function runPhoneJob(): Promise<Record<string, unknown>> {
   let texts: Record<string, unknown> = {};
   let failed: unknown = null;
-  try { texts = await runTextsJob(); } catch (e) { failed = e; }
+  try { texts = await runPhoneTexts(); } catch (e) { failed = e; }
   let contacts: Record<string, unknown>;
   try { contacts = { ...(await syncContacts(contactsDb, contactsBook())) }; } catch (e) { contacts = { ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   // r35 part C (1506): one AI reading of a lead's or renter's words, within the free allowance (never fails the job)
@@ -119,7 +119,12 @@ const contactsDb: SyncDb = {
 };
 
 /** r48: the texts only (the server's listen asks for them the moment one is queued; db-listen.ts). */
-export const runPhoneTexts = () => runTextsJob();
+export const runPhoneTexts = async () => {
+  const texts = await runTextsJob();
+  // REQ-691: a new lead's missed call goes out with its text (never fails the texts)
+  const lead = await import('@/server/twilio-call').then((m) => m.runLeadFirstCalls()).catch((e: unknown) => ({ error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }));
+  return { ...texts, lead };
+};
 
 async function runTextsJob(): Promise<Record<string, unknown>> {
   if (!phoneLine().ready) return { ok: true, skipped: 'QUO_API_KEY is not set' };
