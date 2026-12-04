@@ -2931,13 +2931,13 @@
     "id": "REQ-247",
     "title": "An outage never repeats: reserved capacity, permanent scraper rules, early alerts",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 6 (chat turn 3066)",
     "owner_quote": "\"Need those fixes much faster than that | And this can't happen again | And are these malicious bots / scrapers?\"",
     "rule": "Public traffic cannot starve Admin or sign-in (anonymous limits or a separate pool). The scraper guard and rate limits are permanent and tested. Self-heal alerts at the first bad check and switches long-tail pages to cached-only until healthy. Extends REQ-123 and REQ-148.",
     "done_when": "A load test of public pages leaves Admin and sign-in fast; the guard rules have a test; a forced bad check alerts and switches to cached-only.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Staff, Admin and sign-in calls use their own PostgREST (carmacars-rest-staff, pool 30) so crawlers on the public pool (20) cannot starve them: infra/vps/web/docker-compose.yml, web/src/lib/db/postgrest.ts staffPool, heal-agent db_pool_busy and db_pool_timeouts. Load test: vps-ops.yml action load-test (confirm LOAD) runs scripts/diag/staff-load.mjs.",
+    "test": "web/src/lib/db/postgrest.test.ts; the live load test runs after the deploy"
   },
   {
     "id": "REQ-248",
