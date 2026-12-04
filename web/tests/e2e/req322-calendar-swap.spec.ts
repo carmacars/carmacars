@@ -131,7 +131,9 @@ end $$`);
   const [b1] = await sql`select vehicle_id, total_due_at_booking_cents::bigint as total from bookings where id = ${bookingId}`;
   expect(b1!.vehicle_id).toBe(car2);
   expect(String(b1!.total)).toBe(String(b0!.total));
-  const [a] = await sql`select after ->> 'price' as price from audit_log where action = 'booking_car_changed' and entity_id = ${bookingId} order by created_at desc limit 1`;
+  const [a] = await sql`select after ->> 'price' as price from audit_log where action = 'booking_car_changed' and entity_id = ${bookingId} order by at desc limit 1`;
   expect(a!.price).toBe('keep');
+  // The fake identity files do not exist in storage: remove them so the admin crawl does not 404 on them.
+  await sql`delete from verification_uploads where booking_id = ${bookingId}`;
   await sql.end();
 });
