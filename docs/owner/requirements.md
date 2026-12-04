@@ -5125,3 +5125,635 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AX. Turns 3751 and 3757 (Nov 11): the partner's AI session asked for more connector tools and its own key; the owner asked "Thoughts?" and said to apply for the RentalCover API key. Open: answer the connector request and apply for the key.
 - AY. Turns 3549, 3589 and 3551 (Nov 8): make one Sales person Sales-only (turn 3549), hire a staff member at 350 a month, send that hire a WhatsApp message, send an email to a contact and remove an unknown number from the chat. Open: do each and record it (role-level here, no names kept).
 - AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
+
+## Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)
+
+### REQ-543 Voicemail is one blanket greeting with name and position
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 14:22
+- Owner: "hello, thank you for calling my extension, [name], [position]"
+- Rule: Staff extension voicemail is one blanket greeting that says the staff member's name and position. Staff cannot set their own greeting.
+- Done when: Calling an extension that is not answered plays the blanket greeting with the right name and position.
+
+### REQ-544 No fallback to the main line when an extension is not answered
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 14:22
+- Owner: "don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line"
+- Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
+- Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
+
+### REQ-545 Reuse an extension number when staff leave
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 14:22
+- Owner: "reuse that extension number for a different staff member"
+- Rule: A leaver's extension and Twilio number go back into a pool and are given to the next hire. No new number is bought while one is free.
+- Done when: Offboard one staff member, hire another: the new hire gets the same extension and number.
+
+### REQ-546 Estimate Twilio-only cost and direct incoming calls
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 14:22
+- Owner: "estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded"
+- Rule: Estimate monthly calls, minutes and numbers from real usage and compare Quo plus forwarding against Twilio-only with direct incoming calls. Report the numbers.
+- Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
+
+### REQ-547 Sales voicemail script or automated voicemail with extension
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "always leave a voice message that says their extension number"
+- Rule: When a sales call is not answered, the portal prompts the salesperson with a short script, or leaves an automated voicemail naming the extension.
+- Done when: An unanswered outbound call shows the script or leaves the automated message.
+
+### REQ-548 Twilio calls: transcripts, AI summaries, Quo-like features
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "twilio calls should get transcribed and give ai summaries, same way that quo calls do"
+- Rule: Calls through the site and app are recorded, transcribed and summarised, with as many Quo features as practical. Recordings are kept forever on our own storage, not left on Twilio (owner Dec 4: forever, no recording notice line).
+- Done when: A finished call has a stored recording on our storage, a transcript and a summary on the lead and booking, and the file is deleted from Twilio.
+
+### REQ-549 Texts from the business show a logo contact card
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 20:29
+- Owner: "every text that comes from our business have a contact photo and suggested name of our icon logo with a red background and CarmaCars.ca"
+- Rule: Texts from the business number show the logo on a red background and the name CarmaCars.ca on the recipient's phone where the carrier or app allows it. Find the route (Quo or Twilio) and report limits.
+- Done when: A test text to a phone shows the card, or the limits are documented.
+
+### REQ-550 Owner agreement and lease summary match the rest (Karan edits)
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 14:22
+- Owner: "fix this shit permanently it's getting irritating"
+- Rule: Fix the owner agreement and lease summary screens shown in the owner's screenshots so they match the other agreements, add the missing Ram 1500 to Form A, and fix permanently. Review the submitted bug reports.
+- Done when: The owner's screenshots show the fixed screens and every owner car appears on its forms. Open bug reports are answered.
+
+### REQ-551 Next oil change due and current odometer are mandatory
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 14:26
+- Owner: "a mandatory field ... when the oil change is next due ... the current odometer"
+- Rule: Owner vehicle onboarding requires next oil change due and current odometer, and so does adding another car from the owner's own page. Both feed the maintenance dashboard. Backfill: Sonata 107k, Forte 133k, Jetta702 118k, Jetta704 136k, Ram 1500 65k.
+- Done when: An owner cannot finish onboarding or add a car without both fields; the maintenance dashboard shows them.
+
+### REQ-552 Darren sees commissions on Boshi's rentals; CAA rentals attributed
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "darren can't see the commissions he's earning off of boshi's rentals"
+- Rule: Darren's partner view shows the commissions earned on Boshi's rentals. New CAA rentals are attributed to Boshi's partner setup. Review past rentals and fix.
+- Done when: Darren's view lists every Boshi rental with its commission; CAA rentals carry the partner.
+
+### REQ-553 Staff stuck in onboarding: clear steps and jump buttons
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "make it extremely clear what has to be done and buttons are clicked to take you to a field"
+- Rule: Onboarding lists each missing step with a button that opens the field; a filled field shows any issue; when all is right the staff member enters the portal. Review the staff added by hand.
+- Done when: A staff account with missing steps sees each step and button, and enters the portal when done.
+
+### REQ-554 Add staff by hand with a basic-info form
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "some sort of form to fill out that gets all of their basic info that we would have gotten from the application"
+- Rule: Admin and managers can add staff they find themselves through a form with the basic info the application would have collected, skipping application and interview.
+- Done when: Add a staff member by form; they get access without an application or interview.
+
+### REQ-555 Managers add salespeople and see staff stats
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "managers can add in salespeople ... managers get as many stats as possible on their staff"
+- Rule: Managers invite salespeople under themselves and see as many stats as possible for their team.
+- Done when: A manager adds a salesperson and sees their stats.
+
+### REQ-556 Staff suspension shows the reason
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "when staff accounts get suspended, it should say why"
+- Rule: A suspended staff member and Admin see the reason for the suspension.
+- Done when: A suspended account shows its reason.
+
+### REQ-557 Phone alerts stop turning off
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "phone alerts are still being turned off every now and then"
+- Rule: Find why push alerts turn off, fix the cause and add a check that re-enables or warns.
+- Done when: No alert turns off without the staff member doing it.
+
+### REQ-558 Check-in and check-out can skip photos
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "checkin and checkouts should let u skip the photos"
+- Rule: Check-in and check-out allow skipping the photos, with the skip recorded.
+- Done when: A check-in finishes with photos skipped.
+
+### REQ-559 Townhall under 4 attendees does not count
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "if less than 4 people attend a townhall, then it doesnt count that it happened"
+- Rule: A setting: a townhall with fewer than 4 attendees does not count and no staff are kicked out for it.
+- Done when: A townhall with 3 attendees is not counted and no one is removed.
+
+### REQ-560 Dispute evidence status updates after submission
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52
+- Owner: "dispute was done and it still says dispute evidence needs to be submitted"
+- Rule: After evidence is submitted the dispute shows done everywhere, including the Rental Desk.
+- Done when: A submitted dispute no longer shows as needing evidence.
+
+### REQ-561 Server busy and bad gateway never again
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 19:52; Dec 3; Dec 4
+- Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently"
+- Rule: Find the cause (load or bug) with evidence, fix it permanently, add monitoring and alerts. About 20 staff were affected at once.
+- Done when: A load test at staff peak shows no busy errors and an alert fires before users notice.
+
+### REQ-562 Salespeople claim a lead before calling or messaging; claim stats
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "a salesperson cant call or message a lead until they claim a lead"
+- Rule: Claim comes first. Stats show leads claimed, closed and conversion rate per salesperson.
+- Done when: An unclaimed lead cannot be called or messaged; stats show per person.
+
+### REQ-563 Call helper shows during outbound calls
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "the helper for calls should be showing up"
+- Rule: The call helper panel shows on outbound calls as well as inbound.
+- Done when: An outbound call shows the helper.
+
+### REQ-564 Events go to each person's own calendar (iCal)
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "townhalls and interview links ... on each persons own calendars on their own devices"
+- Rule: Townhalls, interviews and other events are emailed to each person as an iCal so they land on their device calendar, with no Google link needed.
+- Done when: A new event emails an iCal that adds itself to the calendar.
+
+### REQ-565 Managers handle live interviews
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "managers should be handling live call interviews for us or with us"
+- Rule: Managers are notified of live interviews, they are added to their schedule, and the interviewing manager decides whether to manage that person.
+- Done when: A booked live interview appears on the manager's schedule with a notice.
+
+### REQ-566 Processes clearer and easier everywhere
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "everyone is confused by all of the processes"
+- Rule: Review every staff process and make each step, button and message clearer.
+- Done when: Each process shows its next step; staff confusion reports drop.
+
+### REQ-567 Remove the verify test accounts from the staff list
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "remove all of those off of the staff list. That's just bloat"
+- Rule: The test accounts named verify (sales, invitation, fleet, finance, field, assistant, admin and others) are removed from the staff list. Test accounts never show in live lists.
+- Done when: The staff list shows no verify accounts.
+
+### REQ-568 Sales portal states the steps and that payment ends the job
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "they're not done their job until the payment is collected"
+- Rule: The salesperson portal shows the steps to follow and says the job is not done until payment is collected.
+- Done when: A salesperson sees the steps and the payment message after an offer is accepted.
+
+### REQ-569 Hire button on a finished AI interview
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 20:40
+- Owner: "There should be a button to hire them right away"
+- Rule: A finished AI interview has a Hire button. (Applicant: Kevin T.)
+- Done when: Hire creates the staff account in one click.
+
+### REQ-570 Offer editing is smooth; fees never vanish
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 01:40
+- Owner: "the short notice fee just keeps disappearing ... clean it up"
+- Rule: Editing a request and sending the offer keeps every fee, with a clean, simple, well laid out flow for admin and sales.
+- Done when: Editing and sending an offer keeps the short notice fee and every typed amount.
+
+### REQ-571 Offer shows our address when delivery is removed
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 01:50
+- Owner: "on the offer it still showed the delivery address instead of our address"
+- Rule: Removing delivery changes the offer to show the CarmaCars pickup address.
+- Done when: An offer with delivery removed shows our address.
+
+### REQ-572 SEO: all name variations for neighbourhoods, cities, regions
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 02:10
+- Owner: "include all variations of all of the neighborhood names and the cities and the regions"
+- Rule: SEO pages and data include every known alternative name of each neighbourhood, city and region.
+- Done when: Each place page lists and matches its alternative names.
+
+### REQ-573 Search Console BigQuery export and analysis
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 12:16
+- Owner: "Google Search Console, Google BigQuery. Download and see the data"
+- Rule: Turn on the Search Console bulk export to BigQuery, download the data and analyse it for fixes.
+- Done when: The export is on and a written analysis of the data exists.
+
+### REQ-574 In-person request and offer side by side
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 14:36
+- Owner: "do the whole request and offer side by side with a customer that comes in in person"
+- Rule: A one-screen in-person flow where staff and the customer build the request and offer together, for an agreed price or a new quote.
+- Done when: A walk-in customer gets a request and offer in one session.
+
+### REQ-575 Waive a deposit before booking steps are done
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "I can't seem to waive a deposit until booking steps are done"
+- Rule: Admin can waive a deposit at any point, not only after the booking steps.
+- Done when: A deposit is waived on a booking whose steps are not done.
+
+### REQ-576 Email filters, trash and auto-responses fixed
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "a ton of emails going to trash which is bad, take those out and don't do that again"
+- Rule: Stop mail going to trash, restore the wrongly trashed mail, fix the filtering and make the auto-responses work.
+- Done when: No wanted mail lands in trash; filters sort correctly; auto-responses send.
+
+### REQ-577 Insurance rate sheet by adjuster and company
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "all the rates that different insurance companies charge and what they've historically paid us, adjuster by adjuster and company by company"
+- Rule: The insurance dashboard rate sheet shows rates charged and amounts paid historically, per adjuster and per company.
+- Done when: Each adjuster and company shows rates and paid history.
+
+### REQ-578 Abdulghany GLA250 and RAV4 booking
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "he paid an additional 235 for protection plan"
+- Rule: Fix the booking so payment can be confirmed: the GLA250 renter no-showed and paid, Abdulghany had the GLA250 all rental and paid $235 Protection Plan (switched from credit card coverage).
+- Done when: The booking confirms with the right car, payments and Protection Plan.
+
+### REQ-579 Everyone who tried to sign gets a booking
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "everyone that tried to sign but couldnt gets their offer turned into a booking"
+- Rule: Review messages and bookings; turn every offer of a renter who tried to sign into a booking so tickets and tolls sync.
+- Done when: No renter with a signing attempt is left without a booking.
+
+### REQ-580 Review Airwallex charges and pair them to bookings
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "a thorough review of charges on airwallex to make sure u pair those"
+- Rule: Review every Airwallex charge, pair it to a booking and document it on the site.
+- Done when: Every Airwallex charge is paired or flagged.
+
+### REQ-581 Salespeople cannot see leads claimed by others; owner lead hold is a day
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "owner leads should stay assigned for ... a day and it renews for each day that they open that lead's page and interact with it"
+- Rule: Claimed renter and owner leads are hidden from other salespeople. Owner leads stay assigned a day and renew each day the salesperson opens and works the lead.
+- Done when: A claimed lead is invisible to others; an owner lead renews on interaction.
+
+### REQ-582 Syed is sales only
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "remove customer service from syed's profile, make sure hes only sales"
+- Rule: Syed has the sales function only.
+- Done when: Syed's profile shows sales only.
+
+### REQ-583 Call rule before contacting a customer (wording to confirm)
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 16:20
+- Owner: "cant call a customer until they either 1. call and they get on a phone call with the customer or 2. call twice"
+- Rule: A rule on when a salesperson may continue contacting a customer: after a connected call or after two call attempts. The exact action it unlocks is to be confirmed with the owner.
+- Done when: Rule agreed in writing, then tested.
+
+### REQ-584 Compare charge screenshots; message renters; update Rental Desk
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 19:00
+- Owner: "message them on quo and tell them what they owe and why and what happened"
+- Rule: Compare the old and new succeeded and refunded charge lists, say which are holds returned and which are rental charges, message renters on Quo what they owe and why for real charges, update the Rental Desk, and tell the owner about unrefunded deposits. No refund or money move is made without the owner.
+- Done when: A written comparison, Rental Desk updated, renter messages sent, unrefunded deposits listed.
+
+### REQ-585 Referral partner invoices like freeinvoicegenerator.com
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 19:00
+- Owner: "more like the interface of free invoice generator . com"
+- Rule: Referral partner invoices use a simple, fully adjustable, customisable interface with data synced where relevant.
+- Done when: A partner invoice is built and edited in the new interface.
+
+### REQ-586 Finance hub with on-the-fly invoices
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 19:00
+- Owner: "live in a finance hub of some sort so that they can be generated on the fly for anything"
+- Rule: Generated invoices live in a finance hub, creatable for anything that needs one, synced to everything.
+- Done when: An invoice is created from the hub and appears everywhere it applies.
+
+### REQ-587 Finance dashboard for cash, e-Transfers and manual card payments
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 19:00
+- Owner: "easily document cash that has been received and to quickly input what its for"
+- Rule: Staff record cash, e-Transfers and manual card payments quickly with what each is for, and initial manual card payments.
+- Done when: A cash receipt is recorded in a few taps and shows on the booking.
+
+### REQ-588 Car photo preview matches the real photo, site-wide
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 20:29
+- Owner: "why is the preview on the bottom not the same as the real photo, fix that asap and do a permanent fix"
+- Rule: The preview thumbnails always show the same photo as the main image, everywhere on the site.
+- Done when: Every page type shows a preview identical to its photo.
+
+### REQ-589 Shadows and depth so the site is not flat
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 20:58
+- Owner: "it all looks 2D and it looks like all one flat page"
+- Rule: Add layered shadows and depth across the site, in the design kit.
+- Done when: Pages show consistent layered depth per the style guide.
+
+### REQ-590 Menu button must not show done and a check mark
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 18:36
+- Owner: "Clicking the menu button shows done and a check mark when it's just a menu"
+- Rule: The menu button opens a menu and shows no done state.
+- Done when: Clicking the menu shows only the menu.
+
+### REQ-591 Internal linking improved
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "fix our internal linking so that our seo gets better"
+- Rule: Audit and improve internal links across all page types.
+- Done when: A link audit shows the fixes; orphan pages have links.
+
+### REQ-592 Google indexes new pages on a regular schedule
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "google is indexing new pages on a regular schedule, as often as possible"
+- Rule: New and changed pages are submitted for indexing on a schedule as often as the tools allow.
+- Done when: Submissions run on a schedule and are logged.
+
+### REQ-593 Social profiles with identical bio and post
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "profiles on every social ... a bio thats all the exact same everywhere and a post thats the exact same everywhere"
+- Rule: Prepare a profile on every social platform with the same bio and the same first post. Account creation is the owner's click.
+- Done when: Every platform has a profile with the same bio and post.
+
+### REQ-594 Average Google position under 5
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "i need my average position to be much higher, sub 5"
+- Rule: Target average position under 5 in Search Console; measure weekly.
+- Done when: The weekly report shows the average position and the plan to reach under 5.
+
+### REQ-595 Automatic detailed metadata on every photo
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "incredibly detailed metadata and that happens automatically on every new photo added"
+- Rule: Every sample and real photo across the site gets detailed metadata automatically when added.
+- Done when: A new photo gets its metadata with no manual step; old photos are backfilled.
+
+### REQ-596 Rank high on the app store at launch
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "make sure we rank high on the app store when we launch"
+- Rule: Plan app store optimisation for the launch of the app: listing, keywords, screenshots, reviews.
+- Done when: A written app store plan exists before launch.
+
+### REQ-597 Kevin gets Academy access under Darren
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "kevin, the guy that darren referred as a salesperson gets let in to the academy and he gets assigned to darren under his management"
+- Rule: Kevin (referred by Darren) gets into the Academy and is assigned under Darren.
+- Done when: Kevin is in the Academy and shows under Darren.
+
+### REQ-598 No phone number needed to view car photos when signed in
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 01:17
+- Owner: "if ur signed in, u shouldnt need to put ur phone number in to view car photos"
+- Rule: A signed-in user sees car photos without a phone number prompt.
+- Done when: A signed-in user opens a car's photos without the prompt.
+
+### REQ-599 Reels to review: backlinks and ideas
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 to Dec 3
+- Owner: "Free backlinks; Do these (not all of them); Do this"
+- Rule: Review reels DgcF2ivymLz, DgdYBSSPhPP, DgdSX1uK6rm and DgdKLNQuBQ3, list each idea, ask the owner which to build.
+- Done when: Each idea is listed with a decision.
+
+### REQ-600 Mahad edit 1: View PDF shows the latest invoice
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "View PDF shows the current amounts"
+- Rule: View PDF, download and email always use the latest invoice version.
+- Done when: Edit an invoice amount, View PDF shows the new total.
+
+### REQ-601 Mahad edit 2: past return date does not close a rental
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "A past return date no longer closes the rental"
+- Rule: Insurance rental status never depends on the return date; closed only by hand.
+- Done when: A rental with a past return date stays open.
+
+### REQ-602 Mahad edit 3: allow a past return date
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Allow a return date in the past"
+- Rule: Remove the future-date rule on insurance rentals; return stays after start.
+- Done when: A past return date saves.
+
+### REQ-603 Mahad edit 4: type any car by hand
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Type any car, with year and daily rate by hand"
+- Rule: Manual car entry on insurance rentals, flowing to the rental, invoice and agreement.
+- Done when: A rental for a car not in Admin works.
+
+### REQ-604 Mahad edit 5: enter a daily rate or a total
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Enter a daily rate, not only a total"
+- Rule: Either figure fills the other; the typed one is stored.
+- Done when: Typing either shows the other.
+
+### REQ-605 Mahad edit 6: insurer claim status
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Email sent, payment issued, or still negotiating"
+- Rule: A status with date and note on each insurance rental, shown in the list. Single or multiple statuses: confirm.
+- Done when: Set and see the status in the list.
+
+### REQ-606 Mahad edit 7: manual override of agreement details and a Blind Spot version
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Manual override of customer and car details, plus a Blind Spot version"
+- Rule: Override fields on the agreement, a Blind Spot version for the insurer, never naming CarmaCars, original values kept with an edit log, wording changes to the lawyer.
+- Done when: Override, generate and download the Blind Spot version.
+
+### REQ-607 Mahad edit 8 (owner correction): renters can sign with no email or phone
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 09:28
+- Owner: "U can sign an agreement without an email or phone number"
+- Rule: A renter can sign with no email and no phone, still through the full e-signature flow with IP and audit trail. Never mark signed without it.
+- Done when: A renter signs in person with no email or phone and the audit trail exists.
+
+### REQ-608 Mahad edit 9: agreement and invoice download together
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Download the rental agreement together with the insurer invoice"
+- Rule: One button gives the agreement then the latest invoice as one PDF; separate files also kept.
+- Done when: One click downloads both.
+
+### REQ-609 Mahad edit 10: every fee on the Money tab and on the agreement
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Enter every fee by hand; agreement and insurer invoice match"
+- Rule: Hand-entered fee lines show on the agreement and the insurer invoice to the cent.
+- Done when: Add winter tires; agreement and invoice show the same total.
+
+### REQ-610 Mahad edit 11: simpler staff navigation and add staff by hand
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Make the staff portal easier to navigate, and add staff by hand"
+- Rule: Fewer clicks, merge pages first; a form to add staff with all staff agreement details; no real staff data in the public repo.
+- Done when: Add a staff member by form and their agreement is filled.
+
+### REQ-611 Mahad edit 12: Staff roles filters and WhatsApp tag reminder
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (owner approved Dec 4)
+- Owner: "Staff roles page: filters and WhatsApp tag reminders"
+- Rule: Filters on both sections; inactive, previous hires and verify accounts hidden by default; reminder for a missing WhatsApp tag.
+- Done when: The first two sections show only current staff and live approvals.
+
+### REQ-612 Owner answers Dec 4: holiday uplift, Protection Plan drop, Search Console
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 09:28
+- Owner: "Yes, they're final ... fix every error"
+- Rule: Holiday uplift and the Protection Plan price drop (all dates) are final; work out the holiday dates. Fix every Search Console error with no cap.
+- Done when: The uplift and drop are live; Search Console shows no open errors.
