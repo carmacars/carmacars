@@ -159,7 +159,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           </Card>
           <Card title="Value for the Protection Plan" testId="vehicle-cover-value">
             {(() => {
-              const rc = (v.rentalcover ?? {}) as { allowed?: boolean; value_cents?: number | null; source?: string; cap_cents?: number };
+              const rc = (v.rentalcover ?? {}) as { allowed?: boolean; value_cents?: number | null; source?: string; cap_cents?: number; car_mode?: 'on' | 'off' | null; partner_enabled?: boolean | null; switch_on?: boolean };
               const src: Record<string, string> = { replacement_value: 'your value (override)', black_book: 'Canadian Black Book', estimate: 'AI estimate from listing prices', unknown: 'unknown' };
               return <>
                 <p className="small muted">The Protection Plan is offered only for a car worth less than {$(rc.cap_cents ?? 5000000)}. The value used: your override when set, else the Canadian Black Book value, else an AI estimate from typical listing prices (made by itself within the free allowance). Unknown counts as over the limit.</p>
@@ -167,11 +167,15 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
                   ['AI estimate', v.estimated_value_cents ? `${$(v.estimated_value_cents)}${v.estimated_value_at ? `, ${d(String(v.estimated_value_at))}` : ''}` : 'None yet'],
                   ['Override', v.replacement_value_cents ? $(v.replacement_value_cents) : 'None'],
                   ['Value used', rc.value_cents ? `${$(rc.value_cents)} (${src[rc.source ?? 'unknown'] ?? rc.source})` : 'Unknown'],
+                  ['Switch', rc.car_mode === 'on' ? 'On for this car' : rc.car_mode === 'off' ? 'Off for this car' : rc.partner_enabled === false ? `As its partner: off${rc.switch_on ? ', on here because insurance is included' : ''}` : 'On (the usual rule)'],
                   ['Protection Plan', <span key="pp" data-testid="vehicle-cover-allowed">{rc.allowed ? 'Offered' : 'Not offered: OPCF 27 or credit card coverage only'}</span>]]} />
                 <div className="ad-actions">
                   <Act inline action="vehicle_cover_value" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-cover-value-save" fields={[
                     { name: 'black_book_value_cents', label: 'Canadian Black Book value', type: 'money', value: (v.black_book_value_cents as number | null) ?? null },
                     { name: 'replacement_value_cents', label: 'Override (optional: wins over every other value)', type: 'money', value: (v.replacement_value_cents as number | null) ?? null }]} />
+                  {/* REQ-220 (5820): the car's own Protection Plan switch */}
+                  <Act ops action="rentalcover_switch_save" payload={{ vehicle_id: id }} label="Protection Plan switch" refresh={refresh} testId="vehicle-rentalcover-switch" fields={[
+                    { name: 'rentalcover_mode', label: 'Protection Plan on this car', type: 'select', value: rc.car_mode ?? '', options: [['', 'The usual rule (its partner\'s, else on)'], ['on', 'On'], ['off', 'Off']] }]} />
                   <Act ops action="vehicle_value_refresh" payload={{ vehicle_id: id }} label="Refresh the AI estimate" refresh={refresh} testId="vehicle-value-refresh" done="Asked: the estimate arrives within a few minutes." />
                 </div>
               </>;
