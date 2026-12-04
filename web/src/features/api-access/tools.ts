@@ -439,7 +439,9 @@ TOOLS.push(...ERROR_TOOLS);
 // R51 (5211, REQ-140): the site's visitors week by week, read only. The database (app.api_call) decides and logs each call.
 export const VISITOR_TOOLS: Tool[] = [
   read('visitor_weeks', 'Visitors by week', 'The site\'s visitors week by week (weeks start Monday, Toronto), newest first, the current week marked in progress: visits, new and returning visits, unique browsers (null before the kept visits), page views, sign-ups, requests, bookings and contacts. Bots and staff are left out. Read only.',
-    { weeks: { type: 'integer', minimum: 1, maximum: 156, description: 'How many weeks back, this week included (12 by default)' } })
+    { weeks: { type: 'integer', minimum: 1, maximum: 156, description: 'How many weeks back, this week included (12 by default)' } }),
+  // REQ-162 (5830): monthly active users in one call
+  read('visitor_active_users', 'Monthly active users', 'Unique visitors of the last 30 Toronto days (each browser once, not a sum of weeks; bots and staff left out) and the signed-in users active in the same 30 days, by renters, owners and staff, with the total. Read only.', {})
 ];
 TOOLS.push(...VISITOR_TOOLS);
 

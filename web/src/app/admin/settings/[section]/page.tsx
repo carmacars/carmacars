@@ -104,6 +104,7 @@ const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   ['Deposits, refunds and money', (k) => /^(deposit_|refund_|statement_|holdback|insurer_|liability|deductible|kickback|shareholder|install_fee|owner_late|billing_day|retry_day|payout_day|fleet_report_day|investor_|buyout|take_deposit)/.test(k)],
   ['Delivery', (k) => k.startsWith('delivery_') || ['company_latitude', 'company_longitude'].includes(k)],
   ['Maintenance', (k) => k.startsWith('maint_')],
+  ['Close returned bookings (the nightly job)', (k) => k.startsWith('close_returned_')],
   ['Owners and fleet', (k) => /^(notice_period|free_retransfer|owner_|retransfer|total_loss|min_fleet|fleet_warning|safety_|fee_change|trackers_available|tracker_|plate_renewal|turo_|provisional_)/.test(k)],
   ['Field jobs and handovers', (k) => k.startsWith('field_') || k.startsWith('old_photos_')],
   ['Tolls and damage', (k) => /^(toll_|damage_|incident_)/.test(k)],

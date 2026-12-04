@@ -1,0 +1,39 @@
+name: deploy-check
+
+# REQ-288: 30 minutes after a deploy, the build the server runs is read again and compared with the one that was shipped.
+# It fails (and the Admins see a red run) when the site went back to an older build or lost its container. The first report,
+# at the deploy, is in the deploy-vps run's summary. Read only: it changes nothing on the server.
+on:
+  workflow_run:
+    workflows: [deploy-vps]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # only a deploy that succeeded (the title of the run ends with its action)
+    if: github.event.workflow_run.conclusion == 'success' && endsWith(github.event.workflow_run.display_title, ' deploy')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Wait until 30 minutes after the deploy
+        run: |
+          end=$(date -d "${{ github.event.workflow_run.updated_at }}" +%s)
+          until [ "$(date +%s)" -ge $((end + 1800)) ]; do sleep 30; done
+      - name: The build running now, against the build shipped
+        run: |
+          export WEB_IMAGE_TAG="$(echo "${{ github.event.workflow_run.head_sha }}" | cut -c1-12)"
+          scripts/deploy/web-vps.sh build-report "30 minutes after the deploy"
