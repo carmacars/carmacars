@@ -138,7 +138,7 @@ function geminiAngle(apiKey: string, f: typeof fetch) {
 /** r45 (2840): the second Gemini pass on a made photo (no image is made: not counted in the image model's daily limit),
  *  recorded with the photo checks. */
 async function checkPhoto(i: { images: Array<{ bytes: Uint8Array; contentType: string }>; system: string; prompt: string; photoId: string }): Promise<{ data: unknown; model: string } | null> {
-  const key = env().GEMINI_API_KEY;
+  const key = SERVER_MODEL_ONLY ? undefined : env().GEMINI_API_KEY;
   if (!key) return null;
   const t0 = Date.now();
   const model = env().GEMINI_CHECK_MODEL || GEMINI_CHECK_MODEL;
@@ -178,7 +178,8 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
     // r45 (2840): no Cloudflare image processing in the listing pipeline (the owner: its cut-outs look poor): the steps that
     // are not Gemini's (the sizes, an odometer photo) are made here
     photos: await photoProcessor(read, { localOnly: true }),
-    checkPhoto: env().GEMINI_API_KEY ? checkPhoto : null,
+    // REQ-732: the server's own model only, so no Gemini photo check, showroom image or angle image
+    checkPhoto: !SERVER_MODEL_ONLY && env().GEMINI_API_KEY ? checkPhoto : null,
     findMarks,
     findPlates,
     sortPhoto,
@@ -186,9 +187,9 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
       const r = (await rpc('server_plate_auto_apply', { p: p as unknown as Json }, SR)) as unknown as { applied?: boolean; previous?: string[] } | null;
       return { applied: !!r?.applied, previous: Array.isArray(r?.previous) ? r!.previous : [] };
     },
-    showroomAi: env().GEMINI_API_KEY ? showroomAi(env().GEMINI_API_KEY!) : null,
-    showroomNoKey: !env().GEMINI_API_KEY,
-    angleAi: env().GEMINI_API_KEY ? angleAi(env().GEMINI_API_KEY!) : null,
+    showroomAi: !SERVER_MODEL_ONLY && env().GEMINI_API_KEY ? showroomAi(env().GEMINI_API_KEY!) : null,
+    showroomNoKey: SERVER_MODEL_ONLY || !env().GEMINI_API_KEY,
+    angleAi: !SERVER_MODEL_ONLY && env().GEMINI_API_KEY ? angleAi(env().GEMINI_API_KEY!) : null,
     files: {
       privateUrl: async (path) => { const u = absolute(await s.signedDownloadUrl('vehicle-originals', path, 900)); issued.set(u, { bucket: 'vehicle-originals', path }); return u; },
       publicUrl: (path) => { const u = absolute(s.publicUrl(path)); issued.set(u, { bucket: 'vehicle-public', path }); return u; },

@@ -28,7 +28,7 @@ export const LOCAL_TIMEOUT_MS = 20 * 60_000;
 /** REQ-732: work nobody waits for (sorting photos, car values, intent, SEO copy, guide reviews). It takes at most one of the
  *  model's two slots (OLLAMA_NUM_PARALLEL 2), and only when no person's request waits, so a person's request starts as soon
  *  as one running call ends. */
-export const BACKGROUND_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'colour_read', 'guide_review', 'guide_rewrite',
+export const BACKGROUND_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'phone_summary', 'colour_read', 'guide_review', 'guide_rewrite',
   'intent_read', 'intent_enrich', 'value_estimate', 'car_value', 'car_copy', 'seo_car', 'seo_page', 'seo_article', 'article', 'listing_draft', 'draft_copy', 'turo_email']);
 export const isBackground = (purpose: string | undefined) => !!purpose && BACKGROUND_PURPOSES.has(purpose);
 

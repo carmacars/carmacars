@@ -116,7 +116,8 @@ export async function runAssistant(i: AskInput): Promise<Out[]> {
   const { chainDeps } = await import('@/integrations/ai/links');
   const served = chainDeps().served;
   const model = models.length ? chainModels(models, (x) => served({ purpose: 'staff_assistant', provider: x.provider as 'workers_ai', ok: x.ok, reason: x.reason, ms: x.ms, model: x.model })) : fakeModel();
-  const chosen: Gate = pre.ok === false && claude && c?.ok ? { ...c, service: 'claude' } : { ...pre, service: model.service };
+  // REQ-732: only the server's own model, which no Workers AI allowance limits (the on or off switch above still holds)
+  const chosen: Gate = SERVER_MODEL_ONLY ? { ...pre, ok: true, service: model.service } : pre.ok === false && claude && c?.ok ? { ...c, service: 'claude' } : { ...pre, service: model.service };
   const deps: Deps = {
     who, today: todayToronto(), name: i.name, model,
     gate: async () => chosen as { ok: boolean } & Record<string, unknown>,

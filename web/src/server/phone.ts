@@ -1,4 +1,5 @@
 import 'server-only';
+import { SERVER_MODEL_ONLY } from '@/integrations/ai/policy';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { door } from '@/server/door';
@@ -83,6 +84,8 @@ const clean = (s: string, max: number) => s.replace(/\s+/g, ' ').replace(/\u2014
  *  reached the cap). The phone line's own budget (phone_ai_daily_neurons) still applies on top. A guard that cannot be
  *  read does not stop the phone line. */
 async function workersAiPaused(): Promise<boolean> {
+  // REQ-732: Workers AI is not used, so its allowance never stops the server's own model
+  if (SERVER_MODEL_ONLY) return false;
   try {
     const g = (await rpc('server_usage_gate', { p_service: 'workers_ai' }, SR)) as unknown as { paused?: boolean; used?: number | string; all_cap?: number | string };
     return g.paused === true || (g.all_cap !== undefined && g.used !== undefined && Number(g.used) >= Number(g.all_cap));
