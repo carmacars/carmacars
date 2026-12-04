@@ -23042,6 +23042,7 @@ export type Database = {
           auto_reply_handoff_text: string;
           auto_reply_meta_verify_token: string;
           auto_reply_whatsapp_phone_id: string | null;
+          auto_reply_whatsapp_call_text: string;
           listing_angle_prompt: string;
           social_video_cta: string;
           social_video_brand: string;
@@ -24071,6 +24072,7 @@ export type Database = {
           auto_reply_handoff_text?: string;
           auto_reply_meta_verify_token?: string;
           auto_reply_whatsapp_phone_id?: string | null;
+          auto_reply_whatsapp_call_text?: string;
           listing_angle_prompt?: string;
           social_video_cta?: string;
           social_video_brand?: string;
@@ -25100,6 +25102,7 @@ export type Database = {
           auto_reply_handoff_text?: string;
           auto_reply_meta_verify_token?: string;
           auto_reply_whatsapp_phone_id?: string | null;
+          auto_reply_whatsapp_call_text?: string;
           listing_angle_prompt?: string;
           social_video_cta?: string;
           social_video_brand?: string;
@@ -39264,6 +39267,7 @@ export type Database = {
       server_mark_documents_purged: { Args: { p_ids: string[] }; Returns: number };
       server_marketing_emails: { Args: { p_user: string }; Returns: Json };
       server_meta_messaging: { Args: never; Returns: Json };
+      server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
       server_my_account_links: { Args: { p_user: string }; Returns: Json };
