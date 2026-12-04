@@ -116,7 +116,7 @@ export async function runPhoneJob(): Promise<Record<string, unknown>> {
 }
 
 /** REQ-707 (Dec 4): Quo turned our webhook off on Dec 2 after five days of refused deliveries and nobody knew. Every run asks
- *  Quo for the webhook and its last hour of deliveries and tells the database (migration 5710): a problem opens the site check
+ *  Quo for the webhook and its last hour of deliveries and tells the database (migration 5950): a problem opens the site check
  *  "Quo calls and texts webhook" (a To do and the Admin alert email), a good answer closes it. When Quo itself cannot be
  *  asked (no key, Quo down) nothing is reported either way. */
 export async function checkQuoWebhook(): Promise<Record<string, unknown>> {

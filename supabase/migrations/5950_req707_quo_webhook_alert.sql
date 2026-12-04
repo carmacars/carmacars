@@ -1,4 +1,4 @@
--- 5710 (REQ-707, owner Dec 2: "Also, I got this email from QUO"; Dec 4): Quo turned our calls and texts webhook off on Dec 2
+-- 5950 (REQ-707, owner Dec 2: "Also, I got this email from QUO"; Dec 4): Quo turned our calls and texts webhook off on Dec 2
 -- after our website refused its deliveries for five days (Nov 27 to Dec 2) and nobody was told. The website now asks Quo,
 -- every 5 minutes (runPhoneJob, web/src/server/phone.ts), whether the webhook exists, is enabled and has any delivery
 -- that went through, and reports it here. Not ok: a site check "Quo calls and texts webhook" fails at once, which opens
@@ -31,7 +31,7 @@ declare
   d text := pg_get_functiondef(p_sig);
 begin
   if position(p_old in d) = 0 then
-    raise exception '5710: the text to change was not found in %: %', p_sig, left(p_old, 160);
+    raise exception '5950: the text to change was not found in %: %', p_sig, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -56,10 +56,10 @@ begin
     if has_function_privilege(g, p_old, 'execute') then execute format('grant execute on function %s to %I', p_new, g); end if;
   end loop;
 end $$;
-alter function app.heal_signals(timestamptz) rename to heal_signals_pre5710;
+alter function app.heal_signals(timestamptz) rename to heal_signals_pre5950;
 create function app.heal_signals(p_now timestamptz default now())
 returns table (source text, key text, fingerprint text, title text, detail text, state text, path text, evidence jsonb)
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select * from app.heal_signals_pre5710(p_now) x where not (x.source = 'uptime' and x.key = 'quo_webhook')
+  select * from app.heal_signals_pre5950(p_now) x where not (x.source = 'uptime' and x.key = 'quo_webhook')
 $$;
-select pg_temp.copy_grants('app.heal_signals(timestamptz)'::regprocedure, 'app.heal_signals_pre5710(timestamptz)'::regprocedure);
+select pg_temp.copy_grants('app.heal_signals(timestamptz)'::regprocedure, 'app.heal_signals_pre5950(timestamptz)'::regprocedure);

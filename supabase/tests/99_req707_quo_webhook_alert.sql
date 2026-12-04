@@ -1,7 +1,7 @@
--- 99: REQ-707 (5710). The site reports Quo's webhook state (server_quo_webhook_state): a problem opens the site check
+-- 99: REQ-707 (5950). The site reports Quo's webhook state (server_quo_webhook_state): a problem opens the site check
 -- "Quo calls and texts webhook" with a To do and the Admin alert email at once (held only by the quiet hours), a good report
 -- closes both by itself, and the self-healing engine leaves the check to its own alert. Fixtures: the check key quo_webhook.
-select test.suite('99 REQ-707: the Quo webhook alert (5710)');
+select test.suite('99 REQ-707: the Quo webhook alert (5950)');
 
 select test.eq('the check exists, internal, nothing reported yet', (select kind || ' ' || status from uptime_checks where key = 'quo_webhook'), 'internal unknown');
 select test.ok('only the site (service role) reports it',

@@ -1,6 +1,6 @@
 // REQ-707 (Dec 4): is Quo's webhook to this site working? Quo turned ours off on Dec 2 after the website had refused its
 // deliveries for five days and nobody was told. The five-minute phone job (server/phone.ts) asks Quo for the webhook and its
-// last deliveries and reports the verdict to the database (migration 5710: the site check "Quo calls and texts webhook",
+// last deliveries and reports the verdict to the database (migration 5950: the site check "Quo calls and texts webhook",
 // which opens the To do and the Admin alert email). No imports: the unit tests run it in Node.
 
 export const WINDOW_MINUTES = 60;
