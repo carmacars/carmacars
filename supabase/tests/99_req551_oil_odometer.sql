@@ -1,4 +1,4 @@
--- 99: REQ-551 (migration 5600). The odometer and the next oil change given when a car is added go on the car and its Oil and
+-- 99: REQ-551 (migration 5610). The odometer and the next oil change given when a car is added go on the car and its Oil and
 -- filter item; the stated km is the next due until a service is recorded after it; Admin or Fleet can set it later; the VIN
 -- list applies both to the cars it makes. Fixtures start with "rq551_".
 select test.suite('99 REQ-551 next oil change and odometer when a car is added');

@@ -1,4 +1,4 @@
--- 99: REQ-648 (migration 5601, with 2480, 2781 and 1702). An owner statement never shows a cancelled booking as "not yet
+-- 99: REQ-648 (migration 5611, with 2480, 2781 and 1702). An owner statement never shows a cancelled booking as "not yet
 -- collected" (its line is only the charge kept); a booking hidden from the owner and a cancellation with nothing kept are
 -- not on it; the approved statement is listed in the owner's portal. Fixtures start with "rq648"; every address is example.test.
 select test.suite('99 REQ-648 owner statements: cancelled and hidden bookings');

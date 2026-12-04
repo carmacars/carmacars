@@ -1,4 +1,4 @@
--- 5601: REQ-648. The owner (Nov 13): "If a booking was canceled, then what do you mean you're showing it that it was not yet
+-- 5611: REQ-648. The owner (Nov 13): "If a booking was canceled, then what do you mean you're showing it that it was not yet
 -- collected?" Since 2781 a cancelled or no-show booking is on a statement only for the rental charge actually kept (what was
 -- collected less what was refunded), but app.owner_statement_not_collected (1702) still compared the booking's Owner Revenue
 -- lines with its payments, so the unpaid rental lines of the cancelled trip showed as "not yet collected". A cancelled or
@@ -9,7 +9,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '5601: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '5611: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 

@@ -5310,7 +5310,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-551 Next oil change due and current odometer are mandatory
 - Status: done
-- Proof: Migration 5600: the odometer and the next oil change are required on the owner application and Add a vehicle (apply-schema vehicleErrors, used by the server action), Admin and staff Add a car (AddOwnerCar and staffAddOwnerCar, a draft with only year, make and model may wait) and the VIN list (VinList and vinListCreate). The stated km is the Oil and filter item's next due in the maintenance tracker until a service is recorded after it; Admin or Fleet can set it later (app.maint_set_stated_due). Karan's five next oil changes (107k, 133k, 118k, 136k, 65k) are loaded by 5600. The refusal is in the actions, not the database: 27 database test files add cars without the fields (follow-up).
+- Proof: Migration 5610: the odometer and the next oil change are required on the owner application and Add a vehicle (apply-schema vehicleErrors, used by the server action), Admin and staff Add a car (AddOwnerCar and staffAddOwnerCar, a draft with only year, make and model may wait) and the VIN list (VinList and vinListCreate). The stated km is the Oil and filter item's next due in the maintenance tracker until a service is recorded after it; Admin or Fleet can set it later (app.maint_set_stated_due). Karan's five next oil changes (107k, 133k, 118k, 136k, 65k) are loaded by 5610. The refusal is in the actions, not the database: 27 database test files add cars without the fields (follow-up).
 - Test: supabase/tests/99_req551_oil_odometer.sql; web/tests/e2e/owner-onboarding.spec.ts
 - Asked: Dec 2 14:26
 - Owner: "a mandatory field ... when the oil change is next due ... the current odometer"
@@ -6207,7 +6207,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-648 Owner statements: no cancelled or hidden bookings; published for review; payouts only through the site
 - Status: done
-- Proof: Cancelled bookings: only the charge kept is on a statement (2781); a cancelled or no-show booking is never "not yet collected" (migration 5601). Bookings kept off the owner's revenue or hidden insurance replacements are off statements (2480). Approved statements are listed at /owner/statements; payouts are prepared in Admin only.
+- Proof: Cancelled bookings: only the charge kept is on a statement (2781); a cancelled or no-show booking is never "not yet collected" (migration 5611). Bookings kept off the owner's revenue or hidden insurance replacements are off statements (2480). Approved statements are listed at /owner/statements; payouts are prepared in Admin only.
 - Test: supabase/tests/99_req648_statement_cancelled_hidden.sql; supabase/tests/99_r44_cancelled_owner_revenue.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Obviously don't include cancellations. What the fuck? And don't include any of the bookings that are hidden from owners, and don't email the owner or don't email the insurer because they're not supposed to be on there. / If a booking was canceled, then what do you mean you're showing it that it was not yet collected? / I'm not paying anything by hand. All of it's going to be done through the website, and the statements have to go live on the website for each person to review."
