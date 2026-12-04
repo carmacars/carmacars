@@ -9,11 +9,13 @@ import { runAgent, STEP_SCHEMA, type AgentResult, type ChatFacts, type QuoteResu
 import { failureNote, handoffFor } from '@/features/chat/reply-path';
 
 // Live chat (migration 0060): the assistant's dependencies on the real database and model. REQ-668 (5585): the chat
-// purpose runs on the server's own model first (route local_first) and never on Gemini (chain.ts PRIVATE_PURPOSES). The facts are read once
+// purpose runs only on the server's own model (route local_only) and never on Gemini (chain.ts PRIVATE_PURPOSES). The facts are read once
 // every few minutes per Worker instance; prices always come fresh from the pricing functions. 0370: a reply in seconds
 // (12 seconds a model step at most), the small model, every failure recorded and shown to staff (a note in the chat and
 // "AI replies paused: <reason>" in Live chat), never swallowed.
 const SR = { role: 'service_role' as const };
+/** One model step of the live chat on the server's CPU model: long, so a slow answer still arrives; a hung call ends. */
+export const CHAT_MODEL_WAIT_MS = 10 * 60_000;
 let cache: { at: number; facts: ChatFacts & { budget?: Record<string, unknown> } } | null = null;
 
 export async function chatFacts(): Promise<ChatFacts> {
@@ -32,9 +34,10 @@ export async function staffNote(token: string, note: string): Promise<void> {
 export async function answer(token: string, st: VisitorMessageState, text: string): Promise<AgentResult> {
   const facts = await chatFacts();
   const t0 = Date.now();
-  const gen = await textGenerator(st.model, 12_000);
-  // production without the Worker's AI binding (or LLM_PROVIDER not workers-ai) would answer with the stand-in: say so
-  if (gen.name === 'fake' && env().APP_ENV === 'production') throw new Error('No AI model is connected: no Workers AI binding or token and no GEMINI_API_KEY, or LLM_PROVIDER is not workers-ai');
+  // Abbas, Dec 4 16:54: the server's own model is free, so it gets the time it needs (CHAT_MODEL_WAIT_MS only stops a hung call)
+  const gen = await textGenerator(st.model, CHAT_MODEL_WAIT_MS);
+  // production with no model connected would answer with the stand-in: say so
+  if (gen.name === 'fake' && env().APP_ENV === 'production') throw new Error('No AI model is connected: the server\'s model (LOCAL_LLM_URL) is not ready');
   const result = await runAgent({
     facts,
     model: async (system, prompt) => {

@@ -55,18 +55,22 @@ select test.eq('handed back by hand, then a failed reply: not an escalation, the
 -- ================================================================ 4. the Admin switch still holds
 update program_settings set chat_ai_enabled = false;
 select test.rq668_open('off') as t \gset o_
-select test.eq('the AI assistant turned off: no answer, and why', (select (v ->> 'ai') || ' ' || (v ->> 'ai_reason') from (select test.rq668_say(:'o_t', 'Hi') v) x), 'false off');
+select test.eq('the AI assistant turned off: the chat is for a person from the start', (select (v ->> 'ai') || ' ' || (v ->> 'ai_reason') from (select test.rq668_say(:'o_t', 'Hi') v) x), 'false person');
 select app.server_chat_handoff(:'o_t', 'the AI assistant is turned off');
 select test.eq('a chat waiting while it is off stays with a person', test.rq668_say(:'o_t', 'Hello?') ->> 'status', 'waiting');
 update program_settings set chat_ai_enabled = true;
 
 -- ================================================================ 5. our own server's model, never Gemini
 select test.ok('live chat is private: never sent to Gemini', app.ai_private('chat') and app.ai_private('faq_reply'));
-select test.eq('live chat and the auto-replies ask the server''s model first',
-  (select string_agg(purpose || '=' || route, ',' order by purpose) from app.ai_routes where purpose in ('chat', 'faq_reply')), 'chat=local_first,faq_reply=local_first');
+select test.eq('live chat and the auto-replies ask only the server''s own model',
+  (select string_agg(purpose || '=' || route, ',' order by purpose) from app.ai_routes where purpose in ('chat', 'faq_reply')), 'chat=local_only,faq_reply=local_only');
 
 -- ================================================================ 6. REQ-614: the salesperson of a customer is alerted
+-- the lead's own triggers are off for this fixture (the test fences close a test email's lead and never let a test
+-- account be its assignee)
+set session_replication_role = replica;
 insert into leads (kind, name, email, phone, assigned_to) values ('contact', 'Rq Six', 'rq668-buyer@example.test', '(416) 555-0668', test.id('rq668_sales'));
+set session_replication_role = origin;
 select test.rq668_open('sale') as t \gset s_
 select app.server_chat_contact(:'s_t', jsonb_build_object('name', 'Rq Six', 'email', 'RQ668-buyer@example.test'));
 select test.eq('the lead''s salesperson handles the chat (by its email), nobody else',

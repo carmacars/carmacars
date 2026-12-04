@@ -172,7 +172,7 @@ select test.eq('poll: the visitor reads the assistant''s reply under "CarmaCars 
   (select m ->> 'name' || ' ' || (m ? 'meta')::text from jsonb_array_elements(app.chat_poll(test.tok('c1'), 0) -> 'messages') m where m ->> 'sender' = 'ai'), 'CarmaCars assistant false');
 -- budget: the day's cap reached, the assistant stops and a person is needed
 update program_settings set chat_ai_daily_neurons = 100;
--- REQ-668 (5585): every message is answered; Workers AI's usage guard holds its spend and the server's own model is free
+-- REQ-668 (5585): every message is answered on the server's own model, which is free
 select test.eq('budget: over the day''s cap the assistant still answers', (app.server_chat_visitor_message(test.tok('c1'), 'Hello?') ->> 'ai'), 'true');
 update program_settings set chat_ai_daily_neurons = 6000;
 select test.eq('budget: the total of every Workers AI use counts too', (select (app.chat_budget() ->> 'all_cap')), '10000');

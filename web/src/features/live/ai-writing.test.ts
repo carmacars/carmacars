@@ -10,10 +10,10 @@ describe('the assistant is writing', () => {
     assert.equal(aiWriting('ai', [{ sender: 'ai', at: at(60) }, { sender: 'visitor', at: at(20) }, { sender: 'system', at: at(10) }], now), true);
     assert.equal(aiWriting('ai', [{ sender: 'visitor', at: at(0), pending: true }], now), true);
   });
-  it('hides once a reply came, when a person has the chat, or after 3 minutes', () => {
+  it('hides once a reply came, when a person has the chat, or after 15 minutes', () => {
     assert.equal(aiWriting('ai', [{ sender: 'visitor', at: at(30) }, { sender: 'ai', at: at(5) }], now), false);
     assert.equal(aiWriting('waiting', [{ sender: 'visitor', at: at(5) }], now), false);
-    assert.equal(aiWriting('ai', [{ sender: 'visitor', at: at(200) }], now), false);
+    assert.equal(aiWriting('ai', [{ sender: 'visitor', at: at(16 * 60) }], now), false);
     assert.equal(aiWriting('ai', [], now), false);
   });
 });

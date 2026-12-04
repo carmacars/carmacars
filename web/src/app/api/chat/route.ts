@@ -45,7 +45,7 @@ export async function POST(req: Request) {
         if (st.ai && !(await chatAutoReplyOn())) {
           await rpc('server_chat_handoff', { p_token: token, p_reason: 'AI auto-replies are off for the live chat', p_escalate: true }, SR);
         } else if (st.ai) {
-          // the server's model can take tens of seconds: the reply is written after the response, and the visitor's poll
+          // the server's model can take minutes: the reply is written after the response, and the visitor's poll
           // shows it (the widget says the assistant is writing). 0370: a failure is recorded and shown to staff.
           after(async () => {
             try { await answer(token, st, text); }

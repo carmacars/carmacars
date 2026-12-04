@@ -7,9 +7,9 @@
 --      again on the visitor's next message.
 --   2. A person who took a chat (joined or replied) and wrote nothing for 15 minutes hands it back to the AI on the
 --      visitor's next message. The AI answers whenever the chat is the AI's and the Admin switch "the AI assistant
---      answers first" is on. The neuron share no longer stops it: Workers AI's own usage guard still holds its spend,
---      and our server's model costs nothing.
---   3. Live chat and the auto-replies run on the server's own model first (route local_first), and never on Gemini.
+--      answers first" is on. The Workers AI neuron share no longer stops it: the server's model costs nothing.
+--   3. Live chat and the auto-replies run only on the server's own model (route local_only): never Gemini, and not
+--      Workers AI (Abbas, Dec 4 16:54: no longer paid for; the server's model is free and may take its time).
 --   4. REQ-614: every live chat message and every inbound message (text, email, portal) from a customer a salesperson
 --      handles (their open offer or booking, a sale they closed, a lead assigned to or claimed by them) alerts that
 --      salesperson (bell and push, 'sales_customer_message'), whoever has the chat. They no longer get the general
@@ -214,7 +214,7 @@ create function app.ai_private(p_purpose text) returns boolean language sql immu
   select p_purpose = 'chat' or app.ai_private_pre5585(p_purpose) $$;
 select pg_temp.copy_grants('app.ai_private(text)'::regprocedure, 'app.ai_private_pre5585(text)'::regprocedure);
 
-insert into app.ai_routes (purpose, route, updated_at) values ('chat', 'local_first', now()), ('faq_reply', 'local_first', now())
+insert into app.ai_routes (purpose, route, updated_at) values ('chat', 'local_only', now()), ('faq_reply', 'local_only', now())
 on conflict (purpose) do update set route = excluded.route, updated_by = null, updated_at = excluded.updated_at;
 
 do $$
