@@ -1,10 +1,19 @@
 // One PostgREST function call (POST /rest/v1/rpc/<fn>), the request supabase-js's rpc() makes, as a plain fetch.
 // No imports, so the unit test runs it with a mocked fetch (postgrest.test.ts).
-export interface RpcTarget { url: string; anonKey: string; serviceKey?: string }
+/** `direct`: `url` is PostgREST itself (REQ-561: the staff pool on the server's Docker network), not the API gateway's /rest/v1 */
+export interface RpcTarget { url: string; anonKey: string; serviceKey?: string; direct?: boolean }
 export interface RpcCaller { role: 'anon' | 'authenticated' | 'service_role'; accessToken?: string; requestId?: string }
 export class RpcError extends Error {
   readonly code: string | undefined; readonly hint?: string; readonly status?: number;
   constructor(message: string, code: string | undefined, hint?: string, status?: number) { super(message); this.name = 'RpcError'; this.code = code; this.hint = hint; this.status = status; }
+}
+
+/** REQ-561: the calls of signed-in people, staff and calls go to their own PostgREST pool (DB_STAFF_REST_URL on the
+ *  server), so crawler traffic on the public pages can never take every connection from them: a call as the signed-in
+ *  user, a call made for a person (p_user, p_by), the staff gate (door, my_roles) and the phone and call functions. */
+const STAFF_FN = /^(door|my_roles|server_(twilio|voice|phone|staff)_[a-z0-9_]+)$/;
+export function staffPool(fn: string, role: 'anon' | 'authenticated' | 'service_role', args: Record<string, unknown>): boolean {
+  return role === 'authenticated' || STAFF_FN.test(fn) || 'p_user' in args || 'p_by' in args;
 }
 
 /** 0106: a public page's anonymous read gives up after this long (the database's own limit for anon is 2.5 s): a busy
@@ -21,7 +30,7 @@ export async function postgrestRpc(f: typeof fetch, t: RpcTarget, fn: string, ar
   if (signal?.aborted) throw new RpcError(`Database call ${fn} gave up: the database is busy`, DEADLINE_CODE);
   let res: Response;
   try {
-  res = await f(`${t.url.replace(/\/$/, '')}/rest/v1/rpc/${encodeURIComponent(fn)}`, {
+  res = await f(`${t.url.replace(/\/$/, '')}${t.direct ? '' : '/rest/v1'}/rpc/${encodeURIComponent(fn)}`, {
     method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${bearer}`, 'content-type': 'application/json', accept: 'application/json',
       ...(o.requestId ? { 'x-request-id': o.requestId } : {}) },
@@ -61,11 +70,19 @@ export function isRetryable(e: unknown): boolean {
 }
 // At run time only an error raised before the statement ran is tried again, twice, quickly: PostgREST reloading its
 // schema cache right after a deploy's migrations (PGRST002, the 500s of the first car pages rendered after a deploy),
-// no connection from the pool, or the server refusing connections. The statement never ran, so a write is safe to send
-// again; a timeout or any other error is not repeated.
-const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '53300', '08000', '08003', '08006', '57P03']);
+// or the server refusing connections. The statement never ran, so a write is safe to send again; a timeout or any other
+// error is not repeated. REQ-561: no free connection in the pool (PGRST003) is not tried again either: PostgREST already
+// waited its full acquisition timeout (10 s), and two more tries held each page 30 s and tripled the queue (2,200 failed
+// calls a minute on Dec 3 at 23:58 UTC from about 20 staff).
+const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', '53300', '08000', '08003', '08006', '57P03']);
 export function didNotRun(e: unknown): boolean {
   return e instanceof RpcError && e.code !== undefined && NOT_RUN.has(e.code);
+}
+/** REQ-561: the staff pool was never reached (no such host, connection refused), so the call was not sent and may go to
+ *  the public API instead. A connection that broke after sending is not (a write could run twice). */
+export function neverReached(e: unknown): boolean {
+  const code = (e as { cause?: { code?: string } } | null)?.cause?.code;
+  return e instanceof TypeError && (code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'EAI_AGAIN');
 }
 export async function withBuildRetry<T>(run: () => Promise<T>, o: { building: boolean; tries?: number; waitMs?: number; sleep?: (ms: number) => Promise<void> }): Promise<T> {
   const tries = o.building ? (o.tries ?? 5) : 3;

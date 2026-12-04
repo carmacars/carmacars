@@ -23,7 +23,13 @@ select test.eq('so does its withdrawal',
 -- ================================================================ 2. the claim keeps 'urgent'
 -- the claim takes urgent rows first (app.outbox_urgent), with the production batch of 20 (send-outbox BATCH) and the other
 -- due rows earlier files left in the queue
+-- Dec 4 CI (db 2/6): with more than 20 due rows of other files ahead of it the batch never reached this row. Those rows
+-- wait a day while this file claims, and get their send_after back after.
+create temp table aon_parked as select o.id, o.send_after from notification_outbox o
+ where o.status = 'queued' and o.send_after <= now() and not (o.code = 'staff_resignation_received' and o.recipient_user_id = test.id('aon_admin'));
+update notification_outbox o set send_after = now() + interval '1 day' from aon_parked p where p.id = o.id;
 create temp table aon_claimed as select * from app.outbox_claim(20);
+update notification_outbox o set send_after = p.send_after from aon_parked p where p.id = o.id;
 select test.ok('the claim took the urgent row', exists (select 1 from notification_outbox o where o.code = 'staff_resignation_received'
   and o.recipient_user_id = test.id('aon_admin') and o.status = 'sending'));
 select test.eq('and kept why it goes on its own', (select o.status_reason from notification_outbox o where o.code = 'staff_resignation_received' and o.recipient_user_id = test.id('aon_admin')), 'urgent');

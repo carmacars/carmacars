@@ -48,7 +48,13 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
   const ev: PhoneEvent | null = parseQuoEvent(body, v.id ?? header('webhook-id'), await ourNumber());
   if (!ev) return { status: 200, body: { ignored: 'not an event' } };
   const r = (await rpc('server_phone_event', { p: ev as unknown as Json }, SR)) as unknown as { ok: boolean; send?: Send[]; duplicate?: boolean; ignored?: string };
-  if (r.send?.length) await sendTexts(r.send);
+  // 2026-12-04 (REQ-707): an event Quo delivers late (its retries, or the failed deliveries sent again after the Nov 27 to
+  // Dec 4 outage) is recorded only: the text it queued (a STOP or START confirmation, or a missed-call text when that is
+  // on) is closed unsent, never sent days late
+  if (r.send?.length) {
+    if (isLate(ev.at)) for (const x of r.send) await rpc('server_phone_sent', { p: { id: x.id, ok: false, quo_id: null, error: 'not sent: stale, Quo delivered this event late', permanent: true } as unknown as Json }, SR);
+    else await sendTexts(r.send);
+  }
   // 5350 (REQ-038): an Interac text to the Quo line that money arrived is matched to its booking for Finance (only the
   // parsed fields; nothing is recorded without Finance's tap)
   if (ev.type === 'message.received' && ev.direction === 'in' && ev.text && !r.duplicate) {

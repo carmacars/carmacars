@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import type { PhotoScope } from './angles';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { FUEL_EIGHTHS, confirmQuestion, selfieLive, type ReadingState } from './reading';
 
 // The odometer and fuel of a check-out or check-in (release 35, migration 0910). Two required photos beside the others:
@@ -74,7 +75,7 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
       <legend className="label">Odometer and fuel (required)</legend>
       <div className="field">
         <label className="label" htmlFor={`${testId}-dash`}>1. Photo of the dashboard: odometer and fuel gauge</label>
-        <input className="input" id={`${testId}-dash`} type="file" accept="image/*" onChange={(e) => { void pickDash(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-dash`} />
+        <input className="input" id={`${testId}-dash`} type="file" accept={PHOTO_ACCEPT} onChange={(e) => { void pickDash(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-dash`} />
         <p className="small muted">{state === 'reading' ? 'Reading the dashboard' : value.dash ? 'Dashboard photo added.' : 'From the camera roll or take it now.'}</p>
       </div>
       {state === 'read' && value.ai && !value.confirmed && (
