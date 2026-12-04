@@ -23,7 +23,7 @@ select test.eq('a real plate is not', (select string_agg(app.plate_missing(x)::t
 -- ================================================================ 2. the application never asks the plate
 select test.ok('the fleet supplier route no longer refuses a car without its plate',
   position('Enter each car''s plate' in pg_get_functiondef('app.submit_owner_application_pre3800(jsonb, uuid)'::regprocedure)) = 0);
-select test.ok('the VIN list no longer refuses a row without its plate', position('Enter its plate' in pg_get_functiondef('app.owner_add_vins(uuid, jsonb)'::regprocedure)) = 0);
+select test.ok('the VIN list no longer refuses a row without its plate', position('Enter its plate' in pg_get_functiondef('app.owner_add_vins_pre5600(uuid, jsonb)'::regprocedure)) = 0);
 create temp table pl_car as select (app.add_owner_vehicle(test.id('owner:plt_olive'),
   '{"vin": "2PLTE5211RA000141", "title_status": "owned_outright", "year": 2021, "make": "Honda", "model": "Accord", "colour": "Grey", "odometer_km": 41000}'::jsonb, null, null) ->> 'vehicle_id')::uuid id;
 select test.ok('an owner applies with no plate', exists (select 1 from vehicles v join pl_car c on c.id = v.id where v.plate is null and v.status = 'onboarding'));

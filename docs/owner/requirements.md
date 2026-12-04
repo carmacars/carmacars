@@ -5298,19 +5298,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test text to a phone shows the card, or the limits are documented.
 
 ### REQ-550 Owner agreement and lease summary match the rest (Karan edits)
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Dec 4: the Ram 1500 terms corrected to match Karan's other cars (Insurance Fee $284.00, Tracker Fee $20.00, 30%), the owner approved on the decision card; schedule VS-1033 issued, the tracker fee waits for Karan's signature. Form A lists each car whose current schedule uses co_registrant or transfer (app.owner_form_ab_facts, 0044); the Ram has a signed schedule now, so Form A is made again from it. Dec 4 11:41: first and last set to $710 with the $20 tracker in one updated schedule sent to Karan to sign; the draft upfront invoice INV-1182 still says $700 until it is reissued. Open: the rule that a later car copies the owner's other cars' terms is not built; Karan's bug reports are not in the staff bug report list (owners report elsewhere).
+- Test: GAP
 - Asked: Dec 2 14:22
 - Owner: "fix this shit permanently it's getting irritating"
 - Rule: Fix the owner agreement and lease summary screens shown in the owner's screenshots so they match the other agreements, add the missing Ram 1500 to Form A, and fix permanently. Review the submitted bug reports.
 - Update Dec 4: screenshot on carmacars.ca/owner/sign shows the new car (Ram 1500) with "Insurance Fee and Tracker Fee per month $289.99 (no HST) and $0", install $0, revenue share 30%, "First and last month $700, no HST (insurance)"; Karan: "fix this n make it same as the rest"; Form A lists only the two Jettas, the Forte and the Sonata. Owner Dec 4: "the RAM 1500 is a new addition". Rule: a car an owner adds later gets the same terms as their other cars unless Admin sets otherwise, and is added to Form A automatically.
+- Update Dec 4 11:39: Owner: "[Karan] is supposed to pay 2.5 months up front of insurance at $284 a month". Rule: the Ram 1500's first and last payment is $710 (2.5 x $284), not $700 and not the two-month rule.
 - Done when: The owner's screenshots show the fixed screens and every owner car appears on its forms. Open bug reports are answered.
 
 ### REQ-551 Next oil change due and current odometer are mandatory
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Migration 5600: the odometer and the next oil change are required on the owner application and Add a vehicle (apply-schema vehicleErrors, used by the server action), Admin and staff Add a car (AddOwnerCar and staffAddOwnerCar, a draft with only year, make and model may wait) and the VIN list (VinList and vinListCreate). The stated km is the Oil and filter item's next due in the maintenance tracker until a service is recorded after it; Admin or Fleet can set it later (app.maint_set_stated_due). Karan's five next oil changes (107k, 133k, 118k, 136k, 65k) are loaded by 5600. The refusal is in the actions, not the database: 27 database test files add cars without the fields (follow-up).
+- Test: supabase/tests/99_req551_oil_odometer.sql; web/tests/e2e/owner-onboarding.spec.ts
 - Asked: Dec 2 14:26
 - Owner: "a mandatory field ... when the oil change is next due ... the current odometer"
 - Rule: Owner vehicle onboarding requires next oil change due and current odometer, and so does adding another car from the owner's own page. Both feed the maintenance dashboard. Backfill: Sonata 107k, Forte 133k, Jetta702 118k, Jetta704 136k, Ram 1500 65k.
@@ -6088,18 +6089,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A returning renter sees both buttons and each works; an e2e test covers it.
 
 ### REQ-635 Owners are emailed when a trip completes, not when it is booked
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in release 41 (migration 2620): booking-time owner emails off; owner_trip_completed sent once when a counted booking is returned; none for hidden, Owner Bookings or Turo. Since 3260 the booking-time emails are an owner choice, off by default.
+- Test: supabase/tests/99_r41_owner_trip_email.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "I don't think it's a good idea to email them when a booking comes in, because a lot of the times the bookings do get canceled. I think it's a better idea to inform them when a booking is complete and it comes back."
 - Rule: Owner emails at booking and confirmation are off by default. The owner gets one email when the trip is complete and the car is back (dates, days, km, the owner's share or "on the next statement" if revenue is hidden), and the same in-app notice. Not for Owner Bookings, Turo trips or bookings that do not count for the owner. Amends REQ-330.
 - Done when: A 99_ test shows no owner email at booking or confirmation and exactly one when a counted booking is returned, none for hidden or Owner Bookings.
 
 ### REQ-636 Weekly booking summary email for owners
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in release 41 (migration 2620): owner_weekly_summary on Mondays from 9:00 Toronto, only with activity, Program setting owner_weekly_summary_enabled (on by default).
+- Test: supabase/tests/99_r41_owner_trip_email.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "Weekly summary of bookings is also a good idea."
 - Rule: Owners with activity get a weekly email: per car, trips completed last week with their share (hidden-revenue rule kept), confirmed bookings in the next 14 days (dates only), and month-to-date earnings. A Program setting turns it off; default on.
@@ -6142,9 +6143,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: After a release each portal type shows the pop-up once; a test covers the once-only rule.
 
 ### REQ-641 Owner dashboard shows each car's current km and next service
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in release 43 (migration 2740): the owner dashboard car cards and the car page show current km and the next service with its status (OwnerKm, maint_owner).
+- Test: supabase/tests/99_r43_owner_km.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Owners can see their current kilometers on their dashboards, right? And also the maintenance tracker thing counts how many kilometers since the last maintenance, and automatically tells you when you have to do maintenance, right?"
 - Rule: The owner dashboard shows each car's current kilometres and the next service due from the maintenance tracker, with an alert when service is due.
@@ -6205,27 +6206,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An insurer invoice shows the cheque payee line and passes the no-CarmaCars check.
 
 ### REQ-648 Owner statements: no cancelled or hidden bookings; published for review; payouts only through the site
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Cancelled bookings: only the charge kept is on a statement (2781); a cancelled or no-show booking is never "not yet collected" (migration 5601). Bookings kept off the owner's revenue or hidden insurance replacements are off statements (2480). Approved statements are listed at /owner/statements; payouts are prepared in Admin only.
+- Test: supabase/tests/99_req648_statement_cancelled_hidden.sql; supabase/tests/99_r44_cancelled_owner_revenue.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Obviously don't include cancellations. What the fuck? And don't include any of the bookings that are hidden from owners, and don't email the owner or don't email the insurer because they're not supposed to be on there. / If a booking was canceled, then what do you mean you're showing it that it was not yet collected? / I'm not paying anything by hand. All of it's going to be done through the website, and the statements have to go live on the website for each person to review."
 - Rule: Owner statements never include cancelled bookings or bookings hidden from the owner; insurance bookings show unless hidden. A cancelled booking never shows as not yet collected. No owner or insurer email goes out for a hidden booking. Statements are published in each owner's portal for review, and payouts are paid only through the site.
 - Done when: A 99_ test builds a statement with a cancelled and a hidden booking and neither appears; the owner portal lists the published statement.
 
 ### REQ-649 Waive the management fee on one statement, with a note
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Done for Kartik on ST-1009 with the existing per-booking Revenue Share (0% with the note "Because of the low number of rentals this period, we are waiving our management fee for this statement only..."); a booking-level override does not carry to the next statement. No one-step waive button on the statement yet.
+- Test: GAP
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Since Karthik's payout is so low, I think for this month, we should show them their statement, but then somewhere tell them, due to the low quantity of rentals, we are waiving our management fee just for this statement and not in the future."
 - Rule: Admin can waive the management fee on one statement with a note the owner reads on it ("due to the low quantity of rentals, we are waiving our management fee for this statement only"). The fee is back on the next statement.
 - Done when: Waiving shows the note and removes the fee on that statement only; a test shows the next statement charges it.
 
 ### REQ-650 Owner statements say when the period was not a full month
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in release 44 (migration 2783): app.owner_statement_partial; the owner portal statement, the Admin statement and the PDF say the statement covers a partial month.
+- Test: supabase/tests/99_r44_statement_period.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Include a notice in all of these statements that it was not a full month."
 - Rule: A statement covering less than a full calendar month (first statement, or a car that joined mid-month) shows a notice that it was not a full month, on screen, PDF and email.
@@ -6241,9 +6242,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test where the capture call errors but the processor shows succeeded leaves the booking paid.
 
 ### REQ-652 Owner portal: every rental on their cars, in date order, well organised
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Rebuilt in release 48 ops (BookingBuckets, BookingCards): on a trip, upcoming and past tabs, a chip per car, date order, owner-safe fields decided by the database (0156).
+- Test: supabase/tests/98_owner_hide.sql; web/tests/e2e/r48-ops.spec.ts
 - Asked: Nov 13 and Nov 16 (recorded Dec 4 from the chat audit)
 - Owner: "Owners need to see a big list of every single rental that their cars have been on my car and it should be in chronological order with only the details that they should be able to see visible / The page for car owners to see the bookings on their cars is very confusing and not organized and not well designed at all. Fix it."
 - Rule: The owner's bookings page lists every rental on their cars in date order, grouped (upcoming, on rent, past) and per car, with only owner-safe fields, in the design kit. Hidden, test and never-confirmed bookings never show.
@@ -6286,9 +6287,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test opens an approved ID as Admin and logs the view.
 
 ### REQ-657 Owners see a month-by-month earnings forecast
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in release 48 part O (migration 3081): Program settings occupancy_season and occupancy_base_pct, 12 months per car in the owner portal, the next-month line on each statement.
+- Test: supabase/tests/99_r48o_cutouts_forecast.sql
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "Car owners have to have their expectations set month by month about the occupancy rates for each month. ... Maybe there should be a little thing on the statement that says next month is projected to be either lower or higher based off the occupancy. And there should be something in the owner section to kind of show that month by month what it’s forecasted to make based off of the occupancy that is forecasted for that month and how much each car is making on the rental rates."
 - Rule: Each statement says whether next month is projected lower or higher. The owner portal shows a month-by-month forecast per car from forecast occupancy (a GTA seasonal table Admin can edit: busy summer, slow winter, quiet shoulder months) and the car's rates, marked as an estimate.
