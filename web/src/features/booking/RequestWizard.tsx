@@ -4,7 +4,7 @@ import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
 import Link from '@/components/Link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar } from '@/features/calendar/Calendar';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
@@ -73,6 +73,7 @@ const band = (age: number | null) => (age === null ? '26_plus' : age < 21 ? '18_
 
 export function RequestWizard(p: WizardProps) {
   const router = useRouter();
+  const kiosk = (usePathname() ?? '').startsWith('/kiosk');
   const today = torontoToday();
   const [d, setD] = useState<RequestData>(() => ({ ...emptyRequest(), car: p.initialSlug ?? '' }));
   const [step, setStep] = useState(1);
@@ -330,7 +331,7 @@ export function RequestWizard(p: WizardProps) {
       localStorage.removeItem(KEY);
     } catch { /* ignore */ }
     // r35a (1304): booked at once (a verified repeat renter): straight to Sign and pay
-    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}`;
+    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}${kiosk ? `${now ? '&' : '?'}kiosk=1` : ''}`;
     router.push(next, scrollOption(next));
   }
 

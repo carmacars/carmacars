@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { KioskHide } from '@/features/booking/KioskHide';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { ConfCoverage, ConfEmail, ConfInstantNo, ConfName, ConfRows } from '@/features/booking/Confirmation';
@@ -54,6 +56,7 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
   );
   return (
     <div className="p-conf" data-page="confirmation">
+      <Suspense fallback={null}><KioskHide /></Suspense>
       <Moment kind="sent" />
       <section className="page-head on-dark conf-head">
         <div className="wrap">

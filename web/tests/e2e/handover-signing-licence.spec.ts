@@ -353,6 +353,10 @@ test('the licence is uploaded from the request before the offer can be accepted'
   await signIn(page, renter.email, '/account');
   await page.goto(`/book/sent/${req.booking_number}`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('sent-licence')).toBeVisible();
+  // REQ-574: on the customer tablet (?kiosk=1) the sent page has no site header or footer
+  await page.goto(`/book/sent/${req.booking_number}?kiosk=1`, { waitUntil: 'networkidle' });
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('.site-footer')).toBeHidden();
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toContainText('licence front');
