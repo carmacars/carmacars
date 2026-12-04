@@ -42,5 +42,12 @@ FAQ pages, add-ons, request-to-offer with staff, deposits and e-sign.
 
 ## Built vs open
 
-Built: the funnel. Open (not built yet): saved cars, compare, recently viewed. They are queued behind the first two
-weekly funnel readings so each build names the step it improves (REQ-659 "Done when").
+Built: the funnel, and the three kept features. They live in this browser only (local storage holds car slugs, nothing
+goes to the server, no migration): Save and Compare buttons on every real car card (`features/car-lists`,
+`components/CarCard.tsx`), `/saved` (Saved cars and Recently viewed), `/compare` (up to 4 cars side by side; the 5th is
+refused with a note), a bar on `/cars` with the counts, and the car page records the car as recently viewed. Pages are
+noindex. Unit test `features/car-lists/store.test.ts`. Not done: staff portals (these are renter-facing only), an e2e spec,
+and a cross-device saved list (that needs an account table; ask if wanted).
+
+Step each one improves (REQ-659): Save and Recently viewed bring a visitor back to a car already looked at (visit to car
+looked at, and returning visits); Compare helps the choice between cars (car looked at to form started).

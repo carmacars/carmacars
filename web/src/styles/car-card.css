@@ -110,3 +110,16 @@
 @keyframes car-drive-blur-2 { 0%, 34% { opacity: 0; transform: none; } 66%, 100% { opacity: 0.16; transform: translateX(calc(var(--dir, 1) * 11%)); } }
 @keyframes car-drive-back { from { opacity: 1; } to { opacity: 0; } }
 @keyframes car-drive-floor { 0%, 14% { opacity: 1; } 60%, 100% { opacity: 0; } }
+
+/* Save and Compare on a card, the lists bar and the compare table (REQ-658, src/features/car-lists) */
+.car-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.car-actions__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--grey-200); border-radius: 999px; background: var(--white); font-weight: 600; cursor: pointer; }
+.car-actions__btn svg { width: 16px; height: 16px; }
+.car-actions__btn[aria-pressed="true"] { border-color: var(--black); }
+.car-actions__note { flex-basis: 100%; margin: 0; }
+.lists-bar { position: sticky; bottom: 0; z-index: 5; background: var(--white); border-top: 1px solid var(--grey-200); padding: 10px 0; }
+.lists-bar__in { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.compare-table { border-collapse: collapse; width: 100%; min-width: 520px; }
+.compare-table th, .compare-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grey-200); }
+.compare-table thead th { display: grid; gap: 2px; }
+.compare-scroll { overflow-x: auto; }

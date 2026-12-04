@@ -4,6 +4,7 @@ import { Crumbs } from '@/components/Crumbs';
 import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
 import { FleetBrowser } from '@/features/fleet/FleetBrowser';
+import { ListsBar } from '@/features/car-lists/CarLists';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { fill, getClasses, getStudioCovers, getFacts, getFleet, getSettings, getTokens, siteUrl, slotPhoto } from '@/lib/site';
@@ -40,6 +41,7 @@ export default async function Fleet() {
       <Suspense fallback={<div className="wrap section--tight"><ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div></li>)}</ul></div>}>
         <FleetBrowser cars={fleet} labels={labels} classes={used} maxDays={f.max_rental_days} gate={f.phone_gate ?? null} />
       </Suspense>
+      <ListsBar />
       {/* every make's vehicle page (migration 0097): its models, years and trims, with our cars */}
       {(makes ?? []).length > 0 && (
         <section className="section--tight" aria-labelledby="h-makes" data-testid="fleet-makes">
