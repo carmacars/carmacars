@@ -13,9 +13,10 @@ create function pg_temp.v() returns uuid language sql as $$ select test.id('vehi
 create function pg_temp.dr(p_user text, p_call text, p_name text, p jsonb) returns jsonb language sql as
 $$ select public.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
 update meta_publishing set enabled = false, token_ref = null, page_id = null, ig_user_id = null;
-insert into social_videos (id, vehicle_id, path, mime, seconds, bytes) values
-  ('00000000-0000-4000-8000-0000000000a1', pg_temp.v(), 'vehicles/' || pg_temp.v() || '/social/00000000-0000-4000-8000-0000000000a1.mp4', 'video/mp4', 20, 5000000),
-  ('00000000-0000-4000-8000-0000000000a2', pg_temp.v(), 'vehicles/' || pg_temp.v() || '/social/00000000-0000-4000-8000-0000000000a2.webm', 'video/webm', 20, 5000000);
+update program_settings set social_auto_post_paused = false;
+insert into social_videos (id, vehicle_id, path, mime, seconds, bytes, kind) values
+  ('00000000-0000-4000-8000-0000000000a1', pg_temp.v(), 'vehicles/' || pg_temp.v() || '/social/00000000-0000-4000-8000-0000000000a1.mp4', 'video/mp4', 20, 5000000, 'filmed'),
+  ('00000000-0000-4000-8000-0000000000a2', pg_temp.v(), 'vehicles/' || pg_temp.v() || '/social/00000000-0000-4000-8000-0000000000a2.webm', 'video/webm', 20, 5000000, 'filmed');
 insert into social_drafts (id, slot_date, kind, channels, vehicle_id, caption, link, source)
 values ('00000000-0000-4000-8000-0000000000d1', app.today(), 'featured_car', array['instagram', 'facebook_page'], pg_temp.v(), 'Our featured car this week.', 'https://carmacars.ca/cars/rbs', 'staff');
 
