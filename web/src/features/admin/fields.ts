@@ -143,6 +143,7 @@ const LABELS: Record<string, string> = {
   plate_auto_cover_min: 'Automatic plate check: how sure the model must be to cover a plate (0 to 100)', plate_auto_clear_min: 'Automatic plate check: how sure the model must be to mark an outside photo "No plate visible" (0 to 100)',
   listing_photo_enhance: 'Auto-enhance listing photos (a light touch-up: exposure, levels, a little contrast and colour, mild sharpening; never the paint colour; made on our server, on every photo the image model makes too)',
   listing_max_photos: 'The most photos a car takes (the owner: 30); one more is refused with a message',
+  listing_photo_cf_redo: 'Make every photo still carrying an old Cloudflare edit again from its original with Gemini (a few every 10 minutes, within the daily limit)',
   listing_showroom: 'Showroom photos: new outside photos in the dark CarmaCars showroom (logo on the wall, the model behind the car on the cover) instead of the black studio',
   listing_showroom_ai: 'Showroom photos: let the image model make them look photographed (needs its key on the server; else the free showroom)',
   listing_showroom_photo_bg: 'Showroom photos: photographed showroom rooms (real dealership photos, stored once) instead of the drawn room', listing_showroom_car_width: 'Showroom photos: the car\'s share of the width in a photographed room (0.70 is 70%)', listing_cutout_min_quality: 'Showroom photos: cut-out quality floor (0 to 1; a cut-out below it is never placed in a room, the real photo is used)',
