@@ -113,3 +113,9 @@ Kept as they are, on purpose: the "are you sure" questions before actions that e
 - Search filters on a phone are a bottom sheet over a dimmed page (`.filters` in `pages.css`).
 - Keyboard: text fields in a form get the Next key, the last one Done (`portable/motion/runtime.ts`); a field's own
   `enterKeyHint` wins.
+
+## Moments (Dec 4)
+
+The scenes over the page (sent, confirmed, offer, signed, review, tier: `features/motion/moment.ts`, `styles/motion.css`)
+play 1 to 2 seconds on a dim scrim: a 300 ms pop for the mark, then the rest, a hold, a fade. At 300 ms in total they could
+not be seen (the owner: they "look like shit"). Check them with a screenshot strip, not by reading the CSS.
