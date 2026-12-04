@@ -30,7 +30,7 @@
 .vp__top { display: grid; gap: 6px; }
 .vp__legend { margin: 0; font-size: .8rem; color: var(--quiet); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .vp__sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.vp__sw--v { background: #38bdf8; }
-.vp__sw--o { background: #a855f7; margin-left: 10px; }
+.vp__sw--v { background: #22d3ee; }
+.vp__sw--o { background: #34d399; margin-left: 10px; }
 .vp__top ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 6px 16px; }
 .vp__top li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }

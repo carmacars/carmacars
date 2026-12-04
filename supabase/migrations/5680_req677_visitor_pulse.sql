@@ -32,7 +32,7 @@ begin
         from s where day >= v_today - 1 and geo_lat is not null and geo_lng is not null
        group by 1, 2 order by n desc limit 150
     ), orders as (
-      -- Shopify's purple dots: a rental confirmed in the last 24 hours, at the renter's home city (no name, no booking number)
+      -- Shopify's green dots: a rental confirmed in the last 24 hours, at the renter's home city (no name, no booking number)
       select round(c.lat::numeric, 1) as lat, round(c.lng::numeric, 1) as lng, c.name as city
         from bookings b join renters r on r.id = b.renter_id
         join lateral (select p.name, p.lat, p.lng from places p where lower(p.name) = lower(btrim(r.city)) and p.kind = 5 and p.country = 'CA' and p.lat is not null

@@ -71,10 +71,10 @@ export function VisitorPulse() {
   useEffect(() => {
     const e = engine.current;
     if (!e || mode !== 'map' || !d) return;
-    // Shopify's Live View colours: blue dots are visitors, purple dots are orders (a rental confirmed in 24 hours), each order with an arc from home base
-    const orders = d.orders.map((o, i): PinSpec => ({ id: `o${i}`, lng: o.lng, lat: o.lat, colour: '#a855f7', stage: 'order', hot: true, live: false, fresh: false,
+    // our palette: cyan dots are visitors (violet when idle), green dots are rentals confirmed in 24 hours, each with an arc from home base
+    const orders = d.orders.map((o, i): PinSpec => ({ id: `o${i}`, lng: o.lng, lat: o.lat, colour: '#34d399', stage: 'order', hot: true, live: false, fresh: false,
       label: o.city ?? 'Order', who: o.city ?? 'Order', known: false, lead: false, score: 0 }));
-    const visitors = d.places.map((p, i): PinSpec => ({ id: `p${i}`, lng: p.lng, lat: p.lat, colour: p.live > 0 ? '#38bdf8' : '#3b82f6', stage: 'visitor', hot: p.n >= 5, live: p.live > 0, fresh: false,
+    const visitors = d.places.map((p, i): PinSpec => ({ id: `p${i}`, lng: p.lng, lat: p.lat, colour: p.live > 0 ? '#22d3ee' : '#6366f1', stage: 'visitor', hot: p.n >= 5, live: p.live > 0, fresh: false,
       label: p.city ?? 'Visitor', who: p.city ?? 'Visitor', known: false, lead: false, score: 0 }));
     const pins = [...visitors, ...orders];
     e.setHq(d.hq); e.setOrders(d.hq ? d.orders.map((o): [number, number] => [o.lng, o.lat]) : []);

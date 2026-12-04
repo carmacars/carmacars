@@ -1,7 +1,7 @@
 // The visitor pulse (migration 5680, REQ-677): what app.visitor_pulse returns. Anonymous: cities and counts only.
 export interface PulsePlace { lat: number; lng: number; city: string | null; n: number; live: number }
 export interface Pulse {
-  /** purple dots: rentals confirmed in 24 hours, at the renter's city */ orders: Array<{ lat: number; lng: number; city: string | null }>; hq: { lat: number; lng: number } | null;
+  /** green dots: rentals confirmed in 24 hours, at the renter's city */ orders: Array<{ lat: number; lng: number; city: string | null }>; hq: { lat: number; lng: number } | null;
   requests_today: number; bookings_today: number;
   at: string; live_now: number; today: number; yesterday: number; this_week: number; last_week: number;
   days: Array<{ day: string; n: number }>; weeks: Array<{ week_of: string; n: number }>; places: PulsePlace[]; note: string;
