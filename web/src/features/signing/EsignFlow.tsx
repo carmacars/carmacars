@@ -10,7 +10,8 @@ import type { EsignContext, EsignMissing, EsignReady, EsignView } from './types'
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 
-// REQ-671: the longest a step may take before the signer is told it did not save (the server caps the slow part)
+// REQ-671: the longest a step may take before the signer is told it did not save. The signature step has no limit: it
+// waits for our own server's AI to compare it with the ID (owner Dec 4: "It's OK if it takes some time it's literally free")
 const STEP_WAIT_MS = 60_000;
 
 /** REQ-671: bring the missing step into view and put the focus on it (the page's own error names it). */
@@ -52,6 +53,13 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   // r48: the drawing is stored once the signer stops drawing (not at every stroke), and the Sign button waits for it:
   // a Sign pressed while the last stroke was uploading sent an earlier stroke ("does not match the one drawn")
   const [sigBusy, setSigBusy] = useState(false);
+  // REQ-723: seconds the signer has waited for the ID check, shown while it runs
+  const [sigWait, setSigWait] = useState(0);
+  useEffect(() => {
+    if (!sigBusy) return;
+    const t = setInterval(() => setSigWait((s) => s + 1), 1000);
+    return () => { clearInterval(t); setSigWait(0); };
+  }, [sigBusy]);
   // REQ-671: the last drawing that did not save, for "Save my signature again" (no need to draw again)
   const [sigFailed, setSigFailed] = useState<string | null>(null);
   const sigTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -87,13 +95,13 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   // earlier answer arrive after it)
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const canFix = ctx.kind === 'renter' || ctx.kind === 'amendment' || ctx.kind === 'in_person';
-  const run = (f: () => Promise<{ ok: true; data: EsignView & { devCode?: string; path?: string } } | { ok: false; message: string }>) => {
+  const run = (f: () => Promise<{ ok: true; data: EsignView & { devCode?: string; path?: string } } | { ok: false; message: string }>, waitMs: number | null = STEP_WAIT_MS) => {
     const p = queue.current.then(async () => {
       setBusy(true); setErr(null);
       // REQ-671: a step that throws (the connection dropped, the server failed) or takes over a minute ends with an
       // error the signer can act on; before, the step's promise never settled and "Saving your signature..." stayed
       try {
-        const r = await Promise.race([f(), new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), STEP_WAIT_MS))]);
+        const r = waitMs === null ? await f() : await Promise.race([f(), new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), waitMs))]);
         if (r.ok) { setV(r.data); if (r.data.devCode) setDevCode(r.data.devCode); return r.data; }
         setErr(r.message); return null;
       } catch { setErr('That step did not save: the connection dropped or the site is slow. Try again.'); return null; } finally { setBusy(false); }
@@ -119,7 +127,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' }
       : { text: 'Your name did not save. Tap the name box, then tap outside it to save it again.', target: 'es-full-name' };
     if (sigFailed) return { text: 'Your signature did not save. Press "Save my signature again".', target: 'es-sig-retry' };
-    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig' };
+    if (sigBusy) return { text: 'Your signature is still being checked against your ID. Keep this page open and press the button again once the check is done.', target: 'es-sig' };
     if (!sigPath) return { text: 'Draw your signature in the box.', target: 'es-sig' };
     return { text: 'A step did not save. Reload the page: the steps you finished stay saved.', target: null };
   }
@@ -152,7 +160,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const saveSignature = (png: string, seq: number) => {
     let redraw = false;
     setSigBusy(true); setSigFailed(null);
-    void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || fullName.trim() || undefined }).then((r) => { redraw = clearsPad(r); return r; })).then((d) => {
+    void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || fullName.trim() || undefined }).then((r) => { redraw = clearsPad(r); return r; }), null).then((d) => {
       if (seq !== sigSeq.current) return;
       if (redraw) setPadKey((k) => k + 1);
       const p = (d as { path?: string } | null)?.path ?? null;
@@ -266,7 +274,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
             {mySig && !sigPath && !sigBusy && !sigFailed && <button className="btn btn--primary btn--sm" type="button" disabled={busy} onClick={() => saveSignature(mySig, ++sigSeq.current)} data-testid="esign-reuse-signature">
               Tap to sign with the signature you drew</button>}
             <SignaturePad key={padKey} id="es-sig" onChange={drew} />
-            {sigBusy && <p className="xs muted" role="status" data-testid="esign-sig-saving">Checking your signature against your ID. This can take up to 30 seconds.</p>}
+            {sigBusy && <p className="alert" role="status" data-testid="esign-sig-saving"><span>Checking your signature against the signature on your ID{sigWait >= 5 ? ` (${Math.floor(sigWait / 60)}:${String(sigWait % 60).padStart(2, '0')})` : ''}. This can take a few minutes. Keep this page open: the button below works once the check is done.</span></p>}
             {sigFailed && !sigBusy && <button className="btn btn--primary btn--sm" type="button" id="es-sig-retry" onClick={() => saveSignature(sigFailed, ++sigSeq.current)} data-testid="esign-sig-retry">Save my signature again</button>}
           </>
         {nameDiffers && <p className="small muted" data-testid="esign-name-differs">This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</p>}

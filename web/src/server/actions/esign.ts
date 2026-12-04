@@ -25,8 +25,6 @@ import type { EsignContext, EsignView } from '@/features/signing/types';
 // code is made here, sent by text (the CarmaCars number) or by email, and only its hash is kept.
 const SR = { role: 'service_role' as const };
 type R<T = null> = ActionResult<T>;
-// REQ-671, REQ-723: how long the signature step waits for the comparison with the ID (the signer sees "up to 30 seconds")
-const ID_CHECK_WAIT_MS = 25_000;
 const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 interface Resolved {
@@ -230,10 +228,9 @@ export async function esignStep(ctx: EsignContext, session: string, step: EsignS
       const b = step.png ? pngBytes(step.png) : null;
       if (!b) throw new Error('Draw your signature in the box.');
       // REQ-186: compared with the signature on the signer's ID; a clear mismatch asks for one more drawing
-      // REQ-671, REQ-723: the signer waits for the comparison (an ID image decoded, then the private vision model), at most
-      // ID_CHECK_WAIT_MS; a check that does not answer by then is "unsure", which raises the staff To do to check it by hand
-      const m = await Promise.race([compareSignatureWithId(session, b),
-        new Promise<{ result: 'unsure'; reason: string }>((ok) => setTimeout(() => ok({ result: 'unsure', reason: `The ID check did not answer within ${ID_CHECK_WAIT_MS / 1000} seconds: a person checks it` }), ID_CHECK_WAIT_MS))]);
+      // REQ-723 (owner Dec 4): the signer waits for our own server's AI to compare the drawing with the ID, with no time
+      // limit; a model that fails answers "unsure" (signature-match.ts), which raises the staff To do
+      const m = await compareSignatureWithId(session, b);
       if (m.result === 'mismatch' && (await rpc('server_esign_redraw', { p_session: session, p_reason: m.reason, p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent }, SR)) === true) {
         return { ok: false, code: 'redraw', message: 'Your signature does not look like the one on your ID. Please draw it again the way you sign your ID.' };
       }
