@@ -196,3 +196,5 @@ revoke all on function app.return_evidence(uuid, timestamptz), app.close_returne
   app.close_returned_one(uuid, timestamptz), app.job_close_returned(timestamptz) from public, anon, authenticated;
 grant execute on function app.return_evidence(uuid, timestamptz), app.close_returned_actor(), app.close_returned_skips(uuid),
   app.close_returned_one(uuid, timestamptz), app.job_close_returned(timestamptz) to service_role;
+
+select set_config('app.settings_gen', gen_random_uuid()::text, true);

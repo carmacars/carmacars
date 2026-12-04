@@ -9,6 +9,7 @@
 -- Nothing here is a new setting: each key is an existing Program setting an Admin edits on the Settings page.
 
 update program_settings set e_transfer_email = 'rent@carmacars.ca' where nullif(btrim(e_transfer_email), '') is null;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 create function app.required_settings()
 returns table (setting_key text, label text, href text, is_set boolean)
