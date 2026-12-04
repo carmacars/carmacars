@@ -6887,3 +6887,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Evidence in the report: "UnrecognizedActionError: Server Action '706474efc168cf075221407b7cd7b0eb1d263ba234' was not found on the server" on /staff/bookings/CC-10677, 18:42 Nov 29, right after a deploy (build a48720cafe63). A tab opened before a deploy calls an action id the new build does not have, so buttons (including call) fail. Keep the previous build\'s actions for a window after each deploy or make the client reload on this error with the person\'s input kept. Related: REQ-248.
 - Dec 4 (pictures read in Chrome): the BR-441 picture (iPhone) shows a booking request (Jean-Pierre Saikali, pickup Fri Dec 4, 10:00 a.m.) with the notice "Open the record again and press Call or Text there" over a Keypad button. It does not show the UnrecognizedActionError text from the log, so the person saw a call notice, not a stale-tab error; the picture shows the stale action reached the person as a call failure with no mention of a new version.
 - Done when: A tab opened before a deploy still places a call and saves a form after the deploy, or reloads with its input kept and a short notice; a test simulates a stale action id.
+
+### REQ-722 Initials and signature drawn once are reused with one tap on the next box
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 11:00
+- Owner: "If people sign their initials once or sign their full signature once, they should have the option to reuse that same sign on the next one by just tapping on the next box."
+- Rule: In every signing flow, once a signer saves initials, each next initials box offers one tap to use the same initials (or draw new ones). A signature drawn once is offered with one tap on the next signature box (the saved signature of 2911 for returning signers).
+- Done when: An e2e test draws the first initials, taps each next box to reuse them, and signs; the agreement shows the initials on every key term.
+
+### REQ-723 The AI signature check answers before the signature is saved
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 11:00
+- Owner: "I know the saving the signature should wait for the AI to compare it, but it seems like that wasn't working, so make sure that's working."
+- Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
+- Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the model within 30 seconds; a forced model failure records unsure with a To do; no signature is left "not checked".
