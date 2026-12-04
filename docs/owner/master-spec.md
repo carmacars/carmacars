@@ -13,7 +13,7 @@ How to use it:
 
 - A car rental company in Ontario (carmacars.ca), launched October 15, 2026. Operated by a numbered federal corporation owned 50/50 by the two shareholders through their own holding corporations (REQ-092). Agreements and card statements name only the numbered corporation, never "operating as" (owner Oct 23 and Oct 27). The numbered corporation is never shown publicly as a brand.
 - The corporation also holds a Blind Spot Car Rental franchise, which gives access to the fleet insurance policy and to a body shop, tow company and storage yard that do work white-labelled as CarmaCars. Anything sent to an insurance company says Blind Spot only, never CarmaCars (REQ-119, REQ-136, REQ-137, REQ-512).
-- Fleet: company-owned cars, the two shareholders' own cars, cohost owners' cars, a fleet-lease supplier's cars, and partner rental companies' cars that CarmaCars lists for a commission (01 Motors; Saga City Rentals to be added). No fleet count is ever shown publicly (REQ-094).
+- Fleet: company-owned cars, the two shareholders' own cars, cohost owners' cars, a fleet-lease supplier's cars, and partner rental companies' cars that CarmaCars lists for a commission (01 Motors; Sauga City Rentals to be added). No fleet count is ever shown publicly (REQ-094).
 - Brand: always spelled "CarmaCars". Red, black and white. Tagline "What goes around, drives around." Final logo exists and is used everywhere (REQ-192, REQ-480). Public phone 289-312-5991 (the CarmaCars Quo line), public email contact@carmacars.ca, open 24 hours, replies within 2 hours. The owners' names never appear anywhere public (REQ-181).
 - Goal: the top car rental company in Canada, first on Google and every AI answer for Toronto car rental searches, 5 million Google clicks a month (REQ-517).
 
@@ -68,7 +68,7 @@ Every price and fee is a setting or a per-car, per-owner or per-booking value, e
 - Owners: terms are set per owner (management fee, insurance fee per car per month, or a flat monthly amount per car). Fees are bank-debited on the 15th; a missed payment comes out of the next month's revenue; late insurance gets 5%. Statements cut off on the 7th and payouts go out on the 10th through the website, never by hand. Payouts count revenue earned but not yet collected and say how much is not collected. Cancelled and hidden bookings never count (REQ-030, REQ-033, REQ-223, REQ-269, REQ-362, REQ-479, REQ-516, REQ-535).
 - Owner exits: 2 months' notice, buyout at Canadian Black Book plus 10%; engine, transmission and major suspension problems are not covered (REQ-172, REQ-187). Repairs only at approved shops.
 - Fleet-lease supplier: per-car monthly tiers chosen at onboarding that never switch, own agreement set signed in the portal (REQ-193, REQ-448, REQ-450).
-- Partner rental companies: 01 Motors cars are sold at a 10% discount off their listed rates, CarmaCars records a 20% kickback and keeps its own fees and taxes; all CarmaCars rules apply. Partner cars never sync back to the partner's CRM (REQ-101, REQ-337, REQ-423). Saga City Rentals to be added the same way; addresses and terms pending from the owner.
+- Partner rental companies: 01 Motors cars are sold at a 10% discount off their listed rates, CarmaCars records a 20% kickback and keeps its own fees and taxes; all CarmaCars rules apply. Partner cars never sync back to the partner's CRM (REQ-101, REQ-337, REQ-423). Sauga City Rentals to be added the same way; addresses and terms pending from the owner.
 - Commissions: an expense on the booking before owner revenue, on the rental charge after discounts only. Non-sales staff 10% on rentals they source; sales staff tiered 10/15/20% by rental days a month; remote sales 5 points lower per tier; Customer service, Fleet and Finance get acknowledgement, not commission. Only on what the salesperson initiated (REQ-032, REQ-552).
 - Referral partners: insurer-rental referral partner at 60% of referred rentals before tax; the sourcing salesperson gets 10% (REQ-552). Owner-refers-owner $100 credit after 6 months; lead generators $100 per closed owner lead after the first insurance invoice (REQ-153).
 - Body shops, tow trucks and storage yards pay kickbacks, invoiced and tracked per claim (REQ-246, REQ-254, REQ-585).
@@ -192,7 +192,7 @@ Each has a REQ or a queue doc section; fix the cause, add a test.
 
 - Airwallex account verification and API keys (REQ-292).
 - Stripe appeal and the remaining dispute packs (REQ-290, REQ-301).
-- Website addresses and referral terms for 01 Motors and Saga City Rentals.
+- Website addresses and referral terms for 01 Motors and Sauga City Rentals.
 - Holiday sale numbers: discount, reward amount, end date.
 - Deposit decisions listed in the Rental Desk.
 - RentalCover affiliate sign-up (REQ-220).
