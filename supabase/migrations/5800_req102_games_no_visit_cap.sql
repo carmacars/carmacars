@@ -15,3 +15,5 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     'visit_gap', s.game_visit_gap_minutes)
     from (select (app.settings()).*) s
 $$;
+
+select set_config('app.settings_gen', gen_random_uuid()::text, true);

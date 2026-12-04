@@ -119,3 +119,5 @@ revoke all on function app.investment_blended_schedule(bigint, integer, integer,
   from public, anon, authenticated;
 grant execute on function app.investment_blended_schedule(bigint, integer, integer, date), app.investment_schedules(uuid, jsonb), app.investment_repayment_set(uuid, jsonb)
   to service_role;
+
+select set_config('app.settings_gen', gen_random_uuid()::text, true);

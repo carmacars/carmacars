@@ -28,8 +28,8 @@ export function costLine(c: R48Cost | undefined): string {
 
 /** REQ-001 (5812): the old Cloudflare edits left, in one line. */
 export function cfLine(c: NonNullable<R45Fleet['cf_redo']>): string {
-  if (!c.left) return 'Old Cloudflare edits: none left. Every photo is made from its original.';
-  return `Old Cloudflare edits: ${c.left} photo${c.left === 1 ? '' : 's'} left to make again from the original with Gemini${c.queued ? `, ${c.queued} being made` : ''}${c.flagged ? `, ${c.flagged} refused three times (off the site)` : ''}.${c.on ? ' A few go every 10 minutes within the daily limit.' : ' Paused: switch on "listing photo cf redo" in Program settings, Listings.'}`;
+  if (!c.left) return 'Old automatic edits: none left. Every photo is made from its original.';
+  return `Old automatic edits: ${c.left} photo${c.left === 1 ? '' : 's'} left to make again from the original${c.queued ? `, ${c.queued} being made` : ''}${c.flagged ? `, ${c.flagged} refused three times (off the site)` : ''}.${c.on ? ' A few go every 10 minutes within the daily limit.' : ' Paused: switch on "listing photo cf redo" in Program settings, Listings.'}`;
 }
 
 /** r48 (3030): the fleet's progress and how long the rest takes at the daily limit. */

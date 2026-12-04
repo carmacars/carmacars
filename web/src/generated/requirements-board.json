@@ -7,7 +7,7 @@
   "asked": "Nov 25 (repeated Nov 25 20:13, Nov 27)",
   "done_when": "a real car shows the full sample angle set first, identical backgrounds, real photos after.",
   "reason": "branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md; migration 5080 (app.photo_render_order = the 8 sample angles; app.public_listing_photos: the views in that order, then the real photos cut out); web r48.ts R48_ANGLES and R48_ROOM...",
-  "test": "supabase/tests/99_r50h2_studio_composite.sql (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts"
+  "test": "supabase/tests/99_r50h2_studio_composite.sql (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts; supabase/tests/99_req001_owner_photos.sql"
  },
  {
   "id": "REQ-002",
@@ -1546,8 +1546,8 @@
   "status": "in progress",
   "asked": "Oct 2026 (T2, T12, T14)",
   "done_when": "Agreements, statements and payouts all follow these terms.",
-  "reason": "not yet verified against the code (earlier release); verification pass pending",
-  "test": "to be added with the work"
+  "reason": "docs/changes/2026-12-04-tw6jrh-w5.md: investor blended payments built (5844: investments.repayment blended, 12 equal payments from Program settings investor_blended_months, schedule on the investor and Admin pages, no monthly Return on a blended investment; display only, nothi...",
+  "test": "supabase/tests/99_req092_investor_blended.sql; supabase/tests/02_owner_month.sql; supabase/tests/99_r48_money_rules.sql"
  },
  {
   "id": "REQ-093",
@@ -1706,8 +1706,8 @@
   "status": "in progress",
   "asked": "~Oct 25 (T1769, T1773)",
   "done_when": "Every published page and car has a real or approved photo.",
-  "reason": "not yet verified against the code (earlier release); verification pass pending",
-  "test": "to be added with the work"
+  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5814 app.photo_page_check (Admin > Settings > Vehicle pages, card \"Every page's photo\": sitemap pages with no image, published cars on sample or built-in photos, model pages with no licen...",
+  "test": "supabase/tests/99_req108_photo_check.sql"
  },
  {
   "id": "REQ-109",
@@ -1896,8 +1896,8 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "a check lists every surface (pages, portals, emails, PDFs, favicons, app icons, profile pictures, share images) and each shows the supplied logo.",
-  "reason": "",
-  "test": ""
+  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; the logo surfaces are listed and checked in web/src/features/brand/logo-surfaces.test.ts: header and footer (Wordmark, brand SVGs), Admin, staff, renter and owner portals, portal chooser, brand mar...",
+  "test": "web/src/features/brand/logo-surfaces.test.ts"
  },
  {
   "id": "REQ-193",
@@ -1906,8 +1906,8 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "the agreement exists with those terms, is signed, and a test or statement shows the $580, $200, 20% and write-off rules applied to his cars.",
-  "reason": "",
-  "test": ""
+  "reason": "docs/changes/2026-12-04-tw6jrh-w5.md: built in 0640 and 0710 (Program settings fleet_lease_default_* = 58000, 20000, 2000, 10000, 18, 5000; Upkeep Table; claim profit share and write-off split in app.settle_claim and app.record_total_loss_settlement; the agreement text generat...",
+  "test": "supabase/tests/99_req193_fleet_lease_terms.sql; supabase/tests/99_r31_owner_agreements.sql; supabase/tests/99_r33_fleet_supplier.sql"
  },
  {
   "id": "REQ-194",
@@ -1926,8 +1926,8 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "max's cars carry the 40% and $350 terms, the 10% appears as a payout line to the referrer, and the referrer's portal shows max's cars' performance, read only.",
-  "reason": "",
-  "test": ""
+  "reason": "docs/changes/2026-12-04-tw6jrh-w5.md: built: the referral link and its 10-point share (0543, Admin saves owner_referral_link_save), per-car share and monthly fee set by Admin, the referrer's read-only Cars you referred tab (web/src/app/owner/vehicles/page.tsx:29-35, public.ser...",
+  "test": "supabase/tests/99_r28_operations.sql"
  },
  {
   "id": "REQ-196",
@@ -2173,11 +2173,11 @@
   "id": "REQ-220",
   "title": "RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "not started",
+  "status": "in progress",
   "asked": "early Nov (chat turn 3692 and 3507)",
   "done_when": "a renter can buy RentalCover on a booking of an accepted car at our marked-up price, eligibility is decided by value with the editable $50,000 cap, 01 Motors cars never offer RentalCover until the switch is turned on for them, the switch works per car or per partner, and the plan details match RentalCover's; a test covers each.",
-  "reason": "",
-  "test": ""
+  "reason": "The per-car and per-partner switch: supabase/migrations/5820_req220_rentalcover_switch.sql (01 Motors off, on for its cars marked insurance included; a car's own switch wins), the partner page and the car page. The quote with markup and the $50,000 soft cap: 1202. Open: the Re...",
+  "test": "supabase/tests/99_req220_rentalcover_switch.sql; supabase/tests/99_r35h_rentalcover.sql"
  },
  {
   "id": "REQ-221",
@@ -2463,11 +2463,11 @@
   "id": "REQ-249",
   "title": "Listing photos: one drop zone, up to 30, no required positions, clean backgrounds",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 6 (chat turn 3087 and 3083)",
   "done_when": "A test listing with 25 unsorted photos publishes at 10 approved with a cover and no watermark.",
-  "reason": "",
-  "test": ""
+  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5810 (program_settings.listing_max_photos 30; app.record_listing_upload refuses one more with \"This car has 30 photos, the most a car takes. Remove a photo before you add another.\"; app.l...",
+  "test": "supabase/tests/99_req249_photos_thirty.sql"
  },
  {
   "id": "REQ-250",
@@ -2483,11 +2483,11 @@
   "id": "REQ-251",
   "title": "Automatic light photo touch-up",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 6 (chat turn 3104)",
   "done_when": "A listing photo shows the touch-up, the switch restores the original, and the Admin setting turns it off.",
-  "reason": "",
-  "test": ""
+  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5811 (the touch-up values kept with each passing image, vehicle_photos.enhance; app.photo_recompose_get and app.photo_recompose_save); web features/listing/recompose.ts (exposure, contras...",
+  "test": "web/src/features/listing/recompose.test.ts; supabase/tests/99_req251_recompose.sql"
  },
  {
   "id": "REQ-252",
@@ -2553,11 +2553,11 @@
   "id": "REQ-258",
   "title": "A held email backlog never floods; staff alert emails are one digest an hour",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 6 (chat turn 3125 and 3127)",
   "done_when": "A test backlog of 500 emails releases paced; a staff user gets at most one digest an hour; the 300 cap holds.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req258_backlog_pace.sql; supabase/tests/99_email_volume.sql"
  },
  {
   "id": "REQ-259",
@@ -2593,11 +2593,11 @@
   "id": "REQ-262",
   "title": "A new-car email goes to everyone each time a car joins the fleet",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 12 (chat turn 4272)",
   "done_when": "Publishing a test car sends one email to a test list; two cars in a day send one batched email.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req262_new_cars_batch.sql; supabase/tests/99_r41_marketing.sql"
  },
  {
   "id": "REQ-263",
@@ -3373,11 +3373,11 @@
   "id": "REQ-340",
   "title": "List the fleet on rental sites; automated owner recruitment; GPS dashboard",
   "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-  "status": "not started",
+  "status": "done",
   "asked": "about Oct 26 (chat turn 2036; deferral turn 2106; date inferred)",
   "done_when": "the Channels page and feeds are live and bookings show per channel; owner outreach sends only with consent and honours unsubscribe; the GPS dashboard exists once trackers arrive.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req340_recruit_campaigns.sql; supabase/tests/99_ads_automation.sql; supabase/tests/99_listing_channels.sql"
  },
  {
   "id": "REQ-341",
@@ -3483,11 +3483,11 @@
   "id": "REQ-351",
   "title": "Add a booking to Apple Wallet and Google Wallet",
   "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-  "status": "not started",
+  "status": "done",
   "asked": "about Oct 27 (chat turn 2114; date inferred)",
   "done_when": "the booking page and the confirmation email carry the Wallet pass and the pass updates after a change.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req351_wallet.sql; web/src/features/wallet/google.test.ts; web/src/features/wallet/pkpass.test.ts"
  },
  {
   "id": "REQ-352",
@@ -3643,11 +3643,11 @@
   "id": "REQ-367",
   "title": "Backup storage: shrink photos and slow the log growth",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Oct 27 and Oct 28 (chat turns 2133, 2135, 2252; date inferred)",
   "done_when": "WAL growth falls below 1 GB a day, stored photos are shrunk, the Admin usage page warns at 70%, and the bucket stays under 7 GB.",
-  "reason": "",
-  "test": ""
+  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5813 (Program settings photo_shrink_max_px 2000, photo_shrink_quality 82, photo_shrink_old_days 90, photo_shrink_old_px empty; public.server_photo_shrink_due, _save, _skip; storage warns ...",
+  "test": "supabase/tests/99_req367_photo_shrink.sql; web/src/features/listing/shrink.test.ts"
  },
  {
   "id": "REQ-368",
@@ -4423,11 +4423,11 @@
   "id": "REQ-445",
   "title": "Every photo up to 30 is used and none is skipped; the first photos match the sample look; backgrounds can be fixed by hand",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 7 (chat turns 3244, 3248, 3333; also 2968 about Nov 5; dates inferred)",
   "done_when": "a car with 30 photos shows all 30; a 31st is refused with a clear message; no photo is skipped; the first photos match the samples; staff move a cut-out background in Admin; a test covers each.",
-  "reason": "",
-  "test": ""
+  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5810 (30 per car, the 31st refused with a message; the gallery of a car with studio views shows every approved photo after the views, none skipped; listing_photo_r48_extras 30, so every o...",
+  "test": "supabase/tests/99_req249_photos_thirty.sql; supabase/tests/99_req251_recompose.sql; web/src/features/listing/recompose.test.ts; supabase/tests/99_r33_listing_photos.sql (cut-out editor)"
  },
  {
   "id": "REQ-446",
@@ -4723,11 +4723,11 @@
   "id": "REQ-475",
   "title": "Subscriptions are recorded as expenses; no unnecessary subscription renews",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 8 (chat turns 3313, 3327, 3358; dates inferred)",
   "done_when": "the subscription list shows each with its renewal date; none unnecessary renews.",
-  "reason": "",
-  "test": ""
+  "reason": "docs/changes/2026-12-04-tw6jrh-w5.md: Expenses > Subscriptions (Admin and Finance): each subscription with its amount and renewal date; Flag to cancel raises an Admin To do due on the renewal date; Mark cancelled closes it; the daily job notes each renewal as a company expense...",
+  "test": "supabase/tests/99_req475_subscriptions.sql"
  },
  {
   "id": "REQ-476",
@@ -5393,10 +5393,20 @@
   "id": "REQ-540",
   "title": "Owner earnings calculator includes five cost types; competitor list answers",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 11 (date inferred), chat turn 3815",
   "done_when": "the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.",
+  "reason": "docs/changes/2026-12-04-tw6jrh-w5.md: the owner earnings calculator shows maintenance, insurance, parking, cleaning and financing costs and what is left after them (web/src/features/owner/earnings.ts afterOwnCosts, EarningsCalculator.tsx). Open: items 3 and 5 of the competitor...",
+  "test": "web/src/features/owner/earnings.test.ts"
+ },
+ {
+  "id": "REQ-682",
+  "title": "Growth operator staff role",
+  "area": "Added Dec 4 (from the chat audit)",
+  "status": "done",
+  "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
+  "done_when": "The role exists with its portal, academy and permissions; a test checks its access.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req682_growth_operator.sql; web/src/features/shared-pages/viewer.test.ts"
  }
 ]

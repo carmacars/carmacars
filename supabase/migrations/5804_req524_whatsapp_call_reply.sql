@@ -47,3 +47,5 @@ begin
     'call_text', case when coalesce(v_phone, '') = '' then null else replace(s.auto_reply_whatsapp_call_text, '{{phone}}', v_phone) end,
     'on', jsonb_build_object('messenger', app.auto_reply_on('messenger'), 'instagram', app.auto_reply_on('instagram'), 'whatsapp', app.auto_reply_on('whatsapp')));
 end $$;
+
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
