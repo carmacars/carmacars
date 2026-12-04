@@ -119,7 +119,7 @@ comment on function app.protection_plan_autoconfirm(uuid) is '5620 (REQ-734): a 
 create function app.protection_plan_autoconfirm_trg() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
-  perform app.protection_plan_autoconfirm(case tg_table_name when 'bookings' then new.id else new.booking_id end);
+  perform app.protection_plan_autoconfirm((case tg_table_name when 'bookings' then to_jsonb(new) ->> 'id' else to_jsonb(new) ->> 'booking_id' end)::uuid);
   return null;
 end $$;
 create trigger bookings_plan_autoconfirm after insert or update of status, coverage_option, coverage_confirmed_at on bookings
