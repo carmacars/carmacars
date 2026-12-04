@@ -481,9 +481,11 @@ test('staff open the customer tablet from Send an offer and see the request form
   await signIn(page, admin.email, '/admin');
   await page.goto('/admin/offers/new', { waitUntil: 'networkidle' });
   await page.getByTestId('open-customer-tablet').getByRole('link', { name: 'Customer tablet' }).click();
-  await page.waitForURL(/\/admin\/in-person$/);
-  await expect(page.getByTestId('in-person-bar')).toBeVisible();
+  await page.waitForURL(/\/kiosk$/);
   await expect(page.locator('.p-request')).toBeVisible();
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('.site-footer')).toBeHidden();
+  await expect(page.getByTestId('kiosk-exit')).toBeVisible();
   await check(page, 'customer tablet');
   await sql.end();
 });
