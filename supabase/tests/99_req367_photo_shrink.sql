@@ -54,9 +54,14 @@ update vehicle_photos set shrink_level = 2 where vehicle_id <> test.id('vehicle:
 select server_photo_shrink_due(20)::text as w2s_due_empty \gset
 update program_settings set photo_shrink_old_px = 1400 where id = (select id from app.settings());
 select server_photo_shrink_due(20)::text as w2s_due_set \gset
-select server_photo_shrink_skip(jsonb_build_object('photo', (select rear from w2s)));
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, status, created_at, plate_status)
+values (test.id('vehicle:w2s_car'), 'rear', 'rear', test.w2s_orig('rear.jpg'), 'rejected', '2020-01-02', 'not_visible');
+select server_photo_shrink_skip(jsonb_build_object('photo', (select rear from w2s), 'path', test.w2s_orig('stale.jpg')))::text as w2s_skip_stale \gset
+select server_photo_shrink_skip(jsonb_build_object('photo', (select rear from w2s), 'path', test.w2s_orig('rear.jpg')))::text as w2s_skip_rows \gset
 select server_photo_shrink_due(20)::text as w2s_due_skip \gset
 rollback;
+select test.eq('a not-found for a path the photo no longer has marks nothing', :'w2s_skip_stale', '0');
+select test.eq('a not-found marks every row that points at that file', :'w2s_skip_rows', '2');
 select test.eq('an old photo is not shrunk again while the size is empty',
   (select count(*)::text from jsonb_array_elements(:'w2s_due_empty'::jsonb) e where e ->> 'photo' = (select fl from w2s)::text), '0');
 select test.ok('and Usage says so', app.photo_shrink_state() ->> 'old_blocked' like 'Photos older than 90 days are not shrunk again%');

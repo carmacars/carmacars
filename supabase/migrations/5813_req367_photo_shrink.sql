@@ -74,12 +74,19 @@ begin
   return jsonb_build_object('photo', ph.id, 'saved', true, 'rows', n, 'old', ph.original_path);
 end $$;
 
--- an original no longer in storage is marked so it is not asked for again, by either shrink
-create function public.server_photo_shrink_skip(p jsonb) returns void
-language sql security definer set search_path = public, app, pg_temp as $$
-  update vehicle_photos set shrink_level = 2, shrunk_at = now()
-   where id = nullif(p ->> 'photo', '')::uuid
-$$;
+-- an original storage answered "not found" for is marked so it is not asked for again, by either shrink: every row that points at
+-- that file (a studio extra or a retake shares it), and only while it still points at the path the job read (p.path)
+create function public.server_photo_shrink_skip(p jsonb) returns integer
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare ph vehicle_photos; n integer;
+begin
+  select * into ph from vehicle_photos where id = nullif(p ->> 'photo', '')::uuid;
+  if ph.id is null or ph.original_path is distinct from nullif(p ->> 'path', '') then return 0; end if;
+  update vehicle_photos x set shrink_level = 2, shrunk_at = now()
+   where x.vehicle_id = ph.vehicle_id and x.original_path = ph.original_path;
+  get diagnostics n = row_count;
+  return n;
+end $$;
 
 -- Settings > Usage: where the shrinking stands
 create function app.photo_shrink_state() returns jsonb

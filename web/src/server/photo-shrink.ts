@@ -33,7 +33,8 @@ export async function runPhotoShrinkNow({ max = 4, deadlineMs = 15_000 }: { max?
     if (Date.now() > end) break;
     try {
       const src = await s.get('vehicle-originals', d.path);
-      if (!src) { await rpc('server_photo_shrink_skip', { p: { photo: d.photo } as unknown as Json }, SR); throw new Error('the original is not in storage'); }
+      // null is storage's "not found" (a read error throws and is tried again next run); every row on that file is marked
+      if (!src) { await rpc('server_photo_shrink_skip', { p: { photo: d.photo, path: d.path } as unknown as Json }, SR); throw new Error('the original is not in storage'); }
       // upright (the camera's turn applied), at most px on the long side, no camera data kept
       const { data, info } = await sharp(Buffer.from(src)).rotate().resize({ width: d.px, height: d.px, fit: 'inside', withoutEnlargement: true })
         .webp({ quality: d.quality, effort: 4 }).toBuffer({ resolveWithObject: true });
