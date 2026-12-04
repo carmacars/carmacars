@@ -70,7 +70,8 @@ select app.hiring_book((select token from job_applications where email = 'cand@c
 create temp table c322_app as select id, 'interview-' || id || '@carmacars.ca' as uid from job_applications where email = 'cand@c322.example.test';
 select test.eq('booked', (select status from job_applications where id = (select id from c322_app)), 'booked');
 select test.eq('the Admin has the interview invite at once', (test.c322_last('c322_admin', (select uid from c322_app))).kind || '/' || (test.c322_last('c322_admin', (select uid from c322_app))).method, 'interview_staff/REQUEST');
-select test.ok('every active Admin has it', not exists (select 1 from app.admin_call_invitees() i where not exists (select 1 from calendar_invites x where x.user_id = i.user_id and x.uid = (select uid from c322_app))));
+-- test staff are fenced from interview invites (5474), so an Admin another file left as test staff gets none
+select test.ok('every active Admin has it', not exists (select 1 from app.admin_call_invitees() i where not app.staff_is_test(i.user_id) and not exists (select 1 from calendar_invites x where x.user_id = i.user_id and x.uid = (select uid from c322_app))));
 select test.eq('the applicant still has their own invite', (select count(*) from calendar_invites where application_id = (select id from c322_app) and kind = 'interview' and method = 'REQUEST'), 1::bigint);
 select test.eq('no staff member who is not an Admin gets it', test.c322_n('c322_sales', (select uid from c322_app)), 0::bigint);
 select test.ok('the subject names the call and its time', (select payload ->> 'invite_subject' like 'Interview call: Cara, %' from app_events where code = 'staff_calendar_invite'

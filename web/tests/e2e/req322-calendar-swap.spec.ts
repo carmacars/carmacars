@@ -79,7 +79,7 @@ test('REQ-293: change the car, Keep the same price by default, Adjust previews t
   const admin = await mkStaff(sql, 'admin');
   const t = tag();
   const car = async (i: number, daily: number) => (await sql`select (app.vehicle_add(${admin.id}, ${sql.json({ supply_type: 'company', vin: `3RX29${t}${i}`.padEnd(17, '0').slice(0, 17).toUpperCase(),
-    plate: `S${t}${i}`.slice(0, 7).toUpperCase(), year: 2024, make: 'Kia', model: 'Forte', rates: { daily, weekend: daily, weekly: daily * 7, monthly: daily * 30, deposit: 30000 } })}) ->> 'vehicle_id')::uuid as id`)[0]!.id as string;
+    plate: `S${t.slice(0, 5)}${i}`.toUpperCase(), year: 2024, make: 'Kia', model: 'Forte', rates: { daily, weekend: daily, weekly: daily * 7, monthly: daily * 30, deposit: 30000 } })}) ->> 'vehicle_id')::uuid as id`)[0]!.id as string;
   const car1 = await car(1, 10000); const car2 = await car(2, 6000);
   const [o] = await sql`select app.door(${admin.id}, 'aal2', 'ops_do', 'offer_create', ${sql.json({ vehicle_id: car1,
     pickup_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), return_at: new Date(Date.now() + 9 * 86_400_000).toISOString(),
