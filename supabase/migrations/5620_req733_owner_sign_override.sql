@@ -129,6 +129,16 @@ create trigger line_items_plan_autoconfirm after insert or update of voided_at o
   for each row when (new.charge_type = 'coverage_sold' and new.voided_at is null)
   execute function app.protection_plan_autoconfirm_trg();
 
+-- Staff may still confirm the plan with the provider's activation reference: it replaces the 'paid' mark of the automatic
+-- confirmation (0071 returned at once when the proof was already confirmed).
+select pg_temp.patch_fn('app.confirm_protection_plan(uuid, uuid, text)'::regprocedure,
+  $o$    return app.booking_readiness(b.id);
+  end if;$o$,
+  $n$    update coverage_proofs set activation_ref = coalesce(nullif(left(btrim(coalesce(p_ref, '')), 120), ''), activation_ref)
+     where booking_id = b.id and coverage_option = 3 and status = 'confirmed' and activation_ref = 'paid' and nullif(btrim(coalesce(p_ref, '')), '') is not null;
+    return app.booking_readiness(b.id);
+  end if;$n$);
+
 -- the bookings waiting now
 do $$
 declare r record;

@@ -72,6 +72,9 @@ select test.eq('with the plan''s proof row and the history line',
   || (select count(*) from booking_events where booking_id = test.id('booking:CC-GQ4') and note = 'Protection Plan confirmed: bought and paid with the booking'), '1/1');
 select test.ok('the coverage check no longer blocks the pickup',
   not (app.handover_blockers(test.id('gq_admin'), test.id('booking:CC-GQ4'), 'pickup') @> '[{"code": "coverage"}]'));
+select app.confirm_protection_plan(test.id('booking:CC-GQ4'), test.id('gq_admin'), 'ACT-91');
+select test.eq('staff may still give the provider''s reference: it replaces the paid mark',
+  (select string_agg(activation_ref, ',') from coverage_proofs where booking_id = test.id('booking:CC-GQ4') and coverage_option = 3 and status = 'confirmed'), 'ACT-91');
 -- not paid yet: not confirmed; confirmed once the booking is
 select test.mk_vehicle('GQE', 'gq_o');
 select test.mk_booking('CC-GQ5', 'GQE', 'gq_r', '2031-05-02 10:00', '2031-05-05 10:00', 'pending_payment');
