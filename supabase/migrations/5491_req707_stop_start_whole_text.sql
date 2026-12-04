@@ -1,6 +1,6 @@
 -- 5491 (owner, Dec 4: "The stop and start thing should be only if that's the only thing sent in that message"; the Admin
 -- card the same day: "Only STOP and START"): a text to the CarmaCars number opts the number out only when it is the word
--- STOP alone, and back in only when it is START alone. Case, spaces and punctuation around the word do not matter
+-- STOP alone, and back in only when it is START alone. Case, spaces, punctuation and emoji around the word do not matter
 -- ("Stop." counts); any other word or a longer message is a normal message. Before, 0085 also took STOPALL, UNSUBSCRIBE,
 -- CANCEL, END, QUIT, ARRET (out) and UNSTOP, YES (in), and 0096 added STOP ALL, OPT OUT, OPTOUT, REVOKE, UNSUBSCRIBE ALL,
 -- STOP PLEASE, PLEASE STOP (out) and OPT IN, OPTIN, RESUME, START ALL (in): a renter who texted "Cancel" about a booking
@@ -18,10 +18,10 @@ end $$;
 
 select pg_temp.patch_fn('app.server_phone_event_pre0096(jsonb)'::regprocedure,
   $o$if btrim(upper(coalesce(v_body, ''))) ~ '^(STOP|STOPALL|UNSUBSCRIBE|CANCEL|END|QUIT|ARRET)$' then$o$,
-  $n$if regexp_replace(upper(coalesce(v_body, '')), '[^A-Z]', '', 'g') = 'STOP' then$n$);
+  $n$if regexp_replace(upper(coalesce(v_body, '')), '[^A-Z0-9]', '', 'g') = 'STOP' then$n$);
 select pg_temp.patch_fn('app.server_phone_event_pre0096(jsonb)'::regprocedure,
   $o$elsif btrim(upper(coalesce(v_body, ''))) ~ '^(START|UNSTOP|YES)$' and t.opted_out_at is not null then$o$,
-  $n$elsif regexp_replace(upper(coalesce(v_body, '')), '[^A-Z]', '', 'g') = 'START' and t.opted_out_at is not null then$n$);
+  $n$elsif regexp_replace(upper(coalesce(v_body, '')), '[^A-Z0-9]', '', 'g') = 'START' and t.opted_out_at is not null then$n$);
 
 -- 0096's extra keywords go
 drop trigger if exists phone_activity_keywords on phone_activity;
