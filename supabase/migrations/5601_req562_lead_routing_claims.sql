@@ -246,7 +246,7 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare b bookings;
 begin
   select * into b from bookings where id = p_booking;
-  if p_sent_by is not null and b.current_offer_version is null and b.renter_id is not null
+  if coalesce(current_setting('app.skip_call_gate', true), '') = '' and p_sent_by is not null and b.current_offer_version is null and b.renter_id is not null
      and not coalesce(app.user_is_admin(p_sent_by), false) and app.user_va_has(p_sent_by, 'sales')
      and not app.sales_call_ok(p_sent_by, b.renter_id) then
     raise exception 'Call the customer first: an offer goes after one call that connects, or after two calls to them.' using errcode = '23514';
@@ -254,6 +254,20 @@ begin
   return app.send_offer_pre5601(p_booking, p_sent_by, p_message, p_expires_at);
 end $$;
 select pg_temp.copy_grants('app.send_offer(uuid, uuid, text, timestamptz)'::regprocedure, 'app.send_offer_pre5601(uuid, uuid, text, timestamptz)'::regprocedure);
+
+-- a rental Sales enters by hand (Admin > New rental, on a call or in person) sends its pay link through send_offer: the rule is
+-- for offers to people who asked (requests, leads), so manual_rental_create is not asked
+alter function app.manual_rental_create(uuid, jsonb) rename to manual_rental_create_pre5601;
+create function app.manual_rental_create(p_by uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v jsonb;
+begin
+  perform set_config('app.skip_call_gate', 'on', true);
+  v := app.manual_rental_create_pre5601(p_by, p);
+  perform set_config('app.skip_call_gate', '', true);
+  return v;
+end $$;
+select pg_temp.copy_grants('app.manual_rental_create(uuid, jsonb)'::regprocedure, 'app.manual_rental_create_pre5601(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 6. hottest first
 -- a time from a form value, or null when it is not one (a bad value never breaks the list)
