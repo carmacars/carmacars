@@ -12,6 +12,7 @@ export interface LeadRow {
   assigned_to: string | null; assigned_name: string | null; claim: LeadClaim | null; /** 2320 */ hold?: LeadHold | null; priority: number; hot: boolean; value_cents: number | null;
   first_contact_at: string | null; handled_at: string | null; new: boolean;
   /** 2411: the assignment is an Admin's (bulk Assign to): it does not run out and nobody else claims it */ admin_assigned?: boolean;
+  /** 5601 (REQ-562): the viewer must claim the lead before Call, Text and Email */ claim_first?: boolean;
   /** 2870: for an Admin, who an Admin showed the full phone to (Sales see numbers masked) */ phone_unlocks?: PhoneUnlock[];
   /** 2870: the viewer sees this lead's phone in full because an Admin showed it */ phone_unlocked?: boolean;
   /** 2870: a salesperson asked an Admin to show the number and it is still waiting */ phone_ask_open?: boolean;
@@ -90,7 +91,7 @@ export function age(iso: string, now: number = Date.now()): string {
 export function claimWords(c: LeadClaim | null, now: number = Date.now()): { text: string | null; mine: boolean; locked: boolean } {
   if (!c || new Date(c.until).getTime() <= now) return { text: null, mine: false, locked: false };
   const left = Math.max(1, Math.ceil((new Date(c.until).getTime() - now) / 60000));
-  if (c.mine) return { text: `Yours until ${time(c.until)} (${left} min). Each call, text, email or note adds time, up to ${time(c.cap)}.`, mine: true, locked: false };
+  if (c.mine) return { text: `Yours until ${time(c.until)} (${left} min). Each call, text, email, note or visit to this page adds time.`, mine: true, locked: false };
   return { text: `${c.name} is on it until ${time(c.until)}`, mine: false, locked: true };
 }
 

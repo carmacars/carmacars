@@ -7,6 +7,7 @@ import { RenterContext } from './RenterContext';
 import { PhoneValue } from './LeadPhone';
 import { SourceCard } from './LeadSource';
 import { LeadDuplicates } from './LeadDuplicates';
+import { SalesSteps } from './SalesSteps';
 
 const FORM_LABEL: Record<string, string> = { topic: 'Topic', booking_number: 'Booking', vehicle: 'Car', car: 'Car', pickup: 'Pickup', return: 'Return', pickup_at: 'Pickup', return_at: 'Return',
   budget: 'Budget', timeline: 'When', ownership: 'Ownership', year: 'Year', make: 'Make', model: 'Model', km: 'Kilometres', note: 'Note' };
@@ -31,6 +32,7 @@ export function LeadPage({ d, base, chatHref, context, renterLink = true }: { d:
             ...(d.outcome ? [['Outcome', `${OUTCOME_LABEL[d.outcome]}${d.outcome_reason ? `: ${d.outcome_reason}` : ''}${d.outcome_by ? ` (${d.outcome_by})` : ''}${d.won_booking ? `, booking ${d.won_booking}` : ''}`] as [string, string]] : [])]} />
           <LeadActions lead={d} admin={d.admin} people={d.people} phonePeople={d.phone_people} />
         </Card>
+        {!d.admin && <SalesSteps />}
         {context && <Card title="The person: everything we know" testId="lead-person"><RenterContext c={context} portal={base.startsWith('/admin') ? '/admin' : '/staff'} renterLink={renterLink} /></Card>}
         {(d.message || form.length > 0) && <Card title="What they wrote" testId="lead-form">
           {d.message && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{d.message}</p>}

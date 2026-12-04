@@ -128,6 +128,7 @@ create temp table rss_ol as select app.door(test.id('rss_eric'), 'aal2', 'va_do'
 select test.eq('lead gen: an owner lead for the closers, credited to Eric, no automatic follow-ups',
   (select kind || '/' || pipeline_stage || '/' || source || '/' || (generated_by = test.id('rss_eric')) || '/' || (followup_stopped_at is not null) from leads where id = (select (r ->> 'lead_id')::uuid from rss_ol)),
   'owner_program/new/lead_gen/true/true');
+update leads set created_at = now() - interval '20 minutes' where id = (select (r ->> 'lead_id')::uuid from rss_ol);  -- 5601: past the routing window
 select test.ok('lead gen: closers in Sales see it in their list', app.sl_sees(test.id('rss_sam'), (select l from leads l where l.id = (select (r ->> 'lead_id')::uuid from rss_ol))));
 select test.throws('lead gen: a person already an open owner lead is refused', $$select app.door(test.id('rss_eric'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Owen Again", "phone": "(416) 555-0161", "_va": "sales"}')$$, '%Already an open owner lead%');
 select test.throws('lead gen: an owner already with us is refused', $$select app.door(test.id('rss_eric'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Rss Co", "phone": "416-555-0162", "email": "rss_co@example.test", "_va": "sales"}')$$, '%Already an owner%');

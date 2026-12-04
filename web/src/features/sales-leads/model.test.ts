@@ -13,7 +13,7 @@ const claim = (mine: boolean, min = 10): LeadClaim => ({ by: 'u', name: 'Val Sal
 test('claim line: mine says until when and that contacts add time; another person\'s locks the buttons', () => {
   const m = claimWords(claim(true), now);
   assert.equal(m.mine, true); assert.equal(m.locked, false);
-  assert.match(m.text ?? '', /^Yours until 10:10 am \(10 min\)\. Each call, text, email or note adds time, up to 10:55 am\.$/);
+  assert.match(m.text ?? '', /^Yours until 10:10 am \(10 min\)\. Each call, text, email, note or visit to this page adds time\.$/);
   const o = claimWords(claim(false), now);
   assert.deepEqual([o.mine, o.locked, o.text], [false, true, 'Val Sales is on it until 10:10 am']);
 });

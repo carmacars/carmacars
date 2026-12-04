@@ -11,7 +11,7 @@ type Msg = { ok: boolean; text: string } | null;
 
 /** One lead's buttons: Claim or Unclaim, Call, Text and Email (each logged on the lead and extending the claim), a note,
  *  Mark handled, the outcome, and for an Admin Reassign. Phone-sized: the buttons wrap. */
-export function LeadActions({ lead, admin, people, phonePeople, compact = false }: { lead: Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open'>> & { assigned_to?: string | null; name?: string | null }; admin: boolean; people: Person[]; /** 2870: the Sales people an Admin can show the phone to (the lead page) */ phonePeople?: Person[]; compact?: boolean }) {
+export function LeadActions({ lead, admin, people, phonePeople, compact = false }: { lead: Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open' | 'claim_first'>> & { assigned_to?: string | null; name?: string | null }; admin: boolean; people: Person[]; /** 2870: the Sales people an Admin can show the phone to (the lead page) */ phonePeople?: Person[]; compact?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
@@ -20,6 +20,9 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
   const h = holdWords(lead.hold);
   const blocked = (c.locked || h.locked) && !admin;   // another person's claim, or a hold Sales may not work through
   const links = contactLinks(lead);
+  // 5601 (REQ-562): Sales claims a lead before calling, texting or emailing it (the database refuses otherwise)
+  const claimFirst = Boolean(lead.claim_first) && !admin && !c.locked && !h.locked;
+  const CLAIM_FIRST = 'Claim this lead first, then call, text or email them.';
   const closed = Boolean(lead.handled_at) || lead.outcome === 'won' || lead.outcome === 'lost';
   const run = (action: string, p: Record<string, unknown>, ok?: string) => start(async () => {
     const r = await leadAct(action, { lead: lead.id, ...p });
@@ -43,11 +46,12 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
         {admin && lead.claim && !c.mine && <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('lead_unclaim', { note: 'Released by an Admin' }, 'Released.')} data-testid="lead-release">Release</button>}
         {admin && lead.hold && h.text && <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('lead_hold_release', {}, 'Hold released.')} data-testid="lead-hold-release">Release hold</button>}
         {/* calls first, texts after (r37): Call leads; while the lead is held or claimed by someone else the links are off, with the reason */}
-        {links.call && (h.locked && !admin ? <button type="button" className="btn btn--ghost btn--sm" disabled title={h.text ?? undefined} data-testid="lead-call">Call</button>
+        {claimFirst && (links.call || links.text || links.email) && <><span className="row" style={{ gap: 'var(--s-2)' }}>{links.call && <button type="button" className="btn btn--ghost btn--sm" disabled aria-describedby={`why-claim-${lead.id}`} data-testid="lead-call">Call</button>}{links.text && <button type="button" className="btn btn--quiet btn--sm" disabled aria-describedby={`why-claim-${lead.id}`} data-testid="lead-text">Text</button>}{links.email && <button type="button" className="btn btn--quiet btn--sm" disabled aria-describedby={`why-claim-${lead.id}`} data-testid="lead-email">Email</button>}</span><WhyDisabled id={`why-claim-${lead.id}`} why={CLAIM_FIRST} /></>}
+        {!claimFirst && links.call && (h.locked && !admin ? <button type="button" className="btn btn--ghost btn--sm" disabled title={h.text ?? undefined} data-testid="lead-call">Call</button>
           : <span onClickCapture={logOn('call', 'lead-call')}><ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="call" testId="lead" /></span>)}
-        {links.text && (h.locked && !admin ? <button type="button" className="btn btn--quiet btn--sm" disabled title={h.text ?? undefined} data-testid="lead-text">Text</button>
+        {!claimFirst && links.text && (h.locked && !admin ? <button type="button" className="btn btn--quiet btn--sm" disabled title={h.text ?? undefined} data-testid="lead-text">Text</button>
           : <span onClickCapture={logOn('text', 'lead-text')}><ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="text" testId="lead" /></span>)}
-        {links.email && (h.locked && !admin ? <button type="button" className="btn btn--quiet btn--sm" disabled title={h.text ?? undefined} data-testid="lead-email">Email</button>
+        {!claimFirst && links.email && (h.locked && !admin ? <button type="button" className="btn btn--quiet btn--sm" disabled title={h.text ?? undefined} data-testid="lead-email">Email</button>
           : <a className="btn btn--quiet btn--sm" href={links.email} onClick={blocked ? undefined : log('email')} data-testid="lead-email">Email</a>)}
         {!compact && <><button type="button" className="btn btn--ghost btn--sm" disabled={pending || blocked} onClick={() => setPanel(panel === 'note' ? null : 'note')} data-testid="lead-note" aria-describedby="why-leadactions-51">Note</button><WhyDisabled id="why-leadactions-51" why={((blocked)) ? (h.text ?? 'Another person is working this lead: ask an Admin') : null} /></>}
         {!closed && <><button type="button" className="btn btn--ghost btn--sm" disabled={pending || blocked} onClick={() => run('lead_handled', {}, 'Marked handled.')} data-testid="lead-handled" aria-describedby="why-leadactions-52">Mark handled</button><WhyDisabled id="why-leadactions-52" why={((blocked)) ? (h.text ?? 'Another person is working this lead: ask an Admin') : null} /></>}
