@@ -157,7 +157,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
       if (redraw) setPadKey((k) => k + 1);
       const p = (d as { path?: string } | null)?.path ?? null;
       setSigPath(p); setSigBusy(false); setSigFailed(!p && !redraw ? png : null);
-      if (p) setMySig(png);
+      if (p) setMySig(png); else if (redraw) setMySig(null);
     });
   };
   const useSavedSignature = () => {
