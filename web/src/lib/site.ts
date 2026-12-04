@@ -23,7 +23,12 @@ export const getBlocks = cache(async () => (await rpc('site_content', {})) as un
  *  none when the read fails (the sample photos then stay). */
 /** r48 O (3080): the cutouts of real cars (side profiles) for the decorative sections and the home hero; a failed read
  *  keeps the section photos. */
-export const getCutouts = cache(async () => ((await rpc('site_cutouts', { p_shot: 'left', p_limit: 12 }).catch(() => [])) ?? []) as unknown as SiteCutout[]);
+export const getCutouts = cache(async () => {
+  // both angles (the side profile, the front three-quarter): the section picks the one that fits its sample car (slot-cars.ts)
+  const read = async (shot: string) => ((await rpc('site_cutouts', { p_shot: shot, p_limit: 12 }).catch(() => [])) ?? []) as unknown as SiteCutout[];
+  const [side, front] = await Promise.all([read('left'), read('front_left')]);
+  return [...side, ...front];
+});
 export const getStudioCovers = cache(async () => ((await rpc('site_studio_covers', { p_limit: 24 }).catch(() => [])) ?? []) as unknown as StudioCover[]);
 /** The fleet; a card whose photo is a sample photo carries real cars' studio covers to show in turn (`studio`). */
 export const getFleet = cache(async () => {
