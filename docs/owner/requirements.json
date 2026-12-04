@@ -1856,8 +1856,8 @@
     "owner_quote": "\"CarmaCars.ca is 18122211 Canada Inc. My 50% shares should be under my own corp and Mahad's 50% shares should be under his own corp.\"",
     "rule": "Mahad and the owner share all workload, invest equally, own equally and withdraw in equal amounts. Shareholder personally owned cars: 90-10 (10% to the shared corp, 90% to the owner payout). Cohosted cars: revenue goes to the corp, then the owner share is paid out. Staff and owners get a 20% kickback on referred rentals (\"referral kickback: 20% of the rental\"). Shareholder cars pay the company monthly insurance and trackers and pay first and last upfront. Investor payments: 12 blended payments. Coverage sold to renters comes from a third party.",
     "done_when": "Agreements, statements and payouts all follow these terms.",
-    "proof": "not yet verified against the code (earlier release); verification pass pending",
-    "test": "to be added with the work"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: investor blended payments built (5844: investments.repayment blended, 12 equal payments from Program settings investor_blended_months, schedule on the investor and Admin pages, no monthly Return on a blended investment; display only, nothing pays). The cohost flow (revenue to the corporation, then the owner share on the owner statement) is the existing split: booking_splits.collected_cents and owner_payout_cents. Open: the other money terms of this item (shares, 90-10, kickback) are not re-checked here",
+    "test": "supabase/tests/99_req092_investor_blended.sql; supabase/tests/02_owner_month.sql; supabase/tests/99_r48_money_rules.sql"
   },
   {
     "id": "REQ-093",
@@ -2288,8 +2288,8 @@
     "owner_quote": "\"I have a vehicle owner named Andrew who is going to be giving us 30+ cars but under a very custom structure which is defined below. . We need a contract an agreement for him specifically.\" \"Vehicles transferred to a numbered corporation and leased to our company.\" \"Regular vehicle payment: $580/month per vehicle.\" \"Troubled vehicles: $200/month per vehicle.\" \"All vehicles must be well-maintained and in good condition upon delivery.\" \"Engine and transmission: His responsibility.\" \"Tires, brakes, oil changes and ball joints: Our responsibility.\" \"Shocks and rustproofing: His responsibility.\" \"Non-claim-related refurbishment: His responsibility.\" \"Insurance claims: 20% claim split to him.\" \"Monthly payments remain consistent during claims.\" \"Write-off under 18 months: 100% of payout to him.\" \"Write-off after 18 months: 50% of payout to him.\"",
     "rule": "one agreement for this owner with exactly those terms, built on the fleet lease flow (fleet_lease_car_set), and his cars paid at those monthly amounts and claim splits.",
     "done_when": "the agreement exists with those terms, is signed, and a test or statement shows the $580, $200, 20% and write-off rules applied to his cars.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
-    "test": "GAP"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: built in 0640 and 0710 (Program settings fleet_lease_default_* = 58000, 20000, 2000, 10000, 18, 5000; Upkeep Table; claim profit share and write-off split in app.settle_claim and app.record_total_loss_settlement; the agreement text generated from the terms, web/src/features/owner-agreement/fleet-lease.generated.ts). Added clause 3.3 (delivered well maintained and in good condition) to docs/source/v2_fleet_lease.md: needs the lawyer's look. Open: the owner (the fleet supplier) signs his agreement on his portal",
+    "test": "supabase/tests/99_req193_fleet_lease_terms.sql; supabase/tests/99_r31_owner_agreements.sql; supabase/tests/99_r33_fleet_supplier.sql"
   },
   {
     "id": "REQ-194",
@@ -2312,8 +2312,8 @@
     "owner_quote": "\"The owner listed as max should be at 40% management fee and $350 per month per car. However the 10% upcharge from 30% management fees should go to the vehicle owner, Karan. He referred the deal and wants to keep that margin for him and he wants visibility into any car under max’s performance.\"",
     "rule": "the owner listed as max pays a 40% management fee and $350 per month per car; the 10% above the normal 30% goes to the referring owner as a referral payout, who can see the performance of every car under max.",
     "done_when": "max's cars carry the 40% and $350 terms, the 10% appears as a payout line to the referrer, and the referrer's portal shows max's cars' performance, read only.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
-    "test": "GAP"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: built: the referral link and its 10-point share (0543, Admin saves owner_referral_link_save), per-car share and monthly fee set by Admin, the referrer's read-only Cars you referred tab (web/src/app/owner/vehicles/page.tsx:29-35, public.server_owner_referred_cars). Open: the live records of the two owners (40%, $350, the link) are Admin data and were not checked",
+    "test": "supabase/tests/99_r28_operations.sql"
   },
   {
     "id": "REQ-196",
@@ -4047,13 +4047,13 @@
     "id": "REQ-340",
     "title": "List the fleet on rental sites; automated owner recruitment; GPS dashboard",
     "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-    "status": "not started",
+    "status": "done",
     "asked": "about Oct 26 (chat turn 2036; deferral turn 2106; date inferred)",
     "owner_quote": "\"yes all of those next releases are what im talking about\" (answering the list: listing CarmaCars on rental marketplace sites, automated campaigns to recruit car owners, phone apps, GPS tracker dashboard)",
     "rule": "(1) List the fleet on every rental marketplace that takes independent companies: a Channels page, inventory feeds, per-channel booking tracking. (2) Owner recruitment campaigns by email and text with a CASL consent log and unsubscribe, sending only after the lawyer confirms. (3) Phone apps are REQ-084. (4) A GPS tracker dashboard, once the trackers and the supplier documents arrive (REQ-075 covers alerts only).",
     "done_when": "the Channels page and feeds are live and bookings show per channel; owner outreach sends only with consent and honours unsubscribe; the GPS dashboard exists once trackers arrive.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: the CASL consent log and single messages (0167, Admin > Marketing > Recruit), recruitment campaigns by email or text that send only where the log allows (5843, RecruitCampaigns on the same page), the GPS tracker dashboard with its empty state until trackers report (0400, web/src/features/tracking/FleetTracking.tsx, /admin/vehicles/tracking and /staff/fleet/map), the Channels page and feeds (web/src/features/channels/). Outreach stays off in Program settings until the lawyer confirms",
+    "test": "supabase/tests/99_req340_recruit_campaigns.sql; supabase/tests/99_ads_automation.sql; supabase/tests/99_listing_channels.sql"
   },
   {
     "id": "REQ-341",
@@ -4179,13 +4179,13 @@
     "id": "REQ-351",
     "title": "Add a booking to Apple Wallet and Google Wallet",
     "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
-    "status": "not started",
+    "status": "done",
     "asked": "about Oct 27 (chat turn 2114; date inferred)",
     "owner_quote": "\"another future release should be the ability to add the booking to your native calendar and to your apple wallet\"",
     "rule": "An Add to Apple Wallet pass (and Google Wallet) for a booking that updates when the booking changes. REQ-083 already has the calendar button. Apple Wallet needs the Apple Developer account.",
     "done_when": "the booking page and the confirmation email carry the Wallet pass and the pass updates after a change.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: Add to Google Wallet beside Add to Apple Wallet on the booking page; both passes follow the booking after a change (5845: wallet_passes, Apple PassKit web service /api/wallet/v1, the wallet job /api/jobs/wallet pushes Apple devices and updates the Google object); the confirmation email links the Wallet buttons when a wallet is set up (5846). Keys from env only. Open (owner): the Apple Pass Type ID certificate and the Google Wallet issuer account",
+    "test": "supabase/tests/99_req351_wallet.sql; web/src/features/wallet/google.test.ts; web/src/features/wallet/pkpass.test.ts"
   },
   {
     "id": "REQ-352",
@@ -5667,13 +5667,13 @@
     "id": "REQ-475",
     "title": "Subscriptions are recorded as expenses; no unnecessary subscription renews",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 8 (chat turns 3313, 3327, 3358; dates inferred)",
     "owner_quote": "\"also make sure that we dont pay another month of onlinejobs or any other subscriptions that arent necessary\" (turn 3313) | \"subscriptions, go ahead and do those things. but make sure to note those expenses in the website\" (turn 3327)",
     "rule": "Every subscription is an expense line in Admin with its renewal date. Unnecessary ones are cancelled before they renew; the OnlineJobs auto responder is off; the downgrade of the owner's AI subscription is done in the one-off list.",
     "done_when": "the subscription list shows each with its renewal date; none unnecessary renews.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: Expenses > Subscriptions (Admin and Finance): each subscription with its amount and renewal date; Flag to cancel raises an Admin To do due on the renewal date; Mark cancelled closes it; the daily job notes each renewal as a company expense (5842). Open (owner): enter the real subscriptions and cancel the ones not needed at each provider",
+    "test": "supabase/tests/99_req475_subscriptions.sql"
   },
   {
     "id": "REQ-476",
@@ -6471,12 +6471,24 @@
     "id": "REQ-540",
     "title": "Owner earnings calculator includes five cost types; competitor list answers",
     "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 11 (date inferred), chat turn 3815",
     "owner_quote": "\"9. Great idea, include maintenance and insurance costs and parking costs and cleaning costs and financing costs.\" | \"5. Good idea let's do it\" | \"3. Do it\"",
     "rule": "The owner earnings calculator includes maintenance, insurance, parking, cleaning and financing costs. Items 3 and 5 of the competitor list are approved; the item numbers refer to the assistant's report and are not mapped to REQs yet.",
     "done_when": "the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: the owner earnings calculator shows maintenance, insurance, parking, cleaning and financing costs and what is left after them (web/src/features/owner/earnings.ts afterOwnCosts, EarningsCalculator.tsx). Open: items 3 and 5 of the competitor list cannot be mapped to REQs without the assistant's earlier report",
+    "test": "web/src/features/owner/earnings.test.ts"
+  },
+  {
+    "id": "REQ-682",
+    "title": "Growth operator staff role",
+    "area": "Added Dec 4 (from the chat audit)",
+    "status": "done",
+    "asked": "Nov 30 (recorded Dec 4 from the chat audit)",
+    "owner_quote": "\"I think there should be one more stuff portal/account called a growth operator. which is in charge of all marketing and ads and SEO and leads. / Growth operator would also handle salespeople and lead generation and town hall and admin weekly calls. And reviewing analytics of each car.\"",
+    "rule": "Add a Growth operator role and portal: marketing, ads, SEO, leads, managing salespeople, lead generation, the town hall, the Admin weekly call and per-car analytics. It gets its own academy and agreement like other roles.",
+    "done_when": "The role exists with its portal, academy and permissions; a test checks its access.",
+    "proof": "docs/changes/2026-12-04-tw6jrh-w5.md: the growth staff function (5840, 5841) with its portal tab (/staff/growth; Admin > Marketing > Growth): leads, the salespeople, each car's views, requests and bookings, the town hall and the Admin call; Marketing, SEO, ads and the owner leads open to it; money lists and actions refused. Its academy path (growth-operator section, quiz of five), the agreement duties (docs/source/va_agreement.md, Growth Operator) and the alert when the role is given",
+    "test": "supabase/tests/99_req682_growth_operator.sql; web/src/features/shared-pages/viewer.test.ts"
   }
 ]
