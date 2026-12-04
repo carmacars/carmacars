@@ -34,3 +34,25 @@ test('REQ-694: a fax number is made into +1 and ten digits, or refused', () => {
   assert.equal(faxNumber('+44 20 7946 0958'), '+442079460958');
   assert.equal(faxNumber('555-0123'), null);
 });
+
+import { faxReceipt, verifyTelnyx } from './webhook.ts';
+test('REQ-694: a Telnyx delivery is trusted only with a valid Ed25519 signature, fresh', async () => {
+  const kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']) as CryptoKeyPair;
+  const pub = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))));
+  const raw = JSON.stringify({ data: { event_type: 'fax.delivered', payload: { fax_id: 'tx-1' } } });
+  const now = 1_800_000_000;
+  const sign = async (ts: string, body: string) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, kp.privateKey, new TextEncoder().encode(`${ts}|${body}`)))));
+  assert.equal(await verifyTelnyx(raw, await sign(String(now), raw), String(now), pub, now), true);
+  assert.equal(await verifyTelnyx(raw + ' ', await sign(String(now), raw), String(now), pub, now), false, 'a changed body');
+  assert.equal(await verifyTelnyx(raw, await sign(String(now - 600), raw), String(now - 600), pub, now), false, 'too old');
+  assert.equal(await verifyTelnyx(raw, null, String(now), pub, now), false);
+  assert.equal(await verifyTelnyx(raw, await sign(String(now), raw), String(now), '', now), false, 'no key set');
+});
+test('REQ-694: delivered, failed and sending events become receipts; others are ignored', () => {
+  const ev = (event_type: string, payload: Record<string, unknown>) => ({ data: { event_type, payload } });
+  assert.deepEqual(faxReceipt(ev('fax.delivered', { fax_id: 'a' })), { id: 'a', status: 'delivered', error: null });
+  assert.deepEqual(faxReceipt(ev('fax.failed', { fax_id: 'a', failure_reason: 'busy' })), { id: 'a', status: 'failed', error: 'busy' });
+  assert.equal(faxReceipt(ev('fax.sending.started', { fax_id: 'a' }))?.status, 'sent');
+  assert.equal(faxReceipt(ev('fax.queued', { fax_id: 'a' })), null);
+  assert.equal(faxReceipt({ data: { event_type: 'message.sent', payload: {} } }), null);
+});

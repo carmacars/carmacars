@@ -73,3 +73,13 @@ select test.ok('REQ-694: a refused fax is kept with its reason and in the histor
 select test.throws('REQ-694: a number must be +, then digits', format($$ insert into insurer_faxes (booking_id, invoice_id, version, to_number, provider) values (%L, %L, 1, '416-555', 'fake') $$, (test.rn6b('r')).id, (test.rn6i('r')).id), '%to_number%');
 select test.throws('REQ-694: Finance or an Admin only', format($$ select public.server_insurer_fax_prepare(test.id('rn6_nobody'), %L, null) $$, test.rn6v('r') ->> 'booking_number'), '%Insurance replacements are for%');
 select test.ok('REQ-694: the fax functions are for the server only', not has_function_privilege('authenticated', 'public.server_insurer_fax_record(uuid, uuid, uuid, integer, text, text, text, text, text)', 'execute') and not has_table_privilege('authenticated', 'insurer_faxes', 'select'));
+
+-- ================================================================ REQ-694: the provider's receipt
+select test.eq('REQ-694: an unknown fax id changes nothing', public.server_insurer_fax_update('nope', 'delivered', null) ->> 'updated', 'false');
+select public.server_insurer_fax_update('fake-fax-1', 'sent', null);
+select test.eq('REQ-694: the receipt moves the status on', (select status from insurer_faxes where provider_id = 'fake-fax-1'), 'sent');
+select public.server_insurer_fax_update('fake-fax-1', 'delivered', null);
+select test.eq('REQ-694: delivered, and in the rental''s history', ((select status from insurer_faxes where provider_id = 'fake-fax-1'),
+  (select count(*) from booking_events e where e.booking_id = (test.rn6b('r')).id and e.note = 'Fax of version 1 delivered to +14165550123'))::text, '(delivered,1)');
+select public.server_insurer_fax_update('fake-fax-1', 'failed', 'late');
+select test.eq('REQ-694: delivered is final', (select status from insurer_faxes where provider_id = 'fake-fax-1'), 'delivered');
