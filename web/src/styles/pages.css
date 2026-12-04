@@ -726,3 +726,4 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .rf-pick__list li.is-active { background: var(--grey-100); }
 @media (hover: hover) { .rf-pick__list li:hover { background: var(--grey-100); } }
 .gallery__track > li.is-held img { filter: grayscale(1) brightness(0.55); transition: filter var(--t-2); } /* REQ-598: the photo stays in view, greyed, under the phone number box */
+.gallery__signin { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); z-index: 2; } /* REQ-598: on the greyed photo, above the phone number box */

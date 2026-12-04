@@ -843,3 +843,4 @@ td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
   .site-header .wrap { min-width: 0; }
   .header-actions { min-width: 0; }
 }
+dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index: 60; box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25); } /* REQ-598: the gallery's box sits at the bottom, not modal */

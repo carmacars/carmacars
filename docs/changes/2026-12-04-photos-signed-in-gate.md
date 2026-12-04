@@ -7,3 +7,4 @@
   keeps that photo in view, greyed, under the phone number box, which has a "Have an account? Sign in" button; closing the box goes back to the last free photo.
 - No migration. Not changed: REQ-576 (Gmail filters and trash live in the Google Workspace mailbox, not in this repo), REQ-136/137
   (the bounce work is live: CC-10661 invoice of Dec 2 shows delivery "delivered"; a refusal by an insurer's accept list needs the insurer to allow blindspotcarrental@carmacars.ca).
+- REQ-598 (Abbas, Dec 4 12:29): the phone number box stays plain at the bottom (not modal); the Sign in button sits on the greyed photo, not in the box.
