@@ -73,9 +73,8 @@ import type { AccidentCardData } from '@/features/accident-card/model';
 import { CountdownTable } from '@/features/deposit-review/Countdowns';
 import { stageWords, type Countdowns, type ReviewView } from '@/features/deposit-review/model';
 import { activityQuery, readParams, type ActivityPage } from '@/features/activity/model';
-import { SALE_STATUSES, readyNext, readinessHref, readinessLines, readinessSummary, saleSteps, showReadiness } from './readiness';
+import { SALE_STATUSES, readinessLines, readinessSummary, saleSteps, showReadiness } from './readiness';
 import { Milestones } from '@/components/portal-ui/Milestones';
-import { JumpLink } from './JumpLink';
 import { PrepareProgress } from '@/features/field-portal/PrepareProgress';
 import type { PrepareProgressData } from '@/features/field-portal/prepare';
 import { NameChangeCard } from '@/features/admin/NameChangeCard';
@@ -287,6 +286,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // Release 47: the deposit in one chip beside the status, for every role (Sales could not easily tell whether a hold was taken)
   const depChip = b.bill_to === 'insurer' ? null : depositChip(b.status, Number(b.deposit_cents ?? 0), b.deposit, !!(b as unknown as R).deposit_waived_at, depPending);
   const depLine = depositPendingLine(depPending);
+  const showRolling = !!rolling && (rolling.on || (rolling.may_turn_on && rolling.may_change));
+  const showCheckins = !!checkins && (checkins.on || checkins.may_switch);
   // the next step under the status (2026-10-30): one sentence, and a button only when the viewer can do the step
   const step = nextStep({ status: b.status, base, now: new Date(), pickupAt: b.pickup_at, returnAt: b.return_at, offerExpiresAt: b.offer_expires_at,
     dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
@@ -352,36 +353,24 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       </PageHead>
       {depLine && <p className={`small ${depPending?.overdue ? 'ad-late' : 'muted'}`} data-testid="deposit-pending-line">{depLine}{can.money && <> <Link prefetch={false} className="link" href={`${base}?tab=money`}>Money tab</Link></>}</p>}
       {can.admin && b.placeholder?.on ? <PlaceholderBanner p={b.placeholder} items={b.competing} /> : <NextStepPanel s={step} />}
-      {/* r35 UX (1106): is the renter good to go? one line per thing the pickup needs (Admin, customer service, Sales) */}
-      {/* r50 hotfix 2: the staff steps from the sale to the pickup (the stepped tracker), on the overview */}
-      {can.readiness && notOwner && section === 'overview' && SALE_STATUSES.includes(String(b.status)) && (
-        <Card title="From sale to pickup" testId="sale-steps">
-          <Milestones steps={saleSteps({ status: String(b.status), dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
-            paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
-            readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null }, base)}
-            storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" />
-        </Card>)}
-      {can.readiness && notOwner && showReadiness(b.status) && (section === 'overview' || section === 'money' || section === 'documents') && (() => {
-        const lines = readinessLines({ status: b.status, dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
+      {/* REQ-685: ONE checklist: the stepped tracker from the sale to the pickup (it holds every line the old second list had) */}
+      {can.readiness && notOwner && (section === 'overview' || section === 'money' || section === 'documents') && SALE_STATUSES.includes(String(b.status)) && (() => {
+        const facts = { status: String(b.status), dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
           paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
-          readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null });
+          readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null };
         return (
-          <div id="booking-readiness"><Card title="Ready for the rental: what's left" testId="booking-readiness" aside={<span className="small" data-testid="booking-readiness-summary">{readinessSummary(lines)}</span>}>
-            {/* r38 (owner, Nov 11): each thing left jumps straight to where it is done; ticked once done */}
-            <ul className="ready-list">{lines.map((l) => (
-              <li key={l.key} className={l.done ? 'is-done' : ''} data-testid={`ready-${l.key}`}>
-                <span className="ready-list__mark" aria-hidden="true">{l.done ? '✓' : ''}</span>
-                <span>{l.done ? <b>{l.label}</b> : <JumpLink href={readinessHref(l.key, base)} testId={`ready-go-${l.key}`}><b>{l.label}</b></JumpLink>}
-                  <span className="vh">{l.done ? ', done' : ', not yet'}</span>{!l.done && <small className="muted"> {l.hint}</small>}</span>
-              </li>))}</ul>
-            {readyNext(lines) && <div className="ready-next" data-testid="ready-next"><JumpLink href={readinessHref(readyNext(lines)!.key, base)} testId="ready-next-go">Next: {readyNext(lines)!.label}</JumpLink></div>}
+          <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
+            <Milestones steps={saleSteps(facts, base)}
+              storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" />
           </Card></div>);
       })()}
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
       {/* r35a (1300): the coverage the renter chose and its proof, at the top */}
-      {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
-      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card"><ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
+      {/* REQ-685: ONE protection card: the coverage strip (its proof and its last change) sits inside it; alone only where the card is not shown */}
+      {near && hist && !(protection && (on('overview') || on('money'))) && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
+      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card">
+        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
       {near && !notOwner && <p className="alert alert--info" role="note" data-testid="owner-trip-note"><span className="alert__title">Owner&apos;s own trip ($0)</span><span>The owner booked their own car for their own use: no charge, nothing to price or send. Get the car ready for the dates.</span></p>}
       {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${w.day}, a day with no field shifts${w.work_day ? `: its job is planned for ${w.work_day}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
 
@@ -466,9 +455,15 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         adjuster_email: b.insurer_adjuster_email, adjuster_phone: b.insurer_adjuster_phone, policy_number: (b.insurer_policy_number as string | null) ?? null,
         policy_province: (b.insurer_policy_province as string | null) ?? null, authorized_days: b.insurer_authorized_days, authorized_until: b.insurer_authorized_until,
         authorized_daily_rate_cents: b.insurer_authorized_daily_rate_cents, adjuster_id: (b.insurer_adjuster_id as string | null) ?? null }} />}
-      {pay && <PayPlanCard booking={b.id} pay={pay} refresh={[base]} admin={viewer.role === 'admin'} />}
-      {rolling && (rolling.on || (rolling.may_turn_on && rolling.may_change)) && <RollingCard booking={b.booking_number} x={rolling} refresh={[base]} />}
-      {checkins && (checkins.on || checkins.may_switch) && <BookingCheckins d={checkins} base={base.startsWith('/admin') ? '/admin' : '/staff'} refresh={[base]} />}
+      {/* REQ-686: the payment plan, the long-term weekly choice and the check-in visits are one thing: one Billing schedule card */}
+      {(pay || showRolling || showCheckins) && (
+        <Card title="Billing schedule" testId="billing-schedule">
+          <div className="stack">
+            {pay && <PayPlanCard bare booking={b.id} pay={pay} refresh={[base]} admin={viewer.role === 'admin'} />}
+            {showRolling && rolling && <RollingCard bare booking={b.booking_number} x={rolling} refresh={[base]} />}
+            {showCheckins && checkins && <BookingCheckins bare d={checkins} base={base.startsWith('/admin') ? '/admin' : '/staff'} refresh={[base]} />}
+          </div>
+        </Card>)}
       {periods && <BookingPeriods booking={b.booking_number} rows={periods} />}
       {(on('overview') || on('review')) && renterForm && <RenterEdit x={renterForm} />}
       {duplicates && renterForm && <RenterMerge renterId={renterForm.renter_id} name={renterForm.now.full_name ?? 'this renter'} rows={duplicates} />}

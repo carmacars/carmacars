@@ -1,14 +1,15 @@
-import { Card, t, $ } from '@/features/admin/ui';
+import { t, $ } from '@/features/admin/ui';
+import { Section } from '@/features/bookings-now/Section';
 import { Act } from '@/features/admin/Act';
 import { rollingWords, type RollingState } from './model';
 
 // A long-term rental paid weekly (release 48, migration 2981): on the booking page for Admin and staff. On: the car stays
 // out on the calendar until the renter gives notice; each week's payment moves the return 7 days; near the return with
 // the next week unpaid, the renter gets the pay link and an Admin a To do. End rental on sets the last day.
-export function RollingCard({ booking, x, refresh }: { booking: string; x: RollingState; refresh: string[] }) {
+export function RollingCard({ booking, x, refresh, bare = false }: { booking: string; x: RollingState; refresh: string[]; bare?: boolean }) {
   const w = rollingWords(x);
   return (
-    <Card title="Long-term, paid weekly" testId="rolling-weekly" aside={<span className="small" data-testid="rolling-weekly-state">{x.on ? 'On' : 'Off'}</span>}>
+    <Section bare={bare} title="Long-term, paid weekly" testId="rolling-weekly" aside={<span className="small" data-testid="rolling-weekly-state">{x.on ? 'On' : 'Off'}</span>}>
       <p className="small">{w.line}</p>
       {x.on && x.next && <p className="small" data-testid="rolling-weekly-next">Next week: {$(x.next.total_cents)}, to {t(x.next.new_return_at)}.{x.next.link_sent ? ' The pay link is sent.' : ''}</p>}
       {x.may_change && (
@@ -20,6 +21,6 @@ export function RollingCard({ booking, x, refresh }: { booking: string; x: Rolli
             fields={[{ name: 'end_on', label: 'Last day (empty: until notice)', type: 'date', value: x.end_at ? x.end_at.slice(0, 10) : undefined,
               hint: 'The renter gave notice: the rental ends that day, at the time of the current return. The car shows free after it.' }]} />}
         </span>)}
-    </Card>
+    </Section>
   );
 }
