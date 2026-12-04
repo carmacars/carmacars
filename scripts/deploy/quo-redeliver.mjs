@@ -42,6 +42,7 @@ async function deliveries(status) {
     if (after) q.set('after', after);
     const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
     const page = Array.isArray(j.data) ? j.data : [];
+    if (process.env.QUO_DEBUG) console.log(`page ${pages}: gt=${gt} after=${after ? 'yes' : 'no'} n=${page.length} first=${JSON.stringify(page[0]?.createdAt)} last=${JSON.stringify(page.at(-1)?.createdAt)} cursor=${JSON.stringify(j.nextCursor)?.slice(0, 20)}`);
     let added = 0;
     for (const d of page) if (d?.id && !seen.has(d.id)) { seen.set(d.id, d); added++; }
     after = j.nextCursor ?? null;

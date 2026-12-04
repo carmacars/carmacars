@@ -48,6 +48,7 @@ jobs:
           QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
           SINCE: ${{ inputs.since }}
           MODE: ${{ inputs.redeliver }}
+          QUO_DEBUG: '1'
         run: node --experimental-strip-types --no-warnings scripts/deploy/quo-redeliver.mjs "$MODE" --url https://carmacars.ca/api/webhooks/quo --since "${SINCE:-$(date -u -d '-14 days' +%FT%TZ)}"
 
   comms:
