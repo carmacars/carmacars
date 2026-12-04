@@ -255,8 +255,9 @@ begin
 end $$;
 select pg_temp.copy_grants('app.send_offer(uuid, uuid, text, timestamptz)'::regprocedure, 'app.send_offer_pre5601(uuid, uuid, text, timestamptz)'::regprocedure);
 
--- a rental Sales enters by hand (Admin > New rental, on a call or in person) sends its pay link through send_offer: the rule is
--- for offers to people who asked (requests, leads), so manual_rental_create is not asked
+-- a rental or an offer Sales enters by hand (Admin > New rental, Create an offer: often for a person the site has no record of
+-- yet, so no call can be logged) goes through send_offer: the rule is for offers to people who asked (requests, leads), so
+-- manual_rental_create and staff_offer_create are not asked
 alter function app.manual_rental_create(uuid, jsonb) rename to manual_rental_create_pre5601;
 create function app.manual_rental_create(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -268,6 +269,17 @@ begin
   return v;
 end $$;
 select pg_temp.copy_grants('app.manual_rental_create(uuid, jsonb)'::regprocedure, 'app.manual_rental_create_pre5601(uuid, jsonb)'::regprocedure);
+alter function app.staff_offer_create(uuid, jsonb) rename to staff_offer_create_pre5601;
+create function app.staff_offer_create(p_by uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v jsonb;
+begin
+  perform set_config('app.skip_call_gate', 'on', true);
+  v := app.staff_offer_create_pre5601(p_by, p);
+  perform set_config('app.skip_call_gate', '', true);
+  return v;
+end $$;
+select pg_temp.copy_grants('app.staff_offer_create(uuid, jsonb)'::regprocedure, 'app.staff_offer_create_pre5601(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 6. hottest first
 -- a time from a form value, or null when it is not one (a bad value never breaks the list)
