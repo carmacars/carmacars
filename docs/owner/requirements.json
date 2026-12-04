@@ -2607,13 +2607,13 @@
     "id": "REQ-220",
     "title": "RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "not started",
+    "status": "in progress",
     "asked": "early Nov (chat turn 3692 and 3507)",
     "owner_quote": "\"Use my chrome browser to set up the affiliate API with rental cover. The markup is allowed. We’re a rental company lol this is legal we have the licenses.\" \"No just use the Canadian black book or use ai to figure out value from online when trying to figure out vehicle eligibility for rentalcover\" \"1. whatever rentalcover shows\"",
     "rule": "the RentalCover affiliate API is connected with our markup allowed; vehicle eligibility is set from the Canadian Black Book value or an AI estimate of online value, with a vehicle value cap of $50,000 that is a setting, not firm (the owner: do not be firm on it); the Protection Plan details shown to renters are whatever RentalCover shows. RentalCover is NOT accepted on any 01 Motors partner car and IS accepted on every other car for now. A switch per car or per partner turns it on or off, so it can be turned on later for the 01 Motors cars (or any car) without code. 01 Motors cars start off.",
     "done_when": "a renter can buy RentalCover on a booking of an accepted car at our marked-up price, eligibility is decided by value with the editable $50,000 cap, 01 Motors cars never offer RentalCover until the switch is turned on for them, the switch works per car or per partner, and the plan details match RentalCover's; a test covers each.",
-    "proof": "none yet. The Nov 29 answer adds the cap setting and the per-car or per-partner switch; whether the affiliate API itself was built is not checked against the code, so the first helper to touch it cites file:line or runs the check",
-    "test": "GAP"
+    "proof": "The per-car and per-partner switch: supabase/migrations/5820_req220_rentalcover_switch.sql (01 Motors off, on for its cars marked insurance included; a car's own switch wins), the partner page and the car page. The quote with markup and the $50,000 soft cap: 1202. Open: the RentalCover purchase itself waits for the partner API key (1202 header).",
+    "test": "supabase/tests/99_req220_rentalcover_switch.sql; supabase/tests/99_r35h_rentalcover.sql"
   },
   {
     "id": "REQ-221",
@@ -3063,13 +3063,13 @@
     "id": "REQ-258",
     "title": "A held email backlog never floods; staff alert emails are one digest an hour",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 6 (chat turn 3125 and 3127)",
     "owner_quote": "\"I just got flooded with emails, why? | Probs the email backlog. Make sure it's 300 emails per day thing is implemented\"",
     "rule": "A held backlog never releases in one burst (paced, in priority order). Staff and admin alert emails are at most one digest an hour per person, except 3 urgent ones an hour, with a per-person digest setting. The daily cap of 300 is enforced. Provider mix follows REQ-147.",
     "done_when": "A test backlog of 500 emails releases paced; a staff user gets at most one digest an hour; the 300 cap holds.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "supabase/migrations/5821_req258_backlog_pace.sql (a backlog email goes to a person at most once an hour, priority first); the cap and the staff digest: 99_email_volume.sql; docs/changes/2026-12-04-tw6jrh-w3.md",
+    "test": "supabase/tests/99_req258_backlog_pace.sql; supabase/tests/99_email_volume.sql"
   },
   {
     "id": "REQ-259",
@@ -3111,13 +3111,13 @@
     "id": "REQ-262",
     "title": "A new-car email goes to everyone each time a car joins the fleet",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 12 (chat turn 4272)",
     "owner_quote": "\"Every single person should also be emailed every single time we add a new vehicle to the fleet\"",
     "rule": "A published listing with photos triggers one new-car email to everyone not unsubscribed. Several cars in one day are batched.",
     "done_when": "Publishing a test car sends one email to a test list; two cars in a day send one batched email.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "supabase/migrations/5822_req262_new_cars_batch.sql (one new-cars email a day with the cars of earlier days; partner cars from the partners sheet or feed never announced); docs/changes/2026-12-04-tw6jrh-w3.md",
+    "test": "supabase/tests/99_req262_new_cars_batch.sql; supabase/tests/99_r41_marketing.sql"
   },
   {
     "id": "REQ-263",

@@ -22,6 +22,9 @@ export default async function StaffMarketing({ searchParams }: { searchParams: P
     <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/seo" data-testid="staff-seo-link">SEO: clicks from Google, queries and indexing</Link></p>
     {/* r41 (2520): the email campaigns, read only */}
     <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/emails" data-testid="staff-marketing-emails-link">Email campaigns: the audience, the weekly email and the new car emails</Link></p>
+    {/* REQ-669 (5823): the promo calendar, read only; REQ-665 (5825): the backlink asks of the week */}
+    <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/promos" data-testid="staff-promos-link">Promo calendar: the holiday, sale and event promos</Link></p>
+    <p className="small"><Link prefetch={false} className="link" href="/staff/marketing/presence" data-testid="staff-presence-link">Web presence: this week&apos;s backlink asks</Link></p>
     {/* release 36: the event pages, the same list as Admin > Marketing > Event pages */}
     <EventsAdmin rows={events} refresh={['/staff/marketing']} />
     {/* r48 (3263): the month of social posts, approved here before anything is published */}

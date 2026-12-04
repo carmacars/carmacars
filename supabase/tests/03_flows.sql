@@ -549,7 +549,10 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'insurer_money_requests',
                             -- a staff line's Twilio number (5200): never copied into audit_log (nobody may read it); the purchase
                             -- and the release are logged by the functions, and staff_phone_lines is audited
-                            'staff_phone_line_secrets')
+                            'staff_phone_line_secrets',
+                            -- the weekly web presence job (5825, REQ-665): its run rows and work log, written by the job and by
+                            -- app.web_presence_save, which logs each outcome in audit_log; no money, pricing or status (targets are audited)
+                            'web_presence_runs', 'web_presence_log')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

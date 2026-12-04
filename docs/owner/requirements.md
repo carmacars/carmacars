@@ -2037,9 +2037,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a biweekly pay run lists each VA's hours and amount as an Admin To do, and each VA has KPI tiles.
 
 ### REQ-220 RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI
-- Status: not started
-- Proof: none yet. The Nov 29 answer adds the cap setting and the per-car or per-partner switch; whether the affiliate API itself was built is not checked against the code, so the first helper to touch it cites file:line or runs the check
-- Test: GAP
+- Status: in progress
+- Proof: The per-car and per-partner switch: supabase/migrations/5820_req220_rentalcover_switch.sql (01 Motors off, on for its cars marked insurance included; a car's own switch wins), the partner page and the car page. The quote with markup and the $50,000 soft cap: 1202. Open: the RentalCover purchase itself waits for the partner API key (1202 header).
+- Test: supabase/tests/99_req220_rentalcover_switch.sql; supabase/tests/99_r35h_rentalcover.sql
 - Asked: early Nov (chat turn 3692 and 3507)
 - Owner: "Use my chrome browser to set up the affiliate API with rental cover. The markup is allowed. We’re a rental company lol this is legal we have the licenses." "No just use the Canadian black book or use ai to figure out value from online when trying to figure out vehicle eligibility for rentalcover" "1. whatever rentalcover shows"
 - Owner (Nov 29 13:41, answer to "50k cap and which cars?"): "it should be 50k but don't be firm on this. All O1 cars should not accept rental cover. However, you can accept it on all of the other cars for now. But keep that as a feature that we can turn on later." O1 means 01 Motors partner cars. No separate 50k cap item exists in this file; the cap is recorded here.
@@ -2359,9 +2359,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The Money tab has separate Rental charges and Security deposit panels, each with its own collect, refund or release buttons and history, plus a top strip (Rental due, Deposit status, Total paid), on Admin and every staff role.
 - Done when: A booking's Money tab shows the two panels and the strip, and a deposit is collected without touching rental charges.
 ### REQ-258 A held email backlog never floods; staff alert emails are one digest an hour
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5821_req258_backlog_pace.sql (a backlog email goes to a person at most once an hour, priority first); the cap and the staff digest: 99_email_volume.sql; docs/changes/2026-12-04-tw6jrh-w3.md
+- Test: supabase/tests/99_req258_backlog_pace.sql; supabase/tests/99_email_volume.sql
 - Asked: Nov 6 (chat turn 3125 and 3127)
 - Owner: "I just got flooded with emails, why? | Probs the email backlog. Make sure it's 300 emails per day thing is implemented"
 - Rule: A held backlog never releases in one burst (paced, in priority order). Staff and admin alert emails are at most one digest an hour per person, except 3 urgent ones an hour, with a per-person digest setting. The daily cap of 300 is enforced. Provider mix follows REQ-147.
@@ -2391,9 +2391,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Marketing email volume rises automatically to all eligible people (weekly cap, campaign cadence, unsubscribe honoured) and Admin shows what is queued and sent.
 - Done when: Admin shows queued and sent marketing counts rising on schedule, with unsubscribed people excluded.
 ### REQ-262 A new-car email goes to everyone each time a car joins the fleet
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5822_req262_new_cars_batch.sql (one new-cars email a day with the cars of earlier days; partner cars from the partners sheet or feed never announced); docs/changes/2026-12-04-tw6jrh-w3.md
+- Test: supabase/tests/99_req262_new_cars_batch.sql; supabase/tests/99_r41_marketing.sql
 - Asked: Nov 12 (chat turn 4272)
 - Owner: "Every single person should also be emailed every single time we add a new vehicle to the fleet"
 - Rule: A published listing with photos triggers one new-car email to everyone not unsubscribed. Several cars in one day are batched.

@@ -18,7 +18,9 @@ type P = R & { id: string; owner_id: string; partner_number: string; business_na
   /** 0093: the basis, the chauffeur vehicles; 0361: the discount on the listed rates, the kickback, the money */
   payout_basis: 'renter_price' | 'partner_rate'; chauffeur: R[];
   discount_bps: number | null; discount_effective_bps: number; kickback_bps: number | null; kickback_effective_bps: number;
-  money?: { rentals: R[]; open_listed_cents: number; open_kickback_cents: number; open_payable_cents: number } };
+  money?: { rentals: R[]; open_listed_cents: number; open_kickback_cents: number; open_payable_cents: number };
+  /** REQ-220 (5820): the Protection Plan on this partner's cars */
+  rentalcover_enabled?: boolean };
 const pc = (bps: number) => `${bps / 100}%`;
 
 // One partner (migration 0046): the record, its cars and their commission, bookings, statements and payouts, the payout
@@ -67,6 +69,12 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
             : <Kv rows={[['CarmaCars keeps', `${pc(p.commission_effective_bps)} of what the renter paid`], ['Partner is owed', `${pc(10000 - p.commission_effective_bps)} of what the renter paid`]]} />}
           <p className="small muted">Each car keeps its own listed rates (1 to 2 days, 3 or more, 7 or more, a day) and may have its own discount or kickback: Edit on its row. Our rates follow at once. Replace the stand-in photos with real ones on the car page (Photos).</p>
         </Card>
+        {/* REQ-220 (5820): the Protection Plan (RentalCover) on this partner's cars; a car's own switch wins */}
+        <Card title="Protection Plan" testId="partner-rentalcover" aside={<Act ops action="rentalcover_switch_save" payload={{ partner_id: id }} label="Change" testId="partner-rentalcover-edit" refresh={refresh}
+            fields={[{ name: 'rentalcover_enabled', label: 'Offer the Protection Plan (RentalCover) on this partner\'s cars', type: 'bool', value: p.rentalcover_enabled !== false }]} />}>
+          <p className="small" data-testid="partner-rentalcover-state">{p.rentalcover_enabled !== false ? 'Offered on its cars worth less than the cap.' : 'Not offered, except on its cars marked insurance included.'}</p>
+          <p className="small muted">A car&apos;s own switch (Protection Plan on its row) wins over this. The value cap still applies.</p>
+        </Card>
         {p.payout_basis === 'partner_rate' && p.money && <Card title="Kickback and payable" testId="partner-money">
           <Kv rows={[['Not on a statement yet', `Listed rentals ${$(p.money.open_listed_cents)}, kickback receivable ${$(p.money.open_kickback_cents)}, payable to the partner ${$(p.money.open_payable_cents)}`]]} />
           <Table rows={p.money.rentals} empty="No rentals yet." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <><Link prefetch={false} className="link" href={`${base}/bookings/${String(r.booking_number)}`}>{String(r.booking_number)}</Link><br /><span className="small muted">{String(r.vehicle)}</span></> },
@@ -83,7 +91,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
             { key: 'renter_daily_cents', label: 'Our base a day (1-2, 3+, 7+)', num: true, render: (r) => (r.renter_daily_cents == null ? 'None' : `${$(r.renter_daily_cents)}, ${r.renter_multi_day_cents != null ? $(r.renter_multi_day_cents) : 'none'}, ${r.renter_long_term_cents != null ? $(r.renter_long_term_cents) : 'none'}`) },
             { key: 'commission_effective_bps', label: 'Discount, kickback', num: true, render: (r) => `${Number(r.discount_effective_bps) / 100}%${r.discount_bps == null ? '' : ' (own)'}, ${Number(r.commission_effective_bps) / 100}%${r.commission_bps == null ? '' : ' (own)'}` },
             { key: 'listing_status', label: 'Listing', render: (r) => (r.retired_at ? 'Retired' : String(r.listing_status ?? '')) },
-            { key: 'id', label: '', render: (r) => <Act ops action="partner_car_save" payload={{ vehicle_id: r.id }} label="Edit" testId={`partner-car-edit-${String(r.sheet_name ?? r.id).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} refresh={refresh} fields={[
+            { key: 'id', label: '', render: (r) => <><Act ops action="partner_car_save" payload={{ vehicle_id: r.id }} label="Edit" testId={`partner-car-edit-${String(r.sheet_name ?? r.id).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} refresh={refresh} fields={[
               { name: 'base_cents', label: 'Their rate a day, 1 to 2 days', type: 'money', value: r.base_cents, required: true },
               { name: 'multi_day_cents', label: 'Their rate a day, 3 days or more', type: 'money', value: r.multi_day_cents, required: true },
               { name: 'long_term_cents', label: 'Their rate a day, 7 days or more', type: 'money', value: r.long_term_cents, required: true },
@@ -92,7 +100,9 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
               { name: 'insurance_included', label: 'Insurance included: no personal auto policy needed', type: 'bool', value: r.insurance_included },
               { name: 'no_credit_card', label: 'No credit card needed: debit accepted', type: 'bool', value: r.no_credit_card },
               { name: 'year', label: 'Model year', type: 'number', min: 1980, max: 2100, value: r.year },
-              { name: 'year_approximate', label: 'Year not confirmed yet (the site says "Year confirmed when you book")', type: 'bool', value: r.year_approximate }]} /> }]} />
+              { name: 'year_approximate', label: 'Year not confirmed yet (the site says "Year confirmed when you book")', type: 'bool', value: r.year_approximate }]} />
+              <Act ops action="rentalcover_switch_save" payload={{ vehicle_id: r.id }} label={`Protection Plan: ${r.rentalcover_allowed ? 'offered' : 'not offered'}`} refresh={refresh}
+                fields={[{ name: 'rentalcover_mode', label: 'Protection Plan on this car', type: 'select', value: r.rentalcover_mode ?? '', options: [['', 'As the partner'], ['on', 'On'], ['off', 'Off']] }]} /></> }]} />
         </Card>
         {p.chauffeur.length > 0 && <Card title={`Chauffeur vehicles (${p.chauffeur.length})`} testId="partner-chauffeur" aside={base === '/admin' ? <Link prefetch={false} className="link small" href="/admin/requests?tab=chauffeur">Requests</Link> : undefined}>
           <Table rows={p.chauffeur} cols={[{ key: 'name', label: 'Vehicle', render: (r) => <>{String(r.name)}<br /><span className="small muted">{r.kind === 'chauffeur_only' ? 'Chauffeur only' : `Also a rental: ${((r.rentals as Array<{ name: string }>) ?? []).map((x) => x.name).join(', ') || 'none on file'}`}{r.active ? '' : ' · off the site'}</span></> },

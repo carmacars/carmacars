@@ -45,7 +45,7 @@ const SHOWN: Record<string, StaffFn[]> = {
 // the keyboard shortcuts of a role's links
 const KEYS: Record<string, string> = { '/staff/requests': 'r', '/staff/visitors': 'v' };
 // pages outside a role's section that its menu link also covers (the Marketing page's own tabs, the old Money addresses)
-const ALSO: Record<string, string[]> = { '/staff/marketing': ['/staff/marketplace', '/staff/marketing/seo', '/staff/marketing/emails', '/staff/marketing/calendar'], '/staff/money': ['/staff/payments', '/staff/reconciliation'] };
+const ALSO: Record<string, string[]> = { '/staff/marketing': ['/staff/marketplace', '/staff/marketing/seo', '/staff/marketing/emails', '/staff/marketing/calendar', '/staff/marketing/promos', '/staff/marketing/presence'], '/staff/money': ['/staff/payments', '/staff/reconciliation'] };
 // field pages that the office pages already give a person who also holds an office function (Add a rental, My sales, Profile)
 const FIELD_ALONE = new Set(['/staff/field/rentals/new', '/staff/field/sales', '/staff/field/profile']);
 

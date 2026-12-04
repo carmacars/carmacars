@@ -90,7 +90,9 @@ export const ADMIN_HUBS: Hub[] = [
     // 1860: Search Console clicks against the goal, queries, pages and indexing
     { href: '/admin/marketing/seo', label: 'SEO' },
     // r41 (2520): the weekly email and the new car emails to everyone who gave us their email
-    { href: '/admin/marketing/emails', label: 'Email campaigns' }] }
+    { href: '/admin/marketing/emails', label: 'Email campaigns' },
+    // REQ-669 (5823): a promo for every holiday, sale and GTA event; REQ-665 (5825): backlinks and profiles, weekly
+    { href: '/admin/marketing/promos', label: 'Promo calendar' }, { href: '/admin/marketing/presence', label: 'Web presence' }] }
 ];
 
 // The staff portal's page groups (r27 audit, the owner: "Lots of the tabs under admin and under each staff account are
