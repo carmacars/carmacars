@@ -1,4 +1,4 @@
-import { hero, p, small } from '../components.mjs';
+import { hero, p, small, button } from '../components.mjs';
 import { FROM } from '../brand.mjs';
 
 export default {
@@ -16,6 +16,7 @@ export default {
     hero('Contact', 'Thanks, {{first_name}}', 'We got your message.'),
     p('A real person on our team is reading it now and will get back to you shortly, usually within a few minutes during the day.'),
     p('If you want to add anything, just reply to this email. It reaches the same person.'),
+    button('See our cars', '@cars'),
     small('If you did not write to CarmaCars, you can ignore this email.'),
   ],
   sample: { first_name: 'Sam' },
