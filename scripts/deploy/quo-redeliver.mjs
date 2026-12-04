@@ -31,24 +31,21 @@ const hook = (await listWebhooks({ key, base })).find((w) => w.url === url);
 if (!hook) fail(`No Quo webhook for ${url}`);
 console.log(`Webhook ${hook.id} (${hook.status}) ${url}`);
 
-// Pages by the cursor when Quo gives one; otherwise (Dec 4: full pages of 50, oldest first, came back with no cursor) by
-// moving the lower time bound to the newest delivery seen. Each delivery is kept once, by its id.
+// Pages by time: Quo answers the 50 deliveries just after createdAt[gt] (newest first), and its nextCursor led to an empty
+// page (Dec 4), so the lower bound moves to the newest delivery of each page. Each delivery is kept once, by its id.
 async function deliveries(status) {
   const seen = new Map();
-  let after = null, gt = new Date(since).toISOString(), pages = 0;
-  for (;;) {
+  let gt = new Date(since).toISOString();
+  for (let pages = 0; pages < 400 && seen.size < 10000; pages++) {
     const q = new URLSearchParams({ limit: '50', 'createdAt[gt]': gt });
     if (status) q.set('status', status);
-    if (after) q.set('after', after);
     const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
     const page = Array.isArray(j.data) ? j.data : [];
-    if (process.env.QUO_DEBUG) console.log(`page ${pages}: gt=${gt} after=${after ? 'yes' : 'no'} n=${page.length} first=${JSON.stringify(page[0]?.createdAt)} last=${JSON.stringify(page.at(-1)?.createdAt)} cursor=${JSON.stringify(j.nextCursor)?.slice(0, 20)}`);
     let added = 0;
     for (const d of page) if (d?.id && !seen.has(d.id)) { seen.set(d.id, d); added++; }
-    after = j.nextCursor ?? null;
-    if (after && ++pages < 400) continue;
-    if (page.length < 50 || !added || seen.size >= 10000 || ++pages >= 400) break;
-    gt = page.map((d) => String(d.createdAt ?? '')).filter(Boolean).sort().pop() ?? gt;
+    const newest = page.map((d) => String(d.createdAt ?? '')).filter(Boolean).sort().pop();
+    if (page.length < 50 || !added || !newest || newest <= gt) break;
+    gt = newest;
   }
   return [...seen.values()];
 }
