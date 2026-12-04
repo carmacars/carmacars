@@ -44,6 +44,25 @@ export function SocialPictures({ vehicle }: { vehicle: string }) {
     } catch (e) { if (alive.current) setMsg({ ok: false, text: e instanceof Error ? e.message : 'The picture could not be made.' }); }
     finally { if (alive.current) setBusy(false); }
   };
+  /** An image made in Gemini from this car's real photos (Admin > Gemini studio flow): accepted only in the feed or story shape. */
+  const paste = async (file: File) => {
+    setBusy(true); setMsg(null);
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await loadImage(url).finally(() => URL.revokeObjectURL(url));
+      const ratio = img.naturalWidth / img.naturalHeight;
+      const fmt: ImageFormat | null = Math.abs(ratio - 4 / 5) < 0.02 ? 'feed' : Math.abs(ratio - 9 / 16) < 0.02 ? 'story' : null;
+      if (!fmt) throw new Error('Ask Gemini for 4:5 (feed) or 9:16 (story): this picture has another shape.');
+      if (!bigEnough(img.naturalWidth, fmt)) throw new Error('This picture is too small: at least 760 pixels wide.');
+      const fd = new FormData();
+      fd.set('vehicle', vehicle); fd.set('format', fmt); fd.set('file', file);
+      const r = await fetch('/api/social/image', { method: 'POST', body: fd });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      if (!r.ok || !j.ok) throw new Error(j.message ?? 'The picture was not saved.');
+      if (alive.current) { setMsg({ ok: true, text: `${WORDS[fmt]} saved from Gemini.` }); setTick((n) => n + 1); }
+    } catch (e) { if (alive.current) setMsg({ ok: false, text: e instanceof Error ? e.message : 'The picture could not be saved.' }); }
+    finally { if (alive.current) setBusy(false); }
+  };
   const remove = (id: string) => { void staffDo<Kit>('social_image_remove', { id }).then((r) => { if (r.ok) setKit(r.data); else setMsg({ ok: false, text: r.message }); }); };
   return (
     <section className="stack" data-testid="social-pictures" aria-labelledby={`sp-${vehicle}`}>
@@ -59,6 +78,9 @@ export function SocialPictures({ vehicle }: { vehicle: string }) {
           <button className="btn btn--primary btn--sm" type="button" disabled={busy} onClick={() => void make('feed')} data-testid="social-picture-feed">{busy ? 'Making…' : 'Make feed picture'}</button>
           <button className="btn btn--primary btn--sm" type="button" disabled={busy} onClick={() => void make('story')} data-testid="social-picture-story">Make story picture</button>
         </div>)}
+      <label className="btn btn--ghost btn--sm" data-testid="social-picture-paste">Add a picture made in Gemini (4:5 or 9:16, from the car&apos;s real photos)
+        <input type="file" accept="image/jpeg,image/png" hidden disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void paste(f); }} />
+      </label>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {kit.images.length > 0 && <ul className="row" style={{ gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-start' }} data-testid="social-picture-list">{kit.images.map((i) => (
         <li key={i.id} className="stack" style={{ gap: '0.25rem', width: 120 }}>

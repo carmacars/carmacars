@@ -33,8 +33,8 @@ export async function GET(req: Request) {
   const st = await storage();
   const body = await st.get('vehicle-public', path).catch(() => null);
   if (!body) return new NextResponse('The file could not be read.', { status: 404 });
-  const headers: Record<string, string> = { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
-  if (q.get('download')) headers['content-disposition'] = `attachment; filename="carmacars-${vehicle.slice(0, 8)}-${image.slice(0, 8)}.jpg"`;
+  const headers: Record<string, string> = { 'content-type': path.endsWith('.png') ? 'image/png' : 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
+  if (q.get('download')) headers['content-disposition'] = `attachment; filename="carmacars-${vehicle.slice(0, 8)}-${image.slice(0, 8)}.${path.split('.').pop()}"`;
   return new NextResponse(body as unknown as BodyInit, { headers });
 }
 
@@ -49,10 +49,12 @@ export async function POST(req: Request) {
   const r = await kit(vehicle);
   if ('error' in r) return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403 });
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) return NextResponse.json({ ok: false, message: 'The file is not a JPEG picture.' }, { status: 415 });
-  const key = `vehicles/${vehicle}/social/img-${crypto.randomUUID()}.jpg`;
+  const jpg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  if (!jpg && !png) return NextResponse.json({ ok: false, message: 'The file is not a JPEG or PNG picture.' }, { status: 415 });
+  const key = `vehicles/${vehicle}/social/img-${crypto.randomUUID()}.${jpg ? 'jpg' : 'png'}`;
   const st = await storage();
-  await st.put('vehicle-public', key, bytes, 'image/jpeg');
+  await st.put('vehicle-public', key, bytes, jpg ? 'image/jpeg' : 'image/png');
   try {
     const data = await door<Record<string, unknown>>(r.user.id, 'ops_do', 'social_image_save', { vehicle, path: key, format, bytes: bytes.length }, r.aal);
     revalidatePath('/admin/marketing/social');
