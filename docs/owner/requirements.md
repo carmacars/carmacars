@@ -5233,27 +5233,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)
 
 ### REQ-543 Voicemail is one blanket greeting with name and position
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "hello, thank you for calling my extension, [name], [position]"
 - Rule: Staff extension voicemail is one blanket greeting that says the staff member's name and position. Staff cannot set their own greeting.
 - Done when: Calling an extension that is not answered plays the blanket greeting with the right name and position.
 
+- Dec 4 (REQ-722): built as one extension line (Quo option, then Twilio asks for the extension); the greeting is Program setting phone_ext_greeting.
 ### REQ-544 No fallback to the main line when an extension is not answered
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line"
 - Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
 - Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
 
 ### REQ-545 Reuse an extension number when staff leave
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "reuse that extension number for a different staff member"
 - Rule: A leaver's extension and Twilio number go back into a pool and are given to the next hire. No new number is bought while one is free.
@@ -5269,9 +5270,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 3 16:20
 - Owner: "always leave a voice message that says their extension number"
 - Rule: When a sales call is not answered, the portal prompts the salesperson with a short script, or leaves an automated voicemail naming the extension.
@@ -6877,3 +6878,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: Syed, Nov 29 (BR-441): "I still can't call anyone, please fix".
 - Rule: Evidence in the report: "UnrecognizedActionError: Server Action '706474efc168cf075221407b7cd7b0eb1d263ba234' was not found on the server" on /staff/bookings/CC-10677, 18:42 Nov 29, right after a deploy (build a48720cafe63). A tab opened before a deploy calls an action id the new build does not have, so buttons (including call) fail. Keep the previous build\'s actions for a window after each deploy or make the client reload on this error with the person\'s input kept. Related: REQ-248.
 - Done when: A tab opened before a deploy still places a call and saves a form after the deploy, or reloads with its input kept and a short notice; a test simulates a stale action id.
+
+### REQ-722 Extensions: whichever is cheaper, a prompt to enter an extension
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0: migration 5520 (extensions given automatically, one extension line, blanket voicemail, no fallback, reuse on leave)
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
+- Asked: Dec 4 15:40
+- Owner: "Ideally, it's more like the QUO menu has a prompt to tell people to input the extension number if they have it at any point, and the extension number routes to the Twilio phone number for each staff member, and whether the Twilio phone number for the staff member is a extension number or their own phone number doesn't really matter. Just do whatever is cheaper."
+- Rule: Quo's phone menu takes one digit (0 to 9; Quo support page "Phone menu", checked Dec 4), so Quo gets one option (Program setting phone_ext_key) that forwards to the Twilio business number, and Twilio asks for the extension. No Twilio number per person (cheaper: no $1.15 a month each, no Quo edit when staff change). Replaces the per-person number in REQ-132.
+- Done when: A caller to the main line presses the Quo option, enters a staff member's extension and that person's browser phone rings; nobody answers: the blanket greeting and a voicemail, no other call leg.

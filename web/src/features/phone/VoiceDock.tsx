@@ -3,7 +3,7 @@ import './phone.css';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { answer, audioDevices, chooseMicrophone, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, sendDigit, startVoice, subscribeVoice,
-  toggleHold, toggleMute, voiceContacts, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
+  toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
 import { e164, prettyNumber } from './quo-links';
 
 // The browser's phone (release 44, migration 2790), on every page of the staff and Admin portals. r50 hotfix 2: a call
@@ -90,6 +90,9 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
           {number && <p className="vc-number">{number}</p>}
           <p className="vc-status" role="status" data-testid="voice-status">{status}</p>
         </div>
+        {/* 5520 (REQ-547): on a call you placed, what to say if it goes to voicemail (with your extension) */}
+        {st.out && !pad && (st.phase === 'calling' || st.phase === 'in_call') && voicemailScript() && <p className="vc-hint small" data-testid="voice-vm-script">
+          <b>Voicemail?</b> Say: &ldquo;{voicemailScript()}&rdquo;</p>}
         {st.phase === 'in_call' && (pad ? keypad('voice-dtmf') : <div className="vc-ctrls">
           <Ctl label={st.muted && !st.held ? 'Unmute' : 'Mute'} on={!!st.muted && !st.held} d={st.muted && !st.held ? MIC_OFF : MIC} onClick={toggleMute} disabled={!!st.held} why="Press Resume first" testId="voice-mute" />
           <Ctl label="Keypad" d={PAD} onClick={() => setPad(true)} testId="voice-pad" />

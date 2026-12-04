@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { bridgeTwiml, callToken, dialOutcome, hangupTwiml, identityUser, noAnswerTwiml, recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, toE164,
-  twilioReady, twilioSignature, verifyCallToken, verifyTwilioSignature, voiceAccessToken } from './twilio.ts';
+import { bridgeTwiml, callToken, dialOutcome, extGatherTwiml, extVoicemailTwiml, hangupTwiml, identityUser, noAnswerTwiml, recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, toE164,
+  twilioReady, twilioSignature, verifyCallToken, verifyTwilioSignature, voiceAccessToken, voicemailKey } from './twilio.ts';
 
 // Twilio's documented scheme, computed here independently with Node's own HMAC: the full URL, then each POST parameter
 // sorted by name, each name followed by its value; HMAC-SHA1 with the Auth Token; base64.
@@ -223,4 +223,23 @@ test('r48 CM: a Voice SDK error is named with its code', async () => {
   assert.match(voiceErrorText({ code: 31401 }), /microphone/);
   assert.match(voiceErrorText({ code: 12345 }), /\(12345\)/);
   assert.match(voiceErrorText(null), /did not go through/);
+});
+
+// 5520 (REQ-543, REQ-544, REQ-722): staff extensions
+test('the business number asks for an extension, and rings as before when none is entered', () => {
+  const x = extGatherTwiml({ prompt: 'Enter the extension & wait', actionUrl: 'https://carmacars.ca/api/webhooks/twilio/ext', noInputUrl: 'https://carmacars.ca/api/webhooks/twilio/incoming?ext=none' });
+  assert.match(x, /<Gather input="dtmf" timeout="5" finishOnKey="#" action="https:\/\/carmacars\.ca\/api\/webhooks\/twilio\/ext" method="POST"><Say[^>]*>Enter the extension &amp; wait<\/Say><\/Gather>/);
+  assert.match(x, /<Redirect method="POST">https:\/\/carmacars\.ca\/api\/webhooks\/twilio\/incoming\?ext=none<\/Redirect><\/Response>$/);
+});
+
+test('an unanswered extension: the greeting and a voicemail, never another call leg (REQ-544)', () => {
+  const x = extVoicemailTwiml({ greeting: 'Hello, thank you for calling my extension. My name is Sam Test, Sales at CarmaCars.', recordingUrl: 'https://carmacars.ca/api/webhooks/twilio/ext-vm?ext=12', doneUrl: 'https://carmacars.ca/api/webhooks/twilio/ext-vm-done' });
+  assert.match(x, /^<\?xml[^>]*><Response><Say[^>]*>Hello, thank you for calling my extension\. My name is Sam Test, Sales at CarmaCars\.<\/Say><Record maxLength="120"/);
+  assert.match(x, /recordingStatusCallback="https:\/\/carmacars\.ca\/api\/webhooks\/twilio\/ext-vm\?ext=12"/);
+  assert.doesNotMatch(x, /<Dial|<Number|<Client|<Redirect/);
+});
+
+test('a voicemail is kept under its own id', () => {
+  assert.equal(voicemailKey('0F8FAD5B-D9CB-469F-A165-70867728950E'), 'calls/voicemail/0f8fad5b-d9cb-469f-a165-70867728950e.mp3');
+  assert.throws(() => voicemailKey('../x'));
 });

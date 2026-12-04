@@ -13,12 +13,13 @@ $$ select public.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
 update program_settings set phone_browser_calls = true where id = (app.settings()).id;
 
 -- ================================================================ 1. the extension
-select test.eq('no extension yet: no line', pg_temp.dr('sl51_fleet', 'ops_read', 'my_line') ->> 'active', 'false');
-select test.ok('Admin sets an extension (the next free from 1 when empty)',
+-- 5520: every active staff member holds an extension at once (no own number needed)
+select test.ok('every staff member has an extension at once', (pg_temp.dr('sl51_fleet', 'ops_read', 'my_line') ->> 'extension') ~ '^[0-9]{2,4}$');
+select test.ok('Admin sets an extension (keeps theirs when empty)',
   (pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_set', jsonb_build_object('user_id', test.id('sl51_fleet'))) ->> 'extension') ~ '^[0-9]{1,4}$');
 select test.eq('Admin sets a chosen extension', pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_set', jsonb_build_object('user_id', test.id('sl51_fleet'), 'extension', '7051')) ->> 'extension', '7051');
 select test.throws('an extension is someone else''s', $$select pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_set', jsonb_build_object('user_id', test.id('sl51_cs'), 'extension', '7051'))$$, '%someone else%');
-select test.throws('an extension is 1 to 4 digits', $$select pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_set', jsonb_build_object('user_id', test.id('sl51_cs'), 'extension', '12a'))$$, '%1 to 4 digits%');
+select test.throws('an extension is 2 to 4 digits', $$select pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_set', jsonb_build_object('user_id', test.id('sl51_cs'), 'extension', '12a'))$$, '%2 to 4 digits%');
 select test.throws('only staff get a line', $$select pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_set', jsonb_build_object('user_id', test.id('sl51_renter')))$$, '%active staff%');
 select test.throws('staff cannot set extensions', $$select app.staff_line_set(test.id('sl51_cs'), jsonb_build_object('user_id', test.id('sl51_cs')))$$);
 
@@ -39,15 +40,16 @@ select test.eq('a purchase that died frees the quote after 10 minutes', public.s
 select public.server_staff_line_quote_end(test.id('sl51_admin'), test.id('sl51_fleet'));
 select test.eq('the spent quote is gone', (select count(*) from staff_line_quotes where user_id = test.id('sl51_fleet')), 0::bigint);
 select test.eq('no browser role reads a quote', has_table_privilege('authenticated', 'staff_line_quotes', 'select') or has_function_privilege('authenticated', 'public.server_staff_line_claim(jsonb)', 'execute'), false);
+delete from staff_phone_lines where user_id = test.id('sl51_cs');
 select test.throws('no extension, no purchase', $$select public.server_staff_line_check(test.id('sl51_admin'), test.id('sl51_cs'))$$, '%extension first%');
 select test.eq('recorded', public.server_staff_line_bought(jsonb_build_object('by', test.id('sl51_admin'), 'user_id', test.id('sl51_fleet'), 'number', '+16475550771',
-  'sid', 'PN' || repeat('a', 32), 'monthly_cents', 115, 'currency', 'USD')) ->> 'line', 'Ext 7051, number ending 0771');
+  'sid', 'PN' || repeat('a', 32), 'monthly_cents', 115, 'currency', 'USD')) ->> 'line', 'Ext 7051, own number ending 0771');
 select test.throws('one line a person', $$select public.server_staff_line_check(test.id('sl51_admin'), test.id('sl51_fleet'))$$, '%already has a line%');
 select test.eq('the person sees their extension, never the number',
   (select (x ->> 'extension') || '/' || (x ->> 'active') || '/' || (x::text like '%0771%') from (select pg_temp.dr('sl51_fleet', 'ops_read', 'my_line') x) q), '7051/true/false');
 select test.eq('Admin sees the last 4 digits only, with the cost',
   (select (x -> test.id('sl51_fleet')::text ->> 'words') || '/' || (x -> test.id('sl51_fleet')::text ->> 'monthly_cents') || '/' || (x::text like '%6475550771%')
-     from (select pg_temp.dr('sl51_admin', 'admin_read', 'staff_lines') x) q), 'Ext 7051, number ending 0771/115/false');
+     from (select pg_temp.dr('sl51_admin', 'admin_read', 'staff_lines') x) q), 'Ext 7051, own number ending 0771/115/false');
 select test.eq('no browser role reads the number', has_table_privilege('authenticated', 'staff_phone_line_secrets', 'select'), false);
 select test.eq('row-level security is on for the number', (select relrowsecurity from pg_class where oid = 'staff_phone_line_secrets'::regclass), true);
 select test.eq('the person is told their line is ready',
@@ -78,7 +80,7 @@ select test.eq('the business number is not a line', public.server_staff_line_mis
 
 -- ================================================================ 5. release
 select test.eq('the server gets Twilio''s id to release (never the number)', public.server_staff_line_sid(test.id('sl51_admin'), test.id('sl51_fleet')), 'PN' || repeat('a', 32));
-select test.eq('released', public.server_staff_line_released(jsonb_build_object('by', test.id('sl51_admin'), 'user_id', test.id('sl51_fleet'))) ->> 'line', 'Ext 7051, number released');
+select test.eq('released', public.server_staff_line_released(jsonb_build_object('by', test.id('sl51_admin'), 'user_id', test.id('sl51_fleet'))) ->> 'line', 'Ext 7051');
 select test.eq('released: the number is gone from the database', (select count(*) from staff_phone_line_secrets where user_id = test.id('sl51_fleet')), 0::bigint);
 select test.eq('released: calls to it ring nobody', public.server_voice_ring('{"to": "+16475550771"}') ->> 'line', null::text);
 select test.eq('Quo step: recorded', pg_temp.dr('sl51_admin', 'admin_do', 'staff_line_quo_done', jsonb_build_object('user_id', test.id('sl51_fleet'))) ->> 'quo_added', 'true');

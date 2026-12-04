@@ -32,7 +32,7 @@ type DeviceCtor = new (token: string, o: Record<string, unknown>) => TwilioDevic
 
 export type VoicePhase = 'idle' | 'dialing' | 'starting' | 'calling' | 'ringing_in' | 'in_call' | 'problem';
 /** r50 hotfix 2: number (what the call screen shows under the name), held (on hold: their voice and ours paused) */
-export interface VoiceState { phase: VoicePhase; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean }
+export interface VoiceState { phase: VoicePhase; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean }
 
 let state: VoiceState = { phase: 'idle' };
 const subs = new Set<() => void>();
@@ -62,12 +62,15 @@ function loadSdk(): Promise<DeviceCtor> {
   });
 }
 
-type TokenAnswer = { ok: true; token: string; ring: boolean; ttl: number } | { ok: false; message: string };
+type TokenAnswer = { ok: true; token: string; ring: boolean; ttl: number; script?: string | null } | { ok: false; message: string };
+// 5520 (REQ-547): what to say on a voicemail when an outbound call is not answered (from the token; null: no extension yet)
+let script: string | null = null;
+export const voicemailScript = (): string | null => script;
 async function token(): Promise<TokenAnswer> {
   try {
     const r = await fetch('/api/staff/phone?what=voice_token', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(15_000) });
     const j = (await r.json().catch(() => null)) as TokenAnswer | { error?: string } | null;
-    if (j && 'ok' in j) return j;
+    if (j && 'ok' in j) { if (j.ok) script = j.script ?? null; return j; }
     return { ok: false, message: (j as { error?: string } | null)?.error ?? 'The phone could not start. Reload the page.' };
   } catch { return { ok: false, message: 'The phone could not start: the server did not answer. Try again in a moment.' }; }
 }
@@ -79,8 +82,8 @@ async function post(action: string, p: Record<string, unknown>): Promise<Record<
 
 const whoOf = (c: TwilioCall) => c.customParameters?.get('who') || 'A caller';
 
-function watch(c: TwilioCall, who: string, number?: string) {
-  c.on('accept', () => set({ phase: 'in_call', who, number, since: Date.now(), muted: false, held: false, ring: ringing }));
+function watch(c: TwilioCall, who: string, number?: string, out?: boolean) {
+  c.on('accept', () => set({ phase: 'in_call', who, number, since: Date.now(), muted: false, held: false, ring: ringing, out }));
   // only the call on the screen changes the screen (a call that already ended never closes the next one)
   const end = (): boolean => {
     const mine = current === c || incoming === c;
@@ -158,8 +161,8 @@ export async function placeCall(o: { number: string; booking?: string | null; na
   try {
     const c = await d.connect({ params: { call: r.id, t: r.t } });
     if (my !== attempt) { c.disconnect(); return; }
-    current = c; watch(c, who, shown);
-    set({ phase: 'calling', who, number: shown, ring: ringing });
+    current = c; watch(c, who, shown, true);
+    set({ phase: 'calling', who, number: shown, ring: ringing, out: true });
   } catch (e) { if (my === attempt) set({ phase: 'problem', message: problemText(e), ring: ringing }); }
 }
 

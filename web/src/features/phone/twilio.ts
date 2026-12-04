@@ -176,6 +176,26 @@ export function noAnswerTwiml(o: { forwardTo?: string | null; callerId?: string 
   return hangupTwiml(o.message?.trim() || 'Sorry, we could not take your call. We will call you back shortly.');
 }
 
+/** 5520 (REQ-722): the business number asks for a staff extension (the caller pressed the Quo option for it, or called the
+ *  number). Digits go to actionUrl; no digits in a few seconds: noInputUrl (the usual ring of the business number). */
+export function extGatherTwiml(o: { prompt: string; actionUrl: string; noInputUrl: string }): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" timeout="5" finishOnKey="#" action="${xml(o.actionUrl)}" method="POST">`
+    + `<Say voice="alice" language="en-CA">${xml(o.prompt)}</Say></Gather><Redirect method="POST">${xml(o.noInputUrl)}</Redirect></Response>`;
+}
+
+/** 5520 (REQ-543, REQ-544): an extension nobody answered: the one blanket greeting, then a voicemail of up to two minutes.
+ *  Never a Dial: the call is not forwarded to the main line or anyone else. The Record's action ends the call. */
+export function extVoicemailTwiml(o: { greeting: string; recordingUrl: string; doneUrl: string }): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice" language="en-CA">${xml(o.greeting)}</Say>`
+    + `<Record maxLength="120" timeout="5" playBeep="true" trim="trim-silence" action="${xml(o.doneUrl)}" method="POST" recordingStatusCallback="${xml(o.recordingUrl)}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed"/></Response>`;
+}
+
+/** 5520: the storage key of a voicemail. */
+export function voicemailKey(id: string): string {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Not a voicemail id');
+  return `calls/voicemail/${id.toLowerCase()}.mp3`;
+}
+
 /** The addresses Twilio may have signed: the site's own address (the one we give Twilio) first, then the host the request
  *  came to (a number whose Voice URL was typed by hand), always https: Cloudflare ends TLS, so req.url may say http. */
 export function signedUrlCandidates(base: string, reqUrl: string, host: string | null | undefined): string[] {

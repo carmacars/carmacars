@@ -6483,37 +6483,37 @@
     "id": "REQ-543",
     "title": "Voicemail is one blanket greeting with name and position",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 2 14:22",
     "owner_quote": "\"hello, thank you for calling my extension, [name], [position]\"",
     "rule": "Staff extension voicemail is one blanket greeting that says the staff member's name and position. Staff cannot set their own greeting.",
     "done_when": "Calling an extension that is not answered plays the blanket greeting with the right name and position.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed",
+    "test": "supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts"
   },
   {
     "id": "REQ-544",
     "title": "No fallback to the main line when an extension is not answered",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 2 14:22",
     "owner_quote": "\"don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line\"",
     "rule": "An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).",
     "done_when": "A test call to an unanswered extension ends in voicemail and no second call leg starts.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed",
+    "test": "supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts"
   },
   {
     "id": "REQ-545",
     "title": "Reuse an extension number when staff leave",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 2 14:22",
     "owner_quote": "\"reuse that extension number for a different staff member\"",
     "rule": "A leaver's extension and Twilio number go back into a pool and are given to the next hire. No new number is bought while one is free.",
     "done_when": "Offboard one staff member, hire another: the new hire gets the same extension and number.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed",
+    "test": "supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts"
   },
   {
     "id": "REQ-546",
@@ -6531,13 +6531,13 @@
     "id": "REQ-547",
     "title": "Sales voicemail script or automated voicemail with extension",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 3 16:20",
     "owner_quote": "\"always leave a voice message that says their extension number\"",
     "rule": "When a sales call is not answered, the portal prompts the salesperson with a short script, or leaves an automated voicemail naming the extension.",
     "done_when": "An unanswered outbound call shows the script or leaves the automated message.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "branch claude/project-thread-2v4rw0, migration 5520 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed",
+    "test": "supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts"
   },
   {
     "id": "REQ-548",
@@ -8626,5 +8626,17 @@
     "done_when": "A tab opened before a deploy still places a call and saves a form after the deploy, or reloads with its input kept and a short notice; a test simulates a stale action id.",
     "proof": "not started",
     "test": "to be added with the work"
+  },
+  {
+    "id": "REQ-722",
+    "title": "Extensions: whichever is cheaper, a prompt to enter an extension",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 4 15:40",
+    "owner_quote": "\"Ideally, it's more like the QUO menu has a prompt to tell people to input the extension number if they have it at any point, and the extension number routes to the Twilio phone number for each staff member, and whether the Twilio phone number for the staff member is a extension number or their own phone number doesn't really matter. Just do whatever is cheaper.\"",
+    "rule": "Quo's phone menu takes one digit (0 to 9; Quo support page \"Phone menu\", checked Dec 4), so Quo gets one option (Program setting phone_ext_key) that forwards to the Twilio business number, and Twilio asks for the extension. No Twilio number per person (cheaper: no $1.15 a month each, no Quo edit when staff change). Replaces the per-person number in REQ-132.",
+    "done_when": "A caller to the main line presses the Quo option, enters a staff member's extension and that person's browser phone rings; nobody answers: the blanket greeting and a voicemail, no other call leg.",
+    "proof": "branch claude/project-thread-2v4rw0: migration 5520 (extensions given automatically, one extension line, blanket voicemail, no fallback, reuse on leave)",
+    "test": "supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts"
   }
 ]
