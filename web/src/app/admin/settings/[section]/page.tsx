@@ -1,5 +1,6 @@
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { MONTHS, birthdayOfKey } from '@/features/staff/birthday';
+import { isTestStaffEmail } from '@/features/staff/test-accounts';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
 import { VoiceSelfCheck } from '@/features/phone/VoiceSelfCheck';
 import { ChannelPolicyCard } from '@/features/channel-policy/ChannelPolicy';
@@ -550,7 +551,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     </>);
   case 'staff': {
     // 1060: the preferred name, the last use and the inactivity lock
-    const access = await door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>));
+    const access = await door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>));
     // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
     const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]);
     const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
@@ -566,7 +567,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
-      <Card title="Invite"><p className="small muted">An invitation email with a link to choose a password (24 hours), then their portal. Owners and investors on file are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>. Admin access is only through the addresses under Admin access below.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
+      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application or interview. Name, email and the work are needed; phone, city and start date are optional. An invitation email with a link to choose a password (24 hours), then their portal. Owners and investors on file are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>. Admin access is only through the addresses under Admin access below.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
       {await (async () => {
         const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
         if (!acc) return null;
@@ -578,7 +579,8 @@ export default async function Section({ params, searchParams }: { params: Promis
             <ul className="ad-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
           </Card>);
       })()}
-      <Card title="Staff"><Table rows={s.staff} testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="ad-flag ad-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+      <Card title="Staff"><Table rows={s.staff.filter((x) => !isTestStaffEmail(x.email))} testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="ad-flag ad-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed in a row' : 'Locked: portal not used for 5 days in a row'}</span> <span className="small muted">since {dayWords(String(access[String(r.id)]!.locked_at).slice(0, 10))}</span></> : null}
+          {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="ad-flag ad-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
           {access[String(r.id)]?.location ? <span className="cr-sub small muted">{access[String(r.id)]!.location}</span> : null}
           {(access[String(r.id)]?.townhalls_missed ?? 0) > 0 ? <> <span className="ad-flag" data-testid={`th-missed-${String(r.email)}`}>Missed {access[String(r.id)]!.townhalls_missed} townhall{access[String(r.id)]!.townhalls_missed === 1 ? '' : 's'} (8 weeks)</span></> : null}
           {(() => { const x = resigned[String(r.id)]; const b = resignBadge(x, r.status === 'active'); if (!x || !b) return null;
@@ -627,7 +629,7 @@ export default async function Section({ params, searchParams }: { params: Promis
             : <Act action="staff_resign" payload={{ user_id: r.id }} label="Record a resignation" title={`${String(r.full_name)} resigned`} submitLabel="Record" testId={`resign-record-${String(r.email)}`} refresh={['/admin/settings/staff']}
                 done="Recorded: they are emailed the confirmation and the offboarding To do is open."
                 fields={[{ name: 'last_day', label: 'Last day', type: 'date', required: true, value: torontoToday, hint: 'Today ends their access now; a later day ends it after that day.' }, { name: 'reason', label: 'Reason (as they gave it)', type: 'textarea' }]} />)}
-          {r.status === 'active' ? <Act action="staff_end" payload={{ user: r.id }} label={resigned[String(r.id)]?.status === 'pending' ? 'End access now' : 'End access'} variant="danger" confirm={`End ${String(r.full_name)}'s access now? The staff portal closes to them at once.`} refresh={['/admin/settings/staff']} />
+          {r.status === 'active' ? <Act action="staff_end" payload={{ user: r.id }} label={resigned[String(r.id)]?.status === 'pending' ? 'End access now' : 'End access'} variant="danger" title={`End ${String(r.full_name)}'s access now`} submitLabel="End access" testId={`end-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Ended: the staff portal is closed to them." fields={[{ name: 'reason', label: 'Why (they and Admin see this)', type: 'textarea', required: true, hint: 'The staff portal closes to them at once.' }]} />
             : <Act action="staff_restore" payload={{ user: r.id }} label="Restore" refresh={['/admin/settings/staff']} />}</span> }]} /></Card>
       {await (async () => {
         const sm = await read<SalesModes>('sales_modes').catch(() => null);

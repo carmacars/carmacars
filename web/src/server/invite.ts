@@ -11,7 +11,7 @@ type R<T = unknown> = ActionResult<T>;
  *  the Claude connector: release 33). The sign-in account is made first and emailed a link to choose a password; then the
  *  database gives it the role (app.admin_invite_account, 0036, which checks the Admin again). Someone who already signs in
  *  just gets the role: no email. */
-export async function inviteAs(adminId: string, i: InviteInput): Promise<R<{ user_id: string; existed: boolean; email: string }>> {
+export async function inviteAs(adminId: string, i: InviteInput, asManager = false): Promise<R<{ user_id: string; existed: boolean; email: string }>> {
   const email = (i.email ?? '').trim().toLowerCase();
   const fe: Record<string, string> = {};
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fe.email = 'Enter an email address.';
@@ -40,9 +40,9 @@ export async function inviteAs(adminId: string, i: InviteInput): Promise<R<{ use
       ? 'This address has a sign-in that is not linked to a CarmaCars record. Ask them to use Forgot password, then invite them again.' : invited.message };
     userId = invited.user.id;
   }
-  await rpc('admin_invite_account', { p_admin: adminId, p: { user_id: userId, email, full_name: name || null, role: i.role, va_function: i.va_function || null,
+  await rpc(asManager ? 'manager_invite_account' : 'admin_invite_account', { p_admin: adminId, p: { user_id: userId, email, full_name: name || null, role: i.role, va_function: i.va_function || null,
     cover_functions: (i.cover_functions ?? []).filter(Boolean), ...(i.role === 'staff' ? { functions: (i.functions ?? []).filter(Boolean) } : {}), field_function: i.field_function || null, owner_id: i.owner_id || null, investor_id: i.investor_id || null,
-    ...(i.work_mode ? { work_mode: i.work_mode } : {}) } }, { role: 'service_role' });
+    ...(i.work_mode ? { work_mode: i.work_mode } : {}), ...(i.basic ?? {}) } }, { role: 'service_role' });
   try { revalidatePath('/admin/settings/staff'); revalidatePath('/admin/portals'); revalidatePath('/admin/owners'); revalidatePath('/admin/investors'); } catch { /* outside a render (the connector) */ }
   return { ok: true, data: { user_id: userId, existed, email } };
 }
