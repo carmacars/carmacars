@@ -2367,13 +2367,13 @@
     "id": "REQ-200",
     "title": "Agreement changes do not force a new signature",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"Changes to rental agreements should not force renters to sign again. Put it in the terms somewhere that we can change the agreements without needing a resignature. Because this is effecting extensions and adjustments to rentals. So to clarify, when changing something to a rental or an agreement, the agreement should just stay signed but with the new terms in place.\"",
     "rule": "the terms say CarmaCars can change a rental's terms without a new signature; an extension or adjustment keeps the signed agreement and shows the new terms in place, with no re-sign step.",
     "done_when": "extending a signed rental leaves it signed with the new dates and price on the agreement, the terms carry the sentence, and no re-sign request is sent.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
-    "test": "GAP"
+    "proof": "0542 (app.agreement_plan: a change after signing is an amended version, rental terms 15.4 in docs/source/v2_rental.md:231) and 5532 (an Admin wording change follows the same rule); 15.4 now also says CarmaCars may correct or reword a clause for the booking; only an Additional Driver who never signed signs; switch program_settings.amend_without_signature (default on). Commit 5d5f27522",
+    "test": "supabase/tests/99_agreement_wording.sql"
   },
   {
     "id": "REQ-201",
@@ -4431,13 +4431,13 @@
     "id": "REQ-372",
     "title": "Admin edits an agreement directly, with versions",
     "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-    "status": "not started",
+    "status": "done",
     "asked": "Oct 28 (chat turns 2285, 2320, 2325; date inferred)",
     "owner_quote": null,
     "rule": "Admin can edit any agreement field, and reword, add or remove allowed clauses of one booking's CarmaCars agreement, with a reason, versions and an audit line. Before signing the agreement is regenerated; after signing the new version replaces the old one and the renter is not asked to sign again (Nov 29 13:41, \"no\"). Core clauses cannot be removed. The Blind Spot form keeps the insurer's wording.",
     "done_when": "Admin edits a field and a clause with a reason; the version and audit show; a signed agreement stays signed and no re-sign request is sent; a core clause cannot be removed; a test covers each case.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Wording per booking with a reason, versions and audit: 0198 (app.agreement_wording_save, booking_clause_overrides); a field changes through the booking change, which files a version (0154 plan); a signed agreement stays signed, no re-sign (0542, 5532); core clauses cannot be removed (0198). Commit 5d5f27522",
+    "test": "supabase/tests/99_agreement_wording.sql"
   },
   {
     "id": "REQ-373",
