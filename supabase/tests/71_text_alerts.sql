@@ -219,12 +219,20 @@ select test.eq('...and confirmed by one text', (select string_agg(e ->> 'body', 
   'CarmaCars: texts are back on. Reply STOP to opt out. | opt_start');
 select test.tmail('renter_identity_needed', 'ta-32', test.id('ta_tess'), test.id('renter:ta_tess'), 'ta_tess@example.test');
 select test.ok('the first text after START has the STOP line again', (select body like '%Reply STOP to opt out.' from test.ttext('ta-32')));
+-- 5491 (REQ-707, Dec 4): only STOP or START alone counts; other words and longer messages are normal messages
 select app.server_phone_event(jsonb_build_object('event_id', 'ev-ta-optout', 'type', 'message.received', 'quo_id', 'AC-ta-optout', 'direction', 'in',
   'their_number', '+16475550302', 'text', 'Opt out', 'status', 'received', 'at', now()));
-select test.eq('more keywords: OPT OUT stops texts too', (app.notify_reach(test.id('ta_tess')) ->> 'why_not') || ' ' || (select status from test.ttext('ta-32')), 'opted_out skipped');
+select app.server_phone_event(jsonb_build_object('event_id', 'ev-ta-cancel', 'type', 'message.received', 'quo_id', 'AC-ta-cancel', 'direction', 'in',
+  'their_number', '+16475550302', 'text', 'Cancel', 'status', 'received', 'at', now()));
+select app.server_phone_event(jsonb_build_object('event_id', 'ev-ta-stopin', 'type', 'message.received', 'quo_id', 'AC-ta-stopin', 'direction', 'in',
+  'their_number', '+16475550302', 'text', 'please stop texting me about the car', 'status', 'received', 'at', now()));
+select test.eq('OPT OUT, CANCEL or STOP inside a sentence are normal messages: still textable', (app.notify_reach(test.id('ta_tess')) ->> 'channel') || ' ' || (select (opted_out_at is null)::text from phone_threads where number = '+16475550302'), 'text true');
+select app.server_phone_event(jsonb_build_object('event_id', 'ev-ta-stopdot', 'type', 'message.received', 'quo_id', 'AC-ta-stopdot', 'direction', 'in',
+  'their_number', '+16475550302', 'text', ' Stop. ', 'status', 'received', 'at', now()));
+select test.eq('"Stop." alone stops texts', (app.notify_reach(test.id('ta_tess')) ->> 'why_not') || ' ' || (select status from test.ttext('ta-32')), 'opted_out skipped');
 select app.server_phone_event(jsonb_build_object('event_id', 'ev-ta-start2', 'type', 'message.received', 'quo_id', 'AC-ta-start2', 'direction', 'in',
   'their_number', '+16475550302', 'text', 'start', 'status', 'received', 'at', now()));
-select test.eq('OPT OUT and START (other keywords) are confirmed too: 2 STOP and 2 START confirmations in all',
+select test.eq('STOP and START alone are confirmed: 2 STOP and 2 START confirmations in all',
   (select count(*) filter (where sms_kind = 'opt_stop')::text || ' ' || count(*) filter (where sms_kind = 'opt_start') from phone_outbox where to_number = '+16475550302' and kind = 'opt_confirm'), '2 2');
 -- staff and carrier changes are logged, never texted
 select app.phone_outbox_put('+16475550309', 'Hello from CarmaCars', 'staff');
