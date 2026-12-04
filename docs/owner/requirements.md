@@ -5198,6 +5198,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 2 14:22
 - Owner: "fix this shit permanently it's getting irritating"
 - Rule: Fix the owner agreement and lease summary screens shown in the owner's screenshots so they match the other agreements, add the missing Ram 1500 to Form A, and fix permanently. Review the submitted bug reports.
+- Update Dec 4: screenshot on carmacars.ca/owner/sign shows the new car (Ram 1500) with "Insurance Fee and Tracker Fee per month $289.99 (no HST) and $0", install $0, revenue share 30%, "First and last month $700, no HST (insurance)"; Karan: "fix this n make it same as the rest"; Form A lists only the two Jettas, the Forte and the Sonata. Owner Dec 4: "the RAM 1500 is a new addition". Rule: a car an owner adds later gets the same terms as their other cars unless Admin sets otherwise, and is added to Form A automatically.
 - Done when: The owner's screenshots show the fixed screens and every owner car appears on its forms. Open bug reports are answered.
 
 ### REQ-551 Next oil change due and current odometer are mandatory
@@ -5369,6 +5370,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 2 20:40
 - Owner: "There should be a button to hire them right away"
 - Rule: A finished AI interview has a Hire button. (Applicant: Kevin T.)
+- Update Dec 4: the applicant is Kevin T (Sales and Customer Relations Coordinator, in person, Toronto); the page shows only Invite to a live call, Redo the AI interview, Not hired, Withdrawn, and the AI interview is stuck on "scoring". Owner Dec 4: Kevin T is the Kevin Darren referred (REQ-597).
 - Done when: Hire creates the staff account in one click.
 
 ### REQ-570 Offer editing is smooth; fees never vanish
@@ -5495,6 +5497,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 3 16:20
 - Owner: "cant call a customer until they either 1. call and they get on a phone call with the customer or 2. call twice"
 - Rule: A rule on when a salesperson may continue contacting a customer: after a connected call or after two call attempts. The exact action it unlocks is to be confirmed with the owner.
+- Owner answer Dec 4: "I meant you shouldn't be able to offer anything to a customer until the salesperson either 1, calls them successfully, or 2, calls them twice." Rule: Send offer stays locked until one connected call or two call attempts with that customer.
 - Done when: Rule agreed in writing, then tested.
 
 ### REQ-584 Compare charge screenshots; message renters; update Rental Desk
@@ -5504,6 +5507,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 3 19:00
 - Owner: "message them on quo and tell them what they owe and why and what happened"
 - Rule: Compare the old and new succeeded and refunded charge lists, say which are holds returned and which are rental charges, message renters on Quo what they owe and why for real charges, update the Rental Desk, and tell the owner about unrefunded deposits. No refund or money move is made without the owner.
+- Owner Dec 4: "the Stripe account got closed, and that's a screenshot of the charges during the closure, because Stripe has been refunding people without our consent after they received rentals." Newly refunded: CC-10580 $289.98, CC-10481 $217.26, CC-10474 $401.15, CC-10086 $136.87 (all rental charges for finished trips); findings in the queue doc section 80.
 - Done when: A written comparison, Rental Desk updated, renter messages sent, unrefunded deposits listed.
 
 ### REQ-585 Referral partner invoices like freeinvoicegenerator.com
@@ -5612,6 +5616,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 4 01:17
 - Owner: "make sure we rank high on the app store when we launch"
 - Rule: Plan app store optimisation for the launch of the app: listing, keywords, screenshots, reviews.
+- Owner Dec 4: "you're supposed to launch that." The CarmaCars app launches on the App Store and Google Play; app store optimisation is part of the launch.
 - Done when: A written app store plan exists before launch.
 
 ### REQ-597 Kevin gets Academy access under Darren
@@ -5621,6 +5626,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 4 01:17
 - Owner: "kevin, the guy that darren referred as a salesperson gets let in to the academy and he gets assigned to darren under his management"
 - Rule: Kevin (referred by Darren) gets into the Academy and is assigned under Darren.
+- Owner Dec 4: this Kevin is Kevin T (REQ-569).
 - Done when: Kevin is in the Academy and shows under Darren.
 
 ### REQ-598 No phone number needed to view car photos when signed in
@@ -5757,3 +5763,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Yes, they're final ... fix every error"
 - Rule: Holiday uplift and the Protection Plan price drop (all dates) are final; work out the holiday dates. Fix every Search Console error with no cap.
 - Done when: The uplift and drop are live; Search Console shows no open errors.
+
+### REQ-613 Nobody sends an email address or phone number to a customer
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 09:50
+- Owner: "make sure that nobody in live chats or texts or anything is allowed to ever send an email or a phone number to any customers."
+- Rule: every outbound channel to customers (live chat, texts, portal messages, email bodies written by staff, AI replies) blocks a message that contains an email address or a phone number, except the CarmaCars business contact details added by the system. Staff see why it was blocked; Admin sees blocked attempts. Extends REQ for website texts with phone numbers (Dec 1).
+- Done when: a staff or AI message to a customer with any phone number or email address is blocked on every channel, and the attempt is logged.
+
+### REQ-614 Salespeople always get their customers' messages and live chats, with alerts
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 09:50
+- Owner: "make sure that salespeople always receive and get alerted for messages and live chats From the customers that they handle."
+- Rule: every message and live chat from a customer a salesperson handles (claimed lead, their offer or booking) reaches that salesperson's inbox and fires a push alert, every time.
+- Done when: a test message and a live chat from a salesperson's customer both reach their inbox and alert their phone.
