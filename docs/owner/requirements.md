@@ -6907,3 +6907,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I know the saving the signature should wait for the AI to compare it, but it seems like that wasn't working, so make sure that's working."
 - Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
 - Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the model within 30 seconds; a forced model failure records unsure with a To do; no signature is left "not checked".
+
+### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 11:11
+- Owner: "there should be some sort of noise that happens on the website when you are getting a new lead or a new visitor or a new live chat message, or a new notification pops up in your account."
+- Rule: In the Admin and staff portals, an open tab plays a distinct short sound for a new lead, a new website visitor, a new live chat message from a customer and any new in-app notification. Nothing plays for the person's own action (a lead they added, their own visit, their own chat reply, an alert their own action caused) or for test records. Sounds unlock on the first click or key press (browser autoplay rules). Each person can mute all sounds or each kind from the header. Notification sounds also play in the renter and owner portals. Related: REQ-614, REQ-670.
+- Done when: in an open Admin or staff tab, a new lead, visitor, customer chat message and notification each play their own sound within a few seconds; the person's own actions play nothing; muting stops it; unit tests cover the choice of sound and the mute.
