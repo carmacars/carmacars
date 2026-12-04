@@ -10,7 +10,8 @@
 --      Everything 0360 and 2370 say about that line holds: not on an Owner Booking, an insurer's booking, a price staff typed,
 --      or a car whose lead-time mode is off; staff set the percentage on a request; the waiver of the short-notice upcharge
 --      takes the whole positive percentage away.
---   3. The seeded uplifts are in the update below; an Admin changes them in place (Settings, Rewards holidays).
+--   3. Christmas Eve, New Year's Eve and Valentine's Day carry 10% and nothing else (uplift_only: no rewards discount or notice).
+--   4. The seeded uplifts are in the update below; an Admin changes them in place (Settings, Rewards holidays).
 -- No applied migration is edited: functions are wrapped (_pre5721) or patched with pg_temp.patch_fn.
 set local check_function_bodies = off;
 
@@ -34,6 +35,23 @@ end $$;
 -- ================================================================ 1. the uplifts
 alter table reward_holidays add column if not exists uplift_bps integer not null default 0 check (uplift_bps between 0 and 5000);
 comment on column reward_holidays.uplift_bps is 'Holiday pricing (5721): the rental charge of a pickup inside this holiday''s window costs this many basis points more (1000 = 10%). 0: none.';
+-- days that only carry the uplift (no rewards discount, no rewards notice): Christmas Eve, New Year's Eve, Valentine's Day (10%)
+alter table reward_holidays add column if not exists uplift_only boolean not null default false;
+comment on column reward_holidays.uplift_only is 'A day that only carries holiday pricing (5721): the rewards discount and the rewards notices skip it.';
+insert into reward_holidays (code, name, kind, month, day, enabled, sort, uplift_only, uplift_bps) values
+  ('christmas_eve', 'Christmas Eve', 'fixed', 12, 24, true, 11, true, 1000),
+  ('new_years_eve', 'New Year''s Eve', 'fixed', 12, 31, true, 12, true, 1000),
+  ('valentines_day', 'Valentine''s Day', 'fixed', 2, 14, true, 13, true, 1000)
+on conflict (code) do nothing;
+alter function app.reward_holidays_between(date, date) rename to reward_holidays_between_pre5721;
+create function app.reward_holidays_between(p_from date, p_to date)
+returns table(code text, name text, on_date date, w_from date, w_to date)
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select x.code, x.name, x.on_date, x.w_from, x.w_to from app.reward_holidays_between_pre5721(p_from, p_to) x
+    join reward_holidays h on h.code = x.code where not h.uplift_only order by x.w_from, h.sort
+$$;
+select pg_temp.copy_grants('app.reward_holidays_between(date, date)'::regprocedure, 'app.reward_holidays_between_pre5721(date, date)'::regprocedure);
+
 alter table bookings add column if not exists lead_time_holiday_bps integer check (lead_time_holiday_bps between 0 and 5000);
 comment on column bookings.lead_time_holiday_bps is 'The holiday part of lead_time_bps (5721), kept for the words of the price line.';
 
@@ -45,7 +63,7 @@ update reward_holidays set uplift_bps = case when code in ('christmas', 'boxing_
 create function app.holiday_uplift_for(p_pickup timestamptz) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce((select jsonb_build_object('bps', rh.uplift_bps, 'name', x.name)
-                     from app.reward_holidays_between(app.local_date(p_pickup), app.local_date(p_pickup)) x
+                     from app.reward_holidays_between_pre5721(app.local_date(p_pickup), app.local_date(p_pickup)) x
                      join reward_holidays rh on rh.code = x.code
                     where rh.uplift_bps > 0 order by rh.uplift_bps desc, x.name limit 1),
                   jsonb_build_object('bps', 0, 'name', null))

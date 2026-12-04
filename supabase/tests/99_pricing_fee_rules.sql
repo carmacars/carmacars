@@ -41,11 +41,16 @@ select test.eq('the class prices are 90% of the defaults of 0079',
 -- ================================================================ REQ-612: holiday pricing (5721), on fixed dates
 create temp table prf_prog as select id, lead_time_enabled, lead_time_tiers from program_settings;
 update program_settings set lead_time_enabled = true;
-update reward_holidays set uplift_bps = case code when 'thanksgiving' then 1500 when 'family_day' then 1000 else 0 end;
+update reward_holidays set uplift_bps = case code when 'thanksgiving' then 1500 when 'family_day' then 1000 when 'christmas_eve' then 1000 when 'new_years_eve' then 1000 when 'valentines_day' then 1000 else 0 end;
 select test.eq('Thanksgiving weekend 2031 (Saturday 11 to Monday 13 October): 15%, named',
   (select string_agg(app.holiday_uplift_for((d + time '10:00') at time zone 'America/Toronto') ->> 'bps', ' ' order by d) from unnest(array[date '2031-10-10', date '2031-10-11', date '2031-10-13', date '2031-10-14']) d), '0 1500 1500 0');
 select test.eq('Family Day 2031 (Monday 17 February): the weekend before it, 10%, named',
   app.holiday_uplift_for((date '2031-02-15' + time '10:00') at time zone 'America/Toronto') ->> 'name', 'Family Day');
+select test.eq('Christmas Eve, New Year''s Eve and Valentine''s Day: 10% each, named',
+  (select string_agg(app.holiday_uplift_for((d + time '10:00') at time zone 'America/Toronto') ->> 'name' || ' ' || (app.holiday_uplift_for((d + time '10:00') at time zone 'America/Toronto') ->> 'bps'), ', ' order by d)
+     from unnest(array[date '2031-12-24', date '2031-12-31', date '2033-02-14']) d), 'Christmas Eve 1000, New Year''s Eve 1000, Valentine''s Day 1000');
+select test.eq('those days carry no rewards discount or notice (the rewards calendar skips them)',
+  (select count(*) from app.reward_holidays_between(date '2031-12-24', date '2032-02-16') where code in ('christmas_eve', 'new_years_eve', 'valentines_day')), 0::bigint);
 select test.eq('an ordinary day has none', app.holiday_uplift_for((date '2031-06-10' + time '10:00') at time zone 'America/Toronto') ->> 'bps', '0');
 select test.eq('lead time for a Thanksgiving pickup asked a year ahead: booked ahead -5% plus 15%',
   (select (r ->> 'bps') || ' ' || (r ->> 'holiday_bps') from (select app.lead_time_for((select (v ->> 'vehicle_id')::uuid from prf_car), (date '2031-10-12' + time '10:00') at time zone 'America/Toronto', timestamptz '2030-10-01 12:00+00') r) q), '1000 1500');

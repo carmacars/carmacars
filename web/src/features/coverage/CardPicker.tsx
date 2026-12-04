@@ -1,8 +1,8 @@
 'use client';
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { confirmCardCoverage, previewCardCoverage } from '@/server/actions/portal';
-import { cardName, searchCards, type CardRow } from './cards';
+import { confirmCardCoverage, previewCardCoverage, requestProtectionPlan } from '@/server/actions/portal';
+import { cardName, coverageLimitLines, searchCards, type CardRow } from './cards';
 import type { CardPick, CardProductCheck } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -61,9 +61,16 @@ export function CardPicker({ number, cards, pick, vehicleClass, rentalDays }: {
         <p className={`alert ${check.result === 'covered' ? 'alert--ok' : check.result === 'review' ? 'alert--warn' : 'alert--error'}`} role={refused ? 'alert' : 'status'} data-testid="card-picker-result" data-result={check.result}>
           <span className="alert__title">{check.result === 'covered' ? 'This card covers this car' : check.result === 'review' ? 'Our team checks this card' : 'This card does not cover this car'}</span>
           <span>{check.message}</span>
+          {coverageLimitLines(check).map((l) => <span key={l} className="small" data-testid="card-picker-limit">{l}</span>)}
           {check.source_url && <span className="small"> <a className="link" href={check.source_url} target="_blank" rel="noopener">The card&apos;s guide</a></span>}
         </p>)}
-      {refused && <p className="small" data-testid="card-picker-other-options">Use the buttons below to switch to OPCF 27 on your own auto policy, or ask for the CarmaCars Protection Plan.</p>}
+      {(refused || check?.result === 'review') && (
+        <div className="stack" data-testid="card-picker-other-options">
+          <p className="small">{refused ? 'Your card does not qualify. ' : ''}You can get the CarmaCars Protection Plan instead, or switch to OPCF 27 on your own auto policy with the buttons below.</p>
+          <button className="btn" type="button" disabled={pending} data-testid="card-picker-protection-plan"
+            onClick={() => start(async () => { const r = await requestProtectionPlan(number, check ? `Card check: ${check.result}. ${check.message}` : ''); setMsg(r.ok ? 'Thanks. We added the Protection Plan request. Our team confirms it.' : (r.message ?? 'Something went wrong.')); if (r.ok) router.refresh(); })}>
+            Ask for the Protection Plan</button>
+        </div>)}
       {chosen && !refused && (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); start(async () => {
           const r = await confirmCardCoverage(number, tick, '', { id: chosen.id, other: chosen.id ? null : other });

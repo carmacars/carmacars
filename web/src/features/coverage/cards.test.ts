@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cardFaq, checkedOn, daysLimit, filterCards, NO_FILTER, reaching, searchCards, valueLimit, type CardRow } from './cards.ts';
+import { cardFaq, checkedOn, coverageLimitLines, daysLimit, filterCards, NO_FILTER, reaching, searchCards, valueLimit, type CardRow } from './cards.ts';
 
 // The credit card coverage list (0131): its words and filters, and the rules of the page that shows it.
 const row = (o: Partial<CardRow> = {}): CardRow => ({
@@ -85,4 +85,11 @@ test('the renter\'s card search (1400): every word, amex means American Express,
   assert.equal(searchCards(list, 'gone').length, 0);
   assert.equal(searchCards(list, '').at(-1)?.country, 'US');
   assert.equal(searchCards(list, '', 2).length, 2);
+});
+
+test('REQ-761: the card check tells the renter the limit, the car value and the days', () => {
+  const l = coverageLimitLines({ card_id: 'x', max_msrp_cents: 6500000, max_days: 31, vehicle_value_cents: 3200000, rental_days: 5 });
+  assert.deepEqual(l, ['This card covers cars worth up to $65,000 (MSRP).', 'This car is worth about $32,000.', 'It covers rentals of up to 31 days. Yours is 5 days.']);
+  assert.deepEqual(coverageLimitLines({ card_id: null, max_msrp_cents: null, max_days: null, vehicle_value_cents: null, rental_days: 1 }), []);
+  assert.match(coverageLimitLines({ card_id: 'x', max_msrp_cents: null, max_days: null, vehicle_value_cents: null, rental_days: 1 }).join(' '), /does not state a value limit.*1 day\./);
 });
