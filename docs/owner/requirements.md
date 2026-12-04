@@ -5473,8 +5473,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A salesperson sees the steps and the payment message after an offer is accepted.
 
 ### REQ-569 Hire button on a finished AI interview
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts
 - Test: to be added with the work
 - Asked: Dec 2 20:40
 - Owner: "There should be a button to hire them right away"
@@ -6425,8 +6425,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An e2e test signs on a phone and succeeds; a missing step error points to that step; the affected renters are helped.
 
 ### REQ-672 AI interviews: strict scoring on the server model, reminders sent, funnel measured
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts
 - Test: to be added with the work
 - Asked: Nov 13 and Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "If everyone applying is getting ranked this high that they're all getting hired, clearly the AI interviewer is not being strict enough. Fix it. / Do people that are applying and see the AI interview and then not doing the AI interview, do they get any sort of reminders to do the AI interview? / i think the ai interview scoring or invites or something or screening scoring is not using the local model and its not working and that might be the reason that people arent doing the ai interivews or theyre getting rejected right away. i can literally only find 2 ai interviews that have been done."
@@ -6434,8 +6434,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test set of weak answers scores below the threshold; reminder delivery shows in the message log; funnel counts per step exist; finished interviews rise.
 
 ### REQ-673 Careers: applicants fix a failed answer; shorter AI interviews
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts
 - Test: to be added with the work
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "for the careers pages, it seems like a lot of people are being turned away and not being shown the interview links because of not meeting requirements. But in those cases, it should allow them to adjust their application so that they do meet the requirements. And also, I think the AI interviews are just too long and annoying to do. Make them shorter and easier."
@@ -6748,8 +6748,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Sauga City cars show in Admin with photos; 01 Motors cars have imported photos.
 
 ### REQ-707 A disabled Quo webhook alerts Admin and is fixed
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: cause: the website on the server never got QUO_WEBHOOK_SECRET, so Quo had 401 on every delivery from Nov 27 12:39 UTC (2,041 failed). Fix merged into r50-hotfix2 (branch claude/project-thread-5pjuhh); proof of delivery and the backfill due after the website deploy
 - Test: to be added with the work
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "Also, I got this email from QUO."
@@ -6916,3 +6916,40 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "there should be some sort of noise that happens on the website when you are getting a new lead or a new visitor or a new live chat message, or a new notification pops up in your account."
 - Rule: In the Admin and staff portals, an open tab plays a distinct short sound for a new lead, a new website visitor, a new live chat message from a customer and any new in-app notification. Nothing plays for the person's own action (a lead they added, their own visit, their own chat reply, an alert their own action caused) or for test records. Sounds unlock on the first click or key press (browser autoplay rules). Each person can mute all sounds from the header and each kind in Alerts, Settings. Related: REQ-614, REQ-670.
 - Done when: in an open Admin or staff tab, a new lead, visitor, customer chat message and notification each play their own sound (leads, chats and notifications within a few seconds, visitors within 20 seconds); the person's own actions play nothing; muting stops it; unit tests cover the choice of sound and the mute.
+
+### REQ-725 Backups run every day even when GitHub delays or drops the schedule
+- Status: in progress
+- Proof: branch claude/project-thread-e096nk, commit b1fc8be8e. Manual backup Dec 4 15:58 UTC; restore test passed on 748 of 748 tables; the site check is green.
+- Test: to be added with the work
+- Asked: Dec 4 10:56
+- Owner: "There are a bunch of bug reports and really bad notifications about site health and no good backups that I'm getting."
+- Rule: the nightly logical backup and its restore test run at least every 24 hours. GitHub delayed the 07:23 UTC schedule by up to 11 hours and dropped it on Dec 1 and Dec 4. vps-backup also runs at 01:23, 13:23 and 19:23 UTC, and backs up only when the last good backup is 18 hours old or more.
+- Done when: on main, and over 7 days the backup site check never fails and each day has a backup-nightly and a backup-restore-test success.
+
+### REQ-726 Record the waiver on every e-Transfer or cash deposit taken below the 2x rule
+- Status: in progress
+- Number: first written as REQ-722 on branch claude/project-thread-07p37v (its commits say REQ-722); REQ-722 was already the signature reuse item
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 10:38 and 10:59
+- Owner: Dec 4 10:38: "where staff accepted an e-Transfer deposit below the 2x rule, waive the difference; never tell the renter they owe it." Dec 4 10:59: "Then add that to the urgent queue then."
+- Rule: For every booking where staff accepted an e-Transfer or cash deposit below the offline multiplier (program setting offline_deposit_multiplier, 2x), record a waiver of the difference with the reason "accepted below 2x by staff", so no screen, email, text or To do shows the renter owing it. Known on Dec 4: CC-10024 ($300 of $600), CC-10008 ($500 of $1,000), CC-10689 ($300 of $600), CC-10481 ($1,000 of $2,000; also covers CC-10580); CC-10478 to check (was its $600 already doubled?). Find the rest with a query, not by hand. The CarmaCars Admin connector needs a deposit waiver action (preview, then confirm) so this can be done without the portal. Builds on REQ-575 (waive a deposit at any point). Related: REQ-584, REQ-400.
+- Done when: the query finds no booking with an unwaived offline deposit shortfall; each listed booking shows the waiver and owes no deposit top-up; a test covers the waiver through the connector.
+
+### REQ-727 STOP and START act only when they are the whole text
+- Status: in progress
+- Proof: current code matches the whole message only (supabase/migrations/0085_quo_phone.sql:583, supabase/migrations/0096_text_alerts.sql); whether to drop the extra carrier words is pending the owner's answer in the Quo thread
+- Test: to be added with the work
+- Asked: Dec 4 10:54
+- Owner: "The stop and start thing should be only if that's the only thing sent in that message. Don't just include any message that includes those words to have that action."
+- Rule: an opt-out or opt-in keyword counts only when the text is that word alone, never inside a longer message.
+- Done when: the match is a whole-message match, with a test.
+
+### REQ-728 Hiring: refer to Sales only the CS, Fleet and Finance applicants who fail screening
+- Status: in progress
+- Proof: branch claude/project-thread-xu0rpl, commit 8ddf47d51, migration 5500; awaiting deploy
+- Test: supabase/tests/99_req672_hiring_pipeline.sql (on the branch)
+- Asked: Dec 4 (decision card "Keep sending every CS, Fleet and Finance applicant to Sales?")
+- Owner: chose "Only refer those who fail".
+- Rule: the blanket referral of every customer service, Fleet and Finance applicant to Sales is off; only applicants who fail screening are referred.
+- Done when: the blanket referral is off and only applicants who fail screening are referred; built in migration 5500.
