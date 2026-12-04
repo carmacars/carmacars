@@ -2371,6 +2371,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Renters are currently unable to accept offers because the offer is instantly just go to expired | You have to do these deploys ASAP"
 - Rule: An offer stays open until its own deadline. Pickup only expires it if the offer was sent before pickup and pickup is 2 or more hours past. Offers wrongly expired since Nov 5 are reopened. Send is blocked for a past pickup time.
 - Owner (Nov 15, Dec 4 audit): "Offers should only block the calendar until they expire and they should be valid for shorter timelines no?" Added rule: an offer blocks the car only until it expires; default validity is shorter (length not stated: ask the owner).
+- Owner Dec 4 10:29: "an offer for an owner should stay open for a day, and if it is clicked on or anything, then it should stay as active for another day. And offers for rentals should stay open for 15 minutes, but then if you are interacting with them ... it renews the claim. Each interaction should renew the claim even more. And by claim, I mean like a lead claim." Rule: a salesperson's claim on an owner lead lasts 1 day and each interaction adds another day; a claim on a renter (rental) lead lasts 15 minutes and each interaction renews it again.
 - Done when: A new offer stays open to its deadline; the wrongly expired offers since Nov 5 are reopened; Send fails for a past pickup; a 99_ test covers it.
 ### REQ-254 Body shop, tow and storage kickbacks and repair costs in profit and revenue
 - Status: not started
@@ -5566,6 +5567,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 3 16:20
 - Owner: "everyone that tried to sign but couldnt gets their offer turned into a booking"
 - Rule: Review messages and bookings; turn every offer of a renter who tried to sign into a booking so tickets and tolls sync.
+- Owner Dec 4 10:28: "For the people that had signing issues and weren't able to sign, but they sent screenshots of their signing, and they did indeed pay, and they did indeed take the car, then don't rebook them with a new booking number. Just revive their booking and put them into the same booking, and make sure that their booking shows that they actually did rent the car and they got the car. And make sure to record their payments as well." Rule: revive the same booking number (never a new one), record every payment received, and record the pickup (and return) so the booking shows the rental happened. Admin needs a one-step Revive on expired bookings (today it takes Reopen offer, Book it now, then recording each payment). Done Dec 4 for CC-10689 (Hailie Jarvis): offer reopened, booked, $370.07 rental and $300 deposit recorded from her Dec 1 $670.07 e-Transfer; the booking still waits for her signature and the site asks a $600 deposit for e-Transfer (2x rule), so $300 shows as owed.
 - Done when: No renter with a signing attempt is left without a booking.
 
 ### REQ-580 Review Airwallex charges and pair them to bookings
@@ -5584,6 +5586,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 3 16:20
 - Owner: "owner leads should stay assigned for ... a day and it renews for each day that they open that lead's page and interact with it"
 - Rule: Claimed renter and owner leads are hidden from other salespeople. Owner leads stay assigned a day and renew each day the salesperson opens and works the lead.
+- Owner Dec 4 10:29: "an offer for an owner should stay open for a day, and if it is clicked on or anything, then it should stay as active for another day. And offers for rentals should stay open for 15 minutes, but then if you are interacting with them ... it renews the claim. Each interaction should renew the claim even more. And by claim, I mean like a lead claim." Rule: a salesperson's claim on an owner lead lasts 1 day and each interaction adds another day; a claim on a renter (rental) lead lasts 15 minutes and each interaction renews it again.
 - Done when: A claimed lead is invisible to others; an owner lead renews on interaction.
 
 ### REQ-582 Syed is sales only
