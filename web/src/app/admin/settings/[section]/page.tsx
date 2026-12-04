@@ -565,9 +565,11 @@ export default async function Section({ params, searchParams }: { params: Promis
     const [lines, teams] = await Promise.all([
       door<Record<string, LineRow>>(user.id, 'admin_read', 'staff_lines', {}).catch(() => ({} as Record<string, LineRow>)),
       door<Teams>(user.id, 'admin_read', 'staff_teams', {}).catch((): Teams => ({ managers: [], people: {} }))]);
-    return (<>{head}
-      <NameChangeCard items={nameChanges} refresh={['/admin/settings/staff']} />
+    // REQ-553: who waits for approval comes before the page title, so Approve is in the first screen at 375 px too
+    return (<>
       {approvals.length > 0 && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={approvals} /></Card>}
+      {head}
+      <NameChangeCard items={nameChanges} refresh={['/admin/settings/staff']} />
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
