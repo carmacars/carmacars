@@ -8710,5 +8710,29 @@
     "done_when": "the blanket referral is off and only applicants who fail screening are referred; built in migration 5500.",
     "proof": "branch claude/project-thread-xu0rpl, commit 8ddf47d51, migration 5500; awaiting deploy",
     "test": "supabase/tests/99_req672_hiring_pipeline.sql (on the branch)"
+  },
+  {
+    "id": "REQ-730",
+    "title": "A 12th discount game: stop the gas pump at exactly $100.00",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 4 (recorded from the gas pump game thread)",
+    "owner_quote": "a gas pump game, stop the meter at exactly $100.00 (the thread holds the owner's own words)",
+    "rule": "a skill game whose result the database checks, added to the discount games.",
+    "done_when": "the game is live, the database decides the result, and a test covers a win and a miss.",
+    "proof": "branch claude/project-thread-rpg2s3, migration 5600; not merged yet",
+    "test": "to be added with the work"
+  },
+  {
+    "id": "REQ-731",
+    "title": "Every deployment is tested",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 4 11:28",
+    "owner_quote": "\"Make sure that every deployment is being tested.\"",
+    "rule": "no train deploys until the full CI run (every gate, deploy=true) is green; checks=false and emergency are not used to skip tests. After the CI deploy and deploy-vps, each change in the train is smoke tested on the live site by its owning thread, and the release thread reports the results.",
+    "done_when": "every deploy from Dec 4 has a green full CI run and a posted live smoke result for each change in it.",
+    "proof": "release rule recorded Dec 4; the r50-hotfix2 train is the first under it",
+    "test": "to be added with the work"
   }
 ]

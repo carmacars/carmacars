@@ -6953,3 +6953,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: chose "Only refer those who fail".
 - Rule: the blanket referral of every customer service, Fleet and Finance applicant to Sales is off; only applicants who fail screening are referred.
 - Done when: the blanket referral is off and only applicants who fail screening are referred; built in migration 5500.
+
+### REQ-730 A 12th discount game: stop the gas pump at exactly $100.00
+- Status: in progress
+- Proof: branch claude/project-thread-rpg2s3, migration 5600; not merged yet
+- Test: to be added with the work
+- Asked: Dec 4 (recorded from the gas pump game thread)
+- Owner: a gas pump game, stop the meter at exactly $100.00 (the thread holds the owner's own words)
+- Rule: a skill game whose result the database checks, added to the discount games.
+- Done when: the game is live, the database decides the result, and a test covers a win and a miss.
+
+### REQ-731 Every deployment is tested
+- Status: in progress
+- Proof: release rule recorded Dec 4; the r50-hotfix2 train is the first under it
+- Test: to be added with the work
+- Asked: Dec 4 11:28
+- Owner: "Make sure that every deployment is being tested."
+- Rule: no train deploys until the full CI run (every gate, deploy=true) is green; checks=false and emergency are not used to skip tests. After the CI deploy and deploy-vps, each change in the train is smoke tested on the live site by its owning thread, and the release thread reports the results.
+- Done when: every deploy from Dec 4 has a green full CI run and a posted live smoke result for each change in it.
