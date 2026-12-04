@@ -5,7 +5,7 @@ import { when } from '@/features/agreement/model';
 import { boardSteps, openSteps, type BoardRow } from './board';
 
 // REQ-190: the staff Today board. Every confirmed booking whose pickup is near or past stays on it with its two steps, the
-// payment and the pickup, each open until it is recorded. It never drops off while it waits for either (migration 5800).
+// payment and the pickup, each open until it is recorded. It never drops off while it waits for either (migration 5920).
 export async function BookedBoard({ userId, base }: { userId: string; base: '/admin' | '/staff' }) {
   const rows = ((await rpc('server_today_board', { p_user: userId }, { role: 'service_role' }).catch(() => [])) ?? []) as unknown as BoardRow[];
   return (

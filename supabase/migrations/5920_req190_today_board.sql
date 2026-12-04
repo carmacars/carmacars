@@ -1,4 +1,4 @@
--- 5800 (REQ-190, owner, early Nov): "the bookings that come through ... don't show up as booked or whatever cuz payment hasn't
+-- 5920 (REQ-190, owner, early Nov): "the bookings that come through ... don't show up as booked or whatever cuz payment hasn't
 -- been recorded or pickup hasn't been done. That's not a good workflow and it fucks up our operations."
 -- A confirmed booking is booked from the moment it is confirmed: it blocks its car's calendar (bookings.blocks_calendar, on by
 -- default; app.vehicle_is_available) and it shows on the staff Today board with two open steps of its own: the payment (when

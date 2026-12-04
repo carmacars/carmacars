@@ -1,4 +1,4 @@
-// The staff Today board (REQ-190, migration 5800): the bookings that are confirmed and still have a step open, each with its
+// The staff Today board (REQ-190, migration 5920): the bookings that are confirmed and still have a step open, each with its
 // two steps (the payment and the pickup) said in plain words. Pure (board.test.ts).
 
 export interface BoardRow {

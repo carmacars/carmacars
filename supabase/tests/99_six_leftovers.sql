@@ -1,5 +1,5 @@
 -- 99: six leftover queue items. REQ-190 a confirmed booking with no payment and no pickup stays booked (calendar, the car's
--- availability) and shows on the staff Today board with two open steps (migration 5800); REQ-294 a pickup whose renter
+-- availability) and shows on the staff Today board with two open steps (migration 5920); REQ-294 a pickup whose renter
 -- identity is not verified is listed as a check and an Admin overrides it with a reason (handover checks at handover, not
 -- before payment); REQ-515 a renter checks in after the trip has started and the photos join the pickup report.
 -- Fixtures start with "sw6" and "SW6". Its own cars and bookings only; it changes no setting.
