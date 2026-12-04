@@ -36,7 +36,7 @@ export interface Step {
 export interface Turn { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; meta?: Record<string, unknown> }
 export interface AgentInput { history: Turn[]; text: string; page?: string | null; car?: string | null; name?: string | null; email?: string | null; phone?: string | null }
 export interface AgentResult {
-  reply?: string; handoff?: { reason: string; escalation?: Escalation }; neurons: number; model?: string; ok: boolean; error?: string;
+  reply?: string; handoff?: { reason: string; escalation?: Escalation; retry?: boolean }; neurons: number; model?: string; ok: boolean; error?: string;
   meta: { tools: Array<{ name: string; args: Record<string, unknown>; ok: boolean }>; quote_total_cents?: number; refused?: string[]; car?: string; cents?: number[]; faq?: string };
 }
 
@@ -275,8 +275,8 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       const cents = [...centsIn(toolValues)];
       return { ok: true, neurons, model, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
     }
-    return { ok: true, neurons, model, meta, handoff: { reason: `the assistant could not answer safely (${c.reason})` } };
+    return { ok: true, neurons, model, meta, handoff: { reason: `the assistant could not answer safely (${c.reason})`, retry: true } };
   }
   if (lastQuote) return { ok: true, neurons, model, meta, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to) };
-  return { ok: true, neurons, model, meta, handoff: { reason: 'the assistant needed too many steps' } };
+  return { ok: true, neurons, model, meta, handoff: { reason: 'the assistant needed too many steps', retry: true } };
 }

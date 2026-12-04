@@ -40,6 +40,7 @@
 .ccw-error { margin: 6px 12px; color: var(--red-700); font-size: var(--fs-xs); }
 .ccw-contact { padding: 10px 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; max-height: 50%; overflow-y: auto; }
 .ccw-contact__t { margin: 0; font-size: var(--fs-sm); font-weight: 600; }
+.ccw-contact__btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .ccw-field { display: grid; gap: 2px; font-size: var(--fs-xs); }
 .ccw-field .input { min-height: 40px; font-size: 16px; }
 @media (max-width: 599px) {

@@ -8,7 +8,8 @@ import { PAUSE } from '@/features/usage/model';
 import { runAgent, STEP_SCHEMA, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Step, type Turn } from '@/features/chat/agent';
 import { failureNote, handoffFor } from '@/features/chat/reply-path';
 
-// Live chat (migration 0060): the assistant's dependencies on the real database and model. The facts are read once
+// Live chat (migration 0060): the assistant's dependencies on the real database and model. REQ-668 (5585): the chat
+// purpose runs on the server's own model first (route local_first) and never on Gemini (chain.ts PRIVATE_PURPOSES). The facts are read once
 // every few minutes per Worker instance; prices always come fresh from the pricing functions. 0370: a reply in seconds
 // (12 seconds a model step at most), the small model, every failure recorded and shown to staff (a note in the chat and
 // "AI replies paused: <reason>" in Live chat), never swallowed.
@@ -52,8 +53,10 @@ export async function answer(token: string, st: VisitorMessageState, text: strin
     await rpc('server_chat_ai_reply', { p_token: token, p: { body: null, ...usage } as unknown as Json }, SR);
     const h = handoffFor(result);
     if (h.note) await staffNote(token, h.note);
-    // Workers AI refused for its daily allowance (quota): the visitor reads that the assistant rests (the usage guard, 0080)
-    await rpc('server_chat_handoff', h.quota ? { p_token: token, p_reason: h.reason, p_message: PAUSE.chat } : { p_token: token, p_reason: h.reason }, SR);
+    // Workers AI refused for its daily allowance (quota): the visitor reads that the assistant rests (the usage guard, 0080).
+    // REQ-668 (5585): only an escalation keeps the chat with a person; any other hand-over tries the assistant again on
+    // the visitor's next message.
+    await rpc('server_chat_handoff', { p_token: token, p_reason: h.reason, p_escalate: h.escalate, ...(h.quota ? { p_message: PAUSE.chat } : {}) }, SR);
   }
   return result;
 }

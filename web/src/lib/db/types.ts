@@ -39077,7 +39077,7 @@ export type Database = {
       server_chat_contact: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_end: { Args: { p_token: string }; Returns: Json };
       server_chat_facts: { Args: never; Returns: Json };
-      server_chat_handoff: { Args: { p_token: string; p_reason: string; p_message?: string }; Returns: Json };
+      server_chat_handoff: { Args: { p_token: string; p_reason: string; p_message?: string; p_escalate?: boolean }; Returns: Json };
       server_chat_lead: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_open: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_chat_staff_note: { Args: { p_token: string; p_note: string }; Returns: Json };

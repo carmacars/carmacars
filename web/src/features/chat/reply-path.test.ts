@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTACT_ASK, faqReply, focusFleet, factsText, runAgent, withContactAsk, type AgentDeps, type ChatFacts, type FleetCar } from './agent.ts';
 import { escalationFor } from './guardrails.ts';
-import { handoffFor, notAnsweredFor, QUOTA_REASON } from './reply-path.ts';
+import { handoffFor, QUOTA_REASON } from './reply-path.ts';
 import { fakeText } from '../../integrations/llm/fake.ts';
 import { jsonIn, workersAi, CHAT_MODEL, DRAFT_MODEL, type AiBinding } from '../../integrations/llm/workers-ai.ts';
 
@@ -75,10 +75,12 @@ describe('the reply path with the fake AI provider', () => {
     assert.match(h.note!, /^AI replies paused: /);
     assert.equal(handoffFor({ ok: true, handoff: { reason: 'asked for a person' } }).note, null);
   });
-  it('a message the database kept from the assistant says why to staff', () => {
-    assert.match(notAnsweredFor({ ai_reason: 'budget', reason: 'the AI assistant is turned off (Settings > Program)' })!.note, /^AI replies paused: the AI assistant is turned off/);
-    assert.equal(notAnsweredFor({ ai_reason: 'max_replies' })!.budget, false);
-    assert.equal(notAnsweredFor({ ai_reason: 'person' }), null);
+  it('REQ-668: only a hand-over the assistant chose, or an escalation, keeps the chat with a person', () => {
+    assert.equal(handoffFor({ ok: true, handoff: { reason: 'asked for a person' } }).escalate, true);
+    assert.equal(handoffFor({ ok: true, handoff: { reason: 'complaint', escalation: 'complaint' } }).escalate, true);
+    assert.equal(handoffFor({ ok: true, handoff: { reason: 'the assistant needed too many steps', retry: true } }).escalate, false);
+    assert.equal(handoffFor({ ok: false, error: 'timeout: slow', handoff: { reason: 'x' } }).escalate, false);
+    assert.equal(handoffFor({ ok: false, error: 'quota: share used' }).escalate, false);
   });
 });
 

@@ -25,8 +25,11 @@ const chatReq = { task: 'chat' as const, system: 's', prompt: 'p', schema: {}, m
 const summaryReq = { ...chatReq, task: 'phone_summary' as const };
 
 test('the order: Workers AI, the server, Gemini; a private feature never reaches Gemini', () => {
-  assert.deepEqual(providerOrder('auto', 'chat'), ['workers_ai', 'local', 'gemini']);
-  assert.deepEqual(providerOrder(undefined, 'chat'), ['workers_ai', 'local', 'gemini']);
+  assert.deepEqual(providerOrder('auto', 'seo_page'), ['workers_ai', 'local', 'gemini']);
+  assert.deepEqual(providerOrder(undefined, 'seo_page'), ['workers_ai', 'local', 'gemini']);
+  // REQ-668 (5585): the live chat runs on the server's own model, never on Gemini
+  assert.deepEqual(providerOrder('local_first', 'chat'), ['local', 'workers_ai']);
+  assert.deepEqual(providerOrder('auto', 'chat'), ['workers_ai', 'local']);
   assert.deepEqual(providerOrder('local_first', 'seo_car'), ['local', 'workers_ai', 'gemini']);
   assert.deepEqual(providerOrder('no_gemini', 'chat'), ['workers_ai', 'local']);
   assert.deepEqual(providerOrder('workers_ai_only', 'chat'), ['workers_ai']);
@@ -60,11 +63,15 @@ test('Workers AI over its allowance (the guard): the server\'s model answers, ne
   assert.deepEqual(served.map((s) => [s.provider, s.ok, s.reason]), [['workers_ai', false, 'quota'], ['local', true, null]]);
 });
 
-test('the server warming up and Workers AI out: Gemini for chat, never for a call summary', async () => {
+test('the server warming up and Workers AI out: Gemini for listing copy, never for a call summary or the live chat', async () => {
   const calls: string[] = [];
   const links = () => ({ workers_ai: text('workers-ai', fail('quota'), calls), local: text('local', fail('unavailable', 'warming up'), calls), gemini: text('gemini', okText('gemini:f'), calls) });
-  const a = await chainText(links(), deps().d).generate(chatReq);
+  const a = await chainText(links(), deps().d).generate({ ...chatReq, task: 'listing_draft' as const });
   assert.equal(a.ok && a.model, 'gemini:f');
+  calls.length = 0;
+  const c = await chainText(links(), deps().d).generate(chatReq);
+  assert.deepEqual(calls, ['workers-ai', 'local']);
+  assert.equal(c.ok, false);
   calls.length = 0;
   const { served, d } = deps();
   const b = await chainText(links(), d).generate(summaryReq);
