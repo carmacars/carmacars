@@ -62,7 +62,10 @@ export async function AdminCallDeck({ userId, week }: { userId: string; week?: s
                 <Link prefetch={false} className="link small" href={it.href}>Open</Link></div>
               <Decide deck={d.id} i={it} />
             </li>))}</ul>}
-          {!s.items?.length && !s.lines?.length && !s.points.some((p) => p.value !== '0' && p.value !== '$0.00') && <p className="small muted">Nothing this week.</p>}
+          {s.href && <p className="row" data-testid={`ac-plan-${s.key}`} data-done={s.done ? 'yes' : 'no'}>
+            {s.done ? <span className="ac-done ac-done--approve" data-testid="ac-plan-done">Done: next week is published.</span> : <span className="small muted" data-testid="ac-plan-open">Not published yet.</span>}
+            <Link prefetch={false} className={`btn btn--sm ${s.done ? 'btn--ghost' : 'btn--primary'}`} href={`${s.href}${s.week_start ? `?week=${s.week_start}` : ''}`} data-testid="ac-plan-link">Plan next week&apos;s shifts</Link></p>}
+          {!s.items?.length && !s.lines?.length && !s.href && !s.points.some((p) => p.value !== '0' && p.value !== '$0.00') && <p className="small muted">Nothing this week.</p>}
           {s.note && <p className="small th-shout" data-testid={`ac-note-${s.key}`}>{s.note}</p>}
           <Act action="admin_call_note" payload={{ deck: d.id, key: s.key }} label={s.note ? 'Change the note' : 'Add a note'} variant="quiet" refresh={refresh} done="Saved."
             fields={[{ name: 'note', label: 'What to say or do on this slide', type: 'textarea', value: s.note ?? '' }]} />
