@@ -1904,6 +1904,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: early Nov (chat turn 3002)
 - Owner: "Fuel levels and kms and every single detail like that needs to be filled in on the blindspot car rental agreement, it’s important." "the line with an x right below box 2 should have the renter's signature" "the line with an x in box 40 should have the renter's signature" "the per hour late needs to be filled out with the hourly late fee" "VLF should exist in box 43 as a total and to the left of 43 as its daily rate, NOT in the pre adjustment (48) box" "i assume i dont have to reexplain this for u for the underage fee and CDW and winter tires and LDW and T&LDW and PAP/PEC and Waiver Saver" "fuel out and fuel in need to be filled out" "total charges have to be accurate" "Some other fields r confusing about which car goes in, such as “insured vehicle information” being the car that was getting driven and replaced by a rental car during an insurer billed rental" "There should be a way to type directly into the agreement and it updates your data."
 - Rule: the Blind Spot rental agreement form is filled as listed (signatures in box 2 and 40, hourly late fee, VLF in box 43 with its daily rate, each fee in its own box, fuel and kms out and in, accurate totals, insured vehicle versus rental car in the right boxes) and Admin can type into it and the data updates.
+- Dec 4 (staff bug report BR-7, Admin, Nov 25, still triaged): Owner: "I want to add a winter tire fee to this booking but I can't and the blindspot agreement I can't manually type in the winter tire charge into it". Admin note Nov 29: the winter tire fee is now editable on an insurer-billed rental; typing straight into the Blind Spot agreement is not built yet. Test the winter tire fee on CC-10067 and keep BR-7 open until the typing works.
 - Done when: a generated agreement for an insurer rental and for a direct rental has every listed box correct and matches the booking totals, and typing in the form updates the booking.
 
 ### REQ-202 Cleaning fee for excessively dirty cars or smoking is 300
@@ -3826,7 +3827,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 to Nov 2 (chat turns 2716, 2741, 2881; date inferred)
-- Owner: "also the map wont load on my laptop because of this: \"The map needs WebGL, which this browser has turned off. The leads are listed below.\"" | "in ur map screenshot it shows the hottest lead as a car that is currently on rent, that doesnt even make sense lol thats not a lead thats a rental" | "[a person] says renter but he's an owner. And the live map is too clustered"
+- Owner: "also the map wont load on my laptop because of this: 'The map needs WebGL, which this browser has turned off. The leads are listed below.'" | "in ur map screenshot it shows the hottest lead as a car that is currently on rent, that doesnt even make sense lol thats not a lead thats a rental" | "[a person] says renter but he's an owner. And the live map is too clustered"
 - Rule: With WebGL off the same map draws (Canvas or SVG) with pins, clicks, hover cards and the contact switch. Hottest lead only picks people with no confirmed, on-rent or upcoming booking (empty state "No hot leads right now"). A person's role comes from all records (owner, renter, investor, partner, staff; "Owner · renter" when both) and owners never count as renter leads. Nearby pins cluster into count bubbles that split on zoom or click. Related: REQ-406.
 - Done when: an e2e test forces the fallback and finds no console errors; a unit test proves an on-rent person is never the hottest lead; role labels and clusters work in both renderers.
 
@@ -3862,7 +3863,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: none yet
 - Test: GAP
 - Asked: Oct 31 (chat turns 2577, 2581; date inferred)
-- Owner: "[a renter] is saying: Currently says \"Card approved. We are finalizing your booking. This page will update.\" but it doesnt say its paid on my end" | "he tried again and it went through, but it still doesnt show that the booking passed this stage yet"
+- Owner: "[a renter] is saying: Currently says 'Card approved. We are finalizing your booking. This page will update.' but it doesnt say its paid on my end" | "he tried again and it went through, but it still doesnt show that the booking passed this stage yet"
 - Rule: A renter can pay again after a cancelled or refused payment. A pay-link payment that covers the amount due confirms the booking exactly once. Related: REQ-190.
 - Done when: both cases work on a test booking; a test covers each.
 
@@ -3925,7 +3926,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 (chat turns 2687, 2689, 2692, 2694, 2696, 2703; date inferred)
-- Owner: "the literal most important thing, which cars are currently out and to which renters and which need to return it and at what time and when they need to pay next (whether they're on biweekly or weekly and they have a payment coming up) or whether a car needs to go out soon and what not. There's no clear way to see all of these things in one place." | "Instead of building yet another board, I'm sure a few of the tabs or boards under \"bookings\" could either be revamped or merged. There's way too many tabs at the moment and information is spread out too much" | "I literally can't tell which cars are out and are coming back today. This is confusing as fuck and it's worrying because this is real. I need my cars to come back" | "it breaks it into confirmed and on rent and some of the confirmed ones are on rent. Like this is a mess" | "We need less pages not more" | "at the end of the day this is caused by u complicating things. make it simpler and more organized. and put a filter for insurer billed or renter billed"
+- Owner: "the literal most important thing, which cars are currently out and to which renters and which need to return it and at what time and when they need to pay next (whether they're on biweekly or weekly and they have a payment coming up) or whether a car needs to go out soon and what not. There's no clear way to see all of these things in one place." | "Instead of building yet another board, I'm sure a few of the tabs or boards under 'bookings' could either be revamped or merged. There's way too many tabs at the moment and information is spread out too much" | "I literally can't tell which cars are out and are coming back today. This is confusing as fuck and it's worrying because this is real. I need my cars to come back" | "it breaks it into confirmed and on rent and some of the confirmed ones are on rent. Like this is a mess" | "We need less pages not more" | "at the end of the day this is caused by u complicating things. make it simpler and more organized. and put a filter for insurer billed or renter billed"
 - Rule: /admin/bookings opens on one Out now list (on rent plus confirmed past pickup, overdue first in red) with return time, renter, next payment (weekly, biweekly, monthly) and deposit; cars going out in the next 72 hours; one-tap Mark picked up and Close for stale bookings; a Bill to filter (All, Renter, Insurer); fewer Bookings tabs than before with old links redirecting; no new page. Related: REQ-190, REQ-289, REQ-305, REQ-152.
 - Done when: the Out now list is the first view; the tab count is lower than before and old links redirect; a test covers the list and the Bill to filter.
 
@@ -4039,7 +4040,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 (chat turns 2763, 2770, 2772, 2774, 2777; date inferred)
-- Owner: "We need a sheet like this for carmacars to show investors" | "Use a 7k car and 25 days a month rented instead and show $80 a day." | "There needs to be a proforma and forecast model" | "And included \"actuals\" then leading projections off those actuals" | "Can u have these spreadsheets as live and auto updating on the investor portal? Downloadable but on the website it's viewable as live"
+- Owner: "We need a sheet like this for carmacars to show investors" | "Use a 7k car and 25 days a month rented instead and show $80 a day." | "There needs to be a proforma and forecast model" | "And included 'actuals' then leading projections off those actuals" | "Can u have these spreadsheets as live and auto updating on the investor portal? Downloadable but on the website it's viewable as live"
 - Rule: A share-safe workbook (summary, investment calculator, fund-a-car example at $7,000, $80 a day, 25 days) and an internal workbook (company P&L, Actuals, 36-month forecast, 5-year pro forma, forecast projecting from the latest actual month). Each investor sees their own live numbers and calculators on the portal with a "Download as Excel"; Admin sees the internal model with actuals from the database. The share copy never shows fleet size, utilization, insurance premium or costs. Investors never read internal or other investors' numbers. Related: REQ-085, REQ-311.
 - Done when: both workbooks recalc with 0 errors; the portal shows the live view and the download; a DB test proves an investor cannot read internal or other investors' numbers.
 
@@ -4085,7 +4086,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 (chat turns 2826; date inferred)
-- Owner: "wdym twice a day i tell u to run it, set a scheduling thing. and dont say rental then, use other words. and the owner leads should be farmed as well, with forms saving their info as they go so we can chase incomplete form fills as leads. they can either input their vin or their year make and model and they need to input their phone number and email and name because it is \"sensitive information\" or something like that lol"
+- Owner: "wdym twice a day i tell u to run it, set a scheduling thing. and dont say rental then, use other words. and the owner leads should be farmed as well, with forms saving their info as they go so we can chase incomplete form fills as leads. they can either input their vin or their year make and model and they need to input their phone number and email and name because it is 'sensitive information' or something like that lol"
 - Rule: A scheduled task runs the Marketplace sessions on his Chrome without being asked. No buyer-facing Marketplace text contains "rent", "rental" or "for rent"; it says bookings only, not for sale. The owner application's first step requires name, phone and email, autosaves each field, creates a deduplicated owner lead, and an application unfinished for 30 minutes becomes a sales task with consented follow-ups and a resume link. Related: REQ-340, REQ-234, REQ-264.
 - Done when: a test enforces the word rule; an unfinished application becomes a lead and a task; the schedule runs.
 
@@ -4317,7 +4318,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 7 (chat turn 3261; date inferred)
-- Owner: "Block paper signatures for EVERYBODY and make it so that a \"privacy update\" or whatever, forces them to agree to new terms in agreements"
+- Owner: "Block paper signatures for EVERYBODY and make it so that a 'privacy update' or whatever, forces them to agree to new terms in agreements"
 - Rule: No flow accepts an uploaded paper signature for any account type (renter, driver, owner, staff, investor, partner). Admin can publish a terms update that forces each user to accept it before they continue. Extends REQ-178.
 - Done when: a test for each account type shows a paper upload is refused; a published terms update blocks a test user until accepted.
 
@@ -5402,6 +5403,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 2 19:52; Dec 3; Dec 4
 - Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently"
 - Rule: Find the cause (load or bug) with evidence, fix it permanently, add monitoring and alerts. About 20 staff were affected at once.
+- Dec 4 bug sweep (staff bug reports BR-441 to BR-460): the same busy and bad gateway errors blocked calls and the Leads pages for Sales staff on Dec 1 to Dec 3 (BR-447 "Bad gateway Error code 502"; BR-458 and BR-459 "our servers are busy right now"). Evidence and causes are in REQ-715 and REQ-716.
 - Done when: A load test at staff peak shows no busy errors and an alert fires before users notice.
 
 ### REQ-562 Salespeople claim a lead before calling or messaging; claim stats
@@ -6529,13 +6531,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Agreements and private files open from a carmacars.ca link with an access check; sign-in errors show a carmacars.ca page. No customer-facing URL is on api.carmacars.ca.
 - Done when: An agreement link works for its owner and asks others to sign in; a crawl finds no customer link to api.carmacars.ca.
 
-### REQ-684 Use the last check-out as the next check-in
+### REQ-684 Use the last check-out as the next check-in, and the check-in photos as the check-out, both ways (P0)
 - Status: not started
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "Most of the times, a vehicle is not driven between bookings, and the car doesn't need cleaning between bookings. In that case, then the checkout from the last booking can apply as a check-in for the next booking. Field staff should have that option to do that, or vice versa ... It should be like a button to do so. Or if information is left blank for a long time, then that should be the default."
 - Rule: Field staff can apply the last booking's check-out as the next booking's check-in (and the reverse) with one button. A report left blank too long fills itself from the other, with an audit mark.
+- Owner (Dec 4 10:38, P0 urgent): "we should be able to use the previous photos from check-ins as checkouts and vice versa."
+- Dec 4 (P0): applies in both directions on every booking, not only from the last booking: any earlier check-in photo set can be reused as a check-out set and any check-out set as a check-in set, from the booking page and the field job, in the Admin and every staff portal that records check-in or check-out. Listed in the Dec 4 bug sweep with REQ-713.
 - Done when: Both buttons copy photos, odometer, fuel and damage with an audit mark; a blank report auto-fills after the set time; a test covers it.
 
 ### REQ-685 Booking page: one checklist and one protection card
@@ -6792,3 +6796,84 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "There should be an example of an endorsement page and a pink slip for that error and not just words. U need to pretend like renters are completely stupid"
 - Rule: The insurance upload step shows a sample pink slip and a sample endorsement page as pictures, and every renter instruction assumes the renter knows nothing.
 - Done when: The upload step shows the two sample images; a test checks they load.
+
+### REQ-713 Check-in and check-out uploads of files and documents work (P0 urgent)
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 10:38 (owner); staff bug reports BR-451 and BR-452 (Dec 2); owner Dec 4 asked for all to be fixed
+- Owner: Dec 4 10:38: "We're not able to upload files or docs for the check-ins or checkouts." Jamal, Dec 2 (BR-451): "It doesn't show me option to upload pics? ... sj is getting frustrated." Jamal, Dec 2 (BR-452): "it shows, me a section where I can submit the kilometers of the car and the gas. But I don't see where I can submit the pictures."
+- Rule: Staff and renters can add photos, files and documents (JPG, PNG, HEIC, WEBP, PDF) on every check-in and check-out: the booking page, the field job and the Mark returned dialog (web/src/features/handover/ReturnedButton.tsx has only odometer and fuel fields, no photo picker). Several files at once, from the camera roll or files app, on phones first. A failed upload shows the reason and keeps the other files. Related: REQ-189, REQ-413, REQ-459, REQ-500.
+- Done when: On a phone, a field staff member, a salesperson and a renter each upload five photos and one PDF to a check-in and to a check-out, including from Mark returned; the files show on the booking; a test covers each entry point; the failure is reproduced and its cause named in the change doc.
+
+### REQ-714 A Check-ins and check-outs tab for staff
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (staff bug report BR-451; owner Dec 4 asked for all to be fixed)
+- Owner: Jamal, Dec 2 (BR-451): "if you just crest like a tab that just shows check ins and check out it would make it alot easier thank you."
+- Rule: Staff with Fleet or Sales work get one tab listing the check-ins and check-outs due today and next, each opening its upload screen directly.
+- Done when: The tab shows in every staff portal that records handovers, lists due check-ins and check-outs, and each row opens the upload screen in one tap; a test covers the list.
+
+### REQ-715 Calls from the site connect on the first try
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Nov 29 to Dec 3 (staff bug report BR-441, BR-443, BR-444, BR-445, BR-446, BR-447, BR-455, BR-459, BR-460; owner Dec 4 asked for all to be fixed)
+- Owner: Syed, Nov 29 (BR-441): "I still can't call anyone, please fix". Syed, Nov 29 (BR-443): "Call still not working, I tried everything, this is on my phone". Syed, Dec 1 (BR-446): "Call did not go through, error". Darren, Dec 2 (BR-447): "Tried to call renter and got an error. Bad gateway Error code 502". Darren, Dec 3 (BR-455): "Call didn't go through on the site". Shanairah, Dec 3 (BR-459): "servers are busy and not able to make calls". Darren, Dec 4 (BR-460): the call dropped during the report.
+- Rule: Evidence from the logs: POST /api/staff/phone returned 400 (BR-443, BR-455, BR-459), POST api.carmacars.ca returned 504 six times in three minutes (BR-455, BR-459), GET /api/staff/phone returned 403 (BR-459), "TimeoutError: signal timed out" (BR-445, BR-459), Twilio "ConnectionError (31005)" and "WebSocket close event code: 1006" on repeat (BR-445, BR-460), "Call is no longer valid (31000)" after "Failed to fetch" on eventgw.us1.twilio.com (BR-446), and a 502 page (BR-447). The call token or dial request fails or times out, then the Twilio socket drops. Find the cause of each code, fix it, retry the dial once on the client, and show the exact reason on the call screen. Related: REQ-046, REQ-132, REQ-561.
+- Done when: Ten test calls from phone and computer in a row connect; a forced 400, 403 and 504 each show a plain reason and one retry; the call screen shows the failure text so a bug report carries it; a synthetic call check alerts the Admin when two fail in a row.
+
+### REQ-716 The Leads pages render under load: no "busy" page, no crash
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 to Dec 3 (staff bug report BR-453, BR-454, BR-458, BR-459; owner Dec 4 asked for all to be fixed)
+- Owner: Wasif, Dec 3 (BR-458): "Leads disappeared page said 'our servers are busy right now'". Shanairah, Dec 3 (BR-459): "servers are busy and not able to make calls". Darren, Dec 2 (BR-453): "Crashes when i search an owners name and click on it. Logs me out too". Darren, Dec 3 (BR-454): the page reloaded on its own.
+- Rule: Evidence from the server errors: "GET render /staff/sales-leads: Timed out acquiring connection from connection pool." (BR-454, 02:21 Dec 3, ten errors in 15 seconds) and "The system was busy and nothing was changed. Try again in a moment." with references E-IJH35W, E-CQML8C and E-02AGOT; then the browser shows "Minified React error #441" on /staff/sales-leads (BR-453, BR-454, BR-455, BR-458, BR-444, BR-445). The leads list renders too many database calls at once, the pool runs out, and the page throws instead of showing the last good list. Fix the load (fewer queries per render, a cache for the list, a larger or separate pool for staff pages), keep the list on screen when a refresh fails, and never sign the person out on a render error. Related: REQ-561, REQ-123.
+- Done when: A load test with 20 staff on the Leads pages shows no pool timeouts and no #441; a forced pool timeout keeps the old list with a banner and does not sign anyone out; site_errors shows no "Timed out acquiring connection" for 24 hours.
+
+### REQ-717 The All leads tab stays on All leads
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 3 (staff bug report BR-454 and BR-457; owner Dec 4 asked for all to be fixed)
+- Owner: Darren, Dec 3 (BR-454): "Tab switches from 'All leads' to 'mine' without any prompts". Darren, Dec 3 (BR-457): "Does not stay on 'all leads' page, switches to mine without any prompts"; steps: "1.All leads 2. Wait 30 seconds"; expected: "To let me access ALL leads".
+- Rule: Choosing All leads stays chosen across refreshes, timed reloads, claim actions and a return from a lead page; the view changes only when the person changes it, and the choice is remembered per person. The filter keys are in web/src/features/sales-leads/LeadList.tsx (kept list) and model.ts (mine read from sp.mine); the 30 second reset matches a page reload that drops the view. Confirm by reproducing before the fix. Related: REQ-496, REQ-581, REQ-688.
+- Done when: A test selects All leads, waits through a refresh and returns from a lead page, and the tab is still All leads; the choice survives a sign-in.
+
+### REQ-718 Opening a lead profile never crashes the site or signs the person out
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 and Dec 4 (staff bug report BR-453 and BR-460; owner Dec 4 asked for all to be fixed)
+- Owner: Darren, Dec 4 (BR-460): "Clicked on lead profile and site crashed"; expected: "Take me to lead profile and show me full details." Darren, Dec 2 (BR-453): "Crashes when i search an owners name and click on it. Logs me out too"; steps: "1. Search owner name, see drop down menu. 2. Click name of owner lead"; expected: "To open the file".
+- Rule: The lead search drop-down and the leads list open the lead profile every time, for owner leads and renter leads. BR-453 shows "Minified React error #441" at 22:10 on /staff/sales-leads with server error E-02AGOT (system busy) at the same second; BR-460 has no server error in its window, so reproduce on /staff/sales-leads/7a05c95d-1be2-4fb1-8b45-8ec8d58a3e40 and read its pictures in Admin. A render error shows a retry page inside the portal and keeps the session. Related: REQ-716.
+- Done when: A test clicks each search result type and each list row and the profile opens; a forced render error keeps the person signed in; the cause of BR-460 is named in the change doc.
+
+### REQ-719 The Visitors page and live map load for staff and Admin
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Nov 29 to Nov 30 (staff bug report BR-442, BR-444, BR-445; owner Dec 4 asked for all to be fixed)
+- Owner: Admin, Nov 29 (BR-442): "Doesn't show me list of visitors"; steps: "Click visitors and live". Syed, Nov 30 (BR-444): "Visitors page not working, please fix". Syed, Nov 30 (BR-445): "Visitors page still not working for me".
+- Rule: Evidence: GET /api/staff/live-map returned 503 at 20:48 Nov 29 (BR-442), 21:11 Nov 30 (BR-444) and 23:50 Nov 30 (BR-445), plus "network error" on /staff/visitors (BR-445) and "Minified React error #418" on /admin (BR-442). The Nov 29 note says the page did not record why the read failed. Make the live-map route return the last good snapshot when the read fails, record every failed read in site_errors, and fix the hydration text mismatch behind #418. Related: REQ-406, REQ-407, REQ-442, REQ-677.
+- Done when: The Visitors page and live map load on a phone for Admin and for every staff function with access; a forced database failure still shows the last snapshot with its age; a failed read appears in site_errors with its cause; a test covers the 503 path.
+
+### REQ-720 Self-healing incident #465: /buy/used-cars/scarborough-agincourt-toronto-on returns a server error to Google
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 2 (staff bug report BR-450; owner Dec 4 asked for all to be fixed)
+- Owner: Self-healing report (BR-450): "Self-healing incident #465 (gsc): 1 pages, for example /buy/used-cars/scarborough-agincourt-toronto-on. Every known fix was tried (1) and the problem is still there." Seen 63 times from 15:27 to 16:29 Dec 2; the one fix tried was "Restart the website when Google sees server errors (did not clear)".
+- Rule: Find the cause of the 5xx on the used-cars neighbourhood page (read the server log for that path, not a restart), fix it for this page and its whole family, and teach the self-healing list the real fix. Related: REQ-123, REQ-561.
+- Done when: The page and a sample of 50 sibling pages return 200 in a test; Search Console shows no 5xx for the family; incident #465 closes by itself.
+
+### REQ-721 An open staff tab survives a deploy: no "Server Action was not found"
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Nov 29 (staff bug report BR-441; owner Dec 4 asked for all to be fixed)
+- Owner: Syed, Nov 29 (BR-441): "I still can't call anyone, please fix".
+- Rule: Evidence in the report: "UnrecognizedActionError: Server Action '706474efc168cf075221407b7cd7b0eb1d263ba234' was not found on the server" on /staff/bookings/CC-10677, 18:42 Nov 29, right after a deploy (build a48720cafe63). A tab opened before a deploy calls an action id the new build does not have, so buttons (including call) fail. Keep the previous build\'s actions for a window after each deploy or make the client reload on this error with the person\'s input kept. Related: REQ-248.
+- Done when: A tab opened before a deploy still places a call and saves a form after the deploy, or reloads with its input kept and a short notice; a test simulates a stale action id.
