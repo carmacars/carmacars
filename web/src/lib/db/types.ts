@@ -13735,6 +13735,7 @@ export type Database = {
           decision: string | null;
           interviewer: string | null;
           updated_at: string;
+          checks: Json;
         };
         Insert: {
           application_id: string;
@@ -13745,6 +13746,7 @@ export type Database = {
           decision?: string | null;
           interviewer?: string | null;
           updated_at?: string;
+          checks?: Json;
         };
         Update: {
           application_id?: string;
@@ -13755,6 +13757,7 @@ export type Database = {
           decision?: string | null;
           interviewer?: string | null;
           updated_at?: string;
+          checks?: Json;
         };
         Relationships: [];
       };

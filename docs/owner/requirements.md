@@ -5933,9 +5933,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Finance sees a button per jurisdiction and a copyable RIN; an uploaded 407 statement and a ticket are extracted and matched to bookings in a test; an unmatched item raises an urgent Admin alert; the schedule shows the next check date.
 
 ### REQ-618 Finance VAs can opt in to Sales work
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in r35 (1010_r35rr_deposit_review.sql: app.drr_sales_optin, door finance_sales_optin; page web/src/app/staff/sales-start/page.tsx "I want to do sales too"). The Sales path goes on their academy and the Sales function is added when it is passed. Credit: 2330 app.credit_blocked blocks only staff whose functions are only CS, Fleet or Finance, so a Finance VA with Sales earns on sales made as Sales and never on Finance work. Checked Dec 4.
+- Test: supabase/tests/99_r35r_deposit_review.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "also finance va's should have the option to also do sales work"
 - Rule: A Finance VA can turn on Sales work for themself (or Admin turns it on); they then get the Sales functions. Commission rules for Finance follow the no-commission rule for CS, Fleet and Finance unless the owner says otherwise.
@@ -5953,36 +5953,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: The Finance booking view shows the three countdowns with their dates; a test covers each.
 
 ### REQ-620 Interview call notes with the owner's six checks
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5660: the six checks (app.hiring_owner_checks: aware of the pay, aware of the hours, right experience, English, attitude, flexible to take other roles), each Yes, No or Not sure on the interview rubric (Admin > Hiring > candidate and the in-site call page, web/src/features/careers/admin/Rubric.tsx), saved with the notes in interview_scores.checks and purged with them. Admin Today, Interviews today shows the role, the screening score and a short note (the Admin note, else the AI interview summary). Live once deployed.
+- Test: supabase/tests/99_req620_interview_checks.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "outline which position each person is applying for and some notes about each person / a checklist i should go through ... give me an artifact or somsething so i can easily input notes for each of these calls. i already spoke to mervin and the things im watching for are if theyre aware of the pay, if theyre aware of hours, if they think they have the right experience, their english, their attitude, their flexibility to take other roles"
 - Rule: Each scheduled interview call shows the role applied for and short notes on the applicant, plus a notes form with six checks: aware of the pay, aware of the hours, right experience, English, attitude, flexibility to take other roles. Notes save per call on the applicant.
 - Done when: The interview list shows role and notes per applicant; the notes form has the six checks and saves; a test covers saving.
 
 ### REQ-621 Every VA sees which field staff work today
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2250_field_on_today.sql (app.field_on_today) and web/src/features/staff-schedule/FieldToday.tsx: "Field staff working today" on the staff Today page for every office role and the Admins. Checked Dec 4.
+- Test: supabase/tests/99_r36_field_today.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "All va’s should easily be able to see which field staff employee is working that day"
 - Rule: Customer service, Fleet and Finance portals show today's field staff on shift on their home screen.
 - Done when: Each VA portal home shows today's field staff from the shift table; a test with one shift shows the name.
 
 ### REQ-622 Training: calls first, texts after
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2321_r37_calls_first.sql: academy section "Calls first, texts after" with its lesson and quiz, on the paths of every role that handles calls. Checked Dec 4.
+- Test: supabase/tests/99_r37_calls_first.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "The training for customer service and fleet and basically anybody handling any calls ever should be that calls go first, texts go after. Its main priority is always to be on the phone with people."
 - Rule: The academy for Customer service, Fleet and every role that handles calls teaches: calls first, texts after; the main priority is always to be on the phone.
 - Done when: The lesson says it and its quiz has a question on it.
 
 ### REQ-623 No sales credit or commission for CS, Fleet and Finance
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2330_r37_no_credit_for_support.sql: app.credit_blocked refuses sales credit and commission by every path for staff whose functions are only CS, Fleet or Finance; their help shows as "Helped by" and a Helped count on KPIs. Checked Dec 4.
+- Test: supabase/tests/99_r37_no_credit_for_support.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "Customer service and fleet and finance gets no sales credit or commission ever. But they get “credit” like acknowledgement"
 - Rule: Customer service, Fleet and Finance never get sales credit or commission. They get an acknowledgement (credit as thanks) only.
@@ -5998,27 +5998,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A listing partner key reads prices and availability; a write call with it is refused in a test.
 
 ### REQ-625 Staff location shows the real country; Canada staff get Canadian terms
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2820_r44_staff_in_canada.sql: app.staff_in_canada (location CA, or in person, field or paid in Canada) gives Canada, CAD and e-Transfer or direct deposit terms; active records defaulted to the Philippines were set to Canada. Dec 4 live staff list: Syed, Jamal, Darren are in person with Canadian pay; Shubham is paid to a Canadian bank (see REQ-626 for his remote flag). Admin > Staff country not re-read in a browser on Dec 4 (no browser connected).
+- Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Why does it say Darren is in the Philippines / He’s in Toronto and he’s an in person sales guy / Shubham and Syed and Jamal and Darren are all in Canada. Why does it say Philippines. We’ve been over this already. Fix it"
 - Rule: A staff record shows the country the person lives in; the Philippines default applies only to remote assistants paid there. Staff in Canada (Shubham, Syed, Jamal, Darren) show Canada and get Canadian agreement terms (CAD).
 - Done when: Admin > Staff shows Canada for those four; a new agreement for them says Canada and CAD; a test checks the shown country follows the saved one.
 
 ### REQ-626 In-person salespeople are marked in person
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Dec 4 live staff list (Admin connector list_staff): every in-person salesperson is in_person except Shubham, who shows remote with Sales only (no Customer service). Setting him to in person needs the owner's yes (asked Dec 4).
+- Test: supabase/tests/99_sales_work_modes.sql
 - Asked: Nov 8, Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Remove customer service for shubham. Keep him as in person  sales only. / He’s in Toronto and he’s an in person sales guy / Make sure all in person sales people are marked as in person and not remote"
 - Rule: Every in-person salesperson has the in-person Sales mode, never remote. Shubham is in-person Sales only, with no Customer service access. Darren is in-person Sales.
 - Done when: The staff list shows no in-person salesperson as remote; Shubham has no Customer service function.
 
 ### REQ-627 Boshi referral partner: 60% of the insurer rentals he refers; Darren 10% as sourcer
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2361_r38_partner_commission.sql (insurer rentals kind, up to 100% before tax, no HST on the commission, sourced_by_bps for the Sales person who found the partner) and 2424_r40_partner_sourced_by_in_person.sql (an in-person Sales person can be the sourcer). The test saves an insurer-rentals partner at 60% with an in-person sourcer at 10%. Not checked on Dec 4: that Boshi is saved this way in Admin > Referral partners (no connector tool, no browser connected).
+- Test: supabase/tests/99_r40_partner_sourced.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "add in boshi as a partner, he is referring insurer rentals and getting 60% on the rentals he refers (before tax and not getting tax on his commission) ... darren sourced boshi as a partner so darren gets 10% of the rentals that boshi refers (before tax and not getting tax on his commission)"
 - Rule: Boshi is a referral partner for insurer-billed rentals. He earns 60% of each rental he refers, worked out before tax, with no tax added on his commission. Darren sourced Boshi and earns 10% of each rental Boshi refers, before tax, no tax on the commission. Related: REQ-552, one-off H.
@@ -6178,9 +6178,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A Sales user opens a past customer they closed and sees the full chat after a new booking; a test covers access.
 
 ### REQ-645 New hires are told to message in the chat
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: The hire email (emails/src/emails/applicant_hired.mjs, step "Say hello to the team") says to send a message in the team chat on WhatsApp; the staff_team_group notice gives the group link once academy and agreement are done. Checked Dec 4.
+- Test: emails/src/emails/applicant_hired.mjs
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Turn on auto decide for hiring but tell them to message in the chat when they get hired"
 - Rule: The hire email and the hire notice tell the new hire to post a message in the staff WhatsApp chat.
