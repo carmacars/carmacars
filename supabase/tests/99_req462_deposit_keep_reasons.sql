@@ -59,17 +59,19 @@ select test.eq('Other with words: the words are the reason',
   'Other: Roof rack not returned/other');
 
 -- ================================================================ 4. mileage overage is billed to the booking it came from
--- two returned rentals of the same car: 450 km driven on one (400 included), 300 on the other
+-- two returned rentals of the same car, 100 km a day included: 450 km driven on one, 250 km on the other
 select test.mk_booking('R462-M1', 'R462B', 'r462_r1', test.r462_local(-12), test.r462_local(-9), 'returned', null, 'standard', null, null, test.r462_local(-9));
 select test.mk_booking('R462-M2', 'R462B', 'r462_r2', test.r462_local(-8), test.r462_local(-5), 'returned', null, 'standard', null, null, test.r462_local(-5));
-update bookings set odometer_out_km = 10000, odometer_in_km = 10450, km_allowance_total = 400, overage_cents_per_km = 35, fuel_out_pct = 100, fuel_in_pct = 100, minutes_late = 0
+set session_replication_role = replica;
+update bookings set odometer_out_km = 10000, odometer_in_km = 10450, km_allowance_per_day = 100, km_allowance_total = 100 * billable_days, overage_cents_per_km = 35, fuel_out_pct = 100, fuel_in_pct = 100, minutes_late = 0
  where booking_number = 'R462-M1';
-update bookings set odometer_out_km = 10450, odometer_in_km = 10750, km_allowance_total = 400, overage_cents_per_km = 35, fuel_out_pct = 100, fuel_in_pct = 100, minutes_late = 0
+update bookings set odometer_out_km = 10450, odometer_in_km = 10700, km_allowance_per_day = 100, km_allowance_total = 100 * billable_days, overage_cents_per_km = 35, fuel_out_pct = 100, fuel_in_pct = 100, minutes_late = 0
  where booking_number = 'R462-M2';
+set session_replication_role = origin;
 select app.assess_check_in(test.r462_b('R462-M1'), '{}', test.id('r462_admin'));
 select app.assess_check_in(test.r462_b('R462-M2'), '{}', test.id('r462_admin'));
-select test.eq('the booking over its allowance is billed 50 km x $0.35 = $17.50, to itself',
-  (select amount_cents || '/' || charged_to_renter from booking_line_items where booking_id = test.r462_b('R462-M1') and assessment_key = 'mileage_overage' and voided_at is null), '1750/true');
+select test.eq('the booking over its allowance is billed (450 km driven, 300 included) 150 km x $0.35 = $52.50, to itself',
+  (select amount_cents || '/' || charged_to_renter from booking_line_items where booking_id = test.r462_b('R462-M1') and assessment_key = 'mileage_overage' and voided_at is null), '5250/true');
 select test.eq('the booking inside its allowance is billed nothing: the first renter''s overage is not carried over',
   (select coalesce(sum(amount_cents), 0) from booking_line_items where booking_id = test.r462_b('R462-M2') and assessment_key = 'mileage_overage' and voided_at is null), 0::bigint);
 select test.eq('each overage line sits on one booking only',

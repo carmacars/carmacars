@@ -1,6 +1,7 @@
 -- REQ-321: once a licence, selfie or proof of coverage is approved, no email line, no to do and no reminder asks for it again
 -- (migration 5805). Fixtures start with "a321" and "A321-". Fake people, example.test only.
 select test.suite('99 req321 approved never asked again');
+select test.mk_user('a321_admin', 'admin');
 select test.mk_owner('a321_o');
 select test.mk_vehicle('A321A', 'a321_o'); select test.mk_vehicle('A321B', 'a321_o'); select test.mk_vehicle('A321C', 'a321_o'); select test.mk_vehicle('A321D', 'a321_o');
 select test.mk_renter('a321_ann'); select test.mk_renter('a321_bob'); select test.mk_renter('a321_cat');
@@ -10,9 +11,9 @@ declare k text;
 begin
   foreach k in array array['licence_front', 'licence_back', 'selfie'] loop
     insert into documents (id, kind, title, storage_bucket, storage_path, mime_type, retention, booking_id)
-    values (test.id('doc:a321:' || p_booking || k), case k when 'licence_front' then 'id_front' when 'licence_back' then 'id_back' else 'selfie' end, k, 'identity', 'a321/' || p_booking || '/' || k || '.jpg', 'image/jpeg', 'id_face_90d', test.id('booking:' || p_booking));
-    insert into verification_uploads (booking_id, driver_id, kind, document_id, status, reviewed_at)
-    values (test.id('booking:' || p_booking), test.id('driver:' || p_driver), k, test.id('doc:a321:' || p_booking || k), p_status, case when p_status = 'approved' then now() end);
+    values (test.id('doc:a321:' || p_booking || k), (case k when 'licence_front' then 'id_front' when 'licence_back' then 'id_back' else 'face_photo' end)::document_kind, k, 'identity', 'a321/' || p_booking || '/' || k || '.jpg', 'image/jpeg', 'id_face_90d', test.id('booking:' || p_booking));
+    insert into verification_uploads (booking_id, driver_id, kind, document_id, status, reviewed_at, reviewed_by)
+    values (test.id('booking:' || p_booking), test.id('driver:' || p_driver), k, test.id('doc:a321:' || p_booking || k), p_status, case when p_status = 'approved' then now() end, case when p_status = 'approved' then test.id('a321_admin') end);
   end loop;
 end $$;
 create function test.a321_driver(p_booking text, p_driver text, p_verified boolean) returns void language sql as $$

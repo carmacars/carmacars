@@ -17,9 +17,11 @@ language sql immutable security definer set search_path = public, app, pg_temp a
     jsonb_build_object('code', 'other', 'label', 'Other'))
 $$;
 revoke all on function app.deposit_keep_reasons() from public, anon, authenticated;
+grant execute on function app.deposit_keep_reasons() to service_role;
 
 alter function app.deposit_keep_whole(uuid, jsonb) rename to deposit_keep_whole_pre5802;
 revoke all on function app.deposit_keep_whole_pre5802(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.deposit_keep_whole_pre5802(uuid, jsonb) to service_role;
 
 create function app.deposit_keep_whole(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -41,3 +43,4 @@ begin
   return v_out || jsonb_build_object('reason_code', v_code);
 end $$;
 revoke all on function app.deposit_keep_whole(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.deposit_keep_whole(uuid, jsonb) to service_role;
