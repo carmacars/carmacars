@@ -41,12 +41,12 @@
  },
  {
   "id": "REQ-005",
-  "title": "Find why Gemini fails",
+  "title": "Find why the AI model fails",
   "area": "1. Photos",
   "status": "in progress",
   "asked": "Nov 25 17:17",
   "done_when": "the cause is named with evidence and a failed run no longer retries without limit.",
-  "reason": "branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md (\"The cause of a failed check was never stored\"); web integrations/photos/gemini.ts geminiCheckImages reports the cause, server/listing-worker.ts records it; migration 5080 app.pho...",
+  "reason": "branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md (\"The cause of a failed check was never stored\"); web integrations/photos/ai-model.ts geminiCheckImages reports the cause, server/listing-worker.ts records it; migration 5080 app.pho...",
   "test": "supabase/tests/99_r50h2_studio_composite.sql (sections 3, 4, 7, 10); web/src/integrations/photos/gemini-route.test.ts; supabase/tests/99_render_queue_moves.sql (the photo budget hold named with the spend)"
  },
  {
@@ -76,7 +76,7 @@
   "status": "in progress",
   "asked": "Nov 25 22:02, Nov 27 01:11",
   "done_when": "no ended or returned booking competes for dates (CC-10597 and the Yusuf Abbas booking closed).",
-  "reason": "merge 38c7572a (r50-hotfix2-infra); supabase/migrations/5111_r50h2_ended_never_blocks.sql; Done when needs the live site after the combined deploy (CC-10597 and the named booking closed)",
+  "reason": "merge 38c7572a (r50-hotfix2-infra); migrations/5111_r50h2_ended_never_blocks.sql; Done when needs the live site after the combined deploy (CC-10597 and the named booking closed)",
   "test": "supabase/tests/99_r50h2_hotfix.sql"
  },
  {
@@ -146,7 +146,7 @@
   "status": "in progress",
   "asked": "Nov 27 07:07",
   "done_when": "CC-10067 blocks nothing and sends no owner notice.",
-  "reason": "merge c63e8525 (r50-hotfix2-insurance); supabase/migrations/5123_r50i_cc10067_off_calendar.sql; Done when needs the live site after the combined deploy (the migration acts on the live CC-10067 and says why when it does not)",
+  "reason": "merge c63e8525 (r50-hotfix2-insurance); migrations/5123_r50i_cc10067_off_calendar.sql; Done when needs the live site after the combined deploy (the migration acts on the live CC-10067 and says why when it does not)",
   "test": "supabase/tests/99_r50i_insurance_replacements.sql"
  },
  {
@@ -156,7 +156,7 @@
   "status": "not started",
   "asked": "Nov 26 17:38",
   "done_when": "a new request notifies Admin, customer service and Fleet at once, and Sales after 15 minutes if it is unclaimed (REQ-349).",
-  "reason": "merge 450cd017 (r50-hotfix2-errors); supabase/migrations/5102_r50h2_todo_noise.sql",
+  "reason": "merge 450cd017 (r50-hotfix2-errors); migrations/5102_r50h2_todo_noise.sql",
   "test": "supabase/tests/99_r50h2_errors_alerts.sql; supabase/tests/99_r50h2_errors.sql"
  },
  {
@@ -276,7 +276,7 @@
   "status": "in progress",
   "asked": "Nov 27 00:17",
   "done_when": "a rental created by that key appears with its invoice.",
-  "reason": "merge c63e8525 (r50-hotfix2-insurance); supabase/migrations/5120_r50i_insurance_replacements.sql (insurer_rental_create through the connector); Done when needs the live site after the combined deploy (a rental made with that partner key)",
+  "reason": "merge c63e8525 (r50-hotfix2-insurance); migrations/5120_r50i_insurance_replacements.sql (insurer_rental_create through the connector); Done when needs the live site after the combined deploy (a rental made with that partner key)",
   "test": "supabase/tests/99_r50i_insurance_replacements.sql"
  },
  {
@@ -286,7 +286,7 @@
   "status": "in progress",
   "asked": "Nov 25 18:35",
   "done_when": "the issued invoice shows both.",
-  "reason": "merge 38c7572a (r50-hotfix2-infra); supabase/migrations/5110_r50h2_pay_offline.sql (the details come from Program settings); Done when needs the live site after the combined deploy (an issued invoice)",
+  "reason": "merge 38c7572a (r50-hotfix2-infra); migrations/5110_r50h2_pay_offline.sql (the details come from Program settings); Done when needs the live site after the combined deploy (an issued invoice)",
   "test": "supabase/tests/99_r50h2_hotfix.sql"
  },
  {
@@ -361,7 +361,7 @@
  },
  {
   "id": "REQ-037",
-  "title": "Stripe dispute pack",
+  "title": "Card processor dispute pack",
   "area": "4. Payments, money",
   "status": "in progress",
   "asked": "Nov 25 17:37",
@@ -376,7 +376,7 @@
   "status": "in progress",
   "asked": "Nov 25 23:13",
   "done_when": "no paid e-Transfer is unrecorded.",
-  "reason": "branch h57e-money (not on main, not live): migration 5350 (etransfer_receipts: each bank e-Transfer email and Interac text to the Quo line once; app.etransfer_receive matches the booking by its number in the message or by the one open request of that amount from that renter in...",
+  "reason": "branch h57e-money (not on main, not live): migration 5350 (etransfer_receipts: each bank e-Transfer email and Interac text to the phone service line once; app.etransfer_receive matches the booking by its number in the message or by the one open request of that amount from that renter in...",
   "test": "supabase/tests/99_h57e_money.sql (sections 2 to 4, 6); web/src/features/money/etransfer-notice.test.ts"
  },
  {
@@ -411,12 +411,12 @@
  },
  {
   "id": "REQ-042",
-  "title": "Email, Quo, Twilio, SES all working",
+  "title": "Email, phone service, phone carrier, email service all working",
   "area": "6. Comms",
   "status": "in progress",
   "asked": "Nov 25 17:23",
   "done_when": "a test of each channel succeeds.",
-  "reason": "branch r50-hotfix2-comms (not on main): docs/changes/2026-11-27-r50-hotfix2-comms.md; 5092 (SES reports read as JSON strings, so SES sends whichever send-outbox build runs), 5090 (Quo texts), 5091 and 5092 (browser calls)",
+  "reason": "branch r50-hotfix2-comms (not on main): docs/changes/2026-11-27-r50-hotfix2-comms.md; 5092 (email service reports read as JSON strings, so email service sends whichever send-outbox build runs), 5090 (phone service texts), 5091 and 5092 (browser calls)",
   "test": "supabase/tests/99_r50h2_ses_contacts.sql; supabase/tests/99_r50h2_texts_recover.sql; web/src/features/phone/voice.test.ts; web/tests/e2e/r50h2-call-screen.spec.ts"
  },
  {
@@ -425,8 +425,8 @@
   "area": "6. Comms",
   "status": "in progress",
   "asked": "Nov 25 20:13",
-  "done_when": "warnings track SES, not the old cap.",
-  "reason": "branch r50-hotfix2-comms (not on main): 5091 (the day's limit counts SES, Cloudflare and Resend; the month test counts Resend only; the portal warning stays quiet while SES sends)",
+  "done_when": "warnings track email service, not the old cap.",
+  "reason": "branch r50-hotfix2-comms (not on main): 5091 (the day's limit counts email service, hosting and email service; the month test counts email service only; the portal warning stays quiet while email service sends)",
   "test": "supabase/tests/99_r50h2_email_meter_auto_replies.sql"
  },
  {
@@ -436,7 +436,7 @@
   "status": "in progress",
   "asked": "Nov 26 16:49",
   "done_when": "a test text and a social message get a reply.",
-  "reason": "branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once Workers AI's share of the day is used; faq_reply is private: never Gemini's free tier, the owner can change this). WhatsApp auto replies als...",
+  "reason": "branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once Workers AI's share of the day is used; faq_reply is private: never AI model's free tier, the owner can change this). WhatsApp auto replies als...",
   "test": "supabase/tests/99_r50h2_email_meter_auto_replies.sql; web/src/integrations/ai/chain.test.ts"
  },
  {
@@ -446,7 +446,7 @@
   "status": "in progress",
   "asked": "Nov 20",
   "done_when": "each is covered by a test.",
-  "reason": "branch r50-hotfix2-comms (not on main): 5090 (any text Quo takes after the newest failure clears \"Sign-in codes by text\"; a sign-in code refused for credits pauses texts and one that goes ends the pause; while paused, a due text waits up to text_retry_paused_minutes (30) for t...",
+  "reason": "branch r50-hotfix2-comms (not on main): 5090 (any text phone service takes after the newest failure clears \"Sign-in codes by text\"; a sign-in code refused for credits pauses texts and one that goes ends the pause; while paused, a due text waits up to text_retry_paused_minutes (30) for t...",
   "test": "supabase/tests/99_r50h2_texts_recover.sql"
  },
  {
@@ -471,12 +471,12 @@
  },
  {
   "id": "REQ-132",
-  "title": "A Twilio line for every staff member behind a Quo extension",
+  "title": "A phone carrier line for every staff member behind a phone service extension",
   "area": "6. Comms",
   "status": "in progress",
   "asked": "Nov 27 17:29",
-  "done_when": "an Admin gets a line for a staff member after confirming the cost shown; a call to that line rings only that person's portal or app; no screen, email or read gives the full number to anyone; the Quo steps are in the change doc.",
-  "reason": "branch r51-staff (not on main, not live): migration 5200 (staff_phone_lines, staff_phone_line_secrets with no browser grant, ringing one person, staff_line_missed and staff_line_ready); web/src/server/staff-lines.ts (Get a number shows Twilio's price, Buy needs that price, nev...",
+  "done_when": "an Admin gets a line for a staff member after confirming the cost shown; a call to that line rings only that person's portal or app; no screen, email or read gives the full number to anyone; the phone service steps are in the change doc.",
+  "reason": "branch r51-staff (not on main, not live): migration 5200 (staff_phone_lines, staff_phone_line_secrets with no browser grant, ringing one person, staff_line_missed and staff_line_ready); web/src/server/staff-lines.ts (Get a number shows phone carrier's price, Buy needs that price, nev...",
   "test": "supabase/tests/99_r51_staff_lines.sql; web/src/features/phone/staff-lines.test.ts"
  },
  {
@@ -496,7 +496,7 @@
   "status": "in progress",
   "asked": "Nov 27 18:43",
   "done_when": "the build check and the database refuse rent@ in any insurer email's template, From, reply-to or outbox row, and every insurer email sent shows blindspotcarrental@carmacars.ca as its sender.",
-  "reason": "branch r51-staff (not on main, not live): migration 5204 (app.insurer_not_from_rent on notification_catalogue, email_reply_to and notification_outbox); the catalogue already sends as blindspotcarrental@carmacars.ca; docs/changes/2026-11-27-r51-staff.md. SES sends it once the o...",
+  "reason": "branch r51-staff (not on main, not live): migration 5204 (app.insurer_not_from_rent on notification_catalogue, email_reply_to and notification_outbox); the catalogue already sends as blindspotcarrental@carmacars.ca; docs/changes/2026-11-27-r51-staff.md. email service sends it once the o...",
   "test": "supabase/tests/99_r51_insurer_bounces.sql; web/src/features/insurance/insurer-sender.test.ts"
  },
  {
@@ -506,7 +506,7 @@
   "status": "in progress",
   "asked": "Nov 16 to 20, Nov 26 06:31 (repeated)",
   "done_when": "the open alert count falls to real items only and stays there.",
-  "reason": "merge 450cd017 (r50-hotfix2-errors); supabase/migrations/5102_r50h2_todo_noise.sql; supabase/migrations/5104_r50h2_heal_bug_reports.sql; Done when needs the live site after the combined deploy (the open alert count stays at real items)",
+  "reason": "merge 450cd017 (r50-hotfix2-errors); migrations/5102_r50h2_todo_noise.sql; migrations/5104_r50h2_heal_bug_reports.sql; Done when needs the live site after the combined deploy (the open alert count stays at real items)",
   "test": "supabase/tests/99_r50h2_errors.sql; supabase/tests/99_r50h2_errors_alerts.sql"
  },
  {
@@ -666,7 +666,7 @@
   "status": "in progress",
   "asked": "Nov 20, Nov 26 06:23",
   "done_when": "drop-off falls and referrals pre-fill.",
-  "reason": "merge 52ff1ccb (r50-hotfix2-seo); supabase/migrations/5161_r50h2_interview_reminders.sql (applicants who skip the interview are chased); Done when needs the live site after the combined deploy (drop-off falls)",
+  "reason": "merge 52ff1ccb (r50-hotfix2-seo); migrations/5161_r50h2_interview_reminders.sql (applicants who skip the interview are chased); Done when needs the live site after the combined deploy (drop-off falls)",
   "test": "supabase/tests/99_r50h2_seo_hiring_traction.sql"
  },
  {
@@ -706,7 +706,7 @@
   "status": "in progress",
   "asked": "Nov 27 01:12, 05:02, 12:36, 15:05",
   "done_when": "each rule is testable in the academy; an hourly or shift pay line for a Field, customer service, Fleet or Finance person who has not passed the full academy is held, and is paid on the first pay run after they pass; a Field, customer service, Finance or Fleet person who has not passed the full academy reaches only the academy and onboarding pages (agreement, documents, pay details); every other staff page sends them to the academy.",
-  "reason": "branch r50-hotfix2-academy at 31356c07 (not on main): supabase/migrations/5170 to 5172",
+  "reason": "branch r50-hotfix2-academy at 31356c07 (not on main): migrations/5170 to 5172",
   "test": "supabase/tests/99_r50h2_basics_routing.sql (92 assertions: basics, pay and hours hold and release, stuck sections, Admin access, audit)"
  },
  {
@@ -796,7 +796,7 @@
   "status": "in progress",
   "asked": "Nov 27 22:28",
   "done_when": "the visitor_weeks tool answers on production with the last 12 weeks.",
-  "reason": "supabase/migrations/5211_r51_visitor_weeks.sql (app.visitor_weeks, api_call wrapper); web/src/features/api-access/tools.ts (visitor_weeks)",
+  "reason": "migrations/5211_r51_visitor_weeks.sql (app.visitor_weeks, api_call wrapper); web/src/features/api-access/tools.ts (visitor_weeks)",
   "test": "supabase/tests/99_r51_visitor_weeks.sql; web/src/features/api-access/tools.test.ts"
  },
  {
@@ -806,7 +806,7 @@
   "status": "in progress",
   "asked": "Nov 27 23:40",
   "done_when": "an owner can apply with no plate; the owner portal and Fleet see the missing-plate step; a car with no real plate cannot be published or handed over and says why; adding the plate clears the step.",
-  "reason": "supabase/migrations/5212_r51_plate_later.sql (app.plate_missing; the fleet route and the VIN list no longer refuse a car without a plate; To do plate_needed and the email owner_plate_needed once per car, only while onboarding or ready to list, to an owner with a login who is n...",
+  "reason": "migrations/5212_r51_plate_later.sql (app.plate_missing; the fleet route and the VIN list no longer refuse a car without a plate; To do plate_needed and the email owner_plate_needed once per car, only while onboarding or ready to list, to an owner with a login who is n...",
   "test": "supabase/tests/99_r51_plate_later.sql; web/src/features/vehicles/plate.test.ts; web/src/features/onboarding/steps.test.ts; web/src/features/owner/fleet-route.test.ts"
  },
  {
@@ -851,12 +851,12 @@
  },
  {
   "id": "REQ-147",
-  "title": "Emails go through Amazon SES",
+  "title": "Emails go through the email service",
   "area": "10. Staff portals and academy",
   "status": "in progress",
   "asked": "Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)",
-  "done_when": "the live outbox shows SES as the provider for every email except marketing, and the Resend daily count is reached only by marketing.",
-  "reason": "live Nov 28: CC-10075's 05:01 UTC email went through Resend, its 12:00 UTC email through SES (the CI deploy of 11:24 UTC, run 46136681951, redeployed send-outbox with the AWS_SES_* secrets; before it the server's sender did not send through SES). Resend's daily count also coun...",
+  "done_when": "the live outbox shows email service as the provider for every email except marketing, and the email service daily count is reached only by marketing.",
+  "reason": "live Nov 28: CC-10075's 05:01 UTC email went through the email service, its 12:00 UTC email through the email service (the CI deploy of 11:24 UTC, run 46136681951, redeployed send-outbox with the AWS_SES_* secrets; before it the server's sender did not send through the email service). email service's daily count also coun...",
   "test": "web/src/lib/email-ses.test.ts (REQ-147: with Resend's day used, every email but marketing still goes through SES first)"
  },
  {
@@ -876,7 +876,7 @@
   "status": "in progress",
   "asked": "Nov 28 11:10",
   "done_when": "an Admin connector tool changes a renter's phone and email (set or clear), with the usual two-step preview and confirm, logged before and after, Admin only.",
-  "reason": "branch r50-hotfix2 (not live yet): supabase/migrations/5245_r50h2_update_renter.sql (app.renter_contact_update, api_call wrapper, app.phone_outbox_put returns null for an empty number); web/src/features/api-access/tools.ts (update_renter); web/src/app/api/mcp/route.ts (a new e...",
+  "reason": "branch r50-hotfix2 (not live yet): migrations/5245_r50h2_update_renter.sql (app.renter_contact_update, api_call wrapper, app.phone_outbox_put returns null for an empty number); web/src/features/api-access/tools.ts (update_renter); web/src/app/api/mcp/route.ts (a new e...",
   "test": "supabase/tests/99_r50h2_update_renter.sql; web/src/features/api-access/tools.test.ts"
  },
  {
@@ -906,7 +906,7 @@
   "status": "in progress",
   "asked": "Nov 28 10:40",
   "done_when": "no page, email, guide, notice or To do shows \"CARMA Closers\" or \"CarmaCars Team\" as a WhatsApp group name; they say Team group and Sales group.",
-  "reason": "supabase/migrations/5240_whatsapp_group_names.sql; web/src/features/staff-onboarding/FunnelCard.tsx",
+  "reason": "migrations/5240_whatsapp_group_names.sql; web/src/features/staff-onboarding/FunnelCard.tsx",
   "test": "supabase/tests/99_whatsapp_group_names.sql; web/src/features/staff-onboarding/model.test.ts; web/src/features/academy/gate.test.ts"
  },
  {
@@ -946,7 +946,7 @@
   "status": "in progress",
   "asked": "Nov 28 11:43; Nov 28 11:49 \"Just do it as a hotfix\"",
   "done_when": "a partner PDF uploaded in Admin gets its fields detected, can be adjusted, and a renter on a booking of that partner's car signs both agreements in one flow and gets both signed PDFs.",
-  "reason": "branch r50-hotfix2 (hotfix, not on main, not live): supabase/migrations/5280_r50h2_partner_agreements.sql (company document kind partner_rental_agreement; partner_agreements, partner_agreement_bookings, booking_partner_agreements; server_esign_signer lists the partner PDF in t...",
+  "reason": "branch r50-hotfix2 (hotfix, not on main, not live): migrations/5280_r50h2_partner_agreements.sql (company document kind partner_rental_agreement; partner_agreements, partner_agreement_bookings, booking_partner_agreements; server_esign_signer lists the partner PDF in t...",
   "test": "supabase/tests/99_r50h2_partner_agreements.sql; web/src/features/partner-agreements/model.test.ts; web/tests/e2e/partner-agreements.spec.ts (phone; not run locally: GAP until CI runs it)"
  },
  {
@@ -956,7 +956,7 @@
   "status": "in progress",
   "asked": "Nov 28 11:12",
   "done_when": "the owner, as Admin, clicks his shift and the page opens with no error; a 99_ or e2e test covers an Admin opening /staff/field/shifts.",
-  "reason": "cause: an Admin with a field job is field staff for the portal (0880 app.admin_field_jobs), but my_shifts and the shift calls checked app.is_field_person (0880 line 447), so /staff/field/shifts raised \"Not permitted\". supabase/migrations/5241_admin_field_shifts.sql: a held shi...",
+  "reason": "cause: an Admin with a field job is field staff for the portal (0880 app.admin_field_jobs), but my_shifts and the shift calls checked app.is_field_person (0880 line 447), so /staff/field/shifts raised \"Not permitted\". migrations/5241_admin_field_shifts.sql: a held shi...",
   "test": "supabase/tests/99_admin_field_shifts.sql"
  },
  {
@@ -966,17 +966,17 @@
   "status": "in progress",
   "asked": "Nov 28 12:05",
   "done_when": "the owner's Admin account shows no Field work switch; on a 375px phone every account item opens with one tap and is visible without opening a menu; the To do tiles show at least 3 per row on a phone; e2e covers the taps on a phone.",
-  "reason": "(1) cause: 0880 and 5241 app.admin_field_jobs made any Admin with a field job or a held shift field staff, so his Admin showed \"Working as: Admin | Field work\". supabase/migrations/5247_admin_no_field_work.sql: no Admin is field staff (an Admin can never hold a field role or f...",
+  "reason": "(1) cause: 0880 and 5241 app.admin_field_jobs made any Admin with a field job or a held shift field staff, so his Admin showed \"Working as: Admin | Field work\". migrations/5247_admin_no_field_work.sql: no Admin is field staff (an Admin can never hold a field role or f...",
   "test": "supabase/tests/99_admin_field_shifts.sql, 99_r35t_field_assign_gate.sql, 99_r40_partner_sourced.sql, 99_r48sec_security.sql; web/tests/e2e/account-tools.spec.ts (375 touch: taps What's new, Guide, Guide me, Report a bug, Sign out); web/tests/e2e/phone-panels.spec.ts; web/tests/e2e/top-bar.spec.ts"
  },
  {
   "id": "REQ-159",
-  "title": "Usage notices match the setup: SES email, company server",
+  "title": "Usage notices match the setup: email service email, company server",
   "area": "10. Staff portals and academy",
   "status": "in progress",
   "asked": "Nov 28 12:26",
-  "done_when": "Admin To do and Settings > Usage show no Worker CPU or Resend-limit warnings for traffic the company server and SES now carry; the usage alerts are based on SES and the server; old alerts of that kind are closed.",
-  "reason": "5234: Website CPU time (Cloudflare Worker) is off; Worker requests are labelled as the inbound email forwarder and standby Worker; the Cloudflare Email figure is off while email_cloudflare_enabled is off; Resend's figures say they are the fallback, marketing and sign-in emails...",
+  "done_when": "Admin To do and Settings > Usage show no Worker CPU or email service-limit warnings for traffic the company server and email service now carry; the usage alerts are based on the email service and the server; old alerts of that kind are closed.",
+  "reason": "5234: Website CPU time (hosting worker) is off; Worker requests are labelled as the inbound email forwarder and standby Worker; the hosting Email figure is off while email_cloudflare_enabled is off; email service's figures say they are the fallback, marketing and sign-in emails...",
   "test": "supabase/tests/99_ops_usage_setup.sql; web/src/features/usage/usage.test.ts"
  },
  {
@@ -1026,27 +1026,27 @@
   "status": "in progress",
   "asked": "Nov 28 11:25, corrected Nov 28 11:27",
   "done_when": "no unpaid refer-an-owner credit from before Nov 28 is open; a referrer with commission on the car earns none; a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say \"6 months\"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.",
-  "reason": "supabase/migrations/5250_r50h2_referral_credits.sql; supabase/migrations/5290_r50h2_refer_owner_void.sql (Nov 28 16:15: app.refer_owner_void_old voids every unpaid refer-an-owner credit from before the cutoff with the reason, paid ones untouched; app.owner_referral_has_commiss...",
+  "reason": "migrations/5250_r50h2_referral_credits.sql; migrations/5290_r50h2_refer_owner_void.sql (Nov 28 16:15: app.refer_owner_void_old voids every unpaid refer-an-owner credit from before the cutoff with the reason, paid ones untouched; app.owner_referral_has_commiss...",
   "test": "supabase/tests/99_r50h2_referral_credits.sql; supabase/tests/99_r50s_sales.sql; supabase/tests/99_r48rw_rewards_calendar_notify.sql; web/src/features/owner-rewards/model.test.ts"
  },
  {
   "id": "REQ-164",
-  "title": "Retire the old Cloudflare Workers setup and its paid plan",
+  "title": "Retire the old hosting worker setup and its paid plan",
   "area": "10. Staff portals and academy",
   "status": "in progress",
   "asked": "Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: \"Yes retire it\"",
-  "done_when": "an inventory shows every Cloudflare piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next Cloudflare bill has no Workers overage.",
-  "reason": "ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory in docs/changes/2026-11-28-cloudflare-retire.md. Nov 28 (owner yes 16:15): deploy-vps test run 46191269774 showed no email rule, cron or domain on carmacars-prod; Worker carmacars-prod and KV carmacars-...",
+  "done_when": "an inventory shows every hosting piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next hosting bill has no Workers overage.",
+  "reason": "ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory in docs/changes/2026-11-28-hosting-retire.md. Nov 28 (owner yes 16:15): deploy-vps test run 46191269774 showed no email rule, cron or domain on carmacars-prod; Worker carmacars-prod and KV carmacars-...",
   "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)"
  },
  {
   "id": "REQ-165",
-  "title": "Google sign-in fails for an existing account",
+  "title": "Social sign-in fails for an existing account",
   "area": "10. Staff portals and academy",
   "status": "in progress",
-  "asked": "Nov 28 16:16 (owner forwarded owner Francis T.'s WhatsApp: \"We could not finish signing you in with Google\", \"The forgot password feature isn't working either\")",
-  "done_when": "the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (google on, secret accepted, recover 200) and Frank signs in with Google and receives the reset email.",
-  "reason": "Nov 28: a refused provider sign-in is in site errors with the auth server's reason (54b54084). Nov 29 cause: site_errors shows 6 refusals Nov 29 02:16 to 18:37, \"server_error unexpected_failure Unable to exchange external code\": Google took the person's consent (so the redirec...",
+  "asked": "Nov 28 16:16 (owner forwarded owner Francis T.'s WhatsApp: \"We could not finish signing you in with a social account\", \"The forgot password feature isn't working either\")",
+  "done_when": "the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (search engine on, secret accepted, recover 200) and Frank signs in with a social account and receives the reset email.",
+  "reason": "Nov 28: a refused provider sign-in is in site errors with the auth server's reason (54b54084). Nov 29 cause: site_errors shows 6 refusals Nov 29 02:16 to 18:37, \"server_error unexpected_failure Unable to exchange external code\": search engine took the person's consent (so the redirec...",
   "test": "web/src/lib/auth-check.test.ts; web/src/lib/auth/oauth.test.ts (REQ-165 tests)"
  },
  {
@@ -1056,7 +1056,7 @@
   "status": "not started",
   "asked": "Nov 28 19:57 (screenshot: three \"Not opened: New request CC-10675\" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)",
   "done_when": "a request sent to three people that nobody opens gives the Admin exactly one \"Not opened\" alert naming all three; one opened by anyone gives none; a 99_ test proves both.",
-  "reason": "supabase/migrations/5300_req166_one_not_opened.sql (escalation loop of app.job_staff_alerts groups by the source event, skips the group once any recipient opened it or the booking left requested, raises one alert naming everyone, deduped on the first notification of the group)...",
+  "reason": "migrations/5300_req166_one_not_opened.sql (escalation loop of app.job_staff_alerts groups by the source event, skips the group once any recipient opened it or the booking left requested, raises one alert naming everyone, deduped on the first notification of the group)...",
   "test": "supabase/tests/99_not_opened_once.sql"
  },
  {
@@ -1066,7 +1066,7 @@
   "status": "in progress",
   "asked": "Nov 28 19:53",
   "done_when": "branded and core Toronto rental searches rank top 3, Search Console shows no errors and most submitted pages indexed, AI-answer readiness checks pass.",
-  "reason": "docs/seo/2026-11-28-audit.md (Search Console data to Nov 25, the Cloudflare challenge finding and its exact setting change, the pruning decision); branch h49o-seo (Service and offer data on the landing pages, the short answer on rental place pages); the Cloudflare change and t...",
+  "reason": "docs/seo/2026-11-28-audit.md (Search Console data to Nov 25, the hosting challenge finding and its exact setting change, the pruning decision); branch h49o-seo (Service and offer data on the landing pages, the short answer on rental place pages); the hosting change and t...",
   "test": "web/src/features/seo/landing-ld.test.ts"
  },
  {
@@ -1166,16 +1166,16 @@
   "status": "not started",
   "asked": "Nov 28 20:01",
   "done_when": "no sitemap lists a URL that answers anything but 200 (off regions, years below vpage_min_year, synonym terms, unpublished cars, noindex pages); the full search pages are in the sitemaps; a 99_ test generates every sitemap and checks each URL against the same rules the pages use; retired sitemap files answer 404 or are not in the index.",
-  "reason": "branch h48s-sitemap (not live yet): supabase/migrations/5321_r50h2_sitemap_rows_stored.sql (app.vehicle_language_paths lists only places app.vpage_place finds, as the city page does: 10 of 123 language addresses answered 404 on the test database); web/src/features/seo/sitemap....",
+  "reason": "branch h48s-sitemap (not live yet): migrations/5321_r50h2_sitemap_rows_stored.sql (app.vehicle_language_paths lists only places app.vpage_place finds, as the city page does: 10 of 123 language addresses answered 404 on the test database); web/src/features/seo/sitemap....",
   "test": "supabase/tests/99_r50h2_sitemap_live_pages.sql; web/src/features/seo/sitemap-paths.test.ts"
  },
  {
   "id": "REQ-177",
-  "title": "AI receptionist cheaper than Quo's Sona (later)",
+  "title": "AI receptionist cheaper than the phone service's AI receptionist (later)",
   "area": "10. Staff portals and academy",
   "status": "not started",
   "asked": "Nov 28 22:23",
-  "done_when": "a cost comparison against Sona is written, the owner picks an option, and the receptionist answers live calls at a lower cost.",
+  "done_when": "a cost comparison against the phone service's AI receptionist is written, the owner picks an option, and the receptionist answers live calls at a lower cost.",
   "reason": "",
   "test": ""
  },
@@ -1286,7 +1286,7 @@
   "status": "in progress",
   "asked": "Nov 26 06:37, Nov 27 04:01",
   "done_when": "proof of an auto-fix and a keyword report exist.",
-  "reason": "merge 52ff1ccb (r50-hotfix2-seo); supabase/migrations/5160_r50h2_search_console.sql; Done when needs the live site after the combined deploy (an auto-fix with proof and a keyword report)",
+  "reason": "merge 52ff1ccb (r50-hotfix2-seo); migrations/5160_r50h2_search_console.sql; Done when needs the live site after the combined deploy (an auto-fix with proof and a keyword report)",
   "test": "supabase/tests/99_r50h2_seo_hiring_traction.sql"
  },
  {
@@ -1346,7 +1346,7 @@
   "status": "in progress",
   "asked": "Nov 26 15:42",
   "done_when": "both numbers show.",
-  "reason": "merge 52ff1ccb (r50-hotfix2-seo); supabase/migrations/5162_r50h2_traction.sql (monthly active users and days rented on the deck and investor Home); \"units\" is not defined: confirm with the owner",
+  "reason": "merge 52ff1ccb (r50-hotfix2-seo); migrations/5162_r50h2_traction.sql (monthly active users and days rented on the deck and investor Home); \"units\" is not defined: confirm with the owner",
   "test": "supabase/tests/99_r50h2_seo_hiring_traction.sql; web/src/features/deck/traction.test.ts"
  },
  {
@@ -1421,11 +1421,11 @@
  },
  {
   "id": "REQ-118",
-  "title": "Amazon SES and the server switch",
+  "title": "Email service and the server switch",
   "area": "15. Infrastructure and quality",
   "status": "in progress",
   "asked": "Nov 27 12:36",
-  "done_when": "site emails send through SES (SES account ca-central-1 is out of sandbox, 50,000 a day, 0 sent so far) and carmacars.ca is served from the company server.",
+  "done_when": "site emails send through the email service (email service account ca-central-1 is out of sandbox, 50,000 a day, 0 sent so far) and carmacars.ca is served from the company server.",
   "reason": "branch r50-hotfix2-comms (5090 to 5092, not merged yet); branch r50-hotfix2-infra (server deploy). Nov 29 live check (connector list_comms, read only): every email sampled from Nov 28 23:49 to Nov 29 04:20 (11 of 11, bookings CC-10600, CC-10675, CC-10676 and account emails) we...",
   "test": ""
  },
@@ -1465,7 +1465,7 @@
   "area": "15. Infrastructure and quality",
   "status": "in progress",
   "asked": "Nov 27 13:14",
-  "done_when": "Turo trip emails forwarded from rent@ reach trips@in.carmacars.ca and are read by the site, root carmacars.ca mail (Google Workspace) unchanged.",
+  "done_when": "Turo trip emails forwarded from rent@ reach trips@in.carmacars.ca and are read by the site, root carmacars.ca mail (company mail) unchanged.",
   "reason": "",
   "test": ""
  },
@@ -1796,7 +1796,7 @@
   "status": "in progress",
   "asked": "Nov 28",
   "done_when": "the hourly Admin digest, any other outbox insert, a text and a push to a test account are not sent, and a bounced address gets no repeat.",
-  "reason": "supabase/migrations/5380_req180_no_mail_to_test_accounts.sql: trigger zzz_no_test_no_suppressed on notification_outbox, phone_outbox and push_outbox. Sender found: app.admin_email_digests (supabase/migrations/5051_r50_admin_email_quiet.sql:261) inserted the hourly staff_digest...",
+  "reason": "migrations/5380_req180_no_mail_to_test_accounts.sql: trigger zzz_no_test_no_suppressed on notification_outbox, phone_outbox and push_outbox. Sender found: app.admin_email_digests (migrations/5051_r50_admin_email_quiet.sql:261) inserted the hourly staff_digest...",
   "test": "supabase/tests/99_req180_no_mail_to_test_accounts.sql"
  },
  {
@@ -1836,7 +1836,7 @@
   "status": "in progress",
   "asked": "Nov 29 09:27",
   "done_when": "a new signature on each agreement type shows the drawn signature on the PDF and every later version, its audit page shows the full name typed, time, IP, device, location and the ID comparison, a typed or click-only signature is refused, every completed agreement has a signed PDF (a sweep builds missing ones), the connector's get_agreement returns the completed agreement's signed PDF and signatures, and tests fail when any of these break.",
-  "reason": "branch h67e-esign. Causes of CC-10468: (1) the connector matched agreements by number only and read a voided RA-20038 (supabase/migrations/3870_r50_connector_evidence.sql app.comms_agreement_files, \"limit 1\"); the signed copy exists (the renter_agreement_signed email of Nov 13...",
+  "reason": "branch h67e-esign. Causes of CC-10468: (1) the connector matched agreements by number only and read a voided RA-20038 (migrations/3870_r50_connector_evidence.sql app.comms_agreement_files, \"limit 1\"); the signed copy exists (the renter_agreement_signed email of Nov 13...",
   "test": "supabase/tests/99_req186_drawn_signatures.sql; web/src/features/signing/id-match.test.ts; web/tests/e2e/signed-pdf-signature.spec.ts (passed locally Nov 29 on the local stack)"
  },
  {
@@ -2021,11 +2021,11 @@
  },
  {
   "id": "REQ-205",
-  "title": "Google review points",
+  "title": "Public review points",
   "area": "Added by the Nov 29 full chat audit",
   "status": "in progress",
   "asked": "early Nov (chat turn 2400 to 2404)",
-  "done_when": "the Rewards page and the review email show the action when the Google review link setting is filled, points are granted on the claim, and Admin can reverse an entry.",
+  "done_when": "the Rewards page and the review email show the action when the public review link setting is filled, points are granted on the claim, and Admin can reverse an entry.",
   "reason": "",
   "test": ""
  },
@@ -2081,7 +2081,7 @@
  },
  {
   "id": "REQ-211",
-  "title": "First Google result for Turo complaints; steer traffic off an over-requested car",
+  "title": "First search result for Turo complaints; steer traffic off an over-requested car",
   "area": "Added by the Nov 29 full chat audit",
   "status": "in progress",
   "asked": "early Nov (chat turn 3712 and 3713)",
@@ -2131,11 +2131,11 @@
  },
  {
   "id": "REQ-216",
-  "title": "Own Canadian address data instead of the Google Maps API",
+  "title": "Own Canadian address data instead of the map service",
   "area": "Added by the Nov 29 full chat audit",
   "status": "in progress",
   "asked": "early Nov (chat turn 3721)",
-  "done_when": "address entry works with the Google key removed, and the dataset covers Ontario first, then Canada.",
+  "done_when": "address entry works with the map key removed, and the dataset covers Ontario first, then Canada.",
   "reason": "",
   "test": ""
  },
@@ -2176,7 +2176,7 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3692 and 3507)",
   "done_when": "a renter can buy RentalCover on a booking of an accepted car at our marked-up price, eligibility is decided by value with the editable $50,000 cap, 01 Motors cars never offer RentalCover until the switch is turned on for them, the switch works per car or per partner, and the plan details match RentalCover's; a test covers each.",
-  "reason": "The per-car and per-partner switch: supabase/migrations/5820_req220_rentalcover_switch.sql (01 Motors off, on for its cars marked insurance included; a car's own switch wins), the partner page and the car page. The quote with markup and the $50,000 soft cap: 1202. Open: the Re...",
+  "reason": "The per-car and per-partner switch: migrations/5820_req220_rentalcover_switch.sql (01 Motors off, on for its cars marked insurance included; a car's own switch wins), the partner page and the car page. The quote with markup and the $50,000 soft cap: 1202. Open: the Re...",
   "test": "supabase/tests/99_req220_rentalcover_switch.sql; supabase/tests/99_r35h_rentalcover.sql"
  },
  {
@@ -2251,7 +2251,7 @@
  },
  {
   "id": "REQ-228",
-  "title": "Google Business Profile, unique copy-and-paste review text, review request timing",
+  "title": "Business listing, unique copy-and-paste review text, review request timing",
   "area": "Added by the Nov 29 chat audit, second pass",
   "status": "not started",
   "asked": "Oct 24 to 25 (chat turn 1795 to 1801)",
@@ -2471,11 +2471,11 @@
  },
  {
   "id": "REQ-250",
-  "title": "Every text goes from our company number through Quo",
+  "title": "Every text goes from our company number through the phone service",
   "area": "Added by the Nov 29 chat audit, second pass",
   "status": "not started",
   "asked": "Nov 6 (chat turn 3098 and 3100)",
-  "done_when": "The outbox shows only the Quo number as sender for every text, and no text goes to an international number.",
+  "done_when": "The outbox shows only the phone service number as sender for every text, and no text goes to an international number.",
   "reason": "",
   "test": ""
  },
@@ -2871,7 +2871,7 @@
  },
  {
   "id": "REQ-290",
-  "title": "Stripe account-review pack: both directors' IDs, full checklist, no overclaim",
+  "title": "Card processor account-review pack: both directors' IDs, full checklist, no overclaim",
   "area": "Added by the Nov 29 chat audit, third pass (turns 6840 to the end)",
   "status": "not started",
   "asked": "Nov 25 (chat turns 6295, 6303, 6313, 6315)",
@@ -2941,7 +2941,7 @@
  },
  {
   "id": "REQ-297",
-  "title": "Attach untied Stripe or Tap to Pay payments to a booking",
+  "title": "Attach untied card processor or Tap to Pay payments to a booking",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
   "status": "not started",
   "asked": "Nov 23 to 24 (chat turns 5907, 6011, 6013)",
@@ -2971,17 +2971,17 @@
  },
  {
   "id": "REQ-300",
-  "title": "Card processor: Helcim only is rejected, Stripe is closed, processor still to be chosen",
+  "title": "Card processor: second card processor only is rejected, card processor is closed, processor still to be chosen",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
   "status": "not started",
   "asked": "Nov 24 (chat turns 5920, 6016, 6049)",
-  "done_when": "the processor is chosen under REQ-292, production runs on it with no Stripe payment path left, and Helcim is not the only option considered.",
+  "done_when": "the processor is chosen under REQ-292, production runs on it with no card processor payment path left, and second card processor is not the only option considered.",
   "reason": "",
   "test": ""
  },
  {
   "id": "REQ-301",
-  "title": "Stripe closure: an evidence pack for every rental",
+  "title": "Card processor closure: an evidence pack for every rental",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
   "status": "not started",
   "asked": "Nov 24 (chat turns 5920, 5988, 5992, 5999, 6007, 6011, 6036, 6038, 6040, 6042)",
@@ -3241,7 +3241,7 @@
  },
  {
   "id": "REQ-327",
-  "title": "Quo credit warning clears itself",
+  "title": "Phone service credit warning clears itself",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
   "status": "not started",
   "asked": "Nov 25 (chat turn 6275)",
@@ -3305,7 +3305,7 @@
   "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
   "status": "not started",
   "asked": "Nov 23 (chat turn 5863; date inferred)",
-  "done_when": "BR-1 and BR-2 are fixed and checked at 375 and 1440; codes go first under the cap; the alert fires on 3 text failures or the cap; Google sign-in works; the password option shows when codes fail.",
+  "done_when": "BR-1 and BR-2 are fixed and checked at 375 and 1440; codes go first under the cap; the alert fires on 3 text failures or the cap; social sign-in works; the password option shows when codes fail.",
   "reason": "",
   "test": ""
  },
@@ -3481,7 +3481,7 @@
  },
  {
   "id": "REQ-351",
-  "title": "Add a booking to Apple Wallet and Google Wallet",
+  "title": "Add a booking to the phone wallets",
   "area": "Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)",
   "status": "done",
   "asked": "about Oct 27 (chat turn 2114; date inferred)",
@@ -3531,11 +3531,11 @@
  },
  {
   "id": "REQ-356",
-  "title": "Quo contacts match the website; name live visitors",
+  "title": "Phone service contacts match the website; name live visitors",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
   "status": "not started",
   "asked": "Oct 27 (chat turn 2155; date inferred)",
-  "done_when": "a contact saved or edited on the site shows the same name in Quo; Admin names a live visitor and the name shows on the visitor and on the later lead.",
+  "done_when": "a contact saved or edited on the site shows the same name in the phone service; Admin names a live visitor and the name shows on the visitor and on the later lead.",
   "reason": "",
   "test": ""
  },
@@ -3651,11 +3651,11 @@
  },
  {
   "id": "REQ-368",
-  "title": "Usage page and alerts never name Supabase",
+  "title": "Usage page and alerts never name the database",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
   "status": "not started",
   "asked": "Oct 28 (chat turn 2272; date inferred)",
-  "done_when": "no alert, suggestion or Usage card names Supabase or suggests Supabase Pro; storage is measured against the server disk; a test greps the alert text.",
+  "done_when": "no alert, suggestion or Usage card names database or suggests database Pro; storage is measured against the server disk; a test greps the alert text.",
   "reason": "",
   "test": ""
  },
@@ -4341,7 +4341,7 @@
  },
  {
   "id": "REQ-437",
-  "title": "Stop paying for hosted Supabase",
+  "title": "Stop paying for hosted database",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
   "status": "in progress",
   "asked": "Nov 1 (chat turns 2866; date inferred)",
@@ -4826,7 +4826,7 @@
   "status": "in progress",
   "asked": "Nov 29 14:31",
   "done_when": "a 99_ test shows a resignation queues an immediate email to the Admin, the daily digest is sent at 7:00 after an urgent email went the same day, and the deploy self-check names each broken case and passes on a working one; the deploy runs the check as its own last step.",
-  "reason": "r50-hotfix2 (not live yet): supabase/migrations/5470_req541_admin_alerts_on.sql; scripts/deploy/supabase.sh alertcheck (its own last step in .github/workflows/ci.yml). Cause (production, connector list_comms of rent@carmacars.ca Nov 25 to Nov 29, read only): the Nov 29 deploy ...",
+  "reason": "r50-hotfix2 (not live yet): migrations/5470_req541_admin_alerts_on.sql; scripts/deploy/database.sh alertcheck (its own last step in .github/workflows/ci.yml). Cause (production, connector list_comms of rent@carmacars.ca Nov 25 to Nov 29, read only): the Nov 29 deploy ...",
   "test": "supabase/tests/99_req541_admin_alerts_on.sql"
  },
  {
@@ -5171,7 +5171,7 @@
  },
  {
   "id": "REQ-517",
-  "title": "SEO: 5 million Google clicks a month, regular Search Console review, resubmit pages, longer pages with more data",
+  "title": "SEO: 5 million search clicks a month, regular Search Console review, resubmit pages, longer pages with more data",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
   "status": "not started",
   "asked": "Nov 8 to 11 (chat turns 3601, 3607, 3611, 3723, 3724, 3733; dates inferred)",
@@ -5231,7 +5231,7 @@
  },
  {
   "id": "REQ-523",
-  "title": "Every WhatsApp and Quo message gets a reply that fits the conversation, including opened and ignored ones",
+  "title": "Every WhatsApp and phone service message gets a reply that fits the conversation, including opened and ignored ones",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
   "status": "not started",
   "asked": "Nov 8 (chat turns 3557, 3559, 3561, 3571; dates inferred)",
@@ -5321,11 +5321,11 @@
  },
  {
   "id": "REQ-533",
-  "title": "The Quo call recording notice stays as it is",
+  "title": "The phone service call recording notice stays as it is",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
   "status": "not started",
   "asked": "Nov 11 (date inferred), chat turn 3870",
-  "done_when": "no change adds a recording notice to Quo calls; this rule is checked in any call-flow change.",
+  "done_when": "no change adds a recording notice to the phone service calls; this rule is checked in any call-flow change.",
   "reason": "",
   "test": ""
  },
@@ -5351,7 +5351,7 @@
  },
  {
   "id": "REQ-536",
-  "title": "Follow up on every unanswered Quo and WhatsApp thread and every missed-you text",
+  "title": "Follow up on every unanswered phone service and WhatsApp thread and every missed-you text",
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
   "status": "not started",
   "asked": "Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921",

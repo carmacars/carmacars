@@ -4,6 +4,8 @@
 // Checks, and fails with file:line on a hit:
 //   1. every email template as sent (emails/templates/*.html and *.txt) and its subject and preheader (catalogue.json)
 //   2. the sentences in the app: string literals with a space in them, and JSX text, in web/src/**/*.ts(x) outside tests
+//   3. the Admin progress board's data (web/src/generated/requirements-board.json): its title, area, reason, done when and asked
+//      name none of the services the business pays for (BOARD_VENDOR; web/scripts/requirements-board.mjs writes neutral words)
 // "Resend" alone is also a verb ("Resend email"), so it counts only as the company: after via, through, with, by, from,
 // using, on, at, in or to, or before emails (plural), email service, API, account, dashboard, key, webhook, domain, plan,
 // quota or limit. Allowed: the usage and settings screens about those services, and developer-only startup errors
@@ -15,6 +17,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const VENDOR = /supabase|cloudflare|(?:\b(?:via|through|with|by|from|using|on|at|in|to)\s+Resend\b|\bResend(?:'s|’s)?\s+(?:emails\b|email service|API\b|account\b|dashboard\b|key\b|webhook\b|domain\b|plan\b|quota\b|limit\b))/i;
+
+export const BOARD_VENDOR = /\b(?:supabase|cloudflare|resend|stripe|gemini|twilio|helcim|airwallex|quo|google|sona|SES)\b/i;
 
 // path prefix or file, with the reason it may name a vendor
 const ALLOW = [
@@ -69,6 +73,13 @@ export function check(root = ROOT) {
     for (const e of list) {
       if (e.code === 'staff_usage_alert') continue;
       for (const k of ['subject', 'preheader', 'sample_subject']) if (typeof e[k] === 'string' && VENDOR.test(e[k])) note('emails/catalogue.json', 0, `${e.code}.${k}: ${e[k]}`);
+    }
+  }
+  // 3. the progress board's data
+  const board = join(root, 'web/src/generated/requirements-board.json');
+  if (existsSync(board)) {
+    for (const r of JSON.parse(readFileSync(board, 'utf8'))) {
+      for (const k of ['title', 'area', 'reason', 'done_when', 'asked']) if (BOARD_VENDOR.test(String(r[k] ?? ''))) note('web/src/generated/requirements-board.json', 0, `${r.id}.${k}: ${r[k]}`);
     }
   }
   // 2. the sentences in the app
