@@ -69,7 +69,8 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
     } finally { setSelfieBusy(false); onBusy?.(false); }
   }
 
-  const typing = !!value.dash && !value.confirmed && state === 'unread';
+  // REQ-684: a reused reading is shown typed in, to check against the car
+  const typing = !!value.dash && !value.confirmed && (state === 'unread' || (state === 'idle' && !!value.reused));
   return (
     <fieldset className="stack ho-reading" data-testid={testId}>
       <legend className="label">Odometer and fuel (required)</legend>

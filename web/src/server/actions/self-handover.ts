@@ -39,14 +39,17 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
 }
 
 export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | 'return'; at?: string; odometer_km?: string; fuel_pct?: string; note?: string;
-  photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; refresh?: string[] }): Promise<R<{ report_id?: string; booking_status?: string }>> {
+  photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; refresh?: string[];
+  /** REQ-684: the audit line when the photos and readings were reused from the other side's report (staff only; no selfie then) */
+  reused_from?: string }): Promise<R<{ report_id?: string; booking_status?: string }>> {
   try {
-    const problem = serverReadingProblem(p);
+    const reused = (p.reused_from ?? '').trim().slice(0, 300);
+    const problem = serverReadingProblem({ ...p, reused: !!reused });
     if (problem) return { ok: false, message: problem };
     const { user, aal, va } = await me();
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     const r = await door<{ report_id?: string; booking_status?: string }>(user.id, 'ops_do', 'handover_one_screen', {
-      booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: p.note ?? '',
+      booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
       photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, ...(va ? { _va: va } : {})
     }, aal);
     for (const x of p.refresh ?? []) revalidatePath(x);
