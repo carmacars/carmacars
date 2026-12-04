@@ -169,3 +169,11 @@ test('REQ-152: the merged lead pages open All leads, the type chip set and the o
   assert.equal(taskHref(t), '/staff/owner-pipeline');
   assert.equal(taskHref({ ...t, task_type: 'lost_property' }), '/staff/sales-leads');
 });
+
+import { isBusy } from './busy.ts';
+test('BR-460: a busy database is not a missing lead', () => {
+  assert.equal(isBusy(new Error('The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-02AGOT.')), true);
+  assert.equal(isBusy(new Error('Timed out acquiring connection from connection pool.')), true);
+  assert.equal(isBusy(new Error('Lead not found')), false);
+  assert.equal(isBusy('x'), false);
+});

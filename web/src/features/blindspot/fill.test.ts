@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFArray, PDFDict, PDFDocument, PDFName } from 'pdf-lib';
-import { COVERS, PAGE_H, SIG, SIGNED_ON, ageOn, dollars, fuelText, layout, mailingLine, mailingStreet, signedDay, type BlindSpotFacts } from './layout.ts';
+import { COVERS, PAGE_H, SIG, SIGNED_ON, ageOn, dollars, fuelText, layout, EDITABLE_BOXES, mailingLine, mailingStreet, signedDay, type BlindSpotFacts } from './layout.ts';
 import { richFacts } from '../agreement/rich-fixture.ts';
 import type { AgreementExtra, Line } from '../agreement/extra.ts';
 import { fillBlindSpot, scriptWidth, winAnsi } from './fill.ts';
@@ -485,4 +485,15 @@ test('a renter-billed booking keeps its own rental (no insurer share)', () => {
   const f = insurerBooking(35, 8000);
   f.extra.insurer = { ...f.extra.insurer!, share: { ...f.extra.insurer!.share!, bill_to: 'split' } };
   assert.notEqual(box(layout(f), '35-amount'), '$2,800.00');
+});
+
+test('BR-7: the winter tire rate and amount can be typed into the agreement, with and without a fee on the booking', () => {
+  const f = sampleFacts({ mailing: MAILING, hst_number: null });
+  f.extra.overrides = { '44-amount': '$285.00', '44-rate': '$9.50' };
+  const l = layout(f);
+  const by = (b: string) => l.texts.find((t) => t.box === b)?.text;
+  assert.equal(by('44-amount'), '$285.00', 'the typed amount replaces the N/A');
+  assert.equal(by('44-amount-na'), undefined);
+  assert.equal(by('44-rate'), '$9.50', 'a rate typed where the booking gave none');
+  assert.ok(EDITABLE_BOXES.some(([b]) => b === '44-amount') && EDITABLE_BOXES.some(([b]) => b === '44-rate'));
 });

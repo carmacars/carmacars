@@ -25,7 +25,7 @@ export function ListFilters({ id, base, sp, search, chips, dates, sort, kept = [
   const action = search?.action ?? base.split('?')[0]!;
   return (
     <section className="lf" aria-label="Find and filter" data-testid={testId}>
-      <RememberFilters id={id} names={names} />
+      <RememberFilters id={id} names={names} kept={kept} />
       {(search || dates) && (
         <form className="ad-search lf__search" action={action} role="search">
           {[...new URLSearchParams(base.split('?')[1] ?? '')].map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}

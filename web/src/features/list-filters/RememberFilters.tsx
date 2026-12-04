@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 // r32: the last filters of a list are remembered for this person on this device (a convenience: nothing else depends
 // on it). Opening the list with no filter brings them back; Clear (?clear=1) forgets them.
-export function RememberFilters({ id, names }: { id: string; names: string[] }) {
+export function RememberFilters({ id, names, kept = [] }: { id: string; names: string[]; /** parameters that come from links (Mine, a lead type): never remembered, BR-454 */ kept?: string[] }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -28,7 +28,7 @@ export function RememberFilters({ id, names }: { id: string; names: string[] }) 
         router.replace(q.toString() ? `${path}?${q}` : path, { scroll: false });
         return;
       }
-      const mine = names.filter((n) => sp.get(n));
+      const mine = names.filter((n) => sp.get(n) && !kept.includes(n));
       if (mine.length) {
         localStorage.setItem(key, JSON.stringify(Object.fromEntries(mine.map((n) => [n, sp.get(n)]))));
         return;
@@ -36,7 +36,7 @@ export function RememberFilters({ id, names }: { id: string; names: string[] }) 
       const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, string> | null;
       if (saved && Object.keys(saved).length) {
         const q = new URLSearchParams(sp.toString());
-        for (const [k, v] of Object.entries(saved)) if (names.includes(k) && v) q.set(k, v);
+        for (const [k, v] of Object.entries(saved)) if (names.includes(k) && !kept.includes(k) && v) q.set(k, v);
         router.replace(`${path}?${q}`, { scroll: false });
       }
     } catch { /* private window or blocked storage: the list works without it */ }

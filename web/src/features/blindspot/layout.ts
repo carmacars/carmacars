@@ -613,11 +613,18 @@ const BOX_AT: Record<string, Text> = Object.fromEntries(([
   ['27', COL.original.x, ROW['27'], COL.original.w], ['28', COL.original.x, ROW['28'], COL.original.w], ['29', COL.original.x, ROW['29'], COL.original.w],
   ['31', COL.original.x, ROW['31'], COL.original.w], ['fuel-out', FUEL_TEXT.x, FUEL_TEXT.out, FUEL_TEXT.w], ['fuel-in', FUEL_TEXT.x, FUEL_TEXT.in, FUEL_TEXT.w],
   ['3', 22, 183.5, 220], ['4', 22, 204.5, 220], ['9', 22, 285.5, 136], ['insured', 22, 384, 296], ['claim', 22, 407.5, 296], ['adjuster', 22, 427, 264],
-  ['12', 22, 447.5, 264], ['13', 22, 468, 145]
+  ['12', 22, 447.5, 264], ['13', 22, 468, 145],
+  // BR-7: the rate a day of each other taxable charge, left of its amount, when the booking has none (the amounts have their N/A)
+  ['42-rate', 448, 467, 38], ['cdw-rate', 448, 487.5, 38], ['43-rate', 448, 508, 38], ['44-rate', 448, 529, 38], ['45-rate', 448, 549, 38], ['46-rate', 448, 569.5, 38], ['47-rate', 448, 590, 38]
 ] as Array<[string, number, number, number]>).map(([box, x0, y, w]) => [box, { box, text: '', x: x0, y, w, size: S }]));
 /** 0544: the boxes staff may type into, with their names on the form (Type into the agreement). */
 export const EDITABLE_BOXES: Array<[string, string]> = [
   ['3', 'Renter name (3)'], ['4', 'Address (4)'], ['9', 'Licence number (9)'], ['28', 'K/M out (28)'], ['27', 'K/M in (27)'], ['29', 'K/M driven (29)'], ['31', 'K/M charged (31)'],
   ['fuel-out', 'Fuel out'], ['fuel-in', 'Fuel in'], ['insured', 'Insured vehicle information'], ['claim', 'Claim number'], ['adjuster', 'Adjuster'],
-  ['12', 'Insurance company (12)'], ['13', 'Policy (13)'], ['14-1', 'Additional information (14), line 1'], ['14-2', 'Additional information (14), line 2']
+  ['12', 'Insurance company (12)'], ['13', 'Policy (13)'], ['14-1', 'Additional information (14), line 1'], ['14-2', 'Additional information (14), line 2'],
+  // BR-7 / REQ-201: the other taxable charges, each its rate a day and its amount (the booking's own fee is edited under Edit fees)
+  ['42-rate', 'Underage fee, a day (42)'], ['42-amount', 'Underage fee (42)'], ['cdw-rate', 'CDW, a day'], ['cdw-amount', 'CDW'],
+  ['43-rate', 'VLF, a day (43)'], ['43-amount', 'VLF (43)'], ['44-rate', 'Winter tires, a day (44)'], ['44-amount', 'Winter tires (44)'],
+  ['45-rate', 'LDW, a day (45)'], ['45-amount', 'LDW (45)'], ['46-rate', 'T&LDW, a day (46)'], ['46-amount', 'T&LDW (46)'],
+  ['47-rate', 'PAP/PEC, a day (47)'], ['47-amount', 'PAP/PEC (47)']
 ];
