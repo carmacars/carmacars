@@ -196,7 +196,7 @@ select test.throws('after the wait: nor take it over', $$select test.ocl_claim('
 select test.eq('after the wait: an Admin can take it over', (test.ocl_claim('ocl_admin', 'OCL-8', 'takeover') #>> '{claim,mine}'), 'true');
 update program_settings set request_sales_after_minutes = 0;
 select test.ok('setting: 0 opens a request to Sales at once', (test.ocl_state('ocl_sales', 'OCL-2') ->> 'sales_waits') = 'false');
-update program_settings set request_sales_after_minutes = 30;  -- 3462: the wait is 30 minutes
+update program_settings set request_sales_after_minutes = 15;  -- 5641: the wait is 15 minutes
 
 -- ================================================================ 6b. an in-person Sales assistant with a $0 single limit (2026-10-28)
 -- The owner: an in-person Sales person opening a website request could not press anything, could not see the renter's phone
