@@ -5596,9 +5596,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A claimed lead is invisible to others; an owner lead renews on interaction.
 
 ### REQ-582 Syed is sales only
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 4 16:24 UTC, Admin connector set_staff_functions (owner's yes on the decision card): functions sales, cs became sales; sales_work_mode in_person kept
+- Test: GAP (a data change on one profile; list_staff shows functions ["sales"])
 - Asked: Dec 3 16:20
 - Owner: "remove customer service from syed's profile, make sure hes only sales"
 - Rule: Syed has the sales function only.

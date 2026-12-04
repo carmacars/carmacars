@@ -6951,13 +6951,13 @@
     "id": "REQ-582",
     "title": "Syed is sales only",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 3 16:20",
     "owner_quote": "\"remove customer service from syed's profile, make sure hes only sales\"",
     "rule": "Syed has the sales function only.",
     "done_when": "Syed's profile shows sales only.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "Dec 4 16:24 UTC, Admin connector set_staff_functions (owner's yes on the decision card): functions sales, cs became sales; sales_work_mode in_person kept",
+    "test": "GAP (a data change on one profile; list_staff shows functions [\"sales\"])"
   },
   {
     "id": "REQ-583",
