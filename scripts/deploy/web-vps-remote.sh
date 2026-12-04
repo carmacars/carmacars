@@ -53,6 +53,8 @@ rembg_up() {
 # ready (DB_STAFF_REST_URL in web.env), else everything stays on the public API: nothing here fails the deploy.
 rest_staff_up() {
   sed -i '/^DB_STAFF_REST_URL=/d' "$W/web.env"
+  # the compose file names rest-staff.env: it must exist (empty when off) or no service of the file starts
+  [ -f "$W/rest-staff.env" ] || (umask 077; : > "$W/rest-staff.env")
   local envs
   envs=$(docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \
     | grep -E '^PGRST_(DB_URI|DB_SCHEMAS|DB_MAX_ROWS|DB_EXTRA_SEARCH_PATH|DB_ANON_ROLE|JWT_SECRET|DB_USE_LEGACY_GUCS|APP_SETTINGS_JWT_EXP)=' || true)

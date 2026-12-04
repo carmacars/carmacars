@@ -41,7 +41,10 @@ const msg = (e: unknown) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\
 const SLOW = /^error code: 5\d\d|<html|<!doctype|gave up|statement timeout|did not answer in time|too slow to confirm|acquiring connection|system was busy|busy right now/i;
 const BUSY_WORDS = 'The server is busy right now and the call did not start. Try again in a moment.';
 /** A call or token answer that failed on a busy server says so plainly and carries slow: true (the browser tries once more). */
-const plain = <T extends { ok: boolean; message?: string }>(r: T): T & { slow?: boolean } => (!r.ok && SLOW.test(r.message ?? '') ? { ...r, message: BUSY_WORDS, slow: true } : r);
+// only a refusal before anything ran (no free connection) is safe to try again: a timeout may have kept the call
+const NOT_RUN = /acquiring connection|system was busy/i;
+const plain = <T extends { ok: boolean; message?: string }>(r: T): T & { slow?: boolean } =>
+  (r.ok || !SLOW.test(r.message ?? '') ? r : { ...r, message: BUSY_WORDS, ...(NOT_RUN.test(r.message ?? '') ? { slow: true } : {}) });
 const fail = (e: unknown, status = 400) => {
   const m = msg(e);
   return SLOW.test(m)
