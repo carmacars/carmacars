@@ -8,6 +8,7 @@ set local check_function_bodies = off;
 
 alter table program_settings add column if not exists team_chat_followup_days integer not null default 3 check (team_chat_followup_days between 1 and 30);
 comment on column program_settings.team_chat_followup_days is 'REQ-510 (5673): days a staff member has to join the Team WhatsApp group after the one follow-up, before their access ends.';
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 create table staff_team_chat_followups (
   user_id    uuid primary key references users (id) on delete cascade,

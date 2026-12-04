@@ -20,6 +20,7 @@ end $$;
 
 alter table program_settings add column if not exists field_shifts_manual boolean not null default true;
 comment on column program_settings.field_shifts_manual is 'REQ-483 (5672): on, no field shift, slot, claim, offer or shift reminder is made by itself; an Admin plans the week by hand.';
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 alter function app.job_field_shift_plan(timestamptz) rename to job_field_shift_plan_pre5672;
 create function app.job_field_shift_plan(p_now timestamptz default now()) returns text

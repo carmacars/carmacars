@@ -60,6 +60,7 @@ end $$;
 -- ================================================================ 2. a townhall under the minimum does not count
 alter table program_settings add column if not exists townhall_min_attendees integer not null default 4 check (townhall_min_attendees between 0 and 50);
 comment on column program_settings.townhall_min_attendees is 'REQ-559 (5670): a townhall with fewer staff than this is recorded as not held: nobody is absent or locked out for it (0 or 1: off).';
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 alter function app.job_townhall(timestamptz) rename to job_townhall_pre5670;
 create function app.job_townhall(p_now timestamptz default now()) returns text
