@@ -15,7 +15,7 @@ type Row = ServiceState & { history: Array<{ day: string; used: number }>; decis
 interface Data { services: Row[]; alerts: Array<{ service: string; level: number; period_start: string; at: string; emailed_at: string | null; email_note: string | null }>; alert_email: string; cloudflare_at: string | null;
   cached_only?: { on: boolean; since: string | null; line_pct: number; service: string | null; label: string | null; share_bps: number; used_text: string | null; included_text: string | null; resets_at: string } }
 
-// Services of providers the site no longer uses (migration 5800 also turns their rows off): the AI runs on the server's own model.
+// Services of providers the site no longer uses (migration 5940 also turns their rows off): the AI runs on the server's own model.
 const RETIRED_SERVICES = new Set(['workers_ai', 'claude', 'workers_cpu', 'cf_email', 'supabase_egress']);
 const STATE: Record<string, string> = { ok: 'Within the allowance', warn: 'Near the allowance', paused: 'Used up: paused', paid: 'Used up: paid usage allowed', held: 'Used up: held', over: 'Used up: never paused, small cost', free: 'Free', used_up: 'Used up' };
 
@@ -28,7 +28,7 @@ export default async function UsagePage() {
   return (
     <>
       <PageHead title="Usage" kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} />
-      <p className="small muted" style={{ maxWidth: '52rem' }} data-testid="usage-intro">What the plans include and what is used. When an allowance runs out, photo features pause with a short message until it resets, unless you allow paid usage up to an amount. Emails, the database and the company server's disk alert at 80% and when used up, with the estimated cost. The site's AI runs on the server's own model, so it has no allowance.
+      <p className="small muted" style={{ maxWidth: '52rem' }} data-testid="usage-intro">What the plans include and what is used. When an allowance runs out, photo features pause with a short message until it resets, unless you allow paid usage up to an amount. Emails, the database and the company server&apos;s disk alert at 80% and when used up, with the estimated cost. The site&apos;s AI runs on the server&apos;s own model, so it has no allowance.
         Alerts go to {u.alert_email} (once per service and period, never at night). Cloudflare figures: {u.cloudflare_at ? `last reported ${t(u.cloudflare_at)}` : 'not reported yet (the usage workflow sends them every hour)'}.</p>
       {/* 0320: whether Cloudflare Email Service sends, and the steps when it does not */}
       <EmailSetup userId={user.id} />

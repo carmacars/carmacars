@@ -44,7 +44,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
     <p className="small muted">{d.meta.usable ? 'Meta publishing is on: approved posts go out on their day, and the post links are recorded here.' : 'Copy and post by hand, then paste the post\'s address.'}
       {' '}Wednesday&apos;s walkaround video and Saturday&apos;s handover story are filmed by field staff (no renter shown without written consent).{!d.enabled ? ' Automatic drafts are off in Program settings.' : ''}</p>
     {/* r36b (2220): posts scheduled for a time: Facebook and Instagram through Meta when connected, TikTok by hand */}
-    <Card title="Scheduled posts" testId="social-queue-card"><SocialQueue admin /></Card>
+    <Card title="Scheduled posts" testId="social-queue-card"><SocialQueue /></Card>
     <div className="stack" data-testid="ads-week">
       {days.map((day) => {
         const items = d.drafts.filter((x) => x.slot_date === day);
