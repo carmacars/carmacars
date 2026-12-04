@@ -1,4 +1,4 @@
-// The weekly funnel (REQ-659, migration 5630): the steps from a visit to a booking, week by week, and the biggest drop.
+// The weekly funnel (REQ-659, migration 5760): the steps from a visit to a booking, week by week, and the biggest drop.
 // No imports, so the unit tests run it as it is.
 
 export interface FunnelWeek {
