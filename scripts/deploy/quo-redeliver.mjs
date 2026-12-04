@@ -31,24 +31,27 @@ const hook = (await listWebhooks({ key, base })).find((w) => w.url === url);
 if (!hook) fail(`No Quo webhook for ${url}`);
 console.log(`Webhook ${hook.id} (${hook.status}) ${url}`);
 
-// Pages by the cursor when Quo gives one; otherwise (Dec 4: a full page came back with no cursor) by moving the lower time
-// bound to the newest delivery seen. Each delivery is kept once, by its id.
-const seen = new Map();
-let after = null, gt = new Date(since).toISOString(), pages = 0;
-for (;;) {
-  const q = new URLSearchParams({ status: 'failed', limit: '50', 'createdAt[gt]': gt });
-  if (after) q.set('after', after);
-  const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
-  const page = Array.isArray(j.data) ? j.data : [];
-  if (++pages === 1) console.log(`(Quo's page fields: ${Object.keys(j).join(', ')})`);
-  let added = 0;
-  for (const d of page) if (d?.id && !seen.has(d.id)) { seen.set(d.id, d); added++; }
-  after = j.nextCursor ?? j.next_cursor ?? null;
-  if (after) continue;
-  if (page.length < 50 || !added || seen.size >= 5000 || pages >= 200) break;
-  gt = page.map((d) => String(d.createdAt ?? '')).filter(Boolean).sort().pop() ?? gt;
+// Pages by the cursor when Quo gives one; otherwise (Dec 4: full pages of 50, oldest first, came back with no cursor) by
+// moving the lower time bound to the newest delivery seen. Each delivery is kept once, by its id.
+async function deliveries(status) {
+  const seen = new Map();
+  let after = null, gt = new Date(since).toISOString(), pages = 0;
+  for (;;) {
+    const q = new URLSearchParams({ limit: '50', 'createdAt[gt]': gt });
+    if (status) q.set('status', status);
+    if (after) q.set('after', after);
+    const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
+    const page = Array.isArray(j.data) ? j.data : [];
+    let added = 0;
+    for (const d of page) if (d?.id && !seen.has(d.id)) { seen.set(d.id, d); added++; }
+    after = j.nextCursor ?? null;
+    if (after && ++pages < 400) continue;
+    if (page.length < 50 || !added || seen.size >= 10000 || ++pages >= 400) break;
+    gt = page.map((d) => String(d.createdAt ?? '')).filter(Boolean).sort().pop() ?? gt;
+  }
+  return [...seen.values()];
 }
-const failed = [...seen.values()];
+const failed = await deliveries('failed');
 
 const byType = {};
 for (const d of failed) byType[d.eventType] = (byType[d.eventType] ?? 0) + 1;
@@ -58,18 +61,10 @@ for (const [t, n] of Object.entries(byType).sort()) console.log(`  ${t}: ${n}`);
 
 if (cmd === 'list') {
   // every delivery since then (any status), by day and status: shows when the failures started and whether any got through
-  const all = new Map();
-  let a = null, n = 0;
-  do {
-    const q = new URLSearchParams({ limit: '50', 'createdAt[gt]': new Date(since).toISOString() });
-    if (a) q.set('after', a);
-    const j = await api('GET', `/webhooks/${encodeURIComponent(hook.id)}/events?${q}`);
-    for (const d of Array.isArray(j.data) ? j.data : []) if (d?.id) all.set(d.id, d);
-    a = j.nextCursor ?? null;
-  } while (a && ++n < 200);
+  const all = await deliveries(null);
   const days = {};
-  for (const d of all.values()) { const k = `${String(d.createdAt ?? '').slice(0, 10)} ${d.status}`; days[k] = (days[k] ?? 0) + 1; }
-  console.log(`All deliveries since ${since}: ${all.size}`);
+  for (const d of all) { const k = `${String(d.createdAt ?? '').slice(0, 10)} ${d.status}`; days[k] = (days[k] ?? 0) + 1; }
+  console.log(`All deliveries since ${since}: ${all.length}`);
   for (const [k, v] of Object.entries(days).sort()) console.log(`  ${k}: ${v}`);
 }
 
