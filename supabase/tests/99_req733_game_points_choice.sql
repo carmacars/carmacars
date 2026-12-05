@@ -41,3 +41,21 @@ select test.eq('another go, and a prize worth nothing on an average rental, are 
   || (public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'd')), test.id('gpt_cy')) ->> 'error'), 'not_found no_points');
 select test.eq('only the site''s server may call it', has_function_privilege('anon', 'public.server_game_claim_points(jsonb, uuid)', 'execute')::text
   || has_function_privilege('authenticated', 'public.server_game_claim_points(jsonb, uuid)', 'execute')::text || has_function_privilege('service_role', 'public.server_game_claim_points(jsonb, uuid)', 'execute')::text, 'falsefalsetrue');
+
+-- 5602: the most points one person takes from the games in a day
+select test.eq('the daily limit is a Program setting, 5000 points by default', (app.settings()).game_points_max_per_day, 5000);
+update program_settings set game_points_max_per_day = 5000;
+insert into gpt values ('e', test.gptplay('e', test.id('gpt_ben')));
+insert into gpt values ('f', test.gptplay('f', test.id('gpt_ben'), '{"key": "pct5", "percent_bps": 500, "weight": 54}'));
+update program_settings set game_points_max_per_day = 2500;
+select test.eq('a prize over what is left in the day is a code only (10% is 4000 points here, the limit 2500)',
+  public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'e'), 'dry', true), test.id('gpt_ben')) ->> 'error', 'daily_limit');
+select test.eq('a smaller prize inside the limit is still offered (5% is 2000)',
+  public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'f'), 'dry', true), test.id('gpt_ben')) ->> 'points', '2000');
+insert into gpt values ('f.take', public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'f')), test.id('gpt_ben'))::text);
+insert into gpt values ('g', test.gptplay('g', test.id('gpt_ben'), '{"key": "pct5", "percent_bps": 500, "weight": 54}'));
+select test.eq('after 2000 points taken, another 2000 the same day is over the limit of 2500; 0 turns points off',
+  (public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'g')), test.id('gpt_ben')) ->> 'error'), 'daily_limit');
+update program_settings set game_points_max_per_day = 0;
+select test.eq('a limit of 0 means no points from the games', public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'g'), 'dry', true), test.id('gpt_ben')) ->> 'error', 'daily_limit');
+update program_settings set game_points_max_per_day = 5000;

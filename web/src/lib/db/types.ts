@@ -23267,6 +23267,7 @@ export type Database = {
           lead_gen_wait_days: number;
           townhall_attend_share_bps: number;
           exit_notice_months: number;
+          game_points_max_per_day: number;
         };
         Insert: {
           id?: string;
@@ -24295,6 +24296,7 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          game_points_max_per_day?: number;
         };
         Update: {
           id?: string;
@@ -25323,6 +25325,7 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          game_points_max_per_day?: number;
         };
         Relationships: [];
       };
