@@ -286,19 +286,17 @@ heal_agent_up() {
   else say "WARNING: the heal agent's timer did not start"; fi
 }
 
-# REQ-676: the Live map's own street tiles: the build script and its monthly timer; the first build starts now when there is no
-# file (in the background, at low priority: the map uses OpenFreeMap's tiles until it is done). Never fails the deploy.
+# REQ-676: the Live map's own street tiles: the build script and its monthly timer are installed, but a build never starts from
+# a deploy (it needs about 4 GB and an hour: the production server is busy). An ops person starts the first one (workflow vps-ops,
+# action map-tiles); the timer only refreshes a file that exists. Until then the map uses OpenFreeMap's tiles. Never fails the deploy.
 tiles_up() {
   [ -f "$T/live-map-tiles" ] || return 0
   install -d -m 755 /opt/carmacars/bin /opt/carmacars/tiles
   install -m 755 "$T/live-map-tiles" /opt/carmacars/bin/live-map-tiles
   install -m 644 "$T/carmacars-live-map-tiles.service" /etc/systemd/system/carmacars-live-map-tiles.service
   install -m 644 "$T/carmacars-live-map-tiles.timer" /etc/systemd/system/carmacars-live-map-tiles.timer
-  if systemctl daemon-reload && systemctl enable --now carmacars-live-map-tiles.timer > /dev/null 2>&1; then say "map tiles: monthly timer on"
+  if systemctl daemon-reload && systemctl enable --now carmacars-live-map-tiles.timer > /dev/null 2>&1; then say "map tiles: monthly refresh on; the first build is started by hand (vps-ops, action map-tiles)"
   else say "WARNING: the map tiles timer did not start"; fi
-  if [ ! -f /opt/carmacars/tiles/ontario.pmtiles ]; then
-    systemctl start --no-block carmacars-live-map-tiles.service > /dev/null 2>&1 && say "map tiles: first build started (about an hour)" || say "WARNING: the first map tiles build did not start"
-  fi
 }
 
 case "${1:-}" in

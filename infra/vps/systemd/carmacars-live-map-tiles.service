@@ -5,6 +5,8 @@ After=docker.service
 [Service]
 Type=oneshot
 ExecStart=/opt/carmacars/bin/live-map-tiles
-Nice=15
+Nice=19
+CPUWeight=10
+IOWeight=10
 IOSchedulingClass=idle
 TimeoutStartSec=3h
