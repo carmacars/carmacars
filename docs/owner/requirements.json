@@ -6759,13 +6759,13 @@
     "id": "REQ-566",
     "title": "Processes clearer and easier everywhere",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 2 20:40",
     "owner_quote": "\"everyone is confused by all of the processes\"",
     "rule": "Review every staff process and make each step, button and message clearer.",
     "done_when": "Each process shows its next step; staff confusion reports drop.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "Dec 4 21:10 map of every open staff report (Admin connector bug_reports_list, 22 open) to the branch that fixes it: handover photos not findable BR-451, 452 (okpohg, REQ-713: Returned opens the full photo form); All leads tab switching to Mine BR-454, 457, lead page and owner search crash BR-453, 460, Visitors page BR-442, 444, 445 (ffptnw); calls and \"servers busy\" BR-441, 443, 446, 447, 455, 458, 459, 462 (19zwb9 load fix, 2v4rw0 extensions); offer would not send BR-463 (366bqq); 01 Motors car year BR-464 (waits on the owner). Bookings already show Next step (one button for that step). Done when all of these are live and no new confusion report comes in for a week.",
+    "test": "GAP"
   },
   {
     "id": "REQ-567",
