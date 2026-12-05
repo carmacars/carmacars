@@ -12,6 +12,8 @@
 // 0191: the charges to the insurer of an insurance replacement print in their own boxes: VLF (43), LDW (45), T&LDW (46),
 // PAP/PEC (47), each with its rate a day, and Waiver Saver's amount in its white box (box 48 when it does not fit there).
 import type { AgreementExtra, AgreementVehicle } from '../agreement/extra.ts';
+import { BOX_POSITIONS } from './box-positions.ts';
+import { BOXES, SIGNED, boxOf } from './boxes.ts';
 
 export const PAGE_H = 841.89;
 export const PINK = { r: 255 / 255, g: 186 / 255, b: 204 / 255 };
@@ -599,7 +601,7 @@ export function layout(f0: BlindSpotFacts): Layout {
   let texts = t.filter((v2): v2 is Text => !!v2);
   // 0544: what staff typed over the form: the box's value replaced in its place (its N/A too); an empty value clears it
   for (const [box, value] of Object.entries(x.overrides ?? {})) {
-    const at0 = texts.find((v2) => v2.box === box) ?? texts.find((v2) => v2.box === `${box}-na`) ?? BOX_AT[box] ?? null;
+    const at0 = texts.find((v2) => v2.box === box) ?? texts.find((v2) => v2.box === `${box}-na`) ?? BOX_AT[box] ?? BOX_AT_OLD[box] ?? null;
     if (!at0) continue;
     texts = texts.filter((v2) => v2.box !== box && v2.box !== `${box}-na`);
     const nt = T(box, value, at0.x, at0.y, at0.w, { size: at0.size === 7 && at0.text === 'N/A' ? S : at0.size, align: at0.align, bold: at0.bold });
@@ -610,14 +612,33 @@ export function layout(f0: BlindSpotFacts): Layout {
 
 /** 0544: where a box is when the booking gave it no value (so a typed correction still has its place). */
 const BOX_AT: Record<string, Text> = Object.fromEntries(([
+  // REQ-606: every typeable box of the form, from box-positions.ts
+  ...BOX_POSITIONS.map(([box, x0, y, w, size, align, bold]) => [box, x0, y, w, size, align, bold] as const)
+] as Array<readonly [string, number, number, number, number?, ('center' | 'right' | null)?, boolean?]>).map(([box, x0, y, w, size, align, bold]) => [box, { box, text: '', x: x0, y, w, size: size ?? S, ...(align ? { align } : {}), ...(bold ? { bold } : {}) }]));
+const BOX_AT_OLD: Record<string, Text> = Object.fromEntries(([
   ['27', COL.original.x, ROW['27'], COL.original.w], ['28', COL.original.x, ROW['28'], COL.original.w], ['29', COL.original.x, ROW['29'], COL.original.w],
   ['31', COL.original.x, ROW['31'], COL.original.w], ['fuel-out', FUEL_TEXT.x, FUEL_TEXT.out, FUEL_TEXT.w], ['fuel-in', FUEL_TEXT.x, FUEL_TEXT.in, FUEL_TEXT.w],
   ['3', 22, 183.5, 220], ['4', 22, 204.5, 220], ['9', 22, 285.5, 136], ['insured', 22, 384, 296], ['claim', 22, 407.5, 296], ['adjuster', 22, 427, 264],
-  ['12', 22, 447.5, 264], ['13', 22, 468, 145]
+  ['12', 22, 447.5, 264], ['13', 22, 468, 145],
+  // REQ-201, BR-7: the charges, as the form prints them: the amount (right edge 577) and the rate a day (448)
+  ['42-amount', 577, 467, 72], ['cdw-amount', 577, 487.5, 72], ['43-amount', 577, 508, 72], ['44-amount', 577, 529, 72], ['45-amount', 577, 549, 72], ['46-amount', 577, 569.5, 72], ['47-amount', 577, 590, 72],
+  ['42-rate', 448, 467, 38], ['cdw-rate', 448, 487.5, 38], ['43-rate', 448, 508, 38], ['44-rate', 448, 529, 38], ['45-rate', 448, 549, 38], ['46-rate', 448, 569.5, 38], ['47-rate', 448, 590, 38]
 ] as Array<[string, number, number, number]>).map(([box, x0, y, w]) => [box, { box, text: '', x: x0, y, w, size: S }]));
 /** 0544: the boxes staff may type into, with their names on the form (Type into the agreement). */
-export const EDITABLE_BOXES: Array<[string, string]> = [
-  ['3', 'Renter name (3)'], ['4', 'Address (4)'], ['9', 'Licence number (9)'], ['28', 'K/M out (28)'], ['27', 'K/M in (27)'], ['29', 'K/M driven (29)'], ['31', 'K/M charged (31)'],
-  ['fuel-out', 'Fuel out'], ['fuel-in', 'Fuel in'], ['insured', 'Insured vehicle information'], ['claim', 'Claim number'], ['adjuster', 'Adjuster'],
-  ['12', 'Insurance company (12)'], ['13', 'Policy (13)'], ['14-1', 'Additional information (14), line 1'], ['14-2', 'Additional information (14), line 2']
-];
+const EDITABLE_LABELS: Record<string, string> = {
+  '3': 'Renter name (3)', '4': 'Address (4)', '9': 'Licence number (9)', '28': 'K/M out (28)', '27': 'K/M in (27)', '29': 'K/M driven (29)', '31': 'K/M charged (31)',
+  'fuel-out': 'Fuel out', 'fuel-in': 'Fuel in', insured: 'Insured vehicle information', claim: 'Claim number', adjuster: 'Adjuster',
+  '12': 'Insurance company (12)', '13': 'Policy (13)', '14-1': 'Additional information (14), line 1', '14-2': 'Additional information (14), line 2',
+  '44-amount': 'Winter tires: amount (44)', '44-rate': 'Winter tires: rate a day (44)', '42-amount': 'Underage fee: amount (42)', '42-rate': 'Underage fee: rate a day (42)',
+  'cdw-amount': 'CDW: amount', 'cdw-rate': 'CDW: rate a day', '43-amount': 'VLF: amount (43)', '43-rate': 'VLF: rate a day (43)', '45-amount': 'LDW: amount (45)', '45-rate': 'LDW: rate a day (45)',
+  '46-amount': 'T&LDW: amount (46)', '46-rate': 'T&LDW: rate a day (46)', '47-amount': 'PAP/PEC: amount (47)', '47-rate': 'PAP/PEC: rate a day (47)'
+};
+/** REQ-606: every box of the form staff may type into: the listed ones first, then each other box that has a place on the form (no signatures). */
+export const EDITABLE_BOXES: Array<[string, string]> = (() => {
+  const names = [...new Set([...Object.keys(EDITABLE_LABELS), ...Object.keys(BOX_AT), ...Object.keys(BOX_AT_OLD)])];
+  return names.filter((n) => !(boxOf(n) in SIGNED) && (boxOf(n) in BOXES)).map((n): [string, string] => {
+    const lab = EDITABLE_LABELS[n]; if (lab) return [n, lab];
+    const d = (BOXES[boxOf(n)] ?? n).split(/[:(]/)[0]?.trim() ?? n;
+    return [n, `${d} (${n})`];
+  });
+})();

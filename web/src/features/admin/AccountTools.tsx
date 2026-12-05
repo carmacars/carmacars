@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { SendGenerated } from '@/features/manual/SignRequests';
 import { inviteAccount, sendPasswordLink } from '@/server/actions/admin-portal';
 
 // Sign-in tools for Admins: invite a person into any role, and send anyone the link to choose a password.
@@ -46,6 +47,7 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
   const [pending, start] = useTransition();
   const [f, setF] = useState({ email: '', full_name: '', role: roles[0] ?? 'staff', functions: ['cs'] as string[], sales_work_mode: 'in_person', field_function: 'driver_detailer', owner_id: '', investor_id: '' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [agr, setAgr] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const pickRecord = (kind: 'owner' | 'investor', id: string) => {
     const r = (kind === 'owner' ? owners : investors).find((x) => x.id === id);
@@ -58,6 +60,7 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
       owner_id: f.role === 'owner' ? f.owner_id : undefined, investor_id: f.role === 'investor' ? f.investor_id : undefined });
     if (r.ok) {
       setErrs({});
+      setAgr(f.role === 'staff' ? r.data.user_id : null);
       setMsg({ ok: true, text: r.data.existed ? `${r.data.email} already signs in to CarmaCars: the role is added and no email was sent. Use Send password link if they need one.` : `Invitation sent to ${r.data.email}. The link works for 24 hours; send a new one from the list if it runs out.` });
       setF({ ...f, email: '', full_name: '', owner_id: '', investor_id: '' });
       router.refresh();
@@ -94,7 +97,8 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
           <select className="select" id="inv-f" value={f.field_function} onChange={(e) => setF({ ...f, field_function: e.target.value })}>
             <option value="driver">Driver</option><option value="detailer">Detailer</option><option value="driver_detailer">Driver and detailer</option></select>{err('field_function')}</div>}
       </div>
-      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Inviting' : 'Invite'}</button>{msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}</div>
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Inviting' : 'Invite'}</button>{msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}{agr && msg?.ok && <a className="link small" href={`/admin/settings/staff#staff-agr-${agr}`} data-testid="invite-agreement-link">Open their agreement in the list</a>}</div>
+      {agr && msg?.ok && <div className="stack" data-testid="invite-agreement"><p className="small">REQ-610: their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</p><SendGenerated docType="staff_agreement" who={agr} refresh={['/admin/settings/staff']} /></div>}
     </form>
   );
 }

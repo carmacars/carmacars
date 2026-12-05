@@ -39245,6 +39245,9 @@ export type Database = {
       server_instant_book: { Args: { p_number: string; p_user: string }; Returns: Json };
       server_instant_book_available: { Args: { p_user: string }; Returns: boolean };
       server_instant_book_pre5113: { Args: { p_number: string; p_user: string }; Returns: Json };
+      server_insurer_fax_prepare: { Args: { p_booking: string; p_by: string; p_version?: number }; Returns: Json };
+      server_insurer_fax_record: { Args: { p_booking: string; p_by: string; p_error?: string; p_invoice: string; p_provider: string; p_provider_id: string; p_status: string; p_to: string; p_version: number }; Returns: Json };
+      server_insurer_fax_update: { Args: { p_error?: string; p_provider_id: string; p_status: string }; Returns: Json };
       server_intent_ai_due: { Args: { p_limit?: number }; Returns: Json };
       server_intent_ai_result: { Args: { p: Json }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };

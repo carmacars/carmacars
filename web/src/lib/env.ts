@@ -50,6 +50,14 @@ const schema = z.object({
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET_PREFIX: z.string().default('carmacars-local-'),
+  /** 5562 (REQ-694): faxing an insurer estimate or invoice. telnyx needs TELNYX_API_KEY, FAX_CONNECTION_ID (a Fax Application) and
+   *  FAX_FROM_NUMBER (a fax-enabled number, +1...); off (the default) sends nothing; fake: local and tests. */
+  FAX_PROVIDER: z.enum(['telnyx', 'fake', 'off']).default('off'),
+  TELNYX_API_KEY: z.string().optional(),
+  /** the public key (base64) that signs Telnyx's webhooks: Mission Control > Keys & Credentials > Public Key */
+  TELNYX_PUBLIC_KEY: z.string().optional(),
+  FAX_CONNECTION_ID: z.string().optional(),
+  FAX_FROM_NUMBER: z.string().optional(),
   MAPS_PROVIDER: z.enum(['google', 'fake']).default('fake'),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   // r48 O (3080): the local background remover (rembg's server, `rembg s`, in a container on the company server) for the
