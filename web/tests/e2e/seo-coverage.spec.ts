@@ -162,8 +162,8 @@ test('mechanical work we arrange: a request, never our work, no questions; synon
 // 0123 (owner: "Include them in the per car pages."): the per car pages of the mechanical work we arrange, honest the same way
 test('mechanical work we arrange on the per car pages: a trusted shop, a rental meanwhile, no questions; in the vehicle sitemaps', async ({ page, request }) => {
   const ld = async () => (await page.locator('script[type="application/ld+json"]').allTextContents()).join(' ');
-  expect((await page.goto('/t/oil-change/volkswagen/jetta/2020/sportline/scarborough'))?.status()).toBe(200);
-  await expect(page.locator('h1')).toHaveText(/^Oil change for a 2020 Volkswagen Jetta Sportline in Scarborough$/);
+  expect((await page.goto('/t/oil-change/volkswagen/jetta/2020/scarborough'))?.status()).toBe(200);
+  await expect(page.locator('h1')).toHaveText(/^Oil change: 2020 Volkswagen Jetta in Scarborough$/);
   await expect(page.locator('body')).toContainText('the work is never done by CarmaCars');
   await expect(page.locator('body')).toContainText('trusted shop');
   await expect(page.locator('body')).not.toContainText('insurance replacement');
@@ -171,7 +171,7 @@ test('mechanical work we arrange on the per car pages: a trusted shop, a rental 
   expect(await ld()).not.toContain('FAQPage');
   expect(await ld()).not.toContain('"@type":"Service"');
   expect(await ld()).not.toContain('AggregateRating');
-  await expect(page.getByTestId('svc-rent-first').getByRole('link', { name: 'See cars to rent' })).toHaveAttribute('href', '/t/rental-car-while-car-is-in-the-shop/volkswagen/jetta/2020/sportline/scarborough');
+  await expect(page.getByTestId('svc-rent-first').getByRole('link', { name: 'See cars to rent' })).toHaveAttribute('href', '/t/rental-car-while-car-is-in-the-shop/volkswagen/jetta/2020/scarborough');
   const form = page.getByTestId('lead-form');
   await expect(form.locator('input[name="marketing"]')).toHaveCount(0);
   await form.locator('#vl-name').fill('Auto Car Test');

@@ -15,6 +15,9 @@ import { InventoryBlock, productLd, Questions, SpecsTable, standIn, VehicleHead 
 import { stockPhoto } from './photo';
 import { extras, ForSaleBlock, RentFirst } from './twin';
 import { LeadForm } from './LeadForm';
+import { chooseText, writeKit } from '@/features/kit';
+import { KitText } from '@/features/kit/KitText';
+import { vehicleInput, vehicleKit } from '@/features/kit/pages';
 import '@/styles/vehicles.css';
 
 // REQ-678: the matrix page, a model year in an Ontario place (/cars/<make>/<model>/<year>/<place>, and the same under /buy and
@@ -85,7 +88,14 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
   const use = ratingRange(sp);
   const lead = `The ${name} in ${where}: ${use ? `${use} combined, ` : ''}what it costs to run, what goes wrong, where to park and charge or fill up, what is on nearby, and our prices${p.city.km !== null ? `, ${p.city.km} km from us` : ''}.`;
   const F = (s: string) => fill(s, t);
-  const faq = depth.faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }));
+  // mechanical work we arrange with a trusted shop (lead auto_service) carries no questions; every other page keeps its own
+  const kind = kindOf(tree, tiers);
+  const faq = kind.auto ? [] : depth.faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }));
+  // the writing kit's text for a search term's page (what the term is about), seeded by the page's own address
+  const term = tree.term ? tiers.terms.find((x) => x.slug === tree.term!.slug) ?? null : null;
+  const text = term || tree.base === '/buy' ? chooseText(p.written, writeKit(vehicleKit(vehicleInput(p as never, { sp, dims: dimsFor(p.dims, p.model.name), path, mode: tree.base === '/buy' ? 'sale' : kind.mode,
+    term: term ? { slug: term.slug, name: term.name, phrase: term.phrase ?? null, kind: term.kind, lead: term.lead ?? null } : null,
+    x: { recalls: nhtsa?.recalls ? nhtsa.recalls.length : null, complaints: nhtsa?.complaints ?? null, forSale: nhtsa?.for_sale.length ?? 0 } }), t))) : null;
   return (
     <div className="p-vehicle" data-page="vehicle-year-place" data-tree={tree.base}>
       <JsonLd graph={[breadcrumbLd(trail, path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, path, image: img, description: lead, inv: p.inventory,
@@ -99,6 +109,7 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
           <SpecsTable sp={sp} seats={p.inventory.exact.find((c) => c.seats)?.seats ?? null} caption={`${name} powertrains`} />
         </section>
         <ServiceBlocks p={p} tree={tree} tiers={tiers} name={name} forSale={nhtsa?.for_sale ?? []} />
+        {text && <KitText sections={text.sections} source={text.source} look="vehicle" />}
         <DepthSections d={depth} look="vehicle" open={3} />
         <SiteReviews look="vehicle" />
         <FindForm p={p} tree={tree} tiers={tiers} name={name} where={where} />
