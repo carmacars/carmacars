@@ -56,7 +56,6 @@ import { filterApprovals, filterStaff, hiddenCount } from '@/features/staff/team
 import { GetForm } from '@/components/GetForm';
 import { StaffLine, type LineRow } from '@/features/phone/StaffLine';
 type Teams = { managers: Array<{ id: string; name: string }>; people: Record<string, { is_manager: boolean; manager_id: string | null; manager: string | null; team: number }> };
-import { CardReaderAdmin, type TerminalState } from '@/features/terminal/CardReaderAdmin';
 import { LeadTimeSettings } from '@/features/rates/LeadTimeEditor';
 import { StuckReport, type StuckReportData } from '@/features/help/StuckReport';
 import type { Tier } from '@/features/rates/lead-time';
@@ -83,6 +82,9 @@ const SITE_GROUPS: Array<[string, string[]]> = [
   ['Deposit link by text', ['deposit_link_auto', 'deposit_link_hours']],
   ['Business name, address and phone', ['business_name', 'business_street', 'business_city', 'business_region', 'business_postal_code', 'business_latitude', 'business_longitude', 'business_categories', 'business_description']]
 ];
+// Settings of providers the site no longer uses (Dec 4 2026): Workers AI budgets (the site's AI runs on the server's own model),
+// the Workers AI model of auto-replies. The columns stay for old rows; they are not shown.
+const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|release_hour|assistant_cushion|vision_daily_neurons)|chat_ai_(model|daily_neurons|total_daily_neurons)|phone_ai_daily_neurons|auto_reply_model)$/;
 const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   // hotfix 3650: the one switch for card payments (off, or the processor not taking charges: renters pay by e-Transfer)
   ['Card payments (off: renters pay by e-Transfer and upload the screenshot)', (k) => ['card_payments', 'card_provider', 'e_transfer_email'].includes(k)],
@@ -420,11 +422,6 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SaveForm table="program_settings" rowKey="current" testId="program-lead-alerts" fields={fieldsFrom(s.program, leadAlerts)} />
       </Card></>);
   }
-  // REQ-358, REQ-689: the S700 pairing is Stripe's (closed). With Airwallex, a payment taken on its reader is paired by itself
-  // (REQ-580 sweep) or linked on the booking with its int_ id (Link a payment, Record card payment).
-  case 'card-reader': return env().PAYMENTS_PROVIDER === 'airwallex'
-    ? (<>{head}<p className="small" data-testid="card-reader-airwallex">Card readers come with Airwallex (Airwallex POS), ordered and set up in the Airwallex web app. A payment taken on the reader is paired with its booking by itself within 6 hours, or flagged as a To do; to pair one at once, use Link a payment on the booking with the Airwallex payment id (int_...).</p></>)
-    : (<>{head}<CardReaderAdmin s={await door<TerminalState>(user.id, 'ops_read', 'terminal_state')} /></>);
   case 'class-rules': return (<>{head}<ClassRules data={await door<ClassRulesData>(user.id, 'ops_read', 'class_rules')} /></>);
   case 'forms': {
     // the registry forms, then the forms filled for every booking (0127: Blind Spot's rental agreement)
@@ -464,7 +461,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         <p className="small" data-testid="drive-key-state">{s.program.google_drive_api_key_set ? `A Google API key is set (ends ${String(s.program.google_drive_api_key_last4 ?? '')}). It is never shown in full.` : 'No key is set: the import reads the public folder page.'}</p>
         <SaveForm table="program_settings" rowKey="current" testId="program-drive-key" label="Save the key" fields={[{ name: 'google_drive_api_key', label: s.program.google_drive_api_key_set ? 'New key (replaces the one set; empty and Save removes it)' : 'Google API key (optional)', value: '', hint: 'A Google API key with the Drive API on. Set: the import lists and downloads through the Drive API and reads folders of any size.' }]} />
       </Card>
-      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length) return null; return (
+      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length) return null; return (
         <Card key={title} title={title}><details open={title === 'Booking requests and offers' || title.startsWith('Card payments')}><summary className="link">{ks.length} settings</summary>
           <SaveForm table="program_settings" rowKey="current" testId={`program-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.program, ks)} /></details></Card>); })}
       {/* r36 (2110): what the AI auto-replies did (their settings are the group above) */}
