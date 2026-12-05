@@ -17,6 +17,8 @@ export interface CompanyDocPage {
   id: string; title: string; kind: string; kind_label: string; notes: string | null; archived: boolean;
   current: CompanyDocVersion & { body_md: string | null; fields: Record<string, string> };
   history: CompanyDocVersion[];
+  /** the viewer's places among the signers (a shared login holds several) */
+  slots?: Array<{ slot_id: string; place: number; name: string; role_label: string; confirmed: boolean }>;
   me: { role_label: string; request_id: string | null; status: string | null; sha256: string | null; signer_name: string | null; cosign?: boolean; title: string | null; signed_at: string | null } | null;
 }
 export interface SignFacts {
@@ -40,8 +42,11 @@ export function placeholders(body: string): string[] {
 /** The placeholders still without a value. */
 export const missingFields = (body: string, fields: Record<string, string>) => placeholders(body).filter((k) => !(fields[k] ?? '').trim());
 
+/** Who fills an item (migration 5711): s1_ to s9_ is the signer in that place; anything else is shared (the first signer fills it, the others confirm). 0 = shared. */
+export const itemOwner = (key: string): number => (/^s[1-9]_/.test(key) ? Number(key[1]) : 0);
+
 /** A placeholder as a label: holdco_a_name becomes "Holdco a name". */
-export const fieldLabel = (k: string) => { const s = k.replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+export const fieldLabel = (k: string) => { const s = k.replace(/^s[1-9]_/, '').replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 /** The body as the agreement renderer's blocks (web/src/features/agreement/model.ts, as the person and owner agreements):
  *  "#" and "##" headings read as section headings; a fill-in still empty shows as a blank line to fill. */

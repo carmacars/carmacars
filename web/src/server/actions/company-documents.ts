@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
+import { DbError, rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import type { PackageInput, PackageResult } from '@/features/signing/PackageSignForm';
 import { assertAdmin } from '@/server/admin/data';
@@ -158,4 +158,38 @@ export async function companyDocumentSign(spec: { document: string; version: str
     done(spec.document);
     return { ok: true, data: { signed: 1, message: filed ? 'Signed. Everyone has signed: the signed copy is filed below and sent to each signer.' : 'Signed. Your signature is recorded with the date and time.' } };
   } catch (x) { return fail(x); }
+}
+
+/** A co-signer's personal email: send a six-digit code to it (the code is made here; only its hash is kept in the database). */
+export async function companyDocumentSendCode(request: string, email: string): Promise<ActionResult<{ email: string; minutes: number }>> {
+  try {
+    if (!UUID.test(request)) return fail('Unknown document.');
+    const user = await assertAdmin();
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0');
+    const r = (await rpc('server_company_document_code_issue', { p_by: user.id, p_request: request, p_email: email, p_code: code }, { role: 'service_role' })) as unknown as { email: string; minutes: number };
+    return { ok: true, data: { email: r.email, minutes: r.minutes } };
+  } catch (e) { return fail(e); }
+}
+
+/** The code typed back: true when it matches (the signature then accepts that email, once). */
+export async function companyDocumentCheckCode(request: string, email: string, code: string): Promise<ActionResult<{ verified: boolean; triesLeft?: number }>> {
+  try {
+    if (!UUID.test(request)) return fail('Unknown document.');
+    const user = await assertAdmin();
+    const r = (await rpc('server_company_document_code_check', { p_by: user.id, p_request: request, p_email: email, p_code: code }, { role: 'service_role' })) as unknown as { verified: boolean; tries_left?: number };
+    return { ok: true, data: { verified: r.verified, triesLeft: r.tries_left } };
+  } catch (e) { return fail(e); }
+}
+
+/** A signer fills in their part of a document's blanks, or confirms the shared ones (migration 5711). When that completes the document, it is sent for signing. */
+export async function companyDocumentFill(spec: { document: string; version: string; slot: string; values?: Record<string, string>; confirm?: boolean }): Promise<ActionResult<{ ready: boolean; sent: boolean; missing: string[]; unconfirmed: number }>> {
+  try {
+    if (!UUID.test(spec.version) || !UUID.test(spec.document) || !UUID.test(spec.slot)) return fail('Unknown document.');
+    const user = await assertAdmin();
+    const r = (await rpc('server_company_document_fill', { p_by: user.id, p: { version: spec.version, slot: spec.slot, values: spec.values ?? {}, confirm: !!spec.confirm } }, { role: 'service_role' })) as unknown as { ready: boolean; missing: string[]; unconfirmed: number };
+    let sent = false;
+    if (r.ready) { await sendForSigning(user.id, await sessionAal(), spec.version); sent = true; }
+    done(spec.document);
+    return { ok: true, data: { ready: r.ready, sent, missing: r.missing, unconfirmed: r.unconfirmed } };
+  } catch (e) { return fail(e); }
 }

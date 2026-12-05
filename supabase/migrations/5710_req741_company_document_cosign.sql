@@ -248,32 +248,137 @@ begin
   return jsonb_build_object('document', d.id, 'version_id', v.id, 'signed_document_id', v_doc);
 end $$;
 
--- ================================================================ 4. signing: the personal email of a shared login's signer
--- p.personal_email: required for a slot with a name; written on the sign request before the signature is taken (a refusal
--- later in the same call rolls it back). Not the login's own address, and not the one the other signer used.
+-- ================================================================ 4. signing: the personal email of a shared login's signer, confirmed by a code
+-- A slot with a name must (1) ask for a code to the personal email, (2) enter it (company_document_code_check, which keeps its
+-- failed tries), (3) sign with the same email: the wrapper below refuses the signature without a confirmed code for exactly that
+-- email, and uses it once. The code is made by the web server (crypto-random), only its SHA-256 is kept here (the email event
+-- carries it, as for every identity code). Five codes an hour, five tries a code, valid for esign_code_minutes (10 by default).
+create table if not exists company_document_email_codes (
+  request_id   uuid primary key references sign_requests (id) on delete cascade,
+  email        text not null,
+  code_hash    text not null,
+  expires_at   timestamptz not null,
+  attempts     integer not null default 0,
+  sends        integer not null default 0,
+  window_start timestamptz not null default now(),
+  verified_at  timestamptz
+);
+comment on table company_document_email_codes is '5710: the email code of a co-signer''s personal address (hash only), one row per sign request. Server only.';
+alter table company_document_email_codes enable row level security;
+revoke all on company_document_email_codes from public, anon, authenticated;
+grant all on company_document_email_codes to service_role;
+create policy admin_all on company_document_email_codes for all to authenticated using (app.is_admin()) with check (app.is_admin());
+-- the audit log keeps the change; the hash and the email are redacted
+create trigger audit_company_document_email_codes after insert or update or delete on company_document_email_codes for each row execute function app.audit_row('redact');
+
+-- the personal email of a slot with a name: letters, not the login's own, not the other signer's
+create function app.company_document_cosign_email(p_user uuid, p_request uuid, p_email text) returns text
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+begin
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' or char_length(v_email) > 200 then raise exception 'Enter your personal email address' using errcode = '22023'; end if;
+  if v_email = lower(coalesce((select u.email from users u where u.id = p_user), '')) then
+    raise exception 'Use your own email address, not the shared Admin login''s' using errcode = '22023';
+  end if;
+  if exists (select 1 from company_document_signers a join company_document_signers b on b.version_id = a.version_id and b.id <> a.id
+               join sign_requests q on q.id = b.sign_request_id
+              where a.sign_request_id = p_request and q.status = 'signed' and lower(q.signer_email) = v_email) then
+    raise exception 'The other signer used that email address: each signer uses their own' using errcode = '22023';
+  end if;
+  return v_email;
+end $$;
+
+-- a request this person may sign as a named slot (else null)
+create function app.company_document_cosign_request(p_user uuid, p_request uuid) returns sign_requests
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare
+  r sign_requests;
+begin
+  select * into r from sign_requests where id = p_request;
+  if r.id is null or r.doc_type <> 'company_document' or r.signer_user_id is distinct from p_user or r.status <> 'sent'
+     or not exists (select 1 from company_document_signers s where s.sign_request_id = r.id and s.signer_name is not null) then
+    raise exception 'Not found' using errcode = 'P0002';
+  end if;
+  return r;
+end $$;
+
+create function app.company_document_code_issue(p_user uuid, p_request uuid, p_email text, p_code text) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  r sign_requests := app.company_document_cosign_request(p_user, p_request);
+  v_email text := app.company_document_cosign_email(p_user, p_request, p_email);
+  c company_document_email_codes;
+  v_min integer := coalesce((app.settings()).esign_code_minutes, 10);
+  v_sends integer;
+begin
+  if coalesce(p_code, '') !~ '^[0-9]{6}$' then raise exception 'Bad code' using errcode = '22023'; end if;
+  select * into c from company_document_email_codes where request_id = r.id for update;
+  if c.request_id is not null and c.window_start > now() - interval '1 hour' and c.sends >= 5 then
+    raise exception 'Too many codes asked for: try again in an hour' using errcode = '23514';
+  end if;
+  v_sends := case when c.request_id is null or c.window_start <= now() - interval '1 hour' then 1 else c.sends + 1 end;
+  insert into company_document_email_codes (request_id, email, code_hash, expires_at, attempts, sends, window_start, verified_at)
+  values (r.id, v_email, encode(sha256(convert_to(r.id || ':' || p_code, 'UTF8')), 'hex'), now() + make_interval(mins => v_min), 0, v_sends, now(), null)
+  on conflict (request_id) do update set email = excluded.email, code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0,
+         sends = excluded.sends, window_start = case when v_sends = 1 then now() else company_document_email_codes.window_start end, verified_at = null;
+  perform app.emit_event('document_signing_code', 'sign_request', r.id,
+    jsonb_build_object('signer_email', v_email, 'signer_name', r.signer_name, 'code', p_code, 'document_label', 'the document: ' || r.title),
+    'cdoc_code:' || r.id || ':' || extract(epoch from clock_timestamp())::text);
+  return jsonb_build_object('sent', true, 'email', v_email, 'minutes', v_min);
+end $$;
+
+-- run in its own call so the failed tries are kept (a refusal inside the signing call would roll them back)
+create function app.company_document_code_check(p_user uuid, p_request uuid, p_email text, p_code text) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  r sign_requests := app.company_document_cosign_request(p_user, p_request);
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  c company_document_email_codes;
+begin
+  select * into c from company_document_email_codes where request_id = r.id for update;
+  if c.request_id is null or c.email <> v_email then raise exception 'Ask for a code to that email address first' using errcode = '23514'; end if;
+  if c.expires_at <= now() then raise exception 'That code has expired: ask for a new one' using errcode = '23514'; end if;
+  if c.attempts >= 5 then raise exception 'Too many wrong tries: ask for a new code' using errcode = '23514'; end if;
+  if c.code_hash = encode(sha256(convert_to(r.id || ':' || regexp_replace(coalesce(p_code, ''), '[^0-9]', '', 'g'), 'UTF8')), 'hex') then
+    update company_document_email_codes set verified_at = now(), attempts = attempts where request_id = r.id;
+    return jsonb_build_object('verified', true);
+  end if;
+  update company_document_email_codes set attempts = attempts + 1 where request_id = r.id;
+  return jsonb_build_object('verified', false, 'tries_left', 4 - c.attempts);
+end $$;
+
+create function public.server_company_document_code_issue(p_by uuid, p_request uuid, p_email text, p_code text) returns jsonb
+language sql security definer set search_path = public, app, pg_temp as $$ select app.company_document_code_issue(p_by, p_request, p_email, p_code) $$;
+create function public.server_company_document_code_check(p_by uuid, p_request uuid, p_email text, p_code text) returns jsonb
+language sql security definer set search_path = public, app, pg_temp as $$ select app.company_document_code_check(p_by, p_request, p_email, p_code) $$;
+revoke all on function app.company_document_cosign_email(uuid, uuid, text), app.company_document_cosign_request(uuid, uuid),
+  app.company_document_code_issue(uuid, uuid, text, text), app.company_document_code_check(uuid, uuid, text, text),
+  public.server_company_document_code_issue(uuid, uuid, text, text), public.server_company_document_code_check(uuid, uuid, text, text) from public, anon, authenticated;
+grant execute on function app.company_document_cosign_email(uuid, uuid, text), app.company_document_cosign_request(uuid, uuid),
+  app.company_document_code_issue(uuid, uuid, text, text), app.company_document_code_check(uuid, uuid, text, text),
+  public.server_company_document_code_issue(uuid, uuid, text, text), public.server_company_document_code_check(uuid, uuid, text, text) to service_role;
+
 alter function app.sign_request_sign(uuid, uuid, jsonb) rename to sign_request_sign_pre5710;
 create function app.sign_request_sign(p_user uuid, p_id uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   r sign_requests;
   v_email text;
+  c company_document_email_codes;
 begin
   select * into r from sign_requests where id = p_id;
-  -- one signer at a time per version: the other-signer email check below cannot be beaten by two simultaneous signs
+  -- one signer at a time per version: the other-signer email check cannot be beaten by two simultaneous signs
   perform 1 from company_document_versions x join company_document_signers s on s.version_id = x.id where s.sign_request_id = p_id for update of x;
   if r.doc_type = 'company_document' and r.signer_user_id is not distinct from p_user and r.status = 'sent'
      and exists (select 1 from company_document_signers s where s.sign_request_id = r.id and s.signer_name is not null) then
-    v_email := lower(btrim(coalesce(p ->> 'personal_email', '')));
-    if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' or char_length(v_email) > 200 then raise exception 'Enter your personal email address' using errcode = '22023'; end if;
-    if v_email = lower(coalesce((select u.email from users u where u.id = p_user), '')) then
-      raise exception 'Use your own email address, not the shared Admin login''s' using errcode = '22023';
-    end if;
-    if exists (select 1 from company_document_signers a join company_document_signers b on b.version_id = a.version_id and b.id <> a.id
-                 join sign_requests q on q.id = b.sign_request_id
-                where a.sign_request_id = r.id and q.status = 'signed' and lower(q.signer_email) = v_email) then
-      raise exception 'The other signer used that email address: each signer uses their own' using errcode = '22023';
+    v_email := app.company_document_cosign_email(p_user, r.id, p ->> 'personal_email');
+    select * into c from company_document_email_codes where request_id = r.id for update;
+    if c.request_id is null or c.verified_at is null or c.email <> v_email or c.verified_at < now() - interval '30 minutes' then
+      raise exception 'Confirm your personal email with the code we send you first' using errcode = '23514';
     end if;
     update sign_requests set signer_email = v_email where id = p_id;
+    delete from company_document_email_codes where request_id = r.id;   -- a code is used once
   end if;
   return app.sign_request_sign_pre5710(p_user, p_id, p);
 end $$;

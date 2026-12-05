@@ -61,3 +61,9 @@ test('stamping keeps the original page, fills the boxes and adds the certificate
   assert.match(p1, /Ada Example/); assert.match(p1, /Bo Example/); assert.match(p1, /2026-12-04/);
   assert.match(cert, /Certificate of signing/); assert.match(cert, /203\.0\.113\.9/); assert.match(cert, /ada@example\.test/); assert.match(cert, /a{64}/);
 });
+test('who fills an item: s1_ to s9_ the signer in that place, anything else is shared', async () => {
+  const { itemOwner, fieldLabel } = await import('./model.ts');
+  assert.equal(itemOwner('s1_holdco_name'), 1); assert.equal(itemOwner('s2_notice_address'), 2);
+  assert.equal(itemOwner('shares'), 0); assert.equal(itemOwner('s0_x'), 0); assert.equal(itemOwner('s10_x'), 0);
+  assert.equal(fieldLabel('s2_notice_address'), 'Notice address');
+});

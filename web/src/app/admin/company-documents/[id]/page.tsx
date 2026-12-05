@@ -7,7 +7,7 @@ import { AgreementView } from '@/features/agreement/AgreementView';
 import { CompanyDocUpload } from '@/features/admin/company-documents/CompanyDocUpload';
 import { PdfLayoutEditor } from '@/features/admin/company-documents/PdfLayoutEditor';
 import { isPdfMode, PDF_LAYOUT_KEY } from '@/features/company-documents/pdf-layout';
-import { CompanyDocFields, CompanyDocRetry, CompanyDocSign } from '@/features/admin/company-documents/CompanyDocSign';
+import { CompanyDocFields, CompanyDocFill, CompanyDocRetry, CompanyDocSign } from '@/features/admin/company-documents/CompanyDocSign';
 import { bodyBlocks, fieldLabel, statusLabel, type CompanyDocAdmin, type CompanyDocPage, type CompanyDocs } from '@/features/company-documents/model';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +43,11 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
           <li key={`${s.user_id}-${s.name}`}><span><b>{s.name}</b>, {s.role_label}</span><span className="ow-meta" data-testid="cdoc-signer-state">{s.signed ? `Signed ${s.signed_at ? when(s.signed_at) : ''}` : v.status === 'to_sign' ? 'Not signed yet' : 'Not sent yet'}</span></li>))}</ul>
         {v.status === 'draft' && !v.missing?.length && <CompanyDocRetry document={d.id} version={v.id} what="send" label="Send for signing" />}
         {v.status === 'signed' && !v.has_file && <CompanyDocRetry document={d.id} version={v.id} what="signed_copy" label="Make the signed copy" />}
+      </Card>
+    )}
+    {signable && !pdfMode && v.status === 'draft' && !v.frozen && keys.length > 0 && (d.slots?.length ?? 0) > 0 && (
+      <Card title="Fill in your part" testId="cdoc-fill-card">
+        <CompanyDocFill document={d.id} version={v.id} keys={keys} values={v.fields} slots={d.slots!} />
       </Card>
     )}
     {signable && !pdfMode && keys.length > 0 && (
