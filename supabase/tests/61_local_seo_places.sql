@@ -45,8 +45,8 @@ select test.ok('rating: none below seo_rating_min_reviews published reviews',
   public.business_rating() is null or ((public.business_rating() ->> 'count')::integer >= (app.settings()).seo_rating_min_reviews));
 
 -- ================================================================ 3. places
-select test.eq('regions: Canada 13, the United States 56 (states, DC, territories), Mexico 32; Ontario alone on (2402: our market)',
-  (select string_agg(country || '=' || n || '/' || on_, ',' order by country) from (select country, count(*) n, coalesce(string_agg(code, ' ') filter (where is_enabled), '') on_ from place_regions group by country) x), 'CA=13/CA-ON,MX=32/,US=56/');
+select test.eq('regions: Canada 13, the United States 56 (states, DC, territories), Mexico 32; every region on (5491, REQ-680: the places outside Ontario are deleted but the provinces, the USA and Mexico)',
+  (select string_agg(country || '=' || n || '/' || on_, ',' order by country) from (select country, count(*) n, count(*) filter (where is_enabled) on_ from place_regions group by country) x), 'CA=13/13,MX=32/32,US=56/56');
 select test.eq('places: the curated top', (select string_agg(slug || ':' || app.place_kind(kind), ',' order by id) from places where flags & 16 <> 0 and slug in ('canada', 'united-states', 'mexico', 'ontario', 'gta')),
   'canada:country,united-states:country,mexico:country,ontario:province,gta:area');
 select test.ok('places: the size cap is 16 GB by default (5075)', (app.settings()).place_db_cap_mb = 16384);

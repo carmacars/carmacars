@@ -3,6 +3,9 @@
 -- hold pages, and a language keeps its pages indexed while new strings wait for translation. Fixtures start with "sm".
 select test.suite('99 r37 SEO market');
 select test.mk_user('r37sm_admin', 'admin');
+-- 5491 (REQ-680) deleted the places outside Ontario and switched every region on; this suite checks the switches from
+-- the Ontario-only state 2402 left, and switches every region on again at its end
+update place_regions set is_enabled = (code = 'CA-ON') where is_enabled <> (code = 'CA-ON');
 
 select test.eq('market: Canada on, the United States and Mexico off',
   (select string_agg(country || '=' || on_::text, ',' order by country) from (select country, bool_or(is_enabled) on_ from place_regions group by country) x),
@@ -84,3 +87,5 @@ select test.throws('within reach: the range is checked', $$update program_settin
 select test.throws('anon: cannot read the SEO data', $$set local role anon; select app.seo_data()$$, 'permission');
 reset role;
 delete from app.gsc_page_query where key like 'sm %';
+
+update place_regions set is_enabled = true where not is_enabled;
