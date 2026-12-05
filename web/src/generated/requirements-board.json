@@ -3873,11 +3873,11 @@
   "id": "REQ-390",
   "title": "Deposit and payment link sent by email; email is the default",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Oct 30 (chat turns 2421, 2423, 2425; date inferred)",
   "done_when": "a confirmed booking gets one deposit link by email 24 hours before pickup; a failed send makes a task; offers and payment links default to email.",
-  "reason": "",
-  "test": ""
+  "reason": "5642 sends the deposit hold link by email first (a text only with no email, a task when both fail); 5731 shows \"Deposit link emailed\" on the Money tab and the field checklist. Offers and payment links defaulting to email are not yet checked.",
+  "test": "web/tests/e2e/release-21b.spec.ts \"deposit link before pickup\" (emailed, no text, Money tab, opened)"
  },
  {
   "id": "REQ-391",
