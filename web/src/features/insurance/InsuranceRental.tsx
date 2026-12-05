@@ -24,6 +24,8 @@ export interface InsRental {
   history: Array<{ at: string; note: string; by: string | null }>;
   may_money: boolean;
   insurers: Array<{ id: string; name: string }>;
+  /** REQ-552 (5851): the referral partner the rental is tied to; the partners an Admin may change it to (Admin only) */
+  referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
 }
 
 const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transfer', bank_transfer: 'Direct deposit' };
@@ -52,7 +54,11 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         ['Adjuster', [x.claim.adjuster_name, x.claim.adjuster_email, x.claim.adjuster_phone].filter(Boolean).join(', ') || 'not given'],
         ['Renter', [x.renter.name, x.renter.phone, x.renter.email].filter(Boolean).join(', ')],
         ['The insurer pays', b.bill_to === 'split' ? 'The rental only' : 'The rental and the fees'],
+        ['Referral partner', x.referral_partner?.name ?? 'None'],
         ...(b.notes ? [['Notes', b.notes] as [string, string]] : [])]} />
+      {x.partners && <Act action="referral_partner_credit" payload={{ booking: n }} label="Change the referral partner" variant="quiet" testId="ins-partner" refresh={R} done="Saved. The partner's kickback and the sourcer's commission follow."
+        fields={[{ name: 'partner', label: 'Referral partner', type: 'select', value: x.referral_partner?.id ?? '', options: [['', 'None'], ...x.partners.map((o) => [o.id, o.name] as [string, string])] },
+          { name: 'reason', label: 'Why', type: 'text', required: true }]} />}
     </Card>
 
     <Card title="Car and dates" testId="ins-car" aside={<span className="ins-actions">

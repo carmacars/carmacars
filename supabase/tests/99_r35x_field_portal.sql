@@ -3,6 +3,8 @@
 -- out with work open, onboarding prep, shifts given up, claimed and swapped, the pay details (SIN) and Sales for field staff.
 -- Fixtures "r35x"; example.test only.
 select test.suite('99 r35x field portal');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 update program_settings set field_jobs_auto = false, field_jobs_auto_assign = 'none', academy_gate = true, company_latitude = null, company_longitude = null;

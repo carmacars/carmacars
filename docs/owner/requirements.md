@@ -4434,9 +4434,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: no other owner account holds a shareholder car; a list shows each owner's terms matched.
 
 ### REQ-483 No automatic field shifts: the Admin plans next week's shifts by hand on the Sunday Admin call
-- Status: in progress
-- Proof: branch hr9-shifts-interviews (work in hand)
-- Test: GAP
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w7.md. 5850: program_settings.field_shifts_manual (on): the plan job makes no template or covering slot, no standing claim and no unclaimed or minimum alert; the offers job offers nothing; a person cannot book or claim a slot (field_shift_book, shift_claim_make); standing shifts fill nothing and no new one is set (fx_standing_fill, fx_standing_add); a given-up shift is offered to nobody and the Admins get one notice (fx_shift_cancel). 5852: draft slots (field_shift_slots.published_at null) and staged people (field_shift_plan_drafts) that no staff read shows; one planner (web/src/features/shift-plan/PlanWeek.tsx at /admin/field-jobs/plan, and /staff/fleet/plan for Fleet) lists next week's pickups and returns and adds shifts and people; Publish books them and sends ONE notice per person (staff alert rule shift_plan_published); the Admin call deck's "Plan next week's shifts" step links to it and shows done once the week is published (app.admin_call_slides, app.admin_call_view). Ported from the unmerged branch claude/project-thread-sjcb71 (5672, 5675, 5676). The e2e spec was not run locally
+- Test: supabase/tests/99_req483_manual_shifts.sql; supabase/tests/99_req483_plan_week.sql; supabase/tests/99_r50h2ux_admin_call.sql; web/src/features/shift-plan/model.test.ts; web/tests/e2e/req483-plan-week.spec.ts
 - Asked: Nov 29 13:54 (repeats REQ-053, Nov 26 14:42 and Nov 27 07:13)
 - Owner: "I told you to stop offering field staff shifts automatically, and this should be a thing that we do manually on Sundays during the admin call, but you have not done that."
 - Rule: Nothing offers, claims or assigns a field shift by itself: no template or covering slots, no standing weekly claims, no "claim your shifts" To do, push or text, no given-up shift offered to other staff, no open shifts for staff to claim. An Admin plans next week's shifts by hand in one screen, reached from a "Plan next week's shifts" step on the Sunday Admin call deck: it lists next week's pickups and returns that need field staff, and the Admin adds shifts and puts people on them. Staff see a shift and get its notice only after the Admin publishes the week. Jobs still reach the person on a held shift (REQ-054).
@@ -5078,6 +5078,24 @@ Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews an
 - Owner: "I think there should be one more stuff portal/account called a growth operator. which is in charge of all marketing and ads and SEO and leads. / Growth operator would also handle salespeople and lead generation and town hall and admin weekly calls. And reviewing analytics of each car."
 - Rule: Add a Growth operator role and portal: marketing, ads, SEO, leads, managing salespeople, lead generation, the town hall, the Admin weekly call and per-car analytics. It gets its own academy and agreement like other roles.
 - Done when: The role exists with its portal, academy and permissions; a test checks its access.
+
+### REQ-552 Darren sees commissions on Boshi's rentals; CAA rentals attributed
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w7.md. 5851: referral_partners.insurer_id (one partner per insurer, set on the partner's Edit); a new insurer rental of that insurer carries the partner (app.insurer_rental_create); an Admin changes or removes it per rental on the insurer rental's page (referral_partner_credit); setting the insurer opens an Admin To do (referral_partner_past) that leads to the partner's page, which lists the past rentals with no partner (the preview) and ties them on confirm (referral_partner_attribute_past), then closes the To do; nothing is tied by the migration. The sourcer's My sales lists each partner they sourced and every rental it referred with its date, the amount before tax, their commission and the status (va_read my_sourced_partners, web/src/features/sales/SourcedPartners.tsx); Admin sees the same rows on the partner's page. Commissions are computed only. Ported from claude/project-thread-sjcb71 (5674). Data step for the Admin: add the partner, its insurer and the sourcer, then work the To do
+- Test: supabase/tests/99_req552_sourcer.sql; web/src/features/va/tasks.test.ts
+- Asked: Dec 4 01:17 (recorded Dec 4 from the chat audit)
+- Owner: "darren can't see the commissions he's earning off of boshi's rentals"
+- Rule: Darren's partner view shows the commissions earned on Boshi's rentals. New CAA rentals are attributed to Boshi's partner setup. Review past rentals and fix.
+- Done when: Darren's view lists every Boshi rental with its commission; CAA rentals carry the partner.
+
+### REQ-627 Boshi referral partner: 60% of the insurer rentals he refers; Darren 10% as sourcer
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w7.md. The model is 2361 and 2424 (a partner's percentage of the rental before tax, no HST by default; a sourcer's percentage paid as a staff commission); 5851 ties insurer rentals to the partner and shows the sourcer's rows. Admin > Referral partners lists the partner's rate, the sourcer and their rate. The test: a $1,000.00 insurer rental gives the partner $600.00 and the sourcer $100.00, before tax, no tax on either. Data step for the Admin: add the partner at 60% with the sourcer at 10% and the insurer
+- Test: supabase/tests/99_req552_sourcer.sql
+- Asked: Nov 12 (recorded Dec 4 from the chat audit)
+- Owner: "add in boshi as a partner, he is referring insurer rentals and getting 60% on the rentals he refers (before tax and not getting tax on his commission) ... darren sourced boshi as a partner so darren gets 10% of the rentals that boshi refers (before tax and not getting tax on his commission)"
+- Rule: Boshi is a referral partner for insurer-billed rentals. He earns 60% of each rental he refers, worked out before tax, with no tax added on his commission. Darren sourced Boshi and earns 10% of each rental Boshi refers, before tax, no tax on the commission. Related: REQ-552, one-off H.
+- Done when: Admin > Partners lists Boshi at 60% and Darren at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.
 
 ## One-off actions from the audit
 

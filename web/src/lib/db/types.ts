@@ -10305,6 +10305,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      field_shift_plan_drafts: {
+        Row: {
+          id: string;
+          slot_id: string;
+          staff_id: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slot_id: string;
+          staff_id: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          slot_id?: string;
+          staff_id?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       field_shift_plans: {
         Row: {
           id: string;
@@ -10373,6 +10397,7 @@ export type Database = {
           auto_source: string | null;
           cover_booking_id: string | null;
           cover_leg: string | null;
+          published_at: string | null;
         };
         Insert: {
           id?: string;
@@ -10390,6 +10415,7 @@ export type Database = {
           auto_source?: string | null;
           cover_booking_id?: string | null;
           cover_leg?: string | null;
+          published_at?: string | null;
         };
         Update: {
           id?: string;
@@ -10407,6 +10433,7 @@ export type Database = {
           auto_source?: string | null;
           cover_booking_id?: string | null;
           cover_leg?: string | null;
+          published_at?: string | null;
         };
         Relationships: [];
       };
@@ -23376,6 +23403,7 @@ export type Database = {
           close_returned_exclude: string;
           close_returned_actor: string | null;
           investor_blended_months: number;
+          field_shifts_manual: boolean;
         };
         Insert: {
           id?: string;
@@ -24417,6 +24445,7 @@ export type Database = {
           close_returned_exclude?: string;
           close_returned_actor?: string | null;
           investor_blended_months?: number;
+          field_shifts_manual?: boolean;
         };
         Update: {
           id?: string;
@@ -25458,6 +25487,7 @@ export type Database = {
           close_returned_exclude?: string;
           close_returned_actor?: string | null;
           investor_blended_months?: number;
+          field_shifts_manual?: boolean;
         };
         Relationships: [];
       };
@@ -26616,6 +26646,7 @@ export type Database = {
           commission_hst: boolean;
           sourced_by: string | null;
           sourced_by_bps: number;
+          insurer_id: string | null;
         };
         Insert: {
           id?: string;
@@ -26649,6 +26680,7 @@ export type Database = {
           commission_hst?: boolean;
           sourced_by?: string | null;
           sourced_by_bps?: number;
+          insurer_id?: string | null;
         };
         Update: {
           id?: string;
@@ -26682,6 +26714,7 @@ export type Database = {
           commission_hst?: boolean;
           sourced_by?: string | null;
           sourced_by_bps?: number;
+          insurer_id?: string | null;
         };
         Relationships: [];
       };
@@ -38190,7 +38223,7 @@ export type Database = {
           live_url: string | null;
           partner_id: string | null;
           referral_partner_id: string | null;
-          source: string;
+          source: string | null;
           live_at: string | null;
           updated_by: string | null;
           created_at: string;
@@ -38207,6 +38240,7 @@ export type Database = {
           live_url?: string | null;
           partner_id?: string | null;
           referral_partner_id?: string | null;
+          source?: string | null;
           live_at?: string | null;
           updated_by?: string | null;
           created_at?: string;
@@ -38223,6 +38257,7 @@ export type Database = {
           live_url?: string | null;
           partner_id?: string | null;
           referral_partner_id?: string | null;
+          source?: string | null;
           live_at?: string | null;
           updated_by?: string | null;
           created_at?: string;
@@ -39224,7 +39259,7 @@ export type Database = {
       calc_payment_retry_at: { Args: { p_first_declined_at: string; p_retries_done: number }; Returns: string };
       calc_prorated_fee: { Args: { p_monthly_cents: number; p_days_active: number; p_days_in_month: number }; Returns: number };
       calc_refund_bps: { Args: { p_booked_at: string; p_received_at: string; p_start_at: string; p_non_refundable?: boolean; p_by_carmacars?: boolean }; Returns: number };
-      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
+      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_rental_charge_tiers: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_retransfer_payer: { Args: { p_months_on_fleet_policy: number; p_owner_default?: boolean; p_insurer_declined?: boolean; p_owner_failed_to_disclose?: boolean; p_free_after_months?: number }; Returns: string };
       calc_round: { Args: { n: number }; Returns: number };
@@ -40071,8 +40106,8 @@ export type Database = {
       server_wallet_check: { Args: { p_serial: string; p_token: string }; Returns: Json };
       server_wallet_due: { Args: { p_limit?: number }; Returns: Json };
       server_wallet_facts: { Args: { p_booking: string }; Returns: Json };
-      server_wallet_issue: { Args: { p_booking: string; p_platform: string }; Returns: Json };
       server_wallet_failed: { Args: { p_ids: string[] }; Returns: number };
+      server_wallet_issue: { Args: { p_booking: string; p_platform: string }; Returns: Json };
       server_wallet_pushed: { Args: { p_ids: string[] }; Returns: number };
       server_wallet_register: { Args: { p_serial: string; p_token: string; p_device: string; p_push: string }; Returns: string };
       server_wallet_serials: { Args: { p_device: string; p_since: string }; Returns: Json };
