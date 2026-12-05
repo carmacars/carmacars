@@ -40,7 +40,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
     {signable && (
       <Card title="Who signs" aside={<Badge s={v.status === 'signed' ? 'approved' : v.status === 'to_sign' ? 'awaiting_signature' : 'draft'}>{statusLabel(v.status)}</Badge>} testId="cdoc-signers">
         <ul className="ow-rows">{(v.signers ?? []).map((s) => (
-          <li key={s.user_id}><span><b>{s.name}</b>, {s.role_label}</span><span className="ow-meta" data-testid="cdoc-signer-state">{s.signed ? `Signed ${s.signed_at ? when(s.signed_at) : ''}` : v.status === 'to_sign' ? 'Not signed yet' : 'Not sent yet'}</span></li>))}</ul>
+          <li key={`${s.user_id}-${s.name}`}><span><b>{s.name}</b>, {s.role_label}</span><span className="ow-meta" data-testid="cdoc-signer-state">{s.signed ? `Signed ${s.signed_at ? when(s.signed_at) : ''}` : v.status === 'to_sign' ? 'Not signed yet' : 'Not sent yet'}</span></li>))}</ul>
         {v.status === 'draft' && !v.missing?.length && <CompanyDocRetry document={d.id} version={v.id} what="send" label="Send for signing" />}
         {v.status === 'signed' && !v.has_file && <CompanyDocRetry document={d.id} version={v.id} what="signed_copy" label="Make the signed copy" />}
       </Card>
@@ -62,7 +62,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
     {signable && (!pdfMode || mine || v.frozen || v.status === 'signed') && (
       <Card title={mine ? `Read and sign as ${mine.role_label}` : 'The document'} testId="cdoc-body">
         {mine
-          ? <CompanyDocSign document={d.id} version={v.id} request={mine.request_id!} sha={mine.sha256!} title={mine.title ?? d.title} signerName={mine.signer_name ?? ''} role={mine.role_label}>
+          ? <CompanyDocSign document={d.id} version={v.id} request={mine.request_id!} sha={mine.sha256!} title={mine.title ?? d.title} signerName={mine.signer_name ?? ''} role={mine.role_label} cosign={!!mine.cosign}>
               {pdfMode ? pdfView : <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} />}</CompanyDocSign>
           : <div style={{ maxHeight: '60dvh', overflowY: 'auto' }} tabIndex={0} role="region" aria-label={d.title}>{pdfMode ? pdfView : <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} />}</div>}
         {d.me?.status === 'signed' && <p className="small" data-testid="cdoc-you-signed">You signed{d.me.signed_at ? ` on ${when(d.me.signed_at)}` : ''}.</p>}
@@ -70,7 +70,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
     )}
     <Card title="New version" testId="cdoc-new-version">
       <p className="small muted">{signable ? 'A change to the text, the signers or a signed document is a new version: the earlier ones are kept, and the signing starts again on the new one.' : 'The earlier versions are kept.'}</p>
-      <CompanyDocUpload admins={admins} document={d.id} signable={signable} pdfSign={pdfMode} signers={(v.signers ?? []).map((x) => ({ user_id: x.user_id, role_label: x.role_label }))} testId="cdoc-version" />
+      <CompanyDocUpload admins={admins} document={d.id} signable={signable} pdfSign={pdfMode} signers={(v.signers ?? []).map((x) => ({ user_id: x.user_id, role_label: x.role_label, ...(x.cosign ? { name: x.name } : {}) }))} testId="cdoc-version" />
     </Card>
     <Card title={`Version history (${d.history.length})`} testId="cdoc-history">
       <ul className="small">{d.history.map((h) => (

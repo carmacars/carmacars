@@ -52,11 +52,11 @@ export async function fileSignedCopy(userId: string, aal: Aal, versionId: string
   const rows: SignatureRow[] = [];
   for (const [i, x] of f.signers.entries()) {
     if (x.method === 'drawn' && x.drawn_path) { const png = await s.get('agreements', x.drawn_path).catch(() => null); if (png) images.set(i, png); }
-    rows.push({ party: x.role_label, name: x.name, signature: x.method === 'drawn' ? 'Drawn signature' : `Typed: ${x.typed_name ?? x.name}`, when: x.signed_at ? when(x.signed_at) : '' });
+    rows.push({ party: x.role_label, name: x.signer_email ? `${x.name} (${x.signer_email})` : x.name, signature: x.method === 'drawn' ? 'Drawn signature' : `Typed: ${x.typed_name ?? x.name}`, when: x.signed_at ? when(x.signed_at) : '' });
   }
   const lines: string[][] = [['Document', `${f.title}, version ${f.version}`], ['Document SHA-256', f.to_sign_sha256 ?? '']];
   for (const x of f.signers) {
-    lines.push([`${x.role_label}: ${x.name}`, `${x.signed_at ? when(x.signed_at) : ''}; method ${x.method ?? ''}${x.ip_address ? `; IP address ${x.ip_address}` : ''}${x.user_agent ? `; device ${x.user_agent}` : ''}${x.document_sha256 ? `; SHA-256 ${x.document_sha256}` : ''}`]);
+    lines.push([`${x.role_label}: ${x.name}${x.signer_email ? ` <${x.signer_email}>` : ''}`, `${x.signed_at ? when(x.signed_at) : ''}; method ${x.method ?? ''}${x.ip_address ? `; IP address ${x.ip_address}` : ''}${x.user_agent ? `; device ${x.user_agent}` : ''}${x.document_sha256 ? `; SHA-256 ${x.document_sha256}` : ''}`]);
   }
   const last = f.signers.map((x) => x.signed_at ?? '').sort().pop();
   const pdf = await agreementPdf(documentBlocks(f, rows), { title: `${f.title}, version ${f.version}, signed`, createdAt: last ? new Date(last) : new Date(), images,
@@ -74,7 +74,7 @@ async function filePdfSignedCopy(userId: string, aal: Aal, versionId: string, f:
   const signers = [];
   for (const x of f.signers) {
     const drawnPng = x.method === 'drawn' && x.drawn_path ? await s.get('agreements', x.drawn_path).catch(() => null) : null;
-    signers.push({ name: x.name, role: x.role_label, signedAt: x.signed_at ?? '', method: x.method, typedName: x.typed_name, drawnPng, ip: x.ip_address, device: x.user_agent, sha: x.document_sha256 });
+    signers.push({ name: x.name, email: x.signer_email, role: x.role_label, signedAt: x.signed_at ?? '', method: x.method, typedName: x.typed_name, drawnPng, ip: x.ip_address, device: x.user_agent, sha: x.document_sha256 });
   }
   const last = f.signers.map((x) => x.signed_at ?? '').sort().pop();
   const pdf = await stampPdf({ source, boxes: parseLayout(f.fields[PDF_LAYOUT_KEY]), signers, title: `${f.title}, version ${f.version}`, sourceSha: f.to_sign_sha256 ?? '', createdAt: last ? new Date(last) : new Date() });

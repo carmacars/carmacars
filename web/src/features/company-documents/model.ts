@@ -3,7 +3,7 @@
 // actions, the connector and the unit tests share. Pure. The body is never in the repository: it is given at run time.
 import { markdown, type Block, type SignatureRow } from '../agreement/model.ts';
 
-export interface CompanyDocSigner { user_id: string; name: string; email?: string | null; role_label: string; request_id: string | null; signed: boolean | null; signed_at: string | null; method: string | null }
+export interface CompanyDocSigner { user_id: string; name: string; email?: string | null; role_label: string; cosign?: boolean; request_id: string | null; signed: boolean | null; signed_at: string | null; method: string | null }
 export interface CompanyDocVersion {
   id: string; version: number; file_kind: 'pdf' | 'signable'; status: 'filed' | 'draft' | 'to_sign' | 'signed'; has_file: boolean; size_bytes: number | null;
   note: string | null; created_at: string; sent_at: string | null; signed_at: string | null; uploaded_by: string | null;
@@ -17,12 +17,12 @@ export interface CompanyDocPage {
   id: string; title: string; kind: string; kind_label: string; notes: string | null; archived: boolean;
   current: CompanyDocVersion & { body_md: string | null; fields: Record<string, string> };
   history: CompanyDocVersion[];
-  me: { role_label: string; request_id: string | null; status: string | null; sha256: string | null; signer_name: string | null; title: string | null; signed_at: string | null } | null;
+  me: { role_label: string; request_id: string | null; status: string | null; sha256: string | null; signer_name: string | null; cosign?: boolean; title: string | null; signed_at: string | null } | null;
 }
 export interface SignFacts {
   document_id: string; version_id: string; title: string; version: number; status: string; kind_label: string; body_md: string; fields: Record<string, string>;
   missing: string[]; to_sign_sha256: string | null; content_sha256: string; has_signed_copy: boolean;
-  signers: Array<{ user_id: string; name: string; role_label: string; request_id: string | null; status: string | null; signed_at: string | null; method: string | null;
+  signers: Array<{ user_id: string; name: string; role_label: string; cosign?: boolean; signer_email?: string | null; request_id: string | null; status: string | null; signed_at: string | null; method: string | null;
     typed_name: string | null; drawn_path: string | null; ip_address: string | null; user_agent: string | null; document_sha256: string | null }>;
 }
 

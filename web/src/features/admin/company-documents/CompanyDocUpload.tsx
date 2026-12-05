@@ -13,7 +13,7 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
   const router = useRouter();
   const [open, setOpen] = useState(!document);
   const [mode, setMode] = useState<'pdf' | 'pdfsign' | 'text'>(pdfSign || !document ? 'pdfsign' : signable ? 'text' : 'pdf');
-  const [signers, setSigners] = useState<Array<{ user_id: string; role_label: string }>>(initial.length || document ? initial : admins.map((a) => ({ user_id: a.id, role_label: 'Signer' })));
+  const [signers, setSigners] = useState<Array<{ user_id: string; role_label: string; name?: string }>>(initial.length || document ? initial : admins.map((a) => ({ user_id: a.id, role_label: 'Signer' })));
   const [name, setName] = useState(title ?? '');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
@@ -22,7 +22,7 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
     setMsg(null);
     if (document) form.set('document', document);
     form.set('mode', mode);
-    form.set('signers', JSON.stringify(signers.map((s) => ({ user_id: s.user_id, role_label: s.role_label.trim() || 'Signer' }))));
+    form.set('signers', JSON.stringify(signers.map((s) => ({ user_id: s.user_id, role_label: s.role_label.trim() || 'Signer', ...(s.name?.trim() ? { name: s.name.trim() } : {}) }))));
     const r = await companyDocumentSave(form);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     if (r.data.file_kind === 'signable') { router.push(`/admin/company-documents/${r.data.document}`); return; }
@@ -53,12 +53,21 @@ export function CompanyDocUpload({ kinds, admins, document, title, signable, pdf
           <textarea className="textarea" name="body_md" rows={10} maxLength={200000} data-testid={`${testId}-body`} /></label>}
         <fieldset className="stack" data-testid={`${testId}-signers`}><legend className="label">Who signs it (Admins only)</legend>
           {admins.map((a) => {
-            const s = signers.find((x) => x.user_id === a.id);
+            const mine = signers.map((x, i) => ({ x, i })).filter((e) => e.x.user_id === a.id);
             return (
-              <div key={a.id} className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                <label className="check"><input type="checkbox" checked={!!s} onChange={(e) => toggle(a.id, e.target.checked)} data-testid={`${testId}-signer`} /><span>{a.name}</span></label>
-                {s && <input className="input" aria-label={`${a.name}'s role`} placeholder="Role, for example: Principal of Side A, and for Holdco A" maxLength={160} value={s.role_label}
-                  onChange={(e) => setSigners((x) => x.map((y) => (y.user_id === a.id ? { ...y, role_label: e.target.value } : y)))} data-testid={`${testId}-role`} />}
+              <div key={a.id} className="stack">
+                <label className="check"><input type="checkbox" checked={mine.length > 0} onChange={(e) => toggle(a.id, e.target.checked)} data-testid={`${testId}-signer`} /><span>{a.name}</span></label>
+                {mine.map(({ x, i }) => (
+                  <div key={i} className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                    {mine.length > 1 || x.name ? <input className="input" aria-label={`Name of the person signing from ${a.name}'s login`} placeholder="Name of the person signing" maxLength={120} value={x.name ?? ''}
+                      onChange={(e) => setSigners((all) => all.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} data-testid={`${testId}-name`} /> : null}
+                    <input className="input" aria-label={`${a.name}'s role`} placeholder="Role, for example: Principal of Side A, and for Holdco A" maxLength={160} value={x.role_label}
+                      onChange={(e) => setSigners((all) => all.map((y, j) => (j === i ? { ...y, role_label: e.target.value } : y)))} data-testid={`${testId}-role`} />
+                    {mine.length > 1 && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setSigners((all) => all.filter((_, j) => j !== i))}>Remove</button>}
+                  </div>))}
+                {mine.length > 0 && mine.length < 5 && <button type="button" className="btn btn--ghost btn--sm" data-testid={`${testId}-add-person`}
+                  onClick={() => setSigners((all) => { const first = all.findIndex((y) => y.user_id === a.id); const next = all.map((y, j) => (j === first && !y.name ? { ...y, name: a.name } : y)); return [...next, { user_id: a.id, role_label: '', name: '' }]; })}>
+                  Another person signs from this login</button>}
               </div>
             );
           })}

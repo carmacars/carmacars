@@ -5,7 +5,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf
 import type { Box } from './pdf-layout.ts';
 
 export interface StampSigner {
-  name: string; role: string; signedAt: string; method: string | null; typedName?: string | null; drawnPng?: Uint8Array | null;
+  name: string; email?: string | null; role: string; signedAt: string; method: string | null; typedName?: string | null; drawnPng?: Uint8Array | null;
   ip?: string | null; device?: string | null; sha?: string | null;
 }
 export interface StampInput { source: Uint8Array; boxes: Box[]; signers: StampSigner[]; title: string; sourceSha: string; createdAt: Date }
@@ -69,6 +69,7 @@ function certificate(doc: PDFDocument, sans: PDFFont, bold: PDFFont, i: StampInp
   line(`SHA-256 of the document as sent: ${i.sourceSha}`, sans, 8, 12);
   i.signers.forEach((s, n) => {
     line(`${n + 1}. ${s.name}, ${s.role}`, bold, 10, 3);
+    if (s.email) line(`Personal email ${s.email}`, sans, 9, 2);
     line(`Signed ${stampOf(s.signedAt)} by ${s.method === 'drawn' ? 'drawn signature' : 'typed name'}`, sans, 9, 2);
     if (s.ip) line(`IP address ${s.ip}`, sans, 9, 2);
     if (s.device) line(`Device ${s.device}`, sans, 8, 2);
