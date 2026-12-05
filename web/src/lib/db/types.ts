@@ -23256,6 +23256,9 @@ export type Database = {
           townhall_attend_share_bps: number;
           exit_notice_months: number;
           hiring_ai_short: boolean;
+          phone_ext_key: string | null;
+          phone_ext_prompt: string;
+          phone_ext_greeting: string;
         };
         Insert: {
           id?: string;
@@ -24285,6 +24288,9 @@ export type Database = {
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
           hiring_ai_short?: boolean;
+          phone_ext_key?: string | null;
+          phone_ext_prompt?: string;
+          phone_ext_greeting?: string;
         };
         Update: {
           id?: string;
@@ -25314,6 +25320,9 @@ export type Database = {
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
           hiring_ai_short?: boolean;
+          phone_ext_key?: string | null;
+          phone_ext_prompt?: string;
+          phone_ext_greeting?: string;
         };
         Relationships: [];
       };
@@ -31152,6 +31161,48 @@ export type Database = {
         Update: {
           user_id?: string;
           last_seen_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_voicemails: {
+        Row: {
+          id: string;
+          user_id: string;
+          extension: string;
+          from_number: string | null;
+          call_sid: string;
+          recording_sid: string | null;
+          storage_key: string | null;
+          seconds: number | null;
+          error: string | null;
+          created_at: string;
+          saved_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          extension: string;
+          from_number?: string | null;
+          call_sid: string;
+          recording_sid?: string | null;
+          storage_key?: string | null;
+          seconds?: number | null;
+          error?: string | null;
+          created_at?: string;
+          saved_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          extension?: string;
+          from_number?: string | null;
+          call_sid?: string;
+          recording_sid?: string | null;
+          storage_key?: string | null;
+          seconds?: number | null;
+          error?: string | null;
+          created_at?: string;
+          saved_at?: string | null;
         };
         Relationships: [];
       };
@@ -39191,6 +39242,12 @@ export type Database = {
       server_esign_use_saved: { Args: { p_session: string; p_part: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_view: { Args: { p_session: string }; Returns: Json };
       server_etransfer_receive: { Args: { p: Json }; Returns: Json };
+      server_ext_menu: { Args: never; Returns: Json };
+      server_ext_ring: { Args: { p: Json }; Returns: Json };
+      server_ext_script: { Args: { p_user: string }; Returns: string };
+      server_ext_voicemail_id: { Args: { p_call_sid: string }; Returns: string };
+      server_ext_voicemail_saved: { Args: { p: Json }; Returns: Json };
+      server_ext_voicemail_start: { Args: { p: Json }; Returns: Json };
       server_extension_payment_facts: { Args: { p_extension: string; p_by: string }; Returns: Json };
       server_file_access: { Args: { p_user: string; p_kind: string; p_key: string }; Returns: boolean };
       server_file_record: { Args: { p_kind: string; p_key: string; p_bucket: string; p_path: string; p_sha256: string; p_title: string }; Returns: string };
@@ -39592,6 +39649,7 @@ export type Database = {
       server_voice_presence: { Args: { p_user: string; p: Json }; Returns: Json };
       server_voice_ring: { Args: { p: Json }; Returns: Json };
       server_voice_settings: { Args: never; Returns: Json };
+      server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
       server_webhook_event_claim: { Args: { p_provider: string; p_event_id: string; p_event_type?: string; p_booking?: string; p_summary?: Json }; Returns: Json };
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };

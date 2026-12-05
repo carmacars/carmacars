@@ -3,7 +3,7 @@ import './phone.css';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { answer, audioDevices, chooseMicrophone, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, sendDigit, startVoice, subscribeVoice,
-  toggleHold, toggleMute, voiceContacts, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
+  toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
 import { e164, prettyNumber } from './quo-links';
 
 // The browser's phone (release 44, migration 2790), on every page of the staff and Admin portals. r50 hotfix 2: a call
@@ -11,6 +11,7 @@ import { e164, prettyNumber } from './quo-links';
 // microphone choice and a red End button; Answer and Decline for an incoming call; a keypad dialer to call any number
 // (the round Phone button at the bottom left when there is no call) and the person's contacts (5092). On a phone the screen covers the page; on a computer
 // it is a card at the bottom left (the caller pop-up keeps the bottom right). quiet: viewing as someone else (no phone).
+// REQ-763: a call held by another tab of this browser (st.remote) shows here too; its buttons work it in that tab.
 
 const IDLE: VoiceState = { phase: 'idle' };
 const KEYS: Array<[string, string]> = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
@@ -89,11 +90,15 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
           <p className="vc-name" data-testid="voice-who">{who}</p>
           {number && <p className="vc-number">{number}</p>}
           <p className="vc-status" role="status" data-testid="voice-status">{status}</p>
+          {st.remote && <p className="vc-hint small muted" data-testid="voice-remote">The call sound plays in another CarmaCars tab of this browser. The buttons here work it.</p>}
         </div>
+        {/* 5521 (REQ-547): on a call you placed, what to say if it goes to voicemail (with your extension) */}
+        {st.out && !pad && (st.phase === 'calling' || st.phase === 'in_call') && voicemailScript() && <p className="vc-hint small" data-testid="voice-vm-script">
+          <b>Voicemail?</b> Say: &ldquo;{voicemailScript()}&rdquo;</p>}
         {st.phase === 'in_call' && (pad ? keypad('voice-dtmf') : <div className="vc-ctrls">
           <Ctl label={st.muted && !st.held ? 'Unmute' : 'Mute'} on={!!st.muted && !st.held} d={st.muted && !st.held ? MIC_OFF : MIC} onClick={toggleMute} disabled={!!st.held} why="Press Resume first" testId="voice-mute" />
           <Ctl label="Keypad" d={PAD} onClick={() => setPad(true)} testId="voice-pad" />
-          <Ctl label="Speaker" on={!!audio} d={SPEAKER} onClick={() => setAudio(audio ? null : audioDevices())} testId="voice-audio" />
+          {!st.remote && <Ctl label="Speaker" on={!!audio} d={SPEAKER} onClick={() => setAudio(audio ? null : audioDevices())} testId="voice-audio" />}
           <Ctl label={st.held ? 'Resume' : 'Hold'} on={!!st.held} d={HOLD} onClick={toggleHold} testId="voice-hold" />
         </div>)}
         {st.phase === 'in_call' && audio && !pad && <AudioPick a={audio} onChange={() => setAudio(audioDevices())} />}

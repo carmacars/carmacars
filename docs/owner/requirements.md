@@ -5287,27 +5287,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)
 
 ### REQ-543 Voicemail is one blanket greeting with name and position
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "hello, thank you for calling my extension, [name], [position]"
 - Rule: Staff extension voicemail is one blanket greeting that says the staff member's name and position. Staff cannot set their own greeting.
 - Done when: Calling an extension that is not answered plays the blanket greeting with the right name and position.
 
+- Dec 4 (REQ-729): built as one extension line (Quo option, then Twilio asks for the extension); the greeting is Program setting phone_ext_greeting.
 ### REQ-544 No fallback to the main line when an extension is not answered
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line"
 - Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
 - Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
+- Confirmed: Dec 4 20:10, the owner chose voicemail again over sending an unanswered extension back to Quo (REQ-769 declined).
 
 ### REQ-545 Reuse an extension number when staff leave
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "reuse that extension number for a different staff member"
 - Rule: A leaver's extension and Twilio number go back into a pool and are given to the next hire. No new number is bought while one is free.
@@ -5323,9 +5325,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 3 16:20
 - Owner: "always leave a voice message that says their extension number"
 - Rule: When a sales call is not answered, the portal prompts the salesperson with a short script, or leaves an automated voicemail naming the extension.
@@ -5648,9 +5650,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A claimed lead is invisible to others; an owner lead renews on interaction.
 
 ### REQ-582 Syed is sales only
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 4 16:24 UTC, Admin connector set_staff_functions (owner's yes on the decision card): functions sales, cs became sales; sales_work_mode in_person kept
+- Test: GAP (a data change on one profile; list_staff shows functions ["sales"])
 - Asked: Dec 3 16:20
 - Owner: "remove customer service from syed's profile, make sure hes only sales"
 - Rule: Syed has the sales function only.
@@ -7006,3 +7008,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: chose "Only refer those who fail".
 - Rule: the blanket referral of every customer service, Fleet and Finance applicant to Sales is off; only applicants who fail screening are referred.
 - Done when: the blanket referral is off and only applicants who fail screening are referred; built in migration 5500.
+
+### REQ-729 Extensions: whichever is cheaper, a prompt to enter an extension
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0: migration 5521 (extensions given automatically, one extension line, blanket voicemail, no fallback, reuse on leave)
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
+- Asked: Dec 4 15:40
+- Owner: "Ideally, it's more like the QUO menu has a prompt to tell people to input the extension number if they have it at any point, and the extension number routes to the Twilio phone number for each staff member, and whether the Twilio phone number for the staff member is a extension number or their own phone number doesn't really matter. Just do whatever is cheaper."
+- Rule: Quo's phone menu takes one digit (0 to 9; Quo support page "Phone menu", checked Dec 4), so Quo gets one option (Program setting phone_ext_key) that forwards to the Twilio business number, and Twilio asks for the extension. No Twilio number per person (cheaper: no $1.15 a month each, no Quo edit when staff change). Replaces the per-person number in REQ-132.
+- Done when: A caller to the main line presses the Quo option, enters a staff member's extension and that person's browser phone rings; nobody answers: the blanket greeting and a voicemail, no other call leg.
+
+### REQ-763 Many staff tabs open at once: no crash, full access, calls still ring
+- Status: in progress
+- Proof: branch claude/project-thread-r4ewt3, migration 5900; load test results in docs/changes/2026-12-04-many-staff-tabs.md; not live until deployed
+- Test: web/src/lib/tabs/lead.test.ts; web/src/features/phone/voice-tabs.test.ts; web/src/features/live/realtime/hub.test.ts; supabase/tests/99_req763_voice_busy.sql; web/tests/load/staff-tabs.mjs
+- Asked: Dec 4 15:36
+- Owner: "We will have times when there are more than 20 tabs open for staff, maybe even more than 50. So make sure the website doesn't crash because of that, and everyone has full access during those moments. And also make sure that we're able to still take phone calls in those situations as well."
+- Rule: Many open staff tabs never multiply the load on the server or the phone. One tab per browser holds the ringing phone; every tab shows and works an incoming call; hidden tabs do no work.
+- Done when: 100 staff tabs open at once load with no failure, a staff page stays fast while they are open, each browser registers one phone, and a call is answered from any tab.
+
+### REQ-766 A caller who enters no extension goes to the Quo main line
+- Status: in progress
+- Proof: branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts incomingWebhook, mainLineTwiml); not live until deployed
+- Test: web/src/features/phone/twilio.test.ts
+- Asked: Dec 4 18:10 and 18:31
+- Owner: "just the extension number that belongs to the staff member rings, not all staff." | "When nobody puts in an extension line on the Twilio lines, then it should call the QUO line."
+- Rule: On the Twilio extension line, a caller who enters no extension (or a wrong one twice) is forwarded to the Quo main line (the site's phone number). No staff browser rings for that call. An entered extension rings only its owner (REQ-729); unanswered, voicemail only (REQ-544).
+- Done when: A test call to the Twilio line with no digits rings the Quo main line and no staff browser.
