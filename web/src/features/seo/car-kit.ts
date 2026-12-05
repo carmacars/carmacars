@@ -162,8 +162,10 @@ export function renterTypes(specs: KitSpec[]): Array<{ type: string; why: string
 export interface KitEstimate { item: string; value: string; basis: string }
 export const ESTIMATE_DATE = 'December 2026';
 // price of one all-season tire and one alloy wheel by rim diameter in inches (CAD, Ontario retail estimate)
-const TIRE_CAD: Record<number, number> = { 14: 125, 15: 140, 16: 165, 17: 190, 18: 225, 19: 270, 20: 330, 21: 400, 22: 470 };
-const RIM_CAD: Record<number, number> = { 14: 120, 15: 140, 16: 180, 17: 230, 18: 290, 19: 360, 20: 450, 21: 560, 22: 680 };
+// 14 to 19 in: median of Walmart.ca all-season listings for the usual size (175/65R14 to 235/40R19), read Dec 5 2026; 20 to 22 in: own estimate (too few listings).
+const TIRE_CAD: Record<number, number> = { 14: 90, 15: 150, 16: 180, 17: 215, 18: 265, 19: 320, 20: 330, 21: 400, 22: 470 };
+// 15 to 17 in: Walmart.ca alloy wheel listings (single wheels $239 to $283, sets of four $816 to $1,032), Dec 5 2026; others: own estimate.
+const RIM_CAD: Record<number, number> = { 14: 120, 15: 205, 16: 230, 17: 270, 18: 320, 19: 380, 20: 450, 21: 560, 22: 680 };
 const money0 = (n: number) => `$${int(n)}`;
 
 /** The usual size of a car by its EPA class, used only where the car's own figures are missing: oil-change price band and rim size. */
@@ -204,8 +206,8 @@ export function estimateFigures(specs: KitSpec[], year?: number | null, segment?
   const rimIn = ts ? Number(ts[3]) : (seg?.rim ?? null);
   if (rimIn && TIRE_CAD[rimIn]) {
     const how = ts ? `size ${ts[0]}` : `a typical ${rimIn}-inch wheel for the EPA class ${seg!.label.toLowerCase()}`;
-    out.push({ item: 'Tires, a set of four', value: `about ${money0(TIRE_CAD[rimIn]! * 4)} (${money0(TIRE_CAD[rimIn]!)} each)`, basis: `${how}: a mid-range all-season tire for a ${rimIn}-inch rim` });
-    out.push({ item: 'Rims, one alloy wheel', value: `about ${money0(RIM_CAD[rimIn]!)}`, basis: `a replacement ${rimIn}-inch alloy wheel (${how})` });
+    out.push({ item: 'Tires, a set of four', value: `about ${money0(TIRE_CAD[rimIn]! * 4)} (${money0(TIRE_CAD[rimIn]!)} each)`, basis: `${how}: median Walmart.ca all-season price (Dec 2026) for a ${rimIn}-inch rim, estimate above 19 in` });
+    out.push({ item: 'Rims, one alloy wheel', value: `about ${money0(RIM_CAD[rimIn]!)}`, basis: `a replacement ${rimIn}-inch alloy wheel (${how}); Walmart.ca listings for 15 to 17 in, estimate otherwise` });
   }
   return out;
 }
