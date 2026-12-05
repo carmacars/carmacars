@@ -35,7 +35,7 @@ const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transf
 
 // One insurance replacement (5120): the claim, the car and dates (extend it here), the invoice and every version sent with
 // what changed, getting paid, and the history. Every action goes through the database (ops_do), which checks who may.
-export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBase; added?: boolean }) {
+export function InsuranceRental({ x, base, added, packReady = false }: { x: InsRental; base: InsBase; added?: boolean; packReady?: boolean }) {
   const b = x.booking; const i = x.invoice; const n = b.booking_number;
   const R: string[] = [];
   const sentInvoice = i && ['sent', 'part_paid'].includes(i.status);
@@ -85,7 +85,7 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
     <Card title={i ? `Invoice ${i.invoice_number}` : 'Invoice'} testId="ins-invoice"
       aside={i ? <span className="ins-actions"><Badge s={i.status} />{i.version ? <span className="small muted">{i.version} version{i.version === 1 ? '' : 's'} sent</span> : null}
         <a className="link small" href={`/files/insurer_invoice/${i.id}`} data-testid="ins-invoice-pdf">View PDF (latest)</a>
-        <a className="link small" href={`/files/insurer-pack/${encodeURIComponent(n)}?download=1`} data-testid="ins-pack-pdf">Agreement and invoice (one PDF)</a></span> : null}>
+        {packReady ? <a className="link small" href={`/files/insurer-pack/${encodeURIComponent(n)}?download=1`} data-testid="ins-pack-pdf">Agreement and invoice (one PDF)</a> : null}</span> : null}>
       <p className="small">Every field is yours to change. Send it as an estimate (it bills nothing) or as the invoice, as often as needed: each send is a version, kept as sent, with what changed. Nothing on it says CarmaCars: it is issued by Blind Spot Car Rental.</p>
       <InvoiceEditor booking={n} working={i?.working ?? x.from_booking} current={i && i.version ? i.current : null} hstBps={b.hst_bps} status={i?.status ?? null}
         sentVersions={i?.version ?? 0} mayMoney={x.may_money} fromBooking={x.from_booking} adjusterEmail={x.claim.adjuster_email ?? x.claim.insurer_billing_email} />
