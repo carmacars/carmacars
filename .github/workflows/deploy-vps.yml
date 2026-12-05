@@ -125,6 +125,10 @@ jobs:
       # Workers AI over its REST API (the free daily allowance): a token with Account > Workers AI > Read only
       WORKERS_AI_API_TOKEN: ${{ secrets.WORKERS_AI_API_TOKEN }}
       QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+      # Google Wallet (queue 240): kept in the vault as deploy_google_wallet_* by supabase.sh secrets; unset: the vault's copy is used
+      GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
+      GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
+      GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_API_KEY: ${{ secrets.TWILIO_API_KEY }}
       TWILIO_API_SECRET: ${{ secrets.TWILIO_API_SECRET }}
