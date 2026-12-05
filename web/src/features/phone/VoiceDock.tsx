@@ -3,7 +3,7 @@ import './phone.css';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { answer, audioDevices, chooseMicrophone, chooseSpeaker, decline, dismiss, hangUp, openDialer, placeCall, sendDigit, startVoice, subscribeVoice,
-  toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
+  setMinimized, toggleHold, toggleMute, voiceContacts, voicemailScript, voiceState, type AudioDevices, type VoiceContact, type VoiceState } from './voice';
 import { e164, prettyNumber } from './quo-links';
 
 // The browser's phone (release 44, migration 2790), on every page of the staff and Admin portals. r50 hotfix 2: a call
@@ -63,6 +63,20 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
   );
   const status = st.phase === 'ringing_in' ? 'Incoming call' : st.phase === 'starting' ? 'Starting the call...' : st.phase === 'calling' ? 'Calling from the CarmaCars number...'
     : st.phase === 'in_call' ? (st.held ? 'On hold' : clock(now - (st.since ?? now))) : '';
+  // REQ-638: a call (not one still ringing in) shrinks to a bar: the portal and the Call helper stay usable, the call goes on
+  if (st.min && (st.phase === 'starting' || st.phase === 'calling' || st.phase === 'in_call')) {
+    return (
+      <section className="vc-bar" role="region" aria-label="Call in progress" data-testid="voice-bar" data-phase={st.phase}>
+        <button type="button" className="vc-bar__open" onClick={() => setMinimized(false)} aria-label={`Open the call with ${who}`} data-testid="voice-expand">
+          <span className="vc-bar__dot" aria-hidden="true" /><span className="vc-bar__who">{who}</span><span className="vc-bar__st">{status}</span>
+        </button>
+        {st.phase === 'in_call' && <button type="button" className={`vc-bar__b${st.muted && !st.held ? ' is-on' : ''}`} onClick={toggleMute} disabled={!!st.held}
+          aria-pressed={!!st.muted && !st.held} aria-label={st.muted && !st.held ? 'Unmute' : 'Mute'} data-testid="voice-bar-mute"><Ic d={st.muted && !st.held ? MIC_OFF : MIC} /></button>}
+        <button type="button" className="vc-bar__b vc-bar__b--end" onClick={hangUp} aria-label={st.phase === 'starting' ? 'Cancel the call' : 'End call'} data-testid="voice-bar-end"><Ic d={PHONE} /></button>
+      </section>
+    );
+  }
+  const canMin = st.phase === 'starting' || st.phase === 'calling' || st.phase === 'in_call';
   return (
     <section className={`vc vc--${st.phase}`} role="dialog" aria-modal="false" aria-label="Phone" data-testid="voice-dock" data-phase={st.phase}>
       {st.phase === 'dialing' && <>
@@ -85,6 +99,8 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
         </form>}
       </>}
       {st.phase !== 'dialing' && st.phase !== 'problem' && <>
+        {canMin && <div className="vc-head"><button type="button" className="vc-x vc-min" onClick={() => setMinimized(true)} aria-label="Minimize the call" title="Minimize: keep using the portal" data-testid="voice-minimize">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 12h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button></div>}
         <div className="vc-who">
           <span className="vc-avatar" aria-hidden="true">{initial(who)}</span>
           <p className="vc-name" data-testid="voice-who">{who}</p>

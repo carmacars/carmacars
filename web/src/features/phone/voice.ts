@@ -5,6 +5,7 @@
 // One phone a page: this module keeps it and its state; VoiceDock shows it, the Call buttons start calls through it.
 
 import { voiceErrorText } from './twilio.ts';
+import { startHoldMusic, type HoldMusic } from './hold-music.ts';
 import { tabLead, type LeadMsg, type TabLead } from '../../lib/tabs/lead.ts';
 
 export const VOICE_SDK = '/vendor/twilio-voice-sdk-2.18.5/twilio.min.js';
@@ -14,6 +15,7 @@ interface TwilioCall {
   accept(): void; reject(): void; disconnect(): void; ignore?(): void;
   mute(m: boolean): void; isMuted(): boolean; sendDigits(d: string): void;
   customParameters?: Map<string, string>;
+  _setInputTracksFromStream?(s: MediaStream): Promise<void>;
   getRemoteStream?(): MediaStream | undefined;
 }
 // r50 hotfix 2: the device's audio (the microphone and, where the browser allows it, the speaker)
@@ -35,7 +37,9 @@ export type VoicePhase = 'idle' | 'dialing' | 'starting' | 'calling' | 'ringing_
 /** r50 hotfix 2: number (what the call screen shows under the name), held (on hold: their voice and ours paused) */
 export interface VoiceState { phase: VoicePhase; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean;
   /** REQ-763: the call is in another tab of this browser (the tab that rings); this tab shows it and its buttons work it there */
-  remote?: boolean }
+  remote?: boolean;
+  /** REQ-638: the call screen is shrunk to a bar */
+  min?: boolean }
 
 // REQ-763 (Dec 4): 50 or more staff tabs open at once. Only one tab of a browser holds the phone that rings (the lead,
 // lib/tabs/lead.ts): one Twilio registration and one presence beat per browser instead of one per tab, so a ring is one
@@ -51,13 +55,16 @@ const publish = () => {
   onScreen = state.phase === 'idle' && remote && ACTIVE.includes(remote.phase) ? { ...remote, remote: true } : state;
   for (const f of subs) f();
 };
+// REQ-638: the call screen shrinks to a bar so the portal (and the Call helper under it) stays usable during a call
+let minimized = false;
 const set = (s: VoiceState) => {
-  state = s;
+  state = { ...s, min: minimized };
   if (lead?.role() === 'lead') lead.post({ t: 'state', s, hidden: typeof document !== 'undefined' && document.visibilityState === 'hidden' });
   busyNow();
   publish();
 };
 export const voiceState = (): VoiceState => onScreen;
+export function setMinimized(on: boolean): void { minimized = on && state.phase !== 'idle'; set(state); }
 export function subscribeVoice(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; }
 
 let device: TwilioDevice | null = null;
@@ -94,6 +101,7 @@ function loadSdk(): Promise<DeviceCtor> {
 type TokenAnswer = { ok: true; token: string; ring: boolean; ttl: number; script?: string | null } | { ok: false; message: string; slow?: boolean };
 /** REQ-715: a busy server (slow: true) or no answer at all gets one more try after RETRY_MS; the second answer stands. */
 export const RETRY_MS = 1500;
+const SOCKET_CODES = new Set([31005, 31009, 53000, 53001]);
 const pause = () => new Promise((r) => setTimeout(r, RETRY_MS));
 // 5521 (REQ-547): what to say on a voicemail when an outbound call is not answered (from the token; null: no extension yet)
 let script: string | null = null;
@@ -125,6 +133,7 @@ function watch(c: TwilioCall, who: string, number?: string, out?: boolean) {
   // only the call on the screen changes the screen (a call that already ended never closes the next one)
   const end = (): boolean => {
     const mine = current === c || incoming === c;
+    if (mine) stopHold();
     if (current === c) current = null; if (incoming === c) incoming = null;
     if (mine && state.phase !== 'problem') set({ phase: 'idle', ring: ringing });
     return mine;
@@ -153,7 +162,7 @@ async function ensureDevice(first?: TokenAnswer): Promise<TwilioDevice | null> {
       const call = c as TwilioCall;
       // already on a call (here or in another tab of this browser): the others online take it
       if (current || incoming || othersBusy()) { call.reject(); return; }
-      incoming = call; watch(call, whoOf(call));
+      incoming = call; minimized = false; watch(call, whoOf(call));
       set({ phase: 'ringing_in', who: whoOf(call), ring: ringing });
     });
     d.on('error', (e: unknown) => { if (state.phase === 'starting' || state.phase === 'calling') set({ phase: 'problem', message: problemText(e), ring: ringing }); });
@@ -295,6 +304,8 @@ export async function placeCall(o: { number: string; booking?: string | null; na
   // one call at a time: a second tap while one starts, rings or is on does nothing
   if (current || incoming || state.phase === 'starting' || state.phase === 'calling' || state.phase === 'in_call' || onScreen.remote) return;
   const my = ++attempt;
+  // on a phone the call starts as a bar, so the Call helper under it shows (REQ-563, REQ-638)
+  minimized = typeof matchMedia === 'function' && matchMedia('(max-width: 47.99rem)').matches;
   // the number shown under the name: never a number masked for Sales in full (it stays as given)
   const shown = o.number;
   set({ phase: 'starting', who: o.name?.trim() || shown || 'the customer', number: shown, ring: ringing });
@@ -312,10 +323,17 @@ export async function placeCall(o: { number: string; booking?: string | null; na
   const d = await ensureDevice();
   if (!d || my !== attempt) return;
   try {
-    const c = await d.connect({ params: { call: r.id, t: r.t } });
+    // REQ-715: Twilio's socket dropping while the call connects (31005, 31009, 53000, 53001) gets one more connect
+    const c = await d.connect({ params: { call: r.id, t: r.t } }).catch(async (e: unknown) => {
+      if (my !== attempt || !SOCKET_CODES.has((e as { code?: number } | null)?.code ?? 0)) throw e;
+      await pause();
+      if (my !== attempt) throw e;
+      return d.connect({ params: { call: r.id as string, t: r.t as string } });
+    });
     if (my !== attempt) { c.disconnect(); return; }
     current = c; watch(c, who, shown, true);
     set({ phase: 'calling', who, number: shown, ring: ringing, out: true });
+    if (typeof window !== 'undefined') window.dispatchEvent?.(new Event('cc-call-started'));
   } catch (e) { if (my === attempt) set({ phase: 'problem', message: problemText(e), ring: ringing }); }
 }
 
@@ -336,7 +354,7 @@ export function hangUp(): void {
   const c = current ?? incoming;
   if (c) { try { c.disconnect(); } catch { /* already gone */ } }
   if (state.phase === 'starting' || state.phase === 'calling' || state.phase === 'in_call') {
-    attempt++;
+    attempt++; stopHold();
     current = null; incoming = null;
     set({ phase: 'idle', ring: ringing });
   }
@@ -350,7 +368,8 @@ export function onPageHide(e: { persisted?: boolean }): void {
 if (typeof window !== 'undefined') addEventListener('pagehide', (e) => onPageHide(e as PageTransitionEvent));
 export function toggleMute(): void { if (toLead('mute')) return; if (current && !state.held) current.mute(!current.isMuted()); }
 export function sendDigit(d: string): void { if (toLead('digit', d)) return; if (current && /^[0-9*#]$/.test(d)) current.sendDigits(d); }
-export function dismiss(): void { if (state.phase === 'problem' || state.phase === 'dialing') set({ phase: 'idle', ring: ringing }); }
+export function dismiss(): void {
+  minimized = false; if (state.phase === 'problem' || state.phase === 'dialing') set({ phase: 'idle', ring: ringing }); }
 
 // ================================================================ r50 hotfix 2: the call screen (dialer, hold, audio)
 /** r50 hotfix 2 (5092): the call screen's contacts. No search: the people this person called last; a search: renters and
@@ -370,12 +389,30 @@ export function openDialer(): void { if (state.phase === 'idle' || state.phase =
 /** Hold: our microphone and their voice are paused in this browser (they hear silence), the call stays connected.
  *  Pressed again: both come back, and the microphone as it was before. */
 let mutedBeforeHold = false;
+let music: HoldMusic | null = null;
+function stopHold(): void { music?.stop(); music = null; }
+/** REQ-638: put the music in the call in place of the microphone (not muted, so they hear it); where the SDK does not
+ *  allow it, the call is muted instead (silence, the old way). */
+function playHoldMusic(c: TwilioCall): void {
+  stopHold();
+  const m = startHoldMusic();
+  if (!m || !c._setInputTracksFromStream) { c.mute(true); return; }
+  music = m;
+  void c._setInputTracksFromStream(m.stream).then(() => { if (music === m) c.mute(false); }).catch(() => { stopHold(); c.mute(true); });
+}
+/** The microphone back in the call (the one chosen before, else the default). */
+async function restoreMicrophone(c: TwilioCall): Promise<void> {
+  stopHold();
+  try { await device?.audio?.setInputDevice?.(device.audio.inputDevice?.deviceId ?? 'default'); } catch { /* the next call opens it again */ }
+  c.mute(mutedBeforeHold);
+}
 export function toggleHold(): void {
   if (toLead('hold')) return;
   if (!current || state.phase !== 'in_call') return;
+  const c = current;
   const on = !state.held;
-  if (on) { mutedBeforeHold = current.isMuted(); current.mute(true); } else current.mute(mutedBeforeHold);
-  for (const t of current.getRemoteStream?.()?.getAudioTracks() ?? []) t.enabled = !on;
+  if (on) { mutedBeforeHold = c.isMuted(); playHoldMusic(c); } else void restoreMicrophone(c);
+  for (const t of c.getRemoteStream?.()?.getAudioTracks() ?? []) t.enabled = !on;
   set({ ...state, held: on, muted: on ? true : mutedBeforeHold });
 }
 

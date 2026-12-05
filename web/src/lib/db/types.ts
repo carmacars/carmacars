@@ -39347,6 +39347,10 @@ export type Database = {
       server_intent_ai_due: { Args: { p_limit?: number }; Returns: Json };
       server_intent_ai_result: { Args: { p: Json }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };
+      server_admin_calendar_done: { Args: { p: Json }; Returns: undefined };
+      server_admin_calendar_due: { Args: never; Returns: Json };
+      server_lead_call_done: { Args: { p: Json }; Returns: undefined };
+      server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };
       server_licence_state: { Args: { p_booking: string; p_by: string }; Returns: Json };
