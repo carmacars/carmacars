@@ -8746,5 +8746,17 @@
     "done_when": "A test call to the Twilio line with no digits rings the Quo main line and no staff browser.",
     "proof": "branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts incomingWebhook, mainLineTwiml); not live until deployed",
     "test": "web/src/features/phone/twilio.test.ts"
+  },
+  {
+    "id": "REQ-767",
+    "title": "An unanswered extension goes back to the Quo main line",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 4 19:21",
+    "owner_quote": "\"Does this mean that if you press, for example, 9 on the QOO line, then it takes you to Twilio number, and then depending on what number gets put into Twilio, it goes to that person's extension, and extensions are free to set for each employee, and they get rang, and only them. And if they don't pick up, then it gets sent back to QOO, right?\"",
+    "rule": "An extension that is not picked up, or whose owner is not online, sends the call to the Quo main line (the site's phone number). The person's voicemail is used only when there is no main line. Only the extension's owner rings first.",
+    "done_when": "A test call to an extension nobody answers rings the Quo main line after the ring time.",
+    "proof": "branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts toMainOrVoicemail); not live until deployed; owner asked to confirm against REQ-544",
+    "test": "web/src/features/phone/twilio.test.ts (mainLineTwiml)"
   }
 ]
