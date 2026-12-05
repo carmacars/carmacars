@@ -2,7 +2,9 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { door } from '@/server/door';
-import { contactsBook, phoneLine, webhookSecrets } from '@/integrations/phone';
+import { contactsBook, phoneLine, quoAccount, webhookSecrets } from '@/integrations/phone';
+import { listDeliveries, listWebhooks } from '@/features/phone/quo-api';
+import { WINDOW_MINUTES, findOurWebhook, judgeWebhook } from '@/features/phone/webhook-health';
 import { syncContacts, type Due, type SyncDb } from '@/features/phone/quo-contacts';
 import { textGenerator } from '@/integrations/llm';
 import { isLate, parseQuoEvent, transcriptText, verifyQuoSignature, type PhoneEvent } from '@/features/phone/webhook';
@@ -96,8 +98,26 @@ export async function runPhoneJob(): Promise<Record<string, unknown>> {
   // r48 (2995): the last 60 days' calls missing their recording, transcript or summary, a few each run (never fails the job)
   let backfill: Record<string, unknown>;
   try { const { runCallBackfill } = await import('@/server/twilio-call'); backfill = await runCallBackfill(); } catch (e) { backfill = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
+  // REQ-707: is Quo's webhook to this site on and getting through? (a failure of this check never fails the job)
+  let webhook: Record<string, unknown>;
+  try { webhook = await checkQuoWebhook(); } catch (e) { webhook = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   if (failed) throw failed;
-  return { ...texts, contacts, intent, calls, backfill };
+  return { ...texts, contacts, intent, calls, backfill, webhook };
+}
+
+/** REQ-707 (Dec 4): Quo turned our webhook off on Dec 2 after five days of refused deliveries and nobody knew. Every run asks
+ *  Quo for the webhook and its last hour of deliveries and tells the database (migration 5950): a problem opens the site check
+ *  "Quo calls and texts webhook" (a To do and the Admin alert email), a good answer closes it. When Quo itself cannot be
+ *  asked (no key, Quo down) nothing is reported either way. */
+export async function checkQuoWebhook(): Promise<Record<string, unknown>> {
+  const q = quoAccount();
+  if (!q) return { skipped: 'no Quo key' };
+  const o = { key: q.key, base: q.base };
+  const hook = findOurWebhook(await listWebhooks(o), q.appUrl);
+  const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
+  const verdict = judgeWebhook(hook, hook?.status === 'enabled' ? await listDeliveries(o, hook.id, since) : null);
+  await rpc('server_quo_webhook_state', { p: verdict as unknown as Json }, SR);
+  return { ok: verdict.ok, status: hook?.status ?? 'missing' };
 }
 
 /** Quo contacts (0190): the database's side of the sync (src/features/phone/quo-contacts.ts). */

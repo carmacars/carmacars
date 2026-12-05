@@ -1211,7 +1211,7 @@ def build():
     g.task('A person\'s channel', f'Open the renter, owner or investor under People. The card {B("How we reach them")} shows what they chose, what is used now and why, their verified phone, texts in the last 30 days and any STOP or START. Press {B("Change")} to set it (recorded in the audit log). Customer service and Sales can change a renter\'s or owner\'s; an investor\'s only Admins.')
     g.task('STOP, START and quiet hours')
     g.bullets([
-        'A reply STOP (or OPT OUT, UNSUBSCRIBE, CANCEL, END, QUIT) stops texts to the number at once; texts waiting are not sent and their emails go instead. START turns texts back on. Every STOP and START is logged.',
+        'A reply of the word STOP alone stops texts to the number at once; texts waiting are not sent and their emails go instead. START alone turns texts back on. Case and punctuation do not matter ("Stop." counts); any other word (OPT OUT, CANCEL, END) or a longer message is a normal message. Every STOP and START is logged.',
         'Quo sends no confirmation, so we do: one text right away (quiet hours do not apply), "CarmaCars: you\'re unsubscribed and won\'t get more texts. Reply START to resubscribe." after STOP, and "CarmaCars: texts are back on. Reply STOP to opt out." after START. Once per change; the card How we reach them shows it as confirmed by text. A STOP or START you set by hand, or a carrier block, sends nothing.',
         'The first automated text to a number, and the first after START, ends "Reply STOP to opt out."',
         'Quiet hours, 9 pm to 8 am Toronto time: texts that are not urgent wait and go at 8 am. Urgent: late return notices, pickup and return details on the day, breakdown, accident and a disabled car.',
