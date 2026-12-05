@@ -29,7 +29,8 @@ test('plan next week: a draft shift is published from one screen and the call de
   test.setTimeout(150_000);
   const sql = db();
   const admin = await mkAdmin(sql);
-  const [{ w }] = await sql<{ w: string }[]>`select app.shift_plan_week(now())::text as w`;
+  const [wk] = await sql<{ w: string }[]>`select app.shift_plan_week(now())::text as w`;
+  const w = wk!.w;
   const start = new Date(`${w}T14:00:00Z`).toISOString();
   const end = new Date(`${w}T22:00:00Z`).toISOString();
   const [made] = await sql<{ r: { id: string } }[]>`select app.shift_plan_add(${admin.id}, ${sql.json({ starts_at: start, ends_at: end, capacity: 1, week_start: w })}) as r`;
