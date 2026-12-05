@@ -142,6 +142,11 @@ test('check-out photos and a PDF, skip the photos, reuse the check-in photos, an
     await page.getByTestId(`due-returned-${num('C')}`).click();
     const d3 = page.locator('dialog[open]');
     await d3.getByTestId('os-return-reuse').click();
+    // the photos are shown first: both files open, and nothing is copied yet
+    await expect(d3.getByTestId('os-return-preview')).toContainText('2 of 2 photos can be reused');
+    await expect.poll(() => d3.getByTestId('os-return-preview').locator('img').evaluateAll((els) => els.every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    expect((await sql`select count(*)::int n from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = ${C} and c.kind = 'return'`)[0]!.n).toBe(0);
+    await d3.getByTestId('os-return-preview-use').click();
     await expect(d3.getByTestId('os-return-reused')).toContainText('Reused the photos');
     await expect(d3.getByTestId('os-return-reading-km')).toHaveValue('45100');
     await d3.getByTestId('os-return-go').click();
@@ -169,6 +174,9 @@ test('check-out photos and a PDF, skip the photos, reuse the check-in photos, an
     await ap.getByTestId(`due-open-return-${num('E')}`).click();
     await expect(ap.getByTestId('checklist')).toBeVisible({ timeout: 60_000 });
     await ap.getByTestId('ck-reuse').click();
+    await expect(ap.getByTestId('ck-reuse-preview')).toContainText('4 of 4 photos can be reused');
+    await expect.poll(() => ap.getByTestId('ck-reuse-preview').locator('img').evaluateAll((els) => els.every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    await ap.getByTestId('ck-reuse-preview-use').click();
     await expect(ap.getByTestId('ck-reuse-msg')).toContainText('4 photos added', { timeout: 60_000 });
     const [pc] = await sql`select count(*)::int n, min(c.notes) notes from condition_report_photos p join condition_reports c on c.id = p.condition_report_id where c.booking_id = ${E} and c.kind = 'return'`;
     expect(pc!.n).toBe(4);

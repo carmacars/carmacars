@@ -10,6 +10,7 @@ import type { PickedPhoto } from './angles';
 import { oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
 import { reuseFuel, reuseNote } from './reuse';
+import { ReusePreview, type PreviewItem } from './ReusePreview';
 import { SkipPhotos } from './SkipPhotos';
 
 // One screen for a check-in or a check-out (migration 0545): the time (now unless changed), many photos at once with the
@@ -49,6 +50,19 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   // from the car's last check-out); the note carries where they came from
   const [reusedFrom, setReusedFrom] = useState('');
   const [reusing, startReuse] = useTransition();
+  // Abbas, Dec 4: look at the photos before they are reused, to be sure they can be
+  const [prev, setPrev] = useState<{ items: PreviewItem[]; from: string; readings: string } | null>(null);
+  const showPreview = () => startReuse(async () => {
+    setMsg(null);
+    const r = await fetch('/api/handover-photo/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking, kind, preview: true }) })
+      .then((x) => x.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; booking_number?: string | null; completed_at?: string;
+        odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; angle: string | null; ok: boolean }> };
+    if (!r.ok || !r.items) { setMsg({ ok: false, text: r.message ?? 'Nothing to reuse.' }); return; }
+    const day = r.completed_at ? shortDate(torontoParts(r.completed_at).date) : '';
+    setPrev({ items: r.items.map((x) => ({ i: x.i, ok: x.ok, label: x.angle ? x.angle.replace(/_/g, ' ') : `Photo ${x.i + 1}` })),
+      from: kind === 'return' ? `this booking's check-in${day ? ` of ${day}` : ''}` : `the last check-out${r.booking_number ? ` (${r.booking_number})` : ''}${day ? ` of ${day}` : ''}`,
+      readings: `Odometer ${typeof r.odometer_km === 'number' ? `${r.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof r.fuel_pct === 'number' ? `${r.fuel_pct}%` : 'not recorded'}.` });
+  });
   const reuse = () => startReuse(async () => {
     setMsg(null);
     const r = await fetch('/api/handover-photo/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking, kind }) })
@@ -59,6 +73,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     setPhotos((cur) => [...cur, ...r.photos!.filter((x) => x !== dash)]);
     setReading((cur) => ({ ...cur, dash: dash ? { bucket: dash.bucket, path: dash.path } : cur.dash, ai: null, confirmed: false, reused: true,
       km: typeof r.odometer_km === 'number' ? String(r.odometer_km) : cur.km, fuel: reuseFuel(r.fuel_pct) || cur.fuel }));
+    setPrev(null);
     setReusedFrom(reuseNote(kind, r, (iso) => shortDate(torontoParts(iso).date)));
     setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.${dash ? '' : ' Add a dashboard photo: the earlier report had none.'}` });
   });
@@ -82,8 +97,11 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
       {who === 'staff' && <div className="stack">
-        <button className="btn btn--ghost btn--sm" type="button" onClick={reuse} disabled={reusing || pending || !!reusedFrom} title={reusedFrom ? "Already added below" : reusing || pending ? "Wait for the save to finish" : undefined} data-testid={`os-${kind}-reuse`}>
-          {reusing ? 'Copying the photos' : pickup ? 'Car not driven since the last check-out: use those photos' : 'Car came back as it left: use the check-in photos'}</button>
+        <button className="btn btn--ghost btn--sm" type="button" onClick={showPreview} disabled={reusing || pending || !!reusedFrom || !!prev} title={reusedFrom ? "Already added below" : reusing || pending ? "Wait for the save to finish" : undefined} data-testid={`os-${kind}-reuse`}>
+          {reusing ? 'Working' : pickup ? 'Car not driven since the last check-out: use those photos' : 'Car came back as it left: use the check-in photos'}</button>
+        {prev && <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId={`os-${kind}-preview`}
+          thumb={(i) => `/api/handover-photo/reuse?booking=${encodeURIComponent(booking)}&kind=${kind}&i=${i}`} onUse={reuse} onCancel={() => setPrev(null)}
+          note="The photos are copied under this booking. You can still add or remove photos before saving." />}
         {reusedFrom && <p className="small" data-testid={`os-${kind}-reused`}>{reusedFrom}</p>}</div>}
       <PhotoPicker scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} photos={photos} onChange={setPhotos} onBusy={setBusy}
         label={who === 'renter' ? 'Photos of the car as you get it (all sides, inside, any damage)' : 'Photos (add to the renter\'s, if they took some)'} testId={`os-${kind}-photos`} />

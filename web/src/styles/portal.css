@@ -380,3 +380,9 @@
 @media (max-width: 30rem) {
   .pt__hello .gd-frame-links { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; max-width: 100%; }
 }
+
+/* REQ-684: the photos shown before they are reused */
+.ho-reuse-preview__grid { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin: 0; }
+.ho-reuse-preview__grid li { width: 96px; }
+.ho-reuse-preview__img { display: block; width: 96px; height: 72px; object-fit: cover; border-radius: var(--r-2); }
+.ho-reuse-preview__label { display: block; }

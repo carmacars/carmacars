@@ -17,6 +17,7 @@ import { money } from '@/lib/format';
 import { mergeAnswers, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
 import { SkipPhotos } from '@/features/handover/SkipPhotos';
+import { ReusePreview, type PreviewItem } from '@/features/handover/ReusePreview';
 import { NO_CHOICE, afterReturnText, choicePayload, choiceProblem, decisionText, type LateChoice } from '@/features/handover/late-return';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -124,6 +125,17 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
 
   // REQ-684: the other side's photos, odometer and fuel for what is still blank; the note marks where they came from
   const [reusing, startReuse] = useTransition();
+  const [prev, setPrev] = useState<{ items: PreviewItem[]; from: string; readings: string } | null>(null);
+  const showPreview = () => startReuse(async () => {
+    setReuseMsg(null);
+    const x = await fetch('/api/field/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: jobId, preview: true }), credentials: 'same-origin' })
+      .then((y) => y.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; booking_number?: string | null; odometer_km?: number | null; fuel_pct?: number | null;
+        items?: Array<{ i: number; shot: string; ok: boolean }>; left?: number };
+    if (!x.ok || !x.items) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
+    setPrev({ items: x.items.map((m) => ({ i: m.i, ok: m.ok, label: shotName(m.shot) })),
+      from: j.report_kind === 'return' ? 'this booking\'s check-in' : `the last check-out${x.booking_number ? ` (${x.booking_number})` : ''}`,
+      readings: `Odometer ${typeof x.odometer_km === 'number' ? `${x.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof x.fuel_pct === 'number' ? `${x.fuel_pct}%` : 'not recorded'}.${x.left ? ` ${x.left} shots would still be yours to take.` : ''}` });
+  });
   const [reuseMsg, setReuseMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const reuse = () => startReuse(async () => {
     setReuseMsg(null);
@@ -132,6 +144,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
     if (!x.ok) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
     set({ ...(r.odometer_km ? {} : typeof x.odometer_km === 'number' ? { odometer_km: x.odometer_km } : {}), ...(r.fuel_pct !== undefined ? {} : typeof x.fuel_pct === 'number' ? { fuel_pct: x.fuel_pct } : {}),
       notes: [r.notes, x.note].filter(Boolean).join(' ').slice(0, 1000) });
+    setPrev(null);
     setReuseMsg({ ok: true, text: `${x.added} photo${x.added === 1 ? '' : 's'} added.${x.left ? ` ${x.left} still to take.` : ''} Check the odometer and fuel.` });
     router.refresh();
   });
@@ -271,8 +284,10 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
       {/* REQ-684: a car not driven since the other side's report: use its photos for the shots not taken yet */}
       {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && shotsDone < required.length && (
         <div className="stack">
-          <button className="btn btn--ghost fd-wide" type="button" disabled={reusing} onClick={reuse} data-testid="ck-reuse"
+          <button className="btn btn--ghost fd-wide" type="button" disabled={reusing || !!prev} onClick={showPreview} data-testid="ck-reuse"
             title={reusing ? 'Working' : undefined}>{reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'}</button>
+          {prev && <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview"
+            thumb={(i) => `/api/field/reuse?job=${encodeURIComponent(jobId)}&i=${i}`} onUse={reuse} onCancel={() => setPrev(null)} />}
           {reuseMsg && <p className={`small${reuseMsg.ok ? '' : ' ad-late'}`} role={reuseMsg.ok ? 'status' : 'alert'} data-testid="ck-reuse-msg">{reuseMsg.text}</p>}
         </div>)}
       {/* REQ-558: no photos now: record this check-in or check-out and add them later (a report already recorded that way is in that mode) */}

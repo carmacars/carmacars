@@ -13,22 +13,50 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store' };
 
-export async function POST(req: Request) {
-  if (foreignOrigin(req.headers.get('origin'), req.headers.get('host'), req.headers.get('sec-fetch-site'))) return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403, headers: H });
+async function source(req: Request, booking: string, kind: 'pickup' | 'return' | null): Promise<{ src: ReuseSource; err?: undefined } | { err: NextResponse; src?: undefined }> {
+  if (foreignOrigin(req.headers.get('origin'), req.headers.get('host'), req.headers.get('sec-fetch-site'))) return { err: NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403, headers: H }) };
   const user = await realUser();
-  if (!user) return NextResponse.json({ ok: false, message: 'Sign in first.' }, { status: 401, headers: H });
-  const body = (await req.json().catch(() => ({}))) as { booking?: unknown; kind?: unknown };
-  const booking = String(body.booking ?? '');
-  const kind = body.kind === 'pickup' ? 'pickup' : body.kind === 'return' ? 'return' : null;
-  if (!UUID.test(booking) || !kind) return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 400, headers: H });
+  if (!user) return { err: NextResponse.json({ ok: false, message: 'Sign in first.' }, { status: 401, headers: H }) };
+  if (!UUID.test(booking) || !kind) return { err: NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 400, headers: H }) };
   let src: ReuseSource;
   try { src = await door<ReuseSource>(user.id, 'ops_read', 'handover_reuse_source', { booking, kind }); }
-  catch (e) { return NextResponse.json({ ok: false, message: e instanceof Error ? e.message : 'Not permitted.' }, { status: 403, headers: H }); }
-  if (!src.found) return NextResponse.json({ ok: false, message: src.why ?? 'Nothing to reuse.' }, { status: 404, headers: H });
+  catch (e) { return { err: NextResponse.json({ ok: false, message: e instanceof Error ? e.message : 'Not permitted.' }, { status: 403, headers: H }) }; }
+  if (!src.found) return { err: NextResponse.json({ ok: false, message: src.why ?? 'Nothing to reuse.' }, { status: 404, headers: H }) };
+  return { src };
+}
+const kindOf = (v: unknown) => (v === 'pickup' ? 'pickup' : v === 'return' ? 'return' : null);
+
+/** One photo of what would be reused, to look at before it is: ?booking=<id>&kind=pickup|return&i=<n>. */
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const r = await source(req, u.searchParams.get('booking') ?? '', kindOf(u.searchParams.get('kind')));
+  if (r.err) return r.err;
+  const p = (r.src.photos ?? [])[Number(u.searchParams.get('i'))];
+  if (!p) return new Response('Not found', { status: 404 });
+  const bytes = await (await storage()).get(p.bucket as Bucket, p.path).catch(() => null);
+  if (!bytes) return new Response('Not found', { status: 404 });
+  return new Response(bytes as unknown as BodyInit, { headers: { 'content-type': p.path.endsWith('.png') ? 'image/png' : 'image/jpeg', 'cache-control': 'private, no-store' } });
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => ({}))) as { booking?: unknown; kind?: unknown; preview?: unknown };
+  const booking = String(body.booking ?? '');
+  const kind = kindOf(body.kind);
+  const r = await source(req, booking, kind);
+  if (r.err) return r.err;
+  const src = r.src;
   const st = await storage();
+  const list = src.photos ?? [];
+  // Preview: what would be reused, nothing copied. Each file is checked to be there, so "can be reused" is true.
+  if (body.preview === true) {
+    const angles = reuseAngles(list);
+    const items = await Promise.all(list.map(async (p, i) => ({ i, angle: angles[i] ?? null, ok: Boolean(await st.get(p.bucket as Bucket, p.path).catch(() => null)) })));
+    const ok = items.filter((x) => x.ok).length;
+    if (!ok) return NextResponse.json({ ok: false, message: 'The photos of that report could not be found in storage. Take new ones.' }, { status: 404, headers: H });
+    return NextResponse.json({ ok: true, preview: true, booking_number: src.booking_number, completed_at: src.completed_at, odometer_km: src.odometer_km, fuel_pct: src.fuel_pct, items, usable: ok }, { headers: H });
+  }
   const photos: Array<{ bucket: string; path: string; angle: string | null; name: string }> = [];
   let missing = 0;
-  const list = src.photos ?? [];
   const angles = reuseAngles(list);
   for (const [i, p] of list.entries()) {
     const bytes = await st.get(p.bucket as Bucket, p.path).catch(() => null);
