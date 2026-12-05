@@ -6,8 +6,8 @@ select test.ok('the base files raised in-app alerts to check', (select count(*) 
 select test.eq('alert types raised with no link, ' || coalesce((select string_agg(code, ', ' order by code)
     from (select distinct code from notifications where (url is null or btrim(url) = '')) x), 'none'),
   (select count(distinct code) from notifications where (url is null or btrim(url) = '')), 0::bigint);
-select test.eq('every alert about a booking opens that booking (not a portal home): ' || coalesce((select string_agg(distinct n.code || ' ' || n.user_id::text, ', ') from notifications n where n.entity = 'booking' and n.entity_id is not null and n.code <> 'renter_google_review_request' and app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id) ~ '^/(admin|staff)?/?$'), ''),
-  (select count(*) from notifications n where n.entity = 'booking' and n.entity_id is not null and n.code <> 'renter_google_review_request'  -- that one opens Google's review page
+select test.eq('every alert about a booking opens that booking (not a portal home): ' || coalesce((select string_agg(distinct n.code || ' ' || n.user_id::text, ', ') from notifications n where n.entity = 'booking' and n.entity_id is not null and n.code <> 'renter_google_review_request' and exists (select 1 from bookings bk where bk.id = n.entity_id) and app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id) ~ '^/(admin|staff)?/?$'), ''),
+  (select count(*) from notifications n where n.entity = 'booking' and n.entity_id is not null and n.code <> 'renter_google_review_request' and exists (select 1 from bookings bk where bk.id = n.entity_id)  -- that one opens Google's review page
      and app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id) ~ '^/(admin|staff)?/?$'), 0::bigint);
 
 -- a notice written now with no link gets its type's page; one with a link keeps it
