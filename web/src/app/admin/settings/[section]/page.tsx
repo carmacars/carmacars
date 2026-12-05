@@ -54,6 +54,7 @@ import { StaffFunctions } from '@/features/staff/StaffFunctions';
 import { filterApprovals, filterStaff, hiddenCount } from '@/features/staff/team-filter';
 import { GetForm } from '@/components/GetForm';
 import { StaffLine, type LineRow } from '@/features/phone/StaffLine';
+import { StaffVoicemails, type VoicemailData } from '@/features/phone/StaffVoicemails';
 type Teams = { managers: Array<{ id: string; name: string }>; people: Record<string, { is_manager: boolean; manager_id: string | null; manager: string | null; team: number }> };
 import { LeadTimeSettings } from '@/features/rates/LeadTimeEditor';
 import { StuckReport, type StuckReportData } from '@/features/help/StuckReport';
@@ -568,9 +569,10 @@ export default async function Section({ params, searchParams }: { params: Promis
     const resigned = await door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>));
     const torontoToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     // R51 (5200, 5201): each person's own phone line (last 4 digits only) and their manager or team
-    const [lines, teams] = await Promise.all([
+    const [lines, teams, voicemails] = await Promise.all([
       door<Record<string, LineRow>>(user.id, 'admin_read', 'staff_lines', {}).catch(() => ({} as Record<string, LineRow>)),
-      door<Teams>(user.id, 'admin_read', 'staff_teams', {}).catch((): Teams => ({ managers: [], people: {} }))]);
+      door<Teams>(user.id, 'admin_read', 'staff_teams', {}).catch((): Teams => ({ managers: [], people: {} })),
+      door<VoicemailData>(user.id, 'admin_read', 'staff_voicemails', {}).catch((): VoicemailData => ({ voicemails: [], leavers: [] }))]);
     // REQ-611, REQ-708: search, and current staff only unless "previous hires" is ticked
     const tsp = (await searchParams) ?? {};
     const tq = (tsp.q ?? '').trim(); const tall = tsp.all === '1';
@@ -661,6 +663,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         const sm = await read<SalesModes>('sales_modes').catch(() => null);
         return sm ? <SalesModesCard data={sm} /> : null;
       })()}
+      <Card title="Voicemails and phone lines" testId="staff-voicemails-card"><StaffVoicemails data={voicemails} /></Card>
       <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [])} />
         <StaffAgreements rows={await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [])} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
     </>);
