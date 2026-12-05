@@ -41,6 +41,7 @@ language sql stable set search_path = public, app, pg_temp as $$
     when 'staff_agreement_reminder' then '/staff/sign'
     when 'staff_calendar_invite' then '/staff/calendar'
     when 'admin_call_invite' then '/admin/admin-call'
+    when 'admin_call_cancelled' then '/admin/admin-call'
     when 'investor_notice_received' then '/investor/updates'
     when 'investor_return_paid' then '/investor/statements'
     when 'investor_statement_ready' then '/investor/statements'
