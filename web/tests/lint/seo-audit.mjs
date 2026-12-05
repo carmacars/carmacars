@@ -269,7 +269,7 @@ for (const p of auditPaths.filter(heavy)) {
   const links = new Set(report.pages[p]?.links ?? []);
   if (!report.pages[p] || report.pages[p].status !== 200) continue;
   if (p.startsWith('/buy/') && buyMakes.has(p.split('/')[2]) && !links.has('/cars/' + p.slice(5))) bad('linking', `${p} does not link to its rental twin`);
-  if (p.startsWith('/cars/') && ![...links].some((l) => p.startsWith(l + '/') && l.split('/').length === 6)) bad('linking', `${p} does not link to its trim page`);
+  if (p.startsWith('/cars/') && p.split('/').length > 6 && ![...links].some((l) => p.startsWith(l + '/') && l.split('/').length === 6)) bad('linking', `${p} does not link to its trim page`);
 }
 for (const [x, ps] of h1s) if (ps.length > 1) bad('h1', `"${x}" on ${ps.join(', ')}`);
 for (const [, ps] of bodies) if (ps.length > 1) bad('bodies', `the same main body on ${ps.join(', ')}`);

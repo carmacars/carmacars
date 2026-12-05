@@ -29,6 +29,8 @@ create temp table s99ltp (k text primary key, v jsonb);
 -- ================================================================ 1. the tiers and their boundaries
 -- the earlier suites run with it off (helpers.sql); on for this suite, off again at its end
 update program_settings set lead_time_enabled = true;
+-- this suite is written for the 24 and 72 hour tiers; 5720 moved the default to 12 and 48 (99_pricing_fee_rules checks that), so set its own
+update program_settings set lead_time_tiers = '[{"from_hours": 0, "bps": 1500}, {"from_hours": 24, "bps": 1000}, {"from_hours": 72, "bps": 0}, {"from_hours": 336, "bps": -500}]'::jsonb;
 select test.eq('defaults: insurer bookings not adjusted, four tiers',
   (select format('%s %s %s', lead_time_enabled, lead_time_insurer, lead_time_tiers::text) from app.settings()),
   't f [{"bps": 1500, "from_hours": 0}, {"bps": 1000, "from_hours": 24}, {"bps": 0, "from_hours": 72}, {"bps": -500, "from_hours": 336}]');
@@ -255,4 +257,4 @@ select test.eq('0093''s booking: renter $744, listed $675, 20% $135, partner $54
   (select format('%s %s %s %s %s', rental_charge_cents, partner_sheet_cents, company_share_cents, owner_payout_cents, partner_markup_cents)
      from booking_splits where booking_id = test.id('booking:LTP-OLD')), '74400 67500 13500 54000 6900');
 
-update program_settings set lead_time_enabled = false;
+update program_settings set lead_time_enabled = false, lead_time_tiers = '[{"from_hours": 0, "bps": 1500}, {"from_hours": 12, "bps": 1000}, {"from_hours": 48, "bps": 0}, {"from_hours": 336, "bps": -500}]'::jsonb;
