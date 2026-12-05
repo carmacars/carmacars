@@ -254,7 +254,9 @@ for (const p of [...new Set([...auditPaths, ...extra, ...cars, ...hubs, ...landi
   const programmatic = vehiclePaths.has(p) || heavy(p) || /^\/(car-rental|detailing|body-shop|buy)\/[^/]+\/[^/]+$/.test(p) || placeSample.has(p);
   if (programmatic) {
     const kit = /<div class="kit-text"[^>]*>([\s\S]*?)<\/div>/.exec(h)?.[1];
-    const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : 0;
+    // the year-in-place pages (REQ-678) carry their text in depth sections, not in a kit-text block: count the words of the main text
+    const mainText = /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p) ? decode((/<main\b[\s\S]*?<\/main>/.exec(h)?.[0] ?? '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ')) : '';
+    const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : mainText.split(/\s+/).filter(Boolean).length;
     rec.kitWords = words;
     if (words < 200) bad(p, `programmatic page with ${words} words of kit text (want 200 or more)`);
   }
