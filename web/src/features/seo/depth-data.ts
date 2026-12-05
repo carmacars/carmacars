@@ -4,6 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { getFacts, getSettings, listItems } from '@/lib/site';
 import type { CarRow } from '@/lib/types';
 import { buildDepth, type DepthCar, type DepthFacts, type DepthPoi, type DepthSpec, type DepthVehicle } from './depth';
+import type { VsExtras } from './vehicle-sections';
 
 // The reads behind the depth sections (release 35, part M): the site's facts once per request, and the sourced page
 // data (vehicle_specs, vehicle_maintenance_costs, place_pois, migration 1100) as the server. A read that fails or is
@@ -42,6 +43,11 @@ export const getSpecs = cache(async (make: string, model: string, year: number |
 export const getMaintenance = cache(async (make: string, segment: string | null): Promise<DepthVehicle['maintenance']> => {
   if (!segment) return null;
   try { return ((await rpc('maintenance_cost_for', { p_make: make, p_segment: segment }, SR)) ?? null) as unknown as DepthVehicle['maintenance']; } catch { return null; }
+});
+
+/** REQ-678: our own data for a vehicle page's sections (public.vehicle_page_extras, migration 5853); null when the read fails. */
+export const getExtras = cache(async (make: string, model: string, year: number, place: string | null): Promise<VsExtras | null> => {
+  try { return ((await rpc('vehicle_page_extras', { p_make: make, p_model: model, p_year: year, p_place: place as string }, SR)) ?? null) as unknown as VsExtras | null; } catch { return null; }
 });
 
 /** A fleet car as the depth sections read it. */

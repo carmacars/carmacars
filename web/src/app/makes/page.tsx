@@ -12,7 +12,7 @@ const trail: Trail = [['Home', '/'], ['Makes and models']];
 
 export async function generateMetadata() {
   return seoMeta({ title: 'Every Make and Model | CarmaCars', path: '/makes',
-    description: 'Every car make and model in our catalog: fuel use, dimensions, recalls and complaints by year and trim, and the cars we rent.' });
+    description: 'Every car make and model in our catalog: fuel use, dimensions, recalls and complaints by model year, and the cars we rent.' });
 }
 export default async function Makes() {
   const makes = ((await rpc('vehicle_make_index', {})) ?? []) as unknown as Make[];

@@ -106,7 +106,8 @@
      "Booking and paying keep working when card payments are off: renters pay by Interac e-Transfer instead",
      "Renters choose **Book instantly** (pay now, confirmed) or **Request to book** (no charge until we approve) on the car page and in the booking form",
      "Instant booking is open to every renter with a complete profile and a verified licence, with an Instant booking filter on the cars page",
-     "With no card processor, every pay page and invoice shows Interac e-Transfer and direct deposit, and an Admin can confirm a booking to be paid later"
+     "With no card processor, every pay page and invoice shows Interac e-Transfer and direct deposit, and an Admin can confirm a booking to be paid later",
+     "Car pages are one page per model year in every Ontario place (2005 and newer), with every section the owner listed: performance, fuel, tires, oil, issues, photos, parking, gas, a driving score, events, trims, luggage with a fit tool, battery and charging for electric cars, and more; trim pages now send visitors to their year"
     ]
    }
   ]

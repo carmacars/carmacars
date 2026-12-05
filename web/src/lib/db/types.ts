@@ -22020,6 +22020,7 @@ export type Database = {
           iata: string | null;
           landing_slug: string | null;
           is_active: boolean;
+          alt_names: string[];
         };
         Insert: {
           id?: number;
@@ -22038,6 +22039,7 @@ export type Database = {
           iata?: string | null;
           landing_slug?: string | null;
           is_active?: boolean;
+          alt_names?: string[];
         };
         Update: {
           id?: number;
@@ -22056,6 +22058,7 @@ export type Database = {
           iata?: string | null;
           landing_slug?: string | null;
           is_active?: boolean;
+          alt_names?: string[];
         };
         Relationships: [];
       };
@@ -38837,10 +38840,10 @@ export type Database = {
       partner_agreement_state: { Args: { p_by: string }; Returns: Json };
       partner_referral_code_ok: { Args: { p_code: string }; Returns: boolean };
       photo_render_backfill: { Args: never; Returns: Json };
+      place_alt_name_index: { Args: never; Returns: Json };
+      place_alt_names: { Args: { p_slug: string }; Returns: string[] };
       place_directory_index: { Args: never; Returns: Json };
       place_directory_page: { Args: { p_page: number }; Returns: Json };
-      place_alt_name_index: { Args: Record<PropertyKey, never>; Returns: Json };
-      place_alt_names: { Args: { p_slug: string }; Returns: string[] };
       place_hub: { Args: { p_vertical: string; p_term: string; p_place: string }; Returns: Json };
       place_pois_near: { Args: { p_lat: number; p_lng: number; p_km?: number; p_each?: number }; Returns: Json };
       place_roots: { Args: never; Returns: Json };
@@ -39393,6 +39396,7 @@ export type Database = {
       server_pickup_identity_record: { Args: { p_by: string; p: Json }; Returns: Json };
       server_pickup_identity_source: { Args: { p_by: string; p_booking: string; p_driver: string }; Returns: Json };
       server_pickup_identity_view: { Args: { p_by: string; p_booking: string }; Returns: Json };
+      server_places_alt_names_apply: { Args: { p: Json }; Returns: number };
       server_places_budget: { Args: never; Returns: Json };
       server_places_import_apply: { Args: { p_import: number; p_region: string }; Returns: Json };
       server_places_import_apply_chunk: { Args: { p_phase: string; p_after: number; p_limit?: number }; Returns: Json };
@@ -39622,6 +39626,7 @@ export type Database = {
       vehicle_make_page: { Args: { p_make: string }; Returns: Json };
       vehicle_makes: { Args: never; Returns: Json };
       vehicle_model_page: { Args: { p_make: string; p_model: string }; Returns: Json };
+      vehicle_page_extras: { Args: { p_make: string; p_model: string; p_year: number; p_place: string }; Returns: Json };
       vehicle_photos_public: { Args: { p_slug: string }; Returns: Json };
       vehicle_sitemap: { Args: { p_file: string }; Returns: Json };
       vehicle_sitemap_files: { Args: never; Returns: Json };
@@ -39637,6 +39642,7 @@ export type Database = {
       vehicle_tiers: { Args: never; Returns: Json };
       vehicle_trim_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string }; Returns: Json };
       vehicle_year_page: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };
+      vehicle_year_place_page: { Args: { p_make: string; p_model: string; p_year: number; p_place: string }; Returns: Json };
     };
     Enums: {
       app_role: "admin" | "va" | "field" | "owner" | "renter";

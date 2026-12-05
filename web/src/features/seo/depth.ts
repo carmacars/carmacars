@@ -10,7 +10,16 @@ import { cityFacts, ETR407 } from './local-data.ts';
 import { kitRatings, kitSentences, kitTable, RATING_METHOD, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
+/** REQ-678: a bar chart of a section (every bar a sourced or computed figure, its text the value as shown) and the tools a
+ *  section opens (the luggage fit tool). */
+export interface DepthChart { caption: string; bars: Array<{ label: string; value: number; text: string }> }
+export interface DepthTool { kind: 'luggage'; litres: number; suitcases: number | null }
+export type DepthSectionId = 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'maintenance' | 'issues' | 'compare' | 'related'
+  | 'performance' | 'fuel' | 'tires' | 'oil' | 'photos' | 'gas' | 'score' | 'places' | 'events' | 'colours' | 'generations' | 'value' | 'services' | 'travel'
+  | 'tolls' | 'production' | 'competitors' | 'renters' | 'trims' | 'features' | 'seats' | 'luggage' | 'ev' | 'transit' | 'addons';
+export interface DepthSection { id: DepthSectionId; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }>;
+  /** REQ-678: the section's icon (the search page kit's set), its chart and its tool */
+  icon?: string; chart?: DepthChart; tool?: DepthTool }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -303,7 +312,7 @@ export function buildDepth(x: DepthInput): DepthText {
     if (sf && (sf.recalls || sf.complaints)) {
       const rc = sf.recalls ?? [];
       const cm = sf.complaints;
-      const yr = sf.year ? `${sf.year} ` : '';
+      const yr = sf.year && !v.name.startsWith(String(sf.year)) ? `${sf.year} ` : '';
       const paras: string[] = [];
       let table: DepthTable | undefined;
       if (sf.recalls) paras.push(rc.length ? T(`NHTSA lists ${rc.length} recall ${rc.length === 1 ? 'campaign' : 'campaigns'} for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`) : T(`NHTSA lists no recall campaign for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`));

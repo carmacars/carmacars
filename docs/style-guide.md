@@ -118,3 +118,14 @@ The owner: "the UI across all the portals isn't the exact same ... it should loo
   the games' art, the dark live map and tracker screens, the portable kit shared with other brands, Google's sign-in
   button, the colour swatch, the crash screens (they draw without the site's sheets), chart series colours and the card
   form's appearance object (Stripe reads plain values).
+
+## REQ-678: the vehicle page sections (Dec 5)
+
+The search page kit (`web/src/styles/seo-kit.css`, `features/seo/kit`) draws every vehicle page section:
+
+- A fold per section (`KitFold`) with its line icon beside the heading (`icon`, the kit's set in `kit/icons.tsx`: gauge,
+  fuel, drop, camera, palette and bag were added) and the jump chips (`KitToc`) at the top of the page.
+- Bar charts (`.sk-bars`): a grey pill track, a black fill, the value printed beside each bar (colour is never the only
+  signal), the caption above. The width is a token-free percentage in `--w`.
+- The luggage fit tool (`.sk-fit`): a 12px tile on grey, pill buttons for the counts, 16px fields, the result as a status line
+  with its word ("Fits by volume" or "Too much by volume"), red only beside that word.

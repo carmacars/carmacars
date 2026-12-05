@@ -75,7 +75,11 @@ insert into r35sec_anon_ok values
   -- r48 (3040): the studio covers of published real cars (public photos only, read-only), shown where a sample photo was
   ('site_studio_covers'),
   -- r48 O (3080): the cutouts of published real cars for the decorative sections (public paths only, read-only)
-  ('site_cutouts');
+  ('site_cutouts'),
+  -- 5930 (REQ-572): the other names of a place, read-only, for the page and the search
+  ('place_alt_names'), ('place_alt_name_index'),
+  -- 5853 (REQ-678): the year page in an Ontario place, read-only, public data only
+  ('vehicle_year_place_page');
 create temporary table r35sec_signed_in_ok (name text primary key);
 insert into r35sec_signed_in_ok values
   ('mark_notifications_read'), ('my_booking'), ('my_booking_change_preview'), ('my_booking_messages'), ('my_booking_readiness'),
