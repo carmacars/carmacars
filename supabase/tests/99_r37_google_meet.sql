@@ -29,7 +29,8 @@ select pg_temp.book_in_site('r37m1', 'slot:r37m1');
 select test.eq('in site, not connected: the call gets the in-site link and nothing waits', (select format('%s %s', meet_url like 'https://carmacars.ca/call/i/%', meet_sync is null) from job_applications where id = test.id('app:r37m1')), 't t');
 create temp table r37m0 as select pg_temp.mail('r37m1') id;
 select test.ok('and its email is not held', (select send_after < now() + interval '1 minute' from notification_outbox where id = (select id from r37m0)));
-select test.eq('the job is not due', (app.server_jobs_due() ->> 'meet')::boolean, false);
+-- (5651, REQ-564: the meet job also runs for an invite waiting for the company calendar, so the job tick can be due here: what must not wait is a Meet event)
+select test.eq('no Meet event waits for the job', (select count(*) from job_applications where meet_sync is not null), 0::bigint);
 create temp table r37m1i as select app.interview_invite('applicant_booked', (select a from job_applications a where a.id = test.id('app:r37m1'))) id;
 select test.ok('the booking carries the calendar invite for the in-site link', (select ci.method = 'REQUEST' and ci.seq = 0 and ci.location = a.meet_url
   from calendar_invites ci join job_applications a on a.id = ci.application_id where ci.id = (select id from r37m1i)));
