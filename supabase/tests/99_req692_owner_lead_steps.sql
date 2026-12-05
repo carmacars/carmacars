@@ -2,6 +2,8 @@
 select test.suite('99 req692 owner lead steps');
 
 update program_settings set phone_enabled = true;
+-- other files set the lead cap to 1: this file claims two leads for one person
+update sales_lead_settings set lead_cap_base = greatest(lead_cap_base, 5), lead_cap_max = greatest(lead_cap_max, 5) where id;
 select test.mk_user('os7_admin', 'admin');
 select test.mk_user('os7_s1', 'va', 'sales');
 select test.mk_user('os7_s2', 'va', 'sales');

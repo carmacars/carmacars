@@ -7,6 +7,9 @@ create temp table rq258_code as select code from notification_catalogue where au
 update program_settings set notify_daily_cap = 300, cf_email_daily_budget = 100, notify_resend_daily_budget = 100, cf_email_monthly_included = 3000,
        cf_email_enabled = false, email_cloudflare_enabled = false;
 -- a day of its own (far ahead); every other email of the suite already gone
+-- emails other files left as sent in the far future or stuck sending would count against this day's cap
+update notification_outbox set sent_at = timestamptz '2020-01-01' where status = 'sent' and sent_at >= timestamptz '2031-01-01';
+update notification_outbox set status = 'sent', sent_at = timestamptz '2020-01-01' where status = 'sending';
 create temp table rq258_others as select id, send_after from notification_outbox where status in ('queued', 'delayed');
 update notification_outbox o set send_after = timestamptz '2035-01-01' from rq258_others e where e.id = o.id;
 create temp table rq258_t as select (date '2031-05-06' + time '09:00') at time zone 'America/Toronto' as t0;
