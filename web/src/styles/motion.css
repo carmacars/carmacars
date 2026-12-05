@@ -289,6 +289,18 @@
   /* review: stars burst out from the check */
   .mo-star { position: absolute; left: 50%; top: 40%; margin: -15px 0 0 -15px; opacity: 0; animation: mo-star 800ms calc(380ms + var(--d)) var(--ease-out) forwards; }
   @keyframes mo-star { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-40px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-130px) scale(1.2); } }
+  /* queue 241: the receipt prints out of a slot, the route draws, the vault dial turns (each under 1.5 s, transform and opacity only) */
+  .mo-slot { position: absolute; left: 50%; top: 24%; width: 120px; height: 10px; margin-left: -60px; border-radius: 6px; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+  .mo-receipt { position: absolute; left: 50%; top: calc(24% + 8px); margin-left: -43px; transform-origin: top center; opacity: 0; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .45)); animation: mo-print 700ms 80ms var(--ease-out) forwards; }
+  @keyframes mo-print { 0% { opacity: 0; transform: scaleY(.1); } 20% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  .mo-check--late { top: 62%; width: 64px; height: 64px; margin: -32px 0 0 -32px; animation-delay: 700ms; } .mo-check--late .mo-check__tick { animation-delay: 940ms; }
+  .mo--route .mo-route { position: absolute; left: 50%; top: 40%; margin: -54px 0 0 -120px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)); }
+  .mo-route__line { stroke-dasharray: 340; stroke-dashoffset: 340; animation: mo-route 800ms 100ms var(--ease-out) forwards; }
+  @keyframes mo-route { to { stroke-dashoffset: 0; } }
+  .mo-route__end { opacity: 0; transform-box: fill-box; transform-origin: center; animation: mo-pop 300ms 780ms var(--ease-spring) forwards; }
+  .mo--vault .mo-vault { position: absolute; left: 50%; top: 36%; margin: -56px 0 0 -56px; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); }
+  .mo-vault__dial { transform-box: fill-box; transform-origin: center; animation: mo-dial 800ms 100ms var(--ease-out) forwards; }
+  @keyframes mo-dial { 0% { transform: rotate(0); } 100% { transform: rotate(300deg); } }
   .mo-toast { animation: mo-toast-in .3s var(--ease-spring); transition: opacity .25s; }
   @keyframes mo-toast-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
   .mo-toast__dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--red-600); animation: mo-pulse 300ms var(--ease-out) 3; }
