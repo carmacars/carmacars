@@ -86,7 +86,7 @@ jobs:
           jq -e '.[0].f.investment.min_cents and .[0].f.settings.deck_return_bps' "$OUT/figures.json" > /dev/null || die "app.deck_figures() did not answer"
       - name: Plan (the deck rendered with those figures; the script filled and checked against it)
         run: node scripts/investor-video/build.mjs --figures "$OUT/figures.json" --today "$(TZ=America/Toronto date +%F)" --out "$OUT"
-      - name: Voice (REQ-732: no outside AI provider; the open-weights voice job below speaks)
+      - name: "Voice (REQ-732, no outside AI provider; the open-weights voice job below speaks)"
         id: tts
         run: echo "voiced=false" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
