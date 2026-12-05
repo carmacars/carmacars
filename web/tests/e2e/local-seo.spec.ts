@@ -154,8 +154,12 @@ test('detailing and body shop: service pages, a request becomes a lead with a ta
   await f.getByLabel('Yes').check();
   await f.locator('button[type="submit"]').click();
   await expect(page.getByTestId('place-lead-sent')).toBeVisible();
-  const [lead] = await sql`select l.kind, l.payload ->> 'insurance_claim' as claim, t.task_type, t.status from leads l join tasks t on t.related_id = l.id where l.email = ${email}`;
-  expect(lead).toMatchObject({ kind: 'bodyshop', claim: 'yes', task_type: 'bodyshop_request', status: 'open' });
+  const [lead] = await sql`select l.kind, l.payload ->> 'insurance_claim' as claim, t.task_type, t.status, t.completion_note from leads l join tasks t on t.related_id = l.id where l.email = ${email}`;
+  // the phone and desktop runs share a database: app.task_merge_new cancels a new task when the same one is already open
+  // (the other width's), so the task is open or merged into an open one
+  expect(lead).toMatchObject({ kind: 'bodyshop', claim: 'yes', task_type: 'bodyshop_request' });
+  if (lead!.status !== 'open') expect(lead).toMatchObject({ status: 'cancelled', completion_note: 'Merged: the same task is already open' });
+  expect(await sql`select 1 from tasks where task_type = 'bodyshop_request' and status = 'open'`).toHaveLength(1);
   await sql.end();
 
   for (const p of ['/detailing/ceramic-coating/toronto', '/body-shop/collision-repair/oakville', '/place-data']) {

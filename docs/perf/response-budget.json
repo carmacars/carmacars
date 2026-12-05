@@ -9,7 +9,6 @@
     { "path": "/how-it-works", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
     { "path": "/sign-in", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
     { "path": "/account", "portal": "renter", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
-    { "path": "/account/bookings", "portal": "renter", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
     { "path": "/owner", "portal": "owner", "ttfb_ms": 300, "fcp_ms": 800, "baseline": "first byte 117 ms, first paint 364 ms (r48)" },
     { "path": "/owner/bookings", "portal": "owner", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
     { "path": "/admin", "portal": "admin", "ttfb_ms": 500, "fcp_ms": 1100, "baseline": "To do: first byte 234 ms, first paint 540 ms (r48)" },

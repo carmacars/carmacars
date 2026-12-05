@@ -91,6 +91,9 @@ test('ads automation: listing text, posted ad and its update task, social drafts
     const today = new Date();
     const nextMonday = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + ((8 - today.getUTCDay()) % 7 || 7)));
     const week = nextMonday.toISOString().slice(0, 10);
+    // the phone and the desktop run share one database: the other width's drafts for this week (one already approved and posted) would be the first on the page
+    await sql`delete from social_queue where draft_id in (select id from social_drafts where slot_date >= ${week}::date and slot_date < ${week}::date + 7 and source = 'auto')`;
+    await sql`delete from social_drafts where slot_date >= ${week}::date and slot_date < ${week}::date + 7 and source = 'auto'`;
     await page.goto(`/admin/marketing/social?week=${week}`, { waitUntil: 'networkidle' });
     await page.getByTestId('ads-write-week').click();
     await page.waitForURL(/added=/, { timeout: 60_000 });
