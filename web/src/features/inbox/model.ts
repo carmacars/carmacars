@@ -1,5 +1,5 @@
 // The central inbox (REQ-698, migration 5692): the rows the database already filtered for the person's role.
-export interface InboxRow { key: string; source: 'message' | 'phone' | 'chat' | 'lead' | 'social'; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }
+export type InboxRow = { key: string; source: 'message' | 'phone' | 'chat' | 'lead' | 'social'; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }
 export interface InboxData { scope: 'all' | 'sales' | 'field'; rows: InboxRow[] }
 
 export const SCOPE_WORDS: Record<InboxData['scope'], string> = {

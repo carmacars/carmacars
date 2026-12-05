@@ -6,7 +6,7 @@ import { rpc } from '@/lib/db/repo';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Blocked contacts', path: '/admin/contact-blocks', noindex: true, description: 'Phone numbers and email addresses that staff tried to send to a customer.' });
 
-interface Row { at: string; action: 'blocked' | 'removed'; kind: string; channel: string; masked: string | null; who: string | null; detail: string | null }
+type Row = { at: string; action: 'blocked' | 'removed'; kind: string; channel: string; masked: string | null; who: string | null; detail: string | null }
 
 // REQ-613 (5690, 5693): nobody sends a phone number or email address of anyone else to a customer. Staff attempts are refused
 // (blocked); the AI's replies keep going with the contact removed.
