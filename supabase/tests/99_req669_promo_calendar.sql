@@ -18,6 +18,8 @@ select app.marketing_audience_refresh(now());
 select public.renter_set_marketing(test.id('rq669_out'), false);
 
 -- ---------------------------------------------------------------- the calendar
+-- (a holiday another file added reaches the calendar when the job runs)
+select app.job_promo_calendar(now());
 select test.eq('every holiday has a promo', (select count(*) from reward_holidays h where not exists (select 1 from promo_calendar p where p.holiday_code = h.code)), 0::bigint);
 select test.eq('every active GTA event has a promo', (select count(*) from seo_events e where e.is_active and not exists (select 1 from promo_calendar p where p.event_slug = e.slug)), 0::bigint);
 select test.eq('the holiday sale is on it', (select kind from promo_calendar where slug = 'holiday-sale'), 'sale');
