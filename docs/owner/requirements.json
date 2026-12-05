@@ -6492,6 +6492,18 @@
     "test": "to be added with the work"
   },
   {
+    "id": "REQ-737",
+    "title": "Partner websites: add all their collections and use their photos",
+    "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
+    "status": "in progress",
+    "asked": "Dec 4 3:31 PM (thread \"Add partner inventory to Sales\"; extends REQ-706)",
+    "owner_quote": "\"https://saugacityrentals.com/fleet\" and \"https://01motorsgta.ca/collections/01-motors-top-picks\" then \"Include all of their collections. and use their photos.\" Dec 5 1:17 AM: \"when you click into the cards, there's more photos there to copy. I want all of the photos that they have and put it on ours and formatted exactly how we want it and edited using Gemini, the exact angles that we want, and put into our backdrop. And Saga City definitely has more than 5 cars... You don't need a script to run anything. You have my Claude Chrome. And Mahad was able to get the years for most of the cars already and upload them to our website and sync their availability with them.\"",
+    "rule": "every rental collection of the 01 Motors store (not the chauffeur service) is read once a day and its cars are added when not on file; the photos of 01 Motors cars and of Sauga City Rentals' cars are copied from their sites into our public bucket, for a car that has no photo of its own.",
+    "done_when": "on the live site the 01 Motors cars of every collection are on file and show all their site photos; Sauga City's six rental cars show all their photos; those photos are edited to our angles and backdrop in the Gemini studio (REQ-743, REQ-768, after the deploy hold); a test covers the site reader and the database side.",
+    "proof": "migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md",
+    "test": "supabase/tests/99_req666_partner_inventory.sql, web/src/features/partner-site/shopify.test.ts"
+  },
+  {
     "id": "REQ-732",
     "title": "Every AI feature of the site runs only on the server's own model",
     "area": "One-off actions from the audit",
@@ -6526,5 +6538,17 @@
     "done_when": "an off-duty onboarded Sales person gets the alert; a not fully onboarded one does not; a 99_ test covers it.",
     "proof": "migration 5773_lead_alerts_all_onboarded.sql (drops the on-duty check from the unassigned lead alert)",
     "test": "supabase/tests/99_r35g_unassigned_lead_alerts.sql, 99_lead_alerts.sql"
+  },
+  {
+    "id": "REQ-773",
+    "title": "New leads alert salaried staff first, Sales after",
+    "area": "One-off actions from the audit",
+    "status": "in progress",
+    "asked": "Dec 5",
+    "owner_quote": "\"customer service, as well as all VA staff that are on salary and not commission-based, should get alerted instantly. Sales get alerted after.\"",
+    "rule": "a new lead alerts at once the Admins, customer service, Fleet and Finance (fully onboarded, on duty or not) and whoever holds it. Sales follow in the 5770 waves (managers 10 minutes, the rest 15).",
+    "done_when": "Fleet and Finance are told at once, Sales only in the waves, and a 99_ test covers it.",
+    "proof": "migration 5774_lead_alerts_salaried_first.sql",
+    "test": "supabase/tests/99_lead_alerts_salaried.sql, 99_lead_alerts.sql, 99_r35g_unassigned_lead_alerts.sql"
   }
 ]

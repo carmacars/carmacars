@@ -5074,6 +5074,14 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Owner: "Stripe has fully closed your account, so there's no sense in having that in there at the moment. Definitely bring AirWallets in."
 - Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
 - Done when: no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.
+### REQ-737 Partner websites: add all their collections and use their photos
+- Status: in progress
+- Proof: migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md
+- Test: supabase/tests/99_req666_partner_inventory.sql, web/src/features/partner-site/shopify.test.ts
+- Asked: Dec 4 3:31 PM (thread "Add partner inventory to Sales"; extends REQ-706)
+- Owner: "https://saugacityrentals.com/fleet" and "https://01motorsgta.ca/collections/01-motors-top-picks" then "Include all of their collections. and use their photos." Dec 5 1:17 AM: "when you click into the cards, there's more photos there to copy. I want all of the photos that they have and put it on ours and formatted exactly how we want it and edited using Gemini, the exact angles that we want, and put into our backdrop. And Saga City definitely has more than 5 cars... You don't need a script to run anything. You have my Claude Chrome. And Mahad was able to get the years for most of the cars already and upload them to our website and sync their availability with them."
+- Rule: every rental collection of the 01 Motors store (not the chauffeur service) is read once a day and its cars are added when not on file; the photos of 01 Motors cars and of Sauga City Rentals' cars are copied from their sites into our public bucket, for a car that has no photo of its own.
+- Done when: on the live site the 01 Motors cars of every collection are on file and show all their site photos; Sauga City's six rental cars show all their photos; those photos are edited to our angles and backdrop in the Gemini studio (REQ-743, REQ-768, after the deploy hold); a test covers the site reader and the database side.
 
 Declined (no Done when):
 Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews and inflated booking counts per car. These were declined and are not built. Reviews and booking counts show only real, cited data (the rule above: only real, cited data on public pages). A real-review import tool was built instead.
@@ -5163,7 +5171,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an off-duty onboarded Sales person gets the alert; a not fully onboarded one does not; a 99_ test covers it.
 
 ### REQ-773 New leads alert salaried staff first, Sales after
-- Status: done (built, targeted tests pass; not yet live)
+- Status: in progress
 - Proof: migration 5774_lead_alerts_salaried_first.sql
 - Test: supabase/tests/99_lead_alerts_salaried.sql, 99_lead_alerts.sql, 99_r35g_unassigned_lead_alerts.sql
 - Asked: Dec 5
