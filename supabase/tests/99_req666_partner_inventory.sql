@@ -33,6 +33,13 @@ select test.eq('offer: sent on a 01 Motors car whose year is not confirmed', (se
 select test.ok('offer: the offer names the car without a year',
   (select o.terms -> 'vehicle' -> 'year' = 'null'::jsonb and o.terms -> 'vehicle' ->> 'make' is not null
      from booking_offers o where o.booking_id = ((select v from r666 where k = 'offer') ->> 'booking_id')::uuid order by o.version desc limit 1));
+-- BR-464: the 01 Motors BMW M440i Gran Coupe (no year, plate or VIN) takes an offer, and the offer can be sent again
+insert into r666 select 'm440', app.staff_offer_create(test.id('r666_admin'), jsonb_build_object('vehicle_id',
+  (select v.id from vehicles v join partners p on p.id = v.partner_id where lower(p.business_name) = '01 motors' and v.partner_sheet_name ilike '%M440%' and v.plate is null order by v.created_at limit 1),
+  'pickup_at', (now() + interval '30 days')::text, 'return_at', (now() + interval '33 days')::text,
+  'renter', jsonb_build_object('full_name', 'R666 Renter Two', 'email', 'r666b@example.test', 'mobile', '4165550167', 'date_of_birth', '1990-01-01'),
+  'km_per_day', 200, 'sales_choice', 'for_carmacars', 'notify', false));
+select test.eq('BR-464: the M440i offer is sent', (select v ->> 'status' from r666 where k = 'm440'), 'offered');
 select test.ok('agreement: the car JSON leaves the year out', app.agreement_vehicle(pg_temp.o1()) -> 'year' = 'null'::jsonb);
 select test.ok('a car with a confirmed year still names it', (select (app.agreement_vehicle(((select v from r666 where k = 'ours') ->> 'vehicle_id')::uuid) ->> 'year')::int = 2024));
 
