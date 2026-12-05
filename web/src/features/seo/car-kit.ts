@@ -170,9 +170,9 @@ const money0 = (n: number) => `$${int(n)}`;
 function bySegment(segment?: string | null): { band: [number, number, number, string]; rim: number; label: string } | null {
   const s = (segment ?? '').toLowerCase();
   if (!s) return null;
-  if (/two seater|sport|large|pickup|van|standard/.test(s) && !/small sport|small station/.test(s)) return { band: [150, 120, 200, 'a larger car or truck'], rim: /pickup|van/.test(s) ? 18 : 19, label: segment! };
+  if (/two seater|sport|large|pickup|van|standard/.test(s) && !/small sport|small station/.test(s)) return { band: [130, 110, 160, 'a larger car or truck'], rim: /pickup|van/.test(s) ? 18 : 19, label: segment! };
   if (/subcompact|compact|mini|small/.test(s)) return { band: [95, 80, 120, 'a small car'], rim: 16, label: segment! };
-  return { band: [125, 105, 160, 'a mid-size car'], rim: 17, label: segment! };
+  return { band: [110, 90, 140, 'a mid-size car'], rim: 17, label: segment! };
 }
 
 export function estimateFigures(specs: KitSpec[], year?: number | null, segment?: string | null): KitEstimate[] {
@@ -195,11 +195,11 @@ export function estimateFigures(specs: KitSpec[], year?: number | null, segment?
     }
     if (hp) {
       const [c, lo, hi, band] = hp < 200 ? [95, 80, 120, 'under 200 hp'] : hp < 350 ? [130, 110, 165, '200 to 350 hp'] : [190, 150, 260, 'over 350 hp'];
-      out.push({ item: 'Oil change', value: `about ${money0(c as number)} (${money0(lo as number)} to ${money0(hi as number)})`, basis: `a synthetic-oil change at an Ontario shop for an engine ${band}` });
+      out.push({ item: 'Oil change', value: `about ${money0(c as number)} (${money0(lo as number)} to ${money0(hi as number)})`, basis: `a synthetic-oil change: BrokerLink lists $65 to $135 in Canada (Dec 2026); fitted here to an engine ${band}` });
     }
   }
   const seg = bySegment(segment);
-  if (!ev && !hp && seg && !out.some((e) => e.item === 'Oil change')) out.push({ item: 'Oil change', value: `about ${money0(seg.band[0])} (${money0(seg.band[1])} to ${money0(seg.band[2])})`, basis: `a synthetic-oil change at an Ontario shop for ${seg.band[3]} (EPA class: ${seg.label.toLowerCase()})` });
+  if (!ev && !hp && seg && !out.some((e) => e.item === 'Oil change')) out.push({ item: 'Oil change', value: `about ${money0(seg.band[0])} (${money0(seg.band[1])} to ${money0(seg.band[2])})`, basis: `a synthetic-oil change: BrokerLink lists $65 to $135 in Canada (Dec 2026); fitted here to ${seg.band[3]} (EPA class: ${seg.label.toLowerCase()})` });
   const ts = /(\d{3})\/(\d{2})\s*R\s*(\d{2})/i.exec(m.one('tire_size')?.value ?? '');
   const rimIn = ts ? Number(ts[3]) : (seg?.rim ?? null);
   if (rimIn && TIRE_CAD[rimIn]) {
