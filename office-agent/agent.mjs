@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-780, REQ-681: the role agents' runner for the office PC. Zero dependencies (Node 20+). It runs Claude Code on the
+// REQ-781, REQ-681: the role agents' runner for the office PC. Zero dependencies (Node 20+). It runs Claude Code on the
 // owner's Claude subscription (`claude -p`): no API key, no pay per use. For each role it has a key for it:
 //   1. asks the site for the next escalation of that role (POST /api/agent, op next),
 //   2. starts Claude Code with the role's brief, the Admin connector (that agent's own key) and only the tools the role may use,

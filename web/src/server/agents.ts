@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { AgentOverview } from '@/features/agents/model';
 
-// REQ-780 (5995): the role agents' reads and writes. Every call names the person; the database checks it again.
+// REQ-781 (5995): the role agents' reads and writes. Every call names the person; the database checks it again.
 const SR = { role: 'service_role' as const };
 
 export async function agentOverview(userId: string): Promise<AgentOverview> {

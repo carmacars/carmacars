@@ -1,4 +1,4 @@
--- 99: migration 5995 (REQ-780, REQ-681). Role agents: the queue, the runner's steps behind the agent's own API key, hand-back
+-- 99: migration 5995 (REQ-781, REQ-681). Role agents: the queue, the runner's steps behind the agent's own API key, hand-back
 -- and failure To do's, the staff answer notice, escalations from the live chat, and undo. Fixtures start with "rq5995_".
 select test.suite('99 Role agents (5995)');
 

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Badge, Card, t } from '@/features/admin/ui';
 import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, agentSilent, canUndo, type AgentItem, type AgentOverview, type AgentRole } from './model';
 
-// REQ-780 (5995): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
+// REQ-781 (5995): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
 // Admin: every request with what the agent did (each connector call with the values before and after), retry, undo, and the setup of each agent.
 type Say = { kind: 'idle' | 'busy' | 'ok' | 'error'; text: string };
 

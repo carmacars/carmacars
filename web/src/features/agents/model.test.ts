@@ -1,4 +1,4 @@
-// REQ-780: the Agents pages' words and the two rules the monitor shows.
+// REQ-781: the Agents pages' words and the two rules the monitor shows.
 //   node --test --experimental-strip-types src/features/agents/model.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

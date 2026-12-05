@@ -1,4 +1,4 @@
--- 5995 (REQ-780, REQ-681; owner Nov 30 and Dec 4): role agents for escalations. The site's own model answers first (live
+-- 5995 (REQ-781, REQ-681; owner Nov 30 and Dec 4): role agents for escalations. The site's own model answers first (live
 -- chat, auto-replies). When it hands a customer to a person, an agent for that staff role (customer service, sales, fleet,
 -- finance, growth, general Admin) may pick the escalation up. The agents run on the office PC (office-agent/ in the repo) in
 -- Claude Code on the owner's Claude subscription: no API key, no pay per use (REQ-681, Dec 4 10:16). They work through the
@@ -11,7 +11,7 @@
 --   4. The pages' reads and writes (server_agent_overview, _ask, _set_role, _cancel, _retry).
 --   5. A hand-back or a failure opens a To do in the role's queue (agent_handback, agent_failed), with the notices every To do has.
 --      A person who asked gets a notice with the answer (staff_agent_answer).
--- Admin or staff only; no renter, owner or investor reads any of it. Tests: supabase/tests/99_req780_role_agents.sql.
+-- Admin or staff only; no renter, owner or investor reads any of it. Tests: supabase/tests/99_req781_role_agents.sql.
 
 create sequence if not exists agent_number_seq start 1001;
 
@@ -26,7 +26,7 @@ create table agent_roles (
   updated_at   timestamptz not null default now(),
   updated_by   uuid references users (id) on delete set null
 );
-comment on table agent_roles is '5995 (REQ-780): the role agents. user_id is the agent''s own Admin account (its API key is what the office PC uses). Off by default: nothing is queued for a role that is off.';
+comment on table agent_roles is '5995 (REQ-781): the role agents. user_id is the agent''s own Admin account (its API key is what the office PC uses). Off by default: nothing is queued for a role that is off.';
 insert into agent_roles (role, label, queue) values
   ('cs', 'Customer service', 'cs'), ('sales', 'Sales', 'sales'), ('fleet', 'Fleet', 'fleet'),
   ('finance', 'Finance', 'finance'), ('growth', 'Growth', 'admin'), ('admin', 'General Admin tasks', 'admin');
@@ -51,7 +51,7 @@ create table agent_escalations (
   task_id     uuid,
   created_at  timestamptz not null default now()
 );
-comment on table agent_escalations is '5995 (REQ-780): the escalation queue and the log of what each agent did (actions: the agent''s Admin connector calls during its run, with the values before and after).';
+comment on table agent_escalations is '5995 (REQ-781): the escalation queue and the log of what each agent did (actions: the agent''s Admin connector calls during its run, with the values before and after).';
 create unique index agent_escalations_one_open on agent_escalations (role, source, source_ref) where source_ref is not null and status in ('queued', 'running');
 create index agent_escalations_next on agent_escalations (role, priority, created_at) where status = 'queued';
 create index agent_escalations_recent on agent_escalations (created_at desc);

@@ -1,4 +1,4 @@
-/* REQ-780: the Agents pages (layout only: buttons, cards, fields and badges are the kit's) */
+/* REQ-781: the Agents pages (layout only: buttons, cards, fields and badges are the kit's) */
 .ag { display: grid; gap: 16px; }
 .ag-roles { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
 .ag-role { display: grid; gap: 8px; align-content: start; }
