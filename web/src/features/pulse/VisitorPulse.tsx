@@ -125,7 +125,7 @@ export function VisitorPulse() {
       <div className="vp__stage" hidden={mode === 'list'}>
         <div className="vp__map" ref={box} data-testid="vp-map" />
         <p className="vp__badge" aria-hidden="true"><span className="vp__dot" />{d ? `${d.live_now} live` : 'Live'}</p>
-        {d && <p className="vp__legend vp__legend--map"><span className="vp__sw" style={{ background: '#22d3ee' }} aria-hidden="true" />Visitors{(['lead', 'request', 'booking'] as const).map((k) => <span key={k} className="vp__key"><span className="vp__sw" style={{ background: KIND[k].colour }} aria-hidden="true" />{KIND[k].plural}</span>)}</p>}
+        {d && <p className="vp__legend vp__legend--map"><span className="vp__sw vp__sw--visitor" aria-hidden="true" />Visitors{(['lead', 'request', 'booking'] as const).map((k) => <span key={k} className="vp__key"><span className="vp__sw" style={{ background: KIND[k].colour }} aria-hidden="true" />{KIND[k].plural}</span>)}</p>}
         {mode === 'loading' && <div className="vp__skeleton" aria-hidden="true" />}
       </div>
       {mode === 'list' && (
