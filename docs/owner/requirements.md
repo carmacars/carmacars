@@ -5252,7 +5252,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line"
 - Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
 - Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
-- Changed: REQ-767 (Dec 4 19:21) sends an unanswered extension back to the Quo main line; voicemail only when there is no main line. Owner asked to confirm which rule stands.
+- Changed: REQ-769 (Dec 4 19:21) sends an unanswered extension back to the Quo main line; voicemail only when there is no main line. Owner asked to confirm which rule stands.
 
 ### REQ-545 Reuse an extension number when staff leave
 - Status: in progress
@@ -6983,7 +6983,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: On the Twilio extension line, a caller who enters no extension (or a wrong one twice) is forwarded to the Quo main line (the site's phone number). No staff browser rings for that call. An entered extension rings only its owner (REQ-729); unanswered, voicemail only (REQ-544).
 - Done when: A test call to the Twilio line with no digits rings the Quo main line and no staff browser.
 
-### REQ-767 An unanswered extension goes back to the Quo main line
+### REQ-769 An unanswered extension goes back to the Quo main line
 - Status: in progress
 - Proof: branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts toMainOrVoicemail); not live until deployed; owner asked to confirm against REQ-544
 - Test: web/src/features/phone/twilio.test.ts (mainLineTwiml)

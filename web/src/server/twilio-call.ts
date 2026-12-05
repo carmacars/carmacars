@@ -406,7 +406,7 @@ type ExtRing = { found?: boolean; extension?: string; enabled?: boolean; ring?: 
   caller_id?: string | null; greeting?: string };
 const extOf = (req: Request) => (new URL(req.url).searchParams.get('ext') ?? '').replace(/\D/g, '').slice(0, 4);
 
-/** The blanket greeting and a voicemail for the person; they are alerted at once. REQ-767: used only when there is no
+/** The blanket greeting and a voicemail for the person; they are alerted at once. REQ-769: used only when there is no
  *  Quo main line to send the call back to. */
 async function extVoicemail(c: ReturnType<typeof cfg>, params: Record<string, string>, ext: string, greeting: string): Promise<Response> {
   await rpc('server_ext_voicemail_start', { p: { ext, from: params.From ?? null, call_sid: params.CallSid ?? null } as unknown as Json }, SR).catch(() => null);
@@ -447,7 +447,7 @@ export async function extEndWebhook(req: Request): Promise<Response> {
   return toMainOrVoicemail(cfg(), params, ext, r);
 }
 
-/** REQ-767 (Abbas Dec 4 19:21): the person did not pick up (or is not online): the call goes back to the Quo main line.
+/** REQ-769 (Abbas Dec 4 19:21): the person did not pick up (or is not online): the call goes back to the Quo main line.
  *  The person's voicemail only when there is no main line to send it to. */
 function toMainOrVoicemail(c: ReturnType<typeof cfg>, params: Record<string, string>, ext: string, r: ExtRing): Promise<Response> | Response {
   const t = mainLineTwiml({ mainLine: toE164(r.caller_id), callerId: params.From ?? null, ours: toE164(params.To ?? params.Called ?? null), actionUrl: `${c.base}/api/webhooks/twilio/ring-end` });
