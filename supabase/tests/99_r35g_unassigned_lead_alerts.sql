@@ -44,8 +44,8 @@ select test.eq('it arrives unassigned (1152)', (select assigned_to from leads wh
 select app.process_events(1000);
 select test.eq('an unassigned owner lead: the Admin at once (5770: Sales come in the waves)',
   test.ula_who('staff_owner_lead_new', 'New owner lead: Website form'), 'ula_admin');
-select test.eq('the Sales wave: every onboarded Sales person on duty or clocked in; not off duty, clocked out, held, customer service or a test account',
-  test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'), 'wave', 'sales')), 'ula_clock,ula_on');
+select test.eq('the Sales wave: every onboarded Sales person, on duty or not (5773); not held, customer service or a test account',
+  test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'), 'wave', 'sales')), 'ula_clock,ula_ended,ula_off,ula_on');
 
 -- ================================================================== claimed: the claimer only (and the Admin)
 insert into lead_claims (lead_id, claimed_by, expires_at, cap_at) values (test.id('ula_o1'), test.id('ula_off'), now() + interval '1 day', now() + interval '3 days');
@@ -57,7 +57,7 @@ select test.eq('a claim is read when the alert is sent, not from the event',
   test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'))), 'ula_admin,ula_off');
 update lead_claims set expires_at = now() - interval '1 minute' where lead_id = test.id('ula_o1');
 select test.eq('the claim ran out: Sales on duty again (the Sales wave)',
-  test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'), 'wave', 'sales')), 'ula_clock,ula_on');
+  test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'), 'wave', 'sales')), 'ula_clock,ula_ended,ula_off,ula_on');
 delete from lead_claims where lead_id = test.id('ula_o1');
 select set_config('app.lead_admin_move', 'on', false);
 update leads set assigned_to = test.id('ula_off') where id = test.id('ula_o1');
@@ -74,14 +74,14 @@ update app_events set created_at = now() - interval '1 day'
  where code in ('staff_lead_new', 'staff_request_unfinished') and created_at > now() - interval '1 day';
 insert into leads (id, kind, name, phone, email, message, source) values (test.id('ula_r1'), 'contact', 'Rae Renter', '4165550191', 'ula_rae@example.test', 'Hi', 'web');
 select app.process_events(1000);
-select test.eq('an unassigned renter lead: the Admin and customer service at once; Sales on duty or clocked in, onboarded, in the Sales wave (5770)',
-  test.ula_who('staff_lead_new', 'New lead: Contact form') || '|' || test.ula_users('staff_lead_new', jsonb_build_object('lead_id', test.id('ula_r1'), 'wave', 'sales')), 'ula_admin,ula_cs|ula_clock,ula_on');
+select test.eq('an unassigned renter lead: the Admin and customer service at once; every onboarded Sales person in the Sales wave (5770, 5773)',
+  test.ula_who('staff_lead_new', 'New lead: Contact form') || '|' || test.ula_users('staff_lead_new', jsonb_build_object('lead_id', test.id('ula_r1'), 'wave', 'sales')), 'ula_admin,ula_cs|ula_clock,ula_ended,ula_off,ula_on');
 insert into lead_claims (lead_id, claimed_by, expires_at, cap_at) values (test.id('ula_r1'), test.id('ula_on'), now() + interval '1 day', now() + interval '3 days');
 insert into contact_captures (id, visitor_id, form, ref, name, phone, lead_id, last_at, first_at) values (test.id('ula_cc1'), test.id('ula_v1'), 'contact', 'u1', 'Rae Renter', '4165550191', test.id('ula_r1'), now() - interval '1 hour', now() - interval '70 minutes');
 select test.eq('an unfinished request of a claimed lead: the claimer only, and the Admin',
   test.ula_users('staff_request_unfinished', jsonb_build_object('capture_id', test.id('ula_cc1'))), 'ula_admin,ula_on');
-select test.eq('the hot visitor alert: still on duty, now only the onboarded',
-  test.ula_users('staff_hot_visitor', '{}'::jsonb), 'ula_admin,ula_clock,ula_cs,ula_on');
+select test.eq('the hot visitor alert: every onboarded person, on duty or not',
+  test.ula_users('staff_hot_visitor', '{}'::jsonb), 'ula_admin,ula_clock,ula_cs,ula_ended,ula_off,ula_on');
 
 select test.eq('Alerts settings: a new owner lead goes to Sales on duty while nobody holds it',
   (select who::text from staff_alert_rules where rule = 'staff_owner_lead_new'), '{admin,assigned,unassigned_on_duty:sales}');
@@ -95,3 +95,7 @@ delete from contact_captures where id = test.id('ula_cc1');
 delete from lead_claims where lead_id in (test.id('ula_o1'), test.id('ula_r1'));
 delete from chat_staff_prefs where user_id in (select id from users where email like 'ula\_%@example.test' or email = 'verify-ula-sales@carmacars.ca');
 delete from staff_clock_entries where user_id in (select id from users where email like 'ula\_%@example.test');
+-- 5773: leads alert everyone who finished onboarding, on duty or not (the held, not fully onboarded one stays out)
+select test.ok('5773: the off-duty onboarded Sales person is told; the not fully onboarded one is not',
+  test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'), 'wave', 'sales')) like '%ula_off%'
+  and test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'), 'wave', 'sales')) not like '%ula_held%');
