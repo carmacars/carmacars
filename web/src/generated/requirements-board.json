@@ -5415,7 +5415,7 @@
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
   "status": "in progress",
   "asked": "Dec 4 3:31 PM (thread \"Add partner inventory to Sales\"; extends REQ-706)",
-  "done_when": "on the live site the 01 Motors cars of every collection are on file and show all their site photos; Sauga City's 25 priced cars show all their photos; those photos are edited to our angles and backdrop in the AI model studio (REQ-743, REQ-768, after the deploy hold); a test covers the site reader and the database side.",
+  "done_when": "on the live site the 01 Motors cars of every collection are on file and show all their site photos; the 29 cars of Sauga City's site are matched to the inventory (edited, not duplicated) and show all their photos; those photos are edited to our angles and backdrop in the AI model studio (REQ-743, REQ-768, after the deploy hold); a test covers the site reader and the database side.",
   "reason": "migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md",
   "test": "supabase/tests/99_req666_partner_inventory.sql, web/src/features/partner-site/shopify.test.ts"
  },
@@ -6813,11 +6813,11 @@
   "id": "REQ-678",
   "title": "SEO vehicle pages: full matrix and every listed section",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 12 and Nov 30 (recorded Dec 4 from the chat audit)",
   "done_when": "A sample page per body type and an EV page show every section; trim pages return 410 or redirect; no page below 2005 exists.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "train 2 (Dec 5): migrations 5970 to 5974 (seo-data load of every model year, vehicle_rivals, vehicle_cost_facts with Admin page costs, purchase price, generation, 0 to 60 mph, oil grade and capacity entered with a source) and the depth sections (ratings chart, driving score, l...",
+  "test": "web/src/features/seo/vehicle-sections.test.ts, web/src/features/seo/car-data.test.ts, supabase/tests/99_req678_vehicle_matrix.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_r37_vehicle_languages.sql, supabase/tests/99_r50h2_sitemap_live_pages.sql"
  },
  {
   "id": "REQ-679",

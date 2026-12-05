@@ -34,9 +34,9 @@ begin
       return case when n in (4, 5) and public.rent_vs_own_page(s[2], s[3], s[4]::int, s[5]) is not null then null else '404' end;
     end if;
     j := case n when 3 then public.vehicle_model_page(s[2], s[3]) when 4 then public.vehicle_year_page(s[2], s[3], s[4]::int)
-               when 5 then public.vehicle_trim_page(s[2], s[3], s[4]::int, s[5])
-               when 6 then public.vehicle_tier_page(s[2], s[3], s[4]::int, s[5], nullif(s[6], 'colour'), null)
-               else public.vehicle_tier_page(s[2], s[3], s[4]::int, s[5], nullif(s[6], 'colour'), s[7]) end;
+               -- REQ-678 (5992): /cars/make/model/year/place is the year in an Ontario place; deeper addresses redirect
+               when 5 then public.vehicle_year_place_page(s[2], s[3], s[4]::int, s[5])
+               else '{"redirect": true}'::jsonb end;
     return case when j is null then '404' when j ? 'redirect' then 'redirect' when not coalesce((j ->> 'indexable')::boolean, false) then 'noindex' end;
   elsif s[1] = 'car-rental' and n = 2 and exists (select 1 from seo_pages where slug = s[2]) then
     j := public.seo_page(s[2]);

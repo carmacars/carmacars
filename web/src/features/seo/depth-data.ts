@@ -6,6 +6,7 @@ import { getEvents, type SeoEvent } from '@/features/events/data';
 import { cardPaymentsOn } from '@/server/card-provider';
 import type { CarRow } from '@/lib/types';
 import { buildDepth, type DepthCar, type DepthFacts, type DepthInput, type DepthPoi, type DepthSpec, type DepthVehicle } from './depth';
+import type { VsExtras } from './vehicle-sections';
 
 // The reads behind the depth sections (release 35, part M): the site's facts once per request, and the sourced page
 // data (vehicle_specs, vehicle_maintenance_costs, place_pois, migration 1100) as the server. A read that fails or is
@@ -64,6 +65,11 @@ export function upcomingEvents(all: SeoEvent[], now = new Date()): NonNullable<D
   return all.filter((e) => (e.ends_on ?? e.starts_on ?? '9999-12-31') >= today).sort((a, b) => (a.starts_on ?? '9999').localeCompare(b.starts_on ?? '9999') || a.sort_order - b.sort_order).slice(0, 6)
     .map((e) => ({ name: e.name, city: e.city, when: e.starts_on ? `${e.starts_on}${e.ends_on && e.ends_on !== e.starts_on ? ` to ${e.ends_on}` : ''}` : `usually ${e.usual_months}`, path: `/events/${e.slug}`, sourceName: e.source_name, sourceUrl: e.source_url }));
 }
+
+/** REQ-678: our own data for a vehicle page's sections (public.vehicle_page_extras, migration 5992); null when the read fails. */
+export const getExtras = cache(async (make: string, model: string, year: number, place: string | null): Promise<VsExtras | null> => {
+  try { return ((await rpc('vehicle_page_extras', { p_make: make, p_model: model, p_year: year, p_place: place as string }, SR)) ?? null) as unknown as VsExtras | null; } catch { return null; }
+});
 
 /** A fleet car as the depth sections read it. */
 export function depthCar(c: CarRow): DepthCar {

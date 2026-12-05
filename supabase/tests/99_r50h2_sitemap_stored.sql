@@ -81,13 +81,14 @@ select pg_temp.h48s_time('vehicle_tier_files_count', 'select public.vehicle_tier
 select pg_temp.h48s_time('vehicle_tier_sitemap first', 'select public.vehicle_tier_sitemap(1, -1, 600)');
 select pg_temp.h48s_time('vehicle_tier_sitemap last', 'select public.vehicle_tier_sitemap(public.vehicle_tier_files_count(), -1, 600)');
 select pg_temp.h48s_time('vehicle_sitemap makes', 'select public.vehicle_sitemap(''makes'')');
-select pg_temp.h48s_time('vehicle_sitemap trims', 'select public.vehicle_sitemap(''h48smk1-trims'')');
+select pg_temp.h48s_time('vehicle_sitemap years', 'select public.vehicle_sitemap(''h48smk1-years'')');
 select pg_temp.h48s_time('seo_content_epoch', 'select public.seo_content_epoch()');
 select pg_temp.h48s_time('hiring_roles_public', 'select public.hiring_roles_public()');
 select pg_temp.h48s_time('search_scope', 'select public.search_scope()');
 select pg_temp.h48s_time('crawler_guard', 'select public.crawler_guard()');
-select test.ok('the volume is production sized: over 80,000 places, 20,000 trims, 400,000 tier files, 75 cars with photos',
-  (select count(*) from places) > 80000 and (select count(*) from vehicle_catalog_trims) >= 20000 and public.vehicle_tier_files_count() > 400000
+-- REQ-678 (5992): the place files are (model year, Ontario place) pairs now, 10,000 model years here
+select test.ok('the volume is production sized: over 80,000 places, 10,000 model years, 15,000 place files, 75 cars with photos',
+  (select count(*) from places) > 80000 and (select count(*) from vehicle_catalog_years) >= 10000 and public.vehicle_tier_files_count() > 15000
   and (select count(*) from vehicle_photos ph join vehicles v on v.id = ph.vehicle_id where v.plate like 'HSQ%') > 5000);
 select test.eq('every sitemap read answers under the 8 s limit', (select string_agg(name || ': ' || err, '; ') from h48s_ms where err is not null), null::text);
 select test.ok('every sitemap read takes under 2 s', (select bool_and(ms < 2000) from h48s_ms),

@@ -6552,6 +6552,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      company_document_email_codes: {
+        Row: {
+          request_id: string;
+          email: string;
+          code_hash: string;
+          expires_at: string;
+          attempts: number;
+          sends: number;
+          window_start: string;
+          verified_at: string | null;
+        };
+        Insert: {
+          request_id: string;
+          email: string;
+          code_hash: string;
+          expires_at: string;
+          attempts?: number;
+          sends?: number;
+          window_start?: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          request_id?: string;
+          email?: string;
+          code_hash?: string;
+          expires_at?: string;
+          attempts?: number;
+          sends?: number;
+          window_start?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [];
+      };
       company_document_signers: {
         Row: {
           id: string;
@@ -20621,6 +20654,30 @@ export type Database = {
           booking_id?: string;
           partner_id?: string;
           code?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      partner_site_cars: {
+        Row: {
+          partner_id: string;
+          sheet: string;
+          vehicle_id: string;
+          matched: boolean;
+          created_at: string;
+        };
+        Insert: {
+          partner_id: string;
+          sheet: string;
+          vehicle_id: string;
+          matched?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          partner_id?: string;
+          sheet?: string;
+          vehicle_id?: string;
+          matched?: boolean;
           created_at?: string;
         };
         Relationships: [];
@@ -39950,7 +40007,7 @@ export type Database = {
       calc_payment_retry_at: { Args: { p_first_declined_at: string; p_retries_done: number }; Returns: string };
       calc_prorated_fee: { Args: { p_monthly_cents: number; p_days_active: number; p_days_in_month: number }; Returns: number };
       calc_refund_bps: { Args: { p_booked_at: string; p_received_at: string; p_start_at: string; p_non_refundable?: boolean; p_by_carmacars?: boolean }; Returns: number };
-      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
+      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_rental_charge_tiers: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_retransfer_payer: { Args: { p_months_on_fleet_policy: number; p_owner_default?: boolean; p_insurer_declined?: boolean; p_owner_failed_to_disclose?: boolean; p_free_after_months?: number }; Returns: string };
       calc_round: { Args: { n: number }; Returns: number };
@@ -40059,7 +40116,7 @@ export type Database = {
       partner_agreement_state: { Args: { p_by: string }; Returns: Json };
       partner_referral_code_ok: { Args: { p_code: string }; Returns: boolean };
       photo_render_backfill: { Args: never; Returns: Json };
-      place_alt_name_index: { Args: Record<PropertyKey, never>; Returns: Json };
+      place_alt_name_index: { Args: never; Returns: Json };
       place_alt_names: { Args: { p_slug: string }; Returns: string[] };
       place_directory_index: { Args: never; Returns: Json };
       place_directory_page: { Args: { p_page: number }; Returns: Json };
@@ -40255,7 +40312,7 @@ export type Database = {
       server_attach_signed_amendment: { Args: { p_amendment: string; p_storage_path: string; p_sha256: string }; Returns: string };
       server_auth_sms: { Args: { p: Json }; Returns: Json };
       server_auth_sms_result: { Args: { p: Json }; Returns: Json };
-      server_auto_clear_reviews: { Args: Record<string, never>; Returns: Json };
+      server_auto_clear_reviews: { Args: never; Returns: Json };
       server_auto_reply_chat_on: { Args: never; Returns: boolean };
       server_auto_reply_email_send: { Args: { p: Json }; Returns: Json };
       server_auto_reply_gate: { Args: { p: Json }; Returns: Json };
@@ -40338,6 +40395,9 @@ export type Database = {
       server_client_error_pre2340: { Args: { p: Json }; Returns: string };
       server_colour_read_due: { Args: { p_limit?: number }; Returns: Json };
       server_colour_read_record: { Args: { p: Json }; Returns: Json };
+      server_company_document_code_check: { Args: { p_by: string; p_request: string; p_email: string; p_code: string }; Returns: Json };
+      server_company_document_code_issue: { Args: { p_by: string; p_request: string; p_email: string; p_code: string }; Returns: Json };
+      server_company_document_fill: { Args: { p_by: string; p: Json }; Returns: Json };
       server_company_signers: { Args: never; Returns: Json };
       server_complete_signature_request: { Args: { p_request: string; p_signed_storage_path: string; p_signed_sha256: string }; Returns: string };
       server_confirm_extension_payment: { Args: { p_extension: string; p_processor: Json; p_amount_cents: number; p_by: string }; Returns: Json };
@@ -40419,9 +40479,6 @@ export type Database = {
       server_esign_certificate_for_request: { Args: { p_request: string }; Returns: Json };
       server_esign_certificate_sessions: { Args: { p_sessions: string[] }; Returns: Json };
       server_esign_code_check: { Args: { p_session: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
-      server_company_document_fill: { Args: { p_by: string; p: Json }; Returns: Json };
-      server_company_document_code_check: { Args: { p_by: string; p_request: string; p_email: string; p_code: string }; Returns: Json };
-      server_company_document_code_issue: { Args: { p_by: string; p_request: string; p_email: string; p_code: string }; Returns: Json };
       server_esign_code_email: { Args: { p_session: string; p_code: string }; Returns: undefined };
       server_esign_code_set: { Args: { p_session: string; p_channel: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_id_image: { Args: { p_session: string }; Returns: Json };
@@ -40507,9 +40564,9 @@ export type Database = {
       server_instant_book: { Args: { p_number: string; p_user: string }; Returns: Json };
       server_instant_book_available: { Args: { p_user: string }; Returns: boolean };
       server_instant_book_pre5113: { Args: { p_number: string; p_user: string }; Returns: Json };
-      server_insurer_fax_prepare: { Args: { p_booking: string; p_by: string; p_version?: number }; Returns: Json };
-      server_insurer_fax_record: { Args: { p_booking: string; p_by: string; p_error?: string; p_invoice: string; p_provider: string; p_provider_id: string; p_status: string; p_to: string; p_version: number }; Returns: Json };
-      server_insurer_fax_update: { Args: { p_error?: string; p_provider_id: string; p_status: string }; Returns: Json };
+      server_insurer_fax_prepare: { Args: { p_by: string; p_booking: string; p_version?: number }; Returns: Json };
+      server_insurer_fax_record: { Args: { p_by: string; p_booking: string; p_invoice: string; p_version: number; p_to: string; p_provider: string; p_provider_id: string; p_status: string; p_error?: string }; Returns: Json };
+      server_insurer_fax_update: { Args: { p_provider_id: string; p_status: string; p_error?: string }; Returns: Json };
       server_intent_ai_due: { Args: { p_limit?: number }; Returns: Json };
       server_intent_ai_result: { Args: { p: Json }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };
@@ -40793,7 +40850,7 @@ export type Database = {
       server_staff_restore_request: { Args: { p_token: string }; Returns: Json };
       server_staff_restore_token: { Args: { p_user: string }; Returns: string };
       server_staff_set_call_phone: { Args: { p_user: string; p_phone: string }; Returns: Json };
-      server_staff_without_alerts: { Args: Record<string, never>; Returns: Json };
+      server_staff_without_alerts: { Args: never; Returns: Json };
       server_statement_mail_due: { Args: never; Returns: Json };
       server_statement_mail_release: { Args: { p_kind: string; p_key: string }; Returns: Json };
       server_stripe_dispute_event: { Args: { p: Json }; Returns: Json };
@@ -40858,7 +40915,7 @@ export type Database = {
       server_voice_settings: { Args: never; Returns: Json };
       server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
       server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
-      server_wallet_pending: { Args: Record<string, never>; Returns: Json };
+      server_wallet_pending: { Args: never; Returns: Json };
       server_wallet_pushed: { Args: { p_serials: string[] }; Returns: undefined };
       server_wallet_register: { Args: { p_device: string; p_type: string; p_serial: string; p_push: string | null }; Returns: undefined };
       server_wallet_serials: { Args: { p_device: string; p_type: string; p_since: number }; Returns: Json };
@@ -40919,6 +40976,7 @@ export type Database = {
       vehicle_make_page: { Args: { p_make: string }; Returns: Json };
       vehicle_makes: { Args: never; Returns: Json };
       vehicle_model_page: { Args: { p_make: string; p_model: string }; Returns: Json };
+      vehicle_page_extras: { Args: { p_make: string; p_model: string; p_year: number; p_place: string }; Returns: Json };
       vehicle_photos_public: { Args: { p_slug: string }; Returns: Json };
       vehicle_rivals: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };
       vehicle_sitemap: { Args: { p_file: string }; Returns: Json };
@@ -40935,6 +40993,7 @@ export type Database = {
       vehicle_tiers: { Args: never; Returns: Json };
       vehicle_trim_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string }; Returns: Json };
       vehicle_year_page: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };
+      vehicle_year_place_page: { Args: { p_make: string; p_model: string; p_year: number; p_place: string }; Returns: Json };
     };
     Enums: {
       app_role: "admin" | "va" | "field" | "owner" | "renter";
