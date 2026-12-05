@@ -134,8 +134,9 @@ test('Assistant: the day\'s free allowance used up says so and when it is back; 
   await signIn(page, a.email, '/admin');
   await openAccountMenu(page); await page.getByTestId('assistant-open').first().click();
   await askIt(page, 'What needs doing today?');
-  await expect(page.getByTestId('assistant-paused')).toContainText(/^Today's free AI allowance is used up \(1\d,\d{3} of 10,000 neurons\)\. The assistant is back at midnight, Toronto time\./);
-  await check(page, 'assistant used up');
+  // REQ-732: the assistant runs on the server's own model and is never paused by a day's allowance
+  await expect(page.getByTestId('assistant-paused')).toHaveCount(0);
+  await check(page, 'assistant never paused');
   await page.keyboard.press('Escape');
 
   // To do: stopped for today, nothing to pay
