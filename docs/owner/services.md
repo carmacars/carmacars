@@ -12,7 +12,7 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - Fax: the free fax site link with copy fields and "Mark faxed". No paid fax.
 - WhatsApp: contact page, footer, Site settings, auto-replies. Staff messages go through web.whatsapp.com on the CarmaCars number only.
 - Social: Meta (Facebook and Instagram) auto-posting once a post is approved. TikTok only after its app audit.
-- Email: Amazon SES, Resend as fallback and for sign-in and marketing.
+- Email: Amazon SES for all email, marketing included (REQ-776); Resend only as the fallback within its free daily budget.
 - CI and backups: GitHub Actions; R2 for backups.
 
 ## Not used (remove, never add)

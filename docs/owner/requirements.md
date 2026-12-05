@@ -7100,3 +7100,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "just leave the plate blank then or something, just figure it out." (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: "im gonna figure out the samantha shit the same way that u will idk".
 - Rule: REQ-141 stays (a car is not published without its plate, and the plate is still asked), but an Admin can record a handover on a car with no plate, with a logged reason, when the trip already happened.
 - Done when: CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.
+
+### REQ-776 Marketing email goes through Amazon SES too
+- Status: in progress
+- Proof: supabase/migrations/5990_req776_ses_marketing.sql (email_ses_marketing on; Resend stays the fallback within its free daily budget)
+- Test: GAP (the setting's effect on the allowance is covered by supabase/tests/99_r41_ses.sql)
+- Asked: Dec 5 03:16 UTC (Dec 4 10:16 PM Toronto)
+- Owner: "I'm pretty sure there isn't enough space on resend to send all the marketing emails through only resend. I'm pretty sure Karma Cars is going to need to send marketing stuff through SES as well."
+- Rule: CarmaCars marketing email may use Amazon SES; Resend only as the outage fallback within its free daily budget. A separate SES configuration set for marketing (bounces and complaints tracked apart from booking mail) and SES production access for marketing are follow-ups.
+- Done when: a marketing email in the outbox is sent by SES (Sent by column), a refused one falls back to Resend, and the marketing allowance of the day counts SES's capacity.
