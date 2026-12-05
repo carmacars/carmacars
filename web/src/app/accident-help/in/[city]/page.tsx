@@ -4,7 +4,7 @@ import { ACCIDENT_CITIES, ACCIDENT_HUB, HUB_TITLE, cityLead, cityPath, cityTitle
 import { seoMeta, type Trail } from '@/features/seo/meta';
 
 export const revalidate = 3600;
-export const dynamicParams = false;
+// dynamicParams stays on: with it off, a page the server cache dropped could not be rebuilt and answered 404 (Dec 5, CI link check); an unknown address still answers notFound()
 type Params = { params: Promise<{ city: string }> };
 export const generateStaticParams = () => ACCIDENT_CITIES.map((c) => ({ city: c.slug }));
 
