@@ -21,10 +21,10 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 .tags .m{background:#D0111B;border-color:#D0111B;color:#fff}.tags .d{background:#000;color:#fff}
 .ln a{font-size:13px;font-weight:700;color:#111;margin-right:12px}
 </style></head><body>
-<header><div class="wm">Carma<b>Cars</b></div><p>296 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
-<nav><a href="#renter">Renter <span>113</span></a><a href="#owner">Owner <span>65</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>27</span></a><a href="#staff_va_finance">Staff: finance <span>16</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>18</span></a><a href="#insurer">Insurer (billing contact) <span>1</span></a><a href="#applicant">Job applicant <span>14</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
+<header><div class="wm">Carma<b>Cars</b></div><p>298 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
+<nav><a href="#renter">Renter <span>115</span></a><a href="#owner">Owner <span>65</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>27</span></a><a href="#staff_va_finance">Staff: finance <span>16</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>18</span></a><a href="#insurer">Insurer (billing contact) <span>1</span></a><a href="#applicant">Job applicant <span>14</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
 <main>
-<h2 id="renter">Renter (113)</h2>
+<h2 id="renter">Renter (115)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/account_password_reset.html"><img loading="lazy" src="../shots/account_password_reset.desktop.png" alt="Screenshot of account_password_reset"></a><div class="b">
 <div class="code">account_password_reset</div><div class="sub">Reset your CarmaCars password</div>
@@ -638,11 +638,23 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tr">CarmaCars Rewards notices (migration 3000): points were earned (a completed rental, a damage-free rental, the first rental, booking again, a review, a review photo, a Google review, a referral, the birthday). One email per renter for everything earned at once (the dedupe key is the renter and the transaction), never for a follow on social media or an Admin's adjustment, never for a booking marked Do not email. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
 <div class="ln"><a href="../dist/renter_rewards_points.html">HTML</a><a href="../dist/renter_rewards_points.txt">Text</a><a href="../shots/renter_rewards_points.desktop.png">Desktop</a><a href="../shots/renter_rewards_points.phone.png">Phone</a></div>
 </div></div>
+<div class="c"><a class="th" href="../dist/renter_rewards_post_trip.html"><img loading="lazy" src="../shots/renter_rewards_post_trip.desktop.png" alt="Screenshot of renter_rewards_post_trip"></a><div class="b">
+<div class="code">renter_rewards_post_trip</div><div class="sub">Thank you for renting with us, Sam</div>
+<div class="tags"><span class="m">Marketing</span></div>
+<div class="tr">CarmaCars Rewards notices (migration 5980): one day after a rental closes and earns points (a trigger on reward_ledger, the rental line), for a renter who has not unsubscribed and whose booking is not marked Do not email. Once per booking (the dedupe key is the renter and the booking). Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
+<div class="ln"><a href="../dist/renter_rewards_post_trip.html">HTML</a><a href="../dist/renter_rewards_post_trip.txt">Text</a><a href="../shots/renter_rewards_post_trip.desktop.png">Desktop</a><a href="../shots/renter_rewards_post_trip.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/renter_rewards_statement.html"><img loading="lazy" src="../shots/renter_rewards_statement.desktop.png" alt="Screenshot of renter_rewards_statement"></a><div class="b">
 <div class="code">renter_rewards_statement</div><div class="sub">Your CarmaCars points for October 2026</div>
 <div class="tags"><span class="m">Marketing</span></div>
 <div class="tr">CarmaCars Rewards notices (migration 3000, hourly job): on the 1st of each month from 9:00 Toronto time, the last month's points for each renter with a balance above 0 or points earned or used that month. Once per renter and month. Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
 <div class="ln"><a href="../dist/renter_rewards_statement.html">HTML</a><a href="../dist/renter_rewards_statement.txt">Text</a><a href="../shots/renter_rewards_statement.desktop.png">Desktop</a><a href="../shots/renter_rewards_statement.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/renter_rewards_summer.html"><img loading="lazy" src="../shots/renter_rewards_summer.desktop.png" alt="Screenshot of renter_rewards_summer"></a><div class="b">
+<div class="code">renter_rewards_summer</div><div class="sub">Book direct for summer: your points and your upgrade are on us</div>
+<div class="tags"><span class="m">Marketing</span></div>
+<div class="tr">CarmaCars Rewards notices (migration 5980, hourly job): once a year, 3 weeks before summer begins (from May 31 to June 20), to every renter with a Rewards account who has finished a rental and has not unsubscribed. The link opens the cars page with the direct-booking points. Once per renter and year (the dedupe key is the renter and the year). Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
+<div class="ln"><a href="../dist/renter_rewards_summer.html">HTML</a><a href="../dist/renter_rewards_summer.txt">Text</a><a href="../shots/renter_rewards_summer.desktop.png">Desktop</a><a href="../shots/renter_rewards_summer.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_rewards_tier_up.html"><img loading="lazy" src="../shots/renter_rewards_tier_up.desktop.png" alt="Screenshot of renter_rewards_tier_up"></a><div class="b">
 <div class="code">renter_rewards_tier_up</div><div class="sub">You are Gold now</div>

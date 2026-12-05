@@ -61,3 +61,13 @@ test('queue 243: every text field in a form gets the keyboard Next key, the last
   const r = read('portable/motion/runtime.ts');
   assert.match(r, /lastText \? 'done' : 'next'/);
 });
+test('queue 242: the installed app opens on the search (the home page), for everyone', () => {
+  const r = read('app/app/route.ts');
+  assert.match(r, /new URL\('\/', req\.url\)/);
+  assert.doesNotMatch(r, /choose-portal/);
+});
+test('queue 240: the stamp card pass is built, signed with the Wallet values and off until they exist', () => {
+  assert.match(read('server/wallet.ts'), /export async function buildLoyaltyPass/);
+  assert.match(read('app/account/rewards/wallet/route.ts'), /!walletReady\(\)\) return new NextResponse\('Not found', \{ status: 404 \}\)/);
+  assert.match(read('features/loyalty/LoyaltyCard.tsx'), /walletReady\(\) && /);
+});
