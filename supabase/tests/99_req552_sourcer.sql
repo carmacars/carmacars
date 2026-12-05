@@ -131,3 +131,24 @@ select test.eq('the sourcer''s view nets it to $0.00',
     where r ->> 'booking_number' = test.s552v('new') ->> 'booking_number'), '0');
 select app.referral_partner_sync((test.s552b('new')).id);
 select test.eq('a second sync adds no second clawback', (select count(*) from staff_commissions c where c.booking_id = (test.s552b('new')).id and c.kind = 'clawback'), 1::bigint);
+
+-- ================================================================ 6. a cancelled rental leaves the sourcer's list
+insert into test.s552 select 'canc', app.insurer_rental_create(test.id('s552_admin'), test.s552new('S552-CANC', interval '30 days', interval '35 days'));
+select test.eq('the new rental carries the partner', (test.s552b('canc')).referral_partner_id::text, test.s552v('p') ->> 'id');
+select test.ok('before it is cancelled the sourcer sees it', exists (select 1 from jsonb_array_elements(test.s552do('s552_src', 'va_read', 'my_sourced_partners') -> 'partners') x, jsonb_array_elements(x -> 'rows') r
+  where r ->> 'booking_number' = test.s552v('canc') ->> 'booking_number'));
+set session_replication_role = replica;   -- the status only; the cancellation flow is not under test here
+update bookings set status = 'cancelled' where id = (test.s552b('canc')).id;
+set session_replication_role = origin;
+select test.ok('a cancelled rental is not in the sourcer''s list', not exists (select 1 from jsonb_array_elements(test.s552do('s552_src', 'va_read', 'my_sourced_partners') -> 'partners') x, jsonb_array_elements(x -> 'rows') r
+  where r ->> 'booking_number' = test.s552v('canc') ->> 'booking_number'));
+select test.ok('nor on the Admin''s partner page', not exists (select 1 from jsonb_array_elements(test.s552do('s552_admin', 'admin_read', 'referral_partner', jsonb_build_object('id', test.s552v('p') ->> 'id')) -> 'sourced') r
+  where r ->> 'booking_number' = test.s552v('canc') ->> 'booking_number'));
+
+-- ================================================================ 7. Finance opens the partner page without the sourcer's commission
+select test.mk_user('s552_fin', 'va', 'finance');
+select test.eq('Finance reads the partner page (the staff door)', test.s552do('s552_fin', 'va_read', 'referral_partner', jsonb_build_object('id', test.s552v('p') ->> 'id')) #>> '{partner,business_name}', 'S552 Broker');
+select test.eq('Finance gets no sourcer rows', test.s552do('s552_fin', 'va_read', 'referral_partner', jsonb_build_object('id', test.s552v('p') ->> 'id')) -> 'sourced', 'null'::jsonb);
+select test.ok('Finance gets no sourcer total on the partner', not (test.s552do('s552_fin', 'va_read', 'referral_partner', jsonb_build_object('id', test.s552v('p') ->> 'id')) -> 'partner' ? 'sourced_by_cents'));
+select test.ok('Finance gets no sourcer total in the list', not exists (select 1 from jsonb_array_elements(test.s552do('s552_fin', 'va_read', 'referral_partners') -> 'partners') x where x ? 'sourced_by_cents'));
+select test.ok('an Admin still gets the sourcer total', test.s552do('s552_admin', 'admin_read', 'referral_partner', jsonb_build_object('id', test.s552v('p') ->> 'id')) -> 'partner' ? 'sourced_by_cents');

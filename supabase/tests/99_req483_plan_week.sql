@@ -122,3 +122,45 @@ select test.throws('a person who is not on the shift cannot be taken off', forma
 -- the old switches: with the automatic switches on and the manual switch on, a person still cannot take a shift
 select test.throws('a person cannot take a published slot for themselves', format($$select app.field_shift_book(%L, %L, %L)$$, test.id('s483p_b'), (select d1 from s483p_slot), test.id('s483p_b')), 'planned by an Admin');
 update program_settings set field_slots_auto = false;
+
+-- review fixes: the publisher on the plan is booked (no self-booking guard at Publish); a person the booking refuses stays
+-- staged with the reason; the calendar feeds show a draft slot only to the planners
+-- the lead runs Fleet (the schedule rights) and is field staff too
+select test.mk_user('s483p_lead', 'va', 'fleet');
+insert into user_roles (user_id, role) values (test.id('s483p_lead'), 'field');
+update staff_profiles set functions = array(select distinct unnest(functions || array['field'])), field_function = 'driver' where user_id = test.id('s483p_lead');
+create function test.s483p_ops(p_name text, p_args jsonb) returns jsonb language sql as $$ select app.door(test.id('s483p_lead'), 'aal2', 'ops_do', p_name, p_args) $$;
+select test.mk_user('s483p_d', 'field', null, 'driver');
+update staff_profiles set started_on = app.today() - 200 where user_id in (test.id('s483p_lead'), test.id('s483p_d'));
+select test.s483p_ops('shift_plan_add', jsonb_build_object('starts_at', test.s483p_at(5, 9), 'ends_at', test.s483p_at(5, 17), 'capacity', 2, 'week_start', (select w from s483p_w)));
+create temp table s483p_s5 as select (select id from field_shift_slots where starts_at = test.s483p_at(5, 9) and cancelled_at is null) id;
+grant select on s483p_s5 to public;
+select test.s483p_ops('shift_plan_assign', jsonb_build_object('slot_id', (select id from s483p_s5), 'staff_id', test.id('s483p_lead')));
+select test.s483p_ops('shift_plan_assign', jsonb_build_object('slot_id', (select id from s483p_s5), 'staff_id', test.id('s483p_d')));
+insert into shift_feeds (user_id, scope, token) values (test.id('s483p_admin'), 'all', encode(sha256('s483p_admin_all'), 'hex')), (test.id('s483p_d'), 'mine', encode(sha256('s483p_d_mine'), 'hex'));
+select test.ok('the Admin''s feed of every shift shows the draft slot (an Admin plans shifts)',
+  app.shift_feed_ics(encode(sha256('s483p_admin_all'), 'hex')) like '%UID:shift-' || (select id from s483p_s5) || '@%');
+select test.eq('the staged person''s own feed shows no shift before Publish',
+  (select count(*) from regexp_matches(app.shift_feed_ics(encode(sha256('s483p_d_mine'), 'hex')), 'UID:shift-', 'g')), 0::bigint);
+select test.eq('the draft slot is not visible to field staff through the table',
+  (select count(*) from field_shift_slots s where s.id = (select id from s483p_s5) and s.published_at is not null), 0::bigint);
+update staff_profiles set is_active = false where user_id = test.id('s483p_d');
+create temp table s483p_pub2 as select test.s483p_ops('shift_plan_publish', jsonb_build_object('week_start', (select w from s483p_w))) r;
+grant select on s483p_pub2 to public;
+select test.eq('the publisher on the plan is booked; the person who is no longer field staff is skipped with the reason',
+  (select (r ->> 'booked') || '/' || jsonb_array_length(r -> 'skipped') || '/' || (r #>> '{skipped,0,staff_id}') from s483p_pub2), '1/1/' || test.id('s483p_d'));
+select test.ok('the skipped reason is the booking''s own words', (select r #>> '{skipped,0,why}' from s483p_pub2) like '%active field staff%');
+select test.eq('the publisher sees their own shift', (select count(*) from field_shift_plans where staff_id = test.id('s483p_lead') and slot_id = (select id from s483p_s5) and cancelled_at is null), 1::bigint);
+select test.ok('the planner shows the skipped person still staged, with the reason',
+  exists (select 1 from jsonb_array_elements(app.door(test.id('s483p_admin'), 'aal2', 'admin_read', 'shift_plan', jsonb_build_object('week_start', (select w from s483p_w))) -> 'slots') s,
+                jsonb_array_elements(s -> 'people') x
+           where s ->> 'id' = (select id from s483p_s5)::text and x ->> 'staff_id' = test.id('s483p_d')::text and (x ->> 'draft')::boolean and x ->> 'skipped_why' like '%active field staff%'));
+select test.eq('the week is not fully published while someone is staged', (select app.shift_plan_state((select w from s483p_w)) ->> 'published'), 'false');
+update staff_profiles set is_active = true where user_id = test.id('s483p_d');
+select test.s483p_ops('shift_plan_publish', jsonb_build_object('week_start', (select w from s483p_w)));
+select test.eq('fixed and published again: the person is booked and their feed shows the shift',
+  (select count(*) from regexp_matches(app.shift_feed_ics(encode(sha256('s483p_d_mine'), 'hex')), 'UID:shift-', 'g')), 1::bigint);
+select test.s483p_do('s483p_admin', 'shift_plan_add', jsonb_build_object('starts_at', test.s483p_at(15, 9), 'ends_at', test.s483p_at(15, 17), 'capacity', 1));
+update field_shift_slots set cancelled_at = now(), cancelled_by = test.id('s483p_admin') where starts_at = test.s483p_at(15, 9);
+select test.eq('a week with only cancelled shifts counts no slot and nothing waiting',
+  (select x ->> 'slots' || '/' || (x ->> 'drafts') || '/' || (x ->> 'published') from (select app.shift_plan_state((select w from s483p_w) + 14) x) y), '0/0/false');

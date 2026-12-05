@@ -49,10 +49,13 @@ create table field_shift_plan_drafts (
   staff_id   uuid not null references users (id),
   created_by uuid references users (id),
   created_at timestamptz not null default now(),
+  skipped_why text,
+  skipped_at timestamptz,
   unique (slot_id, staff_id)
 );
 create index field_shift_plan_drafts_staff_idx on field_shift_plan_drafts (staff_id);
-comment on table field_shift_plan_drafts is 'REQ-483 (5852): people the Admin put on a shift in the planner, not published yet. Publish turns each into a shift plan (app.field_shift_book) and removes the row.';
+comment on table field_shift_plan_drafts is 'REQ-483 (5852): people the Admin put on a shift in the planner, not published yet. Publish turns each into a shift plan (app.field_shift_book_pre5850) and removes the row.';
+comment on column field_shift_plan_drafts.skipped_why is 'REQ-483 (5852): why the last Publish could not book this person (the planner shows it); the row stays staged.';
 alter table field_shift_plan_drafts enable row level security;
 create policy admin_all on field_shift_plan_drafts for select to authenticated using (app.is_admin());
 revoke all on field_shift_plan_drafts from anon, authenticated;
@@ -164,10 +167,10 @@ begin
                          and j.status in ('scheduled', 'acknowledged', 'in_progress')), '[]'::jsonb),
     'slots', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'starts_at', s.starts_at, 'ends_at', s.ends_at, 'capacity', s.capacity, 'note', s.note,
                         'published', s.published_at is not null,
-                        'people', coalesce((select jsonb_agg(jsonb_build_object('staff_id', t.staff_id, 'name', app.staff_display_name(t.staff_id), 'draft', t.draft) order by t.draft, t.name)
-                                              from (select x.staff_id, false as draft, app.staff_display_name(x.staff_id) as name from field_shift_plans x where x.slot_id = s.id and x.cancelled_at is null
+                        'people', coalesce((select jsonb_agg(jsonb_build_object('staff_id', t.staff_id, 'name', t.name, 'draft', t.draft, 'skipped_why', t.why) order by t.draft, t.name)
+                                              from (select x.staff_id, false as draft, app.staff_display_name(x.staff_id) as name, null::text as why from field_shift_plans x where x.slot_id = s.id and x.cancelled_at is null
                                                     union all
-                                                    select d.staff_id, true, app.staff_display_name(d.staff_id) from field_shift_plan_drafts d where d.slot_id = s.id) t), '[]'::jsonb),
+                                                    select d.staff_id, true, app.staff_display_name(d.staff_id), d.skipped_why from field_shift_plan_drafts d where d.slot_id = s.id) t), '[]'::jsonb),
                         'jobs', (select count(*) from field_jobs j where j.shift_slot_id = s.id and j.status in ('scheduled', 'acknowledged', 'in_progress'))) order by s.starts_at, s.id)
                         from field_shift_slots s where s.cancelled_at is null and s.starts_at >= v_a and s.starts_at < v_z), '[]'::jsonb),
     'no_shift', coalesce((select jsonb_agg(j.id order by j.scheduled_at)
@@ -263,6 +266,9 @@ grant execute on function app.shift_plan_unassign(uuid, jsonb) to service_role;
 
 -- admin_do shift_plan_publish {week_start}: the week's draft slots go live, the staged people are booked, each person with a
 -- new shift gets ONE notice listing their shifts of the week. A second Publish notifies only people with a new shift.
+-- It books through field_shift_book_pre5850: the Admin or Fleet books the people, so the 5850 guard against booking oneself
+-- does not apply (a publisher who is on the plan is booked too). A person the booking refuses (no longer field staff, a full
+-- or overlapping shift, after their last day) stays staged with the reason, listed in "skipped"; any other error stops Publish.
 create function app.shift_plan_publish(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -286,12 +292,13 @@ begin
   for r in select d.id, d.slot_id, d.staff_id from field_shift_plan_drafts d join field_shift_slots s on s.id = d.slot_id
             where s.cancelled_at is null and s.published_at is not null and s.starts_at >= v_a and s.starts_at < v_z order by s.starts_at, d.created_at loop
     begin
-      perform app.field_shift_book(r.staff_id, r.slot_id, p_by);
+      perform app.field_shift_book_pre5850(r.staff_id, r.slot_id, p_by);
       v_new := v_new || jsonb_build_object(r.staff_id::text, true);
       n_booked := n_booked + 1;
       delete from field_shift_plan_drafts where id = r.id;
-    exception when others then
-      v_skipped := v_skipped || jsonb_build_array(jsonb_build_object('slot_id', r.slot_id, 'staff', app.staff_display_name(r.staff_id), 'why', sqlerrm));
+    exception when check_violation or unique_violation or no_data_found then
+      update field_shift_plan_drafts set skipped_why = sqlerrm, skipped_at = now() where id = r.id;
+      v_skipped := v_skipped || jsonb_build_array(jsonb_build_object('slot_id', r.slot_id, 'staff_id', r.staff_id, 'staff', app.staff_display_name(r.staff_id), 'why', sqlerrm));
     end;
   end loop;
   for r in select k::uuid as staff_id from jsonb_object_keys(v_new) k loop
@@ -378,3 +385,13 @@ select pg_temp.patch_fn('app.field_shift_book(uuid, uuid, uuid)'::regprocedure,
     raise exception 'That shift is not published yet' using errcode = '23514';
   end if;
   return app.field_shift_book_pre5850(p_staff, p_slot, p_by);$n$);
+
+-- ================================================================ 7. calendar feeds: no draft slot outside the planners
+-- The "all" feed (Admins and Fleet only, shift_feed_scopes) shows a draft slot only while its owner plans shifts; the
+-- "mine" feed reads shift plans, which exist only after Publish, and reads published slots only.
+select pg_temp.patch_fn('app.shift_feed_ics(text, timestamptz)'::regprocedure,
+  $$where f.scope = 'all' and s.cancelled_at is null and s.ends_at >= v_from$$,
+  $$where f.scope = 'all' and s.cancelled_at is null and (s.published_at is not null or app.user_runs_fleet(f.user_id)) and s.ends_at >= v_from$$);
+select pg_temp.patch_fn('app.shift_feed_ics(text, timestamptz)'::regprocedure,
+  $$where f.scope = 'mine' and pl.staff_id = f.user_id and pl.cancelled_at is null and s.cancelled_at is null$$,
+  $$where f.scope = 'mine' and pl.staff_id = f.user_id and pl.cancelled_at is null and s.cancelled_at is null and s.published_at is not null$$);

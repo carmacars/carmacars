@@ -74,6 +74,9 @@ create function app.referral_partners_read(p_by uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare v jsonb := app.referral_partners_read_pre5851(p_by, p);
 begin
+  if not app.user_is_admin(p_by) then
+    v := jsonb_set(v, '{partners}', coalesce((select jsonb_agg(x - 'sourced_by_cents' order by o) from jsonb_array_elements(v -> 'partners') with ordinality t(x, o)), '[]'::jsonb));
+  end if;
   return jsonb_set(v, '{settings,insurers}', coalesce((select jsonb_agg(jsonb_build_array(i.id, i.name) order by i.name) from insurers i where i.is_active), '[]'::jsonb));
 end $$;
 select pg_temp.copy_grants('app.referral_partners_read(uuid, jsonb)'::regprocedure, 'app.referral_partners_read_pre5851(uuid, jsonb)'::regprocedure);
@@ -165,11 +168,16 @@ begin
   return jsonb_build_object('preview', false, 'count', coalesce(array_length(v_ids, 1), 0), 'bookings', v_nums);
 end $$;
 
+-- Finance reads the partner page too (1061, delegated): the sourcer's commission (the rows and the total earned) is for an
+-- Admin only; the sourcer sees their own on My sales.
 alter function app.referral_partner_detail(uuid, jsonb) rename to referral_partner_detail_pre5851;
 create function app.referral_partner_detail(p_by uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare v jsonb := app.referral_partner_detail_pre5851(p_by, p);
 begin
+  if not app.user_is_admin(p_by) then
+    return jsonb_set(v, '{partner}', (v -> 'partner') - 'sourced_by_cents') || jsonb_build_object('sourced', null);
+  end if;
   return v || jsonb_build_object('past_count', coalesce(array_length(app.referral_partner_past_ids((p ->> 'id')::uuid), 1), 0),
     'past', coalesce((select jsonb_agg(jsonb_build_object('booking_number', b.booking_number, 'date', app.local_date(b.pickup_at), 'claim_number', b.insurer_claim_number) order by b.pickup_at)
                         from bookings b where b.id = any (app.referral_partner_past_ids((p ->> 'id')::uuid))), '[]'::jsonb),
@@ -222,7 +230,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                  left join lateral (select y.* from referral_partner_earnings y where y.booking_id = b.id and y.partner_id = pr.id and y.kind = 'earning' order by y.created_at desc limit 1) e on true
                  left join lateral (select x.* from staff_commissions x where x.booking_id = b.id and x.staff_id = p_by and x.kind = 'partner_sourced'
                                      order by (x.status <> 'void') desc, x.created_at desc limit 1) c on true
-                where b.referral_partner_id = pr.id)) order by pr.business_name), '[]'::jsonb))
+                where b.referral_partner_id = pr.id and b.status not in ('cancelled', 'no_show', 'expired', 'declined'))) order by pr.business_name), '[]'::jsonb))
     from referral_partners pr where pr.sourced_by = p_by
 $$;
 revoke all on function app.my_sourced_partners(uuid, jsonb) from public, anon, authenticated;

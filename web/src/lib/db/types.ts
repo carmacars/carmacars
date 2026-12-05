@@ -10312,6 +10312,8 @@ export type Database = {
           staff_id: string;
           created_by: string | null;
           created_at: string;
+          skipped_why: string | null;
+          skipped_at: string | null;
         };
         Insert: {
           id?: string;
@@ -10319,6 +10321,8 @@ export type Database = {
           staff_id: string;
           created_by?: string | null;
           created_at?: string;
+          skipped_why?: string | null;
+          skipped_at?: string | null;
         };
         Update: {
           id?: string;
@@ -10326,6 +10330,8 @@ export type Database = {
           staff_id?: string;
           created_by?: string | null;
           created_at?: string;
+          skipped_why?: string | null;
+          skipped_at?: string | null;
         };
         Relationships: [];
       };
