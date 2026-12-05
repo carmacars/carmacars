@@ -671,4 +671,17 @@ phoneauth() {
   notice "Sign-in by phone: phone provider on (6-digit codes, 5 minutes), Send SMS hook $uri; changed: $(jq -r 'keys - ["hook_send_sms_secrets"] | join(", ")' <<<"$diff")$(jq -r 'if has("hook_send_sms_secrets") then ", hook secret" else "" end' <<<"$diff")"
 }
 
+# Google Wallet (REQ-776): the pass issuer id, the service account email and its private key go from repository secrets
+# GOOGLE_WALLET_ISSUER_ID, GOOGLE_WALLET_SA_EMAIL, GOOGLE_WALLET_SA_KEY into the vault (deploy_google_wallet_issuer_id,
+# deploy_google_wallet_sa_email, deploy_google_wallet_sa_key). A secret left empty keeps the vault's value.
+wallet() {
+  local pair n v
+  for pair in "GOOGLE_WALLET_ISSUER_ID deploy_google_wallet_issuer_id" "GOOGLE_WALLET_SA_EMAIL deploy_google_wallet_sa_email" "GOOGLE_WALLET_SA_KEY deploy_google_wallet_sa_key"; do
+    set -- $pair; n=$2; v="${!1:-}"
+    if [ -z "$v" ]; then log "wallet: repository secret $1 not set; the vault keeps $n"; continue; fi
+    mask "$v"
+    [ "$(vault_get "$n")" = "$v" ] || vault_set "$n" "$v" "Google Wallet pass setting from repository secret $1"
+  done
+}
+
 for step in "$@"; do "$step"; done
