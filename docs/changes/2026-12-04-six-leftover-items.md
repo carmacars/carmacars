@@ -17,4 +17,4 @@ Design note (REQ-360): the signing guard is in the server action, not in public.
 
 Migration 5921: the Agreement card override of 0154 (reason required, on the booking history) now works for Admin and the staff who check cars out, not only Admin. An override covers the renter blanks open when it was made; public.renter_sign_stop lists what still stops the renter, and signAgreement and the Sign and pay page use it. Test: 99_six_leftovers.sql (REQ-360 section).
 
-Car picture (owner question): the booking pages already show the car's sample photo when it has no real photo (my_trip_photos, 0152), then the licensed stock photo of the model. The car outline shows only when neither exists or a photo file fails to load.
+Car picture (owner question): the booking pages already show the car's sample photo when it has no real photo (my_trip_photos, 0152), then the licensed stock photo of the model. The car outline shows only when neither exists. A photo file that fails to load now shows the site's own sample photo (one static file, labelled "Sample photo"), then the outline if that fails too.

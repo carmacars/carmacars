@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
 import { cardPhotos } from '@/lib/card-photos';
-import { CAR_OUTLINE_SVG, PHOTO_SELECTOR, imageBroken } from '@/lib/car-placeholder';
+import { CAR_OUTLINE_SVG, PHOTO_SELECTOR, SAMPLE_FALLBACK, fallbackStep, imageBroken } from '@/lib/car-placeholder';
 
 // The site's motion runtime (src/styles/motion.css, docs/changes/2026-10-21-motion.md). One listener set for the
 // whole app, no library:
@@ -58,10 +58,17 @@ export function Effects() {
   useEffect(() => {
     const SEL = PHOTO_SELECTOR;
     const broken = (img: HTMLImageElement) => {
-      img.style.visibility = 'hidden';
       const box = img.closest('.pu-photo');
+      if (box && fallbackStep(img) === 'sample') {
+        // the site's own sample photo, said to be one (never passed off as the car)
+        img.dataset.fallback = 'sample'; img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.src = SAMPLE_FALLBACK;
+        if (!box.querySelector('.pu-photo__sample')) box.insertAdjacentHTML('beforeend', '<span class="pu-photo__sample">Sample photo</span>');
+        return;
+      }
+      img.style.visibility = 'hidden';
       if (!box) return;
       box.classList.add('pu-photo--empty');
+      box.querySelector('.pu-photo__sample')?.remove();
       // the car outline in its place (the photo box has no outline of its own when its file was the only content)
       if (!box.querySelector('[data-car-placeholder]')) box.insertAdjacentHTML('beforeend', CAR_OUTLINE_SVG);
     };

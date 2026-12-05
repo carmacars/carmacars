@@ -306,6 +306,7 @@ button.pu-bar { cursor: pointer; }
 .pu-photo--empty svg { width: min(60%, 18rem); height: auto; }
 .pu-photo__outline { display: contents; }
 /* REQ-011: a photo that failed to load leaves the box and the car outline shows alone */
+.pu-photo__sample { position: absolute; left: 0.5rem; bottom: 0.5rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgb(0 0 0 / 0.6); color: #fff; font-size: 0.75rem; line-height: 1.4; }
 .pu-photo--empty img { position: absolute; inset: 0; visibility: hidden; }
 
 /* ---------------------------------------------------------------- photo hero */

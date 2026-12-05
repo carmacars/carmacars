@@ -16,3 +16,10 @@ export const PHOTO_SELECTOR = '.pu-photo img, .car-card img, .gallery img';
 
 /** Is this image broken (finished loading with nothing to show)? Pure on the image's three facts. */
 export const imageBroken = (img: { complete: boolean; naturalWidth: number; currentSrc: string }): boolean => img.complete && img.naturalWidth === 0 && !!img.currentSrc;
+
+/** REQ-011 (owner, Dec 4): a photo whose file fails to load first shows the site's own sample photo (one static file, no
+ *  data sent with the page); when that fails too, the car outline. */
+export const SAMPLE_FALLBACK = '/sample-photos/sedan.jpg';
+export type FallbackStep = 'sample' | 'outline';
+export const fallbackStep = (img: { currentSrc?: string; src?: string; dataset?: Record<string, string | undefined> }): FallbackStep =>
+  img.dataset?.fallback === 'sample' || (img.currentSrc ?? img.src ?? '').includes('/sample-photos/') ? 'outline' : 'sample';

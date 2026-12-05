@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAR_OUTLINE_SVG, imageBroken, PHOTO_SELECTOR } from './car-placeholder.ts';
+import { CAR_OUTLINE_SVG, fallbackStep, imageBroken, PHOTO_SELECTOR } from './car-placeholder.ts';
 import { tripPhoto } from '../features/portal/trip-photo.ts';
 
 test('REQ-011: the outline is an svg that takes the text colour and is hidden from screen readers', () => {
@@ -28,4 +28,10 @@ test('REQ-011: a booking whose car has no photo gets no photo (the page then sho
   const p = { path: 'a.jpg' } as never;
   assert.equal(tripPhoto({ v1: p }, b), p);
   assert.equal(tripPhoto({}, b, p), p);
+});
+
+test('REQ-011: a photo that fails first falls back to the sample photo, then to the outline', () => {
+  assert.equal(fallbackStep({ currentSrc: 'https://photos.x/car.jpg', dataset: {} }), 'sample');
+  assert.equal(fallbackStep({ currentSrc: 'https://x/sample-photos/sedan.jpg', dataset: {} }), 'outline');
+  assert.equal(fallbackStep({ currentSrc: 'https://photos.x/car.jpg', dataset: { fallback: 'sample' } }), 'outline');
 });
