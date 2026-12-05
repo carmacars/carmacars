@@ -28,3 +28,8 @@ select test.eq('entered: the Admin list holds it', jsonb_array_length(app.door(t
 select test.throws('entered: customer service cannot save', $$select app.door(test.id('rcx_cs'), '', 'ops_do', 'seo_cost_save', '{"kind": "oil"}')$$, '');
 select test.throws('entered: a source must be https', $$select app.seo_cost_save(test.id('rcx_admin'), '{"kind": "oil", "make": "A", "model": "B", "label": "Oil change", "amount": "10", "source_name": "Shop", "source_url": "http://x.test", "dated_on": "2026-12-01"}')$$, 'source_url');
 select test.ok('entered: only the service role reads the facts', not has_function_privilege('anon', 'public.vehicle_cost_facts(text, text, integer)', 'execute') and has_function_privilege('service_role', 'public.vehicle_cost_facts(text, text, integer)', 'execute'));
+-- 5972: what we paid
+select app.door(test.id('rcx_admin'), '', 'admin_do', 'vehicle_purchase_set', jsonb_build_object('vehicle_id', test.id('vehicle:rcx1'), 'purchase_price_cents', 4000000, 'purchased_on', '2025-03-01'));
+select test.eq('purchase: the average and the Black Book of the same cars', (public.vehicle_cost_facts('Cfmake', 'Cfmodel', 2023) #>> '{value,purchase_cents}') || '/' || (public.vehicle_cost_facts('Cfmake', 'Cfmodel', 2023) #>> '{value,black_book_of_bought_cents}'), '4000000/3000000');
+select test.throws('purchase: customer service cannot set it', format($$select app.door(%L, '', 'ops_do', 'vehicle_purchase_set', '{}')$$, test.id('rcx_cs')), '');
+select test.throws('purchase: zero is refused', format($$select app.vehicle_purchase_set(%L, jsonb_build_object('vehicle_id', %L, 'purchase_price_cents', 0))$$, test.id('rcx_admin'), test.id('vehicle:rcx1')), 'more than zero');

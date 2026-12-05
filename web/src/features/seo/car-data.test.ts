@@ -124,3 +124,11 @@ test('costs and value sections print only recorded or dated entries (REQ-678)', 
   assert.match(d.sections.find((x) => x.id === 'value')!.paras[0]!, /\$30,000.*25% below its \$40,000 CAD list price/);
   assert.ok(d.attributions.includes('Price: https://example.test/t'));
 });
+
+test('the value section compares the cars we bought with their Black Book value (REQ-678, 5972)', () => {
+  const facts = { brand: 'CarmaCars', minAge: 21, youngBands: [], licenceClasses: ['G'], otherLicenceReview: false, depositTiersCents: [50000], tollFeeCents: null, additionalDriverBps: null,
+    deductibleCents: null, hstBps: 1300, maxDays: 30, weekFrom: 7, coverOptions: [], airports: [] };
+  const d = buildDepth({ path: '/x', facts, cars: [], vehicle: { name: '2020 Mercedes-Benz CLA-Class', specs: [S('length_mm', '4600')] },
+    costFacts: { costs: [], value: { black_book_cents: 3000000, purchase_cents: 4000000, n_purchase: 2, black_book_of_bought_cents: 3000000, n: 2, msrp_cad: null, ask_min_cents: null, ask_max_cents: null } } });
+  assert.match(d.sections.find((x) => x.id === 'value')!.paras.join(' '), /We paid \$40,000 on average for 2 of these cars.*\$30,000, 25% below what we paid/);
+});

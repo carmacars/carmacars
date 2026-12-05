@@ -184,6 +184,12 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Act inline action="vehicle_for_sale" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-for-sale-save" fields={[
               { name: 'for_sale', label: 'For sale', type: 'bool', value: !!v.for_sale }, { name: 'asking_price_cents', label: 'Asking price', type: 'money', value: (v.asking_price_cents as number | null) ?? null }]} />
           </Card>
+          <Card title="What we paid" testId="vehicle-purchase">
+            <p className="small muted">Before HST. The car pages show only the average of the cars of a model against their Canadian Black Book value, never one car.</p>
+            <Kv rows={[['Purchase price', v.purchase_price_cents ? `${$(v.purchase_price_cents as number)}${v.purchased_on ? `, ${d(String(v.purchased_on))}` : ''}` : 'Not entered']]} />
+            <Act inline action="vehicle_purchase_set" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-purchase-save" fields={[
+              { name: 'purchase_price_cents', label: 'Purchase price before HST', type: 'money', value: (v.purchase_price_cents as number | null) ?? null }, { name: 'purchased_on', label: 'Bought on', type: 'date', value: (v.purchased_on as string | null) ?? null }]} />
+          </Card>
           <Card title="Who supplies the car" testId="vehicle-supply">
             {sp.added && <p className="alert alert--ok" role="status"><span>Car added, with its fleet number and standard settings. Values set automatically are marked on the Overview and the Rates tab: review them.</span></p>}
             <Kv rows={[['Supplied by', <span key="s" data-testid="vehicle-supply-label">{v.supply_label}</span>], ...(v.supply_type === 'partner' ? [['Partner', supplier] as [string, React.ReactNode],

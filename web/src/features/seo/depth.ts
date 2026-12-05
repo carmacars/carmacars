@@ -52,7 +52,7 @@ export interface DepthVehicle {
 }
 export interface CostFacts {
   costs: Array<{ kind: 'oil' | 'tires' | 'rims'; basis: 'recorded' | 'entered'; n: number; amount_cents: number; low_cents: number | null; high_cents: number | null; dated_on: string; label: string | null; source_name: string | null; source_url: string | null }>;
-  value: { black_book_cents: number | null; n: number; msrp_cad: number | null; ask_min_cents: number | null; ask_max_cents: number | null } | null;
+  value: { black_book_cents: number | null; purchase_cents?: number | null; n_purchase?: number; black_book_of_bought_cents?: number | null; n: number; msrp_cad: number | null; ask_min_cents: number | null; ask_max_cents: number | null } | null;
 }
 export interface DepthInput {
   path: string; facts: DepthFacts;
@@ -316,9 +316,10 @@ export function buildDepth(x: DepthInput): DepthText {
       for (const c of cf.costs) if (c.source_url) attributions.push(`Price: ${c.source_url}`);
     }
     const cv = cf?.value;
-    if (cv && (cv.black_book_cents || cv.ask_min_cents)) {
+    if (cv && (cv.black_book_cents || cv.ask_min_cents || cv.purchase_cents)) {
       const paras: string[] = [];
       if (cv.black_book_cents) paras.push(T(`The Canadian Black Book average trade-in value of our ${v.name}${cv.n > 1 ? ` (${cv.n} cars)` : ''} is ${money(cv.black_book_cents)}${cv.msrp_cad ? `, ${Math.round((1 - cv.black_book_cents / cv.msrp_cad) * 100)}% ${cv.black_book_cents <= cv.msrp_cad ? 'below' : 'above'} its ${money(cv.msrp_cad)} CAD list price` : ''}.`));
+      if (cv.purchase_cents && cv.black_book_of_bought_cents) paras.push(T(`We paid ${money(cv.purchase_cents)} on average${cv.n_purchase && cv.n_purchase > 1 ? ` for ${cv.n_purchase} of these cars` : ''}, before HST. Their Canadian Black Book trade-in value today averages ${money(cv.black_book_of_bought_cents)}, ${Math.round((1 - cv.black_book_of_bought_cents / cv.purchase_cents) * 100)}% ${cv.black_book_of_bought_cents <= cv.purchase_cents ? 'below' : 'above'} what we paid.`));
       if (cv.ask_min_cents) paras.push(T(`${cv.ask_max_cents && cv.ask_max_cents !== cv.ask_min_cents ? `Our cars of this model for sale are asking ${money(cv.ask_min_cents)} to ${money(cv.ask_max_cents)}` : `A car of this model for sale from us is asking ${money(cv.ask_min_cents)}`}.`));
       sections.push({ id: 'value', heading: `${v.name}: value`, paras });
     }
