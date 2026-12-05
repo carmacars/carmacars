@@ -143,7 +143,8 @@ async function sendResponse(req, res, out) {
 const STATIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.next', 'static');
 function staticFile(pathname) {
   let rel; try { rel = decodeURIComponent(pathname.slice('/_next/static/'.length)); } catch { return false; }
-  if (!rel || rel.includes('..')) return false;
+  // a '..' path segment only: the chunk of the /buy/[[...seg]] route has '...' in its name (Dec 5: its 404 broke every /buy page in CI)
+  if (!rel || rel.split(/[\\/]/).includes('..')) return false;
   try { return fs.statSync(path.join(STATIC_DIR, rel)).isFile(); } catch { return false; }
 }
 
