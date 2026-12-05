@@ -5,7 +5,7 @@ import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { DECISION_WORDS, emailLine, type DecisionRow } from '@/features/careers/admin/DecisionEmails';
 import { Badge, Card, Kv, PageHead, Table, d, t } from '@/features/admin/ui';
-import { Rubric } from '@/features/careers/admin/Rubric';
+import { Rubric, type OwnerCheck } from '@/features/careers/admin/Rubric';
 import { Hire } from '@/features/careers/admin/Hire';
 import type { HireStatus } from '@/features/careers/hire';
 import { AcademyGateCard } from '@/features/academy/GateCard';
@@ -31,7 +31,8 @@ interface Detail {
     call_guide: { steps?: Array<[string, string]>; questions?: Array<[string, string]> } };
   breakdown: Array<{ key: string; label: string; answer: string | null; points: number; max: number }>;
   criteria: Criterion[];
-  score: { scores: Record<string, number>; interview_score: number | null; final_score: number | null; notes: string | null; decision: string | null; interviewer: string | null; updated_at: string } | null;
+  owner_checks?: OwnerCheck[];
+  score: { scores: Record<string, number>; interview_score: number | null; final_score: number | null; notes: string | null; decision: string | null; interviewer: string | null; updated_at: string; checks?: Record<string, string> } | null;
   linked: Array<{ id: string; role: string; status: string; score: number | null; created_at: string; referred_from: string | null }>;
   phone_enabled: boolean;
   ai_interview?: (Omit<AiInterviewData, 'answers'> & { answers: Array<Omit<AiInterviewData['answers'][number], 'audio_url' | 'video_url'> & { audio_key: string | null; video_key?: string | null }> }) | null;
@@ -150,7 +151,7 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
         <Card title="Interview rubric" testId="cand-rubric" aside={x.score?.updated_at ? <span className="small muted">Saved {t(x.score.updated_at)}{x.score.interviewer ? ` by ${x.score.interviewer}` : ''}</span> : undefined}>
           {ai?.recommendation && <p className="small" data-testid="cand-ai-hint">AI interview: recommends <b>{RECOMMENDATION_WORDS[ai.recommendation]}</b>{ai.interview_score !== null ? `, ${ai.interview_score} of 100` : ''}. You decide.</p>}
           {canScore || x.score
-            ? <Rubric id={id} criteria={x.criteria} screening={a.score} initial={x.score ? { scores: x.score.scores, notes: x.score.notes, decision: x.score.decision } : null} />
+            ? <Rubric id={id} criteria={x.criteria} checks={x.owner_checks ?? []} screening={a.score} initial={x.score ? { scores: x.score.scores, notes: x.score.notes, decision: x.score.decision, checks: x.score.checks } : null} />
             : <p className="muted small">The rubric opens once the candidate has a call.</p>}
         </Card>
         {x.decision && <Card title="Decision email" testId="cand-decision">

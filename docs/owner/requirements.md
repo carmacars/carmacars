@@ -5988,9 +5988,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Finance sees a button per jurisdiction and a copyable RIN; an uploaded 407 statement and a ticket are extracted and matched to bookings in a test; an unmatched item raises an urgent Admin alert; the schedule shows the next check date.
 
 ### REQ-618 Finance VAs can opt in to Sales work
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in r35 (1010_r35rr_deposit_review.sql: app.drr_sales_optin, door finance_sales_optin; page web/src/app/staff/sales-start/page.tsx "I want to do sales too"). The Sales path goes on their academy and the Sales function is added when it is passed. Credit: 2330 app.credit_blocked blocks only staff whose functions are only CS, Fleet or Finance, so a Finance VA with Sales earns on sales made as Sales and never on Finance work. Checked Dec 4.
+- Test: supabase/tests/99_r35r_deposit_review.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "also finance va's should have the option to also do sales work"
 - Rule: A Finance VA can turn on Sales work for themself (or Admin turns it on); they then get the Sales functions. Commission rules for Finance follow the no-commission rule for CS, Fleet and Finance unless the owner says otherwise.
@@ -6008,36 +6008,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: The Finance booking view shows the three countdowns with their dates; a test covers each.
 
 ### REQ-620 Interview call notes with the owner's six checks
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5660: the six checks (app.hiring_owner_checks: aware of the pay, aware of the hours, right experience, English, attitude, flexible to take other roles), each Yes, No or Not sure on the interview rubric (Admin > Hiring > candidate and the in-site call page, web/src/features/careers/admin/Rubric.tsx), saved with the notes in interview_scores.checks and purged with them. Admin Today, Interviews today shows the role, the screening score and a short note (the Admin note, else the AI interview summary). Live once deployed.
+- Test: supabase/tests/99_req620_interview_checks.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "outline which position each person is applying for and some notes about each person / a checklist i should go through ... give me an artifact or somsething so i can easily input notes for each of these calls. i already spoke to mervin and the things im watching for are if theyre aware of the pay, if theyre aware of hours, if they think they have the right experience, their english, their attitude, their flexibility to take other roles"
 - Rule: Each scheduled interview call shows the role applied for and short notes on the applicant, plus a notes form with six checks: aware of the pay, aware of the hours, right experience, English, attitude, flexibility to take other roles. Notes save per call on the applicant.
 - Done when: The interview list shows role and notes per applicant; the notes form has the six checks and saves; a test covers saving.
 
 ### REQ-621 Every VA sees which field staff work today
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2250_field_on_today.sql (app.field_on_today) and web/src/features/staff-schedule/FieldToday.tsx: "Field staff working today" on the staff Today page for every office role and the Admins. Checked Dec 4.
+- Test: supabase/tests/99_r36_field_today.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "All va’s should easily be able to see which field staff employee is working that day"
 - Rule: Customer service, Fleet and Finance portals show today's field staff on shift on their home screen.
 - Done when: Each VA portal home shows today's field staff from the shift table; a test with one shift shows the name.
 
 ### REQ-622 Training: calls first, texts after
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2321_r37_calls_first.sql: academy section "Calls first, texts after" with its lesson and quiz, on the paths of every role that handles calls. Checked Dec 4.
+- Test: supabase/tests/99_r37_calls_first.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "The training for customer service and fleet and basically anybody handling any calls ever should be that calls go first, texts go after. Its main priority is always to be on the phone with people."
 - Rule: The academy for Customer service, Fleet and every role that handles calls teaches: calls first, texts after; the main priority is always to be on the phone.
 - Done when: The lesson says it and its quiz has a question on it.
 
 ### REQ-623 No sales credit or commission for CS, Fleet and Finance
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2330_r37_no_credit_for_support.sql: app.credit_blocked refuses sales credit and commission by every path for staff whose functions are only CS, Fleet or Finance; their help shows as "Helped by" and a Helped count on KPIs. Checked Dec 4.
+- Test: supabase/tests/99_r37_no_credit_for_support.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "Customer service and fleet and finance gets no sales credit or commission ever. But they get “credit” like acknowledgement"
 - Rule: Customer service, Fleet and Finance never get sales credit or commission. They get an acknowledgement (credit as thanks) only.
@@ -6053,30 +6053,32 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A listing partner key reads prices and availability; a write call with it is refused in a test.
 
 ### REQ-625 Staff location shows the real country; Canada staff get Canadian terms
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2820_r44_staff_in_canada.sql: app.staff_in_canada (location CA, or in person, field or paid in Canada) gives Canada, CAD and e-Transfer or direct deposit terms; active records defaulted to the Philippines were set to Canada. Dec 4 live staff list: Syed, Jamal, Darren are in person with Canadian pay; Shubham is paid to a Canadian bank (see REQ-626 for his remote flag). Admin > Staff country not re-read in a browser on Dec 4 (no browser connected).
+- Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Why does it say Darren is in the Philippines / He’s in Toronto and he’s an in person sales guy / Shubham and Syed and Jamal and Darren are all in Canada. Why does it say Philippines. We’ve been over this already. Fix it"
 - Rule: A staff record shows the country the person lives in; the Philippines default applies only to remote assistants paid there. Staff in Canada (Shubham, Syed, Jamal, Darren) show Canada and get Canadian agreement terms (CAD).
 - Done when: Admin > Staff shows Canada for those four; a new agreement for them says Canada and CAD; a test checks the shown country follows the saved one.
 
 ### REQ-626 In-person salespeople are marked in person
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 5 live Admin (connector set_staff_functions, the owner said yes on Dec 5): Shubham set from remote to in person, Sales only, no Customer service. The live staff list shows every in-person salesperson as in_person.
+- Test: supabase/tests/99_sales_work_modes.sql
 - Asked: Nov 8, Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Remove customer service for shubham. Keep him as in person  sales only. / He’s in Toronto and he’s an in person sales guy / Make sure all in person sales people are marked as in person and not remote"
 - Rule: Every in-person salesperson has the in-person Sales mode, never remote. Shubham is in-person Sales only, with no Customer service access. Darren is in-person Sales.
 - Done when: The staff list shows no in-person salesperson as remote; Shubham has no Customer service function.
 
 ### REQ-627 Boshi referral partner: 60% of the insurer rentals he refers; Darren 10% as sourcer
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2361_r38_partner_commission.sql (insurer rentals kind, up to 100% before tax, no HST on the commission, sourced_by_bps for the Sales person who found the partner) and 2424_r40_partner_sourced_by_in_person.sql (an in-person Sales person can be the sourcer). The test saves an insurer-rentals partner at 60% with an in-person sourcer at 10%. Dec 4 20:20 live check (Admin > Referral partners > Boshi): Insurer rentals, 60% of the rental charge, no HST; Sourced by Darren P, 10% before tax, no HST; 2 referred rentals. The program default stays 10% (referral_partner_percent_bps 1000); 60/10 is on Boshi only.
+- Test: supabase/tests/99_r40_partner_sourced.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "add in boshi as a partner, he is referring insurer rentals and getting 60% on the rentals he refers (before tax and not getting tax on his commission) ... darren sourced boshi as a partner so darren gets 10% of the rentals that boshi refers (before tax and not getting tax on his commission)"
 - Rule: Boshi is a referral partner for insurer-billed rentals. He earns 60% of each rental he refers, worked out before tax, with no tax added on his commission. Darren sourced Boshi and earns 10% of each rental Boshi refers, before tax, no tax on the commission. Related: REQ-552, one-off H.
+- Owner Dec 4 20:20: "That's not the default partner split. That has to be set manually every single time. That's just the split for Boshi."
+- Rule (Dec 4): 60% and the 10% sourcer share are Boshi's own terms, set on his partner record. Every other partner's split is set by hand on that partner; the program default is not changed.
 - Done when: Admin > Partners lists Boshi at 60% and Darren at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.
 
 ### REQ-628 Request page: jump links to each step still to do
@@ -6233,9 +6235,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A Sales user opens a past customer they closed and sees the full chat after a new booking; a test covers access.
 
 ### REQ-645 New hires are told to message in the chat
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: The hire email (emails/src/emails/applicant_hired.mjs, step "Say hello to the team") says to send a message in the team chat on WhatsApp; the staff_team_group notice gives the group link once academy and agreement are done. Checked Dec 4.
+- Test: emails/src/emails/applicant_hired.mjs
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Turn on auto decide for hiring but tell them to message in the chat when they get hired"
 - Rule: The hire email and the hire notice tell the new hire to post a message in the staff WhatsApp chat.
@@ -6956,16 +6958,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-723 The AI signature check answers before the signature is saved
 - Status: in progress
-- Proof: not started
+- Proof: branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)
 - Test: to be added with the work
 - Asked: Dec 4 11:00
 - Owner: "I know the saving the signature should wait for the AI to compare it, but it seems like that wasn't working, so make sure that's working."
 - Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
-- Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the model within 30 seconds; a forced model failure records unsure with a To do; no signature is left "not checked".
+- Owner Dec 4 11:54: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb." Rule: the signature step waits for the server's own model with no time limit and shows the signer a clear waiting state; the model gets numbered step-by-step instructions; a model that fails records unsure with a staff To do.
+- Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
 - Status: in progress
-- Proof: not started
+- Proof: built Dec 4 on branch claude/project-thread-2ry6za (migration 5540, /api/alerts/sounds, web/src/features/sounds); local checks pass (99_req724_sound_marks 22 of 22, 9 unit tests, types, lint); waiting for the next deploy after r50-hotfix2
 - Test: to be added with the work
 - Asked: Dec 4 11:11
 - Owner: "there should be some sort of noise that happens on the website when you are getting a new lead or a new visitor or a new live chat message, or a new notification pops up in your account."
@@ -7035,3 +7038,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "just the extension number that belongs to the staff member rings, not all staff." | "When nobody puts in an extension line on the Twilio lines, then it should call the QUO line."
 - Rule: On the Twilio extension line, a caller who enters no extension (or a wrong one twice) is forwarded to the Quo main line (the site's phone number). No staff browser rings for that call. An entered extension rings only its owner (REQ-729); unanswered, voicemail only (REQ-544).
 - Done when: A test call to the Twilio line with no digits rings the Quo main line and no staff browser.
+### REQ-730 A 12th discount game: stop the gas pump at exactly $100.00
+- Status: in progress
+- Proof: branch claude/project-thread-rpg2s3, migration 5600; not merged yet
+- Test: to be added with the work
+- Asked: Dec 4 (recorded from the gas pump game thread)
+- Owner: a gas pump game, stop the meter at exactly $100.00 (the thread holds the owner's own words)
+- Rule: a skill game whose result the database checks, added to the discount games.
+- Done when: the game is live, the database decides the result, and a test covers a win and a miss.
+
+### REQ-731 Every deployment is tested
+- Status: in progress
+- Proof: release rule recorded Dec 4; the r50-hotfix2 train is the first under it
+- Test: to be added with the work
+- Asked: Dec 4 11:28
+- Owner: "Make sure that every deployment is being tested."
+- Rule: no train deploys until the full CI run (every gate, deploy=true) is green; checks=false and emergency are not used to skip tests. After the CI deploy and deploy-vps, each change in the train is smoke tested on the live site by its owning thread, and the release thread reports the results.
+- Done when: every deploy from Dec 4 has a green full CI run and a posted live smoke result for each change in it.
+
+### REQ-732 AI uses only the server's own model, with no time limit
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 4 11:54
+- Owner: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb."
+- Rule: every AI feature (text, vision) asks the server's own model (Ollama, carmacars-llm) and nothing else; no short timeouts and no skipping it after timeouts. Requests a person waits for go before background work (photo sorting, car values, intent): background work uses at most one of the model's two slots. Each feature's prompt is short, explicit and step by step for a small model. Related: REQ-561, REQ-723.
+- Done when: the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.
