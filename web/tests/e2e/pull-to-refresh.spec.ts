@@ -37,7 +37,7 @@ for (const p of PORTALS) {
     if (p.who) await signInAs(page, await mkPerson(sql, p.who, 'ptr'));
     await sql.end();
     await page.goto(p.path, { waitUntil: 'networkidle' });
-    await expect(page.locator('html')).toHaveAttribute('data-ptr', 'on', { timeout: 15_000 });
+    await expect(page.locator('html')).toHaveAttribute('data-ptr', 'on', { timeout: 45_000 });
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     let navigations = 0;

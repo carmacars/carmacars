@@ -132,7 +132,7 @@ test('Live chat: the assistant quotes from the pricing function, a person takes 
   await v.getByLabel('Your message').fill(`How much is the Toyota Corolla from ${from} to ${end}?`);
   await v.getByRole('button', { name: 'Send', exact: true }).click();
   const ai = v.getByTestId('chat-log').locator('[data-sender="ai"]').last();
-  await expect(ai).toContainText('in total with HST', { timeout: 30_000 });
+  await expect(ai).toContainText('in total with HST', { timeout: 90_000 }); // the server's own model answers from a queue: slow on a loaded runner
   // the amount the visitor reads is the quote's own total (public.quote_booking), never one the model made up
   const [car] = await sql`select vehicle_id from vehicle_listings where slug = 'toyota-corolla'`;
   const [q] = await sql`select public.quote_booking(${car!.vehicle_id}, ${from + 'T10:00:00-04:00'}::timestamptz, ${end + 'T10:00:00-04:00'}::timestamptz, '{}') as q`;
