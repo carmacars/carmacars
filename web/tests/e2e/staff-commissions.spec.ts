@@ -157,7 +157,8 @@ test('Staff add rentals: a typed price and "I sourced this client", "Entered for
   const [t2] = await sql`select b.price_tax, b.price_with_tax_cents::int w, b.rental_charge_cents::int rc, b.total_due_at_booking_cents::int t,
     (select li.description || ' ' || li.hst_cents from booking_line_items li where li.booking_id = b.id and li.charge_type = 'rental_charge' and li.voided_at is null) line
     from bookings b where b.booking_number = ${n2}`;
-  expect(`${t2!.price_tax}/${t2!.w}/${t2!.rc}/${t2!.t}/${t2!.line}`).toBe('included/33900/30000/33900/Rental charge ($339.00 tax included) 3900');
+  // REQ-570 (5750): a typed price keeps the lead-time percentage as a percentage of it: this pickup is 14 or more days ahead, so -5% of $300.00 and its HST
+  expect(`${t2!.price_tax}/${t2!.w}/${t2!.rc}/${t2!.t}/${t2!.line}`).toBe('included/33900/30000/32205/Rental charge ($339.00 tax included) 3900');
   await fp.context().close();
 
   // field staff: from the field portal, a payment link, "I sourced this client"

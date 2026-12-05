@@ -73,6 +73,13 @@ test('A new hire is held on Welcome until the academy is passed; an Admin waives
     await page.goto('/staff/profile', { waitUntil: 'networkidle' });
     expect(new URL(page.url()).pathname).toBe('/staff/profile');
 
+    // REQ-663 (5640): a waiver is refused before the person has passed the 6 sections everyone does first
+    await sql`insert into academy_attempts (user_id, section_id, correct, total, score_bps, passed)
+      select ${cs.id}::uuid, x.section_id, 5, 5, 10000, true
+        from (select distinct ps.section_id, ps.sort from academy_path_sections ps where ps.path_code = any (app.academy_paths_of(${cs.id}::uuid))
+               and not app.academy_passed(${cs.id}::uuid, ps.section_id) order by ps.sort limit 6) x`;
+    expect((await sql<Array<{ n: number }>>`select app.academy_passed_count(${cs.id}::uuid) n`)[0]!.n).toBeGreaterThanOrEqual(6);
+
     const ap = await ctx(browser);
     await signIn(ap, admin.email, '/admin');
     await ap.goto(`/admin/academy/staff/${cs.id}`, { waitUntil: 'networkidle' });
