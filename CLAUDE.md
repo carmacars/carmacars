@@ -2,6 +2,10 @@
 
 This file is read at the start of every Claude Code session and by every helper in this repo. The engineering rules are in docs/engineering-rules.md, the definition of done in docs/blueprint/00-overview.md section 11 and the design rules in docs/style-guide.md: follow them. Output is final, not a brainstorm.
 
+## Services (read before touching any provider)
+
+Read `docs/owner/services.md` before you add, keep or mention any provider, vendor, API or card/phone/AI/hosting service. It lists what we use and what we do NOT use (Vercel, Workers AI, Claude/Anthropic API, Gemini API, Stripe, Helcim, Telnyx, paid fax). `node scripts/check-services.mjs` fails CI when a file outside `scripts/services-allow.json` mentions one; remove a file from that list when you clean it, never add to it (Dec 5: threads kept building for services the owner had retired).
+
 ## Owner requirements (read first)
 
 1. Before any work, read `docs/owner/requirements.md`. It holds every owner instruction as a standing rule (REQ-###, status, proof, Done when).

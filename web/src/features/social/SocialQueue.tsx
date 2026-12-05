@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, useTransition } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
 import { CopyText } from '@/features/ads/CopyText';
+import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
 
 // Release 36b (2220): the social post scheduler. Marketing staff queue a post for a time: the Facebook Page, Instagram or
@@ -23,7 +24,7 @@ const localNow = () => { const d = new Date(Date.now() + 60 * 60 * 1000); d.setM
 const TIKTOK_STEPS = ['Download the video below to your phone.', 'Open TikTok, tap +, choose the video from your camera roll.', 'Paste the caption (copy it below) and add 3 to 5 hashtags.',
   'Post it, open the post, tap Share > Copy link.', 'Press "Posted by hand" here and paste the link.'];
 
-export function SocialQueue() {
+export function SocialQueue({ admin = false }: { admin?: boolean }) {
   const [d, setD] = useState<Data | null>(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -68,7 +69,7 @@ export function SocialQueue() {
       <h2 className="d4" id="sq-h">Scheduled posts</h2>
       {d.meta.connected
         ? <p className="small" data-testid="sq-meta-on">Meta is connected: Facebook{d.meta.instagram ? ' and Instagram' : ''} posts go out by themselves at their time. TikTok is always posted by hand (its posting API needs TikTok&apos;s app review).</p>
-        : <p className="small muted" data-testid="sq-connect-meta">Posting is by hand: each post is due at its time to copy, download and post, then paste its address. Posting through Meta is paused.</p>}
+        : <p className="alert small" data-testid="sq-connect-meta"><span><b>Connect Meta</b> to post Facebook and Instagram by themselves: {admin ? <Link prefetch={false} className="link" href="/admin/settings/meta-publishing">Settings &gt; Meta publishing</Link> : 'ask an Admin (Settings > Meta publishing)'} (the Page id, the Instagram business account id and a Page token). Until then this is a queue: each post is due at its time to copy, download and post by hand. TikTok is always by hand.</span></p>}
       {d.meta.last_error && d.meta.connected && <p className="small muted">Meta&apos;s last refusal: {d.meta.last_error}</p>}
       <fieldset className="stack" disabled={pending} data-testid="sq-form" data-guide="sq-form">
         <legend className="small"><b>Schedule a post</b></legend>
