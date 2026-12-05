@@ -11,12 +11,12 @@ test('a photo is asked for as a JPEG', () => {
   assert.equal(jpegUrl('http://insecure.example.test/a.jpg'), null);
 });
 
-test('every rental collection counts, a chauffeur-only product does not', () => {
+test('every collection counts, the chauffeur one too (the owner: every car of both companies)', () => {
   const cars = siteCars([{ handle: 'suv', products: [P('BMW X5', '280.00')] }, { handle: 'chaffeur-services', products: [P('BMW X5', '280.00'), P('Mercedes S680 Chauffeur', '500.00')] },
     { handle: 'hotel-vehicles', products: [P('Cadillac Escalade', '400.00')] }]);
-  assert.deepEqual(cars.map((c) => c.title), ['BMW X5', 'Cadillac Escalade']);
+  assert.deepEqual(cars.map((c) => c.title), ['BMW X5', 'Mercedes S680 Chauffeur', 'Cadillac Escalade']);
   assert.equal(cars[0]!.class, 'suv'); assert.equal(cars[0]!.body, 'SUV');
-  assert.equal(cars[1]!.class, 'luxury');
+  assert.equal(cars[2]!.class, 'luxury');
   assert.equal(cars[0]!.base_cents, 28000);
 });
 

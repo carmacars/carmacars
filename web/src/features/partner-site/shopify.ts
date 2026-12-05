@@ -8,8 +8,6 @@ export interface SiteCar { title: string; handle: string; make: string | null; m
   base_cents: number | null; photos: string[]; collections: string[] }
 export interface FleetCar { id: string; sheet: string | null; name: string }
 
-/** Collections that are not rentals: a product only in these is not a car we add (a chauffeur service has a driver). */
-export const NOT_RENTALS = new Set(['chaffeur-services', 'chauffeur-services']);
 /** What a collection says about the class and body of its cars; the first match in this order wins. */
 const BY_COLLECTION: Array<[string, { class: string; body: string | null }]> = [
   ['01-motors-exotics', { class: 'exotic', body: null }], ['suv', { class: 'suv', body: 'SUV' }], ['convertibles', { class: 'luxury', body: 'Convertible' }],
@@ -51,7 +49,6 @@ export function siteCars(byCollection: ReadonlyArray<{ handle: string; products:
     }
   }
   return [...seen.values()]
-    .filter((c) => c.collections.some((h) => !NOT_RENTALS.has(h)))
     .map((c) => ({ ...c, ...classOf(c.collections) }));
 }
 
