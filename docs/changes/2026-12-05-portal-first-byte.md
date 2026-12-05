@@ -11,3 +11,7 @@ Measured, same build, original budgets: /admin 952 to 96 ms, /staff 1172 to 361 
 
 Open: `app.door` is a chain of 330 wrapper functions (about 6 ms a call warm, 130 ms on a connection's first call). Flattening it needs its own migration and an equivalence test over every call name.
 Open: React #418 on /admin/vehicles/<id> did not reproduce in 4 loads on the production build.
+
+## Guides
+
+No guide change: the pages look and work the same, only the first byte is faster.
