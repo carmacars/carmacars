@@ -52,6 +52,8 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   return (
     <>
       {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Close past trips</Link></span></p>}
+      {/* REQ-483 (5852): Fleet plans next week's shifts by hand, as an Admin does */}
+      <p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/fleet/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p>
       {wl && <WorkListsPanel w={wl} />}
       <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} />
       {prep && <PrepPanel p={prep} />}

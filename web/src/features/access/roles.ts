@@ -4,17 +4,17 @@
 // are not in right now one tap away (the merged navigation). Sign-in opens the role used last instead of a chooser.
 // Permissions are exactly as before: this file only lists links; every page still checks the role and the second factor
 // itself, and the database decides. Pure, for the unit tests.
-export type RoleKey = 'admin' | 'cs' | 'sales' | 'fleet' | 'finance' | 'field' | 'investor' | 'owner' | 'account';
+export type RoleKey = 'admin' | 'cs' | 'sales' | 'fleet' | 'finance' | 'growth' | 'field' | 'investor' | 'owner' | 'account';
 export type PortalOf = 'admin' | 'va' | 'investor' | 'owner' | 'account';
 export interface RoleInfo { admin: boolean; va: string | null; va_functions?: string[]; functions?: string[]; field: boolean; owner: boolean; renter: boolean; investor: boolean }
 export interface RoleLink { key: RoleKey; label: string; href: string; portal: PortalOf;
   /** an office function is chosen by the staff portal's own action (it sets the working function), not by a plain link */
-  fn?: 'cs' | 'sales' | 'fleet' | 'finance' }
+  fn?: 'cs' | 'sales' | 'fleet' | 'finance' | 'growth' }
 export interface NavLinkLite { href: string; label: string }
 
 export const LAST_PORTAL_COOKIE = 'cc_last_portal';
-export const ROLE_LABEL: Record<RoleKey, string> = { admin: 'Admin', cs: 'Customer service', sales: 'Sales', fleet: 'Fleet', finance: 'Finance', field: 'Field work', investor: 'Investor', owner: 'Owner', account: 'My rentals' };
-const OFFICE = ['cs', 'sales', 'fleet', 'finance'] as const;
+export const ROLE_LABEL: Record<RoleKey, string> = { admin: 'Admin', cs: 'Customer service', sales: 'Sales', fleet: 'Fleet', finance: 'Finance', growth: 'Growth', field: 'Field work', investor: 'Investor', owner: 'Owner', account: 'My rentals' };
+const OFFICE = ['cs', 'sales', 'fleet', 'finance', 'growth'] as const;
 
 /** REQ-065 (Nov 27): "VA" is only for remote assistants. The account role `va` opens the office Staff portal; a person who
  *  works in person (field work, or Sales in person) is never shown as a VA. */
@@ -70,6 +70,7 @@ export const ROLE_NAV: Record<RoleKey, NavLinkLite[]> = {
   sales: [{ href: '/staff', label: 'To do' }, { href: '/staff/requests', label: 'Requests and offers' }, { href: '/staff/bookings', label: 'Bookings' }, { href: '/staff/calendar', label: 'Calendar' }],
   fleet: [{ href: '/staff', label: 'To do' }, { href: '/staff/fleet', label: 'Field jobs' }, { href: '/staff/checks', label: 'Checks' }, { href: '/staff/calendar', label: 'Calendar' }],
   finance: [{ href: '/staff', label: 'To do' }, { href: '/staff/money', label: 'Money' }, { href: '/staff/owner-money?tab=invoices', label: 'Owner money' }, { href: '/staff/bookings', label: 'Bookings' }],
+  growth: [{ href: '/staff/growth', label: 'Growth' }, { href: '/staff/marketing', label: 'Marketing' }, { href: '/staff/owner-pipeline', label: 'Owner pipeline' }, { href: '/staff/townhall', label: 'Townhall' }],
   field: [{ href: '/staff/field', label: 'Today' }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay' }],
   investor: [{ href: '/investor', label: 'Home' }, { href: '/investor/documents', label: 'Documents' }, { href: '/investor/updates', label: 'Updates' }],
   owner: [{ href: '/owner', label: 'Home' }, { href: '/owner/vehicles', label: 'Cars' }, { href: '/owner/vehicles?tab=bookings', label: 'Bookings' }, { href: '/owner/money', label: 'Money' }],

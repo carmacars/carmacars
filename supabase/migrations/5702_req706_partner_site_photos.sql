@@ -122,9 +122,9 @@ select pg_temp.copy_grants('app.server_jobs_due()'::regprocedure, 'app.server_jo
 update partners set site_url = 'https://01motorsgta.ca', site_kind = 'shopify' where lower(business_name) = '01 motors' and site_kind is null;
 update partners set site_url = 'https://saugacityrentals.com', site_kind = 'static' where lower(business_name) = 'sauga city rentals' and site_kind is null;
 
--- Sauga City's photos: every photo on each rental car's page (its public car-images storage, read Dec 5 2026)
+-- Sauga City's photos: every photo on each car's page (its public car-images storage, read Dec 5 2026), on the car on file the site car is (5701)
 insert into partner_photo_sources (vehicle_id, url)
-select v.id, 'https://uvjvaayrunjybgrvixss.supabase.co/storage/v1/object/public/car-images/' || m.file
+select m.vehicle_id, 'https://uvjvaayrunjybgrvixss.supabase.co/storage/v1/object/public/car-images/' || x.file
   from (values
 ('GLE 63', '403a2999-8534-451f-92ca-dae928a3f6c7.jpeg'),
 ('GLE 63', 'f36e2fac-5fad-4be1-81eb-6c2b1aaf42f7.jpeg'),
@@ -314,7 +314,35 @@ select v.id, 'https://uvjvaayrunjybgrvixss.supabase.co/storage/v1/object/public/
 ('C8 corvette convertible', '9933084b-3214-4835-9b49-b3593c11feb1.jpeg'),
 ('C8 corvette convertible', 'a2449701-d215-4ea0-a29b-4448a6089170.jpeg'),
 ('C8 corvette convertible', '7710f22c-9490-4056-8141-5ec780a6f4dd.jpeg'),
-('C8 corvette convertible', 'fc9a8817-923d-4447-b684-378df27bfb0c.jpeg')) m(sheet, file)
-  join vehicles v on lower(v.partner_sheet_name) = lower(m.sheet)
-  join partners p on p.id = v.partner_id and lower(p.business_name) = 'sauga city rentals'
+('C8 corvette convertible', 'fc9a8817-923d-4447-b684-378df27bfb0c.jpeg'),
+('sprinter', 'ba2a5283-0fbc-4fe7-8244-aad89ab64968.JPG'),
+('sprinter', 'c53f868d-595c-408c-9110-10b4d9428a58.JPG'),
+('sprinter', '95cd71e2-3ec5-4e50-b14d-e0e56f78df8d.JPG'),
+('sprinter', '7a65e9d6-1a5f-4c88-bb37-8493f8a965c2.JPG'),
+('sprinter', '600976a1-dba7-4837-b818-a0d8348fa63f.JPG'),
+('sprinter', 'dab68a6e-623d-4dba-b3ec-bffa287facfb.JPG'),
+('sprinter', 'ff0471c0-b9a6-433c-9a03-84ae89b9b2ab.JPG'),
+('Suburban Premier', '93621c63-3b73-4193-8f5c-1202e2a7ff32.JPG'),
+('Suburban Premier', 'c13ae7ec-bd9a-439f-849b-8d998004767f.JPG'),
+('Suburban Premier', '65092a08-13de-497e-a8a3-22f73bc0a460.JPG'),
+('Suburban Premier', 'aad1e00c-87ce-438c-b6e7-2c062a7a9465.JPG'),
+('Suburban Premier', 'a4eafcbe-80e9-4c77-9b73-085df196e03a.JPG'),
+('Suburban Premier', 'd0d08941-c7eb-497c-b74d-4751263fe3a5.JPG'),
+('Suburban Premier', '0194b9c5-8591-4c39-b767-4c77a95989b1.JPG'),
+('Mercedes benz S63 convertible', '1f8eba0a-e0f4-4fcc-b80f-426756f46034.JPG'),
+('Mercedes benz S63 convertible', 'd5bd80dc-9e06-42e9-a2d3-0f44269dfcbe.JPG'),
+('Mercedes benz S63 convertible', 'ad080a68-9d42-49e4-929e-9ac9a1aabf7f.JPG'),
+('Mercedes benz S63 convertible', 'bc6b3f71-1ae7-49b4-9bd6-3d9f7fcd9b8a.JPG'),
+('Mercedes benz S63 convertible', '4f088581-92af-4b7d-9dfb-590fd206741f.JPG'),
+('Mercedes benz S63 convertible', '3b2e3c1a-73a9-48d1-86cb-41828ee6f27c.JPG'),
+('Mercedes benz S63 convertible', '67d49e30-8f44-4ca1-9ea0-c36c4b25992a.JPG'),
+('Mercedes benz S63 convertible', '658fba77-c7bc-4b2a-8111-71c7e148ec74.JPG'),
+('Mercedes benz S63 convertible', 'c4d4b0e6-a517-4fd3-93c2-36f3ed94a3b2.JPG'),
+('maybach', '2da0e16a-1f9d-4c9a-826b-5fb9508a5b72.jpg'),
+('maybach', '49b5e524-f136-4b5c-aa2d-e1940353bca4.jpg'),
+('maybach', 'ace2bc87-8e35-4d51-af1e-6301672c7a46.jpg'),
+('maybach', '6c0c9ab1-2df8-4a85-be3c-c65f4fcbd59b.jpg'),
+('maybach', '598ec0f3-2a02-40b8-81c0-1301a96b80e6.jpg')) x(sheet, file)
+  join partner_site_cars m on lower(m.sheet) = lower(x.sheet)
+  join partners p on p.id = m.partner_id and lower(p.business_name) = 'sauga city rentals'
 on conflict do nothing;

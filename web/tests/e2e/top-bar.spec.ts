@@ -56,7 +56,9 @@ test('Admin: To do, Bookings, Insurance and Visitors on the top bar; Insurance o
   await expect(page.getByTestId('alerts-bell')).toBeVisible();
   await expect(page.getByTestId('account-tools')).toBeVisible();
   await expect(page.getByTestId('top-bookings')).toHaveAttribute('aria-current', 'page');
-  await oneRow(page, 5);
+  // the four buttons, the alerts bell and the sound toggle (REQ-724)
+  await expect(page.getByTestId('sound-toggle')).toBeVisible();
+  await oneRow(page, 6);
   await page.locator('.ad__who').screenshot({ path: `${SHOTS}/${test.info().project.name}-admin.png` });
   // one tap: the top bar button opens the insurance dashboard
   await page.getByTestId('top-insurance').click();
@@ -83,7 +85,8 @@ for (const [fn, buttons, insurance] of [['cs', ['todo', 'requests', 'insurance',
     await page.goto('/staff', { waitUntil: 'networkidle' });
     for (const t of buttons) await expect(page.getByTestId(`top-${t}`)).toBeVisible();
     await expect(page.getByTestId('top-todo')).toHaveAttribute('aria-current', 'page');
-    await oneRow(page, buttons.length + 1);
+    // the function's buttons, the alerts bell and the sound toggle (REQ-724)
+    await oneRow(page, buttons.length + 2);
     if (insurance) {
       await page.getByTestId('top-insurance').click();
       await page.waitForURL(/\/staff\/insurance-replacements$/);

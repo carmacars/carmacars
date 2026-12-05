@@ -1,5 +1,8 @@
 name: deploy-vps
 
+# the run's title ends with its action: deploy-check.yml reads it
+run-name: deploy-vps ${{ inputs.action || 'deploy' }}
+
 # Release 42: the website built as a Node server and run on the company's server, next to its Supabase stack
 # (docs/hosting/off-cloudflare.md). r48 (3070): every Cloudflare step of the move is done here through the API with the CI
 # token (scripts/deploy/cf-site.sh), with no dashboard click and no new secret or variable: the inputs web_on_vps (on) and
@@ -15,6 +18,8 @@ name: deploy-vps
 #           rollback  B reversed: the server's cron off, the A records removed, the Worker's domains and cron back,
 #                     inbound email back to the Worker
 #           rollback-image  the image that ran before the last deploy (DNS unchanged)
+#   REQ-288: the deploy report (the step summary) names the build running at the deploy; deploy-check.yml names it again 30 minutes
+#                     later and fails when the site went back to an older build. A database blip never causes that (5833, heal-agent).
 #   r50 (4800) self-healing: every deploy installs the heal agent (infra/vps/bin/heal-agent, carmacars-heal-agent.timer, every
 #                     minute) and keeps the build before it. A build that never gets healthy goes back to that one at once (the
 #                     deploy fails); within 30 minutes of a deploy the agent goes back to it too when the site stays unhealthy or

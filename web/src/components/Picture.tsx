@@ -5,14 +5,29 @@ import { carFitOf } from '@/lib/car-fit';
 
 // Images come pre-sized from the photo pipeline (docs/blueprint/09-listing-pipeline.md); nothing is
 // resized in the Worker. Width and height are always set; the page's largest image is never lazy.
+/** REQ-108: the credit of a licensed section photo, always visible: "Photo: <author>, <licence>, <source>". */
+export function SlotCredit({ p }: { p: SlotPhoto | null }) {
+  const c = p?.credit;
+  if (!c?.author || !c.licence || !/^https:\/\//.test(c.source_url ?? '')) return null;
+  return (
+    <small className="slot-credit" data-testid="slot-credit">
+      Photo: <a className="link" href={c.source_url} target="_blank" rel="noopener">{c.author}</a>,{' '}
+      {c.licence_url && /^https:\/\//.test(c.licence_url) ? <a className="link" href={c.licence_url} target="_blank" rel="license noopener">{c.licence}</a> : c.licence}, {c.source_name || 'Wikimedia Commons'}
+    </small>
+  );
+}
+
 export function SlotPicture({ p, eager = false, sizes = '100vw', alt }: { p: SlotPhoto | null; eager?: boolean; sizes?: string; alt?: string }) {
   if (!p) return null;
   return (
+    <>
     <picture>
       <source media="(min-width: 48rem)" srcSet={photoUrl(p.wide.path)} width={p.wide.width} height={p.wide.height} />
       <img src={photoUrl(p.tall.path)} width={p.tall.width} height={p.tall.height} alt={alt ?? p.alt} sizes={sizes}
         loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
     </picture>
+    <SlotCredit p={p} />
+    </>
   );
 }
 

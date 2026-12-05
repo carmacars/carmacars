@@ -38,6 +38,10 @@ https://carmacars.ca/account/bookings/{{booking_number}}
 
 Add pickup and return to my calendar: {{calendar_url}}
 
+{{#if wallet_url}}
+Add this booking to my phone wallet: {{wallet_url}}
+{{/if}}
+
 {{#if is_non_refundable}}
 This is a non-refundable booking. You saved {{non_refundable_percent}} on the rental charge, and it cannot be refunded if you cancel.
 {{else}}

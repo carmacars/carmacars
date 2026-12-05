@@ -4,8 +4,9 @@
 -- address is example.test.
 select test.suite('99 r33 listing photos (0700)');
 
-create temp table rlp_prev as select listing_plate_check_required as v from app.settings();
-update program_settings set listing_plate_check_required = true where id = (select id from app.settings());
+create temp table rlp_prev as select listing_plate_check_required as v, listing_max_photos as mx from app.settings();
+-- 36 photos on one car: the most a car takes (5810, REQ-249: 30) raised for this file's ordering checks
+update program_settings set listing_plate_check_required = true, listing_max_photos = 200 where id = (select id from app.settings());
 
 select test.mk_user('rlp_admin', 'admin');
 select test.mk_user('rlp_renter', 'renter');
@@ -121,4 +122,4 @@ select test.eq('an edited photo is made again from its edit',
   (select j.input -> 'edit' ->> 'cutout_path' from listing_jobs j where j.vehicle_photo_id = (select std from rlpx) and j.kind = 'process_photo' and j.status = 'queued'), (select path from rlpe));
 select test.ok('the door answers the new calls', (select app.door(test.id('rlp_admin'), 'aal2', 'ops_read', 'photo_cutout_context', jsonb_build_object('photo', (select std from rlpx))) ? 'edit_version'));
 
-update program_settings set listing_plate_check_required = (select v from rlp_prev) where id = (select id from app.settings());
+update program_settings set listing_plate_check_required = (select v from rlp_prev), listing_max_photos = (select mx from rlp_prev) where id = (select id from app.settings());

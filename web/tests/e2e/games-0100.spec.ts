@@ -36,7 +36,7 @@ async function visitor(browser: Browser, sql: Sql, o: { game?: string; prize?: o
   const items: Record<string, string> = { ...(o.storage ?? {}) };
   if (o.games !== false) items.cc_games_e2e = '1';
   // 0353: the live cap is one game a visit; the tests of a re-show within a visit keep 0100's 4 unless they say otherwise
-  if (o.cfg) items.cc_games_e2e_cfg = JSON.stringify({ per_visit: 4, ...o.cfg });
+  if (o.cfg) items.cc_games_e2e_cfg = JSON.stringify({ ...o.cfg });
   if (o.greet) { items.cc_chat_greet_e2e = '1'; if (o.after) items.cc_chat_greet_e2e_after = String(o.after); }
   // once per browser (not on every page load): what a test sets is the browser's starting point
   await c.addInitScript((it) => { try { if (!sessionStorage.getItem('cc_e2e_seeded')) { for (const [k, v] of Object.entries(it)) localStorage.setItem(k, v); sessionStorage.setItem('cc_e2e_seeded', '1'); } } catch { /* none */ } }, items);
@@ -157,8 +157,8 @@ test('the prize is never shown before a game: a prize already seen pops up small
   await sql.end();
 });
 
-test('0176: a prize won in this browser and closed never pops up again in that visit: the badge only, on every page', async ({ browser }) => {
-  test.setTimeout(120_000);
+test('REQ-102: no per-visit limit: a prize won and closed comes back as the small card after each re-show wait, with Play again, again and again', async ({ browser }) => {
+  test.setTimeout(150_000);
   const sql = db();
   const { page, vid } = await visitor(browser, sql, { game: 'dice', cfg: { car_pages: 1, reshow_pages: 1, reshow_seconds: 3 } });
   await visit(page, '/cars/toyota-corolla');
@@ -168,20 +168,16 @@ test('0176: a prize won in this browser and closed never pops up again in that v
   await PLAY.dice!(page);
   await expect(page.getByRole('heading', { name: 'You won 10% off' })).toBeVisible({ timeout: 15_000 });
   await page.getByTestId('game-close').click();
-  // every page after the close (the re-show rules at 1 page and 3 seconds): the badge, never the card
+  // four more times in the same visit (the old limit was 1 to 4 a visit): the saved prize returns as the small card with Play again
   for (const p of ['/faq', '/cars/kia-forte', '/how-it-works', '/cars/toyota-corolla']) {
     await visit(page, p);
-    await expect(page.getByTestId('game-saved')).toContainText('Your 10% off is saved', { timeout: 15_000 });
-    await page.waitForTimeout(3500);
-    await expect(page.getByTestId('game')).toHaveCount(0);
+    const card = page.getByTestId('game');
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(card).toHaveAttribute('data-slim', 'true');
+    await expect(page.getByTestId('game-again')).toBeVisible();
+    await page.getByTestId('game-close').click();
   }
-  // the badge hidden for this visit when closed
-  await page.getByTestId('game-saved-close').click();
-  await visit(page, '/delivery');
-  await page.waitForTimeout(1500);
-  await expect(page.getByTestId('game-saved')).toHaveCount(0);
-  await expect(page.getByTestId('game')).toHaveCount(0);
-  expect((await sql`select count(*)::int n from game_plays where visitor_id = ${vid}`)[0]!.n).toBe(1);
+  expect((await sql`select count(*)::int n from game_plays where visitor_id = ${vid}`)[0]!.n).toBeGreaterThanOrEqual(1);
   await page.context().close();
   await sql.end();
 });
@@ -416,7 +412,7 @@ test("the owner's timings as set live (0353): the 2nd page view, once a visit, a
   test.setTimeout(150_000);
   const sql = db();
   const live = await sql`select app.game_cfg() c`;
-  expect(live[0]!.c).toMatchObject({ car_pages: 2, seconds: 30, reshow_pages: 3, reshow_seconds: 120, per_visit: 1, per_day: 0, exit: true, visit_gap: 30 });
+  expect(live[0]!.c).toMatchObject({ car_pages: 2, seconds: 30, reshow_pages: 3, reshow_seconds: 120, per_day: 6, exit: true, visit_gap: 30 });
   const { page } = await visitor(browser, sql, {});
   await visit(page, '/faq');
   await answerCookies(page);
