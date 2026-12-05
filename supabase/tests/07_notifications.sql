@@ -897,6 +897,7 @@ select test.eq('G every wired email code has been built at least once in these t
     where c.has_email and c.emitted_by not like 'not emitted%'
       and c.code <> 'applicant_ai_interview_sorry' -- run once by migration 0535, built in 99_r27b_remote_to_ai
       and c.code <> 'owner_agreement_to_sign' -- an Admin's Send (0640), built in 99_r31_owner_agreements
+      and c.code <> 'lead_welcome' -- a new lead's first touch (5650): off for every suite (helpers.sql), built in 99_req691_lead_first_touch
       and c.code <> 'renter_coverage_switched' -- a staff switch (0890), built in 99_r35u_coverage_switch
       and c.code <> 'staff_seo_digest' -- the weekly SEO digest (1860), built in 99_r35g3_seo_loop
       and c.code <> 'renter_review_preask' -- the review ask before the trip ends (1870), built in 99_gaps4_review_quiet
