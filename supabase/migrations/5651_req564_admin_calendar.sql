@@ -44,6 +44,10 @@ create table if not exists admin_calendar_events (
 create index if not exists admin_calendar_events_due_idx on admin_calendar_events (state) where state <> 'done';
 comment on table admin_calendar_events is 'REQ-564 (5651): every calendar invite event as it should be on the company Google Calendar, and the state of its copy there.';
 alter table admin_calendar_events enable row level security;
+create policy admin_all on admin_calendar_events for select to authenticated using (app.is_admin());
+revoke all on admin_calendar_events from public, anon, authenticated;
+grant select on admin_calendar_events to authenticated;
+create trigger audit_admin_calendar_events after insert or update or delete on admin_calendar_events for each row execute function app.audit_row();
 revoke all on admin_calendar_events from public, anon, authenticated;
 grant all on admin_calendar_events to service_role;
 
