@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { installBugRing, bugRingEntries } from './install';
 import { capturePage, captureScreen } from './capture';
 import { describeOverlays, topOverlay, type Overlay } from './overlay';
+import { useDictation, supportsRecording } from './dictate';
+import { joinSpoken } from './dictate-core';
 import { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES, type Severity } from './logs';
 
 // Release 37 (2340): "Report a bug" in the frame of the Admin portal and every staff portal (office and field). Pressing it
@@ -14,6 +16,8 @@ import { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES, type Severity } fr
 // last 50 errors and failed calls (install.ts, redacted) go with it. The Admins see it in Admin > Bug reports; the
 // reporter sees its status in My bug reports.
 type Pic = { blob: Blob; url: string; auto: boolean };
+
+const MicIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="18" height="18"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
 
 export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff' | 'field'; mineHref: string }) {
   const pathname = usePathname();
@@ -29,6 +33,11 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
   const [sent, setSent] = useState<string | null>(null);
 
   const [canScreen, setCanScreen] = useState(false);
+  // REQ-745: speak the description (only the words are kept, never the recording)
+  const dict = useDictation((t) => setHappened((h) => joinSpoken(h, t)));
+  const [canSpeak, setCanSpeak] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setCanSpeak(supportsRecording()); }, []);
   // r50 (3900): while a pop-up, drawer or sheet is open (a native modal dialog makes everything outside it inert, and others can
   // cover the header), a copy of the button is shown inside that pop-up (or above it), so a bug can always be reported
   const [over, setOver] = useState<Overlay | null>(null);
@@ -77,6 +86,8 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
     dlg.current?.showModal();
   }
 
+  const closeForm = () => { if (dict.state === 'listening') dict.stop(); dlg.current?.close(); };
+
   async function grabScreen() {
     dlg.current?.close();
     const shot = await captureScreen();
@@ -86,6 +97,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (dict.state !== 'idle') { setError('Wait until the recording has finished turning into text.'); return; }
     if (happened.trim().length < MIN_HAPPENED) { setError(`Describe what happened in at least ${MIN_HAPPENED} characters.`); return; }
     if (!severity) { setError('Choose how bad it is.'); return; }
     setBusy('send'); setError(null);
@@ -105,7 +117,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; data?: { number?: string } };
       if (!res.ok || !j.ok) { setError(j.message ?? 'The report was not sent. Try again.'); return; }
       setSent(j.data?.number ?? 'your report');
-      setHappened(''); setExpected(''); setSteps(''); setSeverity(''); pics.forEach((p) => URL.revokeObjectURL(p.url)); setPics([]);
+      setHappened(''); setExpected(''); setSteps(''); setSeverity(''); dict.discard(); pics.forEach((p) => URL.revokeObjectURL(p.url)); setPics([]);
     } catch { setError('The report was not sent (no connection). Try again.'); } finally { setBusy(null); }
   }
 
@@ -138,6 +150,15 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
               <textarea className="input ad-textarea" required minLength={MIN_HAPPENED} maxLength={4000} rows={4} value={happened} onChange={(e) => setHappened(e.target.value)} data-testid="bug-report-happened"
                 placeholder="What you did, what you saw (an error message, a wrong number, a button that does nothing)" />
               <span className="small muted">{happened.trim().length < MIN_HAPPENED ? `${MIN_HAPPENED - happened.trim().length} more characters` : 'Thank you'}</span></label>
+            {canSpeak ? (
+              <div className="br-voice" data-testid="bug-report-voice">
+                {dict.state === 'listening'
+                  ? <button type="button" className="btn btn--sm br-mic br-mic--on" onClick={dict.stop} aria-pressed="true" data-testid="bug-report-mic-stop"><MicIcon />Stop speaking</button>
+                  : <button type="button" className="btn btn--sm br-mic" onClick={dict.start} disabled={dict.state === 'transcribing'} data-testid="bug-report-mic"><MicIcon />{dict.state === 'transcribing' ? 'Turning your voice into text…' : 'Speak instead of typing'}</button>}
+                <span className="small muted" role="status" aria-live="polite">{dict.state === 'listening' ? (dict.interim ? `Hearing: ${dict.interim}` : 'Listening. Say what happened, then press Stop speaking.') : 'Your words are added above. You can fix them before you send.'}</span>
+                {dict.note ? <p className="small err" role="alert" data-testid="bug-report-voice-note">{dict.note}</p> : null}
+              </div>
+            ) : null}
             <label className="field"><span>What did you expect?</span>
               <textarea className="input ad-textarea" rows={2} maxLength={2000} value={expected} onChange={(e) => setExpected(e.target.value)} data-testid="bug-report-expected" /></label>
             <label className="field"><span>Steps to make it happen again (optional)</span>
@@ -160,7 +181,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
             </div>
             {error ? <p className="err" role="alert" data-testid="bug-report-error">{error}</p> : null}
             <p className="br-actions">
-              <button type="button" className="btn btn--sm btn--quiet" onClick={() => dlg.current?.close()}>Cancel</button>
+              <button type="button" className="btn btn--sm btn--quiet" onClick={closeForm}>Cancel</button>
               <a className="btn btn--sm btn--quiet" href={mineHref}>My bug reports</a>
               <button type="submit" className="btn btn--sm btn--primary" disabled={busy === 'send'} data-testid="bug-report-send">{busy === 'send' ? 'Sending…' : 'Send report'}</button>
             </p>
