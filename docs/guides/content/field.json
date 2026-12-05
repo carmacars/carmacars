@@ -69,6 +69,13 @@
       "body_md": "**Demo portals** (Me > Academy) opens a renter portal and an owner portal with made-up data: pick a stage to see what the customer sees then. Nothing you press there is saved or sent.\n\n## The game in Rewards\n\nRewards has **Today's game**: press **Play now** and one of the discount games (the wheel, a scratch card, blackjack and the others) shows your prize. Every game wins CarmaCars Rewards points, never a discount code: 10 to 250 points, drawn by the site, not by the game. One game a day (Admins set how many). It is on My rewards. Your points go to your own Rewards account; if you have never rented with us they are saved and move there by themselves when you do. Points are never cash: they come off a rental charge only, from 500 points, like every other Rewards point. A test account plays but earns nothing."
     },
     {
+      "kind": "chapter",
+      "slug": "shifts-sounds-and-quicker-handovers",
+      "title": "Shifts, sounds and quicker handovers",
+      "blurb": "Published shifts, what you hear, and reusing photos.",
+      "body_md": "Shifts are planned by hand now, and a few things are quicker on a handover.\n\n- No shift is made by itself. Your Admin or Fleet plans next week and publishes it. You get one notice with your shifts. You cannot claim or book a shift yourself.\n- You still see the jobs of the shift you hold. Today shows Also today and Before the next shift.\n- You hear a sound for your own notifications only.\n- On a check-in or check-out, one button reuses the other side's photos when the car did not move between bookings. The photos are copied under this booking and it records as usual.\n- The staff tab Check-ins and check-outs lists what is due in the next 3 days, not only today.\n"
+    },
+    {
       "kind": "reference",
       "slug": "quick-reference",
       "title": "Quick reference",

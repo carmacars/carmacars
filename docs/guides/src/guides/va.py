@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2
 
 
 def build():
@@ -753,6 +754,7 @@ def build():
         f'Opening a renter\'s private details asks for a reason ({B("Open with a reason")}). It is kept in the access log.',
     ], shot=S('va-cs/07-renters-desktop', 210, 60, 1440, 300, pins=[(1, 1050, 143)]))
 
+    train2.va(g)
     g.reference(
         nav_rows=[('To do', 'Next up, your lanes with their timers, then every open task'),
                   ('Today at a glance', 'Pickups, returns, what is due'),

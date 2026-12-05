@@ -7136,3 +7136,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-782 The academy and every guide match what release train 2 changed
+- Status: in progress
+- Proof: docs/guides/src/guides/train2.py, docs/guides/content/*.json, supabase/migrations/6000_req782_academy_train2.sql
+- Test: web/src/features/academy/r50.test.ts, web/src/features/guides/markdown.test.ts, supabase/tests/99_req782_academy_train2.sql
+- Asked: Dec 5
+- Owner: "Make sure the academy and guides are updated btw eh" (Dec 5, 06:41 UTC). Brief: the staff academy (courses, quizzes) and every guide (Guide me flows, help docs, owner and staff guides) are brought up to date with everything in release/train2: calls and texts, staff extensions, Airwallex cards, partner inventory, Gemini studio, co-signing company documents, sounds, visitor map, settings cleanup, insurer edits, owner override, and the role agents, which must also pass the academy.
+- Rule: every staff-facing or owner-facing change on a release train has its guide chapter and its academy section in the same train.
+- Done when: each change on release/train2 that a staff member, Admin, field worker or owner sees has a guide chapter and an academy section with a quiz, and the academy and guide checks pass.

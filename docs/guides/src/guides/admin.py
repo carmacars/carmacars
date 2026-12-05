@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2
 
 
 def build():
@@ -1887,6 +1888,7 @@ def build():
     g.para('Our web host\'s free plan sometimes stops a page that takes too long. Reload the page; you are still signed in. '
            'Moving to the Workers Paid plan removes it.')
 
+    train2.admin(g)
     g.reference(
         nav_rows=[('To do', 'What needs you now, most urgent first'),
                   ('Search', 'Any booking, plate, VIN, name or email'),

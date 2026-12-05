@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2
 
 
 def H(key, y1, pins=()):
@@ -260,6 +261,7 @@ def build():
 
     g.task('Texts or email', f'On {B("Profile")}, under {B("Messages")}, choose {B("Email")}, {B("Text")} or {B("Both")} for the messages we send you. Texts need the phone you verified above.')
 
+    train2.field(g)
     g.reference(
         nav_rows=[('My jobs', 'Today and Tomorrow, in order; Vehicle moves'),
                   ('A job', 'Open in maps, Acknowledge, Start'),
