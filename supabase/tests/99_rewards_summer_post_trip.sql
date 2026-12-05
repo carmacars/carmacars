@@ -26,3 +26,19 @@ select app.job_rewards_notices(make_timestamptz(extract(year from now())::int, 6
 select test.eq('summer: one on June 1', (select count(*)::int from app_events where code = 'renter_rewards_summer' and entity_id = test.id('renter:rsp_r')), 1);
 select app.job_rewards_notices(make_timestamptz(extract(year from now())::int, 6, 2, 15, 0, 0, 'America/Toronto'));
 select test.eq('summer: once a year', (select count(*)::int from app_events where code = 'renter_rewards_summer' and entity_id = test.id('renter:rsp_r')), 1);
+
+-- ================================================================ the stamp card in the wallets (migration 5981)
+select test.mk_user('rsp_w', 'renter');
+select public.server_wallet_register('dev1', 'pass.test', 'loyalty-' || test.id('rsp_w'), 'abcdef0123456789abcd');
+select test.eq('a registered phone: the card is listed as changed since 0',
+  (public.server_wallet_serials('dev1', 'pass.test', 0) -> 'serialNumbers' ->> 0), 'loyalty-' || test.id('rsp_w'));
+select test.eq('nothing since the newest tag',
+  (public.server_wallet_serials('dev1', 'pass.test', extract(epoch from now())::bigint + 10)) is null, true);
+select test.throws('a serial that is not a stamp card is refused', $$select public.server_wallet_register('dev1', 'pass.test', 'booking-1', 'abcdef0123456789abcd')$$, 'Unknown pass');
+select test.eq('pending: the new card waits for its push', jsonb_array_length(public.server_wallet_pending())::text, '1');
+select public.server_wallet_pushed(array['loyalty-' || test.id('rsp_w')]);
+select test.eq('pending: nothing after the push', jsonb_array_length(public.server_wallet_pending())::text, '0');
+update wallet_pass_state set updated_at = now() + interval '1 second' where serial = 'loyalty-' || test.id('rsp_w');
+select test.eq('pending: a new stamp makes it wait again', jsonb_array_length(public.server_wallet_pending())::text, '1');
+select public.server_wallet_unregister('dev1', 'pass.test', 'loyalty-' || test.id('rsp_w'));
+select test.eq('pending: a phone that removed the card is not pushed', jsonb_array_length(public.server_wallet_pending())::text, '0');

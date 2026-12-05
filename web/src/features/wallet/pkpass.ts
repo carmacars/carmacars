@@ -32,8 +32,10 @@ export function passJson(f: PassFacts, ids: PassIds): Record<string, unknown> {
 
 /** The loyalty stamp card (queue 240): a store card with the stamps row, the Rewards tier and the referral link on the back. */
 export interface LoyaltyFacts { serial: string; name: string; tier: string; stamps: number; of: number; row: string; points: number; referralUrl: string; site: string }
-export function loyaltyPassJson(f: LoyaltyFacts, ids: PassIds): Record<string, unknown> {
+/** ws: Apple's pass web service (the phone registers and asks for the newest card there; src/app/api/wallet/apple). */
+export function loyaltyPassJson(f: LoyaltyFacts, ids: PassIds, ws?: { url: string; token: string }): Record<string, unknown> {
   return {
+    ...(ws ? { webServiceURL: ws.url, authenticationToken: ws.token } : {}),
     formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
     organizationName: 'CarmaCars', description: 'CarmaCars stamp card',
     foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',

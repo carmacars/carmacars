@@ -140,6 +140,12 @@ const schema = z.object({
   WALLET_WWDR_CERT: z.string().optional(),
   WALLET_PASS_TYPE_ID: z.string().optional(),
   WALLET_TEAM_ID: z.string().optional(),
+  /** Google Wallet stamp card (queue 240): the issuer ID of the Google Wallet console, and a service account (its email and
+   *  its RSA private key, PKCS#8 PEM) that is a user of that issuer. All three set: "Add to Google Wallet" shows on the
+   *  loyalty card and the card updates when a trip is stamped; any missing: hidden. */
+  GOOGLE_WALLET_ISSUER_ID: z.string().optional(),
+  GOOGLE_WALLET_SA_EMAIL: z.string().optional(),
+  GOOGLE_WALLET_SA_KEY: z.string().optional(),
   /** Phone and browser alerts (migration 0300): the VAPID key pair, URL-safe base64 (the public key the 65-byte P-256
    *  point, the private key its 32-byte d), from the vault secrets deploy_vapid_public_key and deploy_vapid_private_key.
    *  Both set and well formed: the alerts cards show and the push job sends. Otherwise alerts are off and hidden. */
