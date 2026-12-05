@@ -27,3 +27,25 @@ export function CostsAdmin({ rows, refresh }: { rows: CostRow[]; refresh: string
     </Card>
   );
 }
+
+// Car figures no feed carries (REQ-678, migration 5974): 0 to 60 mph, oil grade and capacity, generation, each with the manual page or test it comes from.
+export type SpecRow = { id: number; make: string; model: string; year: number; field: string; value: string; source: string; source_url: string; fetched_at: string };
+const FIELDS: Array<[string, string]> = [['zero_60_mph', '0 to 60 mph (seconds)'], ['oil_grade', 'Oil grade'], ['oil_capacity_l', 'Oil capacity with filter (litres)'], ['generation', 'Generation']];
+const LABEL = Object.fromEntries(FIELDS);
+const SPEC_NEW: Field[] = [
+  { name: 'make', label: 'Make', required: true }, { name: 'model', label: 'Model', required: true }, { name: 'year', label: 'Model year', type: 'number', required: true },
+  { name: 'field', label: 'Figure', type: 'select', options: FIELDS, required: true }, { name: 'value', label: 'Value', required: true, placeholder: '0W-20' },
+  { name: 'source', label: 'Source', type: 'select', options: [['oem', 'The manufacturer (owner manual or site)'], ['open_dataset', 'An open dataset']], required: true },
+  { name: 'source_url', label: 'Page the value comes from (https)', required: true }
+];
+export function SpecsAdmin({ rows, refresh }: { rows: SpecRow[]; refresh: string[] }) {
+  return (
+    <Card title="Car figures" testId="specs-admin">
+      <p className="small muted">Enter a figure only from the manufacturer&apos;s owner manual or site (or an open dataset), and paste the page it is on. The car page shows the value and the link. A later entry for the same car, year and figure replaces the earlier one.</p>
+      <Act action="vehicle_spec_save" label="Add a figure" variant="primary" fields={SPEC_NEW} refresh={refresh} />
+      <Table<SpecRow> testId="specs-list" rows={rows} rowKey={(r) => String(r.id)} empty="No figures entered yet."
+        cols={[{ key: 'make', label: 'Car', render: (r) => `${r.year} ${r.make} ${r.model}` }, { key: 'field', label: 'Figure', render: (r) => LABEL[r.field] ?? r.field }, { key: 'value', label: 'Value' },
+          { key: 'source_url', label: 'Source', render: (r) => <a className="link" href={r.source_url} rel="noopener noreferrer" target="_blank">{r.source === 'oem' ? 'Manufacturer' : 'Open dataset'}</a> }]} />
+    </Card>
+  );
+}
