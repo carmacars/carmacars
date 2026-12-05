@@ -43,6 +43,8 @@ select test.eq('the database size is measured', (app.usage_refresh_service('supa
 
 -- ================================================================ 2. alerts: 80% once, 100% once, per period
 delete from usage_alerts;
+-- 5940 turned the Workers AI row off (the site uses no Workers AI); this file tests the alert machinery on it, so it is on for the file
+update usage_services set enabled = true where service = 'workers_ai';
 select test.eq('76%: within the allowance', app.usage_refresh_service('workers_ai') ->> 'state', 'ok');
 insert into provider_calls (provider, purpose, ok, units, unit) values ('workers-ai', 'seo_car', true, 1200, 'neurons');
 select test.eq('82%: near it', app.usage_refresh_service('workers_ai') ->> 'state', 'warn');
@@ -200,3 +202,4 @@ select test.eq('Claude''s cost never spends the photo budget', (app.listing_budg
 -- ================================================================ 10. the photo retry once transformations may be used
 select test.eq('nothing to retry while paused or without fallbacks', app.usage_retry_photos(), 0);
 select test.eq('the hourly job reports every state', (select count(*) from jsonb_object_keys(app.job_usage_refresh() -> 'states')), 16::bigint);  -- 0222, 0229, 5234 (ses_day, server_disk)
+update usage_services set enabled = false where service = 'workers_ai';  -- as 5940 leaves it
