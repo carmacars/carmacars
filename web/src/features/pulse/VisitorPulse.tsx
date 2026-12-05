@@ -154,6 +154,6 @@ export function VisitorPulse() {
           <Bars title="Day by day" testId="vp-days" items={d.days.map((x) => ({ key: x.day, label: day(x.day), n: x.n }))} />
           <Bars title="Week by week" testId="vp-weeks" items={d.weeks.map((x) => ({ key: x.week_of, label: day(x.week_of), n: x.n }))} />
         </div>)}
-      <p className="vp__note">{d?.note ?? 'Unique browsers per Toronto day. Bots, crawlers and staff are left out.'} Map: OpenStreetMap contributors via OpenFreeMap.</p>
+      <p className="vp__note">{d?.note ?? 'Unique browsers per Toronto day. Bots, crawlers and staff are left out.'} Map data: OpenStreetMap contributors.</p>
     </section>);
 }

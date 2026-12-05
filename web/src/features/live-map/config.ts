@@ -16,10 +16,16 @@ export const HIGHWAYS = '/live-map/highways.geojson';
 /** Release 26: the GTA's regions and municipalities (Statistics Canada via geoBoundaries, ODbL), the glow where people
  * live, two ridges and the towns (scripts/live-map/regions.mjs). Drawn under the water, so the land carries the map. */
 export const REGIONS = '/live-map/regions.geojson';
-/** 5680 (REQ-676): OpenStreetMap data as vector tiles from OpenFreeMap (free, no key, commercial use allowed, ODbL): streets, water, parks and names that line up. */
+/** 5680 (REQ-676): the streets, water, parks and names are OpenStreetMap's, in the OpenMapTiles schema (ODbL).
+ * Our own copy first: Ontario as one PMTiles file built on the company's server (infra/vps/bin/live-map-tiles, Caddy serves it with
+ * range requests, so no tile service is involved). Until that file exists the map falls back to OpenFreeMap's free tiles. */
+export const OWN_TILES = '/live-map/tiles/ontario.pmtiles';
 export const OSM_TILES = 'https://tiles.openfreemap.org/planet';
+/** PMTiles reader (BSD-3-Clause), from /vendor. */
+export const PMTILES_VERSION = '4.5.0';
+export const PMTILES_JS = `/vendor/pmtiles-${PMTILES_VERSION}/pmtiles.js`;
 export const GLYPHS = '/live-map/fonts/{fontstack}/{range}.pbf';
-export const MAP_ATTRIBUTION = 'Map data: OpenStreetMap contributors via OpenFreeMap (OpenMapTiles). Fallback map: Natural Earth. Boundaries: Statistics Canada via geoBoundaries (ODbL). GTA highways, arterial roads and ridges of the fallback map: CarmaCars';
+export const MAP_ATTRIBUTION = 'Map data: OpenStreetMap contributors (ODbL). Fallback map: Natural Earth. Boundaries: Statistics Canada via geoBoundaries (ODbL). GTA highways, arterial roads and ridges of the fallback map: CarmaCars';
 
 /** [west, south, east, north]. */
 export type Bounds = [number, number, number, number];

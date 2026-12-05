@@ -123,6 +123,8 @@ ship() {
   fi
   # r50 (4800): the heal agent (infra/vps/bin/heal-agent) and its timer, installed by the remote script
   cp "$ROOT/infra/vps/bin/heal-agent" "$ROOT/infra/vps/systemd/carmacars-heal-agent.service" "$ROOT/infra/vps/systemd/carmacars-heal-agent.timer" "$stage/"
+  # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles and its monthly timer)
+  cp "$ROOT/infra/vps/bin/live-map-tiles" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.service" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.timer" "$stage/"
   side_images "$stage"
   sed -e "s/@TAG@/$tag/" -e "s/@CRON@/$cron/" "$HERE/web-vps-remote.sh" > "$stage/remote.sh"
   vps_ssh "rm -rf $t && install -d -m 700 $t"

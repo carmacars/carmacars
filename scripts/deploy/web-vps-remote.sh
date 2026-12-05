@@ -286,9 +286,25 @@ heal_agent_up() {
   else say "WARNING: the heal agent's timer did not start"; fi
 }
 
+# REQ-676: the Live map's own street tiles: the build script and its monthly timer; the first build starts now when there is no
+# file (in the background, at low priority: the map uses OpenFreeMap's tiles until it is done). Never fails the deploy.
+tiles_up() {
+  [ -f "$T/live-map-tiles" ] || return 0
+  install -d -m 755 /opt/carmacars/bin /opt/carmacars/tiles
+  install -m 755 "$T/live-map-tiles" /opt/carmacars/bin/live-map-tiles
+  install -m 644 "$T/carmacars-live-map-tiles.service" /etc/systemd/system/carmacars-live-map-tiles.service
+  install -m 644 "$T/carmacars-live-map-tiles.timer" /etc/systemd/system/carmacars-live-map-tiles.timer
+  if systemctl daemon-reload && systemctl enable --now carmacars-live-map-tiles.timer > /dev/null 2>&1; then say "map tiles: monthly timer on"
+  else say "WARNING: the map tiles timer did not start"; fi
+  if [ ! -f /opt/carmacars/tiles/ontario.pmtiles ]; then
+    systemctl start --no-block carmacars-live-map-tiles.service > /dev/null 2>&1 && say "map tiles: first build started (about an hour)" || say "WARNING: the first map tiles build did not start"
+  fi
+}
+
 case "${1:-}" in
   deploy)
     install -d -m 750 "$W"
+    install -d -m 755 /opt/carmacars/tiles
     gunzip -c "$T/image.tgz" | docker load
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
@@ -312,6 +328,7 @@ case "${1:-}" in
     date -u +%Y-%m-%dT%H:%M:%SZ > /opt/carmacars/state/web-deployed-at
     rm -f "$W/rolled-back-from"
     heal_agent_up
+    tiles_up
     caddy_site
     ai_local || say "AI models: the warm-up could not be started (the site uses Workers AI and Gemini meanwhile)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"

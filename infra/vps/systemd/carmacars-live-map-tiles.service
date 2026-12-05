@@ -1,0 +1,10 @@
+[Unit]
+Description=CarmaCars: build the Live map's own street tiles (Ontario, OpenStreetMap, Planetiler), REQ-676
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/carmacars/bin/live-map-tiles
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=3h

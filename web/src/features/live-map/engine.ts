@@ -8,7 +8,7 @@
 // pins that would cover each other fan out with a fine line back to their spot. Everything comes from this site
 // (config.ts), so it draws the same offline.
 import { CAR_SILHOUETTE, arc, clusterPins, separate, spiderOffsets, splitZoom, type Box, type Cluster, type ClusterIn } from './model';
-import { FRAME_MAX_ZOOM, GLYPHS, HOME_BOUNDS, OSM_TILES, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, type Bounds } from './config';
+import { FRAME_MAX_ZOOM, GLYPHS, HOME_BOUNDS, OSM_TILES, OWN_TILES, PMTILES_JS, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, type Bounds } from './config';
 
 export interface PinSpec { id: string; lng: number; lat: number; colour: string; stage: string; hot: boolean; live: boolean; fresh: boolean; label: string;
   /** Release 26: the name on the pin (first name and last initial, or "Visitor in Toronto"); `known` puts real names first */
@@ -62,6 +62,22 @@ export function loadMapLibre(): Promise<Ml | null> {
   return loading;
 }
 
+/** The tile source: our own Ontario PMTiles file when it is on the server, else OpenFreeMap (until the server's file is built). */
+let tiles: Promise<string> | null = null;
+export function tileSource(ml: Ml): Promise<string> {
+  tiles ??= (async () => {
+    try {
+      const head = await fetch(OWN_TILES, { method: 'HEAD', cache: 'no-store' });
+      if (!head.ok) return OSM_TILES;
+      const w = window as unknown as { pmtiles?: { Protocol: new () => { tile: unknown } } };
+      if (!w.pmtiles) await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = PMTILES_JS; s.onload = () => ok(); s.onerror = () => no(new Error('pmtiles')); document.head.appendChild(s); });
+      ml.addProtocol('pmtiles', new w.pmtiles!.Protocol().tile);
+      return `pmtiles://${location.origin}${OWN_TILES}`;
+    } catch { return OSM_TILES; }
+  })();
+  return tiles;
+}
+
 const EMPTY = { type: 'FeatureCollection', features: [] as unknown[] };
 /** A 4 px transparent square: scaled to each blocker's size (icon-size is a multiple of it). */
 const BLOCK_ICON = 'lm-block';
@@ -88,6 +104,7 @@ export class MapEngine {
   private lastPins: PinSpec[] = [];
   private orders: Array<[number, number]> = [];
   private globe = false;
+  private tileUrl = OSM_TILES;
   private sway = 0;
   /** Release 27: the bubbles drawn now (by key), and the bubble opened on the spot (its members round its middle) */
   private bubbles = new Map<string, Cluster>();
@@ -114,6 +131,8 @@ export class MapEngine {
 
   async start(): Promise<'map' | 'nogl'> {
     const ml = await loadMapLibre();
+    if (this.dead) return 'nogl';
+    if (ml) this.tileUrl = await tileSource(ml);
     if (this.dead) return 'nogl';
     if (ml) {
       try {
@@ -271,7 +290,7 @@ export class MapEngine {
       version: 8, glyphs: GLYPHS,
       sources: {
         // 5680 (REQ-676): the streets, water, parks and names are OpenStreetMap's own (OpenFreeMap vector tiles), so a city and a street sit where they are
-        ofm: { type: 'vector', url: OSM_TILES, attribution: '' },
+        ofm: { type: 'vector', url: this.tileUrl, attribution: '' },
         land: { type: 'geojson', data: REGIONS, attribution: '' },
         // where the photo pins, home base and the fleet's cars sit: invisible, so the labels make room for them (Release 25)
         blockers: { type: 'geojson', data: EMPTY },
