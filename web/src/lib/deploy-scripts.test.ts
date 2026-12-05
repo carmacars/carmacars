@@ -99,3 +99,10 @@ test('the website on the server never ships a Quo key without the webhook secret
   assert.match(secrets, /quo_webhook_secret:QUO_WEBHOOK_SECRET/);
   assert.match(secrets, /auth_sms_hook_secret:AUTH_SMS_HOOK_SECRET/);
 });
+
+test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site cannot spend on Google AI', () => {
+  for (const f of ['scripts/deploy/web-vps.sh', '.github/workflows/deploy-vps.yml', '.github/workflows/ci.yml']) {
+    const text = readFileSync(join(ROOT, f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+    assert.doesNotMatch(text, /GEMINI_API_KEY/, `${f} still passes GEMINI_API_KEY`);
+  }
+});

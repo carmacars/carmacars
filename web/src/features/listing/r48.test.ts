@@ -416,3 +416,29 @@ test('REQ-144 (Nov 28 22:15): the check names the facing of every side view, so 
   assert.match(p, /a side profile whose nose points to the right is the view "right", never "left"/);
   assert.deepEqual(viewReasons('left', 'left', 'right'), ['wrong_direction'], 'the A-Class side render facing right is refused');
 });
+
+test('REQ-743 Gemini studio: a pasted render is keyed onto the dealership with no API call and no paid check; a refused paste waits for the studio again', async () => {
+  const STUDIO = 'vehicles/v1/original/r48-studio-p1';
+  // no API (REQ-661): nothing pasted waits for the studio, and an old API render waiting for its check is never published by eye
+  const idle = deps({ angleAi: null, checkPhoto: null });
+  idle.priv.set(PENDING, CAR_JPEG);
+  const w = out(await runJob(idle.d, job(), budget));
+  assert.equal(w.r45.wait, 'no_key');
+  assert.match(String(w.r45.why), /Gemini studio/);
+  // pasted: published on the dealership, the paste removed, nothing asked
+  const { d, pub, priv, asked, checks } = deps({ angleAi: null, checkPhoto: null });
+  priv.set(STUDIO, CAR_JPEG);
+  const o = out(await runJob(d, job(), budget));
+  assert.equal(o.r45.pass, true, JSON.stringify(o.r45));
+  assert.equal(o.showroom.background, R48_ROOM_PATH, 'the same dealership as every view');
+  assert.ok(pub.has(o.processed_path));
+  assert.ok(!priv.has(STUDIO), 'the paste is used once');
+  assert.equal(asked.length + checks.length, 0);
+  // a paste that is not the car alone on the key: refused, removed, and back in the studio's list
+  const bad = deps({ angleAi: null, checkPhoto: null });
+  bad.priv.set(STUDIO, encodeJpeg(keyedCar({ bg: [60, 60, 64] }), 95));
+  const b = out(await runJob(bad.d, job(), budget));
+  assert.equal(b.r45.pass, false);
+  assert.equal(b.r45.wait, 'no_key');
+  assert.ok(!bad.priv.has(STUDIO));
+});

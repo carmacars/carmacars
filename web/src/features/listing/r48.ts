@@ -87,6 +87,11 @@ export const R48_ANGLES: readonly AngleSpec[] = [
 export const KEYED_SHOTS = ['front_left', 'left', 'rear_left', 'front', 'rear'] as const;
 export const isKeyed = (shot: string) => (KEYED_SHOTS as readonly string[]).includes(shot);
 export const r48Angle = (shot: string) => R48_ANGLES.find((a) => a.shot === shot) ?? null;
+/** REQ-743: a render made in the Gemini app on the owner's subscription and pasted on Admin > Gemini studio (vehicle-originals).
+ *  Its own name, so a render the API made before REQ-661 and never checked is never taken for one looked at by eye. */
+export const r48StudioPath = (vehicleId: string, photoId: string) => `vehicles/${vehicleId}/original/r48-studio-${photoId}`;
+/** REQ-743 (5741): the Gemini app's image for one marketing copy (Marketplace, social), pasted on Admin > Gemini studio. */
+export const marketingStudioPath = (vehicleId: string, copyId: string) => `vehicles/${vehicleId}/original/mk-studio-${copyId}`;
 /** The background plate of a shot. r48.3 (release 50, 3701): ONE plate per scene for every outside view (the 'side' plate,
  *  the camera square to the back wall), so every view of every car stands in exactly the same room and floor; none inside. */
 export const plateFamily = (shot: string): PlateFamily | null => (r48Angle(shot)?.exterior ? 'side' : null);
