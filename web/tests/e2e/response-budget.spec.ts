@@ -10,9 +10,6 @@ type Page_ = { path: string; portal: 'public' | 'renter' | 'owner' | 'admin' | '
 const BUDGET = (JSON.parse(readFileSync('../docs/perf/response-budget.json', 'utf8')) as { pages: Page_[] }).pages;
 const WHO: Record<Page_['portal'], Who | null> = { public: null, renter: 'renter', owner: 'owner', admin: 'admin', staff: 'cs' };
 const RUNS = 5;
-// Dec 5: a shared CI runner (two browsers and a crawl at once) runs 1.5x to 2x slower than the machine the budgets were set on;
-// CI allows 1.75x, a real machine keeps the budget. The slow pages (/admin, /staff, /sign-in) are being profiled (hotfix after train 2).
-const SLACK = process.env.CI ? 1.75 : 1;
 const p75 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.ceil(xs.length * 0.75) - 1]!;
 
 async function timings(page: Page, path: string) {
@@ -29,6 +26,9 @@ test('every page meets its response budget on a phone (p75 of 5 loads)', async (
   test.skip(!test.info().project.name.startsWith('phone'), 'the budget is for the phone');
   test.setTimeout(10 * 60_000);
   const sql = db();
+  // production's pg_cron keeps the public reads' copy every 3 minutes (migration 0533); a test stack has no cron and earlier tests
+  // edit settings (which drop the copy), so the page reads would each work it out (site_facts 550 ms): keep it as the cron does
+  await sql`select app.job_public_read_cache()`;
   const measured: Record<string, { ttfb_p75: number; fcp_p75: number; ttfb_budget: number; fcp_budget: number }> = {};
   const over: string[] = [];
   for (const portal of ['public', 'renter', 'owner', 'admin', 'staff'] as const) {
@@ -42,8 +42,8 @@ test('every page meets its response budget on a phone (p75 of 5 loads)', async (
       for (let i = 0; i < RUNS; i++) t.push(await timings(page, b.path));
       const ttfb = Math.round(p75(t.map((x) => x.ttfb))), fcp = Math.round(p75(t.map((x) => x.fcp)));
       measured[b.path] = { ttfb_p75: ttfb, fcp_p75: fcp, ttfb_budget: b.ttfb_ms, fcp_budget: b.fcp_ms };
-      if (ttfb > b.ttfb_ms * SLACK) over.push(`${b.path}: first byte p75 ${ttfb} ms, budget ${b.ttfb_ms} ms`);
-      if (fcp > b.fcp_ms * SLACK) over.push(`${b.path}: first paint p75 ${fcp} ms, budget ${b.fcp_ms} ms`);
+      if (ttfb > b.ttfb_ms) over.push(`${b.path}: first byte p75 ${ttfb} ms, budget ${b.ttfb_ms} ms`);
+      if (fcp > b.fcp_ms) over.push(`${b.path}: first paint p75 ${fcp} ms, budget ${b.fcp_ms} ms`);
     }
     await ctx.close();
   }
