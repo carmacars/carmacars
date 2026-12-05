@@ -63,6 +63,14 @@ secrets() {
   else notice "No JWT secret from the project: Admin view as cannot open the renter and owner portals"; fi
   # Google Wallet (queue 240): a repository secret, when set, is written to the vault first (the deploy reads the vault below)
   local gw gwn gwv gwe
+  # the secret may be the whole key file Google gives out (JSON): take its private_key (and the email when that secret is unset)
+  if [[ "${GOOGLE_WALLET_SA_KEY:-}" == "{"* ]]; then
+    local gk
+    gk=$(jq -r '.private_key // empty' <<<"$GOOGLE_WALLET_SA_KEY") || gk=""
+    [ -n "$gk" ] || die "GOOGLE_WALLET_SA_KEY is JSON but has no private_key"
+    [ -n "${GOOGLE_WALLET_SA_EMAIL:-}" ] || GOOGLE_WALLET_SA_EMAIL=$(jq -r '.client_email // empty' <<<"$GOOGLE_WALLET_SA_KEY")
+    GOOGLE_WALLET_SA_KEY="$gk"
+  fi
   for gw in google_wallet_issuer_id:GOOGLE_WALLET_ISSUER_ID google_wallet_sa_email:GOOGLE_WALLET_SA_EMAIL google_wallet_sa_key:GOOGLE_WALLET_SA_KEY; do
     gwn="deploy_${gw%%:*}"; gwe="${gw##*:}"
     gwv="${!gwe:-}"
