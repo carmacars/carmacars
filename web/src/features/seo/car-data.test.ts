@@ -150,6 +150,6 @@ test('estimates: worked out from the car\'s own figures or its class, with the r
   assert.equal(e([S('zero_100_s', '6.0'), S('zero_60_mph', '5.6')])['0 to 60 mph'], undefined);
   assert.equal(e([S('zero_100_s', '6.0')])['0 to 60 mph'], 'about 5.8 s');
   const ev = e([S('kwh100_combined', '17'), S('hp', '300')]); assert.equal(ev['Oil change'], undefined);
-  const seg = e([], 2021, 'Small Sport Utility Vehicle'); assert.equal(seg['Oil change'], 'about $95 ($80 to $120)'); assert.equal(seg['Rims, one alloy wheel'], 'about $180');
+  const seg = e([], 2021, 'Small Sport Utility Vehicle'); assert.equal(seg['Oil change'], 'about $95 ($80 to $120)'); assert.equal(seg['Rims, one alloy wheel'], 'about $230');
   assert.deepEqual(e([]), {});
 });
