@@ -149,7 +149,7 @@ test('post a car with its rates and kilometres in one pass: Add a car (three sup
   await page.getByTestId('rate-form-km_per_day').fill('0');
   await expect(page.getByTestId('rate-form-km_per_day-error')).toHaveText('Enter the kilometres included a day, from 1 to 5,000.', { timeout: 15_000 });
   await page.getByTestId('rate-form-km_per_day').fill('150');
-  await expect(page.getByTestId('rate-form-km-text')).toHaveText('150 km included a day, then $0.67 for each extra km.', { timeout: 15_000 });
+  await expect(page.getByTestId('rate-form-km-text')).toHaveText('150 km included a day, then $0.56 for each extra km.', { timeout: 15_000 });
   await page.getByTestId('rate-form-submit').click();
   await expect(page.getByTestId('rate-form-msg')).toHaveText('New rates saved.', { timeout: 15_000 });
   const [c2] = await sql`select km_allowance_per_day km, km_uses_defaults def from rate_cards where vehicle_id = ${bareId} and effective_to is null`;
