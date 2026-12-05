@@ -60,6 +60,7 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
             {SCOPES.map(([x, label, on]) => <label key={x} className="check"><input type="checkbox" name={x} defaultChecked={on} /> <span>{label}</span></label>)}
             <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="channel-key-create">Make a key</button>
           </form>
+          <p className="small muted">A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</p>
           {p.keys.length > 0 && <ul className="ad-list">{p.keys.map((k) => (
             <li key={k.id}><span className="pt-mono">{k.prefix}…</span> <span className="small">{k.scopes.join(', ')} · made {when(k.created_at)} · used {when(k.last_used_at)}{k.revoked_at ? ` · revoked ${when(k.revoked_at)}` : ''}</span>
               {!k.revoked_at && <button className="btn btn--danger btn--sm" type="button" disabled={pending} onClick={() => { if (confirm('Revoke this key? The partner is refused at once.')) run('channel_key_revoke', { id: k.id }, 'Key revoked.'); }} data-testid="channel-key-revoke">Revoke</button>}</li>))}</ul>}

@@ -36,13 +36,13 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
     { href: '/admin/logs?tab=emails', label: 'Emails' }, { href: '/admin/logs?tab=blocked', label: 'Blocked addresses' },
-    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }] },
+    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' }] },
   // r35 (0950): every lead in one place (renters, owners, partners), with the Sales team's numbers
   // REQ-152: the renters and their unanswered conversations; every lead and the Sales team's work is the Leads group
   { key: 'renters', label: 'Renters', tabs: [{ href: '/admin/renters?tab=renters', label: 'Renters' }, { href: '/admin/unanswered', label: 'Unanswered' }] },
   // REQ-152: every lead in one group (All leads with its Lead type chips, the renter leads of the offers, forms and the game),
   // with the people who work them: the Sales team's numbers, the lead generators (5134), the flagged calls and texts (5137)
-  { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
+  { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/inbox', label: 'Inbox' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
     { href: '/admin/sales-leads?tab=team', label: 'Sales team' }, { href: '/admin/lead-generators', label: 'Lead generators' }, { href: '/admin/call-flags', label: 'Call flags' }] },
   { key: 'vehicles', label: 'Vehicles', tabs: [
     { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' },
@@ -226,7 +226,7 @@ export const ADMIN_SECTIONS: Section[] = [
 // functions like tabs do; a person sees only their items. At most five items a role (r27 consolidation).
 const OFFICE = 'cs fleet finance sales';
 export const STAFF_SECTIONS: Section[] = [
-  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }] },
+  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: OFFICE }, { href: '/staff/inbox', label: 'Inbox', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }] },
   // REQ-152 (Nov 28): a role's section is its menu group (staff/nav.ts): every page of the role in at most seven links, by
   // the day's work, no "More" link and no page listed twice
   { key: 'cs', label: 'Customer service', items: ['requests', { href: '/staff/visitors', label: 'Visitors', fns: 'cs' }, 'renters', 'leads', 'owners', 'listings', 'visits'] },
