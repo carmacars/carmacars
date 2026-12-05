@@ -34,3 +34,13 @@ CI runs only on the integration branch (main, r50-hotfix2, release/**); helpers 
 11. **Every helper uses its own scratch directory and database name prefix.**
 12. **Never write account, card or ID numbers in the repo.**
 13. **DB tests always run on a database built fresh from migrations.**
+
+## Releases (REQ-783, Dec 5): keep them fast
+
+Full rules and the measurements are in docs/release-process.md. Short form:
+
+11. **Small trains, shipped daily.** At most 12 branches in a train (scripts/check-train-size.mjs). Ship what is green; the rest goes in the next train. A deploy hold never stops the next train being built.
+12. **Pass your own gate first.** Before you send a branch head, run branch-check.yml on the branch. It runs only the database and browser tests your change touches. Shared files (package.json, global styles, seed, test helpers, workflows) need ci.yml with full=true. The release thread merges a head only if scripts/head-accepted.sh says accepted.
+13. **Search before renaming.** A changed label, heading or button text updates every test that reads it (search web/tests and supabase/tests).
+14. **Tests never depend on today.** Fixed dates at 10:00 America/Toronto; no current_date, now() or new Date() for a due date or a day count (scripts/check-date-safe.mjs).
+15. **The full suite stays green before a production deploy.** Nightly.yml runs it every night on the newest release branch, so a break shows up the morning after it was merged.

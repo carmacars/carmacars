@@ -115,6 +115,19 @@ jobs:
       - name: Text check
         working-directory: .
         run: .github/ci-run.sh "Text check" scripts/check-text.sh
+      - name: Test files that depend on today's date or the clock (REQ-783; scripts/check-date-safe.mjs)
+        working-directory: .
+        run: |
+          git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
+          git fetch --no-tags --filter=blob:none origin main
+          node scripts/check-date-safe.mjs --base origin/main
+      - name: A release train stays small (REQ-783; scripts/check-train-size.mjs)
+        if: ${{ startsWith(github.ref_name, 'release/') && github.ref_name != 'release/train2' }}
+        working-directory: .
+        run: |
+          git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
+          git fetch --no-tags --filter=blob:none origin main
+          node scripts/check-train-size.mjs
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .
         run: node scripts/check-change-guides.mjs
@@ -194,7 +207,18 @@ jobs:
           path: ${{ runner.temp }}/timings.json
           key: db-timings-${{ github.run_id }}
           restore-keys: db-timings-
+      # The base database depends only on the migrations, the base tests (not 99_*) and test.sh. When none of them
+      # changed since a run on this branch (or on main), the 16 to 20 minutes are skipped (REQ-783).
+      - name: The base database of an earlier run with the same migrations and base tests
+        id: basecache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/db-base
+            ${{ runner.temp }}/db-results
+          key: db-base-${{ hashFiles('supabase/migrations/**', 'supabase/tests/**', '!supabase/tests/99_*', '!supabase/tests/timings.json', 'scripts/test.sh') }}
       - name: Every migration, the base tests, the database for the slices
+        if: steps.basecache.outputs.cache-hit != 'true'
         env:
           CARMACARS_TEST_PHASE: base
           CARMACARS_TEST_DUMP: ${{ runner.temp }}/db-base/base.dump
@@ -203,6 +227,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/db-base"
           [ -f "$RUNNER_TEMP/timings.json" ] && cp "$RUNNER_TEMP/timings.json" "$RUNNER_TEMP/db-base/timings.json" || cp supabase/tests/timings.json "$RUNNER_TEMP/db-base/timings.json"
           .github/ci-run.sh "Database base" scripts/test.sh
+      - name: Keep the base database for the next run
+        if: steps.basecache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/db-base
+            ${{ runner.temp }}/db-results
+          key: db-base-${{ hashFiles('supabase/migrations/**', 'supabase/tests/**', '!supabase/tests/99_*', '!supabase/tests/timings.json', 'scripts/test.sh') }}
       - uses: actions/upload-artifact@v4
         with:
           name: db-base
@@ -294,6 +326,9 @@ jobs:
   # docs/ci-minutes.md.
   e2e:
     name: e2e ${{ matrix.project }} ${{ matrix.shard }}/8${{ inputs.e2e_grep == '' && format(', {0}', matrix.label) || '' }}
+    # needs fast: run 47485059087 (Dec 5) failed the text check in 19 seconds while sixteen e2e jobs went on for 25 to 46
+    # minutes each. The cheap gates now stop the expensive ones before they start (REQ-783).
+    needs: fast
     if: github.event_name == 'workflow_dispatch' && inputs.checks && (inputs.deploy || inputs.full)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -344,7 +379,7 @@ jobs:
           PW_BLOB: ${{ matrix.project }}-${{ matrix.shard }}
           E2E_GREP: ${{ inputs.e2e_grep }}
         run: |
-          set +e; ../.github/ci-run.sh "End to end" npx playwright test --project ${{ matrix.project }} --shard ${{ matrix.shard }}/8 ${E2E_GREP:+--pass-with-no-tests --grep "$E2E_GREP"} | tee /tmp/e2e.log; s=${PIPESTATUS[0]}
+          set +e; ../.github/ci-run.sh "End to end" npx playwright test --project ${{ matrix.project }} --shard ${{ matrix.shard }}/8 --max-failures=40 ${E2E_GREP:+--pass-with-no-tests --grep "$E2E_GREP"} | tee /tmp/e2e.log; s=${PIPESTATUS[0]}
           echo "::notice title=e2e ${{ matrix.project }} ${{ matrix.shard }}/8::$(sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' /tmp/e2e.log | grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run)' | sed -E 's/^ +//' | paste -sd ';' -)"; exit $s
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

@@ -1,0 +1,55 @@
+# How a CarmaCars release ships (REQ-783)
+
+Abbas, Dec 5: "Fix how long this is taking permanently".
+
+## What went wrong in train 2
+
+41 branches were merged into release/train2 and the first full run happened at the end. Run 9 then showed 108
+database failures and about 100 browser failures. The deploy slipped by hours while Abbas waited. The numbers below come from
+GitHub runs 47477713415, 47485059087 and 47496761329 (Dec 5).
+
+| Where the time went | Evidence |
+| --- | --- |
+| Each of the 16 browser jobs ran 25 to 53 minutes, so one full run took 40 to 60 minutes | job durations of the three runs |
+| The browser jobs started even when the 20-second text check had failed, so a typo cost 40 minutes of 16 jobs | run 47485059087: `fast` failed in 19 s, e2e jobs ran 25 to 46 min |
+| The database base (every migration, base tests) took 16 to 21 minutes, then the 6 slices took 1 to 20 more | db base 15.9 to 20.7 min, slices up to 20 min |
+| Each full run found new failures, so there were 9+ runs on the train | run numbers 2342 to 2367 on Dec 5 |
+| Failures were not ours to find early: wording changed by other branches, vehicle pages 500, tests that depend on the date | project files train2/e2e-failures-run3.md, db-failures-run9.txt |
+
+The cause is not the machines. A giant train finds every break at once, at the end, when no one can tell which branch caused it.
+
+## The rules
+
+1. **Small trains, shipped daily.** A train is at most 12 branches (`scripts/check-train-size.mjs`, enforced on every
+   release/* push; release/train2 is the one exception). Ship what is green now. Anything not ready waits for the next
+   train, which starts the same day. A deploy hold never holds the build of the next train.
+2. **A branch is accepted only after its own gate.** Before a thread sends its head, it runs `branch-check.yml` on its
+   branch (`gh workflow run branch-check.yml --ref <branch> -f base=<train or main>`). It runs the text, migration, date-safe
+   and notification checks, lint, types and unit tests, then only the database tests and browser tests the change touches
+   (`scripts/affected-tests.mjs`). When it touches a shared file it says so, and the thread runs ci.yml with full=true
+   instead. The deploy thread merges a head only when `scripts/head-accepted.sh <branch>` says accepted.
+3. **A nightly full run.** `nightly.yml` runs the full suite (no deploy) at 01:30 Toronto on the newest release/* branch. A
+   break is found the morning after it was merged, by the branch that caused it.
+4. **Date-safe tests.** A changed test must not depend on today's date or the clock (`scripts/check-date-safe.mjs`, run in
+   `fast` and in branch-check). Use a fixed date at 10:00 America/Toronto, for example
+   `(date '2026-03-10' + time '10:00') at time zone 'America/Toronto'`. A line that is safe for a reason ends with
+   `date-safe: <reason>`. Old tests have 132 such lines (`node scripts/check-date-safe.mjs --all`): fix them when a test
+   is touched.
+5. **Wording and data in tests.** A change that renames a label, heading or button updates every test that reads it, found
+   by searching `web/tests` and `supabase/tests` before the head is sent. A test never depends on rows another test leaves.
+6. **Full suite green before production deploy (unchanged, Abbas's rule).** The deploy run is ci.yml with deploy=true. The
+   rules above make that run the confirmation, not the first look.
+
+## What the CI changes do
+
+- e2e waits for `fast` (cheap gates stop the 16 expensive jobs).
+- e2e stops a shard after 40 failures, so a wholesale break ends in minutes.
+- The base database is cached by the hash of the migrations, the base tests and test.sh: when none changed, 16 to 21
+  minutes are skipped. A cache made on one branch is visible to that branch and to main, not to other branches.
+- branch-check.yml runs one to three of the 16 browser jobs' worth of tests, not all.
+
+## Not changed, with the cost
+
+- The 16 browser jobs still take 25 to 50 minutes each, because every job builds its own stack (about 4 minutes) and runs
+  1/8 of the browser tests at 2 widths plus an audit. Cutting that further needs cutting tests or runners, which Abbas has not
+  asked for. Next measure: the slowest shard is "crawl admin" in 6 parts, each 38 to 46 minutes.
