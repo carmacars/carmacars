@@ -1,8 +1,8 @@
 /* REQ-676, REQ-677: the visitor pulse on the portals' home pages. A kit card (.pt-card, docs/style-guide.md): white section, hairline
    border, display titles, pill buttons, black and red. Owner, Dec 4 8:36 PM: "should be like a black page", same fonts, more appealing.
    So the whole card is black (the kit's ink, as the portal heroes), with the display face for titles and figures. Every move 300 ms or less. */
-.vp { display: grid; gap: var(--s-4, 16px); --vp-ink: #0a0b0e; --vp-up: #4ade80; --vp-down: #ff6b73; --vp-map: #0a0d13; --vp-map-2: #182033; --vp-edge: #243049; --vp-bright: #e8eef8; --vp-dim: #8b98ae; --vp-white: #ffffff; --vp-cyan: #22d3ee; --vp-ink-2: #14161c; --vp-line: rgb(255 255 255 / .1); --vp-text: #f5f6f8; --vp-text-2: #a3a9b6;
-  background: radial-gradient(120% 90% at 100% 0%, rgb(208 17 27 / .16), transparent 55%), linear-gradient(180deg, var(--vp-ink-2), var(--vp-ink));
+.vp, .pt-card.vp, .va .pt-card.vp, .pt--rv .pt-card.vp, .ad .pt-card.vp { display: grid; gap: var(--s-4, 16px); --vp-ink: #0a0b0e; --vp-up: #4ade80; --vp-down: #ff6b73; --vp-map: #0a0d13; --vp-map-2: #182033; --vp-edge: #243049; --vp-bright: #e8eef8; --vp-dim: #8b98ae; --vp-white: #ffffff; --vp-cyan: #22d3ee; --vp-ink-2: #14161c; --vp-line: rgb(255 255 255 / .1); --vp-text: #f5f6f8; --vp-text-2: #a3a9b6;
+  background-color: var(--vp-ink); background-image: radial-gradient(120% 90% at 100% 0%, rgb(208 17 27 / .16), transparent 55%), linear-gradient(180deg, var(--vp-ink-2), var(--vp-ink));
   border: 1px solid var(--vp-line); color: var(--vp-text); color-scheme: dark; padding: clamp(16px, 2.4vw, 28px); box-shadow: 0 18px 50px rgb(0 0 0 / .35); }
 .vp, .vp .pt-card__head { --text: var(--vp-text); --text-2: var(--vp-text-2); --line: var(--vp-line); }
 .vp h2, .vp .d4 { color: var(--vp-text); font-family: var(--font-display); letter-spacing: -.02em; }
