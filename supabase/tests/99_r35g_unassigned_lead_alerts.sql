@@ -42,8 +42,8 @@ select test.eq('the one not fully onboarded is held', app.staff_fully_onboarded(
 insert into leads (id, kind, name, email, source, vehicle_text) values (test.id('ula_o1'), 'owner_program', 'Una Owner', 'ula_una@example.test', 'web', '2021 Example');
 select test.eq('it arrives unassigned (1152)', (select assigned_to from leads where id = test.id('ula_o1')), null::uuid);
 select app.process_events(1000);
-select test.eq('an unassigned owner lead: the Admin at once (5770: Sales come in the waves)',
-  test.ula_who('staff_owner_lead_new', 'New owner lead: Website form'), 'ula_admin');
+select test.eq('an unassigned owner lead: the Admin and customer service at once (5774: Sales come in the waves)',
+  test.ula_who('staff_owner_lead_new', 'New owner lead: Website form'), 'ula_admin,ula_cs');
 select test.eq('the Sales wave: every onboarded Sales person, on duty or not (5773); not held, customer service or a test account',
   test.ula_users('staff_owner_lead_new', jsonb_build_object('lead_id', test.id('ula_o1'), 'wave', 'sales')), 'ula_clock,ula_ended,ula_off,ula_on');
 
