@@ -20,6 +20,7 @@ set local check_function_bodies = off;
 
 alter table program_settings add column if not exists lead_first_touch_enabled boolean not null default true;
 comment on column program_settings.lead_first_touch_enabled is 'REQ-691 (5650): a new contact lead gets an email, a text and a missed call at once.';
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 create table if not exists lead_first_calls (
   id         uuid primary key default gen_random_uuid(),

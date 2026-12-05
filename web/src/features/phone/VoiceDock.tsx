@@ -70,7 +70,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
         <button type="button" className="vc-bar__open" onClick={() => setMinimized(false)} aria-label={`Open the call with ${who}`} data-testid="voice-expand">
           <span className="vc-bar__dot" aria-hidden="true" /><span className="vc-bar__who">{who}</span><span className="vc-bar__st">{status}</span>
         </button>
-        {st.phase === 'in_call' && <button type="button" className={`vc-bar__b${st.muted && !st.held ? ' is-on' : ''}`} onClick={toggleMute} disabled={!!st.held}
+        {st.phase === 'in_call' && <button type="button" className={`vc-bar__b${st.muted && !st.held ? ' is-on' : ''}`} onClick={toggleMute} disabled={!!st.held} title={st.held ? 'On hold: press Resume to mute again' : undefined}
           aria-pressed={!!st.muted && !st.held} aria-label={st.muted && !st.held ? 'Unmute' : 'Mute'} data-testid="voice-bar-mute"><Ic d={st.muted && !st.held ? MIC_OFF : MIC} /></button>}
         <button type="button" className="vc-bar__b vc-bar__b--end" onClick={hangUp} aria-label={st.phase === 'starting' ? 'Cancel the call' : 'End call'} data-testid="voice-bar-end"><Ic d={PHONE} /></button>
       </section>
