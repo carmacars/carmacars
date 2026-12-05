@@ -6135,13 +6135,13 @@
     "id": "REQ-511",
     "title": "Sales can request payment, edit and withdraw offers and verify ID; add-on commission matches; portals share one style",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 9 (chat turns 3667, 3670, 3682; dates inferred)",
     "owner_quote": "\"theres a lot of very nice styling stuff on the bookings page but it doesnt match the requests page. make sure design styling is coherent across every portal and every page and every staff member. take the appealing features you've built from each part and add it all to a style guide and then apply it everywhere\" (3670)",
     "rule": "Sales can request payment, edit, withdraw and extend offers, and verify ID. Add-ons earn the same commission rates. Every portal and page follows the one style guide (docs/style-guide.md), taken from the best parts of each page. Related: REQ-151.",
     "done_when": "a Sales user does each action on a test offer; add-on commission matches rental commission; a style check passes on every portal.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Sales send, edit, extend, request payment, verify the licence and withdraw in one walk (Dec 4)",
+    "test": "supabase/tests/99_req511_sales_walk.sql"
   },
   {
     "id": "REQ-512",

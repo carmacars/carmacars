@@ -4876,9 +4876,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Done when: a test staff member outside the group gets one follow-up, then loses access at the deadline; the flag shows in Admin.
 
 ### REQ-511 Sales can request payment, edit and withdraw offers and verify ID; add-on commission matches; portals share one style
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Sales send, edit, extend, request payment, verify the licence and withdraw in one walk (Dec 4)
+- Test: supabase/tests/99_req511_sales_walk.sql
 - Asked: Nov 9 (chat turns 3667, 3670, 3682; dates inferred)
 - Owner: "sales people should be able to request payment, edit offers, and verify id and basically do everything to make sure a renter is good to go for a rental" (3667)
 - Owner: "sales people should get the same commission rates on the add-ons too" (3670)

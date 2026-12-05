@@ -353,6 +353,10 @@ test('the licence is uploaded from the request before the offer can be accepted'
   await signIn(page, renter.email, '/account');
   await page.goto(`/book/sent/${req.booking_number}`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('sent-licence')).toBeVisible();
+  // REQ-574: on the customer tablet (?kiosk=1) the sent page has no site header or footer
+  await page.goto(`/book/sent/${req.booking_number}?kiosk=1`, { waitUntil: 'networkidle' });
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('.site-footer')).toBeHidden();
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toContainText('licence front');
@@ -430,5 +434,62 @@ test('a profile address fills in from a suggestion', async ({ browser }, info) =
   await expect(page.locator('#pt-p-province')).toHaveValue('ON');
   await expect(page.locator('#pt-p-postal_code')).toHaveValue('M5J 1E6');
   await check(page, 'profile address');
+  await sql.end();
+});
+
+// REQ-628 (owner, Nov 12): "make some hot links from the top, from the list of stuff that has to be clicked". On a booking
+// becoming a rental, the top list names each step still to do; each link jumps to its tab and section. At 375 and 1440.
+test('the steps still to do are listed at the top and each link goes to its place', async ({ browser }, info) => {
+  test.setTimeout(180_000);
+  const phone = info.project.name.startsWith('phone');
+  const sql = db();
+  await sql`delete from app.rate_limit_hits`;
+  const admin = await mkUser(sql, 'jl', 'admin');
+  const renter = await mkUser(sql, 'rjl', 'renter');
+  const car = await freeCar(sql, 30, 3);
+  const req = await seedRequest(sql, renter, car.id, car.from, car.to);
+  await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
+  await sql`select app.approve_offer(b.id, b.current_offer_version, ${renter.id}::uuid) from bookings b where b.id = ${req.booking_id}`;
+
+  const page = await ctx(browser, phone);
+  await signIn(page, admin.email, '/admin');
+  const base = `/admin/bookings/${req.booking_number}`;
+  await page.goto(base, { waitUntil: 'networkidle' });
+  const list = page.getByTestId('booking-readiness');
+  await expect(list).toBeVisible();
+  // the rental is not paid and not signed: those lines are open and are links; each goes to its tab and section
+  const targets: Array<[string, RegExp, string]> = [['paid', /tab=money/, 'bk-money'], ['agreement', /tab=documents/, 'bk-documents'], ['identity', /tab=documents/, 'bk-documents']];
+  for (const [key, tab, anchor] of targets) {
+    await page.goto(base, { waitUntil: 'networkidle' });
+    const link = page.getByTestId(`ready-go-${key}`);
+    await expect(link).toBeVisible();
+    await link.click();
+    await page.waitForURL(tab);
+    await expect(page.locator(`#${anchor}`)).toBeVisible();
+    expect(page.url()).toContain(`#${anchor}`);
+    await expect(page.locator(`#${anchor}`)).toBeInViewport({ timeout: 10_000 });
+  }
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('ready-next-go')).toBeVisible();
+  await check(page, 'steps to do');
+  await sql.end();
+});
+
+// REQ-574: the customer tablet is the request form on a staff device; Send an offer links to it.
+test('staff open the customer tablet from Send an offer and see the request form', async ({ browser }, info) => {
+  test.setTimeout(120_000);
+  const phone = info.project.name.startsWith('phone');
+  const sql = db();
+  const admin = await mkUser(sql, 'tab', 'admin');
+  const page = await ctx(browser, phone);
+  await signIn(page, admin.email, '/admin');
+  await page.goto('/admin/offers/new', { waitUntil: 'networkidle' });
+  await page.getByTestId('open-customer-tablet').getByRole('link', { name: 'Customer tablet' }).click();
+  await page.waitForURL(/\/kiosk$/);
+  await expect(page.locator('.p-request')).toBeVisible();
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('.site-footer')).toBeHidden();
+  await expect(page.getByTestId('kiosk-exit')).toBeVisible();
+  await check(page, 'customer tablet');
   await sql.end();
 });

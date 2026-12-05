@@ -114,6 +114,22 @@ const Place = ({ leg }: { leg: 'pickup' | 'return' }) => { const { v } = useCont
   </>
 ); };
 
+// BR-463: a send that meets a slow database tries once more, never twice over. The second try carries the same
+// expected_version, so when the first one went through the database answers "changed" or "answered": that is shown as sent.
+const BUSY = /\b50[234]\b|time(d)?[ -]?out|busy|gateway|failed to fetch|network|try again in a/i;
+const WENT_THROUGH = /^Changed by |^Already answered|changed since you opened/i;
+type Tried<T> = { ok: true; data: T } | { ok: false; message: string; code?: string; wentThrough?: boolean };
+async function triedTwice<T>(call: () => Promise<{ ok: true; data: T } | { ok: false; message: string; code?: string }>): Promise<Tried<T>> {
+  const go = async () => { try { return await call(); } catch (e) { return { ok: false as const, code: 'busy', message: e instanceof Error ? e.message : 'The server did not answer' }; } };
+  let r = await go();
+  if (r.ok || !BUSY.test(r.message)) return r;
+  await new Promise((res) => setTimeout(res, 2000));
+  r = await go();
+  if (r.ok) return r;
+  if (WENT_THROUGH.test(r.message)) return { ok: false, message: r.message, wentThrough: true };
+  return { ok: false, code: r.code, message: BUSY.test(r.message) ? 'The server is busy and did not answer twice. Nothing was sent twice: wait a minute, then press the button once more.' : r.message };
+}
+
 export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false }: { b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean;
   /** r35a (1300): an old offer version loaded back as a new offer to review and send (?revert=N) */
   revert?: Revert | null;
@@ -154,6 +170,10 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const needChoice = !b.sales_choice && !b.sales_claim_by;
   const [choice, setChoice] = useState<Choice>('');
   const [problem, setProblem] = useState<string | null>(null);
+  // BR-463: an Admin sends past a refusal with a reason (kept in the history and the audit log)
+  const [ovr, setOvr] = useState('');
+  const ovrOn = useRef(false);
+  const ovrBody = () => { const on = ovrOn.current; ovrOn.current = false; return kind === 'admin' && on && ovr.trim().length >= 3 ? { override_reason: ovr.trim() } : {}; };
   const [done, setDone] = useState<string | null>(null);
   // 0770: Book it now (no renter approval): an Admin's offer is approved at once; staff's waits for an Admin
   const [bookNow, setBookNow] = useState(false);
@@ -382,10 +402,11 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
     if (!dirty && !payChanged && !String(v.message).trim() && !changed('note')) { setProblem('Nothing changed yet: change the offer first.'); return; }
     // set before the save: the action's own response can carry the refreshed booking, and the boxes must start from it
     saved.current = true;
-    const r = await offersDo<{ version: number | null; before: Record<string, unknown>; after: Record<string, unknown>; text?: { ok: boolean; reason?: string } | null }>('offer_revise', {
-      ...payload, ...pays(), internal_note: v.note, message: v.message, expires_at: expiresAt(), notify, channels: channels(), expected_version: shownVersion(b) },
-      [`/admin/bookings/${b.booking_number}`, `/staff/bookings/${b.booking_number}`]);
-    if (!r.ok) { saved.current = false; setProblem(r.message); answer(false); return; }
+    const body = { ...payload, ...pays(), internal_note: v.note, message: v.message, expires_at: expiresAt(), notify, channels: channels(), expected_version: shownVersion(b), ...ovrBody() };
+    const r = await triedTwice(() => offersDo<{ version: number | null; before: Record<string, unknown>; after: Record<string, unknown>; text?: { ok: boolean; reason?: string } | null }>('offer_revise', body,
+      [`/admin/bookings/${b.booking_number}`, `/staff/bookings/${b.booking_number}`]));
+    if (!r.ok && r.wentThrough) { setDone('The first try went through: the offer is saved. The screen is refreshed.'); answer(true, 'Saved'); router.refresh(); return; }
+    if (!r.ok) { saved.current = false; setProblem(r.message); ovrOn.current = false; answer(false); return; }
     setRevised(describeRevision(r.data.before as never, r.data.after as never, (c) => money(c, { cents: true }), when));
     setDone(r.data.version ? `Saved as offer version ${r.data.version}: ${notify ? 'the renter has the update' : 'the renter was not told'}.${r.data.text && !r.data.text.ok ? ` The text was not sent: ${r.data.text.reason}` : ''}` : 'Saved.');
     saved.current = true;
@@ -410,8 +431,10 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
       if (bookNow) body.book_now = true;
     }
     saved.current = true;
-    const r = await adminAct(action, body, va ? [] : [`/admin/bookings/${b.booking_number}`, '/admin/requests']);
-    if (!r.ok) { saved.current = false; setProblem(r.message); answer(false); return; }
+    Object.assign(body, ovrBody());
+    const r = await triedTwice(() => adminAct(action, body, va ? [] : [`/admin/bookings/${b.booking_number}`, '/admin/requests']));
+    if (!r.ok && r.wentThrough) { setDone(action === 'send_offer' ? 'The first try went through: the offer is sent. The screen is refreshed.' : 'The first try went through: saved. The screen is refreshed.'); answer(true, action === 'send_offer' ? 'Sent' : 'Saved'); router.refresh(); return; }
+    if (!r.ok) { saved.current = false; setProblem(r.message); ovrOn.current = false; answer(false); return; }
     const bn = action === 'send_offer' ? (r.data as { book_now?: { status?: string } } | null)?.book_now?.status : undefined;
     setDone(bn === 'approved' ? 'Booked without the renter\'s approval: the car is held and the booking waits for payment. The renter has one link to sign and pay; or have them sign and pay on this device.'
       : bn === 'requested' ? 'Offer sent. Book it now waits for an Admin\'s approval.'
@@ -568,6 +591,14 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
           {!fresh && <p className="small muted" role="status" data-testid="review-updating">Updating the price for what you changed…</p>}
           {sendable && passed && <p className="alert alert--error" role="alert" data-testid="review-pickup-passed"><span>{PICKUP_PASSED}</span></p>}
           {problem && <p className="alert alert--error" role="alert" data-testid="review-problem"><span>{problem}</span></p>}
+          {problem && kind === 'admin' && sendable && !pending && /not (open|available)|Exit Date|Being answered|answered by|blocked by/i.test(problem) && (
+            <div className="alert alert--warn stack" data-testid="review-override">
+              <span>As an Admin you can send this offer anyway. The reason is kept in the booking&apos;s history.</span>
+              <div className="field"><label className="label" htmlFor="rv-override-why">Why send it anyway</label>
+                <input className="input" id="rv-override-why" value={ovr} maxLength={500} onChange={(e) => setOvr(e.target.value)} data-testid="review-override-reason" /></div>
+              <p className="row"><button type="button" className="btn btn--primary" disabled={ovr.trim().length < 3} aria-describedby="why-override-go" data-testid="review-override-go"
+                onClick={(e) => { ovrOn.current = true; setProblem(null); const el = e.currentTarget; queueMicrotask(() => { void primary({ currentTarget: el }); }); }}>Send anyway</button><WhyDisabled id="why-override-go" why={ovr.trim().length < 3 ? 'Write why you are sending it anyway first' : null} /></p>
+            </div>)}
           <div className="oc-actions">
             {sendable && <><button className="btn btn--primary" type="button" disabled={pending || !fresh || passed || !!doneLabel} onClick={primary} data-testid="review-send" data-guide="review-send" aria-describedby="why-bookingreview-554">{primaryLabel}</button><WhyDisabled id="why-bookingreview-554" why={((!fresh) || (passed)) ? (passed ? 'The pickup time has passed: choose a later pickup first' : 'Refresh the price first') : null} /></>}
             <><button className={sendable ? 'btn btn--quiet' : 'btn btn--primary'} type="submit" disabled={pending || !fresh} data-testid="review-save" aria-describedby="why-bookingreview-555">{pending && !sendable ? 'Saving' : doneLabel && !sendable ? `${doneLabel} ✓` : 'Save without sending'}</button><WhyDisabled id="why-bookingreview-555" why={((!fresh)) ? 'Refresh the reading first' : null} /></>

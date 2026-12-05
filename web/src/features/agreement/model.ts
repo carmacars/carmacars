@@ -227,8 +227,8 @@ export function agreementBlocks(f: AgreementFacts, o: BuildOptions): Block[] {
     ['Vehicle', v ? `${v.year ? `${v.year} ` : ''}${v.make} ${v.model}${v.trim ? ` ${v.trim}` : ''}${v.colour ? `, ${v.colour}` : ''}${v.fuel ? `, ${v.fuel.replace(/_/g, ' ')}` : ''}  Plate: ${or(v.plate, 'given at pickup')}  VIN: ${or(v.vin, 'given at pickup')}${x?.vehicle?.fleet_number ? `  Fleet no.: ${x.vehicle.fleet_number}` : ''}` : ''],
     // a car swapped during the rental: the car it started with, and each swap
     ...(x && x.swaps.length ? x.swaps.map((s) => ['Car swapped', `${when(s.at)}: ${carName(s.from)} (plate ${s.from.plate ?? ''}${s.from_km_in !== null ? `, in at ${km(s.from_km_in)}` : ''}) replaced by ${carName(s.to)} (plate ${s.to.plate ?? ''}, VIN ${s.to.vin ?? ''}${s.to_km_out !== null ? `, out at ${km(s.to_km_out)}` : ''}). Reason: ${s.reason}`]) : []),
-    ['Pickup', `${when(b.pickup_at)}, ${b.pickup_place ?? 'our location'}. ${b.pickup_method === 'delivered' ? 'Delivered by us' : 'Collected by you'}`],
-    ['Return', `${when(b.return_at)}, ${b.return_place ?? 'our location'}. ${b.return_method === 'picked_up' ? 'Picked up by us' : 'Returned by you'}`],
+    ['Pickup', `${when(b.pickup_at)}, ${b.pickup_place ?? (f.company.address ? `Our location, ${f.company.address}` : 'our location')}. ${b.pickup_method === 'delivered' ? 'Delivered by us' : 'Collected by you'}`],
+    ['Return', `${when(b.return_at)}, ${b.return_place ?? (f.company.address ? `Our location, ${f.company.address}` : 'our location')}. ${b.return_method === 'picked_up' ? 'Picked up by us' : 'Returned by you'}`],
     ['Length', f.period ? `${b.billable_days} days in all, in ${f.period.of} periods, each with its own agreement` : `${b.billable_days} day${b.billable_days === 1 ? '' : 's'}`],
     ...(f.period ? [['This agreement covers', `Period ${f.period.seq} of ${f.period.of}: ${when(f.period.starts_at)} to ${when(f.period.ends_at)} (${f.period.days} days). Rent and fees for this period, with HST: ${money(f.period.amount_cents)}. The terms of the earlier periods' agreements continue unchanged.`]] : []),
     ['Rate', rate],
