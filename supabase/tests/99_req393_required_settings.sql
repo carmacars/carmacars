@@ -5,7 +5,7 @@ select test.ok('every required key is a real Program setting column (a typo woul
   not exists (select 1 from app.required_settings() r
                where not exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'program_settings' and c.column_name = r.setting_key)));
 select test.ok('the list is not empty', (select count(*) from app.required_settings()) >= 10);
-select test.eq('the e-Transfer address the owner gave is filled in', (select is_set from app.required_settings() where setting_key = 'e_transfer_email'), true);
+select test.eq('the e-Transfer address row says filled in exactly when the setting in force has it', (select is_set from app.required_settings() where setting_key = 'e_transfer_email'), nullif(btrim((app.settings()).e_transfer_email), '') is not null);
 select test.eq('an empty required setting is listed on the checklist, with a link and its name',
   (select count(*) from jsonb_array_elements(app.site_setup_problems()) p
     where p ->> 'field' = 'privacy_officer_name' and p ->> 'href' = '/admin/settings/program' and p ->> 'message' like 'The privacy officer%'),

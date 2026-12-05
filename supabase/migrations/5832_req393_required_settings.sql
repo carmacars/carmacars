@@ -37,10 +37,15 @@ $$;
 alter function app.site_setup_problems() rename to site_setup_problems_pre5832;
 create function app.site_setup_problems() returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select coalesce(app.site_setup_problems_pre5832(), '[]'::jsonb) || coalesce((
+  with old as (select coalesce(app.site_setup_problems_pre5832(), '[]'::jsonb) as j)
+  select old.j || coalesce((
     select jsonb_agg(jsonb_build_object('field', r.setting_key, 'blocks', null, 'href', r.href,
              'message', format('%s is empty. Type it in Settings (a required setting)', r.label)) order by r.setting_key)
-      from app.required_settings() r where not r.is_set), '[]'::jsonb)
+      from app.required_settings() r
+     where not r.is_set
+       -- a setting the earlier checklist already names (the HST number, for one) is listed once
+       and not exists (select 1 from jsonb_array_elements(old.j) x where x ->> 'field' = r.setting_key)), '[]'::jsonb)
+    from old
 $$;
 
 -- grants: the new wrapper takes the old one's, and the list is for the server only
