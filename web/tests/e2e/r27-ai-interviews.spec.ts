@@ -193,9 +193,10 @@ test('AI interview on video: apply, consent, the camera check, answers recorded 
     await check(page, 'interview done');
     const [st] = await sql`select a.status, i.state, (select count(*)::int from ai_interview_answers w where w.interview_id = i.id) n from job_applications a join ai_interviews i on i.application_id = a.id where a.id = ${app!.id}`;
     expect(`${st!.status}/${st!.state}`).toBe('interviewed/submitted');
-    // nine questions and the reliability and written ones (2590), then the follow-ups (at most 4)
-    expect(st!.n).toBeGreaterThanOrEqual(11);
-    expect(st!.n).toBeLessThanOrEqual(15);
+    // the short interview (app.ai_interview_questions, hiring_ai_short on by default): six questions, then the follow-ups
+    // (at most 4); the first answer here always draws one
+    expect(st!.n).toBeGreaterThanOrEqual(7);
+    expect(st!.n).toBeLessThanOrEqual(10);
     expect((await sql`select count(*)::int n from ai_interview_answers w join ai_interviews i on i.id = w.interview_id where i.application_id = ${app!.id} and w.mode = 'typed'`)[0]!.n).toBe(0);
     expect((await sql`select count(*)::int n from ai_interview_answers w join ai_interviews i on i.id = w.interview_id where i.application_id = ${app!.id} and (w.video_key is null or w.mode <> 'voice')`)[0]!.n).toBe(0);
 

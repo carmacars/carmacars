@@ -46,6 +46,8 @@ export function PhoneGateDialog({ kind, rules, onDone, onClose }: { kind: GateKi
 
   // Tab and Shift+Tab stay inside the box
   const trap = (e: KeyboardEvent<HTMLDialogElement>) => {
+    // the gallery's box is not modal (REQ-598), so the browser sends no cancel on Escape: close it here
+    if (e.key === 'Escape' && kind === 'gallery') { e.preventDefault(); onClose(); return; }
     if (e.key !== 'Tab' || !ref.current) return;
     const f = [...ref.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href]')].filter((x) => x.offsetParent !== null);
     if (!f.length) return;

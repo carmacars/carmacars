@@ -820,7 +820,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 /* r48: in a phone's card row the car cell can be narrower than the photo plus 9rem: the name goes under the photo there
    (whole words, never one a line) instead of passing the edge */
 @media (max-width: 47.99rem) { .ad-table--cards .rv-car { flex-wrap: wrap; max-width: 100%; } }
-.ad .ad-table--cards td, .ad-table--cards td { min-width: 0; overflow-wrap: anywhere; } /* a flex column cell: break-word would not lower the text's minimum width, so a long email ran off the card */
+@media (max-width: 47.99rem) { .ad .ad-table--cards td, .ad-table--cards td { min-width: 0; overflow-wrap: anywhere; } } /* (phone cards only: on a wide dense table min-width 0 crushed td.wrap to 80px) a flex column cell: break-word would not lower the text's minimum width, so a long email ran off the card */
 /* a text column of a wide table keeps room for a few words; the table scrolls inside its wrapper instead of crushing the column */
 .table-scroll :is(td, th):not(.num):not(:has(> input[type="checkbox"]:only-child)) { min-width: 8rem; }
 @media (max-width: 22rem) { .ad .ad__who .hd-act .hd-lbl { font-size: 0.625rem; } }

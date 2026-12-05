@@ -43,7 +43,8 @@ test('A staff member waiting for onboarding approval is approvable from the top 
   await expect(top).toContainText('Waiting for your approval');
   await expect(top.getByTestId(`onboarding-approve-${id}`)).toBeVisible();
   await expect(top.getByTestId(`onboarding-reject-${id}`)).toBeVisible();
-  // the person's own row has the button too
+  // the person's own row has the button too, under its Actions (a closed list unless one person is searched for)
+  await page.getByTestId(`staff-actions-${email}`).locator(':scope > summary').click();
   await expect(page.getByTestId(`row-approve-${email}`)).toBeVisible();
   // the anchor the alert can link to
   await page.goto('/admin/settings/staff#onboarding-approvals', { waitUntil: 'networkidle' });

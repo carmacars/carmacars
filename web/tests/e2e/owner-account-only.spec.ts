@@ -108,6 +108,7 @@ test('owner account without a car, then the first car from the owner portal', as
   await tapColour(page, 'apply', 'Blue');
   await page.locator(id('plate')).fill(`NC${String(Date.now()).slice(-5)}`);
   await page.locator(id('odo')).fill('41000');
+  await page.locator(id('oil')).fill('45000'); // REQ-551: required
   await page.locator(id('ins')).fill('Aviva');
   const editor = page.getByTestId('vehicle-editor');
   await editor.locator('label:has-text("Me personally")').click();
