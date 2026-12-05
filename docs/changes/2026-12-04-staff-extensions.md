@@ -39,3 +39,10 @@ A Sales rep's Call button sends the masked number and the lead id. The server fo
 matched, and otherwise refused with "Open the record again and press Call or Text there" (a 400, BR-455). Now a lead the
 person holds (assigned to them, or a live claim) gives its number whatever the masked text says. A lead they do not hold
 still gives nothing. The other failures in the same reports were the database connection pool timing out (REQ-561).
+
+## Leavers and the voicemail list (migration 5961, REQ-543, REQ-545, REQ-729)
+
+A person who leaves frees their extension at once, even when they hold a bought Twilio number: the line row stays
+(extension empty) so the monthly charge stays visible, and the next hire gets the freed extension. If they return they get
+a new free extension. Admin > Settings > Staff has a card "Voicemails and phone lines": the last 50 voicemails left on
+extensions (play in the page) and the lines of people who left, each with Release.

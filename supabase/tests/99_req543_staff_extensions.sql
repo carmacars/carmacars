@@ -68,6 +68,29 @@ select test.eq('the browser roles cannot call the server functions',
   or has_function_privilege('authenticated', 'public.server_voicemail_key(uuid, uuid)', 'execute'), false);
 select test.eq('row-level security is on for voicemails', (select relrowsecurity from pg_class where oid = 'staff_voicemails'::regclass), true);
 
+-- ================================================================ 6. a leaver who holds a bought number (5961)
+select test.mk_user('se43_gone', 'va', 'sales');
+select test.ok('they hold an extension', pg_temp.ext('se43_gone') is not null);
+create temp table se43_gone_ext as select pg_temp.ext('se43_gone') as ext;
+select public.server_staff_line_bought(jsonb_build_object('by', test.id('se43_admin'), 'user_id', test.id('se43_gone'), 'number', '+16475550143', 'sid', 'PN' || repeat('b', 32), 'monthly_cents', 115, 'currency', 'USD'));
+update users set status = 'suspended' where id = test.id('se43_gone');
+select test.eq('the leaver''s extension is freed at once', (select extension from staff_phone_lines where user_id = test.id('se43_gone')), null::text);
+select test.eq('the number stays on their row until an Admin releases it', (select status from staff_phone_lines where user_id = test.id('se43_gone')), 'active');
+select test.mk_user('se43_next', 'va', 'sales');
+select test.eq('the next hire gets the leaver''s extension', pg_temp.ext('se43_next'), (select ext from se43_gone_ext));
+select test.eq('Admin sees the number still paid for', (pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails') -> 'leavers' -> 0 -> 'line' ->> 'words'), 'Left: own number ending 0143 still paid for');
+select test.eq('and the full number is not in the answer', (pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails')::text like '%6475550143%'), false);
+select test.eq('after the release the row has no number and is gone from the list',
+  (select jsonb_array_length(x -> 'leavers') from (select (public.server_staff_line_released(jsonb_build_object('by', test.id('se43_admin'), 'user_id', test.id('se43_gone'))) is not null) as ok, pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails') x) q), 0);
+update users set status = 'active' where id = test.id('se43_gone');
+select test.ok('a person who comes back gets an extension again', pg_temp.ext('se43_gone') is not null and pg_temp.ext('se43_gone') <> pg_temp.ext('se43_next'));
+
+-- ================================================================ 7. Admin lists every voicemail
+select test.eq('Admin lists the voicemail of an extension', (pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails') -> 'voicemails' -> 0 ->> 'extension'), pg_temp.ext('se43_sales'));
+select test.eq('with its caller''s number and Play', (pg_temp.dr('se43_admin', 'admin_read', 'staff_voicemails') -> 'voicemails' -> 0 ->> 'has_audio'), 'true');
+select test.throws('a staff member cannot list them', $$select pg_temp.dr('se43_sales', 'va_read', 'staff_voicemails')$$);
+select test.throws('nor read the Admin list', $$select pg_temp.dr('se43_sales', 'admin_read', 'staff_voicemails')$$);
+
 -- this file leaves no setting or browser behind
 update program_settings set phone_ext_key = null where id = (app.settings()).id;
-delete from voice_presence where user_id in (test.id('se43_sales'), test.id('se43_hire'));
+delete from voice_presence where user_id in (test.id('se43_sales'), test.id('se43_hire'), test.id('se43_gone'), test.id('se43_next'));
