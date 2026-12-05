@@ -6017,11 +6017,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-627 Boshi referral partner: 60% of the insurer rentals he refers; Darren 10% as sourcer
 - Status: done
-- Proof: Built in 2361_r38_partner_commission.sql (insurer rentals kind, up to 100% before tax, no HST on the commission, sourced_by_bps for the Sales person who found the partner) and 2424_r40_partner_sourced_by_in_person.sql (an in-person Sales person can be the sourcer). The test saves an insurer-rentals partner at 60% with an in-person sourcer at 10%. Not checked on Dec 4: that Boshi is saved this way in Admin > Referral partners (no connector tool, no browser connected).
+- Proof: Built in 2361_r38_partner_commission.sql (insurer rentals kind, up to 100% before tax, no HST on the commission, sourced_by_bps for the Sales person who found the partner) and 2424_r40_partner_sourced_by_in_person.sql (an in-person Sales person can be the sourcer). The test saves an insurer-rentals partner at 60% with an in-person sourcer at 10%. Dec 4 20:20 live check (Admin > Referral partners > Boshi): Insurer rentals, 60% of the rental charge, no HST; Sourced by Darren P, 10% before tax, no HST; 2 referred rentals. The program default stays 10% (referral_partner_percent_bps 1000); 60/10 is on Boshi only.
 - Test: supabase/tests/99_r40_partner_sourced.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "add in boshi as a partner, he is referring insurer rentals and getting 60% on the rentals he refers (before tax and not getting tax on his commission) ... darren sourced boshi as a partner so darren gets 10% of the rentals that boshi refers (before tax and not getting tax on his commission)"
 - Rule: Boshi is a referral partner for insurer-billed rentals. He earns 60% of each rental he refers, worked out before tax, with no tax added on his commission. Darren sourced Boshi and earns 10% of each rental Boshi refers, before tax, no tax on the commission. Related: REQ-552, one-off H.
+- Owner Dec 4 20:20: "That's not the default partner split. That has to be set manually every single time. That's just the split for Boshi."
+- Rule (Dec 4): 60% and the 10% sourcer share are Boshi's own terms, set on his partner record. Every other partner's split is set by hand on that partner; the program default is not changed.
 - Done when: Admin > Partners lists Boshi at 60% and Darren at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.
 
 ### REQ-628 Request page: jump links to each step still to do
