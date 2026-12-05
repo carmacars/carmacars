@@ -60,7 +60,7 @@ async function sha(s: string): Promise<string> {
   return Array.from(d.slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function importPhotos(list: Array<{ vehicle_id: string; urls: string[] }>, budget = 24): Promise<{ copied: number; failed: number }> {
+export async function importPhotos(list: Array<{ vehicle_id: string; urls: string[] }>, budget = 24): Promise<{ copied: number; failed: number }> {
   const s = await storage();
   let copied = 0, failed = 0;
   for (const p of list) {

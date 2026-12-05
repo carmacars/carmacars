@@ -33,13 +33,46 @@ const get = async (url, opt = {}) => {
   return r;
 };
 
+// NHTSA answers HTTP 400 with a valid body (Count 0, empty results) when a model year has no recalls or complaints.
+// That is data, not a failure (REQ-678, Dec 5: the 2025 feed was listed as failed for this reason).
+const getData = async (url, opt = {}) => {
+  const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers ?? {}) }, signal: AbortSignal.timeout(180_000) });
+  if (r.ok) return r.json();
+  if (r.status === 400) { try { const j = await r.json(); if (j && (Array.isArray(j.results) || Array.isArray(j.Results) || j.Count === 0)) return j; } catch { /* not JSON */ } }
+  throw new Error(`${r.status} ${url}`);
+};
+// Overpass answers 502/504 when busy: try each public mirror, three rounds, with a growing pause.
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const overpass = async (q) => {
+  let last;
+  for (let round = 0; round < 3; round++) {
+    for (const u of OVERPASS) {
+      try { return await (await get(u, { method: 'POST', body: new URLSearchParams({ data: q }) })).json(); } catch (e) { last = e; }
+    }
+    await new Promise((r) => setTimeout(r, 15_000 * (round + 1)));
+  }
+  throw last;
+};
+
+// Runs fn over items with a few at a time, and stops taking new items at the deadline (the workflow's time budget),
+// so a load of every model year ends cleanly and writes what it has (REQ-678: widen the load to all model years).
+const pool = async (items, size, fn) => {
+  let i = 0, skipped = 0;
+  const DEADLINE = Date.now() + Number(process.env.LOAD_MINUTES ?? 40) * 60_000; // per call: specs and specs2 each get the budget
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (i < items.length) { const t = items[i++]; if (Date.now() > DEADLINE) { skipped++; continue; } await fn(t); }
+  }));
+  if (skipped) console.log(`::warning title=seo-data::time budget reached, ${skipped} targets left for the next run`);
+};
+const WORKERS = Number(process.env.LOAD_WORKERS ?? 6);
+
 // The official GTFS feeds. "ckan:" resolves the Toronto open data package to its GTFS zip on each run.
 const FEEDS = [
   { agency: 'GO Transit', url: 'https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip', licence: 'Metrolinx Open Data Licence', page: 'https://www.metrolinx.com/en/about-us/open-data' },
   { agency: 'TTC', url: 'ckan:ttc-routes-and-schedules', licence: 'Open Government Licence - Toronto', page: 'https://open.toronto.ca/dataset/ttc-routes-and-schedules/' },
   { agency: 'MiWay', url: 'https://www.miapp.ca/GTFS/google_transit.zip', licence: 'City of Mississauga Open Data Licence', page: 'https://www.mississauga.ca/miway-transit/developer-download/' },
   { agency: 'YRT', url: 'https://www.yrt.ca/google/google_transit.zip', licence: 'York Region Open Data Licence', page: 'https://www.yrt.ca/en/about-us/open-data.aspx' },
-  { agency: 'Brampton Transit', url: 'https://www.brampton.ca/EN/City-Hall/OpenGov/Open-Data-Catalogue/Documents/Google_Transit.zip', licence: 'City of Brampton Open Data Licence', page: 'https://geohub.brampton.ca/' },
+  { agency: 'Brampton Transit', url: 'https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data', licence: 'City of Brampton Open Data Licence', page: 'https://geohub.brampton.ca/' },
   { agency: 'DRT', url: 'https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip', licence: 'Region of Durham Open Data Licence', page: 'https://opendata.durham.ca/' }
 ];
 
@@ -69,7 +102,7 @@ async function osm() {
   // the Toronto area and around (the delivery area with margin): named hotels and motels, nodes and buildings
   const q = '[out:json][timeout:180];(nwr["tourism"~"^(hotel|motel)$"]["name"](43.30,-80.30,44.40,-78.60););out center tags;';
   try {
-    const j = await (await get('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }) })).json();
+    const j = await overpass(q);
     write('pois', osmHotels(j, NOW), { source: 'osm', agency: '', before: NOW, kinds: ['hotel'] });
   } catch (e) { console.log(`::warning title=seo-data::OpenStreetMap hotels skipped (${e instanceof Error ? e.message : e})`); }
 }
@@ -77,7 +110,7 @@ async function osm() {
 async function specs() {
   const targets = JSON.parse(fs.readFileSync(process.env.TARGETS ?? 'targets.json', 'utf8'));
   const rows = [];
-  for (const t of targets.slice(0, Number(process.env.MAX_TARGETS ?? 400))) {
+  await pool(targets.slice(0, Number(process.env.MAX_TARGETS ?? 400)), WORKERS, async (t) => {
     const q = `year=${t.year}&make=${encodeURIComponent(t.make)}&model=${encodeURIComponent(t.model)}`;
     try {
       const menu = await (await get(`https://www.fueleconomy.gov/ws/rest/vehicle/menu/options?${q}`, { headers: { accept: 'application/json' } })).json();
@@ -88,7 +121,7 @@ async function specs() {
       }
     } catch (e) { console.log(`::warning title=seo-data::fueleconomy.gov ${t.year} ${t.make} ${t.model} skipped (${e instanceof Error ? e.message : e})`); }
     try {
-      const r = await (await get(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(t.make)}&model=${encodeURIComponent(t.model)}&modelYear=${t.year}`)).json();
+      const r = await getData(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(t.make)}&model=${encodeURIComponent(t.model)}&modelYear=${t.year}`);
       const row = recallRow(r, t, NOW); if (row) rows.push(row);
     } catch (e) { console.log(`::warning title=seo-data::NHTSA recalls ${t.year} ${t.make} ${t.model} skipped (${e instanceof Error ? e.message : e})`); }
     try {
@@ -96,7 +129,7 @@ async function specs() {
       const id = list?.Results?.[0]?.VehicleId;
       if (id) { const r = await (await get(`https://api.nhtsa.gov/SafetyRatings/VehicleId/${id}`)).json(); rows.push(...ratingRows(r?.Results?.[0] ?? {}, t, NOW)); }
     } catch (e) { console.log(`::warning title=seo-data::NHTSA ratings ${t.year} ${t.make} ${t.model} skipped (${e instanceof Error ? e.message : e})`); }
-  }
+  });
   write('specs', rows);
 }
 
@@ -105,13 +138,13 @@ async function specs2() {
   const targets = JSON.parse(fs.readFileSync(process.env.TARGETS ?? 'targets.json', 'utf8'));
   const rows = [];
   const tryGet = async (what, t, fn) => { try { await fn(); } catch (e) { console.log(`::warning title=seo-data::${what} ${t.year} ${t.make} ${t.model} skipped (${e instanceof Error ? e.message : e})`); } };
-  for (const t of targets.slice(0, Number(process.env.MAX_TARGETS ?? 400))) {
+  await pool(targets.slice(0, Number(process.env.MAX_TARGETS ?? 400)), WORKERS, async (t) => {
     const m = encodeURIComponent(t.make), md = encodeURIComponent(t.model);
     await tryGet('vPIC', t, async () => rows.push(...vpicCanadaRows(await (await get(`https://vpic.nhtsa.dot.gov/api/vehicles/GetCanadianVehicleSpecifications/?Year=${t.year}&Make=${m}&Model=${md}&units=Metric&format=json`)).json(), t, NOW)));
-    await tryGet('NHTSA recall campaigns', t, async () => rows.push(...recallItemRows(await (await get(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${m}&model=${md}&modelYear=${t.year}`)).json(), t, NOW)));
-    await tryGet('NHTSA complaints', t, async () => rows.push(...complaintRows(await (await get(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${m}&model=${md}&modelYear=${t.year}`)).json(), t, NOW)));
+    await tryGet('NHTSA recall campaigns', t, async () => rows.push(...recallItemRows(await getData(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${m}&model=${md}&modelYear=${t.year}`), t, NOW)));
+    await tryGet('NHTSA complaints', t, async () => rows.push(...complaintRows(await getData(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${m}&model=${md}&modelYear=${t.year}`), t, NOW)));
     await tryGet('Transport Canada recalls', t, async () => rows.push(...tcRecallRows(await (await get(`https://data.tc.gc.ca/v1.3/api/eng/vehicle-recall-database/recall/make-name/${m}/model-name/${md}/year-range/${t.year}-${t.year}`, { headers: { accept: 'application/json' } })).json(), t, NOW)));
-  }
+  });
   write('specs', rows);
 }
 
@@ -132,7 +165,7 @@ async function parking() {
   // public lots and garages (named, or 20 spaces or more) and streets with parking lanes, in the delivery area with margin
   const q = '[out:json][timeout:300];(nwr["amenity"="parking"](43.30,-80.30,44.40,-78.60);way["highway"]["name"]["parking:both"](43.30,-80.30,44.40,-78.60);way["highway"]["name"]["parking:right"](43.30,-80.30,44.40,-78.60);way["highway"]["name"]["parking:left"](43.30,-80.30,44.40,-78.60);way["highway"]["name"]["parking:lane:both"](43.30,-80.30,44.40,-78.60);way["highway"]["name"]["parking:lane:right"](43.30,-80.30,44.40,-78.60););out center tags;';
   try {
-    const j = await (await get('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }) })).json();
+    const j = await overpass(q);
     write('pois', osmParking(j, NOW), { source: 'osm', agency: '', before: NOW, kinds: ['parking_lot', 'street_parking'] });
   } catch (e) { console.log(`::warning title=seo-data::OpenStreetMap parking skipped (${e instanceof Error ? e.message : e})`); }
 }

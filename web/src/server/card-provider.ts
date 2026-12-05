@@ -10,7 +10,9 @@ import { cardOn, type CardPayments } from '@/features/money/card-pay';
 // The processor's account is read again at most every 10 minutes (the deposit guard's tick) and on Stripe's
 // account.updated event; the first "cannot take charges" alerts the Admins once (the database does that).
 // r50: with Helcim as the processor, processorAccount() reads Helcim (integrations/payments helcimAccount).
+// REQ-741: with Airwallex, it signs in to Airwallex (airwallexAccount).
 const SR = { role: 'service_role' as const };
+type ProcessorName = 'airwallex' | 'stripe' | 'helcim';
 
 export const CARD_OFF_RENTER = 'Card payments are paused for a short while. Pay by Interac e-Transfer on your booking\'s Sign and pay page: the email, the message and the exact amounts are there.';
 
@@ -21,7 +23,11 @@ export async function cardPayments(): Promise<CardPayments | null> {
 export async function cardPaymentsOn(): Promise<boolean> { return cardOn(await cardPayments()); }
 
 /** What the processor says about the account (charges and payouts enabled); null when it cannot be read here. */
-async function processorAccount(provider: 'stripe' | 'helcim'): Promise<{ charges: boolean; payouts: boolean; reason: string | null } | null> {
+async function processorAccount(provider: ProcessorName): Promise<{ charges: boolean; payouts: boolean; reason: string | null } | null> {
+  if (provider === 'airwallex') {
+    const { airwallexAccount } = await import('@/integrations/payments');
+    return airwallexAccount();
+  }
   if (provider === 'helcim') {
     const { helcimAccount } = await import('@/integrations/payments');
     return helcimAccount();
@@ -35,7 +41,7 @@ async function processorAccount(provider: 'stripe' | 'helcim'): Promise<{ charge
 }
 
 /** Report what the processor said (from a webhook, or a read here) to the database, which alerts once and decides. */
-export async function reportProcessor(provider: 'stripe' | 'helcim', charges: boolean, payouts: boolean, reason: string | null) {
+export async function reportProcessor(provider: ProcessorName, charges: boolean, payouts: boolean, reason: string | null) {
   return rpc('server_card_processor_report', { p_provider: provider, p_charges: charges, p_payouts: payouts, p_reason: reason ?? undefined }, SR);
 }
 

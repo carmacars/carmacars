@@ -38,7 +38,8 @@ create function test.k43mr(p jsonb, p_start integer default 2) returns jsonb lan
 create function test.k43b(p text) returns bookings language sql stable security definer as $$ select * from bookings where id = (select (v ->> 'booking_id')::uuid from test.k43 where k = p) $$;
 
 -- upcoming, no tick, no insurer: the email is still needed
-select test.throws('upcoming, billed to the renter, no "Do not email": the email is still needed', $$ select app.door(test.id('rq43k_admin'), 'aal2', 'ops_do', 'manual_rental_create', test.k43mr('{}'::jsonb, 2)) $$, '%renter''s email%');
+-- (5560, REQ-607: the email is optional unless a payment link or a saved card is used, so the refusal is tested with a link)
+select test.throws('upcoming, billed to the renter by a payment link, no "Do not email": the email is still needed', $$ select app.door(test.id('rq43k_admin'), 'aal2', 'ops_do', 'manual_rental_create', test.k43mr(jsonb_build_object('payment', jsonb_build_object('mode', 'link')), 2)) $$, '%renter''s email%');
 -- "Do not email the renter", upcoming, phone only: saves; a task asks for the email
 insert into test.k43 select 'ph', app.door(test.id('rq43k_admin'), 'aal2', 'ops_do', 'manual_rental_create', test.k43mr(jsonb_build_object('do_not_email', true), 2));
 select test.ok('upcoming, "Do not email", phone only: saved with no email', (test.k43b('ph')).id is not null and (select email is null and user_id is null from renters where id = (test.k43b('ph')).renter_id));

@@ -35,7 +35,7 @@ delete from game_claims; delete from game_plays;
 select test.eq('settings: on, five games at equal weights, 7 days, $75 cap, 1 car page or 15 seconds or exit intent (0081), the prize kept 14 days, 3 cars for a task, reminder 24 hours',
   (select format('%s %s %s %s %s/%s/%s %s %s %s', game_enabled, game_weights::text, game_code_valid_days, game_max_discount_cents, game_trigger_car_pages, game_trigger_seconds,
                  game_exit_intent, game_dismiss_days, game_task_min_cars, game_reminder_hours) from (select (app.settings()).*) s),
-  't {"coin": 1, "cups": 1, "dice": 1, "drop": 1, "pack": 1, "slots": 1, "wheel": 1, "plinko": 1, "mystery": 1, "scratch": 1, "blackjack": 1} 7 7500 2/30/t 14 3 24');
+  't {"coin": 1, "cups": 1, "dice": 1, "drop": 1, "pack": 1, "pump": 1, "slots": 1, "wheel": 1, "plinko": 1, "mystery": 1, "scratch": 1, "blackjack": 1} 7 7500 2/30/t 14 3 24');
 select test.eq('the owner''s prize table (0081: three rare prizes; 0171: another go 15, 5% at 54): 5% 54, 10% 25, another go 15, 15% 4, $50 off 3+ days 1, 25% 0.6, $100 off 4+ days 0.3, a free day 0.1',
   (select string_agg(app.game_prize_label(x) || coalesce(' ' || (x ->> 'min_days') || '+d', '') || ' ' || (x ->> 'weight'), ', ' order by o)
      from jsonb_array_elements((app.settings()).game_prizes) with ordinality t(x, o)), '5% off 54, 10% off 25, another go 15, 15% off 4, $50 off 3+d 1, 25% off 0.6, $100 off 4+d 0.3, 1 free day 3+d 0.1');
@@ -46,6 +46,8 @@ select test.eq('the prize table is checked: a weight of 0, both kinds, no kind, 
 select test.throws('a bad prize table is refused by the database', $$update program_settings set game_prizes = '[]'$$, 'check');
 select test.throws('a game not known is refused', $$update program_settings set game_weights = '{"poker": 1}'$$, 'check');
 select test.throws('all games at 0 is refused', $$update program_settings set game_weights = '{"wheel": 0}'$$, 'check');
+-- 5600: the gas pump wins only on a stop at exactly $100.00, so the plays claimed here are never the pump (99_req730_gas_pump tests it)
+update program_settings set game_weights = game_weights || '{"pump": 0}';
 select test.eq('the draw follows the weights: below 0.54 is 5%, to 0.79 10%, to 0.94 another go (0171), to 0.98 15%, to 0.99 $50, to 0.996 25%, to 0.999 $100, the rest a free day',
   (select string_agg(app.game_draw((app.settings()).game_prizes, r) ->> 'key', ' ' order by r) from unnest(array[0.0, 0.539, 0.54, 0.789, 0.79, 0.939, 0.94, 0.979, 0.98, 0.989, 0.99, 0.995, 0.996, 0.998, 0.999, 0.9999]) r),
   'pct5 pct5 pct10 pct10 replay replay pct15 pct15 amt50 amt50 pct25 pct25 amt100 amt100 day1 day1');
@@ -61,7 +63,7 @@ select test.eq('the consent wording with the tokens filled from Site settings',
   (app.game_marketing_text() ->> 'text') = 'Yes, send me CarmaCars offers and news by email and text message. I can unsubscribe at any time. Sent by CarmaCars'
     || coalesce(', ' || nullif((select mailing_address from site_settings), ''), '') || ', ' || coalesce((select public_email from site_settings), '') || '.', true);
 select test.eq('the browser''s settings (0100, the owner''s defaults: the 2nd page view or 30 seconds, exit intent on (0101); after a close the 3rd page view or 2 minutes; 0353: once a visit, a new visit after 30 minutes away; no daily cap)', public.game_cfg(),
-  '{"on": true, "exit": true, "booking": true, "seconds": 30, "car_pages": 2, "per_day": 0, "per_visit": 1, "reshow_pages": 3, "reshow_seconds": 120, "visit_gap": 30}'::jsonb);
+  '{"on": true, "exit": true, "booking": true, "seconds": 30, "car_pages": 2, "per_day": 6, "reshow_pages": 3, "reshow_seconds": 120, "visit_gap": 30}'::jsonb);
 
 -- ================================================================ 2. who may play
 -- the plays below are claimed whatever they drew: without the replay prize (0171: it is never claimed; its own suite is
@@ -215,7 +217,7 @@ select test.throws('Leads: not for Finance', $$select app.game_leads(test.id('dg
 select test.eq('the report: plays, claims, codes on requests, bookings, the redemption rate, revenue and discounts',
   (select format('%s %s %s %s %s %s', (r ->> 'plays')::integer >= 8, r ->> 'claims', r ->> 'on_requests', r ->> 'bookings', (r ->> 'discount_cents'), (r ->> 'revenue_cents')::bigint > 0)
      from (select app.game_report(test.id('dg_admin')) as r) x), 't 5 2 1 5000 t');
-select test.eq('the report by game and prize (0100: eleven games; 0171: eight prizes with Play again)', (select jsonb_array_length(r -> 'by_game') || ' ' || jsonb_array_length(r -> 'by_prize') from (select app.game_report(test.id('dg_admin')) as r) x), '11 8');
+select test.eq('the report by game and prize (0100: eleven games, 5600: twelve; 0171: eight prizes with Play again)', (select jsonb_array_length(r -> 'by_game') || ' ' || jsonb_array_length(r -> 'by_prize') from (select app.game_report(test.id('dg_admin')) as r) x), '12 8');
 select test.eq('a lead marked contacted and taken, through the door', app.door(test.id('dg_sales'), 'aal2', 'va_do', 'game_lead_update',
   jsonb_build_object('id', (select lead_id from game_claims where email = 'remind.r@example.test'), 'status', 'contacted', 'take', true)) ? 'id', true);
 select test.eq('the lead is contacted and with Sales', (select l.status || ' ' || (l.assigned_to = test.id('dg_sales')) from leads l join game_claims c on c.lead_id = l.id where c.email = 'remind.r@example.test'), 'contacted true');

@@ -3,6 +3,9 @@
 -- limit; the sitemap files read the stored rows (no photo built per request), the same rows as sitemap_all. Fixtures
 -- start with "h48s"; they are removed at the end and the stores refreshed again.
 select test.suite('99 r50h2 sitemap stored rows (5321)');
+-- 5491 (REQ-680) switched every region on; the fixtures below put places in other provinces, which production no longer
+-- holds, so this suite runs from the Ontario-only state and switches every region on again at its end
+update place_regions set is_enabled = (code = 'CA-ON') where is_enabled <> (code = 'CA-ON');
 
 insert into places (parent_id, kind, region_id, lat, lng, population, slug, name, country)
 select (select id from places where slug = 'ontario'), case when g % 10 = 0 then 6 else 5 end,
@@ -129,3 +132,5 @@ delete from places where slug like 'h48s-p%';
 select app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.place_directory_refresh(), app.place_roots_refresh(), app.sitemap_rows_refresh();
 delete from tasks where task_type = 'sitemap_rows_stale';
 select test.ok('the job drops a car that left the site', not exists (select 1 from app.sitemap_rows_cache where path like '/cars/%' and path not in (select path from public.sitemap_all())));
+
+update place_regions set is_enabled = true where not is_enabled;

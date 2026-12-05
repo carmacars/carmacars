@@ -180,8 +180,14 @@ test('Add a car for an owner (Admin): the VIN fills the car; an SUV is SUV; the 
   await expect(f.getByTestId('addcar-edit-model')).toHaveValue('Explorer');
   await f.getByTestId('addcar-edit-trim').fill('XLT Sport');
   await tapColour(page, 'addcar', 'White');
+  // REQ-551: the odometer and the km of the next oil change are required
+  await f.getByTestId('addcar-odometer_km').fill('45000');
+  await f.getByTestId('addcar-next_oil_change_km').fill('50000');
   await check(page, 'admin add car for an owner');
   await shot(page, 'admin-add-car-owner');
+  // REQ-551: the odometer and the next oil change are required
+  await f.getByTestId('addcar-odometer_km').fill('41000');
+  await f.getByTestId('addcar-next_oil_change_km').fill('45000');
   await f.getByTestId('addcar-submit').click();
   await expect(page.getByTestId('addcar-done')).toBeVisible({ timeout: 120_000 });
   const [c] = await sql`select v.year, v.model, v.trim, v.class::text, v.colour, l.seats, (select count(*)::int from car_copy cc where cc.vehicle_id = v.id) as copy
@@ -206,8 +212,14 @@ test('Add a car for an owner (customer service): the VIN alone; a Cadillac CTS i
   await f.getByTestId('addcar-vin').fill(v);
   await expect(f.getByTestId('addcar-summary')).toContainText('2015 Cadillac CTS Luxury', { timeout: 90_000 });
   await expect(f.getByTestId('addcar-class')).toHaveValue('premium');
+  // REQ-551: the odometer and the km of the next oil change are required
+  await f.getByTestId('addcar-odometer_km').fill('45000');
+  await f.getByTestId('addcar-next_oil_change_km').fill('50000');
   await check(page, 'va add car for an owner');
   await shot(page, 'va-add-car-owner');
+  // REQ-551: the odometer and the next oil change are required
+  await f.getByTestId('addcar-odometer_km').fill('41000');
+  await f.getByTestId('addcar-next_oil_change_km').fill('45000');
   await f.getByTestId('addcar-submit').click();
   await expect(page.getByTestId('addcar-done')).toContainText('Sent to an Admin', { timeout: 120_000 });
   const [c] = await sql`select v.make, v.model, v.class::text, v.colour, l.drivetrain from vehicles v join vehicle_listings l on l.vehicle_id = v.id where v.vin = ${v}`;

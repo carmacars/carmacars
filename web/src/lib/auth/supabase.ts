@@ -7,6 +7,7 @@ import { verifyAccessToken } from './jwt-verify';
 import type { AuthAdapter, AuthResult, PhoneCodeResult, SessionUser } from './types';
 import { OAUTH_PROVIDERS, resetRefusalLogged, resetRefusalMessage } from './oauth';
 import { mobileToken } from '@/server/mobile/context';
+import { authUnavailable } from './transient';
 
 // Who is signed in, per server render, from the session cookie: the access token is verified with the project's
 // public signing key (jwt-verify.ts), so a portal page neither builds a Supabase client nor waits for Supabase Auth.
@@ -33,7 +34,9 @@ const who = cache(async (): Promise<Who | null> => {
   if (claims) return { user: { id: claims.sub, email: claims.email ?? '' }, token, aal: claims.aal === 'aal2' ? 'aal2' : 'aal1' };
   if (bearer) return bearerWho(bearer);
   const s = await supabaseServer();
-  const { data } = await s.auth.getUser();
+  const { data, error } = await s.auth.getUser();
+  // REQ-716: an auth service that could not answer is an error page with Try again, never a sign-out
+  if (!data.user && authUnavailable(error)) throw new Error('The sign-in service is busy. Try again in a moment.');
   if (!data.user) return null;
   const { data: sd } = await s.auth.getSession();
   const { data: a } = await s.auth.mfa.getAuthenticatorAssuranceLevel();

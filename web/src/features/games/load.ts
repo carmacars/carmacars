@@ -8,5 +8,5 @@ export const GAME_LOAD: Record<GameKind, () => Promise<{ default: ComponentType<
   wheel: () => import('./games/Wheel'), scratch: () => import('./games/Scratch'), blackjack: () => import('./games/Blackjack'),
   cups: () => import('./games/Cups'), plinko: () => import('./games/Plinko'), pack: () => import('./games/Pack'),
   coin: () => import('./games/Coin'), dice: () => import('./games/Dice'), slots: () => import('./games/Slots'), drop: () => import('./games/Drop'),
-  mystery: () => import('./games/Mystery')
+  mystery: () => import('./games/Mystery'), pump: () => import('./games/Pump')
 };

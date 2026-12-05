@@ -163,3 +163,11 @@ test('r50 hotfix 2: a vehicle tree page of a place outside the market answers 40
   assert.equal(offMarketPlace('/t/car-dealership/kia/forte/2021/gt/colour/gold', on), false);
   assert.equal(offMarketPlace('/cars/kia/soul/2022/ex-plus', on), false);
 });
+
+import { deletedPlace } from './scraper-guard.ts';
+test('REQ-680: a place outside Ontario is gone; Ontario places, the provinces, the USA and Mexico are not', () => {
+  for (const p of ['/body-shop/car-inspection/piedra-ancha-mex', '/car-rental/suv-rental/st-louis-qc', '/buy/used-cars/austin-tx',
+    '/detailing/car-wash/el-salto-mic-79245', '/t/auto-detailing/nissan/rogue/2019/sv/hanover-junction-pa/white']) assert.ok(deletedPlace(p), p);
+  for (const p of ['/car-rental/suv-rental/markham-on', '/car-rental/quebec', '/detailing/car-wash/quebec', '/car-rental/united-states',
+    '/body-shop/auto-repair/mexico', '/car-rental/toronto', '/buy/honda/civic', '/car-rental/van-rental/downtown-yonge-toronto-on']) assert.equal(deletedPlace(p), false, p);
+});

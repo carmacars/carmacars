@@ -4,7 +4,7 @@ import Link from '@/components/Link';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import { browserRpc } from '@/lib/browser-rpc';
 import { sessionId, visitorId } from '@/features/live/beacon';
-import { claimProblems, isReplay, keptWords, mayPlayAgain, waitingWords, wonWords, type GameKind, type PrizeWord, type Trigger, type Visit } from './rules';
+import { claimProblems, isReplay, keptWords, mayPlayAgain, pumpCents, pumpMoney, PUMP_SAMPLE, PUMP_TARGET, waitingWords, wonWords, type GameKind, type PrizeWord, type PumpKnots, type Trigger, type Visit } from './rules';
 import { forgetSaved, memory, remember, rememberAgain, rememberClaim, rememberSeen, rememberWon, signedIn } from './GameGate';
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { GAME_LOAD } from './load';
@@ -51,8 +51,14 @@ export interface Play { ok: boolean; reason?: string; /** 0172: with reason clai
   again?: { ok: boolean; again_after?: string };
   /** 0176: a game started by Play again on a saved prize: the prize the visitor keeps (the better of the two) */
   keep?: { from: 'new' | 'saved'; token: string; prize: Play['prize']; other: string } }
-export interface GameProps { prize: Play['prize']; prizes: PrizeWord[]; reduced: boolean; onReveal: () => void }
+/** 5600 (REQ-730): the gas pump's Start and Stop, through the server (the database draws the meter and reads the stop). */
+export interface PumpApi { go: () => Promise<PumpKnots | null>; stop: (ms: number) => Promise<{ cents: number; won: boolean } | null> }
+export interface GameProps { prize: Play['prize']; prizes: PrizeWord[]; reduced: boolean; onReveal: () => void;
+  /** 5600: the gas pump only: its Start and Stop, and the end of a run that did not stop on $100.00 (no prize) */
+  pump?: PumpApi; onLose?: (cents: number) => void }
 
+/** The card's short terms; the full prize list and chances are in the Terms (the server's app.game_terms_text). */
+const SHORT_TERMS = 'Chances differ by prize. Off the rental charge, one use on one booking.';
 const LOAD = GAME_LOAD;
 /** The games' code, fetched ahead (idle time) so a game opens at once. */
 export function preloadGames() { for (const f of Object.values(LOAD)) void f().catch(() => undefined); }
@@ -67,7 +73,8 @@ const GAMES: Record<GameKind, { title: string; pitch: string; C: ComponentType<G
   dice: { title: 'Roll to win', pitch: 'Roll the dice. Every roll wins a discount.', C: lazy(LOAD.dice) },
   slots: { title: 'Pull to win', pitch: 'Pull the lever on the CarmaCars slot machine. Every spin wins a discount.', C: lazy(LOAD.slots) },
   drop: { title: 'Prize drop', pitch: 'Turn the handle for a prize capsule. Every capsule holds a discount.', C: lazy(LOAD.drop) },
-  mystery: { title: 'Pick a box', pitch: 'Pick one of three mystery boxes. Every box holds a discount.', C: lazy(LOAD.mystery) }
+  mystery: { title: 'Pick a box', pitch: 'Pick one of three mystery boxes. Every box holds a discount.', C: lazy(LOAD.mystery) },
+  pump: { title: 'Fill it to $100', pitch: 'Stop the pump on exactly $100.00 to win a discount. It is a game of skill: the meter speeds up, slows down and can jump near the end. One cent over or under and this game has no prize.', C: lazy(LOAD.pump) }
 };
 const COLOURS = ['#D0111B', '#000000', '#ffffff', '#ff6a70', '#ffd23f', '#6ec6ff'];
 /** A rare prize: a burst of confetti over the card (never with reduced motion). */
@@ -96,7 +103,12 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
   const [play, setPlay] = useState<Play | null>(() => (preview ? previewPlay(preview.game) : null));
   // 0176: the prize popping up again by itself starts small; the full card opens from Get my code or Play again
   const [slim, setSlim] = useState(slimAtFirst || repop);
-  const [stage, setStage] = useState<'ready' | 'playing' | 'won' | 'claimed'>('ready');
+  const [stage, setStage] = useState<'ready' | 'playing' | 'won' | 'claimed' | 'lost' | 'points'>('ready');
+  // 5601: a signed-in winner may take Rewards points instead of the code: the points offered, and the points added
+  const [offer, setOffer] = useState<number | null>(null);
+  const [pointsGot, setPointsGot] = useState<number | null>(null);
+  // 5600: the gas pump stopped off $100.00: the reading, and no prize this game
+  const [lostAt, setLostAt] = useState<number | null>(null);
   // 0100: a prize won in an earlier game and not claimed: "Your 5% off is saved", never "You won" again
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState({ first: prefill?.first ?? '', email: prefill?.email ?? '', phone: prefill?.phone ?? '', marketing: false });
@@ -158,6 +170,14 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
   // focus moves to the card when it opens (it does not trap focus: the page stays usable behind it); the small
   // slide-in does not take the focus
   useEffect(() => { if (play && !slim) head.current?.focus(); }, [play, slim]);
+  // 5601: signed in and a discount won: ask the server what the points would be (null: a code only)
+  useEffect(() => {
+    if (preview || stage !== 'won' || !play?.account || isReplay(play.prize)) return;
+    let live = true;
+    void fetch('/api/games', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action: 'points', p: { token: play.keep?.token ?? play.token, dry: true } }) })
+      .then((r) => r.json() as Promise<{ ok: boolean; points?: number }>).then((j) => { if (live) setOffer(j.ok && j.points ? j.points : null); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [stage, play, preview]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     addEventListener('keydown', k);
@@ -175,6 +195,35 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
     if (play) rememberWon(play.keep ? play.keep.prize : play.prize);
     if (play) void browserRpc('game_reveal', { p_token: play.token }).catch(() => undefined);
   }
+  // 5600: the gas pump's Start and Stop go through the site's server; the preview runs a sample meter here
+  const pump: PumpApi = {
+    go: async () => {
+      if (preview || !play) return PUMP_SAMPLE;
+      const r = await fetch('/api/games', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action: 'pump', p: { token: play.token, step: 'go' } }) });
+      const j = (await r.json().catch(() => null)) as { ok: boolean; knots?: PumpKnots } | null;
+      return j?.ok && Array.isArray(j.knots) ? j.knots : null;
+    },
+    stop: async (ms) => {
+      if (preview || !play) { const c = pumpCents(PUMP_SAMPLE, ms); return { cents: c, won: c === PUMP_TARGET }; }
+      const r = await fetch('/api/games', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action: 'pump', p: { token: play.token, step: 'stop', ms } }) });
+      const j = (await r.json().catch(() => null)) as { ok: boolean; cents?: number; won?: boolean } | null;
+      return j?.ok && typeof j.cents === 'number' ? { cents: j.cents, won: j.won === true } : null;
+    }
+  };
+  async function takePoints() {
+    if (!play || busy) return;
+    setBusy(true); setFailure('');
+    try {
+      const r = await fetch('/api/games', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action: 'points', p: { token: play.keep?.token ?? play.token } }) });
+      const j = (await r.json()) as { ok: boolean; points?: number; message?: string };
+      if (!j.ok || !j.points) { setFailure(j.message ?? 'We could not add the points. Please try again.'); return; }
+      setPointsGot(j.points); setStage('points'); forgetSaved();
+      rememberClaim(null);
+      setTimeout(() => head.current?.focus(), 0);
+    } catch { setFailure('We could not add the points. Check your connection and try again.'); }
+    finally { setBusy(false); }
+  }
+  function lost(cents: number) { setLostAt(cents); setStage('lost'); setTimeout(() => head.current?.focus(), 0); }
   // 0171: the replay prize: the server starts the second game (another game, a prize that is a discount)
   async function again() {
     if (!play || busy) return;
@@ -284,7 +333,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
         <div>
           <p className="ccg-kicker">{preview ? 'Preview of the giveaway' : booking ? 'A discount on this booking' : 'CarmaCars giveaway'}</p>
           <h2 className="ccg-title" id={`${id}-h`} ref={head} tabIndex={-1}>
-            {stage === 'claimed' ? (booking ? 'Your discount is on' : 'Your code is ready') : stage === 'won' ? (kept ? keptWords(prize) : wonWords(play.prize, saved ? how : 'new')) : play.second ? `Your second go: ${g.title}` : g.title}
+            {stage === 'claimed' ? (booking ? 'Your discount is on' : 'Your code is ready') : stage === 'lost' ? 'So close' : stage === 'points' ? 'Points added' : stage === 'won' ? (kept ? keptWords(prize) : wonWords(play.prize, saved ? how : 'new')) : play.second ? `Your second go: ${g.title}` : g.title}
           </h2>
         </div>
         <button type="button" className="ccg-x" onClick={close} aria-label={booking ? 'Close the game and go on with the booking' : 'Close the game'} data-testid="game-close">×</button>
@@ -294,17 +343,28 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
         {stage === 'ready' && <>
           <p className="ccg-pitch" id={`${id}-d`}>{g.pitch}</p>
           <button type="button" className="btn btn--primary ccg-play" onClick={() => setStage('playing')} data-testid="game-play">Play now</button>
-          <p className="ccg-fine">{play.terms} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Terms</Link></p>
+          <p className="ccg-fine">{SHORT_TERMS} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Full terms</Link></p>
         </>}
         {stage === 'playing' && <>
           <p className="vh" id={`${id}-d`}>{g.pitch}</p>
-          <Suspense fallback={<div className="ccg-stage" aria-busy="true" />}><g.C prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={revealed} /></Suspense>
+          <Suspense fallback={<div className="ccg-stage" aria-busy="true" />}><g.C prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={revealed} pump={play.game === 'pump' ? pump : undefined} onLose={lost} /></Suspense>
         </>}
+        {stage === 'points' && pointsGot !== null && <div className="ccg-done" data-testid="game-points-done">
+          <p className="ccg-pitch" id={`${id}-d`} role="status"><strong>{pointsGot.toLocaleString('en-CA')} points</strong> are in your Rewards. Use them from 500 points on a rental.</p>
+          <div className="ccg-row">
+            <Link className="btn btn--primary" href="/account/rewards" onClick={() => onDone('claimed')}>See my Rewards</Link>
+            <button type="button" className="btn btn--ghost" onClick={close}>{booking ? 'Back to my booking' : 'Close'}</button>
+          </div>
+        </div>}
+        {stage === 'lost' && <div className="ccg-done" data-testid="game-lost">
+          <p className="ccg-pitch" id={`${id}-d`} role="status">You stopped the pump at {pumpMoney(lostAt ?? 0)}. Only exactly {pumpMoney(PUMP_TARGET)} wins, so this game has no prize. Another game comes your way later.</p>
+          <button type="button" className="btn btn--primary ccg-play" onClick={close} data-testid="game-lost-close">{booking ? 'Back to my booking' : 'Close'}</button>
+        </div>}
         {stage === 'won' && replay && <div className="ccg-done" data-testid="game-replay-offer">
           <p className="ccg-pitch" id={`${id}-d`} role="status">{saved ? 'Your free replay is still here.' : 'One more game, on us.'} Your next game always ends in a discount on {booking ? 'this booking' : 'your rental'}.</p>
           <button type="button" className="btn btn--primary ccg-play" onClick={again} disabled={busy} data-testid="game-replay">{busy ? 'Starting...' : 'Play again'}</button>
           {failure && <p className="ccg-err" role="alert">{failure}</p>}
-          <p className="ccg-fine">{play.terms} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Terms</Link></p>
+          <p className="ccg-fine">{SHORT_TERMS} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Full terms</Link></p>
         </div>}
         {stage === 'won' && !replay && <form onSubmit={claim} noValidate className="ccg-form" data-testid="game-claim" onBlur={() => { if (!preview) cap.capture({ name: form.first, email: form.email, phone: form.phone }); }}>
           {play.prize.rare && !saved && !kept && <p className="ccg-rare" data-testid="game-rare">A rare prize</p>}
@@ -326,9 +386,12 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
           </>}
           {/* r41 (2490): no "send me deals" box; the marketing emails go to everyone who gave an address, with one-click unsubscribe */}
           <button type="submit" className="btn btn--primary ccg-play" disabled={busy} data-testid="game-get-code">{busy ? 'Sending...' : booking ? 'Apply my discount' : 'Get my code'}</button>
+          {offer && <button type="button" className="btn btn--ghost ccg-play" disabled={busy} onClick={() => void takePoints()} data-testid="game-take-points" title={busy ? 'Wait for this to finish' : undefined}>Take {offer.toLocaleString('en-CA')} Rewards points instead</button>}
+          {offer && <p className="ccg-fine">Pick one: the code or the points, not both.</p>}
           {failure && <p className="ccg-err" role="alert">{failure}</p>}
           <SavedAsYouType className="ccg-fine" newTab={!!booking} />
-          <p className="ccg-fine">We email the code either way. {play.terms} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Terms</Link> and <Link className="link" href="/privacy" target={booking ? '_blank' : undefined}>Privacy</Link>.</p>
+          <p className="ccg-fine">We email the code too. {SHORT_TERMS} <Link className="link" href="/terms#s14" target={booking ? '_blank' : undefined}>Full terms</Link> and <Link className="link" href="/privacy" target={booking ? '_blank' : undefined}>Privacy</Link>.</p>
+          {!account && !preview && <p className="ccg-fine" data-testid="game-rewards-note">Sign in to play more free games in Rewards and win more discounts.</p>}
         </form>}
         {stage === 'claimed' && claimed && <div className="ccg-done" data-testid="game-done">
           <p className="ccg-codebox"><span className="vh">Your code: </span><strong data-testid="game-code">{claimed.code}</strong></p>
@@ -341,7 +404,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
               <button type="button" className="btn btn--ghost" onClick={copy}>{copied ? 'Copied' : 'Copy the code'}</button>
               <Link className="btn btn--primary" href="/cars" onClick={() => onDone('claimed')}>Choose a car</Link>
             </div>
-            {play.account && <p className="ccg-fine" data-testid="game-in-account">It is also in your account: <Link className="link" href="/account/rewards" onClick={() => onDone('claimed')}>Rewards, Your discounts</Link>. It applies at checkout.</p>}
+            {play.account && <p className="ccg-fine" data-testid="game-in-account">It is also in your account: <Link className="link" href="/account/rewards" onClick={() => onDone('claimed')}>Rewards, Your discounts</Link>. Play more free games there to win more.</p>}
             <p className="ccg-fine" role="status">{copied ? 'The code is copied.' : 'Enter it in the promo code box when you send your booking request. We fill it in for you on this device.'}</p>
           </>}
         </div>}

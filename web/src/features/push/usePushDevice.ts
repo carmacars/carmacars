@@ -140,7 +140,7 @@ export function usePushDevice(publicKey: string | null, portal: PushRole, initia
       }
       // r48 CM: alerts stay on unless the person turns them off. A subscription made with old keys is replaced with the
       // current ones (the permission is already granted: no prompt), and a device the server dropped (expired, refused,
-      // another person signed in on it, more than 10 devices) is sent again by itself, on every portal page that has the
+      // another person signed in on it, more than 100 devices) is sent again by itself, on every portal page that has the
       // card or the prompt; only the person's own Turn off keeps it off.
       if (publicKey && !sameKey(sub.options.applicationServerKey, keyBytes(publicKey))) {
         await sub.unsubscribe().catch(() => undefined);

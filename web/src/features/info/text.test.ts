@@ -12,7 +12,7 @@ test('every info text is short, a sentence, no long dash, no placeholder', () =>
 });
 test('the policy figures match the facts', () => {
   assert.match(infoText('deductible')!, /\$2,500/);
-  assert.match(infoText('young_driver')!, /\$35 a day aged 18 to 20, \$20 a day aged 21 to 25/);
+  assert.match(infoText('young_driver')!, /\$30 a day aged 18 to 20, \$15 a day aged 21 to 25/);
   assert.match(infoText('coverage')!, /OPCF 27/);
   assert.equal(infoText('nope'), undefined);
 });

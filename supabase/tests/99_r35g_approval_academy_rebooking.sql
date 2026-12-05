@@ -10,6 +10,7 @@ select test.mk_user('gap_hire', 'va', 'sales');      -- the new hire
 select test.mk_user('gap_cs', 'va', 'cs');           -- a learner
 select test.mk_user('gap_verify', 'va', 'sales');
 update staff_profiles set onboarding_exempt = false where user_id in (test.id('gap_hire'), test.id('gap_verify'));
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 update users set email = 'verify-gap@carmacars.ca' where id = test.id('gap_verify');
 
 create function pg_temp.dr(p_user text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb language sql as
@@ -138,6 +139,7 @@ insert into leads (id, kind, name, email, source) values (test.id('lead:gap3'), 
 select test.ok('rebooking: a new person goes to the pool', not exists (select 1 from lead_claims where lead_id = test.id('lead:gap3')));
 -- the salesperson not fully onboarded: the pool
 update staff_profiles set onboarding_exempt = false where user_id = test.id('gap_rep');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 insert into leads (id, kind, name, email, source) values (test.id('lead:gap4'), 'contact', 'Gap Back', 'gap_back@example.test', 'web');
 select test.ok('rebooking: not to a salesperson not onboarded', not exists (select 1 from lead_claims where lead_id = test.id('lead:gap4')));
 update staff_profiles set onboarding_exempt = true where user_id = test.id('gap_rep');

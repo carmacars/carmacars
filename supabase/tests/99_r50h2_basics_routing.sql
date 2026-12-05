@@ -6,6 +6,8 @@
 -- open job with nobody): work not done carries over, every pickup and return of the day reaches the person on shift, days
 -- without a shift go to the shift before (pickups) or after (returns). Fixtures start with "bas".
 select test.suite('99 r50h2 academy basics, payouts, stuck sections, field routing paused');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 select test.mk_user('bas_admin', 'admin');
@@ -17,6 +19,7 @@ select test.mk_user('bas_field2', 'field');
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = now(), agreement_waived_by = test.id('bas_admin'), agreement_waived_reason = 'Signed on paper',
        whatsapp_joined = array['team'], onboarding_approved_at = now(), onboarding_approved_by = test.id('bas_admin')
  where user_id in (test.id('bas_cs'), test.id('bas_fleet'), test.id('bas_sales'));
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 update program_settings set academy_gate = true, staff_onboarding_gate = true, academy_read_wpm = 0, academy_fail_cooldown_minutes = 2, academy_attempts_per_day = 10
  where id = (app.settings()).id;
 insert into academy_enrollments (user_id, path_code, source, gate, lock_from) values (test.id('bas_cs'), 'cs', 'admin', true, now() - interval '1 day');
@@ -36,7 +39,7 @@ end $$;
 
 -- ================================================================ 1. the basics (5170)
 select test.eq('basics: the first sections of each path', (select string_agg(code || '=' || core_count, ',' order by code) from academy_paths),
-  'admin=4,cs=5,field=5,finance=5,fleet=4,manager=0,renter_side=0,sales_in_person=6,sales_remote=5'); -- R51 (5206): the Managers path has no basics
+  'admin=4,cs=5,field=5,finance=5,fleet=4,growth=0,manager=0,renter_side=0,sales_in_person=6,sales_remote=5'); -- R51 (5206): the Managers path has no basics; REQ-682 (5841): nor the Growth path
 select test.eq('basics: the field Today is the 5th field section', (select s.slug from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'field' and ps.sort = 5), 'new-r35-field-today');
 select test.eq('basics: field sorts stay 1 to N', (select count(*) = max(sort) from academy_path_sections where path_code = 'field'), true);
 -- the owner (Nov 27 15:05): Field, customer service, Finance and Fleet stay locked until the full academy; Sales and Admins open on the basics
@@ -190,6 +193,7 @@ update program_settings set staff_agreement_gate = true where id = (app.settings
 select test.mk_user('bas_unsigned', 'va', 'cs');
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = null, agreement_waived_by = null, agreement_waived_reason = null, agreement_lock_from = null
  where user_id = test.id('bas_unsigned');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select test.ok('the agreement is unsigned: locked', app.agreement_locked(test.id('bas_unsigned')));
 select test.eq('stuck while the agreement is unsigned: no section is assigned (the academy is not open to them yet)',
   public.academy_assign_stuck(test.id('bas_unsigned'), jsonb_build_object('area', '/staff/bookings', 'lesson', 'cs/cs-requests', 'reason', 'stuck_idle')) ->> 'why', 'agreement');

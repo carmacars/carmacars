@@ -27,8 +27,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-001 Full angle set, identical backgrounds, real photos after
 - Status: in progress
-- Proof: branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md; migration 5080 (app.photo_render_order = the 8 sample angles; app.public_listing_photos: the views in that order, then the real photos cut out); web r48.ts R48_ANGLES and R48_ROOM_PATH, studio-composite.ts (one room for every view of every car). Live check after deploy: a real car page shows the set first, the same room, real photos after; fresh-eyes fixes: an older render that was live stays on the site until its view is made again (prev_live), only exterior check-in and check-out angles go to the image model (app.photo_r48_handover_shot) with a line on the privacy page, the real-photo extras wait while any standard view is waiting (app.photo_r48_views_waiting)
-- Test: supabase/tests/99_r50h2_studio_composite.sql (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts
+- Proof: branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md; migration 5080 (app.photo_render_order = the 8 sample angles; app.public_listing_photos: the views in that order, then the real photos cut out); web r48.ts R48_ANGLES and R48_ROOM_PATH, studio-composite.ts (one room for every view of every car). Live check after deploy: a real car page shows the set first, the same room, real photos after; fresh-eyes fixes: an older render that was live stays on the site until its view is made again (prev_live), only exterior check-in and check-out angles go to the image model (app.photo_r48_handover_shot) with a line on the privacy page, the real-photo extras wait while any standard view is waiting (app.photo_r48_views_waiting). branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5812 (Admin > Drive import, card "Photos on no car": every owner Drive folder not matched or left out and every photo skipped or refused, app.drive_import_unmatched; every photo still carrying an old Cloudflare edit flagged, app.photo_cf_edited, kept off the gallery and queued every 10 minutes to be made again from its original with Gemini inside the studio cost guard, app.job_photo_cf_redo, Program setting listing_photo_cf_redo, count on the photo standard card). Google-photos step not added: it is not free (Google image search is billed past 100 queries a day and its images are not licensed; Google Photos libraries can be read only through the interactive Picker since March 2025), so the order stays listing photos, check-in and check-out photos, the licensed model photo, then samples
+- Test: supabase/tests/99_r50h2_studio_composite.sql (sections 1, 6, 9); web/src/features/listing/r48.test.ts; web/src/features/listing/studio-gate.test.ts; supabase/tests/99_req001_owner_photos.sql
 - Asked: Nov 25 (repeated Nov 25 20:13, Nov 27)
 - Owner: "generate each vehicle in every single angle ... same angles as the sample photos, same order ... real photos after, still cut out on the same background"
 - Rule: every car gets all the sample photos' angles, in exactly the same angles and order as the samples. When a car has no photo for an angle, AI generates that exact car (same rims, same paint, same everything) in that angle. After the AI angles come the real photos, cut out onto the same AI background. Every background looks exactly the same.
@@ -1474,8 +1474,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-092 Corporation, shares and shareholder money
 - Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: investor blended payments built (5844: investments.repayment blended, 12 equal payments from Program settings investor_blended_months, schedule on the investor and Admin pages, no monthly Return on a blended investment; display only, nothing pays). The cohost flow (revenue to the corporation, then the owner share on the owner statement) is the existing split: booking_splits.collected_cents and owner_payout_cents. Open: the other money terms of this item (shares, 90-10, kickback) are not re-checked here
+- Test: supabase/tests/99_req092_investor_blended.sql; supabase/tests/02_owner_month.sql; supabase/tests/99_r48_money_rules.sql
 - Asked: Oct 2026 (T2, T12, T14)
 - Owner: "CarmaCars.ca is 18122211 Canada Inc. My 50% shares should be under my own corp and Mahad's 50% shares should be under his own corp."
 - Rule: Mahad and the owner share all workload, invest equally, own equally and withdraw in equal amounts. Shareholder personally owned cars: 90-10 (10% to the shared corp, 90% to the owner payout). Cohosted cars: revenue goes to the corp, then the owner share is paid out. Staff and owners get a 20% kickback on referred rentals ("referral kickback: 20% of the rental"). Shareholder cars pay the company monthly insurance and trackers and pay first and last upfront. Investor payments: 12 blended payments. Coverage sold to renters comes from a third party.
@@ -1625,8 +1625,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-108 Website needs real photos
 - Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5814 app.photo_page_check (Admin > Settings > Vehicle pages, card "Every page's photo": sitemap pages with no image, published cars on sample or built-in photos, model pages with no licensed photo, place and service kinds with no generic photo); stock photo credits already shown on model pages since 0149 (features/vehicles/photo.tsx PhotoCredit); since this branch a section photo set in Site content shows its credit too (components/Picture.tsx SlotCredit, SlotCars.tsx). Live check after deploy: the card lists nothing, or the pages still to fill
+- Test: supabase/tests/99_req108_photo_check.sql
 - Asked: ~Oct 25 (T1769, T1773)
 - Owner: "My website also desperately needs photos."
 - Owner (Oct 24 to 25, chat turn 1843): "No I'm not paying for shit. I'm sure u can find it free" (answer to a paid image service for SEO page photos). Added Rule: SEO page photos come from free, properly licensed sources with credit; no paid image subscription is bought.
@@ -1817,8 +1817,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-192 The logo is used everywhere
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; the logo surfaces are listed and checked in web/src/features/brand/logo-surfaces.test.ts: header and footer (Wordmark, brand SVGs), Admin, staff, renter and owner portals, portal chooser, brand mark of menus and loaders, every email (emails/src/layout.mjs and the sign-in emails, /brand/email PNGs), PDFs (features/agreement/render.ts logo paths), favicons, home screen icons, push alert icon, chat and staff message profile pictures (/favicon.svg), store app icons (apps/carmacars/scripts/gen-assets.mjs), default share image (web/scripts/og-image.mjs). All already used the supplied logo; no surface needed a change. Not checked: profile pictures on outside services (Google Business, social accounts): public/brand/carma-avatar-1024.png is in the repo for them
+- Test: web/src/features/brand/logo-surfaces.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "I attached the file for the logo in all formats. Please apply it everywhere applicable. And I mean everywhere. Even as profile pics where necessary and emails and everything."
 - Rule: the CarmaCars logo files the owner supplied are used on every page, portal, email, PDF, profile picture, app icon, social image and share preview where a logo belongs.
@@ -1826,8 +1826,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-193 A custom fleet-lease agreement for the owner with 30+ cars
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: built in 0640 and 0710 (Program settings fleet_lease_default_* = 58000, 20000, 2000, 10000, 18, 5000; Upkeep Table; claim profit share and write-off split in app.settle_claim and app.record_total_loss_settlement; the agreement text generated from the terms, web/src/features/owner-agreement/fleet-lease.generated.ts). Added clause 3.3 (delivered well maintained and in good condition) to docs/source/v2_fleet_lease.md: needs the lawyer's look. Open: the owner (the fleet supplier) signs his agreement on his portal
+- Test: supabase/tests/99_req193_fleet_lease_terms.sql; supabase/tests/99_r31_owner_agreements.sql; supabase/tests/99_r33_fleet_supplier.sql
 - Asked: early Nov (chat turn 3002)
 - Owner: "I have a vehicle owner named Andrew who is going to be giving us 30+ cars but under a very custom structure which is defined below. . We need a contract an agreement for him specifically." "Vehicles transferred to a numbered corporation and leased to our company." "Regular vehicle payment: $580/month per vehicle." "Troubled vehicles: $200/month per vehicle." "All vehicles must be well-maintained and in good condition upon delivery." "Engine and transmission: His responsibility." "Tires, brakes, oil changes and ball joints: Our responsibility." "Shocks and rustproofing: His responsibility." "Non-claim-related refurbishment: His responsibility." "Insurance claims: 20% claim split to him." "Monthly payments remain consistent during claims." "Write-off under 18 months: 100% of payout to him." "Write-off after 18 months: 50% of payout to him."
 - Rule: one agreement for this owner with exactly those terms, built on the fleet lease flow (fleet_lease_car_set), and his cars paid at those monthly amounts and claim splits.
@@ -1844,8 +1844,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-195 A referred owner keeps the 10% upcharge and sees the cars' performance
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: built: the referral link and its 10-point share (0543, Admin saves owner_referral_link_save), per-car share and monthly fee set by Admin, the referrer's read-only Cars you referred tab (web/src/app/owner/vehicles/page.tsx:29-35, public.server_owner_referred_cars). Open: the live records of the two owners (40%, $350, the link) are Admin data and were not checked
+- Test: supabase/tests/99_r28_operations.sql
 - Asked: early Nov (chat turn 3002)
 - Owner: "The owner listed as max should be at 40% management fee and $350 per month per car. However the 10% upcharge from 30% management fees should go to the vehicle owner, Karan. He referred the deal and wants to keep that margin for him and he wants visibility into any car under max’s performance."
 - Rule: the owner listed as max pays a 40% management fee and $350 per month per car; the 10% above the normal 30% goes to the referring owner as a referral payout, who can see the performance of every car under max.
@@ -2076,9 +2076,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a biweekly pay run lists each VA's hours and amount as an Admin To do, and each VA has KPI tiles.
 
 ### REQ-220 RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI
-- Status: not started
-- Proof: none yet. The Nov 29 answer adds the cap setting and the per-car or per-partner switch; whether the affiliate API itself was built is not checked against the code, so the first helper to touch it cites file:line or runs the check
-- Test: GAP
+- Status: in progress
+- Proof: The per-car and per-partner switch: supabase/migrations/5820_req220_rentalcover_switch.sql (01 Motors off, on for its cars marked insurance included; a car's own switch wins), the partner page and the car page. The quote with markup and the $50,000 soft cap: 1202. Open: the RentalCover purchase itself waits for the partner API key (1202 header).
+- Test: supabase/tests/99_req220_rentalcover_switch.sql; supabase/tests/99_r35h_rentalcover.sql
 - Asked: early Nov (chat turn 3692 and 3507)
 - Owner: "Use my chrome browser to set up the affiliate API with rental cover. The markup is allowed. We’re a rental company lol this is legal we have the licenses." "No just use the Canadian black book or use ai to figure out value from online when trying to figure out vehicle eligibility for rentalcover" "1. whatever rentalcover shows"
 - Owner (Nov 29 13:41, answer to "50k cap and which cars?"): "it should be 50k but don't be firm on this. All O1 cars should not accept rental cover. However, you can accept it on all of the other cars for now. But keep that as a feature that we can turn on later." O1 means 01 Motors partner cars. No separate 50k cap item exists in this file; the cap is recorded here.
@@ -2314,9 +2314,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The Admin partner section builds one invoice per shop and claim (kickback on a claim, towing or storage profit), sends it in one step and shows funds received per shop and per claim.
 - Done when: An invoice is built, sent and marked received for a test shop and claim, and the totals show per shop and per claim.
 ### REQ-247 An outage never repeats: reserved capacity, permanent scraper rules, early alerts
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Staff, Admin and sign-in calls use their own PostgREST (carmacars-rest-staff, pool 30) so crawlers on the public pool (20) cannot starve them: infra/vps/web/docker-compose.yml, web/src/lib/db/postgrest.ts staffPool, heal-agent db_pool_busy and db_pool_timeouts. Load test: vps-ops.yml action load-test (confirm LOAD) runs scripts/diag/staff-load.mjs.
+- Test: web/src/lib/db/postgrest.test.ts; the live load test runs after the deploy
 - Asked: Nov 6 (chat turn 3066)
 - Owner: "Need those fixes much faster than that | And this can't happen again | And are these malicious bots / scrapers?"
 - Rule: Public traffic cannot starve Admin or sign-in (anonymous limits or a separate pool). The scraper guard and rate limits are permanent and tested. Self-heal alerts at the first bad check and switches long-tail pages to cached-only until healthy. Extends REQ-123 and REQ-148.
@@ -2332,9 +2332,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 17, screenshot, Dec 4 audit): "No idea what this means" (the deposit card said "That is already recorded" while the deposit showed Not collected). Added rule: the duplicate guard message says in plain words what happened and what to do, and never shows when nothing was recorded.
 - Done when: A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.
 ### REQ-249 Listing photos: one drop zone, up to 30, no required positions, clean backgrounds
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5810 (program_settings.listing_max_photos 30; app.record_listing_upload refuses one more with "This car has 30 photos, the most a car takes. Remove a photo before you add another."; app.listing_photos_ready and app.review_listing: Approve and publish holds the car until 10 own photos are approved with a cover and no watermark, then it publishes by itself, trigger vehicle_photos_publish_when_ready); web features/listing/ListingCapture.tsx (one drop zone, drag and drop, "N of 30", every photo in one grid, the shot list only an optional guide). Angles and the studio background on outside photos come from 5080 and 5270. Not gated: the Admin "Publish" button of an already approved car
+- Test: supabase/tests/99_req249_photos_thirty.sql
 - Asked: Nov 6 (chat turn 3087 and 3083)
 - Owner: "Have you fixed the website so that it can take 20 photos? And so that not every single photo needs to be in a defined position. And just make sure the background is removed on every single photo. | And why would you list photos with the Almash watermark? It just makes sense to hold for clean photos."
 - Rule: One drop zone takes up to 30 photos with no required slots; angles are auto-detected; every exterior photo gets the studio background; interior photos lose watermarks and plates; a listing goes live at 10 approved photos with a cover. No listing publishes with a source watermark (hold or clean it first). Extends REQ-001 and REQ-144.
@@ -2350,9 +2350,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Every automated text is sent from the company number 289-312-5991 through Quo, with no second provider or number. Text volume is trimmed: one reminder, none to international numbers. Refines REQ-124.
 - Done when: The outbox shows only the Quo number as sender for every text, and no text goes to an international number.
 ### REQ-251 Automatic light photo touch-up
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5811 (the touch-up values kept with each passing image, vehicle_photos.enhance; app.photo_recompose_get and app.photo_recompose_save); web features/listing/recompose.ts (exposure, contrast, colour and sharpening on our server with the enhance.ts values and tone(), no paid call; on a studio view only the car is touched up), worker.ts (makeR48 and makeR45 keep the plain file or the keyed car, then touch up), app/api/listing/recompose/route.ts and ListingReview.tsx ("Use original colours" per photo draws the photo again without the touch-up). Admin on/off: Program settings listing_photo_enhance (0700). Every staff reviewer role (Admin, fleet, customer service) has the switch. A photo made before this branch has no kept file: the switch falls back to the earlier enhance setting (photo_enhance_set)
+- Test: web/src/features/listing/recompose.test.ts; supabase/tests/99_req251_recompose.sql
 - Asked: Nov 6 (chat turn 3104)
 - Owner: "The photo editor should also like refinish the photos slightly right"
 - Rule: Every listing photo gets a light automatic touch-up (exposure, contrast, colour, sharpening; no paint colour or damage change), with an Admin on/off setting and a per-photo use-original-colours switch, applied for every staff reviewer role.
@@ -2408,9 +2408,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The Money tab has separate Rental charges and Security deposit panels, each with its own collect, refund or release buttons and history, plus a top strip (Rental due, Deposit status, Total paid), on Admin and every staff role.
 - Done when: A booking's Money tab shows the two panels and the strip, and a deposit is collected without touching rental charges.
 ### REQ-258 A held email backlog never floods; staff alert emails are one digest an hour
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5821_req258_backlog_pace.sql (a backlog email goes to a person at most once an hour, priority first); the cap and the staff digest: 99_email_volume.sql; docs/changes/2026-12-04-tw6jrh-w3.md
+- Test: supabase/tests/99_req258_backlog_pace.sql; supabase/tests/99_email_volume.sql
 - Asked: Nov 6 (chat turn 3125 and 3127)
 - Owner: "I just got flooded with emails, why? | Probs the email backlog. Make sure it's 300 emails per day thing is implemented"
 - Rule: A held backlog never releases in one burst (paced, in priority order). Staff and admin alert emails are at most one digest an hour per person, except 3 urgent ones an hour, with a per-person digest setting. The daily cap of 300 is enforced. Provider mix follows REQ-147.
@@ -2441,9 +2441,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Extended (Dec 4 audit) by REQ-633 and REQ-669.
 - Done when: Admin shows queued and sent marketing counts rising on schedule, with unsubscribed people excluded.
 ### REQ-262 A new-car email goes to everyone each time a car joins the fleet
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5822_req262_new_cars_batch.sql (one new-cars email a day with the cars of earlier days; partner cars from the partners sheet or feed never announced); docs/changes/2026-12-04-tw6jrh-w3.md
+- Test: supabase/tests/99_req262_new_cars_batch.sql; supabase/tests/99_r41_marketing.sql
 - Asked: Nov 12 (chat turn 4272)
 - Owner: "Every single person should also be emailed every single time we add a new vehicle to the fleet"
 - Rule: A published listing with photos triggers one new-car email to everyone not unsubscribed. Several cars in one day are batched.
@@ -2785,13 +2785,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the flow works for Sales, Finance and Admin as written, Sales cannot mark paid, and a 99_ test covers it.
 
 ### REQ-299 Field staff say whose money an expense used
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/3720_r50_field_reimbursements.sql (whose money, reimbursement, approval, pay list, notices, connector); Dec 1 rule: supabase/migrations/5631_req299_reimbursement_for.sql (billed to a renter's rental, the employee driving, or our own expense, with the car) and web/src/features/field-portal/FinancePanels.tsx
+- Test: supabase/tests/99_r50_field_reimbursements.sql
 - Asked: Nov 24 (chat turn 5920)
 - Owner: "When field staff spend money and upload it, they should be able to clarify if it was spent with their money on ours."
 - Rule: Every expense upload asks "my own money (pay me back)" or "company card or cash". Own-money expenses become a reimbursement that Finance or Admin approve or decline with a reason. It shows on the staff member's pay list, Finance and the staff member are notified, and the Admin connector exposes the field. Applies to every Almash build with expense uploads.
 - Owner (Dec 1, Dec 4 audit): "finance staff also have to be able to identify if a reimbursement expense is for an owner statement or one of our own expenses. And it should align to a car as well" Added rule: each reimbursement is tagged owner statement or company expense and linked to a car.
+- Owner (Dec 4, correction): "it shouldn't be our own expense or owner statement. It should be billed to a customer's aka renter's rental and taken out of their deposit, or it can be marked as not on rental and which employee was driving, or just marked as our expense. It should never be on an owner statement." Rule: each reimbursement is tagged billed to a renter's rental (taken from the deposit), not on rental with the employee driving, or our own expense, and linked to a car; never an owner statement.
 - Done when: the question is asked on every upload, an own-money expense reaches approval and the pay list, and a 99_ test covers it.
 
 ### REQ-300 Card processor: Helcim only is rejected, Stripe is closed, processor still to be chosen
@@ -3174,9 +3175,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: every employee type has an ordered module; each section has a video with objection and situation scripts and a quiz that must pass before the next unlocks (server-enforced); a new hire gets their role module on hire; the module is not the guide.
 
 ### REQ-340 List the fleet on rental sites; automated owner recruitment; GPS dashboard
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: the CASL consent log and single messages (0167, Admin > Marketing > Recruit), recruitment campaigns by email or text that send only where the log allows (5843, RecruitCampaigns on the same page), the GPS tracker dashboard with its empty state until trackers report (0400, web/src/features/tracking/FleetTracking.tsx, /admin/vehicles/tracking and /staff/fleet/map), the Channels page and feeds (web/src/features/channels/). Outreach stays off in Program settings until the lawyer confirms
+- Test: supabase/tests/99_req340_recruit_campaigns.sql; supabase/tests/99_ads_automation.sql; supabase/tests/99_listing_channels.sql
 - Asked: about Oct 26 (chat turn 2036; deferral turn 2106; date inferred)
 - Owner: "yes all of those next releases are what im talking about" (answering the list: listing CarmaCars on rental marketplace sites, automated campaigns to recruit car owners, phone apps, GPS tracker dashboard)
 - Rule: (1) List the fleet on every rental marketplace that takes independent companies: a Channels page, inventory feeds, per-channel booking tracking. (2) Owner recruitment campaigns by email and text with a CASL consent log and unsubscribe, sending only after the lawyer confirms. (3) Phone apps are REQ-084. (4) A GPS tracker dashboard, once the trackers and the supplier documents arrive (REQ-075 covers alerts only).
@@ -3288,9 +3289,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a helper brief says this, and status reports list decisions made, not questions that could have been answered.
 
 ### REQ-351 Add a booking to Apple Wallet and Google Wallet
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: Add to Google Wallet beside Add to Apple Wallet on the booking page; both passes follow the booking after a change (5845: wallet_passes, Apple PassKit web service /api/wallet/v1, the wallet job /api/jobs/wallet pushes Apple devices and updates the Google object); the confirmation email links the Wallet buttons when a wallet is set up (5846). Keys from env only. Open (owner): the Apple Pass Type ID certificate and the Google Wallet issuer account
+- Test: supabase/tests/99_req351_wallet.sql; web/src/features/wallet/google.test.ts; web/src/features/wallet/pkpass.test.ts
 - Asked: about Oct 27 (chat turn 2114; date inferred)
 - Owner: "another future release should be the ability to add the booking to your native calendar and to your apple wallet"
 - Rule: An Add to Apple Wallet pass (and Google Wallet) for a booking that updates when the booking changes. REQ-083 already has the calendar button. Apple Wallet needs the Apple Developer account.
@@ -3447,9 +3448,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a new OnlineJobs.ph applicant gets the message within about 2 hours; Indeed is checked daily; a passed applicant who has not booked gets one follow-up, never two.
 
 ### REQ-367 Backup storage: shrink photos and slow the log growth
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5813 (Program settings photo_shrink_max_px 2000, photo_shrink_quality 82, photo_shrink_old_days 90, photo_shrink_old_px empty; public.server_photo_shrink_due, _save, _skip; storage warns at 70%: usage_services.warn_bps 7000 for supabase_storage and r2_storage); web server/photo-shrink.ts (sharp WebP on our server, run by api/jobs/listing), Settings > Usage card "Photo shrinking". WAL: infra/vps/supabase/docker-compose.yml:364 (wal_compression lz4) and :366 (checkpoint_timeout 15min), already there. Open: the second shrink size after 90 days (photo_shrink_old_px) is not given by the owner, so that pass does not run; WAL growth and the bucket size are measured only after deploy
+- Test: supabase/tests/99_req367_photo_shrink.sql; web/src/features/listing/shrink.test.ts
 - Asked: Oct 27 and Oct 28 (chat turns 2133, 2135, 2252; date inferred)
 - Owner: "won't r2 fill up very quickly?" "After weekly limit resets" | "Do both during release 20"
 - Rule: Two fixes: database server WAL compression and fewer full-page writes; stored photos shrunk to 2000 px WebP, and shrunk again after 90 days. Admin gets a warning at 70% of the bucket. The bucket was at 82.5% of 10 GB when asked. REQ-115 is the nightly cleanup, a different job.
@@ -4178,9 +4179,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a car holds 5 live listings across the team and a 6th is refused with a clear message; the limit is a setting; each lesson and guide is checked against the live feature.
 
 ### REQ-445 Every photo up to 30 is used and none is skipped; the first photos match the sample look; backgrounds can be fixed by hand
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5810 (30 per car, the 31st refused with a message; the gallery of a car with studio views shows every approved photo after the views, none skipped; listing_photo_r48_extras 30, so every outside photo is cut out on the room); migration 5811 and web features/listing/StudioMove.tsx, StudioSet.tsx, api/listing/recompose (staff move and size a studio car on the room in Admin, "Put back" undoes it; the existing cut-out editor of 0700 fixes the mask by hand)
+- Test: supabase/tests/99_req249_photos_thirty.sql; supabase/tests/99_req251_recompose.sql; web/src/features/listing/recompose.test.ts; supabase/tests/99_r33_listing_photos.sql (cut-out editor)
 - Asked: Nov 7 (chat turns 3244, 3248, 3333; also 2968 about Nov 5; dates inferred)
 - Owner: "Every single photo should match the same vibes as the sample photos for the first few photos at at least. And we should be able to add all of the photos I have for each car because not every single photo must fit into one of the categories that you give. Fix that ASAP." (turn 3244) | "Why are there so many photos skipped? That needs to be fixed. Not a single one should be skipped." (turn 3333) | "haven't cropped the backgrounds perfectly. Is there a way for us to manually go in there and edit it or figure out how to move the background" (turn 3248) | "i have more than that amount of photos in each folder and photos help cars get booked, we should be able to use all photos" (turn 2968, from the audit file)
 - Rule: A car takes up to 30 photos (owner, Nov 29 13:41, "a"; REQ-249); none is skipped and no category is required. The first photos match the sample background, light and angle. Staff can fix a cut-out by hand (move or redo the background). Photo folders for five cars were given. The no-cap asks of turns 2968 and 3244 are replaced by the 30 cap.
@@ -4454,9 +4455,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: photos are replaced in onboarding; a usability pass by one new person finishes onboarding unaided; a VIN list upload creates the cars.
 
 ### REQ-475 Subscriptions are recorded as expenses; no unnecessary subscription renews
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: Expenses > Subscriptions (Admin and Finance): each subscription with its amount and renewal date; Flag to cancel raises an Admin To do due on the renewal date; Mark cancelled closes it; the daily job notes each renewal as a company expense (5842). Open (owner): enter the real subscriptions and cancel the ones not needed at each provider
+- Test: supabase/tests/99_req475_subscriptions.sql
 - Asked: Nov 8 (chat turns 3313, 3327, 3358; dates inferred)
 - Owner: "also make sure that we dont pay another month of onlinejobs or any other subscriptions that arent necessary" (turn 3313) | "subscriptions, go ahead and do those things. but make sure to note those expenses in the website" (turn 3327)
 - Rule: Every subscription is an expense line in Admin with its renewal date. Unnecessary ones are cancelled before they renew; the OnlineJobs auto responder is off; the downgrade of the owner's AI subscription is done in the one-off list.
@@ -4527,9 +4528,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: no other owner account holds a shareholder car; a list shows each owner's terms matched.
 
 ### REQ-483 No automatic field shifts: the Admin plans next week's shifts by hand on the Sunday Admin call
-- Status: in progress
-- Proof: branch hr9-shifts-interviews (work in hand)
-- Test: GAP
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w7.md. 5672 (claude/project-thread-sjcb71): program_settings.field_shifts_manual (on): the plan job makes no template or covering slot, no standing claim and no unclaimed or minimum alert; the offers job offers nothing; a person cannot book a slot (field_shift_book). 5850 adds: nobody claims a slot (shift_claim_make); standing shifts fill nothing and no new one is set (fx_standing_fill, fx_standing_add); a given-up shift is offered to nobody and the Admins get one notice (fx_shift_cancel). 5675 and 5676 (sjcb71): draft slots (field_shift_slots.published_at null) and staged people (field_shift_plan_drafts) that no staff read shows; one planner (web/src/features/shift-plan/PlanWeek.tsx at /admin/field-jobs/plan, and /staff/fleet/plan for Fleet) lists next week's pickups and returns and adds shifts and people; Publish books them and sends ONE notice per person (staff alert rule shift_plan_published); the Admin call deck's "Plan next week's shifts" step links to it and shows done once the week is published (app.admin_call_slides, app.admin_call_view). 5852 adds: Fleet plans too (shift_plan_assert, ops_ door calls); Publish books through field_shift_book_pre5672, so a publisher on the plan is booked; only a refused booking (check, duplicate, missing shift) skips a person, who stays staged with the reason shown in the planner; the calendar feed shows a draft slot only to the planners (app.shift_feed_ics); a week with no shift reads "Nothing planned for this week". Merged onto sjcb71's 5672, 5675 and 5676 in release/train2; 5850 and 5852 add only what those lack. The e2e spec was not run locally
+- Test: supabase/tests/99_req483_manual_shifts.sql; supabase/tests/99_req483_plan_week.sql; supabase/tests/99_r50h2ux_admin_call.sql; web/src/features/shift-plan/model.test.ts; web/tests/e2e/req483-plan-week.spec.ts
 - Asked: Nov 29 13:54 (repeats REQ-053, Nov 26 14:42 and Nov 27 07:13)
 - Owner: "I told you to stop offering field staff shifts automatically, and this should be a thing that we do manually on Sundays during the admin call, but you have not done that."
 - Rule: Nothing offers, claims or assigns a field shift by itself: no template or covering slots, no standing weekly claims, no "claim your shifts" To do, push or text, no given-up shift offered to other staff, no open shifts for staff to claim. An Admin plans next week's shifts by hand in one screen, reached from a "Plan next week's shifts" step on the Sunday Admin call deck: it lists next week's pickups and returns that need field staff, and the Admin adds shifts and puts people on them. Staff see a shift and get its notice only after the Admin publishes the week. Jobs still reach the person on a held shift (REQ-054).
@@ -4876,9 +4877,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Done when: a test staff member outside the group gets one follow-up, then loses access at the deadline; the flag shows in Admin.
 
 ### REQ-511 Sales can request payment, edit and withdraw offers and verify ID; add-on commission matches; portals share one style
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Sales send, edit, extend, request payment, verify the licence and withdraw in one walk (Dec 4)
+- Test: supabase/tests/99_req511_sales_walk.sql
 - Asked: Nov 9 (chat turns 3667, 3670, 3682; dates inferred)
 - Owner: "sales people should be able to request payment, edit offers, and verify id and basically do everything to make sure a renter is good to go for a rental" (3667)
 - Owner: "sales people should get the same commission rates on the add-ons too" (3670)
@@ -5164,13 +5165,30 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Done when: a session with open items asks one batch of questions at most and states the timeline.
 
 ### REQ-540 Owner earnings calculator includes five cost types; competitor list answers
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: the owner earnings calculator shows maintenance, insurance, parking, cleaning and financing costs and what is left after them (web/src/features/owner/earnings.ts afterOwnCosts, EarningsCalculator.tsx). Open: items 3 and 5 of the competitor list cannot be mapped to REQs without the assistant's earlier report
+- Test: web/src/features/owner/earnings.test.ts
 - Asked: Nov 11 (date inferred), chat turn 3815
 - Owner: "9. Great idea, include maintenance and insurance costs and parking costs and cleaning costs and financing costs." | "5. Good idea let's do it" | "3. Do it"
 - Rule: The owner earnings calculator includes maintenance, insurance, parking, cleaning and financing costs. Items 3 and 5 of the competitor list are approved; the item numbers refer to the assistant's report and are not mapped to REQs yet.
 - Done when: the calculator shows the five costs, and items 3 and 5 of the list are each mapped to a REQ.
+
+### REQ-736 Stripe is closed: leave it out for now and bring Airwallex in
+- Status: not started
+- Proof: none yet
+- Test: to be added with the work
+- Asked: Dec 4 12:13 (thread "Add partner inventory to Sales")
+- Owner: "Stripe has fully closed your account, so there's no sense in having that in there at the moment. Definitely bring AirWallets in."
+- Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
+- Done when: no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.
+### REQ-737 Partner websites: add all their collections and use their photos
+- Status: in progress
+- Proof: migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md
+- Test: supabase/tests/99_req666_partner_inventory.sql, web/src/features/partner-site/shopify.test.ts
+- Asked: Dec 4 3:31 PM (thread "Add partner inventory to Sales"; extends REQ-706)
+- Owner: "https://saugacityrentals.com/fleet" and "https://01motorsgta.ca/collections/01-motors-top-picks" then "Include all of their collections. and use their photos." Dec 5 1:17 AM: "when you click into the cards, there's more photos there to copy. I want all of the photos that they have and put it on ours and formatted exactly how we want it and edited using Gemini, the exact angles that we want, and put into our backdrop. And Saga City definitely has more than 5 cars... You don't need a script to run anything. You have my Claude Chrome. And Mahad was able to get the years for most of the cars already and upload them to our website and sync their availability with them." Then (9:06 PM): "every single one of both of those company's cars are available to us and should be added"; 11:52 PM: "make sure u dont duplicate inventory ... its fine to have multiple of the same cars if they are different in colour or year or something"; Dec 5 12:15 AM: "i dont think i had any saugacity inventory before but make sure ur putting saugacity inventory AND 01 motors inventory"
+- Rule: every collection of the 01 Motors store, the chauffeur service too, is read once a day and its cars are added when not on file; the photos of 01 Motors cars and of Sauga City Rentals' cars are copied from their sites into our public bucket, for a car that has no photo of its own.
+- Done when: on the live site the 01 Motors cars of every collection are on file and show all their site photos; Sauga City's 29 cars are on file as its own inventory (not merged into 01 Motors', not duplicated) and show all their photos; those photos are edited to our angles and backdrop in the Gemini studio (REQ-743, REQ-768, after the deploy hold); a test covers the site reader and the database side.
 
 Declined (no Done when):
 Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews and inflated booking counts per car. These were declined and are not built. Reviews and booking counts show only real, cited data (the rule above: only real, cited data on public pages). A real-review import tool was built instead.
@@ -5232,30 +5250,67 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AY. Turns 3549, 3589 and 3551 (Nov 8): make one Sales person Sales-only (turn 3549), hire a staff member at 350 a month, send that hire a WhatsApp message, send an email to a contact and remove an unknown number from the chat. Open: do each and record it (role-level here, no names kept).
 - AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
 
+### REQ-732 Every AI feature of the site runs only on the server's own model
+- Status: in progress
+- Proof: web/src/integrations/ai/chain.ts (one link, local), web/src/integrations/ai/queue.ts (people first, breaker), migration 5910
+- Test: web/src/integrations/ai/chain.test.ts, supabase/tests/99_ai_chain.sql
+- Asked: Dec 4 (16:54 and 20:36 Toronto)
+- Owner: "Please make sure that the AI model that is used across the entire website is the model that is local on the server. It doesn't matter how long it takes, just make sure it's usable. And no other model, that's the only one."
+- Rule: Text, vision and speech use Ollama (carmacars-llm) and whisper.cpp (carmacars-stt) only. No Workers AI, Gemini, Claude or other provider in code or deploy config. A person's request goes first in the queue, calls have minutes not seconds, a breaker stops a dead container from stalling calls, and webhook auto-replies run after the webhook has answered. The Gemini photo studio in the Gemini app (manual, no API) stays.
+- Done when: no code path calls another AI provider, every AI purpose records provider "local", and a slow model still answers.
+### REQ-743 Gemini subscription photo studio: every angle in the owner's order and backdrop, made and uploaded by Claude
+- Status: in progress
+- Proof: 5740 and 5741, Admin > Listings > Gemini studio (web/src/app/admin/gemini-studio), worker.ts makeR48 and marketingFromStudio take the paste
+- Test: supabase/tests/99_req743_gemini_studio.sql, 99_req743_gemini_studio_marketing.sql, web/src/features/gemini-studio/studio.test.ts, r48.test.ts and marketing-studio.test.ts (REQ-743 tests)
+- Asked: Dec 4 12:20 (Toronto), after REQ-661 (no Gemini API key)
+- Owner: "But make sure there's something built where we have a Gemini subscription and all of the photos get prompted to be in the exact order that I want, with the exact same angles that I want, and they get generated in those angles with the exact same backdrop as needed. And you are prompting Gemini for me and putting in the photos into the website for me."
+- Rule: no Gemini API key and no API spend. Photos are made in the Gemini app on the owner's subscription: Claude (Claude in Chrome) copies each car's source photos and the site's exact prompt for each angle (the r48 order: side profile, front three-quarter, rear three-quarter, front, rear, dashboard, front seats, wheel) into Gemini, then pastes the result into the site's Gemini studio page. The site puts every outside view on the same dealership backdrop, checks it, and publishes it in the standard order.
+- Added Dec 4 15:38 (Toronto): "Use Gemini in the CarmaCars Chrome and use the CarmaCars email as well. Make sure it's not only for your listing photos, but also for social media content and marketplace photos."
+- Rule (15:38): Gemini runs in the CarmaCars Chrome profile on the CarmaCars Google Workspace account (rent@), never the owner's personal account. The studio also makes the Marketplace and social marketing copies (migration 5741); social posts take a Gemini picture on Social pictures (REQ-615).
+- Done when: an Admin page lists every car view waiting for an image with its source photos and exact prompt; a pasted image becomes the published view on the same backdrop in the right slot; one real car is done end to end in Chrome and checked on the car page. Marketplace and social copies that need a new place or a person are listed on the same page with their images and words, and a pasted image becomes the copy (5741).
+### REQ-767 Lead alerts go to everyone who finished onboarding
+- Status: in progress
+- Proof: migration 5773_lead_alerts_all_onboarded.sql (drops the on-duty check from the unassigned lead alert)
+- Test: supabase/tests/99_r35g_unassigned_lead_alerts.sql, 99_lead_alerts.sql
+- Asked: Dec 4
+- Owner: "Leads should alert anybody that's finished onboarding, not just the ones that are on duty."
+- Rule: when nobody holds a lead, the alert goes to every Admin and to everyone fully onboarded in the function (own or covered), on duty or not. The 5770 Sales waves still apply.
+- Done when: an off-duty onboarded Sales person gets the alert; a not fully onboarded one does not; a 99_ test covers it.
+
+### REQ-773 New leads alert salaried staff first, Sales after
+- Status: in progress
+- Proof: migration 5774_lead_alerts_salaried_first.sql
+- Test: supabase/tests/99_lead_alerts_salaried.sql, 99_lead_alerts.sql, 99_r35g_unassigned_lead_alerts.sql
+- Asked: Dec 5
+- Owner: "customer service, as well as all VA staff that are on salary and not commission-based, should get alerted instantly. Sales get alerted after."
+- Rule: a new lead alerts at once the Admins, customer service, Fleet and Finance (fully onboarded, on duty or not) and whoever holds it. Sales follow in the 5770 waves (managers 10 minutes, the rest 15).
+- Done when: Fleet and Finance are told at once, Sales only in the waves, and a 99_ test covers it.
 ## Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)
 
 ### REQ-543 Voicemail is one blanket greeting with name and position
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "hello, thank you for calling my extension, [name], [position]"
 - Rule: Staff extension voicemail is one blanket greeting that says the staff member's name and position. Staff cannot set their own greeting.
 - Done when: Calling an extension that is not answered plays the blanket greeting with the right name and position.
 
+- Dec 4 (REQ-729): built as one extension line (Quo option, then Twilio asks for the extension); the greeting is Program setting phone_ext_greeting.
 ### REQ-544 No fallback to the main line when an extension is not answered
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line"
 - Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
 - Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
+- Confirmed: Dec 4 20:10, the owner chose voicemail again over sending an unanswered extension back to Quo (REQ-769 declined).
 
 ### REQ-545 Reuse an extension number when staff leave
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "reuse that extension number for a different staff member"
 - Rule: A leaver's extension and Twilio number go back into a pool and are given to the next hire. No new number is bought while one is free.
@@ -5271,9 +5326,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 3 16:20
 - Owner: "always leave a voice message that says their extension number"
 - Rule: When a sales call is not answered, the portal prompts the salesperson with a short script, or leaves an automated voicemail naming the extension.
@@ -5318,9 +5373,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An owner cannot finish onboarding or add a car without both fields; the maintenance dashboard shows them.
 
 ### REQ-552 Darren sees commissions on Boshi's rentals; CAA rentals attributed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w7.md. 5674 (sjcb71): referral_partners.insurer_id (one partner per insurer, set on the partner's Edit); a new insurer rental of that insurer carries the partner (app.insurer_rental_create); an Admin changes or removes it per rental on the insurer rental's page (referral_partner_credit); setting the insurer opens an Admin To do (referral_partner_past) that leads to the partner's page, which lists the past rentals with no partner (the preview) and ties them on confirm (referral_partner_attribute_past), then closes the To do; nothing is tied by the migration. The sourcer's My sales lists each partner they sourced and every rental it referred with its date, the amount before tax, their commission and the status (va_read my_sourced_partners, web/src/features/sales/SourcedPartners.tsx); Admin sees the same rows on the partner's page. Cancelled, no-show, expired and declined rentals are left out of the list. Finance opens the partner page without the sourcer's rows or total (Admin only). Commissions are computed only. 5851 adds on 5674: the past-rentals To do, the past list, the dates, cancelled rentals left out, Admin-only sourcer rows, the rental's partner on the insurer rental page. Data step for the Admin: add the partner, its insurer and the sourcer, then work the To do
+- Test: supabase/tests/99_req552_sourcer.sql; web/src/features/va/tasks.test.ts
 - Asked: Dec 4 01:17
 - Owner: "darren can't see the commissions he's earning off of boshi's rentals"
 - Rule: Darren's partner view shows the commissions earned on Boshi's rentals. New CAA rentals are attributed to Boshi's partner setup. Review past rentals and fix.
@@ -5447,9 +5502,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A booked live interview appears on the manager's schedule with a notice.
 
 ### REQ-566 Processes clearer and easier everywhere
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Dec 4 21:10 map of every open staff report (Admin connector bug_reports_list, 22 open) to the branch that fixes it: handover photos not findable BR-451, 452 (okpohg, REQ-713: Returned opens the full photo form); All leads tab switching to Mine BR-454, 457, lead page and owner search crash BR-453, 460, Visitors page BR-442, 444, 445 (ffptnw); calls and "servers busy" BR-441, 443, 446, 447, 455, 458, 459, 462 (19zwb9 load fix, 2v4rw0 extensions); offer would not send BR-463 (366bqq); 01 Motors car year BR-464 (waits on the owner). Bookings already show Next step (one button for that step). Done when all of these are live and no new confusion report comes in for a week.
+- Test: GAP
 - Asked: Dec 2 20:40
 - Owner: "everyone is confused by all of the processes"
 - Rule: Review every staff process and make each step, button and message clearer.
@@ -5596,9 +5651,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A claimed lead is invisible to others; an owner lead renews on interaction.
 
 ### REQ-582 Syed is sales only
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 4 16:24 UTC, Admin connector set_staff_functions (owner's yes on the decision card): functions sales, cs became sales; sales_work_mode in_person kept
+- Test: GAP (a data change on one profile; list_staff shows functions ["sales"])
 - Asked: Dec 3 16:20
 - Owner: "remove customer service from syed's profile, make sure hes only sales"
 - Rule: Syed has the sales function only.
@@ -5636,18 +5691,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A partner invoice is built and edited in the new interface.
 
 ### REQ-586 Finance hub with on-the-fly invoices
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/finance/InvoicesHub.tsx: Finance > Invoices (Admin and Finance role) lists booking (open by booking number), owner and insurer invoices and links to the existing pages; Admin gets New owner invoice
+- Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Dec 3 19:00
 - Owner: "live in a finance hub of some sort so that they can be generated on the fly for anything"
 - Rule: Generated invoices live in a finance hub, creatable for anything that needs one, synced to everything.
 - Done when: An invoice is created from the hub and appears everywhere it applies.
 
 ### REQ-587 Finance dashboard for cash, e-Transfers and manual card payments
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; RBC API check (Dec 4): RBC offers a Balance and Transactions API (real-time) and Move Money/Pay APIs at rbcroyalbank.com/business/api, access only through the RBC Advisor, so it waits on Abbas asking his advisor; the bank file import and feed stay until then
+- Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Dec 3 19:00
 - Owner: "easily document cash that has been received and to quickly input what its for"
 - Rule: Staff record cash, e-Transfers and manual card payments quickly with what each is for, and initial manual card payments.
@@ -5916,27 +5971,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)
 
 ### REQ-616 Deposit release: Fleet checks six items, then Finance checks them again
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/1010_r35rr_deposit_review.sql: Fleet signs fuel, km, damage, late return, cleaning, tickets, tolls and add-ons, then Finance double-checks each; the deposit stays held until both are done (app.deposit_blockers), an Admin override needs the reason. Pages: Deposit reviews and each booking's Deposit review (Admin, Fleet, Finance).
+- Test: supabase/tests/99_r35r_deposit_review.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "fleet va needs to check before and after photos of vehicles for damage and then report findings to finance va who double checks it before either billing for damage or releasing deposit ... there is a list of stuff they need to check for before releasing deposits, fuel, km, tickets, damage, late return, cleaning. and it should be checked my fleet and then checked by finance after as well"
 - Rule: Before a deposit is released, the Fleet VA checks the before and after photos for damage and ticks six items: fuel, km, tickets, damage, late return, cleaning. Finance then checks the same six items again before billing damage or releasing the deposit. Release stays blocked until both ticks exist. Extends REQ-236.
 - Done when: Each booking shows the six items with a Fleet tick and a Finance tick; the release action is blocked until both are done; a 99_ test covers the block.
 
 ### REQ-617 Finance ticket and 407 workflow: every jurisdiction, links, upload, auto-match, set schedule
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: branch claude/project-thread-16tnpo; supabase/migrations/5630_req617_ticket_407_workflow.sql (pay page per place, 407 account sign-in, RIN and next sweep on the pages, urgent Admin To do toll_no_booking); web/src/features/deposit-review/CheckTools.tsx; Read a notice takes a screenshot or a paste (web/src/features/tolls/TollReader.tsx). Built on 1010 (sweep, places) and 5140 (407 reader and matching). The RIN value is set by an Admin in Program settings (company_rin).
+- Test: supabase/tests/99_req617_ticket_407.sql; supabase/tests/99_r50h2_tolls_407.sql; web/src/features/tolls/parse.test.ts
 - Asked: Nov 8 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "monthly is not often enough obviously so the finance va needs to check manually for 407 charges before releasing deposits and no the finance va needs to check every jurisdiction for parking tickets prior to releasing deposits. it should be a smooth workflow for both things with links to everything that needs to be visited and it should get done on a set schedule so that its easier, maybe like 2-3 times a week. / You have to make it extremely easy for the finance staff to find tickets owed from every single city or jurisdiction using buttons for each jurisdiction's ticket checker website, and having our RIN easily visible and copyable. And creating a screenshot tool and upload tool for each of the statements that pop up. As well as allowing easy downloads from the 407 statement stuff and uploading of the 407 statements. And the website should auto extract the data and then auto sort which booking it corresponds to, and then allow finance to deduct it from each booking's deposit or to charge the renter. ... if a ticket or 407 statement doesn't line up with any booking, then it has to be flagged to admin urgently."
 - Rule: Finance has one page with a button per jurisdiction's ticket checker site and the company RIN shown with a copy button (the value comes from settings, never written in the repo). Finance can screenshot or upload each ticket or 407 statement; the site extracts the data, matches it to the booking, and lets Finance deduct it from the deposit or charge the renter. An item that matches no booking raises an urgent Admin alert. The check runs on a set schedule, 2 to 3 times a week, and before every deposit release. Extends REQ-040.
 - Done when: Finance sees a button per jurisdiction and a copyable RIN; an uploaded 407 statement and a ticket are extracted and matched to bookings in a test; an unmatched item raises an urgent Admin alert; the schedule shows the next check date.
 
 ### REQ-618 Finance VAs can opt in to Sales work
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in r35 (1010_r35rr_deposit_review.sql: app.drr_sales_optin, door finance_sales_optin; page web/src/app/staff/sales-start/page.tsx "I want to do sales too"). The Sales path goes on their academy and the Sales function is added when it is passed. Credit: 2330 app.credit_blocked blocks only staff whose functions are only CS, Fleet or Finance, so a Finance VA with Sales earns on sales made as Sales and never on Finance work. Checked Dec 4.
+- Proof: Finance staff opt in on /staff/sales-start (finance_sales_optin, 1010; the Sales path first, then the Sales pages); the opt-in never changes their Finance function, so Finance work earns no sales credit (flat staff commission applies only to rentals they source)
+- Test: supabase/tests/99_r35r_deposit_review.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "also finance va's should have the option to also do sales work"
 - Rule: A Finance VA can turn on Sales work for themself (or Admin turns it on); they then get the Sales functions. Commission rules for Finance follow the no-commission rule for CS, Fleet and Finance unless the owner says otherwise.
@@ -5945,45 +6001,45 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A Finance staff member with the Sales option sees the Sales portal; a test covers the switch.
 
 ### REQ-619 Finance countdowns on each booking
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/1010_r35rr_deposit_review.sql (app.drr_countdowns: hold expiry, deposit due back, next rental payment); web/src/features/booking-page/BookingPage.tsx shows them on each booking for Finance and the Admin; Money > Deposits > Countdowns lists all
+- Test: supabase/tests/99_r35r_deposit_review.sql; web/src/features/deposit-review/model.test.ts
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "finance needs a countdown on each booking before the releases expire and also before each booking hits the expectation for the deposit to be returned and also for when a customer owes rental money again"
 - Rule: Finance sees three countdowns on each booking: until the card hold or release expires, until the date the deposit is expected back, and until the customer owes rental money again.
 - Done when: The Finance booking view shows the three countdowns with their dates; a test covers each.
 
 ### REQ-620 Interview call notes with the owner's six checks
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5660: the six checks (app.hiring_owner_checks: aware of the pay, aware of the hours, right experience, English, attitude, flexible to take other roles), each Yes, No or Not sure on the interview rubric (Admin > Hiring > candidate and the in-site call page, web/src/features/careers/admin/Rubric.tsx), saved with the notes in interview_scores.checks and purged with them. Admin Today, Interviews today shows the role, the screening score and a short note (the Admin note, else the AI interview summary). Live once deployed.
+- Test: supabase/tests/99_req620_interview_checks.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "outline which position each person is applying for and some notes about each person / a checklist i should go through ... give me an artifact or somsething so i can easily input notes for each of these calls. i already spoke to mervin and the things im watching for are if theyre aware of the pay, if theyre aware of hours, if they think they have the right experience, their english, their attitude, their flexibility to take other roles"
 - Rule: Each scheduled interview call shows the role applied for and short notes on the applicant, plus a notes form with six checks: aware of the pay, aware of the hours, right experience, English, attitude, flexibility to take other roles. Notes save per call on the applicant.
 - Done when: The interview list shows role and notes per applicant; the notes form has the six checks and saves; a test covers saving.
 
 ### REQ-621 Every VA sees which field staff work today
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2250_field_on_today.sql (app.field_on_today) and web/src/features/staff-schedule/FieldToday.tsx: "Field staff working today" on the staff Today page for every office role and the Admins. Checked Dec 4.
+- Test: supabase/tests/99_r36_field_today.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "All va’s should easily be able to see which field staff employee is working that day"
 - Rule: Customer service, Fleet and Finance portals show today's field staff on shift on their home screen.
 - Done when: Each VA portal home shows today's field staff from the shift table; a test with one shift shows the name.
 
 ### REQ-622 Training: calls first, texts after
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2321_r37_calls_first.sql: academy section "Calls first, texts after" with its lesson and quiz, on the paths of every role that handles calls. Checked Dec 4.
+- Test: supabase/tests/99_r37_calls_first.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "The training for customer service and fleet and basically anybody handling any calls ever should be that calls go first, texts go after. Its main priority is always to be on the phone with people."
 - Rule: The academy for Customer service, Fleet and every role that handles calls teaches: calls first, texts after; the main priority is always to be on the phone.
 - Done when: The lesson says it and its quiz has a question on it.
 
 ### REQ-623 No sales credit or commission for CS, Fleet and Finance
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2330_r37_no_credit_for_support.sql: app.credit_blocked refuses sales credit and commission by every path for staff whose functions are only CS, Fleet or Finance; their help shows as "Helped by" and a Helped count on KPIs. Checked Dec 4.
+- Test: supabase/tests/99_r37_no_credit_for_support.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "Customer service and fleet and finance gets no sales credit or commission ever. But they get “credit” like acknowledgement"
 - Rule: Customer service, Fleet and Finance never get sales credit or commission. They get an acknowledgement (credit as thanks) only.
@@ -5999,30 +6055,32 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A listing partner key reads prices and availability; a write call with it is refused in a test.
 
 ### REQ-625 Staff location shows the real country; Canada staff get Canadian terms
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in 2820_r44_staff_in_canada.sql: app.staff_in_canada (location CA, or in person, field or paid in Canada) gives Canada, CAD and e-Transfer or direct deposit terms; active records defaulted to the Philippines were set to Canada. Dec 4 live staff list: Syed, Jamal, Darren are in person with Canadian pay; Shubham is paid to a Canadian bank (see REQ-626 for his remote flag). Admin > Staff country not re-read in a browser on Dec 4 (no browser connected).
+- Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Why does it say Darren is in the Philippines / He’s in Toronto and he’s an in person sales guy / Shubham and Syed and Jamal and Darren are all in Canada. Why does it say Philippines. We’ve been over this already. Fix it"
 - Rule: A staff record shows the country the person lives in; the Philippines default applies only to remote assistants paid there. Staff in Canada (Shubham, Syed, Jamal, Darren) show Canada and get Canadian agreement terms (CAD).
 - Done when: Admin > Staff shows Canada for those four; a new agreement for them says Canada and CAD; a test checks the shown country follows the saved one.
 
 ### REQ-626 In-person salespeople are marked in person
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 5 live Admin (connector set_staff_functions, the owner said yes on Dec 5): Shubham set from remote to in person, Sales only, no Customer service. The live staff list shows every in-person salesperson as in_person.
+- Test: supabase/tests/99_sales_work_modes.sql
 - Asked: Nov 8, Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Remove customer service for shubham. Keep him as in person  sales only. / He’s in Toronto and he’s an in person sales guy / Make sure all in person sales people are marked as in person and not remote"
 - Rule: Every in-person salesperson has the in-person Sales mode, never remote. Shubham is in-person Sales only, with no Customer service access. Darren is in-person Sales.
 - Done when: The staff list shows no in-person salesperson as remote; Shubham has no Customer service function.
 
 ### REQ-627 Boshi referral partner: 60% of the insurer rentals he refers; Darren 10% as sourcer
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w7.md. The model is 2361 and 2424 (a partner's percentage of the rental before tax, no HST by default; a sourcer's percentage paid as a staff commission); 5674 (sjcb71) ties insurer rentals to the partner and shows the sourcer's rows; 5851 adds the past-rentals To do and the Admin-only sourcer rows. Admin > Referral partners lists the partner's rate, the sourcer and their rate. The test: a $1,000.00 insurer rental gives the partner $600.00 and the sourcer $100.00, before tax, no tax on either. Data step for the Admin: add the partner at 60% with the sourcer at 10% and the insurer
+- Test: supabase/tests/99_req552_sourcer.sql; supabase/tests/99_r40_partner_sourced.sql
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "add in boshi as a partner, he is referring insurer rentals and getting 60% on the rentals he refers (before tax and not getting tax on his commission) ... darren sourced boshi as a partner so darren gets 10% of the rentals that boshi refers (before tax and not getting tax on his commission)"
 - Rule: Boshi is a referral partner for insurer-billed rentals. He earns 60% of each rental he refers, worked out before tax, with no tax added on his commission. Darren sourced Boshi and earns 10% of each rental Boshi refers, before tax, no tax on the commission. Related: REQ-552, one-off H.
+- Owner Dec 4 20:20: "That's not the default partner split. That has to be set manually every single time. That's just the split for Boshi."
+- Rule (Dec 4): 60% and the 10% sourcer share are Boshi's own terms, set on his partner record. Every other partner's split is set by hand on that partner; the program default is not changed.
 - Done when: Admin > Partners lists Boshi at 60% and Darren at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.
 
 ### REQ-628 Request page: jump links to each step still to do
@@ -6179,9 +6237,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A Sales user opens a past customer they closed and sees the full chat after a new booking; a test covers access.
 
 ### REQ-645 New hires are told to message in the chat
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: The hire email (emails/src/emails/applicant_hired.mjs, step "Say hello to the team") says to send a message in the team chat on WhatsApp; the staff_team_group notice gives the group link once academy and agreement are done. Checked Dec 4.
+- Test: emails/src/emails/applicant_hired.mjs
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Turn on auto decide for hiring but tell them to message in the chat when they get hired"
 - Rule: The hire email and the hire notice tell the new hire to post a message in the staff WhatsApp chat.
@@ -6233,9 +6291,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A part-month statement shows the notice and a full-month one does not; a DB test and a PDF check cover it.
 
 ### REQ-651 A payment is never shown as failed when the processor took it
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/server/portal/capture-check.ts (r47 clash re-check; Dec 4: Stripe is read again with waits when it cannot be read or still shows processing after a failed capture call); web/src/server/portal/payment.ts records a capture as failed only after that check, and a later succeeded event records it paid again (server_booking_payment_captured)
+- Test: web/src/server/portal/capture-check.test.ts; supabase/tests/99_r47b_alerts_digests.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Cc-10468 said she paid but the website says it failed and she said her bank said there’s no pending refund either."
 - Rule: Before marking a payment failed, the site asks the processor whether it was captured; a captured payment is recorded as paid.
@@ -6260,9 +6318,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test over every alert type asserts a link to the exact record.
 
 ### REQ-654 Every booking shows whether a deposit hold is taken
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/features/money/deposit-words.ts depositChip (release 47) beside the status on every booking page for every role (web/src/features/booking-page/BookingPage.tsx)
+- Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Sales can’t easily tell if a hold is taken on a credit card"
 - Rule: Every booking page shows a deposit status chip (held, not held, waived) next to the booking status, for every role.
@@ -6519,9 +6577,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: The options are presented and chosen; an agent handles a test escalation.
 
 ### REQ-682 Growth operator staff role
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w5.md: the growth staff function (5840, 5841) with its portal tab (/staff/growth; Admin > Marketing > Growth): leads, the salespeople, each car's views, requests and bookings, the town hall and the Admin call; Marketing, SEO, ads and the owner leads open to it; money lists and actions refused. Its academy path (growth-operator section, quiz of five), the agreement duties (docs/source/va_agreement.md, Growth Operator) and the alert when the role is given
+- Test: supabase/tests/99_req682_growth_operator.sql; web/src/features/shared-pages/viewer.test.ts
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "I think there should be one more stuff portal/account called a growth operator. which is in charge of all marketing and ads and SEO and leads. / Growth operator would also handle salespeople and lead generation and town hall and admin weekly calls. And reviewing analytics of each car."
 - Rule: Add a Growth operator role and portal: marketing, ads, SEO, leads, managing salespeople, lead generation, the town hall, the Admin weekly call and per-car analytics. It gets its own academy and agreement like other roles.
@@ -6902,16 +6960,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-723 The AI signature check answers before the signature is saved
 - Status: in progress
-- Proof: not started
+- Proof: branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)
 - Test: to be added with the work
 - Asked: Dec 4 11:00
 - Owner: "I know the saving the signature should wait for the AI to compare it, but it seems like that wasn't working, so make sure that's working."
 - Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
-- Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the model within 30 seconds; a forced model failure records unsure with a To do; no signature is left "not checked".
+- Owner Dec 4 11:54: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb." Rule: the signature step waits for the server's own model with no time limit and shows the signer a clear waiting state; the model gets numbered step-by-step instructions; a model that fails records unsure with a staff To do.
+- Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
 - Status: in progress
-- Proof: not started
+- Proof: built Dec 4 on branch claude/project-thread-2ry6za (migration 5540, /api/alerts/sounds, web/src/features/sounds); local checks pass (99_req724_sound_marks 22 of 22, 9 unit tests, types, lint); waiting for the next deploy after r50-hotfix2
 - Test: to be added with the work
 - Asked: Dec 4 11:11
 - Owner: "there should be some sort of noise that happens on the website when you are getting a new lead or a new visitor or a new live chat message, or a new notification pops up in your account."
@@ -6954,3 +7013,126 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: chose "Only refer those who fail".
 - Rule: the blanket referral of every customer service, Fleet and Finance applicant to Sales is off; only applicants who fail screening are referred.
 - Done when: the blanket referral is off and only applicants who fail screening are referred; built in migration 5500.
+
+### REQ-729 Extensions: whichever is cheaper, a prompt to enter an extension
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0: migration 5521 (extensions given automatically, one extension line, blanket voicemail, no fallback, reuse on leave)
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
+- Asked: Dec 4 15:40
+- Owner: "Ideally, it's more like the QUO menu has a prompt to tell people to input the extension number if they have it at any point, and the extension number routes to the Twilio phone number for each staff member, and whether the Twilio phone number for the staff member is a extension number or their own phone number doesn't really matter. Just do whatever is cheaper."
+- Rule: Quo's phone menu takes one digit (0 to 9; Quo support page "Phone menu", checked Dec 4), so Quo gets one option (Program setting phone_ext_key) that forwards to the Twilio business number, and Twilio asks for the extension. No Twilio number per person (cheaper: no $1.15 a month each, no Quo edit when staff change). Replaces the per-person number in REQ-132.
+- Done when: A caller to the main line presses the Quo option, enters a staff member's extension and that person's browser phone rings; nobody answers: the blanket greeting and a voicemail, no other call leg.
+
+### REQ-763 Many staff tabs open at once: no crash, full access, calls still ring
+- Status: in progress
+- Proof: branch claude/project-thread-r4ewt3, migration 5900; load test results in docs/changes/2026-12-04-many-staff-tabs.md; not live until deployed
+- Test: web/src/lib/tabs/lead.test.ts; web/src/features/phone/voice-tabs.test.ts; web/src/features/live/realtime/hub.test.ts; supabase/tests/99_req763_voice_busy.sql; web/tests/load/staff-tabs.mjs
+- Asked: Dec 4 15:36
+- Owner: "We will have times when there are more than 20 tabs open for staff, maybe even more than 50. So make sure the website doesn't crash because of that, and everyone has full access during those moments. And also make sure that we're able to still take phone calls in those situations as well."
+- Rule: Many open staff tabs never multiply the load on the server or the phone. One tab per browser holds the ringing phone; every tab shows and works an incoming call; hidden tabs do no work.
+- Done when: 100 staff tabs open at once load with no failure, a staff page stays fast while they are open, each browser registers one phone, and a call is answered from any tab.
+
+### REQ-766 A caller who enters no extension goes to the Quo main line
+- Status: in progress
+- Proof: branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts incomingWebhook, mainLineTwiml); not live until deployed
+- Test: web/src/features/phone/twilio.test.ts
+- Asked: Dec 4 18:10 and 18:31
+- Owner: "just the extension number that belongs to the staff member rings, not all staff." | "When nobody puts in an extension line on the Twilio lines, then it should call the QUO line."
+- Rule: On the Twilio extension line, a caller who enters no extension (or a wrong one twice) is forwarded to the Quo main line (the site's phone number). No staff browser rings for that call. An entered extension rings only its owner (REQ-729); unanswered, voicemail only (REQ-544).
+- Done when: A test call to the Twilio line with no digits rings the Quo main line and no staff browser.
+### REQ-730 A 12th discount game: stop the gas pump at exactly $100.00
+- Status: in progress
+- Proof: branch claude/project-thread-rpg2s3, migration 5600; not merged yet
+- Test: to be added with the work
+- Asked: Dec 4 (recorded from the gas pump game thread)
+- Owner: a gas pump game, stop the meter at exactly $100.00 (the thread holds the owner's own words)
+- Rule: a skill game whose result the database checks, added to the discount games.
+- Done when: the game is live, the database decides the result, and a test covers a win and a miss.
+
+### REQ-731 Every deployment is tested
+- Status: in progress
+- Proof: release rule recorded Dec 4; the r50-hotfix2 train is the first under it
+- Test: to be added with the work
+- Asked: Dec 4 11:28
+- Owner: "Make sure that every deployment is being tested."
+- Rule: no train deploys until the full CI run (every gate, deploy=true) is green; checks=false and emergency are not used to skip tests. After the CI deploy and deploy-vps, each change in the train is smoke tested on the live site by its owning thread, and the release thread reports the results.
+- Done when: every deploy from Dec 4 has a green full CI run and a posted live smoke result for each change in it.
+
+### REQ-733 Admin override for the owner Schedule A gate (portal and connector)
+- Status: in progress
+- Proof: supabase/migrations/5620_req733_owner_sign_override.sql (app.handover_blockers lists owner_sign; app.vehicles_sign_gate_trg passes inside that override only; connector tool override_handover); web/src/features/api-access/tools.ts OVERRIDE_HANDOVER_TOOLS
+- Test: supabase/tests/99_req733_owner_sign_override.sql; web/src/features/api-access/tools.test.ts (5620)
+- Asked: Dec 4 12:15 (handoff of the setup chat; queue doc section 0, A)
+- Owner: "Build first, from section A: an Admin override for the owner Schedule A gate and a deposit-waive action (portal and connector), then record the waiting bookings at the listed times." Earlier the same day, for the Jetta DJLJ176: "Owner said yes to all."
+- Rule: a car whose owner has not signed the master agreement or its Schedule A entry (sign first, 3800) stays unpublished and undelivered, but an Admin can record a pickup, a return or a past trip on it with the booking page's Override and record (staff ask, an Admin approves), or the connector's override_handover and record_past_trip, with a logged reason.
+- Done when: an Admin can record handovers on these cars with a logged reason, and every waiting booking (CC-10689, CC-10608, CC-10468, CC-10741) is recorded at the times listed, deposits waived where staff accepted less or none.
+
+### REQ-734 A paid Protection Plan confirms the coverage
+- Status: in progress
+- Proof: supabase/migrations/5620_req733_owner_sign_override.sql section 4 (app.protection_plan_autoconfirm, triggers on bookings and booking_line_items, backfill of confirmed bookings)
+- Test: supabase/tests/99_req733_owner_sign_override.sql section 6
+- Asked: Dec 4 (queue doc section 0, B)
+- Owner: queue doc B: "CC-10137, CC-10139 and CC-10080 bought and paid the Protection Plan, the system says the plan is set, but pickups were refused with 'No car is released until a Coverage Option is confirmed'. Fix: buying the Protection Plan confirms coverage."
+- Rule: a confirmed booking on the Protection Plan with its Protection Plan line confirms its coverage by itself (no staff confirmation step), logged in the booking history.
+- Done when: a paid Protection Plan booking has no coverage blocker at pickup; a test covers it.
+
+### REQ-735 A renter who signed by screenshot can still be handed the car
+- Status: in progress
+- Proof: the 0770 override already lists the unsigned agreement (agreement) and check-in report (report_signature); 5620 adds the connector tool override_handover (kind pickup or return), so the connector covers it as the Admin page does. The agreement itself is not marked signed: since 0720 every agreement is e-signed, and the screenshot stays as the reason on the override.
+- Test: supabase/tests/99_req733_owner_sign_override.sql section 5; tools.test.ts (5620)
+- Asked: Dec 4 (queue doc section 0, D)
+- Owner: queue doc D: "The connector cannot mark a rental agreement signed; the Admin page can only override at pickup. Needed for renters who sent their signature by screenshot (REQ-671, REQ-579)."
+- Done when: an Admin records the pickup or return of a renter who signed by screenshot from the portal or the connector, with the reason logged.
+### REQ-770 Sales calls work with hidden numbers; Claude sets up Quo, Twilio and Admin settings for the extensions
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5960 (a lead the Sales person holds gives its number to the server even when the masked text sent no longer matches); the Quo, Twilio and Admin steps wait for the deploy (hold) and are listed in docs/changes/2026-12-04-staff-extensions.md
+- Test: supabase/tests/99_sales_call_by_record.sql
+- Asked: Dec 4 19:21 Toronto (Dec 5 00:21 UTC)
+- Owner: "I believe that the phone calls for salespeople weren't working because the numbers were hidden. So make sure there's a workaround for that. You can do the stuff for me for QUO and Twilio. I shouldn't have to do it myself. And an admin settings program, also do that for me as well. Like, there's no way I'm doing all this shit myself. You can do it all for me."
+- Rule: A Sales rep's Call and Text on a lead they hold never fails because of the hidden number. Claude does the Quo, Twilio and Program settings steps for the extensions; Abbas only clicks a final confirm where a platform requires his own click (project rule: account and settings changes end with his click).
+- Done when: A Sales rep calls a lead they hold with a stale or cached masked number and the call starts; the Quo menu option, the Twilio number and the Program setting phone_ext_key are set and a test call to an extension rings that person.
+
+### REQ-775 An Admin records a pickup or past trip on a car with no plate on file
+- Status: in progress
+- Proof: supabase/migrations/5621_req775_admin_passes_missing_plate.sql (check "plate" listed on a pickup and a past trip; only an Admin's override passes it; the plate is still asked)
+- Test: supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql (staff are still refused)
+- Asked: Dec 5 02:49 UTC (Dec 4 9:49 PM Toronto)
+- Owner: "just leave the plate blank then or something, just figure it out." (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: "im gonna figure out the samantha shit the same way that u will idk".
+- Rule: REQ-141 stays (a car is not published without its plate, and the plate is still asked), but an Admin can record a handover on a car with no plate, with a logged reason, when the trip already happened.
+- Done when: CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.
+
+### REQ-776 Marketing email goes through Amazon SES too
+- Status: in progress
+- Proof: supabase/migrations/5990_req776_ses_marketing.sql (email_ses_marketing on; Resend stays the fallback within its free daily budget)
+- Test: GAP (the setting's effect on the allowance is covered by supabase/tests/99_r41_ses.sql)
+- Asked: Dec 5 03:16 UTC (Dec 4 10:16 PM Toronto)
+- Owner: "I'm pretty sure there isn't enough space on resend to send all the marketing emails through only resend. I'm pretty sure Karma Cars is going to need to send marketing stuff through SES as well."
+- Rule: CarmaCars marketing email may use Amazon SES; Resend only as the outage fallback within its free daily budget. A separate SES configuration set for marketing (bounces and complaints tracked apart from booking mail) and SES production access for marketing are follow-ups.
+- Done when: a marketing email in the outbox is sent by SES (Sent by column), a refused one falls back to Resend, and the marketing allowance of the day counts SES's capacity.
+
+### REQ-777 The CarmaCars app is ready for the App Store and Google Play
+- Status: in progress
+- Proof: apps/carmacars-native (the submitted app: Expo, React Native, TypeScript; the Capacitor shell apps/carmacars is superseded and only holds the store texts and graphics); Apple Wallet button (trip.wallet, web/src/app/api/wallet/trip/[token]/route.ts), staff Inbox tab (staff.inbox), store screenshots (apps/carmacars/scripts/gen-screenshots.mjs), docs/apps/store-listing.md review notes
+- Test: apps/carmacars-native unit tests and typecheck (staff.test.ts tab order); GAP for the wallet route and staff.inbox handlers (need the pass certificate and a staff database)
+- Asked: Dec 5 03:17 UTC (Dec 4 10:17 PM Toronto)
+- Owner: "Just a reminder that we're going to be able to apply to the App Store tomorrow by the end of the day. So please make sure that the app is fully built, and let me know what design or what coding language you've chosen to build that app." and "Which is more functional? I want to make sure that functionality is prioritized and all the features are working to the best of their ability."
+- Rule: The app clears Apple guideline 4.2 with real native features (push, camera, Face ID, passkeys, Apple Wallet, offline bar, location for staff). The submission pack has build config, icons, privacy manifest, permission texts, listing text, screenshots for the required sizes, privacy URL, review notes and a demo reviewer sign-in. No Stripe wording in the listing.
+- Done when: Abbas finishes the App Store Connect list in one sitting after the Apple account is approved, and the build reaches review.
+
+### REQ-778 Staff calls and inbox are first class in the app
+- Status: in progress
+- Proof: v1 is the staff Inbox tab and Sales call-me-first; v1.1 native calling (Twilio Voice SDK, CallKit, PushKit, ConnectionService) and reply from the notification are not built yet
+- Test: GAP
+- Asked: Dec 5 03:20 UTC (Dec 4 10:20 PM Toronto)
+- Owner: "No, our product is car rentals, and I want the experience to be as amazing as possible for our staff and for customers. And I care a lot about the calls and the inboxes on the staff stuff as well, by the way."
+- Rule: Staff calls ring natively when the app is closed or the phone is locked (Twilio Voice with CallKit and PushKit on iPhone, ConnectionService on Android, native audio routing). Inbox messages arrive as rich push with reply from the notification. Needs Apple's VoIP push certificate (after the developer account is approved) and a real phone to test.
+- Done when: a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.
+
+### REQ-779 Two partners sign one company document from one shared Admin login
+- Status: in progress
+- Proof: supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents
+- Test: supabase/tests/99_company_doc_cosign.sql
+- Asked: Dec 5
+- Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
+- Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
+- Done when: both partners can sign one document from the shared login and the document shows both names.

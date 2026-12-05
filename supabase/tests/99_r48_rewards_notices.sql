@@ -161,12 +161,12 @@ update users set marketing_unsubscribed_at = null where id = test.id('rn48_t');
 -- the Admin's list: every Rewards email with its switch and counts of 30 days
 update notification_outbox set status = 'sent', sent_at = now() where code = 'renter_rewards_points' and renter_id = test.id('renter:rn48_r');
 create temp table rn48_l as select public.door(test.id('rn48_admin'), null, 'admin_read', 'rewards', '{}'::jsonb) v;
-select test.eq('Settings > Rewards lists the twelve Rewards emails, with their counts',
+select test.eq('Settings > Rewards lists the fourteen Rewards emails, with their counts',
   (select jsonb_array_length(v -> 'notices' -> 'items') from rn48_l) || '/' ||
   (select (x ->> 'sent_30d') || ':' || ((x ->> 'notices_30d')::int = (select count(*) from notifications where code = 'renter_rewards_points' and created_at > now() - interval '30 days')) || ':' || (x ->> 'enabled')
      from rn48_l, jsonb_array_elements(v -> 'notices' -> 'items') x where x ->> 'code' = 'renter_rewards_points'),
-  '12/' || (select count(*) from notification_outbox where code = 'renter_rewards_points' and status = 'sent' and sent_at > now() - interval '30 days')::text || ':true:true');
-select test.ok('the twelve, starting with the welcome', (select jsonb_array_length(v -> 'notices' -> 'items') = 12 and v -> 'notices' -> 'items' -> 0 ->> 'code' = 'renter_rewards_welcome' from rn48_l));
+  '14/' || (select count(*) from notification_outbox where code = 'renter_rewards_points' and status = 'sent' and sent_at > now() - interval '30 days')::text || ':true:true');
+select test.ok('the fourteen, starting with the welcome', (select jsonb_array_length(v -> 'notices' -> 'items') = 14 and v -> 'notices' -> 'items' -> 0 ->> 'code' = 'renter_rewards_welcome' from rn48_l));
 
 -- ================================================================ 5. birthday and holiday rewards in the price
 select test.eq('the holidays by their rules: Good Friday, Victoria Day, Thanksgiving 2027',
@@ -248,7 +248,7 @@ select test.eq('no leftover {{tag}}: every Rewards email has every value, and no
     where o.code like 'renter\_rewards\_%' and (cardinality(o.missing_variables) > 0
        or exists (select 1 from regexp_matches(c.subject || ' ' || coalesce(c.preheader, ''), '\{\{\s*([a-z0-9_]+)\s*\}\}', 'g') m where not o.payload ? m[1])))
   || '/' || (select count(*) from notifications where code like 'renter\_rewards\_%' and (title ~ '\{\{' or coalesce(body, '') ~ '\{\{'))
-  || '/' || (select count(distinct code) from notification_outbox where code = any (app.rewards_notice_codes())), '0/0/11');
+  || '/' || (select count(distinct code) from notification_outbox where code = any (app.rewards_notice_codes())), '0/0/13');
 -- the Admin sets a tier's percents and the holidays
 select public.door(test.id('rn48_admin'), null, 'admin_do', 'rewards_occasion_tier_save', '{"code": "gold", "birthday_bps": 500, "enabled": true}'::jsonb);
 select test.eq('a tier''s birthday percent changed', app.rewards_occasion(test.id('renter:rn48_b'), '2027-05-05 14:00+00') ->> 'bps', '500');

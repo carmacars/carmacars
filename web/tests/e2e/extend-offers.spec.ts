@@ -4,7 +4,7 @@ import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, db, noOverflow, watch } from './helpers';
 import { PW, seedOwner } from './portal-design-seed';
 
-// The renter's Extend panel (docs/changes/2026-11-07-extend-offers.md), at 375 and 1440: the six offers with their new
+// The renter's Extend panel (docs/changes/2026-11-07-extend-offers.md), at 375 and 1440: the seven offers with their new
 // return, price, regular price struck through and saving; an option the car cannot take is disabled with its reason and
 // "Available until"; one tap pays with the card on file and the confirmation shows the new return; without a card the tap
 // opens the pay page (0482). Axe (no serious or
@@ -19,7 +19,7 @@ async function check(page: Page, where: string) {
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
 }
 
-test('renter Extend panel: six offers, the reason of a taken one, one tap to pay, the new return', async ({ page }) => {
+test('renter Extend panel: seven offers, the reason of a taken one, one tap to pay, the new return', async ({ page }) => {
   test.setTimeout(180_000);
   const sql = db();
   await sql`delete from app.rate_limit_hits`;
@@ -66,7 +66,7 @@ test('renter Extend panel: six offers, the reason of a taken one, one tap to pay
     await page.waitForLoadState('networkidle');
 
     const panel = page.getByTestId('extend-panel');
-    for (const code of ['1h', '3h', '1d', '3d', '1w', '1m']) await expect(panel.getByTestId(`extend-opt-${code}`)).toBeVisible();
+    for (const code of ['1h', '3h', '6h', '1d', '3d', '1w', '1m']) await expect(panel.getByTestId(`extend-opt-${code}`)).toBeVisible();
     // the prices come from the database
     const [x] = await sql`select app.extension_offers(b.id) x from bookings b where b.booking_number = ${number}`;
     const opt = (c: string) => (x!.x.options as Array<Record<string, unknown>>).find((y) => y.code === c)!;

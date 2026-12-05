@@ -1,5 +1,8 @@
 -- 99: the owner pipeline and its follow-ups (migration 0217). Fixtures start with "opl".
 select test.suite('99 owner pipeline');
+-- REQ-691: this file is not about a new lead's first touch (the welcome email, text and call, 5650); that has its own test
+create temp table lft_was as select lead_first_touch_enabled from program_settings;
+update program_settings set lead_first_touch_enabled = false;
 select test.mk_user('opl_admin', 'admin');
 select test.mk_user('opl_sales', 'va', 'sales');
 select test.mk_user('opl_fin', 'va', 'finance');
@@ -66,3 +69,4 @@ select test.throws('only an Admin marks it paid', format($s$select public.door(%
 select public.door(test.id('opl_admin'), 'aal2', 'admin_do', 'owner_referral_credit_paid', jsonb_build_object('id', (select c.id from owner_referral_credits c, opl where c.lead_id = opl.id)));
 select test.ok('paid', exists (select 1 from owner_referral_credits c, opl where c.lead_id = opl.id and c.status = 'paid'));
 select test.ok('every active owner has a referral code', not exists (select 1 from owners where status = 'active' and referral_code is null));
+update program_settings set lead_first_touch_enabled = w.lead_first_touch_enabled from lft_was w;

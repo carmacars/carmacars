@@ -23,7 +23,15 @@ const schema = z.object({
   /** r50: the card processor (src/integrations/payments/provider.ts). helcim: HelcimPay.js and the Helcim Payment API (Stripe
    *  closed the account); stripe: kept selectable in case it is restored; off: no card payments (e-Transfer only); fake: local
    *  and tests. helcim without HELCIM_API_TOKEN counts as off. */
-  PAYMENTS_PROVIDER: z.enum(['stripe', 'helcim', 'off', 'fake']).default('fake'),
+  PAYMENTS_PROVIDER: z.enum(['airwallex', 'stripe', 'helcim', 'off', 'fake']).default('fake'),
+  /** REQ-741: Airwallex > Settings > Developer > API keys: the client id and the API key (docs/ops/airwallex-setup.md). Never in
+   *  code. airwallex without both counts as off. */
+  AIRWALLEX_CLIENT_ID: z.string().optional(),
+  AIRWALLEX_API_KEY: z.string().optional(),
+  /** REQ-741: Airwallex > Settings > Developer > Webhooks: the secret of the notification URL /api/webhooks/airwallex. */
+  AIRWALLEX_WEBHOOK_SECRET: z.string().optional(),
+  /** REQ-741: prod (live) or demo (the sandbox). */
+  AIRWALLEX_ENV: z.enum(['prod', 'demo']).default('prod'),
   /** r50: Helcim > All Tools > Integrations > API Access Configuration: the API token (docs/ops/helcim-setup.md). Never in code. */
   HELCIM_API_TOKEN: z.string().optional(),
   /** r50: Helcim > Integrations > Webhooks: the verifier token (base64) that signs each webhook. Never in code. */
@@ -42,23 +50,21 @@ const schema = z.object({
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET_PREFIX: z.string().default('carmacars-local-'),
+  /** 5562 (REQ-694): faxing an insurer estimate or invoice. telnyx needs TELNYX_API_KEY, FAX_CONNECTION_ID (a Fax Application) and
+   *  FAX_FROM_NUMBER (a fax-enabled number, +1...); off (the default) sends nothing; fake: local and tests. */
+  FAX_PROVIDER: z.enum(['telnyx', 'fake', 'off']).default('off'),
+  TELNYX_API_KEY: z.string().optional(),
+  /** the public key (base64) that signs Telnyx's webhooks: Mission Control > Keys & Credentials > Public Key */
+  TELNYX_PUBLIC_KEY: z.string().optional(),
+  FAX_CONNECTION_ID: z.string().optional(),
+  FAX_FROM_NUMBER: z.string().optional(),
   MAPS_PROVIDER: z.enum(['google', 'fake']).default('fake'),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
-  /** 0910: Google Gemini, the vision fallback when set (free trial tier: its quota and model errors fall back to typing) */
-  GEMINI_API_KEY: z.string().optional(),
-  GEMINI_VISION_MODEL: z.string().optional(),
-  /** r45 (2840): the model of the second pass on a made listing photo (default gemini-2.5-flash). */
-  GEMINI_CHECK_MODEL: z.string().optional(),
-  /** r48 (3030): where a Gemini call refused for its location is sent instead (default: the database API's /gemini route). */
-  GEMINI_RELAY_URL: z.string().optional(),
-  /** r48 (3070): the text and speech model when Gemini stands in for Workers AI on the company's server (default gemini-2.5-flash). */
-  GEMINI_TEXT_MODEL: z.string().optional(),
   // r48 O (3080): the local background remover (rembg's server, `rembg s`, in a container on the company server) for the
   // cutouts of the decorative sections; unset: no cutout is made and the sections keep their photos
   REMBG_URL: z.string().url().optional(),
-  /** r48 part AI (3095): the server's own models (infra/vps/ai): Ollama (carmacars-llm) with a text and a vision model, and
-   *  whisper.cpp (carmacars-stt). Unset: no local link in the chain (src/integrations/ai/chain.ts). The digests are the
-   *  pinned first characters Ollama shows for each model; a model whose digest differs is not used. */
+  /** r48 part AI (3095), REQ-732: the server's own models (infra/vps/ai): Ollama (carmacars-llm) with a text and a vision model,
+   *  and whisper.cpp (carmacars-stt): the only AI of the site. Unset: no AI on this host. */
   LOCAL_LLM_URL: z.string().optional(),
   LOCAL_LLM_MODEL: z.string().optional(),
   LOCAL_LLM_DIGEST: z.string().optional(),
@@ -77,8 +83,8 @@ const schema = z.object({
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
   VIN_DECODER: z.enum(['vpic', 'fake']).default('fake'),
-  /** The listing pipeline: copy drafts (workers-ai: the Worker's AI binding) and photos (cloudflare: Images transformations). */
-  LLM_PROVIDER: z.enum(['workers-ai', 'gemini', 'fake']).default('fake'),
+  /** REQ-732: all AI is the server's own model (LOCAL_LLM_URL, LOCAL_STT_URL); `fake` turns it off (tests, local work). Any other value, an old `workers-ai` too, means the server's model. */
+  LLM_PROVIDER: z.string().default('fake'),
   PHOTO_PROVIDER: z.enum(['cloudflare', 'fake']).default('fake'),
   PHOTO_FAKE_MODE: z.enum(['ok', 'not_enabled']).default('ok'),
   PAYOUT_ENCRYPTION_KEY: z.string().min(32).optional(),
@@ -134,6 +140,12 @@ const schema = z.object({
   WALLET_WWDR_CERT: z.string().optional(),
   WALLET_PASS_TYPE_ID: z.string().optional(),
   WALLET_TEAM_ID: z.string().optional(),
+  /** Google Wallet stamp card (queue 240): the issuer ID of the Google Wallet console, and a service account (its email and
+   *  its RSA private key, PKCS#8 PEM) that is a user of that issuer. All three set: "Add to Google Wallet" shows on the
+   *  loyalty card and the card updates when a trip is stamped; any missing: hidden. */
+  GOOGLE_WALLET_ISSUER_ID: z.string().optional(),
+  GOOGLE_WALLET_SA_EMAIL: z.string().optional(),
+  GOOGLE_WALLET_SA_KEY: z.string().optional(),
   /** Phone and browser alerts (migration 0300): the VAPID key pair, URL-safe base64 (the public key the 65-byte P-256
    *  point, the private key its 32-byte d), from the vault secrets deploy_vapid_public_key and deploy_vapid_private_key.
    *  Both set and well formed: the alerts cards show and the push job sends. Otherwise alerts are off and hidden. */
@@ -167,7 +179,7 @@ export function env(): ServerEnv {
   if (e.APP_ENV === 'production') {
     if (e.DATA_BACKEND !== 'supabase') throw new Error('Production runs on Supabase (DATA_BACKEND=supabase).');
     if (e.TURNSTILE_PROVIDER === 'fake') throw new Error('Production checks public forms with Cloudflare Turnstile (or has it off), never the fake.');
-    if (e.PAYMENTS_PROVIDER === 'fake') throw new Error('Production takes card payments through Helcim or Stripe, or has cards off (PAYMENTS_PROVIDER=helcim|stripe|off), never the fake.');
+    if (e.PAYMENTS_PROVIDER !== 'airwallex' && e.PAYMENTS_PROVIDER !== 'off') throw new Error('Production takes card payments through Airwallex, or has cards off (PAYMENTS_PROVIDER=airwallex|off), never the fake.');
     if (!e.LINK_SIGNING_KEY) throw new Error('Production needs LINK_SIGNING_KEY.');
   }
   cached = e;

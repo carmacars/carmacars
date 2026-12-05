@@ -1,6 +1,8 @@
 -- 99: field jobs go only to field staff who passed the academy and hold a taken shift (migration 0880, release 35, part T,
 -- docs/changes/2026-11-08-r35-field-assign-gate.md). Fixtures "r35t"; example.test only.
 select test.suite('99 r35t field assignment gate');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 delete from field_shift_offers; delete from field_shift_plans; delete from field_shift_slots;

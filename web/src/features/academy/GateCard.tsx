@@ -16,6 +16,7 @@ export function AcademyGateCard({ g, refresh, link = false }: { g: GateState; re
             done="Cleared: that part of the portal opens again." fields={[{ name: 'reason', label: 'Reason (kept in the audit log)', required: true, placeholder: 'For example: shown in person how this page works' }]} /></li>)}</ul>
       </div>}
       {link && <p className="small"><Link prefetch={false} className="link" href={`/admin/academy/staff/${g.user_id}`}>Academy progress</Link></p>}
+      {!g.waiver && !g.done && <p className="small pa-prompt__error" data-testid="academy-waive-warning"><b>Do not use this unless you must.</b> Waivers are overused. Everyone finishes the first 6 sections ({g.passed} passed so far); a waiver is refused before that and waives only the rest.</p>}
       {g.waiver
         ? <Act action="academy_waive" payload={{ user_id: g.user_id, on: false }} label="Take the waiver back" testId="academy-unwaive" refresh={refresh} done="The gate holds them again until they pass." confirm="Hold them again until they pass the academy?" />
         : !g.done && <Act action="academy_waive" payload={{ user_id: g.user_id, on: true }} label="Waive the academy" testId="academy-waive" refresh={refresh} done="Waived: their portal is open."

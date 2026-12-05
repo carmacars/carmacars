@@ -6,6 +6,7 @@ import { vinListCreate, vinListPreview, type VinListResult, type VinRow } from '
 import { parseVinList, VIN_LIST_MAX } from './vin-list';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { VinScan } from '@/features/vin/VinScan';
 import { LEASED_NOT_ADVISED } from '@/features/owner/apply-schema';
 // Add cars from a list of VINs (r34, 0824): paste them or upload a CSV or text file; Preview decodes each VIN (year, make
 // and model) and checks it; the table shows what will be made and what will not, and why; Add makes every good car in
@@ -51,6 +52,8 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
       <p className="small muted">Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</p>
       <div className="field"><label className="label" htmlFor={`${id}-t`}>VINs</label>
         <textarea className="input ob-textarea" id={`${id}-t`} value={text} onChange={(e) => { setText(e.target.value); setRows(null); setMade(null); }} placeholder={'1HGCM82633A004352\n2T1BURHE0JC000000'} data-testid="vin-list-text" /></div>
+      {/* REQ-194: scan a VIN with the camera or read one from a photo: it is added as a new line */}
+      <div className="field"><span className="label">Or scan a VIN</span><VinScan prefix={`${id}-scan`} compact onVin={(vin) => { setText((t) => (t.split(/[\s,;]+/).includes(vin) ? t : `${t.trim() ? `${t.replace(/\s+$/, '')}\n` : ''}${vin}`)); setRows(null); setMade(null); }} /></div>
       <div className="field"><label className="label" htmlFor={`${id}-f`}>Or a file (CSV or text)</label>
         <input className="input" id={`${id}-f`} type="file" accept=".csv,.txt,text/csv,text/plain" data-testid="vin-list-file"
           onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (f.size > 512_000) { setErr('The file must be under 500 KB.'); return; } setText(await f.text()); setRows(null); setMade(null); }} /></div>

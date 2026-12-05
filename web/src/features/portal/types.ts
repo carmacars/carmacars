@@ -7,7 +7,7 @@ export interface Offer {
   pickup_at: string; return_at: string; billable_days: number; rental_charge_cents: number; discount_cents: number; deposit_cents: number;
   subtotal_cents: number; hst_cents: number; total_cents: number; insurer_share_cents: number; renter_due_cents: number;
   terms: Record<string, unknown> | null; line_items: OfferLine[] | null; responded_at: string | null; response_note: string | null;
-  vehicle: { slug: string; year: number; make: string; model: string } | null;
+  vehicle: { slug: string; year: number | null; make: string; model: string } | null;
 }
 export interface Line { id: string; charge_type: string; description: string; quantity: number; unit_amount_cents: number; amount_cents: number; hst_cents: number; stage: string; payment_id: string | null; created_at: string }
 export interface Payment { id: string; purpose: string; kind: string; amount_cents: number; status: string; card_brand: string | null; card_last4: string | null; processed_at: string | null; created_at: string }
@@ -37,7 +37,7 @@ export interface BookingSummary {
 }
 
 export interface MyBooking extends BookingSummary {
-  request: Record<string, unknown> & { vehicle?: { year: number; make: string; model: string } | null; pickup_at?: string; return_at?: string; pickup_place?: string | null; return_place?: string | null; booking_type?: string; coverage_option?: number | null; pickup_method?: string; return_method?: string };
+  request: Record<string, unknown> & { vehicle?: { year: number | null; make: string; model: string } | null; pickup_at?: string; return_at?: string; pickup_place?: string | null; return_place?: string | null; booking_type?: string; coverage_option?: number | null; pickup_method?: string; return_method?: string };
   offers: Offer[]; lines: Line[]; payments: Payment[]; drivers: BookingDriver[]; agreement: Agreement | null; info_requests: InfoRequest[];
   uploads: Upload[]; documents: Doc[]; change_requests: ChangeRequest[]; extensions: Extension[];
   cancellation: { tier: string | null; refund_cents: number | null; received_at: string; refund_bps: number | null } | null;

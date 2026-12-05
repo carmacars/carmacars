@@ -214,3 +214,24 @@ test('r50 hotfix 2: a full tank or charge and its range from real figures only; 
   const place = buildDepth(full).sections.find((s) => s.id === 'logistics')!;
   assert.match(place.paras.join(' '), /we price gas at \$1\.55 a litre of regular and \$1\.75 of premium, and charging at \$0\.15 a kWh/);
 });
+
+test('common issues: built from the NHTSA recalls and complaints of the page, absent without them', () => {
+  const base = { path: '/cars/toyota/camry/2020', facts: FACTS, cars: CARS };
+  const veh = { name: '2020 Toyota Camry', specs: [] };
+  const withData = buildDepth({ ...base, vehicle: { ...veh, safety: { year: 2020, recalls: [{ campaign: '20V123000', date: '2020-03-01', component: 'FUEL SYSTEM', summary: 'The pump may fail.' }],
+    complaints: { total: 1234, components: [{ component: 'ENGINE', n: 400 }, { component: 'BRAKES', n: 100 }] } } } });
+  const s = withData.sections.find((x) => x.id === 'issues');
+  assert.ok(s);
+  const text = s.paras.join(' ');
+  assert.match(text, /1 recall campaign for the 2020/);
+  assert.match(text, /1,234 complaints/);
+  assert.match(text, /engine \(400\)/);
+  assert.match(text, /Campaign 20V123000, fuel system: The pump may fail\./);
+  assert.equal(s.table?.rows[0]?.[0], '20V123000');
+  assert.ok(withData.attributions.some((a) => /NHTSA/.test(a)));
+  assert.ok(!/—/.test(JSON.stringify(withData)));
+  assert.ok(!buildDepth({ ...base, vehicle: veh }).sections.some((x) => x.id === 'issues'));
+  assert.ok(!buildDepth({ ...base, vehicle: { ...veh, safety: { year: 2020, recalls: null, complaints: null } } }).sections.some((x) => x.id === 'issues'));
+  const none = buildDepth({ ...base, vehicle: { ...veh, safety: { year: 2020, recalls: [], complaints: { total: 0, components: [] } } } }).sections.find((x) => x.id === 'issues');
+  assert.match(none!.paras.join(' '), /no recall campaign/);
+});

@@ -36,18 +36,17 @@ end $$;
 create or replace function test.rfchk(p jsonb) returns jsonb language sql as $$ select test.rf('rate_card_check', p, 'rf_admin', 'ops_read') $$;
 
 -- ================================================================ A1. what was broken: two forms, each needing the other
-select test.eq('A the default kilometres a day are in Program settings (200), the overage in Fee defaults (35 cents; luxury 75 to 150)',
+select test.eq('A the default kilometres a day are in Program settings (200), the overage in Fee defaults (35 cents; the card then follows 0.75% of the daily rate, 5720)',
   (select default_km_allowance_per_day from app.settings())
   || '/' || (app.rate_card_defaults(null, '{"class": "standard"}') ->> 'overage_cents') || '/' || (app.rate_card_defaults(null, '{"class": "standard"}') ->> 'deposit_cents')
-  || '/' || (app.rate_card_defaults(null, '{"class": "luxury"}') ->> 'overage_cents') || '/' || (app.rate_card_defaults(null, '{"class": "luxury"}') ->> 'overage_max_cents'),
-  '200/35/50000/75/150');
+  , '200/35/50000');
 select test.eq('A the km choices offered stay 400, 300, 200 and 150', app.rate_card_defaults(null, '{}') -> 'km_choices', '[400, 300, 200, 150]'::jsonb);
 -- the Rates tab's first form (rates only) on a car with no rate card: saved with the defaults (0063: "A first rate card needs the kilometres per day")
 insert into s43 select 'first', test.rf('rate_card', jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily_rate_cents', 8900, 'weekend_rate_cents', 9900,
   'weekly_rate_cents', 50000, 'monthly_rate_cents', 180000), 'rf_admin', 'admin_do');
 select test.eq('A a first rate card from the rates alone: the kilometres and overage are the defaults, marked as such',
   (select format('%s %s %s %s %s', daily_rate_cents, km_allowance_per_day, overage_cents_per_km, deposit_cents, km_uses_defaults) from rate_cards where id = (test.s43('first') ->> 'id')::uuid),
-  '8900 200 35 100000 t');
+  '8900 200 67 100000 t');
 -- the kilometres form alone on a car with rates: kept (it was refused for rates of zero when the car had none)
 delete from rate_cards where vehicle_id = test.id('vehicle:rfcar');
 select test.throws('A the kilometres alone on a car with no rates: refused on the daily rate, by name (never "rates cannot be zero" for kilometres)',
@@ -62,9 +61,8 @@ select test.eq('A check: a rate of zero, text, kilometres of 0 and an overage ou
      'km_mode', 'custom', 'km_per_day', 0, 'overage', 500)) c) x, jsonb_object_keys(c -> 'errors') k),
   'daily=The daily rate must be above zero. | km_per_day=Enter the kilometres included a day, from 1 to 5,000. | weekend=Enter an amount in dollars, like 89 or 89.50.');
 update vehicles set class = 'luxury' where id = test.id('vehicle:rfcar');
-select test.eq('A check: a luxury car''s overage must be within $0.75 to $1.50', test.rfchk(jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 20000, 'km_mode', 'custom', 'overage', 50)) -> 'errors' ->> 'overage',
-  'For a luxury car the extra kilometre rate is $0.75 to $1.50 a km (Fee defaults).');
-select test.eq('A check: a luxury car on the defaults takes the lowest overage of its range', test.rfchk(jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 20000)) -> 'values' ->> 'overage', '75');
+select test.ok('A check: a luxury car has no overage range any more (5720: the price follows the daily rate)', test.rfchk(jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 20000, 'km_mode', 'custom', 'overage', 50)) -> 'errors' ->> 'overage' is null);
+select test.eq('A check: a luxury car on the defaults takes the default overage', test.rfchk(jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 20000)) -> 'values' ->> 'overage', '35');
 update vehicles set class = 'premium' where id = test.id('vehicle:rfcar');
 insert into s43 select 'chk', test.rfchk(jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 8900));
 select test.eq('A check: the daily rate alone is enough; the others follow from it and say so',
@@ -97,13 +95,13 @@ insert into s43 select 'save', test.rf('rate_card_save', jsonb_build_object('veh
   'km_mode', 'custom', 'km_per_day', 300, 'overage', 45, 'deposit', 100000));
 select test.eq('A one pass: the rates and custom kilometres in one card',
   (select format('%s/%s/%s/%s %s km %s c %s %s', daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, km_allowance_per_day, overage_cents_per_km, deposit_cents, km_uses_defaults)
-     from rate_cards where vehicle_id = test.id('vehicle:rfcar') and effective_to is null), '8900/9900/50000/180000 300 km 45 c 100000 f');
+     from rate_cards where vehicle_id = test.id('vehicle:rfcar') and effective_to is null), '8900/9900/50000/180000 300 km 67 c 100000 f');
 select test.throws('A one pass: a bad field refuses the whole save, by name', $$select test.rf('rate_card_save', jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 8900, 'monthly', 0))$$,
   'Check the rates. Monthly rate: The monthly rate must be above zero%');
 select test.eq('A a bulk change applies', app.apply_bulk_rate_change(jsonb_build_object('vehicle_ids', jsonb_build_array(test.id('vehicle:rfcar'))),
   '{"percent_bps": 1000, "round_to_cents": 100}', test.id('rf_admin'), now() + interval '1 second'), 1);
 select test.eq('A a bulk change keeps the car''s own kilometres',
-  (select format('%s %s %s', daily_rate_cents, km_allowance_per_day, overage_cents_per_km) from rate_cards where vehicle_id = test.id('vehicle:rfcar') and effective_to is null), '9800 300 45');
+  (select format('%s %s %s', daily_rate_cents, km_allowance_per_day, overage_cents_per_km) from rate_cards where vehicle_id = test.id('vehicle:rfcar') and effective_to is null), '9800 300 74');
 select test.eq('A Fleet saves through its door', test.rf('rate_card_save', jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 9000, 'km_mode', 'default',
   'effective_from', now() + interval '2 seconds'), 'rf_fleet', 'va_do') -> 'card' ->> 'km_allowance_per_day', '200');
 select test.throws('A customer service does not set rates', $$select test.rf('rate_card_save', jsonb_build_object('vehicle', test.id('vehicle:rfcar'), 'daily', 9000), 'rf_cs', 'va_do')$$, 'Rates are set by an Admin or Fleet');
@@ -124,7 +122,7 @@ insert into s43 select 'add_owner', app.vehicle_add(test.id('rf_admin'), jsonb_b
 select test.eq('A Add a car: company, partner and program owner cars each get their rate card in the same step',
   (select string_agg(format('%s %s %s/%s %skm %sc', x.k, (test.s43(x.k) ->> 'rates_set'), r.daily_rate_cents, r.weekend_rate_cents, r.km_allowance_per_day, r.overage_cents_per_km), ', ' order by x.k)
      from (values ('add_company'), ('add_owner'), ('add_partner')) x(k) join rate_cards r on r.vehicle_id = (test.s43(x.k) ->> 'vehicle_id')::uuid),
-  'add_company true 6500/7500 200km 35c, add_owner true 8000/9200 200km 35c, add_partner true 7000/8100 400km 30c');
+  'add_company true 6500/7500 200km 49c, add_owner true 8000/9200 200km 60c, add_partner true 7000/8100 400km 53c');
 select test.throws('A Add a car: a bad rate refuses before anything is added', $$select app.vehicle_add(test.id('rf_admin'), jsonb_build_object('supply_type', 'company', 'vin', '1RFCXMPANY0000002',
   'year', 2024, 'make', 'Toyota', 'model', 'Camry', 'rates', jsonb_build_object('daily', 6500, 'weekend', 0)))$$, 'Check the rates. Weekend rate%');
 select test.ok('A Add a car: nothing was added by the refused call', not exists (select 1 from vehicles where vin = '1RFCXMPANY0000002'));

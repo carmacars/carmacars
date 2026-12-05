@@ -1,4 +1,6 @@
+import { BlendedSchedule, type BlendedPlan } from '@/features/investor/BlendedSchedule';
 import Link from '@/components/Link';
+import { VisitorPulse } from '@/features/pulse/VisitorPulse';
 import { InfoTip } from '@/components/InfoTip';
 import { pageMeta } from '@/features/seo/meta';
 import { door, requireInvestor } from '@/server/door';
@@ -30,6 +32,8 @@ export default async function InvestorHome() {
   const [h, rows, deck, toSign, traction] = await Promise.all([door<InvestorHome>(user.id, 'investor_read', 'home'), door<ReturnRow[]>(user.id, 'investor_read', 'statements').catch(() => [] as ReturnRow[]),
     door<{ visible: boolean }>(user.id, 'investor_read', 'deck_visible').then((r) => r.visible).catch(() => false), signCount(user.id),
     door<DeckTraction>(user.id, 'investor_read', 'deck_traction').catch(() => null)]);
+  // REQ-092 (5844): investments repaid in blended monthly payments
+  const blended = await door<BlendedPlan[]>(user.id, 'investor_read', 'investment_schedules').catch(() => [] as BlendedPlan[]);
   const today = torontoToday();
   const plan = investorPlan(h, rows, today);
   // what needs the investor first (portal cleanup, October 23, 2026), then the numbers
@@ -63,6 +67,8 @@ export default async function InvestorHome() {
                 { key: 'proj', label: 'Returns, projected', values: plan.chart.projected, tone: 'dash' }
               ]} />
           </div>) : undefined} />
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
+      <VisitorPulse />
       <div className="pu-grid-2 pu-grid-2--wide">
         <div className="stack-lg">
           {h.investments.map((x) => {
@@ -115,6 +121,12 @@ export default async function InvestorHome() {
               </Timeline>
               <p className="pu-chart__cap">Estimated amounts use your Invested Amount and Yearly Percentage today, as your agreement computes a Return; your statement for each month is the record.</p>
               <p className="small"><Link className="link" href="/investor/model" data-testid="to-live-sheets">Your full 36-month schedule, the calculators and the Excel download</Link></p>
+            </section>
+          )}
+          {blended.length > 0 && (
+            <section className="pu-panel" aria-labelledby="iv-blended" data-testid="investor-blended">
+              <div className="pu-panel__head"><h2 className="pu-title" id="iv-blended">Blended payments</h2></div>
+              <BlendedSchedule plans={blended} />
             </section>
           )}
           {deck && <section className="pu-panel pu-panel--ink iv-deck" data-testid="deck-promo" aria-labelledby="dk-t">

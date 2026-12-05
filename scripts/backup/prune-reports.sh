@@ -68,7 +68,10 @@ files_under() {
 
 PLAN='[]'   # [{folder, why, files: [...], bytes}]
 KEPT='[]'   # [{folder, why}]
-remove() { PLAN=$(jq -c --arg f "$1" --arg w "$2" --argjson x "$3" '. + [{folder: $f, why: $w, files: [$x[].path], bytes: ([$x[].size] | add // 0)}]' <<<"$PLAN"); }
+# REQ-115: nothing but these three kinds of folder can ever be removed (test reports and guide screenshots, the forms
+# reports); a photo, a document, a signed agreement or a backup lives in another bucket or folder and is never listed
+SAFE='^([0-9]+|guides/[0-9-]+|forms/[0-9]+)/$'
+remove() { [[ "$1" =~ $SAFE ]] || { echo "refusing to remove $1: not a test report or guide screenshot folder" >&2; exit 3; }; PLAN=$(jq -c --arg f "$1" --arg w "$2" --argjson x "$3" '. + [{folder: $f, why: $w, files: [$x[].path], bytes: ([$x[].size] | add // 0)}]' <<<"$PLAN"); }
 keep() { KEPT=$(jq -c --arg f "$1" --arg w "$2" '. + [{folder: $f, why: $w}]' <<<"$KEPT"); }
 
 ROOT_LIST=$(list "")

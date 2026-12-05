@@ -438,6 +438,8 @@ export function encodeJpeg(img: Rgba, quality = 88): Uint8Array {
 /** A JPEG or PNG as RGBA; null when it cannot be read. */
 export async function decodeImage(bytes: Uint8Array): Promise<Rgba | null> {
   if (bytes[0] === 0x89 && bytes[1] === 0x50) return decodePng(bytes);
+  // REQ-367 (5813): a shrunk original is a WebP; read with sharp where it is installed (our server), else not readable here
+  if (isWebp(bytes)) return decodeWebp(bytes);
   if (bytes[0] === 0xff && bytes[1] === 0xd8) {
     try {
       const j = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 40, maxMemoryUsageInMB: 400 });
@@ -445,6 +447,16 @@ export async function decodeImage(bytes: Uint8Array): Promise<Rgba | null> {
     } catch { return null; }
   }
   return null;
+}
+
+export const isWebp = (b: Uint8Array) => b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+async function decodeWebp(bytes: Uint8Array): Promise<Rgba | null> {
+  try {
+    const name = 'sharp';
+    const sharp = ((await import(/* webpackIgnore: true */ name)) as { default: typeof import('sharp').default }).default;
+    const { data, info } = await sharp(Buffer.from(bytes)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    return { width: info.width, height: info.height, data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength) };
+  } catch { return null; }
 }
 
 // ================================================================ the providers

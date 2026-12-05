@@ -1,16 +1,19 @@
+import { FaxVersion } from './FaxVersion';
 import './insurance.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, Card, d, Kv, PageHead, t } from '@/features/admin/ui';
 import { InvoiceEditor, type Working } from './InvoiceEditor';
-import { diffVersions, stageLabel, type Snapshot } from './model';
+import { CLAIM_STATUS, claimStatusLine, diffVersions, stageLabel, type ClaimStatus, type Snapshot } from './model';
 import type { InsBase } from './InsuranceList';
 
 export type Delivery = { to: string; at: string; status: 'queued' | 'sent' | 'delivered' | 'bounced' | 'failed'; reason: string | null; fallback: boolean };
 export interface InsRental {
   booking: { id: string; booking_number: string; status: string; pickup_at: string; return_at: string; bill_to: string; hst_bps: number; bypass: boolean; authorized_days: number | null; notes: string | null };
   stage: string;
-  claim: { insurer_id: string; insurer: string; claim_number: string | null; adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null; insurer_billing_email: string | null };
+  claim: { insurer_id: string; insurer: string; claim_number: string | null; adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null; insurer_billing_email: string | null;
+    /** 5560 (REQ-605): where the claim stands, as staff set it */
+    status?: ClaimStatus | null; status_at?: string | null; status_note?: string | null };
   renter: { name: string; email: string | null; phone: string | null };
   car: { name: string; year: number; make: string; model: string; plate: string | null; outside_fleet: boolean };
   invoice: null | { id: string; invoice_number: string; status: string; version: number; total_cents: number; paid_cents: number; balance_cents: number; sent_at: string | null;
@@ -24,6 +27,8 @@ export interface InsRental {
   history: Array<{ at: string; note: string; by: string | null }>;
   may_money: boolean;
   insurers: Array<{ id: string; name: string }>;
+  /** REQ-552 (5851): the referral partner the rental is tied to; the partners an Admin may change it to (Admin only) */
+  referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
 }
 
 const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transfer', bank_transfer: 'Direct deposit' };
@@ -48,11 +53,19 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         { name: 'adjuster_phone', label: 'Adjuster\'s phone', type: 'tel', value: x.claim.adjuster_phone }, { name: 'authorized_days', label: 'Days authorized', type: 'number', value: b.authorized_days, min: 0, max: 400 },
         { name: 'renter_phone', label: 'Renter\'s phone', type: 'tel', value: x.renter.phone }, { name: 'renter_email', label: 'Renter\'s email', type: 'email', value: x.renter.email },
         { name: 'notes', label: 'Notes', type: 'textarea', value: b.notes }]} />}>
+      <div className="ins-actions" data-testid="ins-claim-status"><span><b>Claim status:</b> {claimStatusLine(x.claim.status, x.claim.status_at, x.claim.status_note)}</span>
+        <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Set the status" variant="quiet" title="Where the claim stands" testId="ins-set-claim-status" refresh={R} done="Saved."
+          fields={[{ name: 'claim_status', label: 'Status', type: 'select', value: x.claim.status ?? '', options: [['', 'Not set'], ...(Object.entries(CLAIM_STATUS) as Array<[string, string]>)] },
+            { name: 'claim_status_note', label: 'Note (optional)', value: x.claim.status_note }]} /></div>
       <Kv rows={[['Insurer', x.claim.insurer], ['Claim number', x.claim.claim_number ?? 'not given'],
         ['Adjuster', [x.claim.adjuster_name, x.claim.adjuster_email, x.claim.adjuster_phone].filter(Boolean).join(', ') || 'not given'],
         ['Renter', [x.renter.name, x.renter.phone, x.renter.email].filter(Boolean).join(', ')],
         ['The insurer pays', b.bill_to === 'split' ? 'The rental only' : 'The rental and the fees'],
+        ['Referral partner', x.referral_partner?.name ?? 'None'],
         ...(b.notes ? [['Notes', b.notes] as [string, string]] : [])]} />
+      {x.partners && <Act action="referral_partner_credit" payload={{ booking: n }} label="Change the referral partner" variant="quiet" testId="ins-partner" refresh={R} done="Saved. The partner's kickback and the sourcer's commission follow."
+        fields={[{ name: 'partner', label: 'Referral partner', type: 'select', value: x.referral_partner?.id ?? '', options: [['', 'None'], ...x.partners.map((o) => [o.id, o.name] as [string, string])] },
+          { name: 'reason', label: 'Why', type: 'text', required: true }]} />}
     </Card>
 
     <Card title="Car and dates" testId="ins-car" aside={<span className="ins-actions">
@@ -71,7 +84,8 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
 
     <Card title={i ? `Invoice ${i.invoice_number}` : 'Invoice'} testId="ins-invoice"
       aside={i ? <span className="ins-actions"><Badge s={i.status} />{i.version ? <span className="small muted">{i.version} version{i.version === 1 ? '' : 's'} sent</span> : null}
-        <a className="link small" href={`/files/insurer_invoice/${i.id}`} data-testid="ins-invoice-pdf">PDF as it stands</a></span> : null}>
+        <a className="link small" href={`/files/insurer_invoice/${i.id}`} data-testid="ins-invoice-pdf">View PDF (latest)</a>
+        <a className="link small" href={`/files/insurer-pack/${encodeURIComponent(n)}?download=1`} data-testid="ins-pack-pdf">Agreement and invoice (one PDF)</a></span> : null}>
       <p className="small">Every field is yours to change. Send it as an estimate (it bills nothing) or as the invoice, as often as needed: each send is a version, kept as sent, with what changed. Nothing on it says CarmaCars: it is issued by Blind Spot Car Rental.</p>
       <InvoiceEditor booking={n} working={i?.working ?? x.from_booking} current={i && i.version ? i.current : null} hstBps={b.hst_bps} status={i?.status ?? null}
         sentVersions={i?.version ?? 0} mayMoney={x.may_money} fromBooking={x.from_booking} adjusterEmail={x.claim.adjuster_email ?? x.claim.insurer_billing_email} />
@@ -82,9 +96,10 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         const prev = x.versions.filter((p) => p.version < v.version).pop() ?? null;
         const changes = diffVersions(prev?.snapshot ?? null, v.snapshot);
         return (<li key={v.id} data-testid="ins-version">
-          <p className="ins-actions"><b>Version {v.version}: {v.kind === 'estimate' ? 'estimate' : 'invoice'}</b><span>{$(v.snapshot.total_cents)}</span>
+          <div className="ins-actions"><b>Version {v.version}: {v.kind === 'estimate' ? 'estimate' : 'invoice'}</b><span>{$(v.snapshot.total_cents)}</span>
             <span className="small muted">{t(v.sent_at)}{v.sent_by ? `, by ${v.sent_by}` : ''}{v.emailed_to ? `, to ${v.emailed_to}` : ', sent another way'}</span>
-            <a className="link small" href={`/files/insurer_invoice/${i?.id}:v${v.version}`} data-testid="ins-version-pdf">PDF</a></p>
+            <a className="link small" href={`/files/insurer_invoice/${i?.id}:v${v.version}`} data-testid="ins-version-pdf">PDF</a>
+            {i && <FaxVersion booking={n} version={v.version} invoiceId={i.id} invoiceNumber={i.invoice_number} claim={x.claim.claim_number} kind={v.kind === 'estimate' ? 'estimate' : 'invoice'} mayMoney={x.may_money} />}</div>
           {prev ? changes.length ? <ul className="ins-diff" data-testid="ins-version-diff">{changes.map((c) => <li key={c.label}><span>{c.label}</span><span><del>{c.before}</del> to <ins>{c.after}</ins></span></li>)}</ul>
             : <p className="small muted">The same as version {prev.version}.</p> : null}
           {/* 5204 (REQ-136): delivered means sent with no bounce in 24 hours (the provider gives no receipt) */}
@@ -102,6 +117,11 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         ...(i?.negotiating_at ? [['Negotiating', `${d(i.negotiating_at)}: ${i.negotiation_note ?? ''}`] as [string, string]] : []),
         ...(i?.written_off_cents ? [['Written off', `${$(i.written_off_cents)}: ${i.written_off_reason ?? ''}`] as [string, string]] : [])]} />
       {x.payments.length > 0 && <ul className="ins-history" data-testid="ins-payments">{x.payments.map((p, k) => <li key={k}><time>{d(p.at)}</time>{$(p.amount_cents)} by {METHOD[p.method] ?? p.method}</li>)}</ul>}
+      {x.may_money && i?.status === 'written_off' ? <div className="ins-actions">
+        <p className="small" data-testid="ins-written-off">This invoice is written off{i.written_off_reason ? `: ${i.written_off_reason}` : ''}.</p>
+        <Act ops action="insurer_money" payload={{ booking: n, action: 'undo_write_off' }} label="Undo the write-off" variant="primary" title={`Owed again: ${$(i.balance_cents)}`} testId="ins-undo-write-off" refresh={R} done="The invoice is open again."
+          fields={[{ name: 'reason', label: 'Why', required: true }]} />
+      </div> : null}
       {x.may_money && sentInvoice ? <div className="ins-actions">
         <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', client_id: `pay:${i!.id}:${i!.version}:${i!.paid_cents}` }} label="Record a payment" variant="primary" title="Money received from the insurer" testId="ins-pay" refresh={R} done="Payment recorded."
           fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i!.balance_cents },

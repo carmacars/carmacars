@@ -228,7 +228,7 @@ We collect, use and share each driver's personal information, including identifi
 
 **15.3 Other terms.** This is the whole agreement about this rental. Changes to these terms must be in writing agreed by both of us; changes to your booking follow section 15.4. You may not transfer it. We may. If part of it is unenforceable, the rest stands. Delay does not waive a right. Charges, your card authorization and sections 6, 9 and 12 to 15 survive the Rental Period.
 
-**15.4 Changes to your booking.** We may update the details of your booking after you sign, such as an extension, a change of dates or times, a price adjustment, a fee or charge under this Agreement, or a replacement vehicle, when you ask for it or agree to it, or when this Agreement allows it. This Agreement, as you signed it, continues to apply to the booking as updated, without a new signature. We send you the amended agreement, marked with the date of the change, and it is kept with your booking. An Additional Driver who has not signed this Agreement signs it before driving.
+**15.4 Changes to your booking.** We may update the details of your booking after you sign, such as an extension, a change of dates or times, a price adjustment, a fee or charge under this Agreement, or a replacement vehicle, when you ask for it or agree to it, or when this Agreement allows it. This Agreement, as you signed it, continues to apply to the booking as updated, without a new signature. We may also correct or reword a clause of this Agreement for your booking in the same way, and we keep the reason on file; the clauses the law or the insurer requires stay. We send you the amended agreement, marked with the date of the change, and it is kept with your booking. An Additional Driver who has not signed this Agreement signs it before driving.
 
 <!--PART-->
 ## Part 3 – Schedule of Fees
@@ -240,12 +240,12 @@ Standard amounts. Section 1.3 applies.
 | Deposit | Every rental, taken on the day of pickup | $500 economy and standard; $1,000 premium and SUV; $2,500 luxury and exotic |
 | Deposit method | Section 5.2 | Card hold, renewed on the Card on File before it lapses on longer rentals |
 | Delivery fee and pickup fee | Each way | $75 to $200, depending on the vehicle |
-| Young driver fee, ages 18 to 20 | Each such driver | $35 per day, up to $350 per rental |
-| Young driver fee, ages 21 to 25 | Each such driver | $20 per day, up to $200 per rental |
-| Additional driver fee | Each Additional Driver | $10 per day, up to $70 per rental |
+| Young driver fee, ages 18 to 20 | Each such driver | $30 per day |
+| Young driver fee, ages 21 to 25 | Each such driver | $15 per day |
+| Additional driver fee | Each Additional Driver | 25% of the daily rate per day |
 | Winter tire fee | On request | $15 per day, up to $150 per rental |
-| Baby seat fee | Each seat. You install it and check that it suits the child | $12 per day, up to $70 per rental |
-| Mileage overage | Each kilometre over the allowance | $0.35 per km; $0.75 to $1.50 for luxury and exotic vehicles |
+| Baby seat fee | Each seat. You install it and check that it suits the child | $15 per day, up to $75 per rental |
+| Mileage overage | Each kilometre over the allowance | 0.75% of the daily rate in the Summary, for each kilometre |
 | Late return fee | Return more than 30 minutes late, counted from the return time. Added to the rental charge for the extra time (section 3.2) | 17.5% of the booking's daily rate per started hour, at least $25 an hour, up to 1.5 times the daily rate for each 24 hours. A booking made before November 7, 2026 keeps $25 per hour |
 | Fuel or recharging fee | Less fuel or charge at return than at pickup | Pump price plus 25%, or $10 per 10% of battery, plus a $25 service fee |
 | Cleaning fee | More than standard cleaning needed | $75; $300 for an excessively dirty vehicle (heavy soiling or odour removal) |

@@ -6,7 +6,7 @@ import { Act } from '@/features/admin/Act';
 // R51 (5200, REQ-132): a staff member's own line on Admin > Settings > Staff. The extension (Set extension), then Get a
 // number: Twilio's monthly price and the last 4 digits of the number it would sell; nothing is bought until the Admin
 // presses Buy with that price. Release gives the number back. Added in Quo records the owner's step in Quo's phone menu.
-export interface LineRow { extension: string; status: 'no_number' | 'active' | 'released'; words: string; quo_added: boolean; monthly_cents: number | null; currency: string | null }
+export interface LineRow { extension: string | null; status: 'no_number' | 'active' | 'released'; words: string; quo_added: boolean; monthly_cents: number | null; currency: string | null }
 type Quote = { ok: true; extension: string; name: string; monthly: string; currency: string; number: string } | { ok: false; message: string };
 
 async function post(body: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -38,7 +38,7 @@ export function StaffLine({ user, name, line, testId }: { user: string; name: st
         {line && line.status !== 'active' && !quote && <button type="button" className="btn btn--sm btn--ghost" disabled={busy} aria-busy={busy} data-testid={`${testId}-quote`}
           onClick={() => void run({ action: 'line_quote' }, (j) => (j.ok ? setQuote(j as Quote) : setMsg(String(j.message ?? j.error ?? 'No price.'))))}>{busy ? 'Asking Twilio' : 'Get a number'}</button>}
         {line?.status === 'active' && <button type="button" className="btn btn--sm btn--quiet" disabled={busy} data-testid={`${testId}-release`}
-          onClick={() => { if (window.confirm(`Release ${name}'s number? Calls to extension ${line.extension} stop ringing them, and the monthly charge stops.`)) void run({ action: 'line_release' }); }}>Release</button>}
+          onClick={() => { if (window.confirm(`Release ${name}'s number? ${line.extension ? `Calls to extension ${line.extension} stop ringing them` : 'Calls to their own number stop'}, and the monthly charge stops.`)) void run({ action: 'line_release' }); }}>Release</button>}
         {line?.status === 'active' && !line.quo_added && <Act action="staff_line_quo_done" payload={{ user_id: user, done: true }} label="Added in Quo" testId={`${testId}-quo`} refresh={['/admin/settings/staff']} done="Recorded." />}
       </span>
       {quote?.ok && (

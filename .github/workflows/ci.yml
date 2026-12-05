@@ -118,9 +118,22 @@ jobs:
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .
         run: node scripts/check-change-guides.mjs
+      - name: No new reference to a service we do not use (docs/owner/services.md)
+        working-directory: .
+        run: node scripts/check-services.mjs
       - name: Applied migrations are never edited (names, numbers, history; docs/engineering-rules.md)
         working-directory: .
         run: node scripts/check-migrations.mjs
+      - name: Nightly cleanup removes only test reports and guide screenshots; finished helper worktrees go and the disk floor alerts (REQ-115, REQ-275)
+        working-directory: .
+        run: |
+          bash scripts/backup/prune-reports.test.sh
+          bash scripts/dev/clean-helpers.test.sh
+      - name: The deploy report names the running build; a database blip never rolls the site back (REQ-288)
+        working-directory: .
+        run: |
+          bash scripts/deploy/build-check.test.sh
+          bash infra/vps/bin/heal-agent.test.sh
       - name: Every event has its email or notice for every portal it touches, with its template (r49; scripts/notification-map.json)
         working-directory: .
         run: node scripts/check-notification-map.mjs
@@ -321,7 +334,8 @@ jobs:
       # Nov 11's Error 1101 (Next 16.4.6: "Unexpected loadManifest(preview-props.json)") passed them all. One job is enough
       # (every job builds the same Worker); about a minute. deploy needs full, which needs this job.
       - name: Worker runtime smoke (workerd)
-        if: matrix.project == 'desktop-1440' && matrix.shard == 4
+        # Dec 5: off (owner's decision card). No Worker is deployed (REQ-164) and the bundle is over Cloudflare's 64 MiB limit
+        if: false && matrix.project == 'desktop-1440' && matrix.shard == 4
         timeout-minutes: 6
         run: ../.github/ci-run.sh "Worker smoke" node scripts/worker-smoke.mjs
       - name: End to end, accessibility
@@ -470,6 +484,10 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # the Quo phone line (0085): the CarmaCars workspace's key; kept in the vault too (deploy_quo_api_key)
       QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+      # Google Wallet (queue 240): kept in the vault as deploy_google_wallet_* by supabase.sh secrets; unset: the vault's copy is used
+      GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
+      GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
+      GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
       # r35 (0970): the site's Call button; r44 (2790): calls made and taken in the browser. TWILIO_AUTH_TOKEN is required
       # (every Twilio webhook is signed); TWILIO_TWIML_APP_SID is optional (the site finds or makes its TwiML App); unset: Quo
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
@@ -478,8 +496,6 @@ jobs:
       TWILIO_CALLER_ID: ${{ secrets.TWILIO_CALLER_ID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
-      # r35 (0990): the image model of the showroom listing photos (Google AI Studio); optional, without it the free showroom
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # r36 (2110): AI auto-replies on Messenger, Instagram and WhatsApp (the Meta app's secret checks the webhook; the WhatsApp
       # Cloud API token answers); optional, without them the Meta webhook answers nothing (or put them in the SOPS file)
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
@@ -610,7 +626,7 @@ jobs:
             echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
             echo "TURNSTILE_PROVIDER=$TURNSTILE_PROVIDER"
             echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY"
-            echo "PAYMENTS_PROVIDER=helcim"
+            echo "PAYMENTS_PROVIDER=airwallex"
             echo "STORAGE_PROVIDER=$STORAGE_PROVIDER"
             echo "R2_BUCKET_PREFIX=carmacars-$([ "$DEPLOY_ENV" = staging ] && echo staging || echo prod)-"
             echo "MAPS_PROVIDER=${MAPS_PROVIDER:-fake}"
@@ -618,7 +634,7 @@ jobs:
             if [ -n "${{ vars.APP_APPLE_TEAM_ID }}" ]; then echo "APP_APPLE_TEAM_ID=${{ vars.APP_APPLE_TEAM_ID }}"; fi
             if [ -n "${{ vars.APP_ANDROID_CERT_SHA256 }}" ]; then echo "APP_ANDROID_CERT_SHA256=${{ vars.APP_ANDROID_CERT_SHA256 }}"; fi
             echo "VIN_DECODER=vpic"
-            echo "LLM_PROVIDER=workers-ai"
+            echo "LLM_PROVIDER=local"
             echo "PHOTO_PROVIDER=cloudflare"
             echo "QUO_PROVIDER=quo"
             if [ -n "${{ vars.RENTALCOVER_API_BASE }}" ]; then echo "RENTALCOVER_API_BASE=${{ vars.RENTALCOVER_API_BASE }}"; fi
@@ -643,7 +659,6 @@ jobs:
                  + (if env.GOOGLE_MAPS_API_KEY then {GOOGLE_MAPS_API_KEY: env.GOOGLE_MAPS_API_KEY} else {} end)
                  + (if env.GOOGLE_REVIEWS_CLIENT_SECRET then {GOOGLE_REVIEWS_CLIENT_ID: env.GOOGLE_REVIEWS_CLIENT_ID, GOOGLE_REVIEWS_CLIENT_SECRET: env.GOOGLE_REVIEWS_CLIENT_SECRET} else {} end)
                  + (if env.QUO_API_KEY then {QUO_API_KEY: env.QUO_API_KEY} else {} end)
-                 + (if env.GEMINI_API_KEY then {GEMINI_API_KEY: env.GEMINI_API_KEY} else {} end)
                  + (if env.META_APP_SECRET then {META_APP_SECRET: env.META_APP_SECRET} else {} end)
                  + (if env.WHATSAPP_TOKEN then {WHATSAPP_TOKEN: env.WHATSAPP_TOKEN} else {} end)
                  + (if env.RENTALCOVER_API_KEY then {RENTALCOVER_API_KEY: env.RENTALCOVER_API_KEY} else {} end)
@@ -657,6 +672,8 @@ jobs:
                  + (if env.WALLET_PASS_CERT and env.WALLET_PASS_KEY and env.WALLET_WWDR_CERT and env.WALLET_PASS_TYPE_ID and env.WALLET_TEAM_ID
                     then {WALLET_PASS_CERT: env.WALLET_PASS_CERT, WALLET_PASS_KEY: env.WALLET_PASS_KEY, WALLET_WWDR_CERT: env.WALLET_WWDR_CERT,
                           WALLET_PASS_TYPE_ID: env.WALLET_PASS_TYPE_ID, WALLET_TEAM_ID: env.WALLET_TEAM_ID} else {} end)
+                 + (if env.GOOGLE_WALLET_ISSUER_ID and env.GOOGLE_WALLET_SA_EMAIL and env.GOOGLE_WALLET_SA_KEY
+                    then {GOOGLE_WALLET_ISSUER_ID: env.GOOGLE_WALLET_ISSUER_ID, GOOGLE_WALLET_SA_EMAIL: env.GOOGLE_WALLET_SA_EMAIL, GOOGLE_WALLET_SA_KEY: env.GOOGLE_WALLET_SA_KEY} else {} end)
                  + (if env.FCM_SERVICE_ACCOUNT then {FCM_SERVICE_ACCOUNT: env.FCM_SERVICE_ACCOUNT} else {} end)' > "$f"
           # R23 (0222): the Cloudflare Email Service binding, once the owner has set Email Service up for carmacars.ca and set
           # the repository variable CF_EMAIL_BINDING to 1 (docs/changes/2026-11-03-cloudflare-email.md); without it the

@@ -8,12 +8,17 @@ export class RpcError extends Error {
   constructor(message: string, code: string | undefined, hint?: string, status?: number) { super(message); this.name = 'RpcError'; this.code = code; this.hint = hint; this.status = status; }
 }
 
-/** REQ-561: the calls of signed-in people, staff and calls go to their own PostgREST pool (DB_STAFF_REST_URL on the
- *  server), so crawler traffic on the public pages can never take every connection from them: a call as the signed-in
- *  user, a call made for a person (p_user, p_by), the staff gate (door, my_roles) and the phone and call functions. */
-const STAFF_FN = /^(door|my_roles|server_(twilio|voice|phone|staff)_[a-z0-9_]+)$/;
+/** REQ-561, REQ-247: everything except a visitor's public page read goes to the staff pool (DB_STAFF_REST_URL on the
+ *  server), so crawler traffic on the public pages can never take a connection from staff, Admin, sign-in or calls. That is
+ *  any call as the signed-in user, every service-role call (Admin writes and offers, the phone, the jobs) except the few
+ *  that the public pages and sitemaps make for every crawler hit, and any call made for a person. An anonymous call is
+ *  public. */
+const PUBLIC_SERVICE_FN = /^(vehicle_tier_sitemap|vehicle_tiers|vehicle_tier_files_count|vehicle_sitemap_tree|vehicle_sitemap_index|place_sitemap|place_sitemap_files|server_seo_snapshots|server_error_log|service_facts|seo_fuel_prices|site_facts|seo_links|seo_hub_links|fleet|place_hub|app_links)$/;
 export function staffPool(fn: string, role: 'anon' | 'authenticated' | 'service_role', args: Record<string, unknown>): boolean {
-  return role === 'authenticated' || STAFF_FN.test(fn) || 'p_user' in args || 'p_by' in args;
+  if ('p_user' in args || 'p_by' in args) return true;
+  if (role === 'anon') return false;
+  if (role === 'authenticated') return true;
+  return !PUBLIC_SERVICE_FN.test(fn);
 }
 
 /** 0106: a public page's anonymous read gives up after this long (the database's own limit for anon is 2.5 s): a busy

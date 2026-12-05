@@ -65,6 +65,8 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (t.task_type === 'chauffeur_request') return '/admin/requests?tab=chauffeur';
   // r50 (5020): a resignation's offboarding To do opens Staff and roles, where the Resigning badge and its actions are
   if (t.task_type === 'staff_offboarding') return '/admin/settings/staff';
+  // REQ-552 (5851): past insurer rentals to attribute to a referral partner: the partner's page lists them, then Attribute
+  if (t.task_type === 'referral_partner_past') return rel('referral_partners') ? `/admin/referral-partners/${rel('referral_partners')}` : '/admin/referral-partners';
   if (t.task_type === 'listing_similarity') return '/admin/similar-cars';
   if (t.task_type === 'match_toll') return '/admin/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/admin/reconciliation';

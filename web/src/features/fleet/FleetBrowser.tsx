@@ -240,6 +240,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
         <div className="wrap fleet-layout">
           <aside className={`filters${panel ? ' is-open' : ''}`} id="filter-panel" aria-label="Filters" onKeyDown={(e) => { if (e.key === 'Escape' && panel) closePanel(); }}>
             <form onSubmit={(e) => e.preventDefault()}>
+              <span className="filters__grip" aria-hidden="true"></span>
               <div className="filters__head"><h2 className="d3">Filters</h2><button type="button" className="modal__close" aria-label="Close filters" onClick={closePanel}>×</button></div>
               <fieldset className="filters__group"><legend>Type <span className="small muted">(any of these)</span></legend>
                 {classes.map((c) => (
@@ -282,7 +283,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
               </div>}
               <div className="filters__foot">
                 <button type="button" className="btn btn--quiet" onClick={clearAll}>Clear all</button>
-                <button type="button" className="btn btn--primary" onClick={closePanel}>{shown.length ? 'Show cars' : 'No cars match'}</button>
+                <button type="button" className="btn btn--primary" onClick={closePanel}>{shown.length ? `Show ${plural(shown.length, 'car')}` : 'No cars match'}</button>
               </div>
             </form>
           </aside>

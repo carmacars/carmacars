@@ -172,6 +172,15 @@ export function placeRegionBit(pathname: string): number | null {
   const ca = (CA_CODES as readonly string[]).indexOf(code);
   return ca >= 0 ? ca : US_SET.has(code) ? MARKET_US_BIT : MARKET_MX_BIT;
 }
+/** REQ-680 (5491): every place outside Ontario is deleted but the provinces, the USA and Mexico (their own pages, no
+ *  region code in the slug). True for a term-and-place or vehicle-tree address of a place with another region's code:
+ *  it answers 410 whatever the region switches say. */
+export function deletedPlace(pathname: string): boolean {
+  const r = REGION_ROOT_PAGE.exec(pathname);
+  if (r && Object.prototype.hasOwnProperty.call(REGION_ROOTS, r[1] ?? r[3]!)) return false;
+  const b = placeRegionBit(pathname);
+  return b !== null && b !== 0;
+}
 /** The stored value of a mask (plus one: 0 is "never written"), and the mask a stored value stands for. */
 export const marketStored = (mask: number) => mask + 1;
 export const marketOf = (stored: number | null | undefined) => (stored && stored > 0 ? stored - 1 : MARKET_DEFAULT);

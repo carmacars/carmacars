@@ -369,7 +369,7 @@ select test.logout();
 
 -- ------------------------------------------------------------------ ANONYMOUS (the public site)
 -- 0093: the partner fleet a migration imported is published too
-create function test.pf0093() returns bigint language sql stable security definer set search_path = public as $$ select count(*) from vehicles where partner_sheet_name is not null $$;
+create function test.pf0093() returns bigint language sql stable security definer set search_path = public as $$ select count(*) from vehicles where partner_sheet_name is not null and not price_on_request $$;
 grant execute on function test.pf0093() to anon;
 set role anon;
 select test.eq('anon: can read the published listing', test.visible('select * from public_vehicle_listings'), 1::bigint + test.pf0093());

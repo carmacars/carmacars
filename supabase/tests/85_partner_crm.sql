@@ -147,6 +147,8 @@ select test.eq('THE RULE in the records: no partner car ever has a record in a p
   (select count(*) from partner_crm_records r join vehicles v on v.id = r.vehicle_id where v.supply_type = 'partner' or v.partner_id is not null), 0::bigint);
 select test.ok('the run log: finished, ok, counts', (select ok and finished_at is not null and counts ->> 'created' = '2' from partner_crm_runs where connection_id = test.pc_link() and kind = 'sync' order by started_at desc limit 1));
 select test.eq('just synced: not due', test.pc_link() = any (array(select jsonb_array_elements_text(public.server_partner_crm_due())::uuid)), false);
+-- a partner's website due (5702) also makes the CRM job due: mark the sites read first
+update partners set site_synced_at = now() where site_kind is not null;
 select test.eq('the cron gate: nothing for crm', (app.server_jobs_due() ->> 'crm'), 'false');
 update rate_cards set daily_rate_cents = 19900 where vehicle_id = test.id('vehicle:PC1');
 select test.ok('a rate changed: a sync is asked for (on change)', (select sync_requested_at > last_sync_at from partner_crm_connections where id = test.pc_link()));

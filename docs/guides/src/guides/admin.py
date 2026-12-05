@@ -338,7 +338,7 @@ def build():
         'The renter\'s empty licence fields are filled from the read; the renter confirms them. A blurry or cut-off photo is taken again at once.',
         f'{B("Review documents")} shows what was read and one line per check, Pass or Flag: photos, valid to the return, class accepted, age at pickup, name and date of birth, the Ontario number, front and back, and the main driver\'s Ontario licence. Staff still approve.',
         f'{P("Settings", "Program")}, Driver\'s licence reader: {B("Approve automatically when every check passes")} (off). On: a driver whose front and back both read sharp and every check passes is approved in your name; anything flagged waits for a person.',
-        f'{B("Primary driver must hold an Ontario licence")} (on): a main driver with a licence from elsewhere becomes an additional driver, the booking needs "Primary driver: Ontario licence needed" and pickup is blocked. The renter adds a main driver, who signs on their own link. On the document review, {B("Admin: undo or let it go")}: undo puts the first main driver back; let it go needs a reason.',
+        f'{B("Primary driver must hold an Ontario licence")} (on): a main driver with a licence from elsewhere becomes an additional driver, the booking needs "Primary driver: Ontario licence needed" and pickup is blocked. The renter adds a main driver, who signs on their own link. On the document review, {B("Let it go (staff) or undo (Admin)")}: undo puts the first main driver back; let it go needs a reason.',
     ])
     g.tip('What was read is staff only and is deleted with the licence image. The licence number is never written to the logs.')
 
@@ -1211,7 +1211,7 @@ def build():
     g.task('A person\'s channel', f'Open the renter, owner or investor under People. The card {B("How we reach them")} shows what they chose, what is used now and why, their verified phone, texts in the last 30 days and any STOP or START. Press {B("Change")} to set it (recorded in the audit log). Customer service and Sales can change a renter\'s or owner\'s; an investor\'s only Admins.')
     g.task('STOP, START and quiet hours')
     g.bullets([
-        'A reply STOP (or OPT OUT, UNSUBSCRIBE, CANCEL, END, QUIT) stops texts to the number at once; texts waiting are not sent and their emails go instead. START turns texts back on. Every STOP and START is logged.',
+        'A reply of the word STOP alone stops texts to the number at once; texts waiting are not sent and their emails go instead. START alone turns texts back on. Case and punctuation do not matter ("Stop." counts); any other word (OPT OUT, CANCEL, END) or a longer message is a normal message. Every STOP and START is logged.',
         'Quo sends no confirmation, so we do: one text right away (quiet hours do not apply), "CarmaCars: you\'re unsubscribed and won\'t get more texts. Reply START to resubscribe." after STOP, and "CarmaCars: texts are back on. Reply STOP to opt out." after START. Once per change; the card How we reach them shows it as confirmed by text. A STOP or START you set by hand, or a carrier block, sends nothing.',
         'The first automated text to a number, and the first after START, ends "Reply STOP to opt out."',
         'Quiet hours, 9 pm to 8 am Toronto time: texts that are not urgent wait and go at 8 am. Urgent: late return notices, pickup and return details on the day, breakdown, accident and a disabled car.',

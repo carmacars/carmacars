@@ -99,6 +99,7 @@ test('owner billing: apply with three vehicles, terms and upfront invoices, sign
     await tapColour(page, 'apply', c.colour);
     await page.locator(id('plate')).fill(c.plate);
     await page.locator(id('odo')).fill(c.odo);
+    await page.locator(id('oil')).fill(String(Number(c.odo) + 5000)); // REQ-551: required
     await page.locator(id('ins')).fill(c.insurer);
     const editor = page.getByTestId('vehicle-editor');
     await editor.locator('label:has-text("Me personally")').click();

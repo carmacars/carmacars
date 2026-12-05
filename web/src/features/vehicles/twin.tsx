@@ -43,7 +43,7 @@ type AnyPage = MakePage | ModelPage | YearPage | TrimPage | TierPage;
 export type Tree = { base: string; mode: TermMode; term: Term | null };
 export type Twin = { p: AnyPage; x: BuyExtras; tree: Tree };
 
-const extras = cache(async (make: string, model: string | null, year: number | null, trim: string | null) =>
+export const extras = cache(async (make: string, model: string | null, year: number | null, trim: string | null) =>
   ((await rpc('vehicle_buy_extras', { p_make: make, p_model: model as string, p_year: year as number, p_trim: trim as string })) as unknown as BuyExtras));
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((c) => [c.code, c.label]));
@@ -292,7 +292,7 @@ export async function TwinView(tw: Twin) {
     x: { recalls: x.recalls ? x.recalls.length : null, complaints: x.complaints, forSale: x.for_sale.length } }), t)));
   // release 35 (M): the depth sections on the renting twins ("01 Motors alternative: 2022 Toyota Camry"), from the page's data
   const depth = mode === 'rental' && 'model' in p ? await vehicleDepth({ path, name, make: o.make, model: o.model!, year: o.year ?? null, trim: o.trim ?? null,
-    segment: 'vclass' in p ? p.vclass : null, inv,
+    segment: 'vclass' in p ? p.vclass : null, inv, safety: o.year ? { year: o.year, recalls: x.recalls, complaints: x.complaints } : null,
     compare: tree.term && /-alternative$/.test(tree.term.slug) ? { company: tree.term.name.replace(/ alternative.*$/i, ''), versus: false } : null }) : null;
   if (depth) faq.push(...depth.faq);
   return (

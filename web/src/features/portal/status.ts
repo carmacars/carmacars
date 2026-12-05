@@ -137,7 +137,7 @@ export function offerChanges(b: MyBooking): Array<{ label: string; before: strin
   const add = (label: string, before: string | null | undefined, after: string | null | undefined) => {
     if ((before ?? '') !== (after ?? '') && before) out.push({ label, before: before ?? '', after: after ?? '' });
   };
-  const car = (v: { year: number; make: string; model: string } | null | undefined) => (v ? `${v.year} ${v.make} ${v.model}` : '');
+  const car = (v: { year: number | null; make: string; model: string } | null | undefined) => (v ? `${v.year ?? ''} ${v.make} ${v.model}`.trim() : '');
   if (prev) {
     add('Car', car(prev.vehicle), car(cur.vehicle));
     add('Pickup', when(prev.pickup_at), when(cur.pickup_at));

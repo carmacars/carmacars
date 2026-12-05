@@ -12,6 +12,7 @@ import { KitText } from '@/features/kit/KitText';
 import { vehicleInput, vehicleKit, type VehicleRead } from '@/features/kit/pages';
 import type { Spec } from './content';
 import { stockPhoto } from './photo';
+import { extras } from './twin';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { DepthSections } from '@/features/seo/Depth';
@@ -156,7 +157,9 @@ export async function YearView({ p }: { p: YearPage }) {
   const lead = `${sp.length ? `The ${name} came with ${sp.length === 1 ? `one powertrain, the ${ptName(sp[0]!)}` : `${sp.length} powertrains`}, rated ${ratingRange(sp)} combined.` : `The ${name}.`}${p.trims.length ? ` In Canada it was sold as the ${list(p.trims.map((x) => x.name))}.` : ''}${p.vclass ? ` EPA class: ${lower(p.vclass)}.` : ''}`;
   const seats = p.inventory.exact.find((c) => c.seats)?.seats ?? null;
   // release 35 (M): the depth sections (sourced specs, maintenance, cars and prices, requirements, related links)
-  const depth = await vehicleDepth({ path: p.path, name, make: p.make.name, model: p.model.name, year: p.year, segment: p.vclass, inv: p.inventory,
+  // the NHTSA recalls and complaints of this model year feed the common issues section; a failed read leaves it out
+  const nhtsa = await extras(p.make.slug, p.model.slug, p.year, null).catch(() => null);
+  const depth = await vehicleDepth({ path: p.path, name, make: p.make.name, model: p.model.name, year: p.year, segment: p.vclass, safety: nhtsa ? { year: p.year, recalls: nhtsa.recalls, complaints: nhtsa.complaints } : null, inv: p.inventory,
     related: p.trims.map((x) => ({ href: x.path, label: `${name} ${x.name}` })) });
   const faq = [...rentalFaq({ name, cars: p.inventory.exact.length, similar: p.inventory.similar.length, ev: cheapest?.fuel === 'electric',
     cost100: cheapest ? dollars(cheapest.cost100) : null, cheapestUse: cheapest ? `${ratingText(cheapest)} (${ptName(cheapest)})` : undefined, basis: cheapest ? priceBasis(cheapest, p.settings) : undefined }), ...depth.faq];
