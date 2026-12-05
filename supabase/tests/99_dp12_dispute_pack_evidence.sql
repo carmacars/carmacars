@@ -4,9 +4,6 @@
 -- platform holds: calls with transcripts, website activity, Tracker readings, the invoice, the card charge. Voided
 -- agreements with the same number come first, as on CC-10468. Fixtures "dp12"; example.test only.
 select test.suite('99 dp12 dispute pack evidence');
--- REQ-691: this file is not about a new lead's first touch (the welcome email, text and call, 5650); that has its own test
-create temp table lft_was as select lead_first_touch_enabled from program_settings;
-update program_settings set lead_first_touch_enabled = false;
 grant usage on schema test to service_role;
 create temp table dp12_was as select esign_strict, esign_code_required, booking_licence_required, amend_without_signature, esign_typed_fallback from program_settings limit 1;
 update program_settings set esign_strict = true, esign_code_required = true, booking_licence_required = false, amend_without_signature = false, esign_typed_fallback = false;
@@ -164,4 +161,3 @@ select test.throws('functions: the signer helper is for the server only',
 
 update program_settings set esign_strict = w.esign_strict, esign_code_required = w.esign_code_required, booking_licence_required = w.booking_licence_required,
        amend_without_signature = w.amend_without_signature, esign_typed_fallback = w.esign_typed_fallback from dp12_was w;
-update program_settings set lead_first_touch_enabled = w.lead_first_touch_enabled from lft_was w;
