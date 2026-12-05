@@ -71,7 +71,7 @@ language sql stable set search_path = public, app, pg_temp as $$
     when p_code = 'account_sign_in_link' then '/account/bookings'
     when p_code = 'owner_payment_received' then '/owner/invoices'
     -- a new alert type of a portal opens that portal's start page until it gets its own page (REQ-653)
-    when p_code like 'renter\_%' or p_code like 'account\_%' then '/account/bookings'
+    when p_code = 'text_fell_back' or p_code like 'renter\_%' or p_code like 'account\_%' then '/account/bookings'
     when p_code like 'owner\_%' then '/owner'
     when p_code like 'investor\_%' then '/investor'
     when p_code like 'admin\_%' then '/admin'
