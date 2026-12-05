@@ -23,3 +23,9 @@ export async function renterDetails(b: { id: string; status: string; booking_typ
   const missing = await renterDetailsMissing(b, userId);
   return { missing, known: await renterDetailsKnown(b, userId, missing) };
 }
+
+/** REQ-360: what still stops the renter from signing: the blanks they fill that no staff or Admin override covers (5921). */
+export async function renterSignStop(b: { id: string; status: string; booking_type: string }, userId: string): Promise<RenterMissing[]> {
+  if (!DETAIL_STATUSES.includes(b.status) || b.booking_type === 'owner') return [];
+  return ((await rpc('renter_sign_stop', { p_booking: b.id, p_by: userId }, { role: 'service_role' }).catch(() => [])) ?? []) as unknown as RenterMissing[];
+}

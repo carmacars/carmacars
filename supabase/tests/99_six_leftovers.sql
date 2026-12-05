@@ -2,6 +2,7 @@
 -- availability) and shows on the staff Today board with two open steps (migration 5920); REQ-294 a pickup whose renter
 -- identity is not verified is listed as a check and an Admin overrides it with a reason (handover checks at handover, not
 -- before payment); REQ-515 a renter checks in after the trip has started and the photos join the pickup report.
+-- REQ-360 (5921): staff and Admin let a renter sign without the agreement blanks.
 -- Fixtures start with "sw6" and "SW6". Its own cars and bookings only; it changes no setting.
 select test.suite('99 six leftovers');
 
@@ -72,3 +73,16 @@ select test.eq('515: the readings join the report', (select odometer_km || '/' |
 select test.ok('515: the booking history says the renter added it', exists (select 1 from booking_events where booking_id = test.id('booking:CC-SW6-5') and note like '%added their own check-in%'));
 select test.throws('515: another renter cannot add to this booking''s report',
   format($$select public.server_self_handover_submit(%L, %L)$$, test.id('sw6_fleet'), jsonb_build_object('booking', 'CC-SW6-5', 'kind', 'pickup', 'photos', '[]'::jsonb)), 'Booking not found');
+
+-- ================================================================ REQ-360 (5921): staff and Admin let a renter sign without the blanks
+select test.ok('360: the renter''s missing address stops the signature',
+  public.renter_sign_stop(test.id('booking:CC-SW6-1'), test.id('sw6_r')) @> '[{"key": "renter.address"}]');
+select test.throws('360: Finance does not override the agreement check',
+  format($$select app.agreement_override(%L, %L)$$, test.id('sw6_fin'), jsonb_build_object('booking', test.id('booking:CC-SW6-1'), 'reason', 'Renter will add it at pickup')), 'Only an Admin or the staff');
+select test.throws('360: the override asks for a reason',
+  format($$select app.agreement_override(%L, %L)$$, test.id('sw6_fleet'), jsonb_build_object('booking', test.id('booking:CC-SW6-1'), 'reason', 'no')), 'Say why');
+select app.agreement_override(test.id('sw6_fleet'), jsonb_build_object('booking', test.id('booking:CC-SW6-1'), 'reason', 'Renter will add it at pickup'));
+select test.eq('360: after a staff override nothing the renter fills stops the signature', public.renter_sign_stop(test.id('booking:CC-SW6-1'), test.id('sw6_r')), '[]'::jsonb);
+select test.ok('360: the override is in the booking history with its reason', exists (select 1 from booking_events where booking_id = test.id('booking:CC-SW6-1') and kind = 'agreement_override' and note like '%Renter will add it at pickup%'));
+select test.ok('360: the Agreement card offers the override to staff who check cars out', (app.agreement_state(test.id('sw6_fleet'), test.id('booking:CC-SW6-1')) ->> 'can_override')::boolean);
+select test.ok('360: and not to Finance', not (app.agreement_state(test.id('sw6_fin'), test.id('booking:CC-SW6-1')) ->> 'can_override')::boolean);

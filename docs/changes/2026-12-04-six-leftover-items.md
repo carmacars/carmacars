@@ -12,3 +12,9 @@ Branch claude/project-thread-3slhnr, from r50-hotfix2. Migration 5920 (block 592
 | REQ-515 | Gap list said late check-in not found. | Already built: 0844 (self check-in before, at and after pickup; photos join the pickup report) and the page. No code change. | 99_six_leftovers.sql (renter checks in on a booking already on rent, photos and readings join the report) |
 
 Design note (REQ-360): the signing guard is in the server action, not in public.renter_sign_agreement, because many database tests sign agreements for fixture renters that have no address. A database guard needs those fixtures changed first.
+
+## Dec 4 evening follow-up (owner: "allow signing without all of the info, like overrides, by staff and admin")
+
+Migration 5921: the Agreement card override of 0154 (reason required, on the booking history) now works for Admin and the staff who check cars out, not only Admin. An override covers the renter blanks open when it was made; public.renter_sign_stop lists what still stops the renter, and signAgreement and the Sign and pay page use it. Test: 99_six_leftovers.sql (REQ-360 section).
+
+Car picture (owner question): the booking pages already show the car's sample photo when it has no real photo (my_trip_photos, 0152), then the licensed stock photo of the model. The car outline shows only when neither exists or a photo file fails to load.
