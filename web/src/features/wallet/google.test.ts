@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- test reads a loose JSON object */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { b64url, googleClass, googleObject, googleObjectId, saveClaims } from './google.ts';
