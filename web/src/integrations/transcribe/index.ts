@@ -13,7 +13,9 @@ import { fakeTranscriber } from './fake';
 export async function transcriber(purpose = 'interview_transcribe'): Promise<Transcriber> {
   if (env().LLM_PROVIDER === 'fake') return fakeTranscriber();
   const links: Partial<Record<Provider, Transcriber>> = {};
-  try {
+  const { SERVER_MODEL_ONLY } = await import('../ai/policy');
+  // REQ-732: the server's own whisper only (no Workers AI)
+  if (!SERVER_MODEL_ONLY) try {
     const ai = await (await import('@/lib/platform/runtime')).aiBinding();
     if (ai) {
       const { workersAiTranscriber } = await import('./workers-ai');

@@ -2269,9 +2269,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The Admin partner section builds one invoice per shop and claim (kickback on a claim, towing or storage profit), sends it in one step and shows funds received per shop and per claim.
 - Done when: An invoice is built, sent and marked received for a test shop and claim, and the totals show per shop and per claim.
 ### REQ-247 An outage never repeats: reserved capacity, permanent scraper rules, early alerts
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Staff, Admin and sign-in calls use their own PostgREST (carmacars-rest-staff, pool 30) so crawlers on the public pool (20) cannot starve them: infra/vps/web/docker-compose.yml, web/src/lib/db/postgrest.ts staffPool, heal-agent db_pool_busy and db_pool_timeouts. Load test: vps-ops.yml action load-test (confirm LOAD) runs scripts/diag/staff-load.mjs.
+- Test: web/src/lib/db/postgrest.test.ts; the live load test runs after the deploy
 - Asked: Nov 6 (chat turn 3066)
 - Owner: "Need those fixes much faster than that | And this can't happen again | And are these malicious bots / scrapers?"
 - Rule: Public traffic cannot starve Admin or sign-in (anonymous limits or a separate pool). The scraper guard and rate limits are permanent and tested. Self-heal alerts at the first bad check and switches long-tail pages to cached-only until healthy. Extends REQ-123 and REQ-148.

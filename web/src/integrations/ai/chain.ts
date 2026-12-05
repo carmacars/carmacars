@@ -43,6 +43,7 @@ export interface ChainDeps {
 type Fail = { ok: false; reason: string; message: string };
 const PASS_ON = new Set(['quota', 'unavailable', 'timeout', 'invalid_output']);
 
+
 /** Runs a call down the chain: the first link that answers wins. With no answer: the quota refusal if any link gave one
  *  (callers then wait for the allowance, nothing is counted), else the last failure. */
 async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null): Promise<R> {

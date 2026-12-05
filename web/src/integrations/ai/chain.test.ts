@@ -236,3 +236,28 @@ test('the staff assistant: Workers AI out, the local model takes the step; each 
   const q = await both.step('s', [], []);
   assert.equal(!q.ok && q.reason, 'quota');
 });
+
+
+test('REQ-732: the model\'s slots: a person\'s request goes before background work, which takes one slot at most', async () => {
+  const { LocalSlots, isBackground } = await import('./ollama.ts');
+  assert.equal(isBackground('photo_sort'), true);
+  assert.equal(isBackground('intent_read'), true);
+  assert.equal(isBackground('licence_read'), false);
+  assert.equal(isBackground('chat'), false);
+  assert.equal(isBackground(undefined), false);
+  const s = new LocalSlots(2, 1);
+  const order: string[] = [];
+  const bg1 = await s.enter(true); order.push('bg1');
+  const bg2p = s.enter(true).then((l) => { order.push('bg2'); return l; });
+  const p1 = await s.enter(false); order.push('p1');
+  assert.deepEqual(s.waiting, { people: 0, background: 1, busy: 2 }, 'the second photo waits: background has one slot');
+  const p2p = s.enter(false).then((l) => { order.push('p2'); return l; });
+  bg1();
+  const p2 = await p2p;
+  assert.deepEqual(order, ['bg1', 'p1', 'p2'], 'the free slot goes to the person, not the waiting photo');
+  p1(); p2();
+  const bg2 = await bg2p;
+  assert.deepEqual(order, ['bg1', 'p1', 'p2', 'bg2']);
+  bg2(); bg2();
+  assert.deepEqual(s.waiting, { people: 0, background: 0, busy: 0 }, 'giving a slot back twice counts once');
+});

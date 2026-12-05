@@ -18,6 +18,9 @@ name: vps-ops
 #   db-load              read only (REQ-561): why the database API runs out of connections. Aggregates only, no rows,
 #                        no query values (public logs): the slowest functions, connections by role and state, PostgREST
 #                        and Postgres errors per hour, slow statements by function, requests per minute and crawler share
+#   load-test            (REQ-561, REQ-247; confirm: LOAD) 90 s of load on the live database API from inside the website's
+#                        container: 20 staff gate readers alone, then with 60 crawler-style readers; counts and milliseconds
+#                        only; PASS when no staff call is refused and the staff p95 is under 3 s. Reads only.
 #   reboot               a clean reboot of the server (confirm: REBOOT), refused while a ci deploy or a backup runs:
 #                        docker-compose.yml and bin/ installed from this commit, the stack back by itself, the db
 #                        container recreated (log_min_messages=error), the public API and health-local checked, the
@@ -29,10 +32,10 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, reboot]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, load-test, reboot]
         default: backup-report
       confirm:
-        description: reboot only - type REBOOT
+        description: reboot - type REBOOT; load-test - type LOAD
         type: string
         default: ''
 
@@ -260,10 +263,15 @@ jobs:
           docker logs --since 96h supabase-db 2>&1 | grep -E 'duration: [0-9]{4,}' > /tmp/slow.txt || true
           wc -l < /tmp/slow.txt
           grep -oE '"public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\(' /tmp/slow.txt | sort | uniq -c | sort -rn | head -n 25
+          echo "== slow door calls (over 2 s) by call and name, 96 h (identifiers only)"
+          docker logs --since 96h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | grep -oE '\\?"p_call\\?": ?\\?"[a-z_]+\\?", ?\\?"p_name\\?": ?\\?"[a-z_]*' | tr -d '\\"' | sed -E 's/p_call: ?//; s/, ?p_name: ?/ /' | sort | uniq -c | sort -rn | head -n 30
+          echo "door slow lines: $(docker logs --since 96h supabase-db 2>&1 | grep -cE 'duration: [0-9]{4,}.*"public"\."?door' || true), with parameters after: $(docker logs --since 96h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | grep -c 'parameters:' || true)"
           echo "== slow statements per hour"
           grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}' /tmp/slow.txt | sort | uniq -c | tail -n 96
           echo "== Postgres errors by kind (96 h)"
           for k in 'statement timeout' 'acquiring connection' 'too many clients' 'remaining connection slots' 'deadlock detected' 'out of memory' 'could not serialize'; do printf '%6s %s\n' "$(docker logs --since 96h supabase-db 2>&1 | grep -cF "$k" || true)" "$k"; done
+          echo "== AI calls by feature and provider (96 h; app.ai_served)"
+          P "select purpose, provider, ok, coalesce(reason,'') as reason, count(*) as n, round(avg(ms)) as avg_ms, max(at)::text as last from app.ai_served where at > now() - interval '96 hours' group by 1,2,3,4 order by n desc limit 30"
           echo "== local AI model: requests per hour (96 h)"
           docker logs --since 96h carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | grep -oE '[0-9]{4}/[0-9]{2}/[0-9]{2} - [0-9]{2}' | sort | uniq -c | tail -n 96
           docker logs --since 96h carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | grep -oE '\| +[0-9]{3} +\|' | sort | uniq -c
@@ -291,6 +299,23 @@ jobs:
               print(t, {f'{k[1]}:{k[2]}': v for k, v in per.items() if k[0] == t})
           PY
           REMOTE
+
+  load-test:
+    if: inputs.action == 'load-test' && inputs.confirm == 'LOAD'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Staff-peak load test (reads only)
+        run: |
+          source scripts/deploy/vps.sh
+          aid=$(vps_ssh "sudo docker exec supabase-db psql -U supabase_admin -d postgres -XAtc \"select r.user_id from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1\"" < /dev/null)
+          [[ "$aid" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::no active Admin found"; exit 1; }
+          set +e
+          vps_ssh "sudo docker exec -i -e ADMIN_ID=$aid carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
+          rc=${PIPESTATUS[0]}
+          echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
+          exit $rc
 
   reboot:
     if: inputs.action == 'reboot'

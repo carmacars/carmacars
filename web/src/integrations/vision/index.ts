@@ -12,7 +12,9 @@ import { fakeVision, fallbackVision } from './fake';
 export async function visionModel(): Promise<VisionModel> {
   if (env().LLM_PROVIDER === 'fake') return fakeVision();
   const links: Partial<Record<Provider, VisionModel>> = {};
-  try {
+  const { SERVER_MODEL_ONLY } = await import('../ai/policy');
+  // REQ-732: the server's own model only (no Workers AI, no Gemini)
+  if (!SERVER_MODEL_ONLY) try {
     const ai = await (await import('@/lib/platform/runtime')).aiBinding();
     if (ai) {
       const { workersAiVision } = await import('./workers-ai');
@@ -32,7 +34,7 @@ export async function visionModel(): Promise<VisionModel> {
     };
     links.local = localVision(c.llmUrl, c.visionModel, { shrink });
   }
-  const key = env().GEMINI_API_KEY?.trim();
+  const key = SERVER_MODEL_ONLY ? undefined : env().GEMINI_API_KEY?.trim();
   if (key) {
     const [{ geminiVision, GEMINI_DEFAULT_MODEL }, { geminiRelay }] = await Promise.all([import('./gemini'), import('@/server/gemini-relay')]);
     // no neurons: not held by Workers AI's guard (it is the fallback when that allowance is used); 429 is its own quota

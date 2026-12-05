@@ -5,7 +5,7 @@
 import { DRAFT_MODEL, neuronsFor, type AiBinding } from '../../integrations/llm/workers-ai.ts';
 import { jsonSchemas, type ToolName } from './tools.ts';
 import { STEP_SCHEMA, type AssistantModel, type ModelResult, type Step, type Turn } from './agent.ts';
-import { ollamaChat } from '../../integrations/ai/ollama.ts';
+import { LOCAL_TIMEOUT_MS, ollamaChat } from '../../integrations/ai/ollama.ts';
 
 const asText = (turns: Turn[]) => turns.map((t) => ({ role: t.role, content: t.text }));
 const steps = (data: unknown): Step | null => {
@@ -50,7 +50,7 @@ export function localModel(base: string, model: string, o: { timeoutMs?: number;
     name: 'local', service: 'local',
     async step(system, turns): Promise<ModelResult> {
       const r = await ollamaChat(base, model, { system, user: '', turns: asText(turns), format: STEP_SCHEMA as unknown as Record<string, unknown>, maxTokens: 400, temperature: 0.1 },
-        Math.max(o.timeoutMs ?? 0, 90_000), o.fetch ?? fetch);
+        Math.max(o.timeoutMs ?? 0, LOCAL_TIMEOUT_MS), o.fetch ?? fetch);
       if (!r.ok) return { ok: false, reason: r.reason, message: r.message, model: `local:${model}` };
       const usage = { units: 0, unit: 'neurons' as const };
       let data: unknown = null;
