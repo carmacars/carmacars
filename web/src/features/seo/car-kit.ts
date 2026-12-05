@@ -116,6 +116,46 @@ export function kitRatings(specs: KitSpec[]): KitRating[] {
   return out;
 }
 
+/** The driving score out of 10 (REQ-678): the mean of the car's own ratings for performance, fuel or running cost, space,
+ *  crash safety, phone connection and parkability. Needs at least 3 of them; never estimated from fewer. */
+export function drivingScore(specs: KitSpec[]): KitRating | null {
+  const parts = kitRatings(specs).filter((r) => ['Performance', 'Fuel economy', 'Running cost', 'Space', 'Crash safety', 'Phone connection', 'Parkability'].includes(r.label));
+  if (parts.length < 3) return null;
+  const mean = parts.reduce((a, r) => a + r.score, 0) / parts.length;
+  return { label: 'Driving score', score: clamp(mean), basis: `the mean of ${parts.length} ratings: ${list(parts.map((r) => r.label.toLowerCase()))}` };
+}
+
+/** Reference luggage volumes used by the luggage fit tool (litres, the usual rated sizes of a carry-on, a medium and a large suitcase). */
+export const LUGGAGE_L = { carryOn: 40, medium: 70, large: 100 } as const;
+
+/** Luggage fit: how many of each reference bag the cargo space holds, shown with the rule. Packing is rounded down, and
+ *  15% of the volume is kept back for the shape of the space. Null without the cargo figure. */
+export function luggageFit(specs: KitSpec[]): { rows: string[][]; basis: string } | null {
+  const m = kitMap(specs);
+  const cargo = num(m.one('cargo_l'));
+  if (!cargo) return null;
+  const usable = cargo * 0.85;
+  const rows: string[][] = [['Carry-on bags (40 L)', String(Math.floor(usable / LUGGAGE_L.carryOn))], ['Medium suitcases (70 L)', String(Math.floor(usable / LUGGAGE_L.medium))], ['Large suitcases (100 L)', String(Math.floor(usable / LUGGAGE_L.large))]];
+  const rated = m.one('suitcases'); if (rated) rows.push(['Suitcases, as the source rates it', rated.value]);
+  return { rows, basis: `${int(cargo)} L of cargo space, less 15% for its shape, divided by the bag size. These are CarmaCars reference sizes, not a measurement of your bags.` };
+}
+
+/** Who the car suits (REQ-678 renter types): each line is a rule on the car's own figures and says which. */
+export function renterTypes(specs: KitSpec[]): Array<{ type: string; why: string }> {
+  const m = kitMap(specs);
+  const out: Array<{ type: string; why: string }> = [];
+  const seats = num(m.one('seats')) ?? num(m.one('passengers')), cargo = num(m.one('cargo_l')), bags = num(m.one('suitcases'));
+  const l100 = num(m.one('fuel_combined_l100')), kwh = num(m.one('kwh100_combined'));
+  const len = num(m.one('length_mm'));
+  if (seats && seats >= 7) out.push({ type: 'Large groups and families', why: `${seats} seats` });
+  else if (seats && seats >= 5 && cargo && cargo >= 400) out.push({ type: 'Families', why: `${seats} seats and ${int(cargo)} L of cargo` });
+  if ((cargo && cargo >= 500) || (bags && bags >= 3)) out.push({ type: 'Airport trips with luggage', why: bags && bags >= 3 ? `about ${bags} suitcases` : `${int(cargo!)} L of cargo` });
+  if (kwh || (l100 && l100 <= 7.5)) out.push({ type: 'Daily commuting and rideshare drivers', why: kwh ? `${kwh} kWh/100 km` : `${l100} L/100 km combined` });
+  if (len && len <= 4500) out.push({ type: 'City driving and tight parking', why: `${int(len)} mm long` });
+  if (seats && seats >= 2 && seats <= 4) out.push({ type: 'Couples and solo drivers', why: `${seats} seats` });
+  return out;
+}
+
 export const RATING_METHOD = 'Ratings out of 10 are worked out by CarmaCars from the figures on this page: fuel economy from 4.5 L/100 km (10) to 16 (1), electric use from 14 kWh/100 km (10) to 30 (1); performance from 0 to 100 km/h in 4 s (10) to 12 s (1); space from 1,000 L of cargo (10) to 200 L (1), one point more with 7 seats; crash safety is the NHTSA stars times 2; recall record is 10 less 1.5 a campaign; parkability from a length of 4,200 mm (10) to 5,600 mm (1), less 1 for each 100 mm of width over 1,850 mm.';
 
 /** The source names of the kit's values, for the page's Sources line. */

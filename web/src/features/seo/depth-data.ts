@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { rpc } from '@/lib/db/repo';
 import { getFacts, getSettings, listItems } from '@/lib/site';
+import { cardPaymentsOn } from '@/server/card-provider';
 import type { CarRow } from '@/lib/types';
 import { buildDepth, type DepthCar, type DepthFacts, type DepthPoi, type DepthSpec, type DepthVehicle } from './depth';
 
@@ -11,8 +12,9 @@ import { buildDepth, type DepthCar, type DepthFacts, type DepthPoi, type DepthSp
 const SR = { role: 'service_role' as const };
 
 export const getDepthFacts = cache(async (): Promise<DepthFacts> => {
-  const [s, f, cover, fuel] = await Promise.all([getSettings(), getFacts(), listItems<{ title: string }>('home.coverage_options').catch(() => []),
-    (rpc('seo_fuel_prices', {}, SR) as unknown as Promise<{ gas_cents: number; premium_extra_cents: number; kwh_cents: number } | null>).catch(() => null)]);
+  const [s, f, cover, fuel, cards] = await Promise.all([getSettings(), getFacts(), listItems<{ title: string }>('home.coverage_options').catch(() => []),
+    (rpc('seo_fuel_prices', {}, SR) as unknown as Promise<{ gas_cents: number; premium_extra_cents: number; kwh_cents: number } | null>).catch(() => null),
+    cardPaymentsOn().catch(() => false)]);
   const fee = (code: string) => f.fees[code];
   return {
     brand: s.brand_name, minAge: f.min_renter_age, licenceClasses: [...f.accepted_licence_classes].filter((c) => c !== 'OTHER').sort((a, b) => b.length - a.length || a.localeCompare(b)),
@@ -22,6 +24,8 @@ export const getDepthFacts = cache(async (): Promise<DepthFacts> => {
     deductibleCents: f.deductible_cents, hstBps: f.hst_bps, maxDays: f.max_rental_days, weekFrom: f.weekly_from_days,
     coverOptions: cover.map((o) => o.title).filter(Boolean), airports: f.airports.map((a) => a.name),
     fees: Object.values(f.fees).filter((x) => x.amount_cents !== null && x.amount_cents > 0).map((x) => ({ label: x.label, unit: x.unit, amountCents: x.amount_cents!, capCents: x.cap_cents })),
+    addOns: ['winter_tire', 'baby_seat', 'additional_driver'].map((c) => fee(c)).filter((x) => !!x && x.amount_cents !== null && x.amount_cents > 0).map((x) => ({ label: x!.label, unit: x!.unit, amountCents: x!.amount_cents!, capCents: x!.cap_cents })),
+    payments: cards ? ['Interac e-Transfer', 'credit card'] : ['Interac e-Transfer'],
     noticeHours: f.booking_min_notice_minutes ? Math.round(f.booking_min_notice_minutes / 60) || null : null,
     cancellation: f.cancellation ? { graceHours: f.cancellation.grace_hours, graceBps: f.cancellation.grace_bps, earlyHours: f.cancellation.early_hours, earlyBps: f.cancellation.early_bps,
       lateHours: f.cancellation.late_hours, midBps: f.cancellation.mid_bps } : null,

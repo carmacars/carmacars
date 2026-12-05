@@ -7,10 +7,10 @@
 import { money } from '../../lib/format.ts';
 import { driveMinutes } from '../places/copy.ts';
 import { cityFacts, ETR407 } from './local-data.ts';
-import { kitRatings, kitSentences, kitTable, RATING_METHOD, SOURCE_LABEL } from './car-kit.ts';
+import { drivingScore, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
+export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -23,6 +23,8 @@ export interface DepthFacts {
   /** the fee schedule (fee types with a standard amount, before HST) */
   fees?: Array<{ label: string; unit: string; amountCents: number; capCents: number | null }>;
   /** booking notice and the cancellation tiers (Program settings) */
+  /** the add-ons a renter can book (fee codes winter_tire, baby_seat, additional_driver) and the ways to pay (e-Transfer always; cards while the processor takes them) */
+  addOns?: Array<{ label: string; unit: string; amountCents: number; capCents: number | null }>; payments?: string[];
   noticeHours?: number | null; cancellation?: { graceHours: number; graceBps: number; earlyHours: number; earlyBps: number; lateHours: number; midBps: number } | null;
 }
 export interface DepthCar {
@@ -270,6 +272,10 @@ export function buildDepth(x: DepthInput): DepthText {
       paras.push(T(`${full.what} of the ${v.name}: about ${money(full.cents, { cents: true })} (${full.basis})${full.rangeKm ? `, for about ${full.rangeKm.toLocaleString('en-CA')} km${full.rangeFrom}` : ''}.`));
       faq.push({ question: `How much does it cost to ${full.ev ? 'charge' : 'fill up'} the ${v.name}?`, answer: T(`About ${money(full.cents, { cents: true })} for ${full.what.toLowerCase()}: ${full.basis}.${full.rangeKm ? ` It goes about ${full.rangeKm.toLocaleString('en-CA')} km${full.rangeFrom}.` : ''}`) });
     }
+    const UNIT2: Record<string, string> = { per_day: ' a day', per_item: ' each', flat: '' };
+    const ao = (f.addOns ?? []).filter((a) => a.unit in UNIT2);
+    if (ao.length) paras.push(T(`Add-ons you can book with the ${v.name}: ${list(ao.map((a) => `${a.label.toLowerCase()} ${money(a.amountCents)}${UNIT2[a.unit]}${a.capCents ? ` (up to ${money(a.capCents)} a rental)` : ''}`))}, before HST.`));
+    if (f.payments?.length) paras.push(T(`You can pay by ${list(f.payments)}.`));
     const colours = s.many('paint_colour');
     if (colours.length) paras.push(T(`Factory paint colours: ${list(colours.map((c) => (c.code ? `${c.value} (${c.code})` : c.value)))}.`));
     const feats = s.many('features');
@@ -287,9 +293,15 @@ export function buildDepth(x: DepthInput): DepthText {
     const ratings = kitRatings(v.specs);
     if (ratings.length) {
       sections.push({ id: 'ratings', heading: `${v.name}: ratings out of 10`, paras: [RATING_METHOD], table: { head: ['Feature', 'Out of 10', 'From'], rows: ratings.map((r) => [r.label, String(r.score), r.basis]) } });
+      const ds = drivingScore(v.specs);
+      if (ds) { sections.push({ id: 'driving-score', heading: `${v.name}: driving score`, paras: [T(`The ${v.name} scores ${ds.score} out of 10 as a rental to drive, ${ds.basis}.`)] }); faq.push({ question: `What is the driving score of the ${v.name}?`, answer: `${ds.score} out of 10, ${ds.basis}.` }); }
       const pk = ratings.find((r) => r.label === 'Parkability');
       if (pk) faq.push({ question: `Is the ${v.name} easy to park?`, answer: `It scores ${pk.score} out of 10 for parkability (${pk.basis}).` });
     }
+    const lf = luggageFit(v.specs);
+    if (lf) sections.push({ id: 'luggage-fit', heading: `${v.name}: how much luggage fits`, paras: [T(lf.basis)], table: { head: ['Bag', 'Fits'], rows: lf.rows } });
+    const rt = renterTypes(v.specs);
+    if (rt.length) { sections.push({ id: 'who-for', heading: `Who the ${v.name} suits`, paras: [T(`From its own figures: ${list(rt.map((r) => `${r.type.toLowerCase()} (${r.why})`))}.`)] }); faq.push({ question: `Who is the ${v.name} best for?`, answer: T(`${list(rt.map((r) => r.type.toLowerCase()))}, going by its figures.`) }); }
     if (v.maintenance) {
       const m = v.maintenance;
       sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, paras: [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });

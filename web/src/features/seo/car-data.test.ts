@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { complaintRows, curatedSpecRows, osmParking, recallItemRows, tcRecallRows, vpicCanadaRows, wikidataRows } from './seo-data.ts';
-import { kitRatings, kitSentences, kitTable, parkability, type KitSpec } from './car-kit.ts';
+import { drivingScore, luggageFit, renterTypes, kitRatings, kitSentences, kitTable, parkability, type KitSpec } from './car-kit.ts';
 import { buildDepth } from './depth.ts';
 
 const AT = '2026-11-11T00:00:00.000Z';
@@ -79,4 +79,16 @@ test('the depth sections: the ratings section and a parking section from the pag
   assert.ok(d.sections.some((x) => x.id === 'ratings'));
   const pk = d.sections.find((x) => x.id === 'parking')!;
   assert.match(pk.paras[0]!, /Green P 36, 0\.4 km \(garage, 400 spaces, paid\)/);
+});
+
+test('driving score, luggage fit and renter types come only from the car\'s own figures (REQ-678)', () => {
+  assert.equal(drivingScore([S('length_mm', '4966'), S('safety_overall', '5')]), null);
+  const specs = [S('length_mm', '4100'), S('safety_overall', '5'), S('fuel_combined_l100', '6.0'), S('cargo_l', '500'), S('seats', '5')];
+  const ds = drivingScore(specs)!;
+  assert.ok(ds.score >= 1 && ds.score <= 10); assert.match(ds.basis, /mean of 4 ratings/);
+  assert.equal(luggageFit([S('seats', '5')]), null);
+  assert.deepEqual(luggageFit(specs)!.rows.slice(0, 3), [['Carry-on bags (40 L)', '10'], ['Medium suitcases (70 L)', '6'], ['Large suitcases (100 L)', '4']]);
+  const types = renterTypes(specs).map((r) => r.type);
+  assert.deepEqual(types, ['Families', 'Airport trips with luggage', 'Daily commuting and rideshare drivers', 'City driving and tight parking']);
+  assert.deepEqual(renterTypes([S('length_mm', '5000')]), []);
 });

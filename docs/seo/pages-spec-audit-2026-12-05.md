@@ -17,22 +17,23 @@ State is read from code on branch claude/project-thread-u4kjdt (merged with the 
 | Photos with metadata | Built on the SEO branch (place and brand in alt, ImageObject) | seo/photo-meta.ts |
 | Local parking | Built (lots and street parking near transit) | depth.ts section "parking" |
 | Gas prices | Built from Program settings | depth.ts DepthFacts.fuel |
-| Driving score | Not built, no definition or source | no match in web/src |
+| Driving score | Built (Dec 5): mean of the car's own ratings, 3 or more needed, method on the page | car-kit.ts drivingScore |
 | Places, airport and transit | Built | depth.ts section "logistics" |
 | Events | Not built on vehicle pages (event pages exist separately) | PROGRAMMATIC in lib/edge/page-cache.ts |
 | Colours | Built as colour pages and tiers | vehicles/deep.tsx tiers |
 | Generations | Partly (production years), no generation names | car-kit.ts production_start |
 | MSRP and value | MSRP built; value and depreciation not built | car-kit.ts msrp_cad |
 | Our rental price | Built | depth.ts section "cars" |
-| Our services, add-ons | Services built (ServicePromo, BusinessInfo); add-ons not on vehicle pages | seo/BusinessInfo.tsx |
+| Our services, add-ons | Built (Dec 5): add-ons from the fee schedule on every vehicle page | depth.ts, depth-data.ts addOns |
 | Travel time to us | Built | depth.ts logistics (driveMinutes) |
 | Tolls | 407 fee shown on pages | seo/local-data.ts ETR407 |
 | Production facts | Built (start, end, units, North American sales) | car-kit.ts |
-| Competitors, renter types | Not built, no source | no match in web/src |
-| Trims | Trim pages are deleted (REQ-678); trims listed on the page: not built | vehicles/deep.tsx |
+| Competitors | Not built: no free sourced list of rival cars | none |
+| Renter types | Built (Dec 5): rules on the car's own figures, each rule shown | car-kit.ts renterTypes |
+| Trims | Built: trims named on the model page lead and listed on the year page (section h-trims) | vehicles/views.tsx |
 | Features, seats, doors | Built | car-kit.ts |
-| Luggage with a fit tool | Luggage built; the fit tool is not | car-kit.ts (suitcases, cargo_l) |
-| Licences and payments we accept | Licences built; payments accepted not on vehicle pages | depth.ts section "requirements" |
+| Luggage with a fit tool | Built (Dec 5): bags that fit, with the rule | car-kit.ts luggageFit |
+| Licences and payments we accept | Built (Dec 5): payments from the card state (e-Transfer, cards when on) | depth-data.ts payments |
 
 ## Why the pages still look thin
 
@@ -48,3 +49,9 @@ vehicle_specs, not the template, is the main gap. NHTSA recall reads returned 40
 2. Add-ons and payments we accept on every vehicle page, from the Program settings the booking page reads.
 3. Luggage fit tool from cargo_l, suitcases and seats.
 4. Widen the spec load to every model of the matrix, then the sections above fill on their own.
+
+## Still open after Dec 5 (each needs a source, none is invented)
+
+Oil (grade and capacity), tire and rim prices, value and depreciation, competitors and events on vehicle pages have no
+free, structured, citable source in the repo or the feeds loaded. Each needs the owner's pick of a source or a licensed
+dataset before a page may state a number. Events: event pages exist; linking them from vehicle pages needs a place match.
