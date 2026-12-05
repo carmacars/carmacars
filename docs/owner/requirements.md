@@ -5151,3 +5151,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 4 (queue doc section 0, D)
 - Owner: queue doc D: "The connector cannot mark a rental agreement signed; the Admin page can only override at pickup. Needed for renters who sent their signature by screenshot (REQ-671, REQ-579)."
 - Done when: an Admin records the pickup or return of a renter who signed by screenshot from the portal or the connector, with the reason logged.
+
+### REQ-775 An Admin records a pickup or past trip on a car with no plate on file
+- Status: in progress
+- Proof: supabase/migrations/5621_req775_admin_passes_missing_plate.sql (check "plate" listed on a pickup and a past trip; only an Admin's override passes it; the plate is still asked)
+- Test: supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql (staff are still refused)
+- Asked: Dec 5 02:49 UTC (Dec 4 9:49 PM Toronto)
+- Owner: "just leave the plate blank then or something, just figure it out." (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: "im gonna figure out the samantha shit the same way that u will idk".
+- Rule: REQ-141 stays (a car is not published without its plate, and the plate is still asked), but an Admin can record a handover on a car with no plate, with a logged reason, when the trip already happened.
+- Done when: CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.

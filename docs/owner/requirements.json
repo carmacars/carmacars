@@ -6514,5 +6514,17 @@
     "done_when": "an Admin records the pickup or return of a renter who signed by screenshot from the portal or the connector, with the reason logged.",
     "proof": "the 0770 override already lists the unsigned agreement (agreement) and check-in report (report_signature); 5620 adds the connector tool override_handover (kind pickup or return), so the connector covers it as the Admin page does. The agreement itself is not marked signed: since 0720 every agreement is e-signed, and the screenshot stays as the reason on the override.",
     "test": "supabase/tests/99_req733_owner_sign_override.sql section 5; tools.test.ts (5620)"
+  },
+  {
+    "id": "REQ-775",
+    "title": "An Admin records a pickup or past trip on a car with no plate on file",
+    "area": "One-off actions from the audit",
+    "status": "in progress",
+    "asked": "Dec 5 02:49 UTC (Dec 4 9:49 PM Toronto)",
+    "owner_quote": "\"just leave the plate blank then or something, just figure it out.\" (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: \"im gonna figure out the samantha shit the same way that u will idk\".",
+    "rule": "REQ-141 stays (a car is not published without its plate, and the plate is still asked), but an Admin can record a handover on a car with no plate, with a logged reason, when the trip already happened.",
+    "done_when": "CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.",
+    "proof": "supabase/migrations/5621_req775_admin_passes_missing_plate.sql (check \"plate\" listed on a pickup and a past trip; only an Admin's override passes it; the plate is still asked)",
+    "test": "supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql (staff are still refused)"
   }
 ]
