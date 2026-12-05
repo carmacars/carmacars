@@ -42,7 +42,7 @@ select test.cr_msg('CR-I', 'I''ll drop the car off in an hour', - interval '2 da
 select test.cr_msg('CR-I', 'Going to park the car at your lot tonight', - interval '2 days 30 minutes');
 select test.cr_msg('CR-I', 'Parked downtown, running a bit late', - interval '2 days 10 minutes');
 select test.cr_msg('CR-I', 'I will return it, the car is parked outside', - interval '1 day 23 hours');
-insert into phone_threads (id, number, match_kind, renter_id) values (test.id('cr_thread'), '+14165550177', 'renter', test.id('renter:cr_r'));
+insert into phone_threads (id, number, match_kind, renter_id) values (test.id('cr_thread'), '+14165550494', 'renter', test.id('renter:cr_r'));
 insert into phone_activity (thread_id, kind, direction, started_at, booking_id, renter_id, transcript)
 values (test.id('cr_thread'), 'call', 'in', now() - interval '1 day 20 hours', test.id('booking:CR-F'), test.id('renter:cr_r'),
   '[{"who":"staff","text":"Has the car been returned?"},{"who":"renter","text":"Yes, I dropped off the car and parked it on the street this morning."}]'::jsonb);
