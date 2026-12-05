@@ -46,12 +46,14 @@ export function CompanyDocRetry({ document, version, what, label }: { document: 
 }
 
 /** The document in a box read to the end, the tick, then the platform's signing steps. */
-export function CompanyDocSign({ document, version, request, sha, title, signerName, role, children }: {
-  document: string; version: string; request: string; sha: string; title: string; signerName: string; role: string; children: ReactNode;
+export function CompanyDocSign({ document, version, request, sha, title, signerName, role, cosign, children }: {
+  document: string; version: string; request: string; sha: string; title: string; signerName: string; role: string; cosign?: boolean; children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [read, setRead] = useState(false);
   const [ack, setAck] = useState(false);
+  const [email, setEmail] = useState('');
+  const emailOk = !cosign || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const onScroll = () => { const b = box.current; if (b && b.scrollTop + b.clientHeight >= b.scrollHeight - 24) setRead(true); };
   // a document short enough to show whole is read without scrolling
   useEffect(onScroll, []);
@@ -64,10 +66,12 @@ export function CompanyDocSign({ document, version, request, sha, title, signerN
       </div>
       <label className="check"><input type="checkbox" checked={ack} disabled={!read} onChange={(e) => setAck(e.target.checked)} data-testid="cdoc-ack" />
         <span>I have read it and had the chance to get legal advice.{!read && <span className="muted"> Scroll to the end of the document first.</span>}</span></label>
-      {ack && <PackageSignForm docs={[{ key: request, title }]} signerName={signerName} button={`Sign as ${role}`} testId="cdoc-sign-form"
+      {cosign && <label className="field"><span className="label">Your personal email (not the shared Admin login): it is printed with your signature</span>
+        <input className="input" type="email" inputMode="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="cdoc-personal-email" /></label>}
+      {ack && emailOk && <PackageSignForm docs={[{ key: request, title }]} signerName={signerName} button={`Sign as ${role}`} testId="cdoc-sign-form"
         consent="By pressing Sign you sign this document electronically, with the same effect as signing on paper. We record the time, your IP address and device, and the document's SHA-256 with your signature."
         esign={{ kind: 'documents', role: 'staff', docs: [{ kind: 'request', ref: request, sha, title }] }}
-        action={(input) => companyDocumentSign({ document, version, request, sha, acknowledged: ack }, input)} />}
+        action={(input) => companyDocumentSign({ document, version, request, sha, acknowledged: ack, personalEmail: cosign ? email : undefined }, input)} />}
     </div>
   );
 }

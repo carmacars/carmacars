@@ -142,7 +142,7 @@ export async function companyDocumentRetry(documentId: string, versionId: string
   } catch (e) { return fail(e); }
 }
 
-export async function companyDocumentSign(spec: { document: string; version: string; request: string; sha: string; acknowledged: boolean }, input: PackageInput): Promise<PackageResult> {
+export async function companyDocumentSign(spec: { document: string; version: string; request: string; sha: string; acknowledged: boolean; personalEmail?: string }, input: PackageInput): Promise<PackageResult> {
   try {
     if (!UUID.test(spec.request) || !UUID.test(spec.version) || !UUID.test(spec.document)) return { ok: false, code: 'refused', message: 'Unknown document.' };
     if (!spec.acknowledged) return { ok: false, code: 'invalid', message: 'Check the highlighted part.', fieldErrors: { ack: 'Tick that you have read it and had the chance to get legal advice.' } };
@@ -151,7 +151,7 @@ export async function companyDocumentSign(spec: { document: string; version: str
     const drawnPath = e?.session && e.method === 'drawn' && e.drawnPath ? e.drawnPath : undefined;
     const typedName = e?.session && e.method === 'typed' && e.typedName?.trim() ? e.typedName.trim() : undefined;
     if (!drawnPath && !typedName) return { ok: false, code: 'invalid', message: 'Check the highlighted part.', fieldErrors: { signature: 'Finish the signing steps: the reading, the consents and your signature.' } };
-    await signDocument(user.id, { id: spec.request, sha: spec.sha, drawnPath, typedName, consent: COMPANY_SIGN_STATEMENT, extra: { company_ack: true } });
+    await signDocument(user.id, { id: spec.request, sha: spec.sha, drawnPath, typedName, consent: COMPANY_SIGN_STATEMENT, extra: { company_ack: true, ...(spec.personalEmail ? { personal_email: spec.personalEmail.trim() } : {}) } });
     // the last signature: the signed copy, filed and sent to each signer (a failure here leaves the button on the page)
     let filed = false;
     try { filed = await fileSignedCopy(user.id, await sessionAal(), spec.version); } catch (x) { console.error('company document signed copy', x); }

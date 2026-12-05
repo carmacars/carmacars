@@ -1,0 +1,9 @@
+# REQ-741: two partners sign from one shared Admin login (migration 5710)
+
+Owner (Dec 5, 2026): "mahad and i share an admin account" and "just make us both put our personal emails when signing or something".
+
+- A signer slot can carry a name (`company_document_signers.signer_name`). One Admin login may hold several slots on one version when each has its own name. A slot without a name works as before.
+- Upload form: "Another person signs from this login" adds a named slot. Connector `company_document_upload`: each signer may carry `name`.
+- Signing a named slot asks for a personal email first. The database refuses a missing or malformed email, the login's own address, and the email the other signer used. It is saved on the sign request (`signer_email`) and printed with the name on the signature page, the certificate and the signer list.
+- Not built: a code sent to that email. The email is recorded as the signer typed it; the signature record keeps the time, IP address and device as for every signature.
+- Tests: `supabase/tests/99_company_doc_cosign.sql`, `pdf-fields.test.ts` (email on the certificate).
