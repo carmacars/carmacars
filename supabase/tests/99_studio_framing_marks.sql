@@ -21,6 +21,8 @@ select test.eq('the job of a flagged photo says so; the others do not',
      from listing_jobs j join vehicle_photos p on p.id = j.vehicle_photo_id where j.kind = 'process_photo' and j.intake_id = (select i from s99sf)),
   'front_left=false,other=true,trunk=true');
 
+-- another file may leave the day's photo budget at 0, and the claim then passes photo steps over
+update program_settings set photo_daily_budget_microusd = 10000000 where id = (app.settings()).id;
 create temp table s99cl as select j.id, j.vehicle_photo_id from app.claim_listing_jobs('sfm-w', 5000, array['process_photo']) j
   where j.vehicle_photo_id in (select kept from s99ph union select cleared from s99ph union select outside from s99ph);  -- jobs queued by other suites are claimed too (and left)
 select app.worker_listing_result(c.id, jsonb_build_object('ok', true, 'provider', 'fake', 'output', jsonb_build_object(
