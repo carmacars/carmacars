@@ -13,7 +13,8 @@ import { vehicleProps } from './deep';
 import { CARS_TREE, fullDepth, type PageTree } from './full-depth';
 import { InventoryBlock, productLd, Questions, SpecsTable, standIn, VehicleHead } from './parts';
 import { stockPhoto } from './photo';
-import { extras } from './twin';
+import { extras, ForSaleBlock, RentFirst } from './twin';
+import { LeadForm } from './LeadForm';
 import '@/styles/vehicles.css';
 
 // REQ-678: the matrix page, a model year in an Ontario place (/cars/<make>/<model>/<year>/<place>, and the same under /buy and
@@ -97,11 +98,63 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
           <h2 className="d3" id="h-specs">{name} specs</h2>
           <SpecsTable sp={sp} seats={p.inventory.exact.find((c) => c.seats)?.seats ?? null} caption={`${name} powertrains`} />
         </section>
+        <ServiceBlocks p={p} tree={tree} tiers={tiers} name={name} forSale={nhtsa?.for_sale ?? []} />
         <DepthSections d={depth} look="vehicle" open={3} />
         <SiteReviews look="vehicle" />
+        <FindForm p={p} tree={tree} tiers={tiers} name={name} where={where} />
       </div>
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel={`${p.make.name} ${p.model.name} in other years`} />
       <div className="wrap vp-body"><Questions items={faq} title={`The ${name} in ${where}`} /></div>
     </div>
+  );
+}
+
+// What the /buy and /t/<term> pages add to the sections (the twins' blocks before REQ-678): a rental while the car is in the shop
+// or being detailed, the cars for sale by us, the financing disclaimer ("not a lender"), and the lead form.
+function kindOf(tree: PageTree, tiers: Awaited<ReturnType<typeof getTiers>>) {
+  const term = tree.term ? tiers.terms.find((x) => x.slug === tree.term!.slug) : null;
+  const mode = tree.base === '/buy' ? 'sale' : (term?.kind ?? 'rental');
+  const finance = mode === 'sale' && !!term && (term.lead === 'finance' || /financ|leas|loan/.test(term.slug));
+  const auto = mode === 'bodyshop' && term?.lead === 'auto_service';
+  return { mode, finance, auto, svc: mode === 'detailing' || mode === 'bodyshop' };
+}
+
+function ServiceBlocks({ p, tree, tiers, name, forSale }: { p: YearPlacePage; tree: PageTree; tiers: Awaited<ReturnType<typeof getTiers>>; name: string;
+  forSale: Awaited<ReturnType<typeof extras>>['for_sale'] }) {
+  const { mode, finance, auto, svc } = kindOf(tree, tiers);
+  if (mode === 'rental') return null;
+  const tail = p.path.slice(5);
+  const shop = tiers.terms.find((x) => x.kind === 'rental' && x.slug === 'rental-car-while-car-is-in-the-shop');
+  const ir = tiers.terms.find((x) => x.kind === 'rental' && /^insurance-replacement/.test(x.slug));
+  const rentShop = shop ? `/t/${shop.slug}${tail}` : p.path;
+  const rentReplacement = ir ? `/t/${ir.slug}${tail}` : p.path;
+  const disclaimer = String((p.settings as unknown as Record<string, unknown>).finance_disclaimer ?? '');
+  return (
+    <>
+      {auto && <RentFirst rentPath={rentShop} name={name} testId="svc-rent-first" linkText="See cars to rent" title="A rental while yours is in the shop"
+        text="A trusted shop does the work and you keep driving while it has your car. We deliver a rental to you, by the day, at our usual rates." request={`a rental while my ${name} is in the shop`} />}
+      {svc && !auto && <RentFirst rentPath={mode === 'bodyshop' ? rentReplacement : p.path} name={name} testId="svc-rent-first" linkText="See cars to rent"
+        title={mode === 'bodyshop' ? 'An insurance replacement rental while it is repaired' : 'Rent a car while yours is detailed'}
+        text={mode === 'bodyshop' ? 'Your car is in the shop; you keep driving. We deliver a rental to you, by the day, and bill your insurer when the claim covers it.' : 'Keep driving while your car is in: we deliver a rental to you and collect it when yours is ready.'}
+        request={mode === 'bodyshop' ? `insurance replacement rental while my ${name} is repaired` : `a rental while my ${name} is detailed`} />}
+      {mode === 'sale' && <ForSaleBlock items={forSale} name={name} />}
+      {finance && <p className="alert" data-testid="finance-disclaimer"><span>{disclaimer}</span></p>}
+      {mode === 'sale' && <RentFirst rentPath={p.path} name={name} testId="buy-rent-first" title="Rent it for a week before you buy"
+        text={`A week of your own driving tells you more than a test drive: the commute, the parking, the fuel. Rent a ${name} from us first.`} request={`${name} for a week, before buying`} />}
+    </>
+  );
+}
+
+function FindForm({ p, tree, tiers, name, where }: { p: YearPlacePage; tree: PageTree; tiers: Awaited<ReturnType<typeof getTiers>>; name: string; where: string }) {
+  const { mode, finance, auto } = kindOf(tree, tiers);
+  if (mode === 'rental') return null;
+  const disclaimer = String((p.settings as unknown as Record<string, unknown>).finance_disclaimer ?? '');
+  const kind = mode === 'sale' ? (finance ? 'finance' : 'buyer') : mode === 'detailing' ? 'detailing' : auto ? 'auto_service' : 'bodyshop';
+  return (
+    <section className="vp-sec" aria-labelledby="h-find" id="find">
+      <h2 className="d3" id="h-find">{mode === 'sale' ? (finance ? `Ask us about the ${name}` : 'Find me this car') : `Request ${tree.term!.name.toLowerCase()}`}</h2>
+      <p className="small muted measure">{mode === 'sale' ? `Tell us your budget and when you want to buy; we look for a ${name} for you and reply within one business day.` : auto ? 'Tell us when suits you. A person replies within one business day and arranges it with a trusted shop or recommends one; the shop sets its own price and time.' : 'Tell us when suits you; we reply within one business day with a time and a price.'}</p>
+      <LeadForm kind={kind} vehicle={name} service={tree.term?.name} place={where} disclaimer={finance ? disclaimer : undefined} />
+    </section>
   );
 }
