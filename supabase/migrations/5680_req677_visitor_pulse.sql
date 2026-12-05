@@ -13,7 +13,10 @@ declare
   v_today date := app.today();
   v_week date := date_trunc('week', app.today())::date;
   v_from date := v_week - 49;
-  v_live interval := interval '5 minutes';
+  -- the same window as the Live map's "on the site now" (Program settings, 3 minutes by default)
+  v_live interval := make_interval(mins => coalesce((select visitor_live_minutes from program_settings limit 1), 3));
+  -- visits are kept 90 days by default: a day or week that starts before the oldest kept visit is unknown, not zero
+  v_first date := (select app.local_date(min(started_at)) from visitor_sessions);
 begin
   if not (app.user_is_admin(p_user) or app.user_is_staff(p_user) or app.user_is_field(p_user)
           or exists (select 1 from owners o where o.user_id = p_user)
@@ -39,21 +42,43 @@ begin
                        order by (p.region_id = (select id from place_regions where code = 'CA-ON')) desc nulls last, p.population desc nulls last limit 1) c on true
        where b.confirmed_at > now() - interval '24 hours' and b.booking_type <> 'owner' and b.status not in ('cancelled', 'declined', 'expired')
        order by b.confirmed_at desc limit 40
+    ), ev0 as (
+      -- what just happened, anonymous: a lead (an enquiry), a request, a booking: the kind, the time and a city. No name, no number.
+      select 'booking'::text as kind, b.confirmed_at as at, r.city as rcity, null::numeric as vlat, null::numeric as vlng, null::text as vcity
+        from bookings b join renters r on r.id = b.renter_id
+       where b.confirmed_at > now() - interval '24 hours' and b.booking_type <> 'owner' and b.status not in ('cancelled', 'declined', 'expired')
+      union all
+      select 'request', b.booked_at, r.city, null, null, null
+        from bookings b join renters r on r.id = b.renter_id
+       where b.status in ('requested', 'offered', 'tentative', 'pending_payment') and b.booked_at > now() - interval '24 hours' and b.booking_type <> 'owner'
+      union all
+      select 'lead', l.created_at, null, v.geo_lat, v.geo_lng, v.city
+        from leads l
+        left join lateral (select s.city, s.geo_lat, s.geo_lng from contact_captures x join visitor_sessions s on s.visitor_id = x.visitor_id
+                            where x.lead_id = l.id and s.geo_lat is not null order by s.last_seen_at desc limit 1) v on true
+       where l.created_at > now() - interval '24 hours' and l.status not in ('spam', 'closed') and l.kind not in ('turo_guest', 'insurer')
+    ), events as (
+      select e.kind, e.at, coalesce(c.name, e.vcity, e.rcity) as city, round(coalesce(c.lat, e.vlat)::numeric, 1) as lat, round(coalesce(c.lng, e.vlng)::numeric, 1) as lng
+        from ev0 e
+        left join lateral (select p.name, p.lat, p.lng from places p where lower(p.name) = lower(btrim(e.rcity)) and p.kind = 5 and p.country = 'CA' and p.lat is not null
+                            order by (p.region_id = (select id from place_regions where code = 'CA-ON')) desc nulls last, p.population desc nulls last limit 1) c on true
+       order by e.at desc limit 30
     ), days as (select day, count(distinct visitor_id) as n from s where day >= v_today - 13 group by 1),
     weeks as (select date_trunc('week', day)::date as week_of, count(distinct visitor_id) as n from s group by 1)
     select jsonb_build_object(
       'at', now(),
       'live_now', (select count(distinct visitor_id) from live),
       'today', coalesce((select n from days where day = v_today), 0),
-      'yesterday', coalesce((select n from days where day = v_today - 1), 0),
+      'yesterday', case when v_first is null or v_today - 1 <= v_first then null else coalesce((select n from days where day = v_today - 1), 0) end,
       'this_week', coalesce((select n from weeks where week_of = v_week), 0),
-      'last_week', coalesce((select n from weeks where week_of = v_week - 7), 0),
-      'days', (select coalesce(jsonb_agg(jsonb_build_object('day', g::date, 'n', coalesce(d.n, 0)) order by g), '[]'::jsonb)
+      'last_week', case when v_first is null or v_week - 7 < v_first then null else coalesce((select n from weeks where week_of = v_week - 7), 0) end,
+      'days', (select coalesce(jsonb_agg(jsonb_build_object('day', g::date, 'n', case when v_first is null or g::date <= v_first then null else coalesce(d.n, 0) end) order by g), '[]'::jsonb)
                  from generate_series(v_today - 13, v_today, interval '1 day') g left join days d on d.day = g::date),
-      'weeks', (select coalesce(jsonb_agg(jsonb_build_object('week_of', g::date, 'n', coalesce(w.n, 0)) order by g), '[]'::jsonb)
+      'weeks', (select coalesce(jsonb_agg(jsonb_build_object('week_of', g::date, 'n', case when v_first is null or g::date < v_first then null else coalesce(w.n, 0) end) order by g), '[]'::jsonb)
                   from generate_series(v_week - 49, v_week, interval '7 days') g left join weeks w on w.week_of = g::date),
-      'requests_today', (select count(*) from bookings b where b.booked_at >= (v_today::timestamp at time zone 'America/Toronto') and b.booking_type <> 'owner'),
-      'bookings_today', (select count(*) from bookings b where b.confirmed_at >= (v_today::timestamp at time zone 'America/Toronto') and b.booking_type <> 'owner' and b.status not in ('cancelled', 'declined', 'expired')),
+      'requests_today', (select count(*) from bookings b where b.booked_at >= app.local_midnight(v_today) and b.booking_type <> 'owner'),
+      'bookings_today', (select count(*) from bookings b where b.confirmed_at >= app.local_midnight(v_today) and b.booking_type <> 'owner'),
+      'events', (select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'at', at, 'city', city, 'lat', lat, 'lng', lng) order by at desc), '[]'::jsonb) from events),
       'orders', (select coalesce(jsonb_agg(jsonb_build_object('lat', lat, 'lng', lng, 'city', city)), '[]'::jsonb) from orders),
       'hq', (select jsonb_build_object('lat', round((o ->> 'lat')::numeric, 1), 'lng', round((o ->> 'lng')::numeric, 1)) from (select app.delivery_origin() o) x where o is not null),
       'places', (select coalesce(jsonb_agg(jsonb_build_object('lat', lat, 'lng', lng, 'city', city, 'n', n, 'live', live) order by n desc), '[]'::jsonb) from spots),
