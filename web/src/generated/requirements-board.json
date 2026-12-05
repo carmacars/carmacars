@@ -5415,7 +5415,7 @@
   "area": "Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)",
   "status": "in progress",
   "asked": "Dec 4 3:31 PM (thread \"Add partner inventory to Sales\"; extends REQ-706)",
-  "done_when": "on the live site the 01 Motors cars of every collection are on file and show all their site photos; Sauga City's 25 priced cars show all their photos; those photos are edited to our angles and backdrop in the AI model studio (REQ-743, REQ-768, after the deploy hold); a test covers the site reader and the database side.",
+  "done_when": "on the live site the 01 Motors cars of every collection are on file and show all their site photos; Sauga City's 29 cars are on file as its own inventory (not merged into 01 Motors', not duplicated) and show all their photos; those photos are edited to our angles and backdrop in the AI model studio (REQ-743, REQ-768, after the deploy hold); a test covers the site reader and the database side.",
   "reason": "migration 5702, web/src/features/partner-site/shopify.ts, web/src/server/partner-sites.ts, docs/changes/2026-12-04-partner-inventory-sales.md",
   "test": "supabase/tests/99_req666_partner_inventory.sql, web/src/features/partner-site/shopify.test.ts"
  },
