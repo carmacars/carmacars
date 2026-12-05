@@ -13,6 +13,7 @@ export function LaunchScreen() {
       if (!standalone || document.documentElement.dataset.shell === 'app' || sessionStorage.getItem('cc-launch') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       sessionStorage.setItem('cc-launch', '1');
     } catch { return; }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time launch screen, decided in the browser only
     setPhase('on');
     const a = window.setTimeout(() => setPhase('out'), 850), b = window.setTimeout(() => setPhase('off'), 1150);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };

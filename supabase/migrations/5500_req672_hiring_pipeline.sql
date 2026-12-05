@@ -113,6 +113,7 @@ $$;
 
 alter table program_settings add column if not exists hiring_ai_short boolean not null default true;
 comment on column program_settings.hiring_ai_short is 'Hiring (5500, REQ-673): the short AI interview, 6 questions (off: the 9 to 12 of 0380 and 2590).';
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 alter function app.ai_interview_questions(uuid) rename to ai_interview_questions_pre5500;
 create function app.ai_interview_questions(p_role uuid) returns jsonb

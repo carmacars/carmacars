@@ -8,7 +8,6 @@ import { CUTOUT_MAX_WIDTH, cutoutKey, largestBlobBox, type CutoutDue } from '@/f
 import { decodeImage, encodeJpeg, fitFrame } from '@/features/listing/showroom';
 import { scaleDown } from '@/integrations/photos/local';
 import { cropResize } from '@/features/listing/studio-gate';
-import { COVER_SHOT } from '@/features/listing/r48';
 import { encodePng } from '@/features/listing/subject-frame';
 import { gateFrame, matteRgba, matteUsable, studioMatte } from '@/features/listing/studio-matte';
 

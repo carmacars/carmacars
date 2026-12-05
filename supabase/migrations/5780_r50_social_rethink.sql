@@ -27,6 +27,7 @@ comment on column program_settings.social_auto_post_paused is 'Social rethink (5
 
 alter table program_settings add column if not exists social_ai_monthly_budget_microusd bigint not null default 50000000 check (social_ai_monthly_budget_microusd >= 0);
 comment on column program_settings.social_ai_monthly_budget_microusd is 'REQ-476: the most the owner will spend a month on AI photo and social tools (USD millionths): $50. Social pictures show what has been spent.';
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 -- what the month has cost against the budget (provider_calls is the one ledger of paid AI use)
 create function app.social_ai_budget(p_now timestamptz default now()) returns jsonb

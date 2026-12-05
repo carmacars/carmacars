@@ -9,6 +9,7 @@ export function TripDoneOnce({ number }: { number: string }) {
   useEffect(() => {
     const k = `cc-trip-done:${number}`;
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { return; }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- shown once per trip, decided in the browser only
     setOn(true);
     playMoment('route');
   }, [number]);

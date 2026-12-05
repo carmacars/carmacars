@@ -1,4 +1,3 @@
-import { env } from '@/lib/env';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { isTestStaffEmail } from '@/features/staff/test-accounts';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
@@ -282,7 +281,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       rpc('server_gsc_coverage_trend', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Cov).catch(() => [] as Cov)]);
     const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '');
     return (<>{head}
-      <p className="small muted">The car pages, the landing pages and the guides are written by the website with the server's own model (REQ-732; pages an earlier Claude batch wrote keep their text) from the facts in the database, checked (lengths, the house style, no number or claim the facts do not support) and published by themselves. Nothing waits for review. A field you change is locked and kept by every rewrite.</p>
+      <p className="small muted">The car pages, the landing pages and the guides are written by the website with the server&apos;s own model (REQ-732; pages an earlier Claude batch wrote keep their text) from the facts in the database, checked (lengths, the house style, no number or claim the facts do not support) and published by themselves. Nothing waits for review. A field you change is locked and kept by every rewrite.</p>
       <Card title="Today" testId="seo-today"><Kv rows={[
         ['IndexNow', `${o.indexnow.waiting} addresses waiting, ${o.indexnow.sent_7d} sent in 7 days${o.indexnow.last?.at ? `, last ${t(o.indexnow.last.at)} (${String(o.indexnow.last.status ?? '')})` : ''}`],
         // R23 (0220): the changed pages and the sweep each with their last answer and back-off

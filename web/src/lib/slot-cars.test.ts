@@ -1,7 +1,7 @@
 // r48 O (3080): real cars cut out where a section photo's sample car stood (lib/slot-cars.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { carPlace, isStandIn, slotScene, slotShot, HERO_MAX, SAMPLE_SLOT_SHOT, type SiteCutout } from './slot-cars.ts';
+import { carPlace, isStandIn, slotScene, HERO_MAX, type SiteCutout } from './slot-cars.ts';
 import { SLOT_CARS } from './slot-cars-data.ts';
 
 const photo = (base: string) => ({ alt: 'x', wide: { path: `site/${base}-wide.svg`, width: 2400, height: 1200 }, tall: { path: `site/${base}-tall.svg`, width: 1200, height: 1500 } });
