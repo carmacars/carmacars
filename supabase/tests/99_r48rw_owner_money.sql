@@ -20,6 +20,8 @@ insert into owner_payment_method_secrets (owner_payment_method_id, processor_cus
   (test.id('opm:zrm_card_pad'), 'cus_zrm_card', 'pm_zrm_card_pad', 'mandate_zrm_card'),
   (test.id('opm:zrm_pad'), 'cus_zrm_pad', 'pm_zrm_pad', 'mandate_zrm_pad');
 update program_settings set owner_debit_enabled = true, fee_evidence_gate = false where id = (app.settings()).id;
+-- The cut-off must not fall inside the 7 day window of the dates below, whatever day CI runs: pin it about 14 days ahead.
+update program_settings set statement_cutoff_day = ((extract(day from (now() at time zone 'America/Toronto'))::int + 13) % 28) + 1 where id = (app.settings()).id;
 
 select test.mk_booking('ZRM-C', 'ZRMC', 'zrm_r', '2026-11-01 10:00', '2026-11-03 10:00', 'returned', null, 'owner');
 select test.mk_booking('ZRM-P', 'ZRMP', 'zrm_r', '2026-11-01 10:00', '2026-11-03 10:00', 'returned', null, 'owner');
