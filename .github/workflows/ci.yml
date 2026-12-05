@@ -20,6 +20,7 @@ name: ci
 # its last output lines into the run's annotations.
 on:
   push:
+    branches: [main, r50-hotfix2, 'release/**']
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -102,6 +103,9 @@ jobs:
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
           echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: Every workflow file parses (a bad file makes every push fail with no job, and GitHub emails each one)
+        working-directory: .
+        run: python3 -c "import glob,yaml; [yaml.safe_load(open(f)) for f in sorted(glob.glob('.github/workflows/*.yml'))]; print('workflows parse')"
       - name: Text check
         working-directory: .
         run: .github/ci-run.sh "Text check" scripts/check-text.sh
