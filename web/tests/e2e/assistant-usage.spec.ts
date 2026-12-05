@@ -208,7 +208,7 @@ test('Assistant (VA): an assistant cannot reach an Admin\'s action; Finance-only
   await sql.end();
 });
 
-test('Paused: the assistant rests until tomorrow, never an error', async ({ browser }) => {
+test('The assistant is never paused by the day\'s allowance (REQ-732)', async ({ browser }) => {
   test.setTimeout(300_000);
   const sql = db();
   await neurons(sql, 10_500);
@@ -217,8 +217,8 @@ test('Paused: the assistant rests until tomorrow, never an error', async ({ brow
   await signIn(page, a.email, '/admin');
   await openAssistant(page);
   await askIt(page, 'What needs doing today?');
-  await expect(page.getByTestId('assistant-paused')).toHaveText(/^Today's free AI allowance is used up \(1\d,\d{3} of 10,000 neurons\)\. The assistant is back at midnight, Toronto time\. Everything still works from the screens and pop-ups\.$/);
-  await check(page, 'assistant paused');
+  await expect(page.getByTestId('assistant-paused')).toHaveCount(0);
+  await check(page, 'assistant not paused');
   await page.context().close();
   await neurons(sql, 0);
   await sql.end();
