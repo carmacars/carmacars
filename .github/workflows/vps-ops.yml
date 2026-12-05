@@ -22,6 +22,9 @@ name: vps-ops
 #                        docker-compose.yml and bin/ installed from this commit, the stack back by itself, the db
 #                        container recreated (log_min_messages=error), the public API and health-local checked, the
 #                        downtime measured from outside. Nothing is made read-only.
+#   ai-rewrite           REQ-675: the SEO write-ups' reused sentences reworded by the server's own model (scripts/seo/ai-text-rewrite.mjs),
+#                        through an SSH tunnel to carmacars-llm. Refused while the server's load is 8 or more. The report before and after
+#                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -29,7 +32,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, reboot]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, reboot, ai-rewrite]
         default: backup-report
       confirm:
         description: reboot only - type REBOOT
@@ -291,6 +294,45 @@ jobs:
               print(t, {f'{k[1]}:{k[2]}': v for k, v in per.items() if k[0] == t})
           PY
           REMOTE
+
+  ai-rewrite:
+    if: inputs.action == 'ai-rewrite'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Server load is under 8 and the model is up, then the tunnel to carmacars-llm
+        run: |
+          source scripts/deploy/vps.sh
+          load=$(vps_ssh "cut -d' ' -f1 /proc/loadavg")
+          echo "::notice title=ai-rewrite::server load $load"
+          awk -v l="$load" 'BEGIN { exit !(l < 8) }' || _vps_die "The server's load is $load (8 or more): run again when it is lower"
+          ip=$(vps_ssh "sudo docker inspect carmacars-llm --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}'" | awk '{print $1}')
+          [ -n "$ip" ] || _vps_die "carmacars-llm is not running"
+          vps_tunnel
+          ssh "${VPS_SSH_OPTS[@]}" -O forward -L "127.0.0.1:11434:$ip:11434" "$VPS_USER@$(vps_host)"
+          curl -sf --max-time 10 http://127.0.0.1:11434/api/tags | grep -q "$(grep ^LOCAL_LLM_MODEL= infra/vps/ai/models.env | cut -d= -f2)" || _vps_die "The text model is not loaded on the server yet"
+      - name: Report, rewrite, report again
+        working-directory: web
+        env:
+          LOCAL_LLM_URL: http://127.0.0.1:11434
+        run: |
+          set -a; . ../infra/vps/ai/models.env; set +a
+          node --experimental-strip-types --no-warnings scripts/seo/ai-text-report.mjs --out /tmp/before.md
+          node --experimental-strip-types --no-warnings scripts/seo/ai-text-rewrite.mjs --limit 1000 | tee /tmp/rewrite.txt
+          node --experimental-strip-types --no-warnings scripts/seo/ai-text-report.mjs --out /tmp/after.md
+          echo "::notice title=ai-rewrite::$(tail -n 2 /tmp/rewrite.txt | tr '\n' ' '); reused sentences left: $(sed -n '/^## Sentences reused/,$p' /tmp/after.md | grep -c '^- (')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-rewrite
+          path: |
+            seo/batches/*-ai-rewrite.json
+            /tmp/before.md
+            /tmp/after.md
+            /tmp/rewrite.txt
 
   reboot:
     if: inputs.action == 'reboot'

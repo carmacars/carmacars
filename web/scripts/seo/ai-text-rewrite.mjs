@@ -12,7 +12,7 @@ import { acceptRewrite, reusedSentences, rewritePrompt, scoreText, sentenceKey, 
 const arg = (k, d = null) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const dir = arg('--batches', path.join(import.meta.dirname, '../../../seo/batches'));
 const limit = Number(arg('--limit', 200)), tries = Number(arg('--tries', 3)), dry = process.argv.includes('--dry');
-const base = process.env.LOCAL_LLM_URL, model = process.env.LOCAL_TEXT_MODEL || 'qwen2.5:3b';
+const base = process.env.LOCAL_LLM_URL, model = process.env.LOCAL_LLM_MODEL || 'qwen2.5:3b';
 if (!base && !dry) { console.error('Set LOCAL_LLM_URL to the server model (Ollama). No other AI is used.'); process.exit(1); }
 
 const files = fs.readdirSync(dir).filter((x) => x.endsWith('.json') && !x.endsWith('-ai-rewrite.json')).sort();
