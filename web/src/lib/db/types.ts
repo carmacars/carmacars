@@ -23242,6 +23242,7 @@ export type Database = {
           hiring_ai_reminder_last_hours: number;
           hiring_ai_self_renewals: number;
           academy_hold_hours: boolean;
+          handover_autofill_hours: number;
           old_photos_days: number;
           old_photos_match_hours: number;
           old_photos_group_minutes: number;
@@ -24274,6 +24275,7 @@ export type Database = {
           hiring_ai_reminder_last_hours?: number;
           hiring_ai_self_renewals?: number;
           academy_hold_hours?: boolean;
+          handover_autofill_hours?: number;
           old_photos_days?: number;
           old_photos_match_hours?: number;
           old_photos_group_minutes?: number;
@@ -25306,6 +25308,7 @@ export type Database = {
           hiring_ai_reminder_last_hours?: number;
           hiring_ai_self_renewals?: number;
           academy_hold_hours?: boolean;
+          handover_autofill_hours?: number;
           old_photos_days?: number;
           old_photos_match_hours?: number;
           old_photos_group_minutes?: number;

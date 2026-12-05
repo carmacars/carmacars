@@ -7,6 +7,7 @@ const nice = (k: string) => { const s = k.replace(/_(cents|bps)$/, '').replace(/
 const LABELS: Record<string, string> = {
   // R50 hotfix 2 (5185): Add old photos
   old_photos_days: 'Add old photos: past bookings from the last this many days', old_photos_match_hours: 'Add old photos: a photo is suggested for a pickup or return within this many hours of it',
+  handover_autofill_hours: 'A check-in or check-out left with no photos fills itself from the other side after this many hours (0 is off)',
   old_photos_group_minutes: 'Add old photos: photos taken within this many minutes of each other are one group',
   // hotfix 3650: card payments on or off, the processor
   card_payments: 'Card payments (off: every pay page shows e-Transfer)', card_provider: 'Card processor',

@@ -142,3 +142,8 @@ test('R51 (5201): a manager has My team before Me; nobody else has it', async ()
   assert.ok(!staffNav(['sales']).some((g) => g.key === 'team'));
   assert.ok(staffNav(['field'], { manager: true }).some((g) => g.key === 'team'), 'a field manager too');
 });
+
+test('REQ-714: Fleet, customer service and Sales open Check-ins and check-outs from Bookings; Finance does not', () => {
+  for (const fn of ['fleet', 'cs', 'sales']) assert.ok(reach([fn]).includes('/staff/handovers'), fn);
+  assert.ok(!reach(['finance']).includes('/staff/handovers'));
+});

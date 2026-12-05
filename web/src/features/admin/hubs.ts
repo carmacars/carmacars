@@ -235,7 +235,7 @@ export const STAFF_SECTIONS: Section[] = [
   // REQ-152: Owners (Owners, Owner pipeline, Government forms) were Fleet's tabs with no link to them
   { key: 'fleet', label: 'Fleet', items: ['field-jobs', 'checks', 'visits', 'car-costs', 'listings', 'owners'] },
   { key: 'finance', label: 'Finance', items: ['money', 'deposits', 'owner-money', { href: '/staff/tolls', label: 'Tolls and tickets', fns: 'finance' }, { href: '/staff/turo', label: 'Turo trips', fns: 'finance' }, 'car-costs'] },
-  { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
+  { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/handovers', label: 'Check-ins and check-outs', fns: 'cs fleet sales' }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
     { href: '/staff/renters', label: 'Find a renter', fns: 'cs fleet finance' }, { href: '/staff/card-coverage', label: 'Card coverage', fns: OFFICE }] },
   { key: 'me', label: 'Me', items: ['numbers', 'hours', { href: '/staff/townhall', label: 'Townhall', fns: `${OFFICE} field` }, 'learn', { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/bug-reports', label: 'My bug reports', fns: OFFICE }] }
 ];

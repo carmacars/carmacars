@@ -34,6 +34,15 @@ function toJpeg(src: CanvasImageSource & { width: number; height: number }): Pro
   })();
 }
 
+// fetch() of a data: address is refused by the page's connect-src, so the bytes are read out by hand (a PDF scan never uploaded)
+function dataUrlBlob(url: string): Blob {
+  const [head, body = ''] = url.split(',');
+  const bin = atob(body);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return new Blob([out], { type: /^data:([^;,]+)/.exec(head ?? '')?.[1] ?? 'image/jpeg' });
+}
+
 /** The standard JPEG of a picked file, or an Error whose message tells the person what to do. */
 export async function toStandardImage(file: File): Promise<Blob> {
   const problem = sourceProblem(file);
@@ -43,7 +52,7 @@ export async function toStandardImage(file: File): Promise<Blob> {
     try {
       const { openPdf, pageJpeg } = await import('@/features/tolls/pdf');
       const doc = await openPdf(await file.arrayBuffer());
-      const blob = await (await fetch(await pageJpeg(doc, 1, 2000))).blob();
+      const blob = dataUrlBlob(await pageJpeg(doc, 1, 2000));
       return await toJpeg(await decode(blob));
     } catch { throw new Error('We could not read that PDF. Upload a photo instead.'); }
   }
