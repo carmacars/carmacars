@@ -93,3 +93,4 @@ insert into ai_interviews (application_id, role_id, questions, state, expires_at
 select app.hiring_ai_auto_decide(now());
 select test.eq('a remote VA under the bar is referred to Sales even when the AI said decline',
   (select o.outcome || '/' || a.status from hiring_ai_outcomes o join job_applications a on a.id = o.application_id where a.email = 'bounced@g5504.example.test'), 'sales/referred');
+select test.eq('Sales is not hired by itself by default (REQ-674, 5509)', (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'hiring_auto_hire_sales'), 'false');
