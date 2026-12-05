@@ -106,6 +106,20 @@ The private bucket `deploy-reports` (verify reports and screenshots, guide scree
 (docs/changes/2026-10-21-cpu-and-storage.md).
 
 
+## When the nightly backup runs (REQ-725, December 4, 2026)
+
+`vps-backup.yml` is scheduled at 07:23 UTC and again at 01:23, 13:23 and 19:23 UTC. GitHub delays scheduled runs by
+hours on busy days and sometimes drops one (December 1 and December 4, 2026: no run, and the site check "No good
+backup for more than 30 hours"). At each time the gate job reads the last good `backup-nightly` run; the backup and its
+restore test run only when that is 18 hours old or more (or cannot be read). Backups land 18 to 24 hours apart; a
+dropped or late run is caught within about 6 hours. The run's notice "backup due" gives the age it read.
+
+The backup bucket may go past R2's free 10 GB: the owner chose (December 4, 2026) to pay the overage (about US$0.015
+per GB a month, US$0.43 at 38.8 GB) rather than cut history. The retention keeps at least 2 wal-g full backups with
+their deltas (point-in-time recovery over the last 1 to 2 weeks) and 7 nightly logical copies plus 4 Sundays. Its
+"deleted" count now counts only what `wal-g delete retain FIND_FULL` really removes (before December 4 it said 6 a
+night while it removed none).
+
 ## Server backups (wal-g on Cloudflare R2): WAL volume and retention
 
 Since the move to the server (`infra/vps/CUTOVER.md`), wal-g also keeps base backups and the WAL (every change, for
