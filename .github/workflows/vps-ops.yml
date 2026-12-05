@@ -315,18 +315,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # a busy server or a model that is not up is no failure of this repository: the run says why and ends green
+      # (Dec 5: three red runs, each one an email); run it again when the load is lower
       - name: Server load is under 8 and the model is up, then the tunnel to carmacars-llm
+        id: up
         run: |
           source scripts/deploy/vps.sh
+          skip() { echo "::warning title=ai-rewrite::skipped: $1"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; }
           load=$(vps_ssh "cut -d' ' -f1 /proc/loadavg")
           echo "::notice title=ai-rewrite::server load $load"
-          awk -v l="$load" 'BEGIN { exit !(l < 8) }' || _vps_die "The server's load is $load (8 or more): run again when it is lower"
+          awk -v l="$load" 'BEGIN { exit !(l < 8) }' || skip "the server's load is $load (8 or more): run again when it is lower"
           ip=$(vps_ssh "sudo docker inspect carmacars-llm --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}'" | awk '{print $1}')
-          [ -n "$ip" ] || _vps_die "carmacars-llm is not running"
+          [ -n "$ip" ] || skip "carmacars-llm is not running"
           vps_tunnel
           ssh "${VPS_SSH_OPTS[@]}" -O forward -L "127.0.0.1:11434:$ip:11434" "$VPS_USER@$(vps_host)"
-          curl -sf --max-time 10 http://127.0.0.1:11434/api/tags | grep -q "$(grep ^LOCAL_LLM_MODEL= infra/vps/ai/models.env | cut -d= -f2)" || _vps_die "The text model is not loaded on the server yet"
+          curl -sf --max-time 10 http://127.0.0.1:11434/api/tags | grep -q "$(grep ^LOCAL_LLM_MODEL= infra/vps/ai/models.env | cut -d= -f2)" || skip "the text model is not loaded on the server yet"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
       - name: Report, rewrite, report again
+        if: steps.up.outputs.ok == 'true'
         env:
           LOCAL_LLM_URL: http://127.0.0.1:11434
         run: |
