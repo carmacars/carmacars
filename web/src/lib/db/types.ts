@@ -39021,6 +39021,7 @@ export type Database = {
       server_auto_reply_chat_on: { Args: never; Returns: boolean };
       server_auto_reply_gate: { Args: { p: Json }; Returns: Json };
       server_auto_reply_inboxes: { Args: never; Returns: Json };
+      server_auto_reply_email_send: { Args: { p: Json }; Returns: Json };
       server_auto_reply_record: { Args: { p: Json }; Returns: Json };
       server_balance_next: { Args: { p_booking: string }; Returns: Json };
       server_balance_payreq: { Args: { p_booking: string; p_token_sha256: string; p_amount: number }; Returns: Json };
