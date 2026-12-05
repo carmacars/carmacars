@@ -189,8 +189,11 @@
 /* a phone: the filters are a bottom sheet over a dimmed page (REQ-238), not a full screen; the foot stays under the thumb */
 @media (max-width: 63.99rem) {
   .filters { inset: auto 0 0 0; max-height: 88dvh; border-radius: var(--r-3) var(--r-3) 0 0; box-shadow: var(--shadow-4); overscroll-behavior: contain; }
-  .filters.is-open { box-shadow: var(--shadow-4), 0 0 0 100vmax rgb(0 0 0 / 0.45); }
+  .filters.is-open { box-shadow: var(--shadow-4), 0 0 0 100vmax rgb(15 23 42 / 0.45); }
+  .filters__grip { display: block; width: 40px; height: 4px; border-radius: 999px; background: var(--grey-200); margin: var(--s-2) auto 0; }
+  .filters__foot { bottom: 0; padding-bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); }
 }
+.filters__grip { display: none; }
 .filters__head { position: sticky; top: 0; z-index: 1; background: var(--white); display: flex; justify-content: space-between; align-items: center; padding-block: var(--s-4); border-bottom: var(--bw) solid var(--black); }
 .filters__group { display: grid; gap: var(--s-3); padding-block: var(--s-5); border-bottom: 1px solid var(--grey-200); }
 .filters__group legend, .filters__legend { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s-3); padding: 0; }
