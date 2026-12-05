@@ -201,7 +201,7 @@ async function playToPrize(page: Page) {
   }
 }
 
-test('0176: the saved prize pops up once a visit, small; Play again starts a new game, keeps the better prize, then the code', async ({ browser }) => {
+test('0176, REQ-102: the saved prize pops up small, again after a close; Play again starts a new game, keeps the better prize, then the code', async ({ browser }) => {
   test.setTimeout(150_000);
   const sql = db();
   // a saved 1% off (worse than any prize of the table): the new game's prize is kept
@@ -228,16 +228,18 @@ test('0176: the saved prize pops up once a visit, small; Play again starts a new
   await expect(page.getByTestId('game-open-code')).toBeVisible();
   await expect(page.getByTestId('game-again')).toBeVisible();
   await axe(page, 'saved prize popping up again');
-  // closed: never again in this visit, on any car page, by pages or by time; the badge between
+  // REQ-102: no per-visit limit: a closed pop-up comes back as the small card on the later pages
   await page.getByTestId('game-close').click();
-  for (const p of ['/cars/kia-forte', '/cars/toyota-corolla', '/faq', '/cars/kia-forte']) {
+  for (const p of ['/cars/kia-forte', '/faq']) {
     await visit(page, p);
-    await expect(page.getByTestId('game-saved')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(3500);
-    await expect(card).toHaveCount(0);
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(card).toHaveAttribute('data-slim', 'true');
+    await page.getByTestId('game-close').click();
   }
-  // the badge's Play again: a new game (another kind), the full card
-  await page.getByTestId('game-saved-again').click();
+  // Play again: a new game (another kind), the full card
+  await visit(page, '/cars/toyota-corolla');
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('game-again').click();
   await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(card).not.toHaveAttribute('data-saved', 'true');
   await playToPrize(page);
