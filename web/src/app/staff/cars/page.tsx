@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Find a car', path: '/staff/cars', noindex: true, description: 'Find a car by its car code, plate, VIN or name.' });
 
 type Found = { vehicle_id: string; car_code: string; name: string; plate: string | null; status: string; is_sample: boolean; path: string | null };
-type AvailCar = { id: string; name: string; plate: string | null; car_code: string | null; free: boolean | null; daily_rate_cents: number | null; supply_group?: SupplyGroup };
+type AvailCar = { id: string; name: string; plate: string | null; car_code: string | null; free: boolean | null; daily_rate_cents: number | null; supply_group?: SupplyGroup; price_on_request?: boolean; price_note?: string | null };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -52,7 +52,7 @@ export default async function FindCar({ searchParams }: { searchParams: Promise<
       <p className="small muted">{dated ? `${shown.length} cars free from ${from} to ${to}.` : 'Pick dates to see only the cars that are free.'} For a partner car, ask the partner if it is free before you promise it.</p>
       <Table rows={shown as unknown as Array<Record<string, unknown>>} empty="No cars match." testId="available-cars-table" cols={[
         { key: 'name', label: 'Car' }, { key: 'supply_group', label: 'Whose', render: (r) => SUPPLY_LABEL[(r.supply_group as SupplyGroup | undefined) ?? 'ours'] },
-        { key: 'daily_rate_cents', label: 'Daily rate', render: (r) => (r.daily_rate_cents ? `$${(Number(r.daily_rate_cents) / 100).toFixed(0)}` : 'none') },
+        { key: 'daily_rate_cents', label: 'Daily rate', render: (r) => (r.price_on_request ? `Price on request${r.price_note ? ` (${r.price_note})` : ''}` : r.daily_rate_cents ? `$${(Number(r.daily_rate_cents) / 100).toFixed(0)}` : 'none') },
         { key: 'offer', label: '', render: (r) => <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/offers/new?car=${String(r.id)}${dated ? `&from=${from}&to=${to}` : ''}`}>Send an offer</Link> }]} />
     </Card>}
     {q.length >= 3 && <Card title="Cars" testId="car-matches"><Table rows={found as unknown as Array<Record<string, unknown>>} empty="No car matches." cols={[

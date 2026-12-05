@@ -12,7 +12,7 @@ The owner: "we need to make it easier for sales staff to see what cars are avail
 
 ## Sauga City Rentals cars (migration 5701)
 
-Read on Dec 5 in the owner's Chrome from saugacityrentals.com. The owner: "every single one of both of those company's cars are available to us and should be added". The site lists 29 vehicles and 25 are loaded at the site's "From $X a day" price (deposit 20%, 30% on the $1,700 Urus; minimum 1 day). Seven are daily rentals (GLE 63, Porsche Turbo S, Audi R8, BMW X4 2022, G-Wagon, the $1,700 Urus, the C8 Corvette on Turo); 18 are Media or Chauffeur bookings priced for that use, so staff check the use before offering one. Not loaded, for lack of a daily price on the site: the sprinter, the Suburban, the S63 convertible, and the Maybach ($300 an hour). They are added through `app.partner_fleet_import_0093`, published as requests. Four pages state a year (R8 V10 2017, Escalade 2026, BMW X4 2022, C8 2025); the rest keep an approximate year until staff confirm it. Renters pay its published rate: markup and discount are 0. Commission stays empty. Seats, doors, drive and gearbox are empty because the pages do not give them.
+Read on Dec 5 in the owner's Chrome from saugacityrentals.com. The owner: "every single one of both of those company's cars are available to us and should be added". The site lists 29 vehicles and 25 are loaded at the site's "From $X a day" price (deposit 20%, 30% on the $1,700 Urus; minimum 1 day). Seven are daily rentals (GLE 63, Porsche Turbo S, Audi R8, BMW X4 2022, G-Wagon, the $1,700 Urus, the C8 Corvette on Turo); 18 are Media or Chauffeur bookings priced for that use, so staff check the use before offering one. The four with no daily price (sprinter, Suburban, S63, Maybach at $300 an hour) are added as price on request (5703). They are added through `app.partner_fleet_import_0093`, published as requests. Four pages state a year (R8 V10 2017, Escalade 2026, BMW X4 2022, C8 2025); the rest keep an approximate year until staff confirm it. Renters pay its published rate: markup and discount are 0. Commission stays empty. Seats, doors, drive and gearbox are empty because the pages do not give them.
 
 ## Partner websites: all collections and their photos (REQ-737, migration 5702)
 
@@ -27,7 +27,7 @@ The owner: "Include all of their collections. and use their photos."
 ## Still open
 
 - 01 Motors' site pictures are partly ChatGPT-made or taken from other sites (its A220 AMG page shows a "2021 Mercedes A-Class" stock photo). The owner chose to use them. Real photos replace them one car at a time in Admin.
-- Four Sauga City vehicles have no daily price on its site (sprinter, Suburban, S63, Maybach at $300 an hour): they wait for a price from the owner. A 01 Motors product with no price is not added either.
+- The four Sauga City vehicles with no daily price on its site (sprinter, Suburban, S63, Maybach at $300 an hour) are on file as "price on request" (migration 5703): Sales sees that in the car list and on the offer screen (the Maybach also shows $300 an hour) and sets the price on the offer. They have no public listing. A 01 Motors product with no price is not added.
 - Mahad's already-uploaded 01 Motors years and synced availability stay: a product that matches a car on file keeps that car's year and photos; the sync only adds photos to a car with none.
 - After the deploy the job runs on the server (the sandbox that built this cannot reach either site): check that the 01 Motors cars and photos arrive and that the HEIC-to-JPEG address works.
 
