@@ -38900,6 +38900,8 @@ export type Database = {
       photo_render_backfill: { Args: never; Returns: Json };
       place_directory_index: { Args: never; Returns: Json };
       place_directory_page: { Args: { p_page: number }; Returns: Json };
+      place_alt_name_index: { Args: Record<PropertyKey, never>; Returns: Json };
+      place_alt_names: { Args: { p_slug: string }; Returns: string[] };
       place_hub: { Args: { p_vertical: string; p_term: string; p_place: string }; Returns: Json };
       place_pois_near: { Args: { p_lat: number; p_lng: number; p_km?: number; p_each?: number }; Returns: Json };
       place_roots: { Args: never; Returns: Json };

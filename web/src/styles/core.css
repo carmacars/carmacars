@@ -583,6 +583,11 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 
 /* ---------- footer ---------- */
 .site-footer { background: var(--black); color: var(--white); padding-top: var(--s-8); overflow: hidden; }
+.accident-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-5) 0; margin-bottom: var(--s-5); border-bottom: 1px solid var(--grey-700, rgba(255, 255, 255, 0.16)); }
+.accident-band__t { max-width: 44rem; margin: 0; }
+.accident-band__t strong { display: block; font-size: var(--fs-lg); color: var(--white); }
+.accident-band__t span { color: var(--grey-400); font-size: var(--fs-sm); }
+.accident-band__a { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: 0; }
 .footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6) var(--s-5); }
 .footer-grid h2 { font-size: var(--fs-xs); font-weight: 500; color: var(--grey-400); margin-bottom: var(--s-3); }
 .footer-grid li + li { margin-top: 0.55rem; }
