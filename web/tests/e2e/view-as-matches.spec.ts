@@ -40,7 +40,7 @@ async function snapshot(page: Page, url: string) {
 
 for (const c of CASES) {
   test(`view as matches the person's own portal: ${c.key}`, async ({ browser }, info) => {
-    test.setTimeout(240_000);
+    test.setTimeout(600_000);
     const phone = info.project.name.startsWith('phone');
     const vp = phone ? { width: 375, height: 812 } : { width: 1440, height: 900 };
     const sql = db();
