@@ -42,12 +42,15 @@ for (const p of PORTALS) {
     await expect(page.locator('html')).toHaveAttribute('data-ptr', 'on', { timeout: 45_000 });
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-    let navigations = 0;
-    page.on('framenavigated', (f) => { if (f === page.mainFrame()) navigations++; });
+    // a full reload clears this mark; a refresh in place keeps it. (framenavigated also fires for a page's own history.replaceState, which
+    // the staff portal does on CI a moment after it loads: Dec 5, 1 navigation on the staff page only, retry included, so it is not what is asserted)
+    await page.evaluate(() => { (window as unknown as { __notReloaded: boolean }).__notReloaded = true; });
+    const navigations: string[] = [];
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) navigations.push(f.url()); });
     const refreshed = page.waitForRequest((r) => /[?&]_rsc=/.test(r.url()) || r.headers()['rsc'] === '1', { timeout: 15_000 });
     await drag(page, 40, 320);
     await refreshed;
-    expect(navigations, 'the page was reloaded instead of refreshed in place').toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { __notReloaded?: boolean }).__notReloaded), `the page was reloaded instead of refreshed in place (navigations: ${navigations.join(', ') || 'none'})`).toBe(true);
     await expect(page.getByTestId('ptr')).toHaveClass(/is-busy/, { timeout: 5_000 }).catch(() => undefined);
     await expect(page.getByTestId('ptr')).not.toHaveClass(/is-busy/, { timeout: 15_000 });
   });
