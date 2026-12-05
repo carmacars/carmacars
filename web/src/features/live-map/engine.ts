@@ -64,16 +64,21 @@ export function loadMapLibre(): Promise<Ml | null> {
 
 /** The tile source: our own Ontario PMTiles file when it is on the server, else OpenFreeMap (until the server's file is built). */
 let tiles: Promise<string> | null = null;
+/** True when a tile description loads within 6 s (a blocked or down tile host must not blank the whole map). */
+async function reachable(url: string): Promise<boolean> {
+  try { return (await fetch(url, { signal: AbortSignal.timeout(6000) })).ok; } catch { return false; }
+}
+
 export function tileSource(ml: Ml): Promise<string> {
   tiles ??= (async () => {
     try {
       const head = await fetch(OWN_TILES, { method: 'HEAD', cache: 'no-store' });
-      if (!head.ok) return OSM_TILES;
+      if (!head.ok) return await reachable(OSM_TILES) ? OSM_TILES : '';
       const w = window as unknown as { pmtiles?: { Protocol: new () => { tile: unknown } } };
       if (!w.pmtiles) await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = PMTILES_JS; s.onload = () => ok(); s.onerror = () => no(new Error('pmtiles')); document.head.appendChild(s); });
       ml.addProtocol('pmtiles', new w.pmtiles!.Protocol().tile);
       return `pmtiles://${location.origin}${OWN_TILES}`;
-    } catch { return OSM_TILES; }
+    } catch { return await reachable(OSM_TILES) ? OSM_TILES : ''; }
   })();
   return tiles;
 }
@@ -104,7 +109,7 @@ export class MapEngine {
   private lastPins: PinSpec[] = [];
   private orders: Array<[number, number]> = [];
   private globe = false;
-  private tileUrl = OSM_TILES;
+  private tileUrl = OSM_TILES;  // '' = no street tiles reachable: the map draws the regions only
   private sway = 0;
   /** Release 27: the bubbles drawn now (by key), and the bubble opened on the spot (its members round its middle) */
   private bubbles = new Map<string, Cluster>();
@@ -290,7 +295,7 @@ export class MapEngine {
       version: 8, glyphs: GLYPHS,
       sources: {
         // 5680 (REQ-676): the streets, water, parks and names are OpenStreetMap's own (OpenFreeMap vector tiles), so a city and a street sit where they are
-        ofm: { type: 'vector', url: this.tileUrl, attribution: '' },
+        ...(this.tileUrl ? { ofm: { type: 'vector', url: this.tileUrl, attribution: '' } } : {}),
         land: { type: 'geojson', data: REGIONS, attribution: '' },
         // where the photo pins, home base and the fleet's cars sit: invisible, so the labels make room for them (Release 25)
         blockers: { type: 'geojson', data: EMPTY },
@@ -307,7 +312,7 @@ export class MapEngine {
         trail: { type: 'geojson', data: EMPTY },
         zone: { type: 'geojson', data: EMPTY }
       },
-      layers: [
+      layers: ([
         // the land round the GTA: a deep slate; the GTA's municipalities a shade lighter, so the region reads at a glance
         { id: 'land', type: 'background', paint: { 'background-color': '#11161f' } },
         { id: 'gta', type: 'fill', source: 'land', filter: ['==', ['get', 'k'], 'muni'], paint: { 'fill-color': '#161d29', 'fill-antialias': false } },
@@ -411,7 +416,7 @@ export class MapEngine {
         { id: 'pin-block', type: 'symbol', source: 'blockers',
           layout: { 'icon-image': ['get', 'i'], 'icon-size': ['get', 's'], 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'icon-padding': 2 * k },
           paint: { 'icon-opacity': 0 } }
-      ]
+      ] as unknown as Array<{ source?: string }>).filter((l) => this.tileUrl || l.source !== 'ofm')
     };
   }
   // ---------------------------------------------------------------- pointer: a dot's card, a cluster opens
