@@ -38,6 +38,10 @@ create table if not exists lead_first_calls (
 create index if not exists lead_first_calls_due_idx on lead_first_calls (due_at) where status = 'queued';
 comment on table lead_first_calls is 'REQ-691 (5650): the very short missed call each new contact lead gets from the business number (one row a lead or a booking request).';
 alter table lead_first_calls enable row level security;
+create policy admin_all on lead_first_calls for select to authenticated using (app.is_admin());
+revoke all on lead_first_calls from public, anon, authenticated;
+grant select on lead_first_calls to authenticated;
+create trigger audit_lead_first_calls after insert or update or delete on lead_first_calls for each row execute function app.audit_row();
 revoke all on lead_first_calls from public, anon, authenticated;
 grant all on lead_first_calls to service_role;
 
