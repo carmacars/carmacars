@@ -7,7 +7,7 @@ import { DepthSections } from '@/features/seo/Depth';
 import { KitToc } from '@/features/seo/kit/Kit';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { fill, getClasses, getTokens } from '@/lib/site';
-import { dimsFor, fit, fuelWord, ratingRange, specs } from './content';
+import { dimsFor, fit, fuelWord, ratingRange, shortPlace, specs } from './content';
 import { tiers as getTiers, vehicleMeta, yearPage, yearPlacePage, type YearPlacePage } from './data';
 import { vehicleProps } from './deep';
 import { CARS_TREE, fullDepth, type PageTree } from './full-depth';
@@ -51,12 +51,16 @@ const treeOn = (p: YearPlacePage, tree: PageTree) => {
   return k === 'detailing' ? on('detailing_index') : k === 'bodyshop' ? on('bodyshop_index') : k === 'sale' ? on('term_index') && on('buy_index') : on('term_index');
 };
 const at = (tree: PageTree, path: string) => `${tree.base}${path.slice(5)}`;
+/** The place's name on the page: a county or region row (slug "toronto-region-on") that shares its name with a city is "Toronto Region", so the two never
+ *  carry the same title, heading or description. */
+export const placeName = (c: { slug: string; name: string }) => (/-region-[a-z]{2}$/.test(c.slug) && !/region/i.test(c.name) ? `${c.name} Region` : c.name);
 function heads(p: YearPlacePage, tree: PageTree) {
   const name = `${p.year} ${p.make.name} ${p.model.name}`;
-  const where = p.city.name;
-  if (tree.base === '/buy') return { h1: `${name} for sale in ${where}`, title: `${name} for sale in ${where}: specs, recalls, costs | {{brand}}` };
-  if (tree.term) return { h1: `${tree.term.name}: ${name} in ${where}`, title: `${tree.term.name} for the ${name} in ${where} | {{brand}}` };
-  return { h1: `Rent a ${name} in ${where}`, title: `${name} rental in ${where}: prices, specs, costs | {{brand}}` };
+  const where = placeName(p.city), sw = shortPlace(where);
+  // longest first; each kind of page keeps its own words in the shorter forms, so a /cars, /buy and /t page of one car never meet
+  if (tree.base === '/buy') return { h1: `${name} for sale in ${where}`, titles: [`${name} for sale in ${where}: specs, recalls, costs | {{brand}}`, `${name} for sale in ${where} | {{brand}}`, `${name} for sale, ${sw} | {{brand}}`, `${name} for sale, ${sw}`] };
+  if (tree.term) return { h1: `${tree.term.name}: ${name} in ${where}`, titles: [`${tree.term.name} for the ${name} in ${where} | {{brand}}`, `${tree.term.name}: ${name} in ${where}`, `${tree.term.name}: ${name}, ${sw}`, `${tree.term.name}, ${name}, ${sw}`] };
+  return { h1: `Rent a ${name} in ${where}`, titles: [`${name} rental in ${where}: prices, specs, costs | {{brand}}`, `${name} rental in ${where} | {{brand}}`, `${name}, ${sw} | {{brand}}`, `${name}, ${sw}`] };
 }
 
 export async function matrixMeta(p: YearPlacePage, tree: PageTree = CARS_TREE): Promise<Metadata> {
@@ -65,9 +69,14 @@ export async function matrixMeta(p: YearPlacePage, tree: PageTree = CARS_TREE): 
   const h = heads(p, tree);
   const ok = p.indexable && treeOn(p, tree);
   const use = ratingRange(sp);
-  const desc = [`The ${p.year} ${p.make.name} ${p.model.name} in ${p.city.name}: ${use ? `${use} combined, ` : ''}fuel and running costs, tires, oil, recalls, parking, tolls, events, trims and our prices.`,
-    `The ${p.year} ${p.make.name} ${p.model.name} in ${p.city.name}: figures, costs, recalls and our prices.`];
-  return vehicleMeta({ title: fit([h.title, `${p.year} ${p.make.name} ${p.model.name}, ${p.city.name} | {{brand}}`], (x) => fill(x, t), 70), path: at(tree, p.path), indexable: ok,
+  const where = placeName(p.city), nm = `${p.year} ${p.make.name} ${p.model.name}`, u = use ? `${use} combined, ` : '';
+  // each tree words its own description, so a car's /cars, /buy and /t pages in one place never share one
+  const desc = tree.base === '/buy'
+    ? [`Buying a ${nm} in ${where}? ${u}fuel and running costs, recalls, what to check and what ours sell for. Rent one for a week first.`, `Buying a ${nm} in ${where}? ${u}recalls and what to check. Rent one for a week first.`]
+    : tree.term
+      ? [`${tree.term.name} for the ${nm} in ${where}: ${u}costs, recalls and what to expect, with a rental car while yours is in.`, `${tree.term.name} for the ${nm} in ${where}: costs, recalls and our prices.`]
+      : [`The ${nm} in ${where}: ${u}fuel and running costs, tires, oil, recalls, parking, tolls, events, trims and our prices.`, `The ${nm} in ${where}: figures, costs, recalls and our prices.`];
+  return vehicleMeta({ title: fit(h.titles, (x) => fill(x, t), 70), path: at(tree, p.path), indexable: ok,
     canonical: ok ? at(tree, p.path) : at(tree, p.year_path), photo, description: fit(desc, (x) => fill(x, t), 170, 70),
     image: standIn({ path: p.year_path, group: p.body_group, vclass: p.vclass, model: p.model.name }), imageAlt: `${p.year} ${p.make.name} ${p.model.name} studio image` });
 }
@@ -76,7 +85,7 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
   const [t, labels, tiers, photo, nhtsa] = await Promise.all([getTokens(), getClasses().then((cs) => Object.fromEntries(cs.map((c) => [c.code, c.label]))), getTiers(),
     stockPhoto(p.make.slug, p.model.slug, p.year), extras(p.make.slug, p.model.slug, p.year, null).catch(() => null)]);
   const name = `${p.year} ${p.make.name} ${p.model.name}`;
-  const where = p.city.name;
+  const where = placeName(p.city);
   const path = at(tree, p.path);
   const label = tree.base === '/cars' ? 'Fleet' : tree.base === '/buy' ? 'Buy' : tree.term!.name;
   const mk = `${tree.base}/${p.make.slug}`;
