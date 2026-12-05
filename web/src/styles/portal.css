@@ -328,6 +328,8 @@
   .ad-table--cards tr > :first-child::before { display: none; }
   .ad-table--cards td:empty { display: none; }
   .ad-table--cards td.wrap, .ad-table--cards td:has(.ad-actions, .btn, form) { grid-column: 1 / -1; }
+  /* an Actions menu opened in a card takes the card's width: its buttons stay on one line each (squish.spec) */
+  .ad-table--cards td > details.ad-more { flex: 1 1 auto; min-width: 0; }
   .ad-table--cards td > *, .ad-table--cards td .btn { max-width: 100%; }
   .ad-table--cards td .btn { white-space: normal; height: auto; }
   /* a long status ("Gave a mobile number in the phone number box") wraps inside its badge */

@@ -1,4 +1,4 @@
--- REQ-678 (migration 5992): the vehicle pages are the matrix service x model year (2005 and newer) x make x model x Ontario
+-- REQ-678 (migration 5994): the vehicle pages are the matrix service x model year (2005 and newer) x make x model x Ontario
 -- place. Trim pages are deleted (their address answers 301 with the year page), no page below 2005 exists, the place files
 -- of the sitemaps list (model year, Ontario place) pairs, and the page's own data (our cars, tires, the oil schedule, trips,
 -- events nearby, add-ons, payments) comes from public.vehicle_page_extras; the costs from public.vehicle_cost_facts (5971).

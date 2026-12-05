@@ -208,8 +208,9 @@ test('a booking request with Text: the email is skipped, the text is queued with
     expect(sms!.to_number).toBe(r.phone);
     expect(sms!.body).toContain(`we have your request ${number}`);
     expect(sms!.body).toMatch(new RegExp(`/account/bookings/${number}/request( Reply STOP to opt out\\.)?$`));
-    // the STOP line is on the first text to the number only (the account's welcome may have been texted first)
-    const stops = await sql`select body like '%Reply STOP to opt out.' as stop from phone_outbox where to_number = ${r.phone} and kind = 'notify' order by created_at`;
+    // the STOP line is on the first text to the number only: since REQ-691 (5650) that is the first-touch "request_welcome" text
+    // (kind booking) sent with the request, then this notify text, then any later one
+    const stops = await sql`select body like '%Reply STOP to opt out.' as stop from phone_outbox where to_number = ${r.phone} and kind in ('booking', 'notify') order by created_at`;
     expect(stops.map((x) => x.stop)).toEqual(stops.map((_, i) => i === 0));
     expect(sms!.body).not.toMatch(/[—–]/);
     // r35 (0900): a text is held for the merge window (2 minutes) in any case; past it only the quiet hours hold it

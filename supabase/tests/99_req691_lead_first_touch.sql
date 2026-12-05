@@ -1,5 +1,6 @@
 -- 99: REQ-691 (5650): a new contact lead gets an email, a text and a missed call at once. Fixtures start with "lf" and use example.test.
 select test.suite('99 REQ-691 lead first touch');
+update program_settings set lead_first_touch_enabled = true;
 
 insert into leads (kind, name, email, phone, message) values ('contact', 'lf sam jones', 'lf.sam@example.test', '+16475550691', 'Do you have an SUV?');
 create temp table lf1 as select id from leads where email = 'lf.sam@example.test';
@@ -78,3 +79,4 @@ insert into phone_outbox (thread_id, to_number, body, kind, sms_kind, booking_id
 select (app.phone_thread_for('+16475550697')).id, '+16475550697', 'CarmaCars: test', 'booking', 'renter_return_reminder', test.id('booking:LF-3'), 'queued', 'lf250:three';
 select test.ok('a reminder of another kind is not dropped by it',
   coalesce(app.text_drop_reason((select o from phone_outbox o where o.dedupe_key = 'lf250:three')), '') not like '%one reminder%');
+update program_settings set lead_first_touch_enabled = false;

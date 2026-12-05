@@ -291,6 +291,9 @@ test('customer service adds a car for a new owner; an Admin approves; one set-up
   await f.getByTestId('addcar-doc-ownership_permit').setInputFiles({ name: 'permit.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4c20000000049454e44ae426082', 'hex') });
   await f.getByTestId('addcar-terms-ins').fill('420.00');
   await shot(page, 'va-add-car');
+  // REQ-551: the odometer and the next oil change are required
+  await f.getByTestId('addcar-odometer_km').fill('41000');
+  await f.getByTestId('addcar-next_oil_change_km').fill('45000');
   await f.getByTestId('addcar-submit').click();
   await expect(page.getByTestId('addcar-done')).toContainText('Sent to an Admin', { timeout: 30_000 });
   const [a] = await sql`select a.id, a.status, a.entered_by_name, a.owner_id from owner_applications a join owners o on o.id = a.owner_id where o.email = ${email}`;

@@ -310,7 +310,7 @@ select test.eq('text filter: a date and time, a price and a booking number pass;
 select test.eq('text filter: a pickup on 11/27/2026 at 10:30 am for $1,250.00 (CC-10673) passes',
   app.has_phone_number('Pickup 11/27/2026 at 10:30 am, $1,250.00 for CC-10673'), false);
 select test.throws('text filter: every other send path refuses a salesperson''s text with a phone number',
-  $$insert into phone_outbox (thread_id, to_number, body, kind, sent_by) values (test.id('thread:rss'), '+14165550111', 'Reach me at 647 575 3377', 'staff', test.id('rss_sam'))$$, '%phone numbers are not sent%');
+  $$insert into phone_outbox (thread_id, to_number, body, kind, sent_by) values (test.id('thread:rss'), '+14165550111', 'Reach me at 647 575 3377', 'staff', test.id('rss_sam'))$$, '%Not sent: the message has a phone number%');
 select test.lives('text filter: an Admin''s text is not limited',
   $$insert into phone_outbox (thread_id, to_number, body, kind, sent_by, status) values (test.id('thread:rss'), '+14165550111', 'Our office: 647 575 3377', 'staff', test.id('rss_admin'), 'skipped')$$);
 

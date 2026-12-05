@@ -93,8 +93,8 @@ test('place pages: a neighbourhood near us, a far city, a term in a far city (US
   await expect(page.getByTestId('place-lead-form')).toBeVisible();
   await check(page, 'kingston');
 
-  // 2350: US and Mexico place pages are off (a 404); a term in an Ontario city instead
-  expect((await page.goto('/car-rental/suv-rental/buffalo-ny'))?.status()).toBe(404);
+  // 2350, REQ-680: US and Mexico place pages are off (410 Gone since Dec 4, so Google drops them sooner); a term in an Ontario city instead
+  expect((await page.goto('/car-rental/suv-rental/buffalo-ny'))?.status()).toBe(410);
   await page.goto('/car-rental/suv-rental/kingston-on', { waitUntil: 'networkidle' });
   await expect(page.locator('h1')).toContainText('SUV Rental in Kingston');
   await check(page, 'suv kingston');

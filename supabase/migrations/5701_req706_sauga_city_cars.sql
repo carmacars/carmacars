@@ -2,14 +2,15 @@
 -- The owner (Dec 4, 9:06 PM): "every single one of both of those company's cars are available to us and should be added", and (11:52 PM)
 -- "most of those cars are already in our inventory so its fine to just edit them. make sure u dont duplicate inventory. and its fine to have
 -- multiple of the same cars if they are different in colour or year or something".
--- The site lists 29 vehicles. Each one is matched to the inventory first (app.partner_site_car_add): the same make and model, a trim that does
--- not conflict, a year that does not conflict (an approximate year matches any) and a colour that does not conflict, among cars no other site
--- car has taken. A match is edited, never added again: it keeps its price, rates, photos and year, and gains the colour or year the site states.
--- Only a car with no match is added. partner_site_cars records which car on file each site car is. 25 of the 29 have a daily price ("From $X a day");
--- those are added on the price-sheet path (app.partner_fleet_import_0093) with markup 0. The 4 with no daily price (the sprinter, the Suburban, the
--- S63 convertible, the Maybach at $300 an hour) are added as "price on request": no rate card is shown, Sales sees that in its car list and on the
--- offer screen and sets the price on the offer, and they have no public listing. Years stated on the site: R8 V10 2017, Escalade 2026, BMW X4 2022,
--- C8 2025, Suburban 2026. The pages give no seats, doors, drive or gearbox: those stay empty. No markup or discount was agreed with this partner.
+-- The site lists 29 vehicles. Sauga City had no cars on file before, and 01 Motors' cars are a different company's cars (Dec 5, 12:15 AM: "i dont think
+-- i had any saugacity inventory before but make sure ur putting saugacity inventory AND 01 motors inventory"). So each site car is matched only to a car this
+-- partner already has on file (app.partner_site_car_add): the same make and model, a trim, year and colour that do not conflict, taken by no other site car.
+-- A match is edited, never added again (a second run of this file adds nothing); only a car with no match is added. Several cars of one model are fine
+-- when they differ in colour or year (the Urus in grey, white, black and green). partner_site_cars records which car on file each site car is.
+-- 25 of the 29 have a daily price ("From $X a day"); those are added on the price-sheet path (app.partner_fleet_import_0093) with markup 0. The 4 with no
+-- daily price (the sprinter, the Suburban, the S63 convertible, the Maybach at $300 an hour) are added as "price on request": Sales sees that in its car
+-- list and on the offer screen and sets the price on the offer, and they have no public listing. Years stated on the site: R8 V10 2017, Escalade 2026,
+-- BMW X4 2022, C8 2025, Suburban 2026. The pages give no seats, doors, drive or gearbox: those stay empty. No markup or discount was agreed with this partner.
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
 language plpgsql as $$
 declare g text;
@@ -38,7 +39,7 @@ end $f$;
 select pg_temp.patch_fn('app.listing_seo_mark(uuid)'::regprocedure,
   'and o.year is not distinct from me.year', 'and (o.year is not distinct from me.year or o.year_approximate or me.year_approximate)');
 
--- Which car of a partner's site is which car on file (REQ-737): a car of the site that is already in the inventory (any partner) is edited, not added again.
+-- Which car of a partner's site is which car on file (REQ-737): a car of the site that this partner already has on file is edited, not added again (a car of another company, 01 Motors for one, is a different car).
 create table if not exists partner_site_cars (
   partner_id uuid not null references partners (id) on delete cascade,
   sheet text not null,
@@ -66,7 +67,7 @@ begin
   select m.vehicle_id into v_id from partner_site_cars m where m.partner_id = pr.id and lower(m.sheet) = lower(c ->> 'sheet');
   if v_id is not null then return v_id; end if;
   select v.id into v_id from vehicles v
-   where v.supply_type = 'partner' and v.retired_at is null
+   where v.supply_type = 'partner' and v.partner_id = pr.id and v.retired_at is null
      and app.partner_norm(v.make) = app.partner_norm(c ->> 'make') and app.partner_norm(v.model) = app.partner_norm(c ->> 'model')
      and (app.partner_norm(v.trim) = app.partner_norm(c ->> 'trim')
           or (nullif(c ->> 'trim', '') is null and v.trim is not null and v.trim !~* 'spyder|spider|cabriolet|convertible|roadster|coupe')
@@ -105,7 +106,7 @@ revoke all on function app.partner_site_car_add(text, jsonb), app.partner_norm(t
 grant execute on function app.partner_site_car_add(text, jsonb), app.partner_norm(text) to service_role;
 
 update partners set markup_bps = 0, discount_bps = 0, payout_basis = 'partner_rate',
-       notes = 'Referral agreement (REQ-706, REQ-737). Rates are the daily prices on saugacityrentals.com (read Dec 5 2026). Deposit 20% (30% on the $1,700 Urus), minimum 1 day, renter 21 or older with a G2 or full licence and their own insurance (BMW X4 page). Many of its cars were already in the inventory and were edited, not added again (partner_site_cars). 18 of its 29 vehicles are Media or Chauffeur bookings (priced for that use). The sprinter, Suburban, S63 and Maybach have no daily price: price on request. Commission is empty until its terms are set. Markup and discount are 0: renters pay its published rate.'
+       notes = 'Referral agreement (REQ-706, REQ-737). Rates are the daily prices on saugacityrentals.com (read Dec 5 2026). Deposit 20% (30% on the $1,700 Urus), minimum 1 day, renter 21 or older with a G2 or full licence and their own insurance (BMW X4 page). Its cars were added from its site (partner_site_cars). 18 of its 29 vehicles are Media or Chauffeur bookings (priced for that use). The sprinter, Suburban, S63 and Maybach have no daily price: price on request. Commission is empty until its terms are set. Markup and discount are 0: renters pay its published rate.'
  where lower(business_name) = 'sauga city rentals' and markup_bps is null;
 
 select app.partner_site_car_add('Sauga City Rentals', $j${"sheet":"GLE 63","make":"Mercedes-Benz","model":"GLE","trim":"63 AMG","colour":null,"body":"SUV","seats":null,"doors":null,"drive":null,"transmission":null,"class":"luxury","year":2024,"year_known":false,"included":false,"base":65000,"multi":65000,"long":65000,"note":null}$j$::jsonb);

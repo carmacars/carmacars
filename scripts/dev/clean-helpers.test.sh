@@ -18,7 +18,7 @@ echo "$out"
 [ -d "$T/w-unpushed" ] && [ -d "$T/w-dirty" ] && [ -d "$T/main" ] || { echo "a worktree that must stay was removed"; exit 1; }
 git show-ref --verify --quiet refs/heads/pushed || { echo "the branch must stay"; exit 1; }
 echo "clean-helpers: only the pushed worktree was removed"
-if DISK_FLOOR_FREE_PCT=101 bash "$HERE/clean-helpers.sh" --base origin/main >/dev/null 2>"$T/err"; then echo "the disk alert did not fire"; exit 1; fi
+if env -u GITHUB_ACTIONS DISK_FLOOR_FREE_PCT=101 bash "$HERE/clean-helpers.sh" --base origin/main >/dev/null 2>"$T/err"; then echo "the disk alert did not fire"; exit 1; fi
 grep -q '^ALERT disk' "$T/err" || { echo "no ALERT line"; exit 1; }
 DISK_FLOOR_FREE_PCT=0 bash "$HERE/clean-helpers.sh" --base origin/main >/dev/null
 echo "clean-helpers: the disk alert fires under the floor only"
