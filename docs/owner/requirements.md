@@ -5161,3 +5161,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Leads should alert anybody that's finished onboarding, not just the ones that are on duty."
 - Rule: when nobody holds a lead, the alert goes to every Admin and to everyone fully onboarded in the function (own or covered), on duty or not. The 5770 Sales waves still apply.
 - Done when: an off-duty onboarded Sales person gets the alert; a not fully onboarded one does not; a 99_ test covers it.
+
+### REQ-773 New leads alert salaried staff first, Sales after
+- Status: done (built, targeted tests pass; not yet live)
+- Proof: migration 5774_lead_alerts_salaried_first.sql
+- Test: supabase/tests/99_lead_alerts_salaried.sql, 99_lead_alerts.sql, 99_r35g_unassigned_lead_alerts.sql
+- Asked: Dec 5
+- Owner: "customer service, as well as all VA staff that are on salary and not commission-based, should get alerted instantly. Sales get alerted after."
+- Rule: a new lead alerts at once the Admins, customer service, Fleet and Finance (fully onboarded, on duty or not) and whoever holds it. Sales follow in the 5770 waves (managers 10 minutes, the rest 15).
+- Done when: Fleet and Finance are told at once, Sales only in the waves, and a 99_ test covers it.
