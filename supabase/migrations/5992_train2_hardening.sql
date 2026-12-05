@@ -64,3 +64,18 @@ language sql immutable set search_path = public, app, pg_temp as $$
     when 'notify_summary' then '/staff/today'
     else null end
 $$;
+
+-- (5) The server role runs every function in the app schema (tests 06, 08, 09). Three
+-- functions added by train 2 branches missed the grant; close the gap for any that remain.
+do $$
+declare f record;
+begin
+  for f in
+    select p.oid::regprocedure as sig
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'app' and p.prokind = 'f'
+       and not has_function_privilege('service_role', p.oid, 'execute')
+  loop
+    execute format('grant execute on function %s to service_role', f.sig);
+  end loop;
+end $$;
