@@ -8,10 +8,17 @@ import doQueue from '@opennextjs/cloudflare/overrides/queue/do-queue';
 import d1NextTagCache from '@opennextjs/cloudflare/overrides/tag-cache/d1-next-tag-cache';
 import { withEdgeGeneration } from './src/lib/edge/tag-cache-gen';
 
-export default defineCloudflareConfig({
-  incrementalCache: withRegionalCache(r2IncrementalCache, { mode: 'long-lived' }),
-  queue: doQueue,
-  // a rebuild on demand also retires the Worker entry's edge copies of the public pages (src/lib/edge/page-cache.ts)
-  tagCache: withEdgeGeneration(d1NextTagCache),
-  enableCacheInterception: true
-});
+// The Worker is built with Webpack (npm run build:worker): Turbopack writes each route's server-action modules into every
+// route's chunks (29 MiB of repeats of 64 MiB, Dec 5 2026); Webpack shares them, 40 MiB with scripts/worker-size.mjs.
+const config = {
+  ...defineCloudflareConfig({
+    incrementalCache: withRegionalCache(r2IncrementalCache, { mode: 'long-lived' }),
+    queue: doQueue,
+    // a rebuild on demand also retires the Worker entry's edge copies of the public pages (src/lib/edge/page-cache.ts)
+    tagCache: withEdgeGeneration(d1NextTagCache),
+    enableCacheInterception: true
+  }),
+  buildCommand: 'npm run build:worker'
+};
+
+export default config;
