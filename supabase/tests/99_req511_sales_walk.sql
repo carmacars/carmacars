@@ -25,10 +25,13 @@ insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_bir
 select test.s5b(), test.id('driver:s5_r'), 'renter', 'S5 R', date '1990-05-05', 'L1', 'G', date '2031-01-01', 36, '26_plus';
 select app.register_verification_upload(test.s5b(), test.id('s5_sales'), 'licence_front', test.id('driver:s5_r'), 'renters/s5/l1.jpg', md5('s5-l1'), 'image/jpeg', null, 'identity');
 
+-- REQ-583 (5770): the first offer goes after one call that connects (or two calls to them)
+insert into phone_activity (thread_id, kind, direction, status, duration_seconds, sent_by, renter_id)
+select (app.phone_thread_for('+14165550511')).id, 'call', 'out', 'completed', 60, test.id('s5_sales'), test.id('renter:s5_r');
 select test.eq('send: Sales send the offer', test.s5_try('va_do', 'send_offer', jsonb_build_object('booking', 'S5-1', 'sales_choice', 'for_carmacars')), 'ok');
 select test.eq('send: it is out', (select status::text || '/' || current_offer_version from bookings where id = test.s5b()), 'offered/1');
 select test.eq('edit: Sales edit the offer in place', test.s5_try('ops_do', 'offer_revise', jsonb_build_object('booking', test.s5b(), 'changes', '{}'::jsonb)), 'ok');
-select test.eq('extend: Sales extend it with a later expiry', test.s5_try('va_do', 'resend_offer', jsonb_build_object('booking', test.s5b(),
+select test.eq('extend: Sales extend it with a later expiry', test.s5_try('va_do', 'resend_offer', jsonb_build_object('booking', test.s5b(), 'sales_choice', 'for_carmacars',
   'expected_version', (select current_offer_version from bookings where id = test.s5b()), 'expires_at', (now() + interval '40 hours')::text)), 'ok');
 select test.ok('extend: the new expiry holds', (select offer_expires_at > now() + interval '39 hours' from bookings where id = test.s5b()));
 select test.eq('payment: Sales request a card payment from the renter', test.s5_try('ops_do', 'payreq_create', jsonb_build_object('booking', 'S5-1', 'kind', 'setup', 'token_sha256', md5('s5-payreq') || md5('s5-payreq-2'))), 'ok');
