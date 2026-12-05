@@ -125,7 +125,7 @@ test('Assistant: an offer comes as a card with the full summary, runs only on Co
   await sql.end();
 });
 
-test('Assistant: the day\'s free allowance used up says so and when it is back; Settings > Usage shows AI by feature, never paid', async ({ browser }) => {
+test('Assistant: the assistant is never paused by a day\'s allowance; Settings > Usage has no AI rows', async ({ browser }) => {
   test.setTimeout(300_000);
   const sql = db();
   const a = await person(sql, 'admin');
@@ -139,29 +139,13 @@ test('Assistant: the day\'s free allowance used up says so and when it is back; 
   await check(page, 'assistant never paused');
   await page.keyboard.press('Escape');
 
-  // To do: stopped for today, nothing to pay
+  // 5940 (REQ-764): no Workers AI card on To do and no AI section or row on Settings > Usage
   await page.goto('/admin', { waitUntil: 'networkidle' });
-  const todo = page.getByTestId('usage-card-workers_ai');
-  await expect(todo).toContainText('Stopped for today, never paid.');
-  await expect(todo.getByTestId('usage-allow-workers_ai')).toHaveCount(0);
-
+  await expect(page.getByTestId('usage-card-workers_ai')).toHaveCount(0);
   await page.goto('/admin/settings/usage', { waitUntil: 'networkidle' });
-  const ai = page.getByTestId('usage-ai-features');
-  await expect(ai).toBeVisible();
-  await expect(ai.getByTestId('usage-ai-used')).toContainText(/1\d,\d{3} of 10,000 neurons today/);
-  await expect(ai.getByTestId('usage-ai-row-e2e_usage')).toContainText('Background');
-  await expect(page.getByTestId('usage-workers_ai-paid')).toContainText('Never');
-  await expect(page.getByTestId('usage-page-allow-workers_ai')).toHaveCount(0);
-  await check(page, 'settings usage by feature');
-  // the shares
-  await page.getByTestId('usage-ai-shares').click();
-  const form = page.getByTestId('usage-ai-shares-form');
-  await form.getByLabel('Kept for the staff assistant (%)').fill('75');
-  // 0370: the three shares fit in 100% (live features have their own share, 50% by default)
-  await form.getByLabel('Live features: visitor chat, phone line, readers (%)').fill('15');
-  await page.getByTestId('usage-ai-shares-submit').click();
-  await expect(ai).toContainText('keeps 75% of the day', { timeout: 15_000 });
-  await sql`update program_settings set ai_assistant_reserve_bps = 3000, ai_live_bps = 5000`;
+  await expect(page.getByTestId('usage-ai-features')).toHaveCount(0);
+  await expect(page.getByTestId('usage-workers_ai')).toHaveCount(0);
+  await check(page, 'settings usage without AI');
   await page.context().close();
   await neurons(sql, 'e2e_usage', 0);
   await sql.end();

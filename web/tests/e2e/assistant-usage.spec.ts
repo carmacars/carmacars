@@ -80,12 +80,9 @@ test('Usage guard: the used-up card on To do, the cost pop-up, paid usage up to 
   const page = await ctx(browser);
   await signIn(page, a.email, '/admin');
   await page.goto('/admin', { waitUntil: 'networkidle' });
-  const card = page.getByTestId('usage-card-workers_ai');
-  // Workers AI is a hard stop at the free allowance (0133): no paid usage to allow
-  await expect(card).toContainText('Included Workers AI used up for today');
-  await expect(card).toContainText('Stopped for today, never paid.');
-  await expect(card.getByTestId('usage-allow-workers_ai')).toHaveCount(0);
-  await check(page, 'admin to do with the usage card');
+  // 5940 (REQ-764): the site's AI runs on the server's own model, so Workers AI has no allowance and no card
+  await expect(page.getByTestId('usage-card-workers_ai')).toHaveCount(0);
+  await check(page, 'admin to do without an AI usage card');
   // paid usage where it may be paid: images, with the cost pop-up
   await sql`insert into provider_calls (provider, purpose, ok, units, unit) values ('e2e', 'e2e_images', true, 5200, 'transformations')`;
   await sql`delete from usage_decisions where service = 'images'`;
@@ -111,7 +108,7 @@ test('Usage guard: the used-up card on To do, the cost pop-up, paid usage up to 
   await page.goto('/admin/settings/usage', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { name: 'Usage', level: 1 })).toBeVisible();
   // REQ-159 (5234): Amazon SES and the company server's disk are measured; the Worker CPU time and Cloudflare Email are off
-  for (const svc of ['workers_ai', 'workers_requests', 'images', 'ses_day', 'resend_month', 'supabase_db', 'server_disk', 'supabase_storage', 'r2_storage', 'github_actions', 'claude']) {
+  for (const svc of ['workers_requests', 'images', 'ses_day', 'resend_month', 'supabase_db', 'server_disk', 'supabase_storage', 'r2_storage', 'github_actions']) {
     await expect(page.getByTestId(`usage-${svc}`)).toBeVisible();
   }
   // r35c: the emails' day is the capacity line (Cloudflare and Resend), never Resend's part as its own row
@@ -120,10 +117,10 @@ test('Usage guard: the used-up card on To do, the cost pop-up, paid usage up to 
   await expect(page.getByTestId('usage-supabase_egress')).toHaveCount(0);
   await expect(page.getByTestId('usage-workers_cpu')).toHaveCount(0);
   await expect(page.getByTestId('usage-cf_email')).toHaveCount(0);
-  await expect(page.getByTestId('usage-workers_ai-paid')).toContainText('Never');
-  await expect(page.getByTestId('usage-ai-features')).toBeVisible();
+  // 5940: the AI rows and cards are gone
+  for (const svc of ['workers_ai', 'claude']) await expect(page.getByTestId(`usage-${svc}`)).toHaveCount(0);
+  await expect(page.getByTestId('usage-ai-features')).toHaveCount(0);
   await expect(page.getByTestId('usage-workers_requests-paid')).toContainText('Never paused');
-  await expect(page.getByTestId('usage-chart-workers_ai')).toBeVisible();
   await check(page, 'settings usage');
   // an allowance an Admin changes
   await page.getByTestId('usage-edit-supabase_db').click();
