@@ -66,10 +66,17 @@ test('forms that know their person open pre-filled', async ({ browser }) => {
     await page.goto(form.path, { waitUntil: 'networkidle' });
     await acceptCookies(page);
     for (const f of form.fields) {
-      const lab = page.locator('label').filter({ hasText: f.label }).first();
-      const id = await lab.getAttribute('for');
-      const input = id ? page.locator(`[id="${id}"]`) : lab.locator('input, select, textarea').first();
-      const v = await input.inputValue({ timeout: 10_000 }).catch(() => '');
+      // the field is an input, or, for a number already verified on this device, text (rq-phone-given); the profile loads after the
+      // page, so read it until it matches or 10 seconds pass
+      const word = new RegExp(f.label.source.replace(/[\^$]/g, ''));
+      const read = async () => {
+        const lab = page.locator('label').filter({ hasText: f.label }).first();
+        const id = await lab.getAttribute('for', { timeout: 1_000 }).catch(() => null);
+        if (id) return page.locator(`[id="${id}"]`).inputValue({ timeout: 1_000 }).catch(() => '');
+        return page.locator('.field').filter({ hasText: word }).first().innerText({ timeout: 1_000 }).catch(() => '');
+      };
+      let v = await read();
+      for (let i = 0; i < 20 && !f.value.test(v); i++) { await page.waitForTimeout(500); v = await read(); }
       if (!f.value.test(v)) problems.push(`${form.who} ${form.path}: "${f.label}" (from ${f.source}) opened as "${v}"`);
     }
     await ctx.close();

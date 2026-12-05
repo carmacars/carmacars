@@ -1,5 +1,6 @@
 'use client';
 import { PasswordInput } from '@/features/forms/PasswordInput';
+import { InfoTip } from '@/components/InfoTip';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { money, pct } from '@/lib/format';
@@ -39,10 +40,10 @@ type Errs = Record<string, string>;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const vName = (v: ApplyVehicle) => [v.year, v.make, v.model].filter(Boolean).join(' ') || 'New vehicle';
 
-function Field({ id, label, err, hint, optional, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; children: React.ReactNode }) {
+function Field({ id, label, err, hint, optional, info, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; info?: string; children: React.ReactNode }) {
   return (
     <div className={`field${err ? ' has-error' : ''}`}>
-      <label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label>
+      {info ? <span className="label-line"><label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label><InfoTip k={info} topic={label} testId={`info-${id}`} /></span> : <label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label>}
       {children}
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <p className="error" role="alert" id={`${id}-err`}>{err ?? ''}</p>
@@ -284,7 +285,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 <label><input type="radio" name="ap-by" checked={by === 'ymm'} onChange={() => { setBy('ymm'); setErrs({}); }} data-testid="apply-by-ymm" />Year, make and model</label>
               </div>
               {by === 'vin' ? (
-                <Field id="ap-s-vin" label="VIN" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
+                <Field id="ap-s-vin" label="VIN" info="vin" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
                   <input className="input vin-input" {...aria('ap-s-vin', errs.vin, 'hint')} value={v0?.vin ?? ''} onChange={(e) => { setV0({ vin: e.target.value.toUpperCase(), decoded: false }); clearErr('vin'); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-start-vin" />
                   <VinScan prefix="apply-start" compact onVin={(vin) => { setV0({ vin, decoded: false }); clearErr('vin'); }} />
                 </Field>
@@ -388,7 +389,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                     ...(r.permit_number ? { permit_number: r.permit_number } : {}), ...(r.sticker_expires_on ? { sticker_expires_on: r.sticker_expires_on } : {}) }, 'vin');
                   setVinMsg((m) => ({ ...m, [v.key]: '' }));
                 }} note="Take a photo of the vehicle portion of your Ontario permit, flat and in good light: the VIN, plate and colour fill in for you to check. Bring the permit itself to the handover." />}
-                <Field id={id('vin')} label="VIN" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
+                <Field id={id('vin')} label="VIN" info="vin" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
                   <div className="ow-vin"><input className="input vin-input" {...aria(id('vin'), e('vin'), 'hint')} value={v.vin} onChange={(ev) => { set({ vin: ev.target.value.toUpperCase(), ...(cleanVin(ev.target.value) !== cleanVin(v.vin) ? { decoded: false } : {}) }, 'vin'); setVinMsg((m) => ({ ...m, [v.key]: '' })); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-vin" data-guide="apply-vin" /></div>
                   <VinScan prefix="apply" compact onVin={(vin) => set({ vin, decoded: false }, 'vin')} />
                 </Field>

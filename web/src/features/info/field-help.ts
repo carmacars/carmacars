@@ -22,7 +22,7 @@ export const PREFILL: PreFillForm[] = [
   { who: 'renter', path: '/book/mercedes-benz-c300', fields: [
     { label: /^Last name$|^First name$/, source: 'renter.legal_name', value: /Riley|Renter/ },
     { label: /^Email$/, source: 'renter.email', value: /@example\.test$/ },
-    { label: /^Mobile number$/, source: 'renter.mobile', value: /416.?555.?0142/ }] },
+    { label: /^Mobile number$/, source: 'renter.mobile', value: /416\D*555\D*0142/ }] },
   // the renter's own contact details
-  { who: 'renter', path: '/account/profile', fields: [{ label: /^Mobile$/, source: 'renter.mobile', value: /416.?555.?0142/ }] }
+  { who: 'renter', path: '/account/profile', fields: [{ label: /^Mobile$/, source: 'renter.mobile', value: /416\D*555\D*0142/ }] }
 ];
