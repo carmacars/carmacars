@@ -66,7 +66,10 @@ test('renter Extend panel: seven offers, the reason of a taken one, one tap to p
     await page.waitForLoadState('networkidle');
 
     const panel = page.getByTestId('extend-panel');
-    for (const code of ['1h', '3h', '6h', '1d', '3d', '1w', '1m']) await expect(panel.getByTestId(`extend-opt-${code}`)).toBeVisible();
+    // 5801: seven options; at this booking's rates six hours of the hourly rate cost more than a day ($28.25 an hour against $100), and a
+    // few hours that cost more than a day become the day, so the 6 hour option is folded into 1 day here
+    for (const code of ['1h', '3h', '1d', '3d', '1w', '1m']) await expect(panel.getByTestId(`extend-opt-${code}`)).toBeVisible();
+    await expect(panel.getByTestId('extend-opt-6h')).toHaveCount(0);
     // the prices come from the database
     const [x] = await sql`select app.extension_offers(b.id) x from bookings b where b.booking_number = ${number}`;
     const opt = (c: string) => (x!.x.options as Array<Record<string, unknown>>).find((y) => y.code === c)!;
