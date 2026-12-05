@@ -115,7 +115,7 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
         <FindForm p={p} tree={tree} tiers={tiers} name={name} where={where} />
       </div>
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel={`${p.make.name} ${p.model.name} in other years`} />
-      <div className="wrap vp-body"><Questions items={faq} title={`The ${name} in ${where}`} /></div>
+      {faq.length > 0 && <div className="wrap vp-body"><Questions items={faq} title={`The ${name} in ${where}`} /></div>}
     </div>
   );
 }

@@ -164,7 +164,7 @@ test('mechanical work we arrange on the per car pages: a trusted shop, a rental 
   const ld = async () => (await page.locator('script[type="application/ld+json"]').allTextContents()).join(' ');
   expect((await page.goto('/t/oil-change/volkswagen/jetta/2020/scarborough'))?.status()).toBe(200);
   await expect(page.locator('h1')).toHaveText(/^Oil change: 2020 Volkswagen Jetta in Scarborough$/);
-  await expect(page.locator('body')).toContainText('the work is never done by CarmaCars');
+  await expect(page.locator('body')).toContainText(/never done by CarmaCars|never does the work itself/)  // the writing kit picks a wording by the page's address;
   await expect(page.locator('body')).toContainText('trusted shop');
   await expect(page.locator('body')).not.toContainText('insurance replacement');
   await expect(page.locator('#h-q')).toHaveCount(0);
