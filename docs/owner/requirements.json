@@ -7005,7 +7005,7 @@
     "rule": "Generated invoices live in a finance hub, creatable for anything that needs one, synced to everything.",
     "done_when": "An invoice is created from the hub and appears everywhere it applies.",
     "proof": "web/src/features/finance/InvoicesHub.tsx: Finance > Invoices (Admin and Finance role) lists booking (open by booking number), owner and insurer invoices and links to the existing pages; Admin gets New owner invoice",
-    "test": "GAP (no e2e for the tab; tsc and lint clean)"
+    "test": "web/tests/e2e/finance-invoices-record.spec.ts"
   },
   {
     "id": "REQ-587",
@@ -7017,7 +7017,7 @@
     "rule": "Staff record cash, e-Transfers and manual card payments quickly with what each is for, and initial manual card payments.",
     "done_when": "A cash receipt is recorded in a few taps and shows on the booking.",
     "proof": "web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; RBC API check (Dec 4): RBC offers a Balance and Transactions API (real-time) and Move Money/Pay APIs at rbcroyalbank.com/business/api, access only through the RBC Advisor, so it waits on Abbas asking his advisor; the bank file import and feed stay until then",
-    "test": "GAP (no e2e for the form; record_booking_payment is covered by the booking money tests)"
+    "test": "web/tests/e2e/finance-invoices-record.spec.ts"
   },
   {
     "id": "REQ-588",
@@ -7383,13 +7383,13 @@
     "id": "REQ-618",
     "title": "Finance VAs can opt in to Sales work",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 8 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"also finance va's should have the option to also do sales work\"",
     "rule": "A Finance VA can turn on Sales work for themself (or Admin turns it on); they then get the Sales functions. Commission rules for Finance follow the no-commission rule for CS, Fleet and Finance unless the owner says otherwise.",
     "done_when": "A Finance staff member with the Sales option sees the Sales portal; a test covers the switch.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "Finance staff opt in on /staff/sales-start (finance_sales_optin, 1010; the Sales path first, then the Sales pages); the opt-in never changes their Finance function, so Finance work earns no sales credit (flat staff commission applies only to rentals they source)",
+    "test": "supabase/tests/99_r35r_deposit_review.sql"
   },
   {
     "id": "REQ-619",
@@ -7821,7 +7821,7 @@
     "rule": "Every booking page shows a deposit status chip (held, not held, waived) next to the booking status, for every role.",
     "done_when": "An e2e test shows the chip for Sales, Fleet and Admin.",
     "proof": "web/src/features/money/deposit-words.ts depositChip (release 47) beside the status on every booking page for every role (web/src/features/booking-page/BookingPage.tsx)",
-    "test": "web/src/features/money/deposit-chip.test.ts; GAP: the e2e test for Sales, Fleet and Admin"
+    "test": "web/tests/e2e/finance-invoices-record.spec.ts"
   },
   {
     "id": "REQ-655",

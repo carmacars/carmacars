@@ -5936,7 +5936,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-618 Finance VAs can opt in to Sales work
 - Status: done
 - Proof: Finance staff opt in on /staff/sales-start (finance_sales_optin, 1010; the Sales path first, then the Sales pages); the opt-in never changes their Finance function, so Finance work earns no sales credit (flat staff commission applies only to rentals they source)
-- Test: supabase/tests/99_r35r_deposit_review.sql section 8 (opt in, path on the academy, opt out)
+- Test: supabase/tests/99_r35r_deposit_review.sql
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "also finance va's should have the option to also do sales work"
 - Rule: A Finance VA can turn on Sales work for themself (or Admin turns it on); they then get the Sales functions. Commission rules for Finance follow the no-commission rule for CS, Fleet and Finance unless the owner says otherwise.
