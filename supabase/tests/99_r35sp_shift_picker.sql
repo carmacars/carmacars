@@ -56,6 +56,7 @@ select test.eq('availability: by the grid, f is free Monday morning only', app.f
 update program_settings set academy_gate = false;
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = now(), whatsapp_joined = app.staff_required_groups(functions), onboarding_approved_at = now()
  where user_id = test.id('r35sp_new');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select app.staff_onboarding_refresh(test.id('r35sp_new'));
 select test.eq('onboarding: the next step is availability', app.staff_onboarding_state(test.id('r35sp_new')) ->> 'step', 'availability');
 select test.eq('onboarding: held until it is given', app.staff_fully_onboarded(test.id('r35sp_new')), false);

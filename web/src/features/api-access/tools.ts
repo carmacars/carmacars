@@ -157,6 +157,8 @@ export const ADMIN_TOOLS: Tool[] = [
       pay_cents: cents('The pay a month (assistants) or an hour (field), in cents; leave out for the role\'s standard. Sales is commission only.'), pay_currency: { type: 'string', enum: ['USD', 'CAD'] } }),
   write('set_staff_functions', 'Set a person\'s functions', 'Set the staff functions of a person (cs, fleet, finance, sales, field), the sales work mode and the field function.', ['user_id', 'functions'],
     { user_id: id('The person'), functions: { type: 'array', items: { type: 'string', enum: ['cs', 'fleet', 'finance', 'sales', 'field'] } }, sales_work_mode: { type: 'string', enum: ['in_person', 'remote'] }, field_function: str('driver_detailer, ...') }),
+  write('rename_staff', 'Change a staff member\'s name', 'Change a staff member\'s full name (the name on their account and agreements). Approves their waiting name change request with this name, or records one; the To do closes.', ['user_id', 'full_name'],
+    { user_id: id('The person (list_staff)'), full_name: str('The full name as it should appear on their agreements'), reason: str('Why (kept in the log)') }),
   write('end_staff_access', 'End a person\'s access', 'End a staff member\'s access (they can no longer sign in to the staff portal).', ['user'], { user: id('The person') }, true),
   write('verify_staff_pay_details', 'Verify pay details', 'Mark a staff member\'s new pay details verified, saying how they were checked.', ['id', 'method'], { id: id('The pay details (from get_hire_status or list_staff)'), method: str('How they were checked') })
 ];

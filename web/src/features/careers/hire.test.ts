@@ -26,3 +26,24 @@ test('typed pay as cents', () => {
   assert.equal(payCents('0'), null);
   assert.equal(payCents('abc'), null);
 });
+
+test('REQ-639: the checklist is in one order and the first thing the Admin can do is the next button', async () => {
+  const { onboardingChecklist } = await import('./hire.ts');
+  const steps = [
+    { key: 'account', label: 'Staff sign-in and invitation', state: 'done', detail: '' },
+    { key: 'agreement', label: 'Staff agreement (e-signature)', state: 'todo', detail: 'Not sent' },
+    { key: 'pay', label: 'Pay details', state: 'waiting', detail: '' }
+  ] as Parameters<typeof onboardingChecklist>[0];
+  const a = onboardingChecklist(steps, null);
+  assert.deepEqual(a.items.map((i) => i.key), ['approve', 'agreement', 'whatsapp', 'status']);
+  assert.equal(a.next, 'agreement');
+  assert.equal(a.items[0]!.state, 'waiting');
+  const b = onboardingChecklist(steps.map((s) => ({ ...s, state: 'done' as const })), { step: 'whatsapp' });
+  assert.equal(b.next, 'whatsapp');
+  const c = onboardingChecklist(steps.map((s) => ({ ...s, state: 'done' as const })), {});
+  assert.equal(c.next, 'approve');
+  assert.equal(c.items[0]!.key, 'approve');
+  const d = onboardingChecklist(steps.map((s) => ({ ...s, state: 'done' as const })), null);
+  assert.equal(d.next, null);
+  assert.equal(d.items[3]!.state, 'done');
+});

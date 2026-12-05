@@ -7,6 +7,7 @@ select test.mk_user('r38_fleet', 'va', 'fleet');
 select test.mk_user('r38_hire', 'va', 'sales');
 select test.mk_user('r38_cs', 'va', 'cs');
 update staff_profiles set onboarding_exempt = false where user_id in (test.id('r38_hire'), test.id('r38_cs'));
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 -- the gate on, whatever an earlier suite left (99_r35g_staff_onboarding turns it off at its end)
 update program_settings set staff_onboarding_gate = true, academy_gate = true, staff_agreement_gate = true where id = (app.settings()).id;
 

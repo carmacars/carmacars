@@ -14,6 +14,7 @@ select test.mk_user('rs50_onb', 'va', 'fleet');
 update staff_profiles set started_on = app.today() - 200 where user_id in (test.id('rs50_field'), test.id('rs50_cs'), test.id('rs50_fin'));
 -- rs50_onb is still in onboarding (not exempt, not approved)
 update staff_profiles set onboarding_exempt = false, onboarding_approved_at = null, started_on = app.today() where user_id = test.id('rs50_onb');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select test.mk_owner('rs50_o');
 select test.mk_vehicle('RS50A', 'rs50_o');
 create function test.rs50_at(p_days integer, p_hour text default '10:00') returns timestamptz language sql stable as $$

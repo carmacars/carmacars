@@ -14,6 +14,7 @@ update users set created_at = now() - interval '10 days', phone = '+16475550181'
 update users set created_at = now() - interval '10 days' where id in (test.id('mf51_new'), test.id('mf51_field'));
 update staff_profiles set created_at = now() - interval '10 days' where user_id in (test.id('mf51_slow'), test.id('mf51_new'), test.id('mf51_field'));
 update staff_profiles set onboarding_exempt = false where user_id = test.id('mf51_new');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select pg_temp.dr('mf51_admin', 'admin_do', 'staff_manager_set', jsonb_build_object('user_id', test.id('mf51_boss'), 'manager', true));
 select pg_temp.dr('mf51_admin', 'admin_do', 'staff_team_set', jsonb_build_object('user_id', u, 'manager_id', test.id('mf51_boss')))
   from unnest(array[test.id('mf51_slow'), test.id('mf51_new'), test.id('mf51_field')]) u;

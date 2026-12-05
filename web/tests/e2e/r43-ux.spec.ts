@@ -34,8 +34,8 @@ test('A staff member waiting for onboarding approval is approvable from the top 
   await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
   await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${`Wanda Waiting ${tag()}`})`;
   await sql`insert into user_roles (user_id, role) values (${id}, 'va')`;
-  await sql`insert into staff_profiles (user_id, staff_type, va_function, home_address, home_postal_code, onboarding_exempt, whatsapp_joined, whatsapp_joined_at, onboarding_asked_at)
-    values (${id}, 'va', 'fleet', '1 Example Lane, Testville', 'X9X 9X9', false, '{team}', now(), now())`;
+  await sql`insert into staff_profiles (user_id, staff_type, va_function, home_address, home_postal_code, onboarding_exempt, whatsapp_joined, whatsapp_joined_at, onboarding_asked_at, birthday_month, birthday_day)
+    values (${id}, 'va', 'fleet', '1 Example Lane, Testville', 'X9X 9X9', false, '{team}', now(), now(), 1, 1)`;
   await signIn(page, admin.email, '/admin/settings/staff');
   // the top of the page: visible at once, with the buttons (nothing to expand)
   const top = page.getByTestId('staff-top-approvals');

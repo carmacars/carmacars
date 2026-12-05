@@ -1,6 +1,5 @@
 import { env } from '@/lib/env';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
-import { MONTHS, birthdayOfKey } from '@/features/staff/birthday';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
 import { VoiceSelfCheck } from '@/features/phone/VoiceSelfCheck';
 import { ChannelPolicyCard } from '@/features/channel-policy/ChannelPolicy';
@@ -10,6 +9,8 @@ import { ShowroomPlates } from '@/features/listing/ShowroomPlates';
 import type { ApprovalRow } from '@/features/staff-onboarding/model';
 import { OnboardingApprovals } from '@/features/staff-onboarding/Approvals';
 import { DataIssuesCard } from '@/features/data-checks/DataIssuesCard';
+import { NameChangeCard } from '@/features/admin/NameChangeCard';
+import { nameChangesFor } from '@/server/self-profile';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -561,6 +562,9 @@ export default async function Section({ params, searchParams }: { params: Promis
     // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
     const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]);
     const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
+    // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
+    const staffIds = new Set(s.staff.map((r) => String(r.id)));
+    const nameChanges = (await nameChangesFor(user.id)).filter((n) => staffIds.has(n.user_id));
     // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
     const resigned = await door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>));
     const torontoToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -575,8 +579,11 @@ export default async function Section({ params, searchParams }: { params: Promis
     const fnWords = (r: R) => (r.profile ? staffFns(r.profile as R).map((f) => STAFF_FN_LABEL[f]).join(' ') : '');
     const staffRows = filterStaff(s.staff as Array<R & { id: string }>, { q: tq, all: tall, waiting: waitingIds }, fnWords);
     const hiddenStaff = hiddenCount(s.staff as Array<R & { id: string }>, waitingIds);
-    return (<>{head}
+    // REQ-553: who waits for approval comes before the page title, so Approve is in the first screen at 375 px too
+    return (<>
       {approvals.length > 0 && (tq ? filterApprovals(approvals, tq).length > 0 : true) && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={filterApprovals(approvals, tq)} /></Card>}
+      {head}
+      <NameChangeCard items={nameChanges} refresh={['/admin/settings/staff']} />
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
@@ -630,10 +637,9 @@ export default async function Section({ params, searchParams }: { params: Promis
           {r.status === 'active' && (r.profile as R | null) && staffFns(r.profile as R).includes('field') && <ViewAsButton user={String(r.id)} portal="field" label={`View as (${STAFF_FN_LABEL.field})`} testId={`view-as-${String(r.email)}-field`} />}
           {(r.profile as R | null) && <StaffFunctions user={String(r.id)} functions={staffFns(r.profile as R)} salesMode={((r.profile as R).sales_work_mode as string | null) ?? null} fieldRole={((r.profile as R).field_function as string | null) ?? null} testId={`functions-${String(r.email)}`} />}
           {(r.profile as R | null) && <SaveFormLimits id={String(r.id)} p={r.profile as R} />}
-          {(r.profile as R | null) && <Act action="staff_birthday_save" payload={{ user_id: r.id }} label={birthdayOfKey(access[String(r.id)]?.birthday) ? `Birthday: ${birthdayOfKey(access[String(r.id)]?.birthday)}` : 'Add birthday'} title={`${String(r.full_name)}'s birthday`} submitLabel="Save"
-            testId={`birthday-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: on the townhall deck in their birthday week."
-            fields={[{ name: 'month', label: 'Month', type: 'select', value: access[String(r.id)]?.birthday ? String(Number(access[String(r.id)]!.birthday!.slice(0, 2))) : '', options: [['', 'None'], ...MONTHS.map((m, i) => [String(i + 1), m] as [string, string])] },
-              { name: 'day', label: 'Day', type: 'number', min: 1, max: 31, value: access[String(r.id)]?.birthday ? Number(access[String(r.id)]!.birthday!.slice(3)) : '' }]} />}
+          {(r.profile as R | null) && <Act action="staff_rename" payload={{ user_id: r.id }} label="Change name" title={`Change ${String(r.full_name ?? '')}'s name`} submitLabel="Save the name"
+            testId={`rename-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: the name on their account and agreements is changed."
+            fields={[{ name: 'full_name', label: 'Full name', type: 'text', required: true, value: String(r.full_name ?? ''), hint: 'As it should appear on their agreements.' }, { name: 'reason', label: 'Reason (kept in the log)', type: 'text' }]} />}
           {(r.profile as R | null)?.va_function ? <>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/scorecard`}>Scorecard</Link>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/sales`} data-testid={`sales-${String(r.email)}`}>Sales</Link>
