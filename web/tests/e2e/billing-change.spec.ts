@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createHash, randomBytes, randomUUID, scryptSync } from 'node:crypto';
+import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, db } from './helpers';
 
 // REQ-686: the Billing schedule card has one Change button and one dialog. (helpers copied from book-now-connector.spec.ts)
@@ -7,7 +7,6 @@ import { acceptCookies, db } from './helpers';
 // confirmed with the same arguments and booked: waiting for payment), and the note on a request replaced by a newer one
 // ("Replaced by" on the old booking, "Replaces" on the new one) on the Admin and the staff booking page.
 const PW = 'correct horse battery';
-const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const tag = () => randomBytes(3).toString('hex');
 const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
 type Sql = ReturnType<typeof db>;
@@ -34,15 +33,6 @@ async function mkCar(sql: Sql, adminId: string): Promise<string> {
     rates: { daily: 10000, weekend: 10000, weekly: 70000, monthly: 300000, deposit: 30000 } })}) as v`;
   return (r!.v as { vehicle_id: string }).vehicle_id;
 }
-async function offer(sql: Sql, by: string, car: string, days: number) {
-  const from = new Date(Date.now() + days * 86_400_000); from.setMinutes(0, 0, 0);
-  const [r] = await sql`select app.door(${by}, 'aal2', 'ops_do', 'offer_create', ${sql.json({ vehicle_id: car, pickup_at: from.toISOString(), return_at: new Date(from.getTime() + 3 * 86_400_000).toISOString(),
-    renter: { full_name: 'Bea Connector', email: `bea.${tag()}@example.test`, mobile: `289555${String(Date.now()).slice(-4)}`, date_of_birth: '1990-05-06' },
-    coverage_option: 1, sales_choice: 'sourced', channels: { email: false, text: false }, notify: false })}) as v`;
-  return r!.v as { booking_number: string; booking_id: string };
-}
-
-
 test('booking page: one Billing schedule card, one Change dialog that opens, previews and closes', async ({ page }, info) => {
   test.setTimeout(120_000);
   const sql = db();
