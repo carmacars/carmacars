@@ -219,7 +219,7 @@ export const ADMIN_SECTIONS: Section[] = [
   // REQ-152: Insurers is the Insurance link of Bookings (REQ-145); it was in this row a second time
   { key: 'money', label: 'Money', items: ['payments', 'deposits', 'owner-money', { href: '/admin/tolls', label: 'Tolls and tickets' }, 'company'] },
   // REQ-152: settings and the tools used rarely, in one place
-  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', 'portals', { href: '/admin/company-documents', label: 'Company documents' }] }
+  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', 'portals', { href: '/admin/company-documents', label: 'Documents' }] }
 ];
 
 // The staff portal's sections: what each role does less often ("More ..."), Bookings and Me. Single pages name their

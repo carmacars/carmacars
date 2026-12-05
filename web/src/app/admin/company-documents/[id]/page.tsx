@@ -5,6 +5,8 @@ import { page } from '@/server/admin/api';
 import { Badge, Card, PageHead } from '@/features/admin/ui';
 import { AgreementView } from '@/features/agreement/AgreementView';
 import { CompanyDocUpload } from '@/features/admin/company-documents/CompanyDocUpload';
+import { PdfLayoutEditor } from '@/features/admin/company-documents/PdfLayoutEditor';
+import { isPdfMode, PDF_LAYOUT_KEY } from '@/features/company-documents/pdf-layout';
 import { CompanyDocFields, CompanyDocRetry, CompanyDocSign } from '@/features/admin/company-documents/CompanyDocSign';
 import { PartnerFields, type PartnerOption, type PartnerState } from '@/features/admin/company-documents/PartnerFields';
 import { bodyBlocks, fieldLabel, statusLabel, type CompanyDocAdmin, type CompanyDocPage, type CompanyDocs } from '@/features/company-documents/model';
@@ -29,8 +31,11 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
   const admins: CompanyDocAdmin[] = list.admins;
   const v = d.current;
   const signable = v.file_kind === 'signable' && !!v.body_md;
+  const pdfMode = signable && isPdfMode(v.fields);
   const keys = v.placeholders ?? [];
   const mine = d.me && d.me.request_id && d.me.status === 'sent' && v.status === 'to_sign' ? d.me : null;
+  const pdfView = pdfMode ? <PdfLayoutEditor document={d.id} version={v.id} readOnly signers={(v.signers ?? []).map((x) => ({ name: x.name, role_label: x.role_label }))} initial={v.fields[PDF_LAYOUT_KEY] ?? ''}
+    mine={mine ? (v.signers ?? []).findIndex((x) => x.request_id === mine.request_id) : undefined} /> : null;
   return (<>
     <PageHead title={d.title} kicker={<Link className="link" prefetch={false} href="/admin/company-documents">Company documents</Link>}
       purpose={`${d.kind_label}. Version ${v.version}, ${v.file_kind === 'signable' ? statusLabel(v.status).toLowerCase() : 'a PDF'}. Only Admins can see it.`}>
@@ -44,7 +49,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
         {v.status === 'signed' && !v.has_file && <CompanyDocRetry document={d.id} version={v.id} what="signed_copy" label="Make the signed copy" />}
       </Card>
     )}
-    {signable && keys.length > 0 && (
+    {signable && !pdfMode && keys.length > 0 && (
       <Card title="Fill-ins" testId="cdoc-fillins">
         {v.frozen || v.status === 'signed'
           ? <table className="ad-table"><tbody>{keys.map((k) => <tr key={k}><th scope="row">{fieldLabel(k)}</th><td>{v.fields[k] ?? ''}</td></tr>)}</tbody></table>
@@ -52,12 +57,18 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
         {v.frozen && v.status !== 'signed' && <p className="small muted">Signing has started: the text and the fill-ins are frozen. To change them, add a new version below; the signing starts again.</p>}
       </Card>
     )}
-    {signable && (
+    {pdfMode && v.status !== 'signed' && !v.frozen && (
+      <Card title="Place the signature boxes" testId="cdoc-pdf-editor">
+        <p className="small muted">The PDF is sent exactly as uploaded. Find the places to sign, fix what needs fixing, then send. {v.status === 'to_sign' ? 'Saving a change withdraws the requests and sends the new boxes to everyone again.' : ''}</p>
+        <PdfLayoutEditor document={d.id} version={v.id} signers={(v.signers ?? []).map((x) => ({ name: x.name, role_label: x.role_label }))} initial={v.fields[PDF_LAYOUT_KEY] ?? ''} />
+      </Card>
+    )}
+    {signable && (!pdfMode || mine || v.frozen || v.status === 'signed') && (
       <Card title={mine ? `Read and sign as ${mine.role_label}` : 'The document'} testId="cdoc-body">
         {mine
           ? <CompanyDocSign document={d.id} version={v.id} request={mine.request_id!} sha={mine.sha256!} title={mine.title ?? d.title} signerName={mine.signer_name ?? ''} role={mine.role_label}>
-              <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} /></CompanyDocSign>
-          : <div style={{ maxHeight: '60dvh', overflowY: 'auto' }} tabIndex={0} role="region" aria-label={d.title}><AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} /></div>}
+              {pdfMode ? pdfView : <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} />}</CompanyDocSign>
+          : <div style={{ maxHeight: '60dvh', overflowY: 'auto' }} tabIndex={0} role="region" aria-label={d.title}>{pdfMode ? pdfView : <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} />}</div>}
         {d.me?.status === 'signed' && <p className="small" data-testid="cdoc-you-signed">You signed{d.me.signed_at ? ` on ${when(d.me.signed_at)}` : ''}.</p>}
       </Card>
     )}
@@ -70,7 +81,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
     )}
     <Card title="New version" testId="cdoc-new-version">
       <p className="small muted">{signable ? 'A change to the text, the signers or a signed document is a new version: the earlier ones are kept, and the signing starts again on the new one.' : 'The earlier versions are kept.'}</p>
-      <CompanyDocUpload admins={admins} document={d.id} signable={signable} signers={(v.signers ?? []).map((x) => ({ user_id: x.user_id, role_label: x.role_label }))} testId="cdoc-version" />
+      <CompanyDocUpload admins={admins} document={d.id} signable={signable} pdfSign={pdfMode} signers={(v.signers ?? []).map((x) => ({ user_id: x.user_id, role_label: x.role_label }))} testId="cdoc-version" />
     </Card>
     <Card title={`Version history (${d.history.length})`} testId="cdoc-history">
       <ul className="small">{d.history.map((h) => (
