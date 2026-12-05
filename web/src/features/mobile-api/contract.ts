@@ -142,6 +142,9 @@ export const ROUTES = {
   'trip.extendPay': bare('POST', '/trips/:number/extension/:id/pay'),
   // REQ-777: a short-lived link that opens the booking's Apple Wallet pass on the phone; fails when Wallet is not set up
   'trip.wallet': bare('POST', '/trips/:number/wallet'),
+  // REQ-779: the Rewards stamp card and the owner's earnings pass, as five minute links
+  'me.rewardsWallet': bare('POST', '/me/rewards-wallet'),
+  'owner.wallet': bare('POST', '/owner/wallet'),
   'trip.cancelPreview': get('/trips/:number/cancellation'),
   'trip.cancel': send('POST', '/trips/:number/cancellation', obj({ typed: str({ min: 1, max: 40 }) })),
   // ---- field staff
@@ -258,7 +261,7 @@ export interface Responses {
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
-  'trip.wallet': { url: string }; 'staff.inbox': { scope: 'all' | 'sales' | 'field'; rows: Array<{ key: string; source: string; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }> }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
+  'trip.wallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'staff.inbox': { scope: 'all' | 'sales' | 'field'; rows: Array<{ key: string; source: string; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }> }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
   'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;

@@ -8938,5 +8938,17 @@
     "done_when": "a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.",
     "proof": "v1 is the staff Inbox tab and Sales call-me-first; v1.1 native calling (Twilio Voice SDK, CallKit, PushKit, ConnectionService) and reply from the notification are not built yet",
     "test": "GAP"
+  },
+  {
+    "id": "REQ-779",
+    "title": "Apple Wallet for Rewards and for owners' earnings, and home-screen widgets",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)",
+    "owner_quote": "\"apple wallet should also be for the rewards tho and owners should have it for their cars showing their earnings or something and widgets should be in place too\"",
+    "rule": "A renter adds the Rewards stamp card to Apple Wallet from the app. An owner adds an earnings pass (this month's earnings and each car). Home-screen widgets on iPhone and Android show the next trip for a renter, earnings for an owner and open leads for Sales. Widgets need native extension code (WidgetKit, Android app widget) and a phone to test, so they ship in v1.1.",
+    "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
+    "proof": "Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.",
+    "test": "web/src/features/wallet/owner-pass.test.ts"
   }
 ]

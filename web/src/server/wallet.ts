@@ -1,7 +1,7 @@
 import 'server-only';
 import { env } from '@/lib/env';
 import { zip } from '@/lib/zip';
-import { bytes, cmsSignedData, loyaltyPassJson, passJson, pemToDer, signedAttrs, type LoyaltyFacts, type PassFacts } from '@/features/wallet/pkpass';
+import { bytes, cmsSignedData, loyaltyPassJson, ownerPassJson, passJson, pemToDer, signedAttrs, type LoyaltyFacts, type OwnerPassFacts, type PassFacts } from '@/features/wallet/pkpass';
 import { WALLET_IMAGES } from '@/features/wallet/brand-images';
 
 // Apple Wallet passes for a confirmed booking (Release 22). Signing needs CarmaCars' own Pass Type ID certificate from the
@@ -27,6 +27,13 @@ export async function buildLoyaltyPass(f: LoyaltyFacts, ws?: { url: string; toke
   const e = env();
   if (!walletReady()) throw new Error('Apple Wallet is not set up');
   return signPass(loyaltyPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }, ws));
+}
+
+/** The owner's earnings pass (REQ-779). Same signing; off until the five WALLET_* values are set. */
+export async function buildOwnerPass(f: OwnerPassFacts): Promise<Uint8Array> {
+  const e = env();
+  if (!walletReady()) throw new Error('Apple Wallet is not set up');
+  return signPass(ownerPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }));
 }
 
 async function signPass(json: Record<string, unknown>): Promise<Uint8Array> {

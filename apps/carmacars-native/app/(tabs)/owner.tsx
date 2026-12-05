@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useApp, useLoad } from '@/app-state';
+import { useAct, useApp, useLoad } from '@/app-state';
 import { money, when } from '@/logic/format';
 import { openSite } from '@/native';
 import { radius, space, type } from '@/theme';
@@ -17,6 +17,7 @@ const month = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocal
 export default function OwnerTab() {
   const { api, config } = useApp();
   const router = useRouter();
+  const { busy, act } = useAct();
   const o = useLoad<Home>('owner.home', () => api.call('owner.home') as Promise<{ ok: true; data: Home } | { ok: false; code: string; message: string }>);
   if (o.loading) return <Busy label="Loading your cars" />;
   if (!o.data) return <Failed message={o.error ?? 'Your cars could not be loaded.'} onRetry={o.reload} />;
@@ -51,6 +52,7 @@ export default function OwnerTab() {
           </Card>
         );
       })}
+      {Platform.OS === 'ios' && config?.wallet ? <Button label="Add my earnings to Apple Wallet" variant="dark" onPress={() => void act('wallet', () => api.call('owner.wallet')).then((r) => { if (r.ok) void openSite(r.data.url); })} busy={busy === 'wallet'} testID="owner-wallet" /> : null}
       <Button label="Bookings of my cars" variant="outline" onPress={() => router.push('/owner/bookings' as never)} testID="owner-bookings" />
       <H2>Statements</H2>
       {!home.statements.length ? <Small>Your first statement shows here after your first month.</Small> : null}
