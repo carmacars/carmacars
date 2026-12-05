@@ -7,10 +7,10 @@
 import { money } from '../../lib/format.ts';
 import { driveMinutes } from '../places/copy.ts';
 import { cityFacts, ETR407 } from './local-data.ts';
-import { drivingScore, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
+import { drivingScore, estimateFigures, ESTIMATE_DATE, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'costs' | 'value' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; /** a bar chart: each bar is a value out of max (the ratings out of 10) */ bars?: Array<{ label: string; value: number; max: number }>; links?: Array<{ href: string; label: string }> }
+export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'costs' | 'value' | 'estimates' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; /** a bar chart: each bar is a value out of max (the ratings out of 10) */ bars?: Array<{ label: string; value: number; max: number }>; links?: Array<{ href: string; label: string }> }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -43,7 +43,7 @@ export interface DepthPlace {
 /** A spec row of vehicle_specs: its value and its source. */
 export interface DepthSpec { field: string; value: string; code?: string | null; trim?: string; source: string; source_url: string }
 export interface DepthVehicle {
-  name: string; specs: DepthSpec[];
+  name: string; specs: DepthSpec[]; year?: number | null; segment?: string | null;
   /** L/100 km combined from the car's own facts when vehicle_specs has none (the listing's consumption) */
   l100?: number | null; kwh100?: number | null; premium?: boolean;
   /** NHTSA recalls and owner complaints loaded for the page's model year (vehicle_buy_extras) */
@@ -315,6 +315,10 @@ export function buildDepth(x: DepthInput): DepthText {
       sections.push({ id: 'costs', heading: `${v.name}: oil, tire and rim costs`, paras: [T('Prices before HST. "What it cost CarmaCars" is the middle price of our own recorded jobs on this make and model; the others are a shop\'s price with its source and date. A price today can differ.')], table: { head: ['Item', 'Cost', 'From'], rows } });
       for (const c of cf.costs) if (c.source_url) attributions.push(`Price: ${c.source_url}`);
     }
+    // estimates for what no source gave (owner Dec 5): shown as estimates, with the rule, only where the real figure is missing
+    const have = new Set((cf?.costs ?? []).map((c) => c.kind));
+    const est = estimateFigures(v.specs, v.year ?? null, v.segment ?? null).filter((e) => !(e.item === 'Oil change' && have.has('oil')) && !(e.item.startsWith('Tires') && have.has('tires')) && !(e.item.startsWith('Rims') && have.has('rims')));
+    if (est.length) sections.push({ id: 'estimates', heading: `${v.name}: estimated figures`, paras: [T(`CarmaCars' estimates for ${ESTIMATE_DATE}, worked out from the figures above with the rule shown. Prices are Ontario retail before HST. They are not quotes or measurements.`)], table: { head: ['Item', 'Estimate', 'How we worked it out'], rows: est.map((e) => [e.item, e.value, e.basis]) } });
     const cv = cf?.value;
     if (cv && (cv.black_book_cents || cv.ask_min_cents || cv.purchase_cents)) {
       const paras: string[] = [];

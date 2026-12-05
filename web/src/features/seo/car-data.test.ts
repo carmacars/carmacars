@@ -140,3 +140,16 @@ test('Wikidata: the generation of a model year is a named generation in producti
   assert.deepEqual(rows.map((r) => [r.year, r.value]), [[2019, 'Toyota Corolla (E210)'], [2023, 'Toyota Corolla (E210)']]);
   assert.equal(rows[0]!.source, 'wikidata');
 });
+
+test('estimates: worked out from the car\'s own figures or its class, with the rule, and never over a sourced value (REQ-678)', async () => {
+  const { estimateFigures } = await import('./car-kit.ts');
+  const e = (specs: KitSpec[], year?: number, seg?: string) => Object.fromEntries(estimateFigures(specs, year, seg).map((x) => [x.item, x.value]));
+  const a = e([S('hp', '158'), S('curb_kg', '1300'), S('engine', '2.0L I4'), S('tire_size', '215/55R17')], 2022);
+  assert.equal(a['0 to 60 mph'], 'about 8.1 s'); assert.equal(a['Oil capacity with filter'], 'about 4.4 L'); assert.equal(a['Oil grade'], '0W-20 synthetic');
+  assert.equal(a['Oil change'], 'about $95 ($80 to $120)'); assert.equal(a['Tires, a set of four'], 'about $760 ($190 each)'); assert.equal(a['Rims, one alloy wheel'], 'about $230');
+  assert.equal(e([S('zero_100_s', '6.0'), S('zero_60_mph', '5.6')])['0 to 60 mph'], undefined);
+  assert.equal(e([S('zero_100_s', '6.0')])['0 to 60 mph'], 'about 5.8 s');
+  const ev = e([S('kwh100_combined', '17'), S('hp', '300')]); assert.equal(ev['Oil change'], undefined);
+  const seg = e([], 2021, 'Small Sport Utility Vehicle'); assert.equal(seg['Oil change'], 'about $95 ($80 to $120)'); assert.equal(seg['Rims, one alloy wheel'], 'about $180');
+  assert.deepEqual(e([]), {});
+});
