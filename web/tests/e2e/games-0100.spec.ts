@@ -186,8 +186,8 @@ test('0176: a prize won in this browser and closed never pops up again in that v
   await sql.end();
 });
 
-// the games the next play may be: coin or dice (every other game seen in this round)
-const SEEN = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'slots', 'drop', 'mystery'];
+// the games the next play may be: coin or dice (every other game seen in this round; 5600: the gas pump too, a game of skill)
+const SEEN = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'slots', 'drop', 'mystery', 'pump'];
 /** Plays the game on screen to its end; another go: Play again and its second game. */
 // The server draws the second game from this visitor's history plus the browser's seen list: a history row of coin or dice
 // (not slots, as the fixture of the 'used today' test inserts) would complete the round and make the replay game random.
@@ -319,7 +319,7 @@ test('0171: another go: "You won another go!", Play again starts a different gam
   test.setTimeout(120_000);
   const sql = db();
   // the browser has seen every game but the coin and the dice: the first is the coin (set here), the second the dice
-  const seen = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'slots', 'drop', 'mystery'];
+  const seen = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'slots', 'drop', 'mystery', 'pump'];
   const { page, vid } = await visitor(browser, sql, { game: 'coin', prize: { key: 'replay', replay: true, weight: 15 }, cfg: { car_pages: 1 }, storage: { cc_game: JSON.stringify({ seen }) } });
   await visit(page, '/cars/toyota-corolla');
   await answerCookies(page);

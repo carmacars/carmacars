@@ -10952,6 +10952,11 @@ export type Database = {
           replay_of: string | null;
           again_of: string | null;
           dropped_at: string | null;
+          pump: Json | null;
+          pump_at: string | null;
+          pump_ms: number | null;
+          pump_cents: number | null;
+          points_awarded: number | null;
         };
         Insert: {
           id?: string;
@@ -10972,6 +10977,11 @@ export type Database = {
           replay_of?: string | null;
           again_of?: string | null;
           dropped_at?: string | null;
+          pump?: Json | null;
+          pump_at?: string | null;
+          pump_ms?: number | null;
+          pump_cents?: number | null;
+          points_awarded?: number | null;
         };
         Update: {
           id?: string;
@@ -10992,6 +11002,11 @@ export type Database = {
           replay_of?: string | null;
           again_of?: string | null;
           dropped_at?: string | null;
+          pump?: Json | null;
+          pump_at?: string | null;
+          pump_ms?: number | null;
+          pump_cents?: number | null;
+          points_awarded?: number | null;
         };
         Relationships: [];
       };
@@ -23260,6 +23275,7 @@ export type Database = {
           phone_ext_key: string | null;
           phone_ext_prompt: string;
           phone_ext_greeting: string;
+          game_points_max_per_day: number;
         };
         Insert: {
           id?: string;
@@ -24293,6 +24309,7 @@ export type Database = {
           phone_ext_key?: string | null;
           phone_ext_prompt?: string;
           phone_ext_greeting?: string;
+          game_points_max_per_day?: number;
         };
         Update: {
           id?: string;
@@ -25326,6 +25343,7 @@ export type Database = {
           phone_ext_key?: string | null;
           phone_ext_prompt?: string;
           phone_ext_greeting?: string;
+          game_points_max_per_day?: number;
         };
         Relationships: [];
       };
@@ -39259,6 +39277,8 @@ export type Database = {
       server_file_stored: { Args: { p_kind: string; p_key: string }; Returns: Json };
       server_form_d_signers: { Args: { p_request: string }; Returns: Json };
       server_game_claim: { Args: { p: Json; p_user?: string }; Returns: Json };
+      server_game_claim_points: { Args: { p: Json; p_user?: string }; Returns: Json };
+      server_game_pump: { Args: { p: Json }; Returns: Json };
       server_game_start: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_gift_card_claim: { Args: { p_user: string; p_code: string }; Returns: Json };
       server_gift_card_view: { Args: { p_token: string }; Returns: Json };

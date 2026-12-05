@@ -227,3 +227,15 @@
 @media (prefers-reduced-motion: no-preference) { .ccg { animation: ccg-in 260ms cubic-bezier(.2,.8,.2,1); } }
 @media (prefers-reduced-motion: reduce) { .ccg-cup, .ccg-cup__shape, .ccg-plinko__disc, .ccg-scratch canvas, .ccg-coin, .ccg-reel__strip, .ccg-drop__handle, .ccg-drop__top, .ccg-drop__bottom, .ccg-box__lid { transition: none !important; } }
 @keyframes ccg-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* 5600 (REQ-730): the gas pump. A black pump face with a large meter; the meter's digits keep their width (tabular). */
+.ccg-pump { position: relative; width: 220px; padding: 14px 14px 18px; margin-top: 4px; display: grid; gap: 6px; justify-items: center;
+  background: var(--red-600); border: 4px solid var(--black); border-radius: 16px 16px 8px 8px; color: var(--white); }
+.ccg-pump__label { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.ccg-pump__meter { display: block; width: 100%; padding: 8px 6px; text-align: center; background: #111; color: #7dff9b; border-radius: 8px;
+  font-family: var(--font-display); font-size: 2.25rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ccg-pump.is-won .ccg-pump__meter { color: #ffd23f; }
+.ccg-pump.is-lost .ccg-pump__meter { color: #ff8a8f; }
+.ccg-pump__goal { font-size: var(--fs-sm); font-weight: 700; }
+.ccg-pump__nozzle { position: absolute; right: -22px; top: 46px; width: 18px; height: 70px; border: 4px solid var(--black); border-left: 0; border-radius: 0 14px 14px 0; }
+.ccg-pump__stop { touch-action: manipulation; user-select: none; }
