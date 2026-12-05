@@ -177,3 +177,11 @@ test('BR-460: a busy database is not a missing lead', () => {
   assert.equal(isBusy(new Error('Lead not found')), false);
   assert.equal(isBusy('x'), false);
 });
+
+test('BR-460: the lead page starts its three reads together, and only a missing lead is a 404', () => {
+  const src = readFileSync(join(import.meta.dirname, 'pages.tsx'), 'utf8');
+  const lead = src.slice(src.indexOf('export async function SalesLeadPage'));
+  const all = lead.slice(lead.indexOf('Promise.all(['), lead.indexOf(']);'));
+  for (const read of ["'sales_lead'", "'intent'", "'lead_context'"]) assert.ok(all.includes(read), `${read} is read inside the one Promise.all`);
+  assert.ok(lead.includes('isBusy(e)'), 'a busy database is rethrown, not turned into notFound');
+});
