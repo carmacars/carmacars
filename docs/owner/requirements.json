@@ -8940,7 +8940,7 @@
     "test": "GAP"
   },
   {
-    "id": "REQ-779",
+    "id": "REQ-780",
     "title": "Apple Wallet for Rewards and for owners' earnings, and home-screen widgets",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "in progress",
@@ -8950,5 +8950,17 @@
     "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
     "proof": "Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.",
     "test": "web/src/features/wallet/owner-pass.test.ts"
+  },
+  {
+    "id": "REQ-779",
+    "title": "Two partners sign one company document from one shared Admin login",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 5",
+    "owner_quote": "both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)",
+    "rule": "a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.",
+    "done_when": "both partners can sign one document from the shared login and the document shows both names.",
+    "proof": "supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents",
+    "test": "supabase/tests/99_company_doc_cosign.sql"
   }
 ]

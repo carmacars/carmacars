@@ -53,7 +53,7 @@ export function loyaltyPassJson(f: LoyaltyFacts, ids: PassIds, ws?: { url: strin
   };
 }
 
-/** The owner's earnings pass (REQ-779): this month's earnings and each car, as of the moment it was made. */
+/** The owner's earnings pass (REQ-780): this month's earnings and each car, as of the moment it was made. */
 export interface OwnerPassFacts { serial: string; name: string; month: string; earned: string; final: boolean; asOf: string; cars: Array<{ name: string; net: string }>; site: string }
 export function ownerPassJson(f: OwnerPassFacts, ids: PassIds): Record<string, unknown> {
   return {

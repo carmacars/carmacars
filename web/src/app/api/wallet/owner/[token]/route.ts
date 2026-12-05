@@ -3,7 +3,7 @@ import { readToken } from '@/server/links';
 import { buildOwnerPass, walletReady } from '@/server/wallet';
 import { ownerPassFacts } from '@/server/wallet-card';
 
-// REQ-779: the owner's earnings pass, opened from the app by a five minute link (owner.wallet). A snapshot: this month's
+// REQ-780: the owner's earnings pass, opened from the app by a five minute link (owner.wallet). A snapshot: this month's
 // earnings and each car as of now. Not an owner account, or the month cannot be worked out: 404.
 export const dynamic = 'force-dynamic';
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {

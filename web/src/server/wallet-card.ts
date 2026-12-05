@@ -38,7 +38,7 @@ export async function loyaltyFacts(userId: string): Promise<LoyaltyFacts | null>
   return { serial: loyaltySerial(userId), name: 'CarmaCars', tier: r.tier.name, stamps: st.onCard, of: st.of, row: st.row, points: r.balance, referralUrl: r.referral_url, site: env().NEXT_PUBLIC_APP_URL };
 }
 
-/** The owner's earnings now (REQ-779), or null when the account is not an owner's or the month cannot be worked out. */
+/** The owner's earnings now (REQ-780), or null when the account is not an owner's or the month cannot be worked out. */
 export async function ownerPassFacts(u: { id: string; email: string }): Promise<OwnerPassFacts | null> {
   const d = await import('@/server/owner/data');
   const home = await d.ownerHome(u as never);

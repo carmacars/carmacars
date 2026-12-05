@@ -37,3 +37,6 @@ Branch claude/project-thread-1bleyq, based on r50-hotfix2. REQ text lives on doc
 
 ## Checked, not changed
 - REQ-548: site calls already keep the recording on our storage, delete it at Twilio, transcribe and summarise (twilio-call.ts copyRecording, runCallTranscripts; migration 2995). The business-number and extension-line calls use the same recording path (ring.record). Open: transcription still tries Workers AI first (src/integrations/transcribe/index.ts); the REQ-732 lane owns that routing. No live call was inspected.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

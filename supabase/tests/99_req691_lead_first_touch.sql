@@ -16,6 +16,8 @@ select test.ok('the text and the call are due now, in any hour', (select send_af
 select test.eq('one missed call is queued', (select count(*) from lead_first_calls where lead_id = (select id from lf1) and status = 'queued'), 1::bigint);
 
 -- the job claims the call once, within the production batch
+-- calls other files left queued would take the batch of 4 first: set them aside (the production batch is kept)
+update lead_first_calls set status = 'skipped' where status = 'queued' and lead_id is distinct from (select id from lf1);
 select test.eq('the job gets the call', (select count(*) from jsonb_array_elements(public.server_lead_calls_due(4)) x where x ->> 'to' = '+16475550691'), 1::bigint);
 select test.eq('and it is not handed out twice', (select count(*) from jsonb_array_elements(public.server_lead_calls_due(4)) x where x ->> 'to' = '+16475550691'), 0::bigint);
 select public.server_lead_call_done(jsonb_build_object('id', (select id from lead_first_calls where lead_id = (select id from lf1)), 'call_sid', 'CAfake'));

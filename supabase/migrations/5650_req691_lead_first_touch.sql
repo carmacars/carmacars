@@ -32,12 +32,15 @@ create table if not exists lead_first_calls (
   call_sid   text,
   error      text,
   created_at timestamptz not null default now(),
-  done_at    timestamptz,
-  check ((lead_id is null) <> (booking_id is null))
+  done_at    timestamptz
 );
 create index if not exists lead_first_calls_due_idx on lead_first_calls (due_at) where status = 'queued';
 comment on table lead_first_calls is 'REQ-691 (5650): the very short missed call each new contact lead gets from the business number (one row a lead or a booking request).';
 alter table lead_first_calls enable row level security;
+create policy admin_all on lead_first_calls for select to authenticated using (app.is_admin());
+revoke all on lead_first_calls from public, anon, authenticated;
+grant select on lead_first_calls to authenticated;
+create trigger audit_lead_first_calls after insert or update or delete on lead_first_calls for each row execute function app.audit_row();
 revoke all on lead_first_calls from public, anon, authenticated;
 grant all on lead_first_calls to service_role;
 
@@ -125,7 +128,7 @@ begin
   with due as (
     select f.id from lead_first_calls f left join leads l on l.id = f.lead_id
      where f.status = 'queued' and f.due_at <= now() and f.created_at > now() - interval '1 day' and coalesce(l.status, 'new') <> 'spam'
-       and (app.settings()).lead_first_touch_enabled
+       and (app.settings()).lead_first_touch_enabled and (f.lead_id is not null or f.booking_id is not null)
      order by f.due_at limit greatest(1, least(coalesce(p_limit, 5), 20)) for update of f skip locked),
   mark as (update lead_first_calls f set status = 'calling' from due where f.id = due.id returning f.id, f.to_number)
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'to', to_number)), '[]'::jsonb) into v from mark;

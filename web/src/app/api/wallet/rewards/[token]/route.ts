@@ -3,7 +3,7 @@ import { readToken } from '@/server/links';
 import { buildLoyaltyPass, walletReady } from '@/server/wallet';
 import { appleToken, appleWebService, loyaltyFacts } from '@/server/wallet-card';
 
-// REQ-779: the native app's "Add the stamp card to Apple Wallet". The app asks /api/m/v1 for a five minute link
+// REQ-780: the native app's "Add the stamp card to Apple Wallet". The app asks /api/m/v1 for a five minute link
 // (me.rewardsWallet) and opens it in the phone's browser, which has no session: the token names the renter. The card is
 // the one the website gives (../../../account/rewards/wallet), with Apple's pass web service so stamps update by themselves.
 export const dynamic = 'force-dynamic';

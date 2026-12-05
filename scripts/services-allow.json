@@ -44,11 +44,7 @@
  ],
  "anthropic": [],
  "gemini-api": [
-  ".github/workflows/deploy-vps.yml",
-  ".github/workflows/r48-references.yml",
-  "infra/vps/supabase/volumes/api/kong.yml",
-  "scripts/deploy/web-vps.sh",
-  "web/src/features/listing/worker.ts"
+  "scripts/deploy/web-vps.sh"
  ],
  "stripe": [
   ".github/workflows/ci.yml",

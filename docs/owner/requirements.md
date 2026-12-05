@@ -7128,7 +7128,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Staff calls ring natively when the app is closed or the phone is locked (Twilio Voice with CallKit and PushKit on iPhone, ConnectionService on Android, native audio routing). Inbox messages arrive as rich push with reply from the notification. Needs Apple's VoIP push certificate (after the developer account is approved) and a real phone to test.
 - Done when: a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.
 
-### REQ-779 Apple Wallet for Rewards and for owners' earnings, and home-screen widgets
+### REQ-780 Apple Wallet for Rewards and for owners' earnings, and home-screen widgets
 - Status: in progress
 - Proof: Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.
 - Test: web/src/features/wallet/owner-pass.test.ts
@@ -7136,3 +7136,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "apple wallet should also be for the rewards tho and owners should have it for their cars showing their earnings or something and widgets should be in place too"
 - Rule: A renter adds the Rewards stamp card to Apple Wallet from the app. An owner adds an earnings pass (this month's earnings and each car). Home-screen widgets on iPhone and Android show the next trip for a renter, earnings for an owner and open leads for Sales. Widgets need native extension code (WidgetKit, Android app widget) and a phone to test, so they ship in v1.1.
 - Done when: the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.
+
+### REQ-779 Two partners sign one company document from one shared Admin login
+- Status: in progress
+- Proof: supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents
+- Test: supabase/tests/99_company_doc_cosign.sql
+- Asked: Dec 5
+- Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
+- Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
+- Done when: both partners can sign one document from the shared login and the document shows both names.

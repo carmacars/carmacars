@@ -48,3 +48,6 @@ Not shown by this test: the local stack has no Realtime server, so the hidden-ta
 
 - The 10-browser limit of one Twilio Dial stays. With more than 10 people free and online, 10 of them ring.
 - Whether Realtime runs in production (compose profile realtime) was not checked here.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

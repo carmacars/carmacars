@@ -324,7 +324,8 @@ jobs:
       # Nov 11's Error 1101 (Next 16.4.6: "Unexpected loadManifest(preview-props.json)") passed them all. One job is enough
       # (every job builds the same Worker); about a minute. deploy needs full, which needs this job.
       - name: Worker runtime smoke (workerd)
-        if: matrix.project == 'desktop-1440' && matrix.shard == 4
+        # Dec 5: off (owner's decision card). No Worker is deployed (REQ-164) and the bundle is over Cloudflare's 64 MiB limit
+        if: false && matrix.project == 'desktop-1440' && matrix.shard == 4
         timeout-minutes: 6
         run: ../.github/ci-run.sh "Worker smoke" node scripts/worker-smoke.mjs
       - name: End to end, accessibility

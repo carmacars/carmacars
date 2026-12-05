@@ -142,7 +142,7 @@ export const ROUTES = {
   'trip.extendPay': bare('POST', '/trips/:number/extension/:id/pay'),
   // REQ-777: a short-lived link that opens the booking's Apple Wallet pass on the phone; fails when Wallet is not set up
   'trip.wallet': bare('POST', '/trips/:number/wallet'),
-  // REQ-779: the Rewards stamp card and the owner's earnings pass, as five minute links
+  // REQ-780: the Rewards stamp card and the owner's earnings pass, as five minute links
   'me.rewardsWallet': bare('POST', '/me/rewards-wallet'),
   'owner.wallet': bare('POST', '/owner/wallet'),
   'trip.cancelPreview': get('/trips/:number/cancellation'),

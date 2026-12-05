@@ -39255,6 +39255,9 @@ export type Database = {
       server_esign_certificate_for_request: { Args: { p_request: string }; Returns: Json };
       server_esign_certificate_sessions: { Args: { p_sessions: string[] }; Returns: Json };
       server_esign_code_check: { Args: { p_session: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
+      server_company_document_fill: { Args: { p_by: string; p: Json }; Returns: Json };
+      server_company_document_code_check: { Args: { p_by: string; p_request: string; p_email: string; p_code: string }; Returns: Json };
+      server_company_document_code_issue: { Args: { p_by: string; p_request: string; p_email: string; p_code: string }; Returns: Json };
       server_esign_code_email: { Args: { p_session: string; p_code: string }; Returns: undefined };
       server_esign_code_set: { Args: { p_session: string; p_channel: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_id_image: { Args: { p_session: string }; Returns: Json };

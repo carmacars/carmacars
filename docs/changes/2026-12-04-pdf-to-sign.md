@@ -12,3 +12,6 @@ Queue sections 21 (PDF filler and signing), 17 and 182 (REQ-683).
 
 Owner (Dec 4, 5:54 PM): make uploading easy and find the places to sign automatically. Done: "A PDF to sign" is the first choice for a new document, the title fills from the file name, every Admin is a signer until unticked, and the places to sign are found as soon as the page opens.
 Checked: the sign-in emails (GoTrue templates use the token hash and the site's /auth/callback) and the repository hold no customer link to api.carmacars.ca. Google sign-in only passes through the API host as a redirect (its redirect address is set in Google's console), no page is shown there.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

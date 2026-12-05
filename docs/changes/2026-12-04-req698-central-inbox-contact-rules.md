@@ -44,3 +44,6 @@ link. Notifications and the live chat alerts stay with the live chat work.
 Already built (r37, 2304): a key made with no choice has `availability:read` and `rates:read`; `booking_create` and
 `booking_cancel` with it answer 403 `scope`. This change adds the test that names the REQ, a note on the Admin key form and a
 section in docs/channel-api.md.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

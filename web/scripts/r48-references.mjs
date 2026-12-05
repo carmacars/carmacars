@@ -21,7 +21,7 @@ import { R48_ANGLES } from '../src/features/listing/r48.ts';
 const args = process.argv.slice(2);
 const flag = (k) => args.includes(`--${k}`);
 const opt = (k, d = null) => { const i = args.indexOf(`--${k}`); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
-const WRITE = flag('write'), REPLACE = flag('replace');
+const WRITE = flag('write');
 const ONLY_G = flag('guides'), ONLY_P = flag('plates');
 const DO_G = ONLY_G || !ONLY_P, DO_P = ONLY_P || !ONLY_G;
 const OUT = opt('out', path.resolve('r48-references-out'));
@@ -34,17 +34,6 @@ async function put(p, bytes, type = 'image/jpeg') {
     body: bytes, signal: AbortSignal.timeout(120_000) });
   if (!r.ok) throw new Error(`store ${p}: ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
-async function sql(query) {
-  const api = process.env.SQL_API_URL, ref = process.env.SUPABASE_PROJECT_REF, token = process.env.SUPABASE_ACCESS_TOKEN;
-  if (!api && (!ref || !token)) throw new Error('SQL_API_URL, or SUPABASE_PROJECT_REF and SUPABASE_ACCESS_TOKEN, are needed');
-  const r = await fetch(api ?? `https://api.supabase.com/v1/projects/${ref}/database/query`, { method: 'POST',
-    headers: { ...(api ? {} : { authorization: `Bearer ${token}` }), 'content-type': 'application/json' }, body: JSON.stringify({ query }), signal: AbortSignal.timeout(120_000) });
-  const text = await r.text();
-  if (!r.ok) throw new Error(`SQL failed (${r.status}): ${text.slice(0, 400)}`);
-  const rows = JSON.parse(text);
-  return Array.isArray(rows) ? rows : rows?.result ?? [];
-}
-const q = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
 const save = (p, bytes) => { mkdirSync(path.dirname(path.join(OUT, p)), { recursive: true }); writeFileSync(path.join(OUT, p), bytes); };
 
 // ---------------------------------------------------------------- 1. the composition guides

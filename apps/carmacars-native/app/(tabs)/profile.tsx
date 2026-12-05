@@ -17,7 +17,7 @@ export default function Profile() {
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => { void pushIsOn().then(setPush); }, [session]);
   const site = (path: string) => void openSite(path, config?.site_url);
-  // REQ-779: the Rewards stamp card in Apple Wallet (iPhone, once the server has its pass certificate)
+  // REQ-780: the Rewards stamp card in Apple Wallet (iPhone, once the server has its pass certificate)
   const rewardsCard = async () => {
     setBusy('wallet'); setMsg(null);
     const r = await api.call('me.rewardsWallet');

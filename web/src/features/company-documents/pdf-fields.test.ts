@@ -53,11 +53,17 @@ test('detection finds the signature, name and date places and shares them betwee
 test('stamping keeps the original page, fills the boxes and adds the certificate page', async () => {
   const src = await sample(); const boxes = detectBoxes(await text(src), 2);
   const out = await stampPdf({ source: src, boxes, title: 'Test agreement, version 1', sourceSha: 'a'.repeat(64), createdAt: new Date('2026-12-04T17:00:00Z'),
-    signers: [{ name: 'Ada Example', role: 'Side A', signedAt: '2026-12-04T17:00:00Z', method: 'typed', typedName: 'Ada Example', ip: '203.0.113.9', device: 'Test', sha: 'b'.repeat(64) },
+    signers: [{ name: 'Ada Example', email: 'ada@example.test', role: 'Side A', signedAt: '2026-12-04T17:00:00Z', method: 'typed', typedName: 'Ada Example', ip: '203.0.113.9', device: 'Test', sha: 'b'.repeat(64) },
               { name: 'Bo Example', role: 'Side B', signedAt: '2026-12-04T18:00:00Z', method: 'typed', typedName: 'Bo Example' }] });
   const pages = await text(out);
   assert.equal(pages.length, 2);
   const p1 = pages[0]!.items.map((i) => i.str).join(' '); const cert = pages[1]!.items.map((i) => i.str).join(' ');
   assert.match(p1, /Ada Example/); assert.match(p1, /Bo Example/); assert.match(p1, /2026-12-04/);
-  assert.match(cert, /Certificate of signing/); assert.match(cert, /203\.0\.113\.9/); assert.match(cert, /a{64}/);
+  assert.match(cert, /Certificate of signing/); assert.match(cert, /203\.0\.113\.9/); assert.match(cert, /ada@example\.test/); assert.match(cert, /a{64}/);
+});
+test('who fills an item: s1_ to s9_ the signer in that place, anything else is shared', async () => {
+  const { itemOwner, fieldLabel } = await import('./model.ts');
+  assert.equal(itemOwner('s1_holdco_name'), 1); assert.equal(itemOwner('s2_notice_address'), 2);
+  assert.equal(itemOwner('shares'), 0); assert.equal(itemOwner('s0_x'), 0); assert.equal(itemOwner('s10_x'), 0);
+  assert.equal(fieldLabel('s2_notice_address'), 'Notice address');
 });
