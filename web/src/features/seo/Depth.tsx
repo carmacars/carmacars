@@ -18,6 +18,11 @@ export function DepthSections({ d, look = 'hub', faq = false, open = 1 }: { d: D
         {d.sections.map((s, i) => (
           <KitFold key={s.id} id={`h-depth-${s.id}`} h={s.heading} open={i < open} attrs={{ 'data-depth-section': s.id }}>
             {s.paras.map((p, k) => <p key={k} className="measure">{p}</p>)}
+            {s.bars && s.bars.length > 0 && (
+              <ul className="stack" aria-label={`${s.heading}, as a chart`}>
+                {s.bars.map((b) => <li key={b.label}><label>{b.label}: {b.value} of {b.max} <meter min={0} max={b.max} value={b.value} aria-label={`${b.label}: ${b.value} of ${b.max}`} /></label></li>)}
+              </ul>
+            )}
             {s.table && (
               <div className="table-scroll" tabIndex={0} role="region" aria-label={s.heading}>
                 <table className="data data--min"><thead><tr>{s.table.head.map((x) => <th key={x} scope="col">{x}</th>)}</tr></thead>

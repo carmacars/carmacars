@@ -10,7 +10,7 @@ import { cityFacts, ETR407 } from './local-data.ts';
 import { drivingScore, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'costs' | 'value' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
+export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'costs' | 'value' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; /** a bar chart: each bar is a value out of max (the ratings out of 10) */ bars?: Array<{ label: string; value: number; max: number }>; links?: Array<{ href: string; label: string }> }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -301,7 +301,7 @@ export function buildDepth(x: DepthInput): DepthText {
     }
     const ratings = kitRatings(v.specs);
     if (ratings.length) {
-      sections.push({ id: 'ratings', heading: `${v.name}: ratings out of 10`, paras: [RATING_METHOD], table: { head: ['Feature', 'Out of 10', 'From'], rows: ratings.map((r) => [r.label, String(r.score), r.basis]) } });
+      sections.push({ id: 'ratings', heading: `${v.name}: ratings out of 10`, paras: [RATING_METHOD], bars: ratings.map((r) => ({ label: r.label, value: r.score, max: 10 })), table: { head: ['Feature', 'Out of 10', 'From'], rows: ratings.map((r) => [r.label, String(r.score), r.basis]) } });
       const ds = drivingScore(v.specs);
       if (ds) { sections.push({ id: 'driving-score', heading: `${v.name}: driving score`, paras: [T(`The ${v.name} scores ${ds.score} out of 10 as a rental to drive, ${ds.basis}.`)] }); faq.push({ question: `What is the driving score of the ${v.name}?`, answer: `${ds.score} out of 10, ${ds.basis}.` }); }
       const pk = ratings.find((r) => r.label === 'Parkability');
