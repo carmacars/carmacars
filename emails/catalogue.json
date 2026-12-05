@@ -24658,8 +24658,12 @@
     {
       "code": "staff_booking_request_new",
       "audience": "staff_va_cs",
+      "also_sent_to": [
+        "staff_va_fleet",
+        "staff_va_finance"
+      ],
       "category": "transactional",
-      "trigger": "A booking row is created with status requested (booking event requested). Sent to every active customer service staff member. Immediate, never batched.",
+      "trigger": "A booking row is created with status requested (booking event requested). Sent at once to every active customer service, fleet and finance staff member (salaried staff); Sales are told after the wait set in Program settings (15 minutes). Immediate, never batched.",
       "timing": "Immediate",
       "digest": false,
       "from": "CarmaCars <bookings@carmacars.ca>",

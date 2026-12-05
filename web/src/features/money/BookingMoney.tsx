@@ -317,7 +317,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
                   <div className="field ad-field"><label className="label" htmlFor="bm-rnote">Note{rc.method === 'other' ? '' : ' (optional)'}</label><input className="input" id="bm-rnote" value={rc.note} onChange={(e) => setRc({ ...rc, note: e.target.value })} /></div></>}
               </div>
               {['text'].includes(rc.how) && m.renter_has_mobile === false && <p className="small ad-flag" role="note">No mobile number for this renter: send the link by email or open it on this device.</p>}
-              <p className="hint">{m.moto ? 'Typing a card the renter reads out (phone order) is on: use On this device.' : 'Staff never type a card number: the renter types it in Stripe\'s form.'} The deposit is not touched.</p>
+              <p className="hint">{m.moto ? 'Typing a card the renter reads out (phone order) is on: use On this device.' : 'Staff never type a card number: the renter types it in the processor\'s secure form.'} The deposit is not touched.</p>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-rcollect-go" data-guide="pay-go">{pending ? 'Working' : rc.how === 'saved' ? 'Charge the rental' : rc.how === 'record' ? 'Record the rental payment' : rc.how === 'device' ? 'Open the card form' : 'Send the rental link'}</button>
             </form>)}
           {open === 'charge' && (

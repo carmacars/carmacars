@@ -77,7 +77,7 @@ export default async function PayLink({ params, searchParams }: { params: Promis
           debitOk={(await rpc('booking_takes_debit', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false)) === true}
           debitDepositCents={f.kind === 'hold' ? ((await rpc('server_payreq_debit_deposit', { p_id: f.id }, { role: 'service_role' }).catch(() => null)) as number | null) : null} />
       </section>
-      <p className="small muted">The card is entered in Stripe&apos;s secure form. CarmaCars never sees or keeps the card number.</p>
+      <p className="small muted">The card is entered in our payment processor&apos;s secure form (card, Apple Pay or Google Pay). CarmaCars never sees or keeps the card number.</p>
     </div></div>
   );
 }

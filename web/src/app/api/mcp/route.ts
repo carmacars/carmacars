@@ -6,7 +6,9 @@ import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
 import { MAX_PHOTO_BYTES } from '@/features/returns/claim';
 import { findPayments, inspectAccount, inspectBooking, linkMetadata, stripeReader, tieOf, untiedWillDo, withMatches, type Known, type PayerMatches, type PlanAnswer, type Recorded, type StripeGet } from '@/features/api-access/stripe-inspect';
-import { helcimOnly, payments, terminal } from '@/integrations/payments';
+import { airwallexOnly, helcimOnly, payments, terminal } from '@/integrations/payments';
+import { accountView as airwallexAccountView, findAirwallexPayments, payoutOf, type AirwallexKnown } from '@/features/api-access/airwallex-inspect';
+import { verifiedOf } from '@/server/airwallex-untied';
 import { accountView, findHelcimPayments, mountainDay, type HelcimKnown } from '@/features/api-access/helcim-inspect';
 import { settleIntentEvent } from '@/server/intent-events';
 import { setupEmail } from '@/server/owner-setup-email';
@@ -113,6 +115,8 @@ export async function POST(req: Request) {
       if (r.ok && (run?.run === 'stripe_booking' || run?.run === 'stripe_account' || run?.run === 'stripe_record_preview' || run?.run === 'stripe_record_paid' || run?.run === 'stripe_find')) r = await stripeTool(r.result as Record<string, unknown>);
       // r50 (3710): Helcim, read here with the server's token after the database checked the key, the scope and the preview
       if (r.ok && (run?.run === 'helcim_account' || run?.run === 'helcim_find' || run?.run === 'helcim_record_preview' || run?.run === 'helcim_record_paid')) r = await helcimTool(r.result as Record<string, unknown>);
+      // REQ-741 (5730): Airwallex, read here with the server's key after the database checked the key, the scope and the preview
+      if (r.ok && typeof run?.run === 'string' && run.run.startsWith('airwallex_')) r = await airwallexTool(r.result as Record<string, unknown>);
       // r50 (3740): a car added through the connector: its title, description and features, and the owner's set-up email if approved
       if (r.ok && (r.result as { run?: string } | undefined)?.run === 'car_added') r = await carAdded(r.result as Record<string, unknown>);
       // r50 (3730): an owner's application approved through the connector: the owner's set-up email, as the application page sends it
@@ -258,7 +262,8 @@ async function payLinkCancel(res: Record<string, unknown>): Promise<{ ok: boolea
  *  succeeded through settleIntent, the webhook's own path (a succeeded intent is never captured again). */
 function stripeGet(): StripeGet | null {
   const e = env();
-  return e.PAYMENTS_PROVIDER === 'stripe' && e.STRIPE_SECRET_KEY ? stripeReader(e.STRIPE_SECRET_KEY) : null;
+  // REQ-689: past Stripe payments stay readable while the key is kept, whichever processor takes cards now
+  return e.STRIPE_SECRET_KEY ? stripeReader(e.STRIPE_SECRET_KEY) : null;
 }
 // r50 (3871): the renters a payer's email, phone or card fingerprint match, and their bookings around the payment with what is open
 const payerMatch = async (keys: unknown[]) => (await rpc('server_stripe_payer_match' as never, { p: keys } as never, SR)) as unknown as PayerMatches;
@@ -392,6 +397,86 @@ async function helcimTool(res: Record<string, unknown>): Promise<{ ok: boolean; 
     return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, transaction_id: tx.transactionId, untied: true, as: out.as, rental_cents: out.rental_cents, deposit_cents: out.deposit_cents, charged: false, captured: false, refunded: false } };
   } catch (e) {
     return { ok: false, status: 502, error: `Helcim could not be read: ${e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'unknown error'}` };
+  }
+}
+
+/** REQ-741 (5730): the Airwallex tools. Reads only GET (airwallex-inspect.ts); airwallex_record_paid records a payment
+ *  Airwallex shows succeeded through the webhook's own steps (intent-events.ts), or, taken outside the site, as Link a Stripe
+ *  payment does; airwallex_payment_link makes a link and sends nothing; airwallex_import_payouts writes reconciliation rows. */
+async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
+  const a = await airwallexOnly();
+  if (!a) return { ok: false, status: 400, error: 'Airwallex is not the card processor on this server (PAYMENTS_PROVIDER is not airwallex, or AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY are not set)' };
+  const { run, ...rest } = res;
+  const p = (res.params ?? {}) as Record<string, unknown>;
+  try {
+    if (run === 'airwallex_account') {
+      const ok = await a.api.login().then(() => ({ ok: true, error: null as string | null })).catch((e: unknown) => ({ ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'error' }));
+      const now = new Date();
+      const day = ok.ok ? (await a.api.intents({ from_created_at: new Date(now.getTime() - 86_400_000).toISOString(), to_created_at: now.toISOString(), page_size: 100 }).catch(() => ({ items: [] }))).items : [];
+      const disputes = ok.ok ? await a.api.disputes({ status: 'REQUIRES_RESPONSE', size: 100 }).then((l) => l.items.length).catch(() => null) : null;
+      const settled = ok.ok ? (await a.api.settlements({ from_settled_at: new Date(now.getTime() - 30 * 86_400_000).toISOString().slice(0, 10), to_settled_at: now.toISOString().slice(0, 10), status: 'SETTLED', page_size: 10 }).catch(() => ({ items: [] }))).items : [];
+      return { ok: true, result: airwallexAccountView(ok.ok, ok.error, a.env, !!env().AIRWALLEX_WEBHOOK_SECRET, day, disputes, settled) };
+    }
+    if (run === 'airwallex_find') {
+      const known = async (ids: string[]) => (await rpc('server_airwallex_known' as never, { p_ids: ids } as never, SR)) as unknown as AirwallexKnown;
+      const found = await findAirwallexPayments((q) => a.api.intents(q), { from: new Date(String(res.from)), to: new Date(String(res.to)), amount_cents: typeof res.amount_cents === 'number' ? res.amount_cents : null }, known);
+      return { ok: true, result: { from: res.from, to: res.to, amount_cents: res.amount_cents ?? null, ...found } };
+    }
+    if (run === 'airwallex_link_preview' || run === 'airwallex_payouts_preview') return { ok: true, result: { ...rest, can_confirm: true } };
+    if (run === 'airwallex_link') {
+      const amount = Number(p.amount_cents);
+      const link = await a.api.createPaymentLink({ title: `CarmaCars booking ${String(p.booking_number)}`, amount: amount / 100, currency: 'CAD', reusable: false,
+        reference: String(p.booking_number), description: String(p.note || 'Rental payment'), expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+        metadata: { booking_id: String(p.id), booking_number: String(p.booking_number), created_by: String(res.actor ?? ''), kind: 'airwallex_link' } });
+      return { ok: true, result: { done: true, booking_number: p.booking_number, link: link.url, link_id: link.id, amount_cents: amount, expires_at: link.expires_at ?? null, sent: false,
+        next: 'Send the link to the renter. When it is paid, the payment is recorded on the booking by itself.' } };
+    }
+    if (run === 'airwallex_payouts') {
+      const out: unknown[] = [];
+      for (let page = 0; page < 20; page++) {
+        const l = await a.api.settlements({ from_settled_at: String(p.from), to_settled_at: String(p.to), status: 'SETTLED', page_num: page, page_size: 100 });
+        for (const st of l.items) {
+          const records = [];
+          let after: string | undefined;
+          for (let n = 0; n < 50; n++) {
+            const r = await a.api.settlementRecords({ settlement_id: st.id, page_size: 100, ...(after ? { page: after } : {}) });
+            records.push(...r.items);
+            if (!r.has_more || !r.page_after) break;
+            after = r.page_after;
+          }
+          out.push(await rpc('server_airwallex_payout_record' as never, { p_by: String(res.actor), p: payoutOf(st, records) } as never, SR));
+        }
+        if (!l.has_more) break;
+      }
+      return { ok: true, result: { done: true, from: p.from, to: p.to, payouts: out } };
+    }
+    // airwallex_record_preview, airwallex_record
+    const bookingId = String(p.id ?? '');
+    const found = await a.lookup(String(p.payment_intent)).catch(() => null);
+    if (!found) return run === 'airwallex_record_preview' ? { ok: true, result: { ...rest, can_confirm: false, warning: 'Airwallex has no such payment' } } : { ok: false, status: 400, error: 'Airwallex has no such payment' };
+    const i = found.intent;
+    const tiedTo = i.metadata.booking_id ?? null;
+    // only a payment Airwallex shows succeeded: recording a hold could capture it, and this tool never moves money
+    const refuse = i.status === 'requires_capture' ? 'This is a hold waiting to be captured, not a payment: settle it from the booking (Settle the deposit), never from here'
+      : i.status !== 'succeeded' ? `Airwallex shows this payment ${i.status}: nothing is recorded`
+      : tiedTo && tiedTo !== bookingId ? `This Airwallex payment belongs to booking ${i.metadata.booking_number ?? tiedTo}, not ${String(p.booking_number)}` : null;
+    const base = { ...rest, airwallex_status: i.status, amount_cents: i.amountCents, card: i.card ? `${i.card.brand} ${i.card.last4}` : null, payment_link: found.raw.payment_link_id ?? null };
+    if (run === 'airwallex_record_preview') {
+      if (refuse) return { ok: true, result: { ...base, can_confirm: false, warning: refuse } };
+      if (i.metadata.purpose) return { ok: true, result: { ...base, can_confirm: true, started_by_site: true } };
+      const plan = (await rpc('server_stripe_untied_plan' as never, { p_booking: bookingId, p_amount: i.amountCents, p_currency: 'cad', p_intent: i.id, p_charge: null } as never, SR)) as unknown as PlanAnswer;
+      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Airwallex ${i.id}`, i.amountCents, String(p.booking_number), plan) } : { warning: `Untied payment (no booking at Airwallex): ${plan.reason}` }) } };
+    }
+    if (refuse) return { ok: false, status: 400, error: refuse };
+    if (i.metadata.purpose) {
+      const type = 'payment_intent.succeeded';
+      const out = await settleIntentEvent(`connector:${i.id}`, type, { id: i.id, object: 'payment_intent', metadata: i.metadata });
+      return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, settled: out, charged: false, captured: false } };
+    }
+    const out = (await rpc('server_stripe_link_untied' as never, { p_by: String(res.actor), p_booking: bookingId, p_verified: verifiedOf(i) } as never, SR)) as unknown as Record<string, unknown>;
+    return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, untied: true, as: out.as, rental_cents: out.rental_cents, deposit_cents: out.deposit_cents, charged: false, captured: false, refunded: false } };
+  } catch (e) {
+    return { ok: false, status: 502, error: `Airwallex: ${e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'unknown error'}` };
   }
 }
 

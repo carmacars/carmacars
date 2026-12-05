@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, STRIPE_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, claimFileKind } from './tools.ts';
+import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, STRIPE_TOOLS, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, claimFileKind } from './tools.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
   for (const t of TOOLS) assert.ok(t.scope === 'any' || (SCOPES as readonly string[]).includes(t.scope), t.name);
@@ -276,9 +276,9 @@ test('r50: owner_agreements reads (admin:read); send_owner_agreement_reminder an
 test('r50: the Helcim tools mirror the Stripe ones; the owner car tools are two-step writes', async () => {
   const { HELCIM_TOOLS, OWNER_CAR_TOOLS } = await import('./tools.ts');
   const by = (n: string) => [...HELCIM_TOOLS, ...OWNER_CAR_TOOLS].find((x) => x.name === n)!;
-  for (const n of ['helcim_account', 'helcim_find_payments']) assert.equal(by(n).readOnly, true, n);
-  for (const n of ['helcim_record_paid', 'approve_owner_car', 'fleet_lease_car_set', 'add_car']) { assert.equal(by(n).readOnly, false, n); assert.equal(by(n).scope, 'admin:write', n); }
-  for (const n of ['helcim_account', 'approve_owner_car', 'fleet_lease_car_set']) assert.ok(TOOLS.some((t) => t.name === n), n);
+  for (const n of ['helcim_account', 'helcim_find_payments', 'helcim_record_paid']) assert.ok(!TOOLS.some((t) => t.name === n), `${n} is off (REQ-689)`);
+  for (const n of ['approve_owner_car', 'fleet_lease_car_set', 'add_car']) { assert.equal(by(n).readOnly, false, n); assert.equal(by(n).scope, 'admin:write', n); }
+  for (const n of ['approve_owner_car', 'fleet_lease_car_set']) assert.ok(TOOLS.some((t) => t.name === n), n);
   assert.deepEqual(by('fleet_lease_car_set').inputSchema.required, ['vehicle', 'tier']);
 });
 
@@ -416,4 +416,11 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
   assert.match(SQL5245, /pv\.args is distinct from v_args/);
   assert.match(SQL5245, /app\.renter_edit\(p_by/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5245), 'search_path ends with pg_temp');
+});
+
+test('REQ-741: the Airwallex tools read live, and write only with a preview and an Admin key', () => {
+  const by = (n: string) => TOOLS.find((x) => x.name === n);
+  for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
+  for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
+  assert.equal(AIRWALLEX_TOOLS.length, 5);
 });

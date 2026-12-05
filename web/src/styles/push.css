@@ -61,6 +61,15 @@
   .pa-prompt__actions .btn--primary { flex: none; }
 }
 
+/* REQ-670: the invitation takes over the screen until alerts are on */
+.pa-prompt--full { position: fixed; inset: 0; z-index: 2000; margin: 0; border: 0; border-radius: 0; padding: var(--s-5) var(--s-4);
+  grid-template-columns: 1fr; align-content: center; justify-items: center; text-align: center; overflow-y: auto; }
+.pa-prompt--full .pa-prompt__icon { width: 4rem; height: 4rem; align-self: center; }
+.pa-prompt--full .pa-prompt__text { max-width: 30rem; gap: var(--s-2); }
+.pa-prompt--full .pa-prompt__title { font-size: 1.5rem; }
+.pa-prompt--full .pa-prompt__actions { grid-column: auto; flex-wrap: wrap; justify-content: center; }
+.pa-prompt--full .pa-prompt__actions .btn { min-height: 44px; }
+
 /* 0466: a different choice of topics on this device only */
 .pa__own { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; }
 .pa__own input { width: 1.1rem; height: 1.1rem; accent-color: var(--red-600); }

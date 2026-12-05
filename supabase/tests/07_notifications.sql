@@ -63,9 +63,9 @@ select test.eq('B one request is one acknowledgement to its renter',
                           where e.code = 'renter_request_received' group by e.id having count(o.id) <> 1) x), 0::bigint);
 select test.eq('B no booking is announced as requested twice',
   (select count(*) from (select entity_id from app_events where code = 'renter_request_received' group by entity_id having count(*) > 1) x), 0::bigint);
-select test.ok('B a new request reaches every active customer service assistant once, never twice',
+select test.ok('B a new request reaches every active customer service, fleet and finance staff member once, never twice (5644: the salaried staff, Sales after the wait)',
   (select bool_and(n = (select count(*) from users u join staff_profiles sp on sp.user_id = u.id
-                          where u.status = 'active' and sp.is_active and sp.va_function = 'cs') and n = d)
+                          where u.status = 'active' and sp.is_active and sp.va_function in ('cs', 'fleet', 'finance')) and n = d)
      from (select count(*) n, count(distinct recipient_user_id) d from notification_outbox where code = 'staff_booking_request_new' group by event_id) x));
 select test.eq('B a booking that went to confirmed gets exactly one confirmation and its owner none (2620: the owner hears when the trip is complete)',
   (select count(*) from bookings b
@@ -118,9 +118,9 @@ select test.mk_booking('NT-1', 'NT1', 'nt_rita', '2031-03-10 10:00', '2031-03-13
 insert into booking_events (booking_id, kind, from_status, to_status, actor_type) values (test.id('booking:NT-1'), 'requested', null, 'requested', 'renter');
 insert into booking_events (booking_id, kind, from_status, to_status, actor_type) values (test.id('booking:NT-1'), 'requested', null, 'requested', 'renter');
 select test.flush();
-select test.eq('C a request (logged twice) is one event, one email to the renter, one to customer service',
+select test.eq('C a request (logged twice) is one event, one email to the renter, one each to customer service, fleet and finance (5644)',
   (select string_agg(o.code || '>' || o.to_address, ',' order by o.code) from notification_outbox o where o.entity_id = test.id('booking:NT-1')),
-  'renter_request_received>nt_rita@example.test,staff_booking_request_new>nt_cs@example.test');
+  'renter_request_received>nt_rita@example.test,staff_booking_request_new>nt_cs@example.test,staff_booking_request_new>nt_fleet@example.test,staff_booking_request_new>nt_fin@example.test');
 select test.eq('C the renter also has the in-app notice, its title filled in, with the request link',
   (select (title not like '%{{%') || ' | ' || url from notifications where user_id = test.id('nt_rita') and code = 'renter_request_received'),
   'true | https://carmacars.ca/account/bookings/NT-1/request');

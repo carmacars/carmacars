@@ -31,8 +31,7 @@ export default async function CallFlags({ searchParams }: { searchParams: Promis
         { key: 'category', label: 'Why', className: 'wrap', render: (r) => <><Badge s={r.reviewed_at ? 'closed' : 'pending'}>{CATEGORY[String(r.category)] ?? String(r.category)}</Badge>{r.source === 'text' ? <span className="small muted"> text, not sent</span> : null}</> },
         { key: 'line', label: 'The line', className: 'wrap', render: (r) => <><q>{String(r.line)}</q>{r.speaker === 'unknown' ? <><br /><span className="small muted">The transcript does not say who spoke.</span></> : null}</> },
         { key: 'act', label: '', className: 'wrap', render: (r) => (r.reviewed_at ? <span className="small muted">Reviewed {d(r.reviewed_at)}{r.reviewed_by ? ` by ${String(r.reviewed_by)}` : ''}{r.review_note ? `: ${String(r.review_note)}` : ''}</span>
-          : <Act action="call_flag_review" payload={{ flag: r.id }} label="Mark reviewed" refresh={refresh} done="Reviewed." testId={`cf-review-${String(r.id).slice(0, 8)}`}
-              fields={[{ name: 'note', label: 'Note (what was done)', type: 'text' }]} />) }]} />
+          : <span className="small muted">Clears by itself after 7 days</span>) }]} />
     </Card>
     <Card title="Words that flag a call" testId="call-flag-words" aside={<Act action="call_flag_word" label="Add a word" variant="primary" refresh={refresh} done="Added." testId="cf-word-add"
       fields={[{ name: 'phrase', label: 'Word or phrase', type: 'text', required: true }, { name: 'category', label: 'Category', type: 'select', required: true, options: CATS }]} />}>

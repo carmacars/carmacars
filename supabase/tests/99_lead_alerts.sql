@@ -52,8 +52,11 @@ delete from push_preferences where user_id = test.id('lal_sales2');
 -- ================================================================== a renter lead
 insert into leads (id, kind, name, phone, email, message, source) values (test.id('lal_l1'), 'contact', 'Lena Contact', '4165550101', 'lal_lena@example.test', 'Hello', 'web');
 select app.process_events(1000);
-select test.eq('a contact form lead: the Admin and customer service and Sales on duty (not Fleet, the second Sales person, a test account)',
-  test.lal_who('staff_lead_new', 'New lead: Contact form'), 'lal_admin,lal_cs,lal_sales');
+select test.eq('a contact form lead: the Admin and customer service on duty; Sales later, in the waves of 5770 (not Fleet, the second Sales person, a test account)',
+  test.lal_who('staff_lead_new', 'New lead: Contact form'), 'lal_admin,lal_cs');
+select test.eq('a contact form lead: the Sales wave (15 minutes, 5770) reaches Sales on duty',
+  (select string_agg(x.user_id::text, ',') from app.lead_alert_users('staff_lead_new', jsonb_build_object('lead_id', test.id('lal_l1'), 'wave', 'sales')) x
+    where x.user_id in (test.id('lal_sales'), test.id('lal_cs'), test.id('lal_admin'))), test.id('lal_sales')::text);
 select test.eq('it names the source and the person',
   (select title || ' | ' || body from notifications where user_id = test.id('lal_cs') and code = 'staff_lead_new' and title like 'New lead: Contact%'), 'New lead: Contact form | Lena Contact: 4165550101, lal_lena@example.test');
 -- r35 (0950): the alert opens that lead
@@ -108,8 +111,8 @@ select test.eq('unfinished: after the capture delay only, once, not a sent form,
   (((select first_run from lal_unf) >= 2)::text || '/' || app.lead_alert_unfinished() || '/'
    || (select count(*) from app_events where code = 'staff_request_unfinished' and entity_id in (select id from contact_captures where visitor_id in (select test.id('lal_v' || g) from generate_series(1, 5) g)))), 'true/0/2');
 select app.process_events(1000);
-select test.eq('unfinished: the Admin and the staff on duty, naming the form',
-  test.lal_who('staff_request_unfinished', 'Unfinished request: Uma%'), 'lal_admin,lal_cs,lal_sales');
+select test.eq('unfinished: the Admin and the onboarded staff (on duty or not, 5773), naming the form',
+  test.lal_who('staff_request_unfinished', 'Unfinished request: Uma%'), 'lal_admin,lal_cs,lal_sales,lal_sales2');
 select test.eq('unfinished: the booking request and the contact form are told apart',
   (select string_agg(body, ' / ' order by body) from notifications where user_id = test.id('lal_admin') and code = 'staff_request_unfinished' and (title like 'Unfinished request: Uma%' or title like 'Unfinished request: Cora%')),
   'Typed their details into the booking request and did not send it. 4165550201 / Typed their details into the contact form and did not send it. 4165550203'::text);
@@ -133,7 +136,7 @@ insert into leads (id, kind, name, email, source) values (test.id('lal_o2'), 'ow
 select app.process_events(1000);
 select test.eq('an owner lead: the Admin and the Sales person it is assigned to, not other Sales or customer service',
   test.lal_who('staff_owner_lead_new', 'New owner lead: Website form') , 'lal_admin,lal_sales');
-select test.eq('an unassigned owner lead: the Admin and Sales on duty (1153), not Sales off duty or customer service', test.lal_n('lal_admin', 'staff_owner_lead_new', 'New owner lead%') || '/' || test.lal_n('lal_sales', 'staff_owner_lead_new', 'New owner lead%') || '/' || test.lal_n('lal_cs', 'staff_owner_lead_new') || '/' || test.lal_n('lal_sales2', 'staff_owner_lead_new'), '2/2/0/0');
+select test.eq('owner leads: the Admin gets both; Sales only the one assigned to them (the unassigned one reaches Sales in the waves of 5770); not customer service', test.lal_n('lal_admin', 'staff_owner_lead_new', 'New owner lead%') || '/' || test.lal_n('lal_sales', 'staff_owner_lead_new', 'New owner lead%') || '/' || test.lal_n('lal_cs', 'staff_owner_lead_new') || '/' || test.lal_n('lal_sales2', 'staff_owner_lead_new'), '2/1/0/0');
 select test.eq('an owner lead''s link is that lead (r35, 0950)',
   (select url from notifications where user_id = test.id('lal_sales') and code = 'staff_owner_lead_new' and title like 'New owner lead%' and entity_id = test.id('lal_o1')) ~ '/staff/sales-leads/[0-9a-f-]{36}$', true);
 -- the unfinished application: a capture's lead made as "other", then an owner lead, then the 30-minute chase
@@ -141,7 +144,7 @@ insert into leads (id, kind, name, email, source, payload) values (test.id('lal_
 select test.eq('an unfinished application is not an owner alert until it becomes an owner lead', (select count(*) from app_events where code in ('staff_lead_new', 'staff_owner_lead_new') and payload ->> 'lead_id' = test.id('lal_o3')::text), 0::bigint);
 update leads set kind = 'owner_program', pipeline_stage = 'new', pipeline_source = 'unfinished_form' where id = test.id('lal_o3');
 select app.process_events(1000);
-select test.eq('it becomes "Website form, unfinished": the Admin and Sales on duty (1153)', test.lal_who('staff_owner_lead_new', 'New owner lead: Website form, unfinished'), 'lal_admin,lal_sales');
+select test.eq('it becomes "Website form, unfinished": the Admin at once (Sales in the waves of 5770)', test.lal_who('staff_owner_lead_new', 'New owner lead: Website form, unfinished'), 'lal_admin');
 update leads set payload = payload || jsonb_build_object('chased_at', now()), assigned_to = test.id('lal_sales') where id = test.id('lal_o3');
 select app.process_events(1000);
 select test.eq('the 30-minute chase: the Admin and the Sales person it was given to', test.lal_who('staff_owner_lead_new', 'Owner lead to chase%'), 'lal_admin,lal_sales');
@@ -167,8 +170,8 @@ update visitor_sessions set hot_at = now() where id = test.id('lal_s1');
 update visitor_sessions set hot_at = now() where id = test.id('lal_s2');
 update visitor_sessions set hot_at = now() where id = test.id('lal_s3');
 select app.process_events(1000);
-select test.eq('hot visitor: the Admin and customer service and Sales on duty (Fleet and the test account are not told)',
-  test.lal_who('staff_hot_visitor', 'Hot visitor: Hana Hot'), 'lal_admin,lal_cs,lal_sales');
+select test.eq('hot visitor: the Admin, customer service and every onboarded Sales person (Fleet and the test account are not told)',
+  test.lal_who('staff_hot_visitor', 'Hot visitor: Hana Hot'), 'lal_admin,lal_cs,lal_sales,lal_sales2');
 select test.eq('hot visitor: names the visitor and why',
   (select title || ' | ' || body from notifications where user_id = test.id('lal_cs') and code = 'staff_hot_visitor'), 'Hot visitor: Hana Hot | Saw $240 for 3 days; Searched dates 3 times (Toronto)');
 select test.eq('hot visitor: at most once per visitor per day (the second visit of the day makes none)',

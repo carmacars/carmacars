@@ -5153,3 +5153,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Added Dec 4 15:38 (Toronto): "Use Gemini in the CarmaCars Chrome and use the CarmaCars email as well. Make sure it's not only for your listing photos, but also for social media content and marketplace photos."
 - Rule (15:38): Gemini runs in the CarmaCars Chrome profile on the CarmaCars Google Workspace account (rent@), never the owner's personal account. The studio also makes the Marketplace and social marketing copies (migration 5741); social posts take a Gemini picture on Social pictures (REQ-615).
 - Done when: an Admin page lists every car view waiting for an image with its source photos and exact prompt; a pasted image becomes the published view on the same backdrop in the right slot; one real car is done end to end in Chrome and checked on the car page. Marketplace and social copies that need a new place or a person are listed on the same page with their images and words, and a pasted image becomes the copy (5741).
+### REQ-767 Lead alerts go to everyone who finished onboarding
+- Status: done (built, targeted tests pass; not yet live)
+- Proof: migration 5773_lead_alerts_all_onboarded.sql (drops the on-duty check from the unassigned lead alert)
+- Test: supabase/tests/99_r35g_unassigned_lead_alerts.sql, 99_lead_alerts.sql
+- Asked: Dec 4
+- Owner: "Leads should alert anybody that's finished onboarding, not just the ones that are on duty."
+- Rule: when nobody holds a lead, the alert goes to every Admin and to everyone fully onboarded in the function (own or covered), on duty or not. The 5770 Sales waves still apply.
+- Done when: an off-duty onboarded Sales person gets the alert; a not fully onboarded one does not; a 99_ test covers it.

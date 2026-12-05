@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { MONTHS, birthdayOfKey } from '@/features/staff/birthday';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
@@ -415,7 +416,11 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SaveForm table="program_settings" rowKey="current" testId="program-lead-alerts" fields={fieldsFrom(s.program, leadAlerts)} />
       </Card></>);
   }
-  case 'card-reader': return (<>{head}<CardReaderAdmin s={await door<TerminalState>(user.id, 'ops_read', 'terminal_state')} /></>);
+  // REQ-358, REQ-689: the S700 pairing is Stripe's (closed). With Airwallex, a payment taken on its reader is paired by itself
+  // (REQ-580 sweep) or linked on the booking with its int_ id (Link a payment, Record card payment).
+  case 'card-reader': return env().PAYMENTS_PROVIDER === 'airwallex'
+    ? (<>{head}<p className="small" data-testid="card-reader-airwallex">Card readers come with Airwallex (Airwallex POS), ordered and set up in the Airwallex web app. A payment taken on the reader is paired with its booking by itself within 6 hours, or flagged as a To do; to pair one at once, use Link a payment on the booking with the Airwallex payment id (int_...).</p></>)
+    : (<>{head}<CardReaderAdmin s={await door<TerminalState>(user.id, 'ops_read', 'terminal_state')} /></>);
   case 'class-rules': return (<>{head}<ClassRules data={await door<ClassRulesData>(user.id, 'ops_read', 'class_rules')} /></>);
   case 'forms': {
     // the registry forms, then the forms filled for every booking (0127: Blind Spot's rental agreement)
@@ -437,9 +442,9 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* hotfix 3650: where card payments stand: the switch below, and the processor's own answer */}
       {cp && <Card title="Card payments" testId="card-payments-state">
         <p className={cp.on ? 'small' : 'alert alert--warn'} role="status" data-testid="card-payments-line"><span>{cp.on
-          ? `On: renters pay by card (${cp.provider === 'helcim' ? 'Helcim' : 'Stripe'}).`
+          ? `On: renters pay by card, Apple Pay or Google Pay (${processorName(cp.provider)}).`
           : `Paused: ${cardPausedWhy(cp)} Renters see e-Transfer instructions with the exact amounts and upload the screenshot; Finance confirms each one. Collect a card, card links and deposit holds are off.`}</span></p>
-        {cp.processor?.checked_at && <p className="small muted" data-testid="card-processor-line">{cp.configured_provider === 'helcim' ? 'Helcim' : 'Stripe'} last checked {d(cp.processor.checked_at)}: card payments {cp.processor.charges_enabled ? 'on' : 'off'}, payouts {cp.processor.payouts_enabled ? 'on' : 'off'}{cp.processor.disabled_reason ? ` (${cp.processor.disabled_reason})` : ''}.{cp.processor.paused_since ? ` Paused since ${d(cp.processor.paused_since)}; cards come back by themselves when the processor takes payments again.` : ''}</p>}
+        {cp.processor?.checked_at && <p className="small muted" data-testid="card-processor-line">{processorName(cp.configured_provider)} last checked {d(cp.processor.checked_at)}: card payments {cp.processor.charges_enabled ? 'on' : 'off'}, payouts {cp.processor.payouts_enabled ? 'on' : 'off'}{cp.processor.disabled_reason ? ` (${cp.processor.disabled_reason})` : ''}.{cp.processor.paused_since ? ` Paused since ${d(cp.processor.paused_since)}; cards come back by themselves when the processor takes payments again.` : ''}</p>}
       </Card>}
       <p className="small muted">Saving writes a new dated row from today; the rows before it stay as they were. In force since {d(s.program.effective_from)}; {s.program_rows.length} dated rows.</p>
       <Card title="Lead-time pricing" testId="lead-time-card"><LeadTimeSettings enabled={s.program.lead_time_enabled !== false} insurer={s.program.lead_time_insurer === true}
@@ -652,3 +657,6 @@ function ixLine(a: IxAnswer | undefined, t: (x: string) => string): string {
   const msg = a.error ? (/"message":"([^"]+)"/.exec(a.error)?.[1] ?? a.error).slice(0, 120) : '';
   return `last answer ${a.status ?? 'none'} ${t(a.at)}${msg ? ` (${msg})` : ''}${a.until ? `; waits until ${t(a.until)}` : ''}`;
 }
+
+/** REQ-741: the card processor's name as staff read it. */
+function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p === 'helcim' ? 'Helcim' : p === 'stripe' ? 'Stripe' : p; }
