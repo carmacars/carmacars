@@ -32,3 +32,10 @@ REQ-132, REQ-543, REQ-544, REQ-545, REQ-547, REQ-729. Queue doc sections 2, 38 t
    plays and a voicemail is saved on their profile.
 
 The per-person "Get a number" and Buy buttons from release 51 stay in Admin > Settings > Staff but are not needed.
+
+## Sales calls with hidden numbers (migration 5960, REQ-770)
+
+A Sales rep's Call button sends the masked number and the lead id. The server found the number only when the masked text
+matched, and otherwise refused with "Open the record again and press Call or Text there" (a 400, BR-455). Now a lead the
+person holds (assigned to them, or a live claim) gives its number whatever the masked text says. A lead they do not hold
+still gives nothing. The other failures in the same reports were the database connection pool timing out (REQ-561).

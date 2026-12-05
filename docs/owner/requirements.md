@@ -6963,3 +6963,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Ideally, it's more like the QUO menu has a prompt to tell people to input the extension number if they have it at any point, and the extension number routes to the Twilio phone number for each staff member, and whether the Twilio phone number for the staff member is a extension number or their own phone number doesn't really matter. Just do whatever is cheaper."
 - Rule: Quo's phone menu takes one digit (0 to 9; Quo support page "Phone menu", checked Dec 4), so Quo gets one option (Program setting phone_ext_key) that forwards to the Twilio business number, and Twilio asks for the extension. No Twilio number per person (cheaper: no $1.15 a month each, no Quo edit when staff change). Replaces the per-person number in REQ-132.
 - Done when: A caller to the main line presses the Quo option, enters a staff member's extension and that person's browser phone rings; nobody answers: the blanket greeting and a voicemail, no other call leg.
+
+### REQ-770 Sales calls work with hidden numbers; Claude sets up Quo, Twilio and Admin settings for the extensions
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5960 (a lead the Sales person holds gives its number to the server even when the masked text sent no longer matches); the Quo, Twilio and Admin steps wait for the deploy (hold) and are listed in docs/changes/2026-12-04-staff-extensions.md
+- Test: supabase/tests/99_sales_call_by_record.sql
+- Asked: Dec 4 19:21 Toronto (Dec 5 00:21 UTC)
+- Owner: "I believe that the phone calls for salespeople weren't working because the numbers were hidden. So make sure there's a workaround for that. You can do the stuff for me for QUO and Twilio. I shouldn't have to do it myself. And an admin settings program, also do that for me as well. Like, there's no way I'm doing all this shit myself. You can do it all for me."
+- Rule: A Sales rep's Call and Text on a lead they hold never fails because of the hidden number. Claude does the Quo, Twilio and Program settings steps for the extensions; Abbas only clicks a final confirm where a platform requires his own click (project rule: account and settings changes end with his click).
+- Done when: A Sales rep calls a lead they hold with a stale or cached masked number and the call starts; the Quo menu option, the Twilio number and the Program setting phone_ext_key are set and a test call to an extension rings that person.
