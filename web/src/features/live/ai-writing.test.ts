@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiWriting } from './ai-writing.ts';
+import { aiWriting, NO_REPLY_NOTICE } from './ai-writing.ts';
 
 // REQ-668: the widget says the assistant is writing while the server's model works on the visitor's last message.
 describe('the assistant is writing', () => {
@@ -15,5 +15,11 @@ describe('the assistant is writing', () => {
     assert.equal(aiWriting('waiting', [{ sender: 'visitor', at: at(5) }], now), false);
     assert.equal(aiWriting('ai', [{ sender: 'visitor', at: at(16 * 60) }], now), false);
     assert.equal(aiWriting('ai', [], now), false);
+  });
+});
+
+describe('the no-reply notice', () => {
+  it('matches the text migration 5586 writes', () => {
+    assert.ok('Nobody has answered yet. Leave your phone number or email below and we will answer you by text or email, even if you close this chat.'.startsWith(NO_REPLY_NOTICE));
   });
 });

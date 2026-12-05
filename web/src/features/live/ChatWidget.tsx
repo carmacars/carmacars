@@ -7,7 +7,7 @@ import { browserRpc } from '@/lib/browser-rpc';
 import { onBeaconReply, pageContext, sessionId, setChatOpen, visitorId, type BeaconReply } from './beacon';
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { greetingAllowed, greetingWait } from './greeting';
-import { aiWriting } from './ai-writing';
+import { aiWriting, NO_REPLY_NOTICE } from './ai-writing';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Live chat (migration 0060), the visitor's side: a button in the corner, loaded after the page. The CarmaCars
@@ -228,7 +228,7 @@ export function ChatWidget() {
     : conv.status === 'waiting' ? (conv.offline ? 'Our team is away. Leave your details below.' : 'A person will reply shortly')
     : conv.status === 'closed' ? 'This chat has ended' : 'The CarmaCars assistant. Ask for a person any time.';
   const needContact = conv && conv.status === 'waiting' && conv.offline && !conv.has_contact;
-  const askContact = !!conv && conv.status !== 'closed' && !conv.has_contact && (needContact || (skipContact !== conv.token && msgs.some((m) => m.sender === 'visitor')));
+  const askContact = !!conv && conv.status !== 'closed' && !conv.has_contact && (needContact || msgs.some((m) => m.sender === 'system' && m.body.startsWith(NO_REPLY_NOTICE)) || (skipContact !== conv.token && msgs.some((m) => m.sender === 'visitor')));
   const writing = !typing && aiWriting(conv?.status, msgs);
 
   return (

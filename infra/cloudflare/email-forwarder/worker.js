@@ -30,7 +30,7 @@ export default {
     const t = Math.floor(Date.now() / 1000);
     const signature = `t=${t},v1=${await hmacHex(env.INBOUND_EMAIL_SECRET, `${t}\n${message.from}\n${message.to}\n${raw}`)}`;
     const r = await fetch(env.INBOUND_URL, {
-      method: 'POST', body: raw, signal: AbortSignal.timeout(120_000),
+      method: 'POST', body: raw, signal: AbortSignal.timeout(295_000),
       headers: { 'content-type': 'message/rfc822', 'x-envelope-from': message.from, 'x-envelope-to': message.to, 'x-cc-signature': signature, 'user-agent': 'CarmaCars email forwarder' }
     });
     if (r.status === 413) { message.setReject('Message too large'); return; }

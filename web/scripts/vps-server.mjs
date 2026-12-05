@@ -128,7 +128,7 @@ async function inbound(req, res, head) {
   const from = head('x-envelope-from') ?? '', to = head('x-envelope-to') ?? '';
   if (!(await verifyInbound(await inboundKey, head(SIGNATURE_HEADER), from, to, raw, Math.floor(Date.now() / 1000)))) return json(403, { ok: false });
   const post = async (pathname, m) => {
-    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: m.raw, signal: AbortSignal.timeout(120_000),
+    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: m.raw, signal: AbortSignal.timeout(290_000),
       headers: { authorization: `Bearer ${jobToken}`, 'content-type': 'message/rfc822', 'x-envelope-from': m.from, 'x-envelope-to': m.to,
         ...(appUrl ? { 'x-forwarded-host': appUrl.host, 'x-forwarded-proto': appUrl.protocol.replace(':', '') } : {}) } });
     return { status: r.status, json: await r.json().catch(() => null) };

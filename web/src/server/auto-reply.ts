@@ -14,8 +14,10 @@ import { ANSWER_SCHEMA, closest, isQuestion, readAnswer, systemPrompt, userPromp
 const SR = { role: 'service_role' as const };
 /** One answer on the server's CPU model: long, so a slow answer still arrives; only a hung call ends. */
 export const MODEL_WAIT_MS = 10 * 60_000;
-/** An email's answer must fit inside the forwarder's 120 seconds. */
-export const EMAIL_MODEL_WAIT_MS = 75_000;
+/** An email is answered inside the sender's SMTP session (Cloudflare holds it while the forwarder works, and the sending
+ *  server gives up and sends the message again after its own timeout, usually 5 to 10 minutes): 4 minutes is the most
+ *  that is safe. Abbas, Dec 4 19:36: no reason to restrict the AI; this is the platform's limit, not ours. */
+export const EMAIL_MODEL_WAIT_MS = 4 * 60_000;
 interface Gate { allowed: boolean; reason?: string; model?: string; min_confidence?: number; handoff_text?: string | null; brand?: string }
 export interface Outcome { status: 'sent' | 'queued' | 'handoff' | 'skipped' | 'failed'; answer: string | null; reason: string | null; send: Array<{ id: string; to: string; body: string }>; handoff_text?: string | null }
 
@@ -59,8 +61,8 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     if (!entries.length) return await record({ ...base, answer: '', confident: false, reason: 'no FAQ entry is close to it' });
     // REQ-732: the server's own model only (route local_only), and the time it needs. Texts and Meta messages are answered
     // after the webhook has its 200 (api/webhooks/quo, api/webhooks/meta: after()), so a slow answer costs nothing there.
-    // An email is answered inside the forwarder's request (infra/cloudflare/email-forwarder: 120 s, then the sender's
-    // server retries), so its model call ends at EMAIL_MODEL_WAIT_MS and a question it could not answer goes to staff.
+    // An email is answered inside the forwarder's request (infra/cloudflare/email-forwarder, 5 minutes), so its model call
+    // ends at EMAIL_MODEL_WAIT_MS and a question it could not answer goes to staff.
     const gen = await textGenerator(gate.model, channel === 'email' ? EMAIL_MODEL_WAIT_MS : MODEL_WAIT_MS);
     if (gen.name === 'fake') return await record({ ...base, status: 'skipped', reason: 'No AI model is connected here (the server\'s model is not ready)' });
     const t0 = Date.now();
