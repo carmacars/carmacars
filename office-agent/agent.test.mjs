@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseResult } from './agent.mjs';
+import { parseAnswers, parseResult } from './agent.mjs';
 
 test('the last RESULT line decides', () => {
   assert.deepEqual(parseResult('Looked it up.\nRESULT {"result":"done","summary":"Resent the agreement."}'), { result: 'done', summary: 'Resent the agreement.' });
@@ -23,4 +23,9 @@ test('every role has a brief, and the brief says what never to do', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
   for (const r of Object.keys(roles)) assert.ok(readFileSync(new URL(`./briefs/${r}.md`, import.meta.url), 'utf8').length > 100, r);
   assert.match(readFileSync(new URL('./briefs/common.md', import.meta.url), 'utf8'), /Move money out/);
+});
+test('the academy answers come from the last ANSWERS line only', () => {
+  assert.deepEqual(parseAnswers(JSON.stringify({ result: 'a\nANSWERS {"q1": 2, "q2": 0}' })), { q1: 2, q2: 0 });
+  assert.equal(parseAnswers('no line'), null);
+  assert.equal(parseAnswers('ANSWERS [1,2]'), null);
 });

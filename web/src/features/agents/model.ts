@@ -8,7 +8,7 @@ export interface AgentItem {
 }
 export interface AgentRole {
   role: string; label: string; enabled: boolean; user_id: string | null; agent: string | null; note: string | null; max_per_hour: number;
-  queued: number; running: number; done_7d: number; handed_back_7d: number; failed_7d: number; last_seen: string | null;
+  academy: { path: string; sections: number; passed: number }; queued: number; running: number; done_7d: number; handed_back_7d: number; failed_7d: number; last_seen: string | null;
 }
 export interface AgentOverview { admin: boolean; admins: Array<{ id: string; name: string }>; roles: AgentRole[]; items: AgentItem[] }
 
@@ -16,6 +16,9 @@ export const STATUS_LABEL: Record<AgentStatus, string> = { queued: 'Waiting', ru
 export const SOURCE_LABEL: Record<AgentItem['source'], string> = { chat: 'Live chat', auto_reply: 'Auto reply', staff: 'Asked by staff', undo: 'Undo' };
 /** The Badge key (features/admin/ui.tsx) that gives each status its colour. */
 export const STATUS_TONE: Record<AgentStatus, string> = { queued: 'open', running: 'sent', done: 'approved', handed_back: 'needs_review', failed: 'failed', cancelled: 'cancelled' };
+
+/** The academy before switching on (Abbas, Dec 5): every section of the role's path passed with the agent's own account. */
+export const academyDone = (r: AgentRole): boolean => !!r.user_id && r.academy.passed >= r.academy.sections;
 
 /** An agent that has not called the site for 15 minutes while its queue has work is probably off: the office PC is down or logged out. */
 export function agentSilent(r: AgentRole, now = Date.now()): boolean {

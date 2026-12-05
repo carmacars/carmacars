@@ -15,6 +15,40 @@ values (test.id('rq5995_agent_cs'), 'rq5995 cs', 'ccak_rq5995a', encode(sha256('
        (test.id('rq5995_agent_fin'), 'rq5995 fin', 'ccak_rq5995b', encode(sha256('rq5995-secret-fin'::bytea), 'hex'), array['admin:read', 'admin:write']),
        (test.id('rq5995_plain'), 'rq5995 plain', 'ccak_rq5995c', encode(sha256('rq5995-secret-plain'::bytea), 'hex'), array['admin:read', 'admin:write']);
 
+-- the academy: an agent may be switched on only after it passed every section of its role's path, with its own account
+create function pg_temp.agent_academy_pass(p_secret text) returns integer
+language plpgsql as $$
+declare h text := encode(sha256(convert_to(p_secret, 'UTF8')), 'hex'); r jsonb; a jsonb; n integer := 0; q record;
+begin
+  loop
+    r := public.server_agent_op(h, 'academy', '{}', 'test');
+    exit when r -> 'section' is null or jsonb_typeof(r -> 'section') = 'null';
+    select coalesce(jsonb_object_agg(x.id::text, x.answer), '{}'::jsonb) into a from academy_questions x join academy_sections s on s.id = x.section_id where s.slug = r #>> '{section,slug}';
+    r := public.server_agent_op(h, 'academy_submit', jsonb_build_object('section', r #>> '{section,slug}', 'answers', a), 'test');
+    if not coalesce((r #>> '{result,passed}')::boolean, false) then raise exception 'section not passed: %', r; end if;
+    n := n + 1;
+    exit when n > 200;
+  end loop;
+  return n;
+end $$;
+-- the account is chosen first (switched off), then it takes the academy, then it is switched on
+select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', test.id('rq5995_agent_cs'), false);
+select public.server_agent_set_role(test.id('rq5995_admin'), 'finance', test.id('rq5995_agent_fin'), false);
+select test.eq('a switched off agent takes no work', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'ok')::boolean, false);
+select test.throws('an agent cannot be switched on before its academy', $$ select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', test.id('rq5995_agent_cs'), true) $$, 'academy');
+-- an optional section counts as passed for every gate (3601)
+select test.eq('alive says the academy is not passed', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
+  (select count(*)::integer from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'cs' and s.optional));
+select test.eq('a wrong answer does not pass a section', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'academy_submit',
+  jsonb_build_object('section', (select s.slug from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'cs' order by ps.sort limit 1), 'answers',
+  (select jsonb_object_agg(q.id::text, (q.answer + 1) % jsonb_array_length(q.options)) from academy_questions q join academy_sections s on s.id = q.section_id
+    where s.slug = (select s2.slug from academy_path_sections ps2 join academy_sections s2 on s2.id = ps2.section_id where ps2.path_code = 'cs' order by ps2.sort limit 1))), 'test') #>> '{result,passed}')::boolean, false);
+select test.ok('the handbook is the role''s lessons as text', length(public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'handbook', '{}', 'test') ->> 'text') > 1000);
+select test.ok('the cs agent passes its path', pg_temp.agent_academy_pass('rq5995-secret-cs') > 0);
+select test.ok('the finance agent passes its path', pg_temp.agent_academy_pass('rq5995-secret-fin') > 0);
+select test.eq('a passed path shows every section passed', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
+  (select count(*)::integer from academy_path_sections where path_code = 'cs'));
+
 -- setup: Admin only; an agent is an active Admin account; one account, one role
 select test.throws('staff may not set up an agent', $$ select public.server_agent_set_role(test.id('rq5995_staff'), 'cs', test.id('rq5995_agent_cs'), true) $$, 'Only an Admin');
 select test.throws('a staff account cannot be an agent', $$ select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', test.id('rq5995_staff'), true) $$, 'Admin account');

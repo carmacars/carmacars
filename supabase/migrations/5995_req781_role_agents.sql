@@ -9,7 +9,10 @@
 --      agent, on the Admin Agents page and in the staff portal), or an undo of an earlier run. One open item per source.
 --   3. server_agent_op: the runner's four steps (next, finish, ask, alive) behind the agent's own API key.
 --   4. The pages' reads and writes (server_agent_overview, _ask, _set_role, _cancel, _retry).
---   5. A hand-back or a failure opens a To do in the role's queue (agent_handback, agent_failed), with the notices every To do has.
+--   5. The academy (Abbas, Dec 5: "put them through the academy"): each agent takes the quiz of the academy path of its role (the
+--      same sections and questions a person in that role takes), through its own account, and an agent can only be switched on once
+--      it passed every section of its path. Its lessons are also its handbook: the runner puts them in every run.
+--   6. A hand-back or a failure opens a To do in the role's queue (agent_handback, agent_failed), with the notices every To do has.
 --      A person who asked gets a notice with the answer (staff_agent_answer).
 -- Admin or staff only; no renter, owner or investor reads any of it. Tests: supabase/tests/99_req781_role_agents.sql.
 
@@ -70,6 +73,19 @@ language sql immutable as $$
     else 'cs' end
 $$;
 
+-- the academy path of each role (academy_paths): a sales agent takes the remote Sales path
+create function app.agent_path(p_role text) returns text
+language sql immutable as $$
+  select case p_role when 'sales' then 'sales_remote' else p_role end
+$$;
+-- every section of the role's path passed by the agent's account
+create function app.agent_academy(p_role text, p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select jsonb_build_object('path', app.agent_path(p_role),
+    'sections', (select count(*) from academy_path_sections ps where ps.path_code = app.agent_path(p_role)),
+    'passed', (select count(*) from academy_path_sections ps where ps.path_code = app.agent_path(p_role) and p_user is not null and app.academy_passed(p_user, ps.section_id)))
+$$;
+
 -- ================================================================ 2. the queue
 create function app.agent_enqueue(p_role text, p_source text, p_ref text, p_title text, p_detail text default null, p_by uuid default null, p_priority integer default 3)
 returns uuid language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -114,23 +130,57 @@ create trigger auto_replies_agent_queue after insert on auto_replies for each ro
   when (new.status = 'handoff' and new.channel <> 'chat') execute function app.agent_auto_reply_handoff();
 
 -- ================================================================ 3. the runner (the agent's own API key)
+-- a lesson's scenes as plain text: the caption and the words each scene says
+create function app.agent_lesson_text(p_scenes jsonb) returns text
+language sql immutable as $$
+  select coalesce(string_agg(trim(both ' ' from coalesce(sc ->> 'caption', '') || ': ' || coalesce(sc ->> 'say', '')), E'\n' order by ord), '')
+    from jsonb_array_elements(case when jsonb_typeof(p_scenes) = 'array' then p_scenes else '[]'::jsonb end) with ordinality as t(sc, ord)
+$$;
+
 create function app.agent_op(p_hash text, p_op text, p_args jsonb, p_client text) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   a jsonb := case when jsonb_typeof(p_args) = 'object' then p_args else '{}'::jsonb end;
   chk jsonb; k api_keys; r agent_roles; e agent_escalations;
-  v_out text; v_actions jsonb; v_task uuid; v_n integer;
+  v_out text; v_actions jsonb; v_task uuid; v_n integer; sec academy_sections; ls record;
 begin
-  if p_op not in ('next', 'finish', 'alive') then return jsonb_build_object('ok', false, 'status', 400, 'error', 'Unknown step'); end if;
+  if p_op not in ('next', 'finish', 'alive', 'handbook', 'academy', 'academy_submit') then return jsonb_build_object('ok', false, 'status', 400, 'error', 'Unknown step'); end if;
   chk := app.api_key_check(p_hash, 'admin:write', 'agent_' || p_op, a - 'summary', p_client);
   if not (chk ->> 'ok')::boolean then return chk; end if;
   k := jsonb_populate_record(null::api_keys, chk -> 'key');
-  select * into r from agent_roles where user_id = k.user_id and enabled;
-  if r.role is null then return jsonb_build_object('ok', false, 'status', 403, 'error', 'This key is not an enabled role agent (Admin > Agents).'); end if;
+  select * into r from agent_roles where user_id = k.user_id;
+  if r.role is null then return jsonb_build_object('ok', false, 'status', 403, 'error', 'This key is not the account of a role agent (Admin > Agents).'); end if;
 
   if p_op = 'alive' then
-    return jsonb_build_object('ok', true, 'role', r.role, 'label', r.label, 'note', r.note);
+    return jsonb_build_object('ok', true, 'role', r.role, 'label', r.label, 'note', r.note, 'enabled', r.enabled, 'academy', app.agent_academy(r.role, k.user_id));
   end if;
+
+  -- the academy: the next section of the role's path not passed yet (its lessons as text, its questions without the answers), and the quiz
+  if p_op = 'academy' then
+    select s.* into sec from academy_path_sections ps join academy_sections s on s.id = ps.section_id
+     where ps.path_code = app.agent_path(r.role) and not app.academy_passed(k.user_id, s.id) order by ps.sort limit 1;
+    if sec.id is null then return jsonb_build_object('ok', true, 'section', null, 'academy', app.agent_academy(r.role, k.user_id)); end if;
+    return jsonb_build_object('ok', true, 'academy', app.agent_academy(r.role, k.user_id), 'pass_bps', (app.settings()).academy_pass_bps,
+      'section', jsonb_build_object('slug', sec.slug, 'title', sec.title,
+        'lessons', (select coalesce(jsonb_agg(jsonb_build_object('title', l.title, 'text', app.agent_lesson_text(l.scenes)) order by l.sort), '[]'::jsonb) from academy_lessons l where l.section_id = sec.id),
+        'questions', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'prompt', q.prompt, 'options', q.options) order by q.sort), '[]'::jsonb) from academy_questions q where q.section_id = sec.id)));
+  end if;
+  if p_op = 'academy_submit' then
+    select * into sec from academy_sections where slug = a ->> 'section';
+    if sec.id is null or not exists (select 1 from academy_path_sections ps where ps.section_id = sec.id and ps.path_code = app.agent_path(r.role)) then
+      return jsonb_build_object('ok', false, 'status', 404, 'error', 'That section is not on this role''s path.');
+    end if;
+    for ls in select id from academy_lessons where section_id = sec.id loop perform app.academy_viewed(k.user_id, jsonb_build_object('lesson', ls.id)); end loop;
+    return jsonb_build_object('ok', true, 'result', app.academy_quiz_submit(k.user_id, jsonb_build_object('section', sec.slug, 'answers', coalesce(a -> 'answers', '{}'::jsonb))),
+      'academy', app.agent_academy(r.role, k.user_id));
+  end if;
+  -- the handbook: every lesson of the role's path as plain text, put in front of every run
+  if p_op = 'handbook' then
+    return jsonb_build_object('ok', true, 'text', left((
+      select coalesce(string_agg('## ' || s.title || E'\n' || (select coalesce(string_agg('### ' || l.title || E'\n' || app.agent_lesson_text(l.scenes), E'\n' order by l.sort), '') from academy_lessons l where l.section_id = s.id), E'\n\n' order by ps.sort), '')
+        from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = app.agent_path(r.role)), 150000));
+  end if;
+  if not r.enabled then return jsonb_build_object('ok', false, 'status', 403, 'error', 'This agent is switched off (Admin > Agents).'); end if;
 
   if p_op = 'next' then
     -- a run that never finished (the PC went off) goes back in the queue twice, then fails
@@ -193,6 +243,7 @@ begin
     'roles', (select coalesce(jsonb_agg(jsonb_build_object('role', r.role, 'label', r.label, 'enabled', r.enabled and r.user_id is not null, 'user_id', r.user_id,
         'agent', (select coalesce(nullif(btrim(u.full_name), ''), u.email) from users u where u.id = r.user_id),
         'note', case when v_admin then r.note end, 'max_per_hour', r.max_per_hour,
+        'academy', app.agent_academy(r.role, r.user_id),
         'queued', (select count(*) from agent_escalations e where e.role = r.role and e.status = 'queued'),
         'running', (select count(*) from agent_escalations e where e.role = r.role and e.status = 'running'),
         'done_7d', (select count(*) from agent_escalations e where e.role = r.role and e.status = 'done' and e.finished_at > now() - interval '7 days'),
@@ -255,8 +306,12 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   perform app.assert_admin(p_admin);
   if p_user is not null and not app.user_is_admin(p_user) then raise exception 'An agent signs in as an active Admin account (API access needs one): make that account an Admin first' using errcode = '22023'; end if;
-  if p_enabled and p_user is null then raise exception 'Choose the agent''s Admin account before you switch it on' using errcode = '22023'; end if;
   if exists (select 1 from agent_roles where user_id = p_user and role <> p_role) then raise exception 'That account is already the agent of another role' using errcode = '22023'; end if;
+  if p_enabled and p_user is null then raise exception 'Choose the agent''s Admin account before you switch it on' using errcode = '22023'; end if;
+  -- the academy first (Abbas, Dec 5): the agent passed every section of its role's path, with this account
+  if p_enabled and (select (a ->> 'passed')::integer < (a ->> 'sections')::integer from (select app.agent_academy(p_role, p_user) a) x) then
+    raise exception 'This agent has not passed the % academy yet: run the runner with --academy on the office PC first', p_role using errcode = '22023';
+  end if;
   update agent_roles set user_id = p_user, enabled = coalesce(p_enabled, false), note = nullif(btrim(p_note), ''), max_per_hour = least(greatest(coalesce(p_max, 12), 1), 120),
          updated_at = now(), updated_by = p_admin where role = p_role;
   if not found then raise exception 'Unknown agent' using errcode = 'P0002'; end if;
@@ -295,12 +350,12 @@ grant all on agent_roles, agent_escalations to service_role;
 create trigger audit_agent_roles after insert or update or delete on agent_roles for each row execute function app.audit_row();
 create trigger audit_agent_escalations after insert or update or delete on agent_escalations for each row execute function app.audit_row('redact');
 
-revoke all on function app.agent_role_for(text), app.agent_enqueue(text, text, text, text, text, uuid, integer), app.agent_chat_escalated(), app.agent_auto_reply_handoff(),
+revoke all on function app.agent_path(text), app.agent_academy(text, uuid), app.agent_lesson_text(jsonb), app.agent_role_for(text), app.agent_enqueue(text, text, text, text, text, uuid, integer), app.agent_chat_escalated(), app.agent_auto_reply_handoff(),
   app.agent_op(text, text, jsonb, text), app.agent_overview(uuid), app.agent_ask(uuid, text, text, text, text, text), app.agent_undo(uuid, uuid),
   app.agent_set_role(uuid, text, uuid, boolean, text, integer), app.agent_cancel(uuid, uuid, boolean),
   public.server_agent_op(text, text, jsonb, text), public.server_agent_overview(uuid), public.server_agent_ask(uuid, text, text, text), public.server_agent_undo(uuid, uuid),
   public.server_agent_set_role(uuid, text, uuid, boolean, text, integer), public.server_agent_cancel(uuid, uuid, boolean) from public, anon, authenticated;
-grant execute on function app.agent_role_for(text), app.agent_enqueue(text, text, text, text, text, uuid, integer), app.agent_chat_escalated(), app.agent_auto_reply_handoff(),
+grant execute on function app.agent_path(text), app.agent_academy(text, uuid), app.agent_lesson_text(jsonb), app.agent_role_for(text), app.agent_enqueue(text, text, text, text, text, uuid, integer), app.agent_chat_escalated(), app.agent_auto_reply_handoff(),
   app.agent_op(text, text, jsonb, text), app.agent_overview(uuid), app.agent_ask(uuid, text, text, text, text, text), app.agent_undo(uuid, uuid),
   app.agent_set_role(uuid, text, uuid, boolean, text, integer), app.agent_cancel(uuid, uuid, boolean),
   public.server_agent_op(text, text, jsonb, text), public.server_agent_overview(uuid), public.server_agent_ask(uuid, text, text, text), public.server_agent_undo(uuid, uuid),

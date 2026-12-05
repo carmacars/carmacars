@@ -3,7 +3,7 @@ import './agents.css';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, t } from '@/features/admin/ui';
-import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, agentSilent, canUndo, type AgentItem, type AgentOverview, type AgentRole } from './model';
+import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentOverview, type AgentRole } from './model';
 
 // REQ-781 (5995): one panel for Admin, Agents and the staff page. Staff: ask an agent, see their own requests, cancel a waiting one.
 // Admin: every request with what the agent did (each connector call with the values before and after), retry, undo, and the setup of each agent.
@@ -65,8 +65,9 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
         <textarea className="input" id={`ag-n-${role.role}`} rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
       <div className="row">
         <label className="field"><span className="label">Runs an hour at most</span><input className="input" type="number" min={1} max={120} value={max} onChange={(e) => setMax(e.target.value)} /></label>
-        <label className="row"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> <span>Switched on</span></label>
+        <label className="row"><input type="checkbox" checked={enabled} disabled={!academyDone(role) && !role.enabled} title={academyDone(role) ? 'Switch this agent on' : 'The agent must pass its academy first'} onChange={(e) => setEnabled(e.target.checked)} /> <span>Switched on</span></label>
       </div>
+      <div className="ag-note" data-testid={`ag-academy-${role.role}`}>{role.user_id ? `Academy (${role.academy.path}): ${role.academy.passed} of ${role.academy.sections} sections passed${academyDone(role) ? '' : '. On the office PC run the runner with --academy, then switch it on.'}` : 'Choose the agent account, then it takes the academy.'}</div>
       <div className="row"><button type="submit" className="btn btn--ghost" disabled={say.kind === 'busy'} title="Save this agent's setup">Save</button>{say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}</div>
     </form>
   );

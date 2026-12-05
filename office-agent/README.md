@@ -23,14 +23,16 @@ one office PC, in Claude Code, on the owner's Claude subscription. No API key, n
    works for Admins only). Sign in as it and make an API key in Admin > Settings > API access with the scopes admin:read and
    admin:write. The person who owns that account pastes the key into `agent.env` as `CARMA_KEY_<ROLE>`. Then Admin > Agents:
    choose that account for the role and switch it on.
-5. Test: `node --env-file=agent.env agent.mjs --once` signs in each role and takes one waiting item.
-6. Keep it running: Linux `systemd` (or `pm2 start agent.mjs --name office-agent -- ...`), Windows Task Scheduler "at start up",
+5. Training (once per agent, and again whenever its academy path changes): `node --env-file=agent.env agent.mjs --academy`. Each agent takes the quiz of the academy path of its role through its own account: the same sections and questions a person in that role takes (customer service: cs, sales: remote Sales, fleet, finance, growth, general Admin: admin), up to three tries a section, with the lessons in front of it. An agent can be switched on in Admin > Agents only after it passed every section. Every run also puts the lessons of its path in front of the agent as its handbook, because the quiz does not change the model: the lessons it reads on every run are what trains it.
+6. Test: `node --env-file=agent.env agent.mjs --once` signs in each role and takes one waiting item.
+7. Keep it running: Linux `systemd` (or `pm2 start agent.mjs --name office-agent -- ...`), Windows Task Scheduler "at start up",
    macOS `launchd`. Command: `node --env-file=agent.env agent.mjs`.
-7. Optional browser (needed to reply to customers): install a browser MCP server, sign the PC's browser profile in to the site as
+8. Optional browser (needed to reply to customers): install a browser MCP server, sign the PC's browser profile in to the site as
    the agent's account, and set `CARMA_BROWSER_MCP` (for example `npx @playwright/mcp@latest --user-data-dir C:\agent-profile`).
    Without it an agent writes the reply in its summary and hands back.
 
 ## Limits and costs
+- No API usage. The runner starts `claude -p` on the subscription login of the PC and blanks `ANTHROPIC_API_KEY`; the site's own AI still runs only on the server's model. Keep "extra usage" (pay beyond the plan) off in the Claude account, or a heavy day could bill. The lessons add several thousand words to every run, which counts against the plan's usage limit.
 - The subscription has usage limits that reset on a schedule. A run uses a few minutes of one conversation. Each agent has an hourly
   cap (Admin > Agents, default 12) and the runner stops a run after 20 minutes. If the limit is reached, a run fails, the item opens a
   To do for a person, and Admin > Agents shows "work is waiting and the agent has not called".
