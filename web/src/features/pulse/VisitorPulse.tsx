@@ -11,24 +11,45 @@ import './pulse.css';
 const NONE: EngineEvents = { select: () => {}, hover: () => {}, moved: () => {} };
 const day = (s: string) => new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${s}T12:00:00Z`));
 
+/** A number that counts up to its new value (about 0.8 s, eased); less motion: it just shows it. */
+function useCount(target: number): number {
+  const [v, setV] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (from.current === target) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { from.current = target; setV(target); return; }
+    const a = from.current, t0 = performance.now();
+    let raf = requestAnimationFrame(function step(t) {
+      const p = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - p, 3);
+      setV(Math.round(a + (target - a) * e));
+      if (p < 1) raf = requestAnimationFrame(step); else from.current = target;
+    });
+    return () => { cancelAnimationFrame(raf); from.current = target; };
+  }, [target]);
+  return v;
+}
+
 function Tile({ label, value, delta, testId }: { label: string; value: number; delta?: string | null; testId: string }) {
+  const shown = useCount(value);
   return (
     <div className="vp-tile" data-testid={testId}>
       <span className="vp-tile__label">{label}</span>
-      <b className="vp-tile__value">{value.toLocaleString('en-CA')}</b>
+      <b className="vp-tile__value">{shown.toLocaleString('en-CA')}</b>
       {delta ? <span className={`vp-tile__delta${delta.startsWith('-') ? ' is-down' : ''}`}>{delta}</span> : null}
     </div>);
 }
 
 function Bars({ title, items, testId }: { title: string; items: Array<{ key: string; label: string; n: number }>; testId: string }) {
   const h = bars(items.map((i) => i.n));
+  const [on, setOn] = useState(false);
+  useEffect(() => { const t = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(t); }, []);
   return (
     <figure className="vp-bars" data-testid={testId}>
       <figcaption>{title}</figcaption>
       <ol>
         {items.map((i, k) => (
           <li key={i.key} title={`${i.label}: ${i.n}`}>
-            <span className="vp-bars__bar" style={{ height: `${h[k]}%` }} />
+            <span className="vp-bars__bar" style={{ height: on ? `${h[k]}%` : '0%', transitionDelay: `${k * 25}ms` }} />
             <span className="vp-bars__n">{i.n}</span>
             <span className="vp-bars__l">{i.label}</span>
           </li>))}
@@ -81,7 +102,9 @@ export function VisitorPulse() {
     const pins = [...visitors, ...orders];
     e.setHq(d.hq); e.setOrders(d.hq ? d.orders.map((o): [number, number] => [o.lng, o.lat]) : []);
     e.setPins(pins);
-    e.frame(HOME_BOUNDS, frameBounds(pins), { top: 24, right: 24, bottom: 24, left: 24 });
+    // frame the pins near home: one far visitor (Ottawa, abroad) must not shrink the whole map
+    const near = pins.filter((p) => Math.abs(p.lat - HOME_BOUNDS[1] - 0.57) < 1.6 && Math.abs(p.lng - (HOME_BOUNDS[0] + 0.5)) < 2.4);
+    e.frame(HOME_BOUNDS, frameBounds(near), { top: 24, right: 24, bottom: 24, left: 24 });
   }, [d, mode]);
 
   // read once after the first paint (the server cannot know it)
@@ -91,7 +114,7 @@ export function VisitorPulse() {
   const toggleHide = () => setHide((h) => { try { localStorage.setItem('cc-vp-hide', h ? '0' : '1'); } catch { /* private mode */ } return !h; });
   const cities = d ? d.places.filter((p) => p.city).slice(0, 5) : [];
   return (
-    <section className={`vp${hide ? ' vp--hide' : ''}`} aria-label="Visitors" data-testid="visitor-pulse">
+    <section className={`vp on-dark${hide ? ' vp--hide' : ''}`} aria-label="Visitors" data-testid="visitor-pulse">
       <header className="vp__head">
         <h2>Visitors</h2>
         <div className="vp__acts">
@@ -108,12 +131,17 @@ export function VisitorPulse() {
         <Tile label="This week" value={d?.this_week ?? 0} delta={d ? change(d.this_week, d.last_week) : null} testId="vp-week" />
         <Tile label="Last week" value={d?.last_week ?? 0} testId="vp-last-week" />
       </div>
-      <div className="vp__map" ref={box} data-testid="vp-map" hidden={mode === 'list'} />
+      <div className="vp__stage" hidden={mode === 'list'}>
+        <div className="vp__map" ref={box} data-testid="vp-map" />
+        <p className="vp__badge" aria-hidden="true"><span className="vp__dot" />{d ? `${d.live_now} live` : 'Live'}</p>
+        {d && <p className="vp__legend vp__legend--map"><span className="vp__sw vp__sw--v" aria-hidden="true" />Visitors<span className="vp__sw vp__sw--o" aria-hidden="true" />Rentals, last 24 hours</p>}
+        {mode === 'loading' && <div className="vp__skeleton" aria-hidden="true" />}
+      </div>
       {mode === 'list' && (
         <ul className="vp__cities" data-testid="vp-cities">{cities.length ? cities.map((c) => <li key={`${c.lat},${c.lng}`}>{c.city}: {c.n}</li>) : <li>No visits to place yet.</li>}</ul>)}
       {d && (
         <div className="vp__top" data-testid="vp-top">
-          <p className="vp__legend"><span className="vp__sw vp__sw--v" aria-hidden="true" /> Visitors <span className="vp__sw vp__sw--o" aria-hidden="true" /> Orders, last 24 hours</p>
+          <p className="vp__eyebrow">Top locations</p>
           <ol>{topLocations(d.places).map((c) => <li key={c.city}><span>{c.city}</span><b>{c.n}</b></li>)}</ol>
         </div>)}
       {err && <p className="vp__err" role="status">The visitors could not be read. Trying again in 30 seconds.</p>}

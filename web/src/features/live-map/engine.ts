@@ -88,6 +88,7 @@ export class MapEngine {
   private lastPins: PinSpec[] = [];
   private orders: Array<[number, number]> = [];
   private globe = false;
+  private sway = 0;
   /** Release 27: the bubbles drawn now (by key), and the bubble opened on the spot (its members round its middle) */
   private bubbles = new Map<string, Cluster>();
   private spider: { ids: string[]; at: [number, number]; zoom: number } | null = null;
@@ -154,7 +155,7 @@ export class MapEngine {
 
   destroy() {
     this.dead = true;
-    cancelAnimationFrame(this.breath); cancelAnimationFrame(this.ripple); cancelAnimationFrame(this.dash); clearTimeout(this.back);
+    cancelAnimationFrame(this.breath); cancelAnimationFrame(this.ripple); cancelAnimationFrame(this.dash); cancelAnimationFrame(this.sway); clearTimeout(this.back);
     for (const c of this.cars.values()) cancelAnimationFrame(c.anim);
     this.map?.remove();
   }
@@ -185,7 +186,16 @@ export class MapEngine {
     if (on) {
       m.setMaxBounds(null); m.setMinZoom(0.8);
       m.easeTo({ center: [-79.4, 43.7], zoom: 1.8, duration: 900 });
+      // a slow sway east and west so the globe feels alive; the first touch of the map stops it (less motion: it stays still)
+      if (!reduced()) {
+        const t0 = performance.now() + 1000;
+        const stop = (e: any) => { if (e.originalEvent) { cancelAnimationFrame(this.sway); m.off('movestart', stop); } };
+        m.on('movestart', stop);
+        const step = (t: number) => { if (!this.globe || this.dead) return; if (t > t0) m.jumpTo({ center: [-79.4 + 30 * Math.sin((t - t0) / 9000), 40 + 3 * Math.sin((t - t0) / 13000)] }); this.sway = requestAnimationFrame(step); };
+        this.sway = requestAnimationFrame(step);
+      }
     } else {
+      cancelAnimationFrame(this.sway);
       m.setMinZoom(5.5); m.setMaxBounds([[MAX_BOUNDS[0], MAX_BOUNDS[1]], [MAX_BOUNDS[2], MAX_BOUNDS[3]]]);
       this.held = false;
       if (this.lastFrame) this.frame(...this.lastFrame);
