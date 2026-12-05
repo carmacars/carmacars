@@ -129,6 +129,7 @@ for (const variant of ['plain', 'invitation'] as const) {
     await tapColour(page, 'apply', 'White');
     await page.locator(id('plate')).fill(`SU${String(Date.now()).slice(-5)}`);
     await page.locator(id('odo')).fill('20000');
+    await page.locator(id('oil')).fill('25000'); // REQ-551: required
     await page.locator(id('ins')).fill('Intact');
     const editor = page.getByTestId('vehicle-editor');
     await editor.locator('label:has-text("Me personally")').click();

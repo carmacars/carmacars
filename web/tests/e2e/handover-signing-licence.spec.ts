@@ -455,13 +455,15 @@ test('the steps still to do are listed at the top and each link goes to its plac
   await signIn(page, admin.email, '/admin');
   const base = `/admin/bookings/${req.booking_number}`;
   await page.goto(base, { waitUntil: 'networkidle' });
-  const list = page.getByTestId('booking-readiness');
-  await expect(list).toBeVisible();
-  // the rental is not paid and not signed: those lines are open and are links; each goes to its tab and section
-  const targets: Array<[string, RegExp, string]> = [['paid', /tab=money/, 'bk-money'], ['agreement', /tab=documents/, 'bk-documents'], ['identity', /tab=documents/, 'bk-documents']];
+  // REQ-685: one stepped tracker, From sale to pickup (sale-steps); each open step has a Go there link to its tab and section
+  await expect(page.getByTestId('sale-steps')).toBeVisible();
+  // the rental is not paid and not signed: those steps are open and link; each goes to its tab and section
+  const targets: Array<[string, RegExp, string]> = [['paid', /tab=money/, 'bk-money'], ['agreement', /tab=documents/, 'bk-documents'], ['verified', /tab=documents/, 'bk-documents']];
   for (const [key, tab, anchor] of targets) {
     await page.goto(base, { waitUntil: 'networkidle' });
-    const link = page.getByTestId(`ready-go-${key}`);
+    const toggle = page.getByTestId(`sale-steps-ms-${key}-toggle`);
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click(); // the step to do now opens by itself
+    const link = page.getByTestId(`sale-steps-ms-${key}-detail`).getByRole('link', { name: 'Go there' });
     await expect(link).toBeVisible();
     await link.click();
     await page.waitForURL(tab);
@@ -470,7 +472,7 @@ test('the steps still to do are listed at the top and each link goes to its plac
     await expect(page.locator(`#${anchor}`)).toBeInViewport({ timeout: 10_000 });
   }
   await page.goto(base, { waitUntil: 'networkidle' });
-  await expect(page.getByTestId('ready-next-go')).toBeVisible();
+  await expect(page.getByTestId('sale-steps').locator('li[aria-current="step"]')).toHaveCount(1);
   await check(page, 'steps to do');
   await sql.end();
 });

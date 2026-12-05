@@ -43,7 +43,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         if (heldRef.current) return;
         heldRef.current = true; setHeld(i); scrollTo(i);
         const release = () => { heldRef.current = false; setHeld(null); };
-        void ask('gallery', () => { gated.current.locked = () => false; release(); scrollTo(i); }, () => { release(); scrollTo(free - 1); });
+        void ask('gallery', () => { gated.current.locked = () => false; release(); setCur(i); scrollTo(i); }, () => { release(); scrollTo(free - 1); });
       }
     };
   });
@@ -58,7 +58,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
     let tk = false;
     const on = () => { if (!tk) { tk = true; requestAnimationFrame(() => {
       tk = false; const i = Math.round(t.scrollLeft / t.clientWidth);
-      // a swipe past the free photos: back to the last free one, and the box (then on to the photo swiped to)
+      // a swipe past the free photos: back to the last free one, and the box (then on to the photo swiped to; the photo is already in view, held, so no scroll event follows: the counter is set here)
       if (gated.current.locked(i)) { gated.current.open(i); return; }
       setCur(i);
     }); } };
