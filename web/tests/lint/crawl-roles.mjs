@@ -290,11 +290,13 @@ async function crawlRole(browser, role) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, baseURL: BASE });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' && !IGNORE_CONSOLE.some((r) => r.test(m.text()))) errors.push(m.text().slice(0, 300)); });
+  // the Ontario street tiles are built on the VPS, not in CI: the map falls back to the hosted tiles, so their 404 is no defect (as tests/e2e/helpers.ts)
+  const ownTiles = (u) => String(u).includes('/live-map/tiles/');
+  page.on('console', (m) => { if (m.type() === 'error' && !IGNORE_CONSOLE.some((r) => r.test(m.text())) && !(/^Failed to load resource/.test(m.text()) && ownTiles(m.location().url))) errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
   page.on('response', (r) => {
     const u = new URL(r.url());
-    if (u.origin === BASE && r.status() >= 400 && r.request().resourceType() !== 'document') errors.push(`request ${r.request().method()} ${u.pathname}${u.search} answered ${r.status()}`);
+    if (u.origin === BASE && r.status() >= 400 && r.request().resourceType() !== 'document' && !ownTiles(u.pathname)) errors.push(`request ${r.request().method()} ${u.pathname}${u.search} answered ${r.status()}`);
   });
   if (who) await signIn(page, who, HOME[role]);
   else await page.goto(BASE + '/', { waitUntil: 'networkidle' });

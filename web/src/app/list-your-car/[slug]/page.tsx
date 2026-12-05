@@ -4,7 +4,7 @@ import { metaFor, specFor } from '@/features/chauffeur-owner/page-meta';
 
 // REQ-701: one page per owner search intent and per city. An address that is none of them answers 404.
 export const revalidate = 3600;
-export const dynamicParams = false;
+// dynamicParams stays on: with it off, a page the server cache dropped could not be rebuilt and answered 404 (Dec 5, CI link check); an unknown address still answers notFound()
 type Params = { params: Promise<{ slug: string }> };
 export const generateStaticParams = () => OWNER_PATHS.map((p) => ({ slug: p.split('/')[2]! }));
 export async function generateMetadata({ params }: Params) { return metaFor('owner', (await params).slug); }
