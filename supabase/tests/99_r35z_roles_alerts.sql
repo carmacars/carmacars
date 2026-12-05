@@ -100,6 +100,8 @@ select test.eq('reveal: audited', (select count(*) from audit_log where action =
 -- ================================================================ 4. the Call button (Twilio): the log and the minutes
 -- 2460: no cell on file asks for it (the Call button's pop-up) instead of failing
 select test.eq('calls: the staff member''s own cell is needed', app.server_twilio_call_start(jsonb_build_object('user_id', test.id('rz_cs'), 'number', '+16475550199')) ->> 'need_phone', 'true');
+-- other files left open leads with this number: the claim-first rule (REQ-583) would ask for one of them
+update leads set sales_outcome = 'lost', sales_outcome_at = now() where regexp_replace(coalesce(phone, ''), '\D', '', 'g') like '%6475550199' and sales_outcome is null;
 create temp table rz_call as select (app.server_twilio_call_start(jsonb_build_object('user_id', test.id('rz_sales'), 'number', '+16475550199', 'booking_number', 'RZ-1')) ->> 'id')::uuid id;
 select test.eq('calls: the TwiML needs the customer and our number', (select (app.server_twilio_call_get(id) ->> 'to') from rz_call), '+16475550199');
 select app.server_twilio_call_event(jsonb_build_object('id', id, 'kind', 'started', 'call_sid', 'CA' || repeat('1', 32))) from rz_call;
