@@ -221,7 +221,7 @@ test('The assistant is never paused by the day\'s allowance (REQ-732)', async ({
   await sql.end();
 });
 
-test('Paused: a visitor\'s live chat goes to a person with "Our assistant is resting", never an error', async ({ browser }) => {
+test('A visitor\'s live chat still answers when the old daily usage count is high: the server\'s own model has no daily limit (REQ-732), never an error', async ({ browser }) => {
   test.setTimeout(300_000);
   const sql = db();
   await neurons(sql, 10_500);
@@ -233,12 +233,12 @@ test('Paused: a visitor\'s live chat goes to a person with "Our assistant is res
   await v.getByTestId('chat-open').click();
   await v.getByLabel('Your message').fill('Is the Corolla automatic?');
   await v.getByRole('button', { name: 'Send' }).click();
-  await expect(v.getByTestId('chat-log')).toContainText('Our assistant is resting until tomorrow. A person will answer you here.', { timeout: 30_000 });
-  await expect(v.getByTestId('chat-log')).not.toContainText(/error|went wrong/i);
-  await check(v, 'visitor chat while the assistant rests');
+  // the assistant answers (its reply names what it can check); no "resting" message, no hand-off to a person for the usage count
+  await expect(v.getByTestId('chat-log')).toContainText('CarmaCars assistant', { timeout: 30_000 });
+  await expect(v.getByTestId('chat-log')).not.toContainText(/resting|error|went wrong/i);
+  await check(v, 'visitor chat with a high old usage count');
   const [c] = await sql`select status, human_reason from chat_conversations order by created_at desc limit 1`;
-  expect(c!.status).toBe('waiting');
-  expect(String(c!.human_reason)).toContain('daily included AI usage');
+  expect(String(c!.human_reason ?? '')).not.toContain('daily included AI usage');
   await neurons(sql, 0);
   await sql.end();
 });
