@@ -17,6 +17,8 @@ language sql as $$
               else public.server_game_start(jsonb_build_object('vid', test.g2vid(p), 'device', 'desktop', 'path', '/book/g2-car', 'context', p_ctx, 'seen', to_jsonb(p_seen), 'dry', p_dry), p_user) end $$;
 delete from app.rate_limit_hits where key like 'game-%';
 delete from game_claims; delete from game_plays;
+-- 5600: the gas pump wins only on a stop at exactly $100.00, so the plays claimed here are never the pump (99_req730_gas_pump tests it)
+update program_settings set game_weights = game_weights || '{"pump": 0}';
 
 -- ================================================================ 1. settings
 select test.eq('0100, the owner''s defaults: the 2nd page view or 30 seconds, exit intent on (0101); again on the 3rd page view or after 2 minutes; 0353: once a visit; the booking form on',
@@ -129,7 +131,7 @@ select test.eq('the privacy policy says when and where the games show where it s
 -- ================================================================ 5. the card pack and the rare prizes (0081, later the same day)
 update program_settings set game_prizes = default;
 select test.eq('the card pack is one of the games (0100: eleven), on at the same weight', array_to_string(app.game_kinds(), ' ') || ' | ' || ((app.settings()).game_weights ->> 'pack'),
-  'wheel scratch blackjack cups plinko pack coin dice slots drop mystery | 1');
+  'wheel scratch blackjack cups plinko pack coin dice slots drop mystery pump | 1');
 delete from app.rate_limit_hits where key like 'game-%';
 do $$
 declare i int; v_seen text[] := '{}'; r jsonb;

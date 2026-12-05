@@ -2,6 +2,7 @@
 import Link from '@/components/Link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { currentLink } from './current-link';
 
 // The portal's navigation, simply (the owner asked for an admin portal that is easy to find your way in): a few
 // groups with plain names, the current group open with its pages and the current page highlighted, the others one
@@ -11,22 +12,7 @@ export interface NavLink { href: string; label: string; key?: string; /** a smal
   /** the other addresses of a page group (r27, src/features/admin/hubs.ts): the link is current on each of them */ also?: string[] }
 export interface NavGroup { key: string; label: string; links: NavLink[] }
 
-function matches(path: string, query: string, href: string): boolean {
-  const [p, q] = href.split('?');
-  if (q) return path === p && query.includes(q);
-  return path === p || (p !== '/admin' && p !== '/staff' && path.startsWith(`${p}/`));
-}
-
-/** The link of the page shown: the most specific match (/admin/bookings/new over /admin/bookings). */
-export function currentLink(groups: NavGroup[], path: string, query: string): { group: NavGroup | null; link: NavLink | null } {
-  let best: { group: NavGroup | null; link: NavLink | null; len: number } = { group: null, link: null, len: -1 };
-  for (const g of groups) for (const l of g.links) {
-    if (matches(path, query, l.href) && l.href.length > best.len) best = { group: g, link: l, len: l.href.length };
-    // a page group's other addresses: as specific as the address itself
-    for (const a of l.also ?? []) if (matches(path, '', a) && a.length > best.len) best = { group: g, link: l, len: a.length };
-  }
-  return { group: best.group, link: best.link };
-}
+export { currentLink } from './current-link';
 
 // alwaysOpen (r27 audit): groups open on every page (a staff role's own group and Me), so the role's jobs are one tap away
 export function GroupNav({ groups, counts = {}, label, testId, alwaysOpen = [] }: { groups: NavGroup[]; counts?: Record<string, number>; label: string; testId?: string; alwaysOpen?: string[] }) {

@@ -12,6 +12,7 @@ export interface LeadRow {
   assigned_to: string | null; assigned_name: string | null; claim: LeadClaim | null; /** 2320 */ hold?: LeadHold | null; priority: number; hot: boolean; value_cents: number | null;
   first_contact_at: string | null; handled_at: string | null; new: boolean;
   /** 2411: the assignment is an Admin's (bulk Assign to): it does not run out and nobody else claims it */ admin_assigned?: boolean;
+  /** 5770 (REQ-562): the viewer must claim the lead before Call, Text and Email */ claim_first?: boolean;
   /** 2870: for an Admin, who an Admin showed the full phone to (Sales see numbers masked) */ phone_unlocks?: PhoneUnlock[];
   /** 2870: the viewer sees this lead's phone in full because an Admin showed it */ phone_unlocked?: boolean;
   /** 2870: a salesperson asked an Admin to show the number and it is still waiting */ phone_ask_open?: boolean;
@@ -48,6 +49,9 @@ export interface Person { id: string; name: string }
 export interface LeadList { rows: LeadRow[]; count: number; sources: Array<{ source: string; n: number }>; mine_active: number; max_active: number; admin: boolean; people: Person[];
   /** 2411: who an Admin can assign leads to (active, onboarded Sales) */ assignees?: Person[];
   /** 1152: the pacing and the person's cap */ next_claim_at?: string | null; claim_cooldown_minutes?: number; paced?: boolean; cap?: LeadCap }
+export interface OwnerStep { asked_at?: string; at?: string; place?: string; method?: string; entered_at?: string }
+export type OwnerSteps = Partial<Record<'meeting' | 'dropoff' | 'transfer', OwnerStep>>;
+export const TRANSFER_METHODS: Array<[string, string]> = [['transfer', 'Transfer to us'], ['co_registrant', 'Co-registrant'], ['lease_existing_corporation', 'Lease through their corporation'], ['lease_new_owner_corporation', 'Lease through a new corporation']];
 export interface LeadDetail extends LeadRow {
   message: string | null; source_url: string | null; owner_id: string | null; pipeline_stage: string | null; form: Record<string, string>; chat_id: string | null;
   transcript: Array<{ at: string; from: string; text: string }>; calls: Array<{ at: string; kind: string; direction: string; missed: boolean; text: string | null }>;
@@ -56,6 +60,7 @@ export interface LeadDetail extends LeadRow {
   outcome_by: string | null; outcome_at: string | null; won_booking: string | null; admin: boolean; people: Person[];
   /** 2330: who helped (customer service, Fleet, Finance...), no money */ helped_by?: Array<{ id: string; name: string; what: string[] }>;
   /** 2870: for an Admin, the Sales people the phone can be shown to */ phone_people?: Person[];
+  /** 5772 (REQ-692) */ owner_steps?: OwnerSteps;
   /** 3230 */ duplicates?: LeadDuplicate[]; merged?: MergedLead[];
 }
 export interface Figures { claimed: number; won: number; close_rate: number; contacted_pct: number; first_contact_minutes: number | null; expired: number }
@@ -90,7 +95,7 @@ export function age(iso: string, now: number = Date.now()): string {
 export function claimWords(c: LeadClaim | null, now: number = Date.now()): { text: string | null; mine: boolean; locked: boolean } {
   if (!c || new Date(c.until).getTime() <= now) return { text: null, mine: false, locked: false };
   const left = Math.max(1, Math.ceil((new Date(c.until).getTime() - now) / 60000));
-  if (c.mine) return { text: `Yours until ${time(c.until)} (${left} min). Each call, text, email or note adds time, up to ${time(c.cap)}.`, mine: true, locked: false };
+  if (c.mine) return { text: `Yours until ${time(c.until)} (${left} min). Each call, text, email, note or visit to this page adds time.`, mine: true, locked: false };
   return { text: `${c.name} is on it until ${time(c.until)}`, mine: false, locked: true };
 }
 
@@ -231,3 +236,16 @@ export function bulkFilter(sp: Record<string, string | undefined>, fixedType?: L
 }
 /** The one press: every open lead nobody has (no assignee, no claim, no hold) that came in before today. */
 export const BEFORE_TODAY_FILTER = { before_today: true, assigned: 'none', status: 'unclaimed' } as const;
+
+/** REQ-152 (Nov 28): where a merged lead page now opens: All leads at `base`, with the lead type chip when given and the old
+ *  filters kept (the old page's own `view` and `tab` dropped). */
+export function movedLeads(base: string, sp: Record<string, string | string[] | undefined>, type?: LeadType): string {
+  const q = new URLSearchParams();
+  if (type) q.set('type', type);
+  for (const [k, v] of Object.entries(sp)) {
+    if (k === 'view' || k === 'tab' || (type && k === 'type') || v === undefined) continue;
+    for (const x of Array.isArray(v) ? v : [v]) q.append(k, x);
+  }
+  const s = q.toString();
+  return s ? `${base}?${s}` : base;
+}

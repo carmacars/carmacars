@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { visitorDays, releasesOfWeek, withReleases, type Slide } from './model.ts';
+import { attendWords, visitorDays, releasesOfWeek, withReleases, type Slide } from './model.ts';
 
 test('1062: the platform updates of the week', () => {
   const list = [{ release: 'r33', title: 'Release 33', date: '2026-11-08', summary: 'A' }, { release: 'r34', title: 'Release 34', date: '2026-11-09', summary: 'B' }, { release: 'r35', title: 'Release 35', date: 'pending', summary: 'C' }];
@@ -53,4 +53,11 @@ test('a past townhall in words: held, or not held with nobody absent (r45, 2863)
   const { meetingWords } = await import('./model.ts');
   assert.equal(meetingWords({ meeting_at: '', held: true, reason: null, missed: 1, attended: 6 }), 'held: 6 there, 1 missed');
   assert.equal(meetingWords({ meeting_at: '', held: false, reason: 'Nobody attended: recorded as not held', missed: 0, attended: 0 }), 'not held (Nobody attended: recorded as not held): nobody counts as absent');
+});
+
+test('REQ-156: the attendance list says what the call decided', () => {
+  assert.equal(attendWords({ present: true, minutes: 18, locked: false }, true), 'there, 18 min');
+  assert.equal(attendWords({ present: false, minutes: 4, locked: false }, true), 'not there, 4 min');
+  assert.equal(attendWords({ present: true, minutes: 0, corrected: true, locked: false }, true), 'there, 0 min (corrected)');
+  assert.equal(attendWords({ present: false, locked: true }, false), 'not there (locked: two missed)');
 });

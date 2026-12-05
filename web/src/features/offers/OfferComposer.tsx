@@ -24,6 +24,8 @@ import { OwnerChoice, ownerChoiceInitial, ownerChoicePayload, type OwnerDefaults
 import { TypedInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { PartnerCheck } from '@/features/partner/PartnerCheck';
+import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Check } from '@/features/partner/supply';
 // Send an offer without a request (migration 0129): one screen for an Admin, customer service and sales. The customer
 // found by name, phone or email (or added; one person, one record), the car with whether it is free, the dates, the
 // places, the price (the rate sheet, a total or a rate per day), fees, the deposit, the Protection Plan, how the rental
@@ -35,7 +37,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // (sticky on a desktop, a bottom sheet on a phone); the rate card folded away; and the choices drive the charges: a fee
 // set by hand is kept only while the choice that makes its line is chosen (model.ts liveFees, and the database again,
 // migration 0250), shown as "Set by hand" with Reset to automatic.
-type Car = { id: string; name: string; plate: string | null; car_code: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null; class?: string | null; body_type?: string | null;
+type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null; class?: string | null; body_type?: string | null; /** 5700 (REQ-666, 705) */ supply_group?: string; partner_check?: Check;
   /** 1202: whether the Protection Plan (RentalCover) may be offered for the car, with the reason when not */
   rentalcover?: { allowed: boolean; reason: string | null; value_cents: number | null } };
 type Form = { role: Role; offer_hours: number; min_notice_minutes: number; km_choices: number[]; text_enabled: boolean; cars: Car[]; may_edit_fees?: boolean; period_days?: number; cycle?: string };
@@ -90,6 +92,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const [chosen, setChosen] = useState<Found | null>(draft?.data.chosen ?? null);
   const [adding, setAdding] = useState(false);
   const [carQ, setCarQ] = useState('');
+  const [supply, setSupply] = useState('all');
   // 0148 (sim item 9): narrow the cars to a type and to the ones free for the dates
   const [carType, setCarType] = useState('');
   const [freeOnly, setFreeOnly] = useState(false);
@@ -97,7 +100,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   // an add-on taken off: its price set by hand goes with it
   const changeAddons = (v: AddonChoice[]) => { setAddons(v); setF((s) => ({ ...s, fees: liveFees(s.fees, { addons: v.map((a) => a.code) }) })); };
   const [addonOptions, setAddonOptions] = useState<AddonOption[]>([]);
-  const [priced, setPriced] = useState<{ booking: Priced; available: boolean } | null>(null);
+  const [priced, setPriced] = useState<{ booking: Priced; available: boolean; blocker?: string | null } | null>(null);
   // the payload the price on screen was worked out for (an older one shows as updating)
   const [pricedKey, setPricedKey] = useState('');
   // 2026-10-27: amounts typed before or after tax (remembered on this device), and the total the renter pays (after tax)
@@ -207,11 +210,11 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     const n = ++seq.current;
     if (!form || need.length) { setPriced(null); setProblem(null); return; }
     const t = setTimeout(async () => {
-      const r = await offersRead<{ ok: boolean; error?: string; booking: Priced; available: boolean }>('offer_preview', payload);
+      const r = await offersRead<{ ok: boolean; error?: string; booking: Priced; available: boolean; blocker?: string | null }>('offer_preview', payload);
       if (n !== seq.current) return;
       if (!r.ok) { setProblem(r.message); setPriced(null); return; }
       if (!r.data.ok) { setProblem((r.data.error ?? 'The database refused this offer.').replace(/^.*?ERROR:\s*/, '')); setPriced(null); return; }
-      setProblem(null); setPriced({ booking: r.data.booking, available: r.data.available }); setPricedKey(JSON.stringify({ ...payload, expires_at: null }));
+      setProblem(null); setPriced({ booking: r.data.booking, available: r.data.available, blocker: r.data.blocker ?? null }); setPricedKey(JSON.stringify({ ...payload, expires_at: null }));
     }, 450);
     return () => clearTimeout(t);
   }, [payload, form, need.length]);
@@ -283,7 +286,16 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
         {' '}Total {fmt(sent.total_cents)}, open until {when(sent.expires_at)}. The car is reserved once they approve, sign{f.rental_pay === 'card' ? ' and pay' : ' and you record the payment'}.</p>
       {sent.text && !sent.text.ok && <p className="alert alert--warn" role="status"><span>The text was not sent: {sent.text.reason}</span></p>}
       {sent.price_flags?.length ? <p className="small">The price you typed is flagged for an Admin to review.</p> : null}
-      <p className="row"><Link prefetch={false} className="btn btn--primary" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}`} data-testid="offer-open">Open the booking</Link>
+      {/* REQ-574: a customer in the shop: they approve the offer themselves (nobody accepts for a renter), then sign and pay here */}
+      <section className="stack" data-testid="oc-in-person" aria-labelledby="oc-ip-t">
+        <h3 className="d4" id="oc-ip-t">Customer with you?</h3>
+        <ol className="small">
+          <li>They open the offer from the email or text just sent and press Approve and continue, on their phone or yours.</li>
+          <li>Once it shows Booked, payment due, press Sign and pay on this device: they sign the agreement and you take the payment.</li>
+        </ol>
+        <p className="row"><Link prefetch={false} className="btn btn--primary" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}/sign-now`} data-testid="oc-sign-now">Sign and pay on this device</Link></p>
+      </section>
+      <p className="row"><Link prefetch={false} className="btn" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}`} data-testid="offer-open">Open the booking</Link>
         <button className="btn btn--ghost" type="button" onClick={() => { setSent(null); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }}>Send another</button></p>
     </section>
   );
@@ -313,7 +325,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const hstShown = b ? b.hst_at_booking_cents + b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + hstDelta(l), 0) : 0;
   const difference = b && fresh ? totalDifference(b.total_due_at_booking_cents, totalCents, fmt) : '';
   const tw = taxMode === 'after' ? 'HST included' : 'before tax';
-  const cars = (form?.cars ?? []).filter((c) => { const k = carQ.trim().toLowerCase(); return (!k || `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''}`.toLowerCase().includes(k))
+  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { const k = carQ.trim().toLowerCase(); return (!k || `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''}`.toLowerCase().includes(k))
     && (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
   const bodyTypes = [...new Set((form?.cars ?? []).map((c) => c.body_type).filter((x): x is string => !!x))].sort();
   const classes = [...new Set((form?.cars ?? []).map((c) => c.class).filter((x): x is string => !!x))].sort();
@@ -422,6 +434,10 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
                 const hit = k.length >= 4 ? form?.cars.find((c) => (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === k || (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === `CC${k}` || (c.plate ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '') === k) : undefined;
                 if (hit) set('vehicle_id')(hit.id);
               }} data-testid="oc-car-q" /></div>
+            <div className="field ad-field"><label className="label" htmlFor="oc-supply">Whose car</label>
+              <select className="select" id="oc-supply" value={supply} onChange={(e) => setSupply(e.target.value)} data-testid="oc-supply">
+                {SUPPLY_FILTERS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+              </select></div>
             <div className="field ad-field ad-field--wide"><label className="label" htmlFor="oc-vehicle_id">Car</label>
               <select className={`select${tried && needOf('vehicle_id') ? ' is-invalid' : ''}`} id="oc-vehicle_id" value={f.vehicle_id} onChange={(e) => set('vehicle_id')(e.target.value)} data-testid="oc-vehicle_id">
                 <option value="">Choose the car ({cars.length})</option>
@@ -430,10 +446,11 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
               {car && <p className="hint" data-testid="oc-car-free">{car.free === false ? <b className="ad-late">Not free for these dates: another rental, a block or the cleaning time is in the way.</b> : car.free ? 'Free for these dates.' : ''}</p>}
               {needMsg('vehicle_id')}</div>
           </div>
+          {car?.partner_check && <PartnerCheck check={car.partner_check} />}
           <details className="oc-disclose oc-more" open={!!carType || freeOnly || undefined} data-testid="oc-rate-card"><summary>More options: rate card and filters</summary>
             <div className="stack">
               {car && <dl className="pt-dl pt-dl--money small">
-                <div><dt>Daily rate</dt><dd>{car.daily_rate_cents ? fmt(car.daily_rate_cents) : 'none'}</dd></div>
+                <div><dt>Daily rate</dt><dd>{car.price_on_request ? `Price on request${car.price_note ? ` (${car.price_note})` : ''}: set the price on this offer` : car.daily_rate_cents ? fmt(car.daily_rate_cents) : 'none'}</dd></div>
                 <div><dt>Weekly rate (a day)</dt><dd>{car.weekly_rate_cents ? fmt(car.weekly_rate_cents) : 'none'}</dd></div>
                 <div><dt>Deposit</dt><dd>{car.deposit_cents ? fmt(car.deposit_cents) : 'none'}</dd></div>
                 {b?.rate_sheet_rental_cents != null && <div><dt>Rate sheet for these dates</dt><dd>{fmt(b.rate_sheet_rental_cents)}</dd></div>}
@@ -598,7 +615,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <div><dt>HST</dt><dd>{fmt(hstShown)}</dd></div>
             <div><dt><span className="oc-dt">Deposit<Info text={lineHelp('deposit')} label="About the deposit" /></span></dt><dd data-testid="oc-sum-deposit">{f.deposit_pay === 'none' ? 'No deposit' : `${fmt(b.deposit_cents)} (${DEPOSIT_PAY.find(([v]) => v === f.deposit_pay)?.[1].toLowerCase()})`}</dd></div>
           </dl>) : <p className="small muted" data-testid="oc-price-wait">{need.length ? `To work out the price: ${missingList.filter((m) => m.field !== 'choice').map((m) => m.short).join(', ') || need.join(', ')}.` : 'Working out the price…'}</p>}
-          {b && <p className="small">{priced?.available ? 'The car is free for these dates.' : <b className="ad-late">The car is not free for these dates.</b>}</p>}
+          {b && <p className="small" data-testid="oc-free">{priced?.available ? 'The car is free for these dates.' : <b className="ad-late">The car is not free for these dates{priced?.blocker ? `: blocked by ${priced.blocker}` : ''}.</b>}</p>}
           {b?.price_flags?.length ? <p className="small"><b>Flagged for an Admin:</b> {b.price_flags.map((x) => (x === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</p> : null}
           {difference && <p className="alert alert--warn" role="alert" data-testid="oc-total-diff"><span>{difference} Check the amounts before you send.</span></p>}
         </div>

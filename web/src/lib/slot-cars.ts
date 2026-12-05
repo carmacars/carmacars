@@ -11,12 +11,22 @@ import { SLOT_CARS, type SlotCarBox } from './slot-cars-data.ts';
 //   * Nothing matches (a section photo replaced in Site content, or no cutout yet): null, and the section shows its photo
 //     as before (the sample stays).
 // Pure (unit tested); the page reads the cutouts once when it is built.
-export interface SiteCutout { vehicle_id: string; path: string; width: number; height: number; facing: 'left' | 'right'; alt?: string | null }
+export interface SiteCutout { vehicle_id: string; path: string; width: number; height: number; facing: 'left' | 'right'; alt?: string | null;
+  /** REQ-144 (5270): the angle of the render the cutout was cut from (app.site_cutouts) */
+  shot?: string | null }
 export interface SceneCar { path: string; width: number; height: number; mirror: boolean; alt: string }
 export interface SceneFrame { width: number; height: number; plate: string; boxes: SlotCarBox[] }
 /** One section: the wide frame (48rem and up) and the tall frame, and for each position the cars it shows (in turn when
  *  more than one: the hero). */
 export interface SlotScene { slot: string; wide: SceneFrame; tall: SceneFrame; cars: SceneCar[][] }
+
+/** REQ-144 (5270), the owner (Nov 28): "The cutout photos should be going on the angles of the sample photos on the home
+ *  pages." The angle of the sample car in every section, the hero and the sample cards (features/car/studio.ts carShot and
+ *  the section stand-ins of slot-cars-data.ts are all drawn as side profiles; only the facing differs, and a cutout facing
+ *  the other way is mirrored). A real car stands in only with its render of this angle, never another angle. */
+export const SAMPLE_SLOT_SHOT = 'left';
+/** The angle of the sample car of one section, or null for a slot with no sample car. */
+export const slotShot = (slot: string): string | null => (SLOT_CARS[slot] ? SAMPLE_SLOT_SHOT : null);
 
 /** The most cars the hero shows in turn. */
 export const HERO_MAX = 6;
@@ -29,12 +39,26 @@ export function isStandIn(slot: string, p: SlotPhoto | null): boolean {
   return base(p.wide.path) === `${b}-wide.svg` && base(p.tall.path) === `${b}-tall.svg`;
 }
 
+/** How far a cutout's proportions may be from the sample car's (the share of the sample's length by height). A car shot
+ *  at another angle (more front-on, more from above) is a different shape in the frame, so it never stands in the sample's
+ *  spot (the owner, Dec 4: the cutouts must be at the exact correct angles, site-wide). */
+export const ANGLE_TOLERANCE = 0.22;
+/** The cutouts whose length-to-height is within ANGLE_TOLERANCE of the sample car's, nearest first. When none is that
+ *  close, the nearest few: the section still shows our own cars, the closest angle first. */
+export function fitAngle(pool: readonly SiteCutout[], box: SlotCarBox, frame: { width: number; height: number }, keep = 3): SiteCutout[] {
+  const want = (box.width * frame.width) / Math.max(1e-6, box.height * frame.height);
+  const off = (c: SiteCutout) => Math.abs(c.width / c.height / want - 1);
+  const ranked = [...pool].sort((a, b) => off(a) - off(b));
+  const near = ranked.filter((c) => off(c) <= ANGLE_TOLERANCE);
+  return near.length ? near : ranked.slice(0, keep);
+}
+
 /** The scene of one section, or null when the section keeps its photo. `rotate`: the one position shows every car in turn
  *  (the hero); otherwise each position shows one car, the sections starting at different cars. */
 export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], { rotate = false }: { rotate?: boolean } = {}): SlotScene | null {
   const place = SLOT_CARS[slot];
   if (!place || !p || !isStandIn(slot, p)) return null;
-  const pool = cutouts.filter((c) => c.path && c.width > 0 && c.height > 0);
+  const pool = fitAngle(cutouts.filter((c) => c.path && c.width > 0 && c.height > 0), place.wide[0]!, p.wide);
   if (!pool.length) return null;
   const b = slot.replace('.', '-');
   const car = (c: SiteCutout): SceneCar => ({ path: c.path, width: c.width, height: c.height, mirror: c.facing !== place.facing, alt: c.alt ?? '' });

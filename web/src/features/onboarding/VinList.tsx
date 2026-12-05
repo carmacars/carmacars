@@ -6,6 +6,7 @@ import { vinListCreate, vinListPreview, type VinListResult, type VinRow } from '
 import { parseVinList, VIN_LIST_MAX } from './vin-list';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { LEASED_NOT_ADVISED } from '@/features/owner/apply-schema';
 // Add cars from a list of VINs (r34, 0824): paste them or upload a CSV or text file; Preview decodes each VIN (year, make
 // and model) and checks it; the table shows what will be made and what will not, and why; Add makes every good car in
 // one step. Each car then waits for the terms to be approved, like any new car. The owner portal (Cars > Add cars) and
@@ -26,7 +27,10 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
   const [err, setErr] = useState('');
   const good = (rows ?? []).filter((r) => r.ok);
   const lenderMissing = !fleet && good.some((r) => r.title_status && r.title_status !== 'owned_outright' && !(r.finance_party_name ?? '').trim());
-  const fleetMissing = fleet && good.some((r) => !r.lease_tier || !(r.plate ?? '').trim());
+  // REQ-141: the plate is optional here (added once the car is registered); the tier is set now
+  const fleetMissing = fleet && good.some((r) => !r.lease_tier);
+  // REQ-551 (Dec 2): the odometer and the next oil change of each car
+  const kmMissing = good.some((r) => !(Number(r.odometer_km) >= 1) || !(Number(r.next_oil_change_km) >= 1));
   const preview = () => {
     const { vins, extra: x } = parseVinList(text);
     setExtra(x); setMade(null); setErr('');
@@ -37,10 +41,10 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
     });
   };
   const create = () => start(async () => {
-    const r = await vinListCreate(ownerId, good.map((x) => (fleet ? { vin: x.vin, lease_tier: x.lease_tier, plate: x.plate } : { vin: x.vin, title_status: x.title_status, finance_party_name: x.finance_party_name })), refresh);
+    const r = await vinListCreate(ownerId, good.map((x) => ({ ...(fleet ? { vin: x.vin, lease_tier: x.lease_tier, plate: x.plate } : { vin: x.vin, title_status: x.title_status, finance_party_name: x.finance_party_name }), odometer_km: x.odometer_km, next_oil_change_km: x.next_oil_change_km })), refresh);
     if (r.ok) { setMade(r.data); setRows(r.data.rows); router.refresh(); } else setErr(r.message);
   });
-  const set = (vin: string, k: 'title_status' | 'finance_party_name' | 'lease_tier' | 'plate', v: string) => setRows((rs) => (rs ?? []).map((x) => (x.vin === vin ? { ...x, [k]: v } : x)));
+  const set = (vin: string, k: 'title_status' | 'finance_party_name' | 'lease_tier' | 'plate' | 'odometer_km' | 'next_oil_change_km', v: string) => setRows((rs) => (rs ?? []).map((x) => (x.vin === vin ? { ...x, [k]: v } : x)));
   return (
     <section className="pt-card stack" aria-labelledby={`${id}-h`} data-testid="vin-list">
       <h2 className="d4" id={`${id}-h`}>Add cars from a list of VINs</h2>
@@ -56,7 +60,7 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
       {rows && (
         <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="The VINs read">
           <table className="ad-table ad-table--dense ad-table--cards ob-vins" role="table" data-testid="vin-list-table">
-            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">VIN</th><th role="columnheader" scope="col">Car</th><th role="columnheader" scope="col">{fleet ? 'Tier and plate' : 'It is'}</th><th role="columnheader" scope="col">Result</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">VIN</th><th role="columnheader" scope="col">Car</th><th role="columnheader" scope="col">{fleet ? 'Tier and plate' : 'It is'}</th><th role="columnheader" scope="col">Kilometres</th><th role="columnheader" scope="col">Result</th></tr></thead>
             <tbody role="rowgroup">{rows.map((r, i) => (
               <tr key={`${r.vin}-${i}`} role="row" data-testid="vin-list-row" data-ok={r.ok ? 'yes' : 'no'}>
                 <th role="rowheader" scope="row"><code>{r.vin}</code></th>
@@ -65,22 +69,29 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
                   <label className="vh" htmlFor={`${id}-t-${i}`}>Tier: {r.vin}</label>
                   <select className="select select--sm" id={`${id}-t-${i}`} value={r.lease_tier ?? ''} onChange={(e) => set(r.vin, 'lease_tier', e.target.value)} data-testid="vin-list-tier">{TIER.map(([k, l]) => <option key={k} value={k} disabled={!k}>{l}</option>)}</select>
                   <label className="vh" htmlFor={`${id}-p-${i}`}>Plate: {r.vin}</label>
-                  <input className="input input--sm" id={`${id}-p-${i}`} placeholder="Plate" autoCapitalize="characters" value={r.plate ?? ''} onChange={(e) => set(r.vin, 'plate', e.target.value.toUpperCase())} data-testid="vin-list-plate" />
+                  <input className="input input--sm" id={`${id}-p-${i}`} placeholder="Plate (optional)" autoCapitalize="characters" value={r.plate ?? ''} onChange={(e) => set(r.vin, 'plate', e.target.value.toUpperCase())} data-testid="vin-list-plate" />
                 </span> : <span className="small">{[r.lease_tier ? TIER.find(([k]) => k === r.lease_tier)?.[1] : null, r.plate].filter(Boolean).join(', ')}</span>)
                 : r.ok && !made ? <span className="stack">
                   <label className="vh" htmlFor={`${id}-s-${i}`}>Owned, financed or leased: {r.vin}</label>
                   <select className="select select--sm" id={`${id}-s-${i}`} value={r.title_status ?? 'owned_outright'} onChange={(e) => set(r.vin, 'title_status', e.target.value)}>{TITLE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                   {r.title_status && r.title_status !== 'owned_outright' && <><label className="vh" htmlFor={`${id}-l-${i}`}>{r.title_status === 'leased' ? 'Lease company' : 'Lender'}: {r.vin}</label>
                     <input className="input input--sm" id={`${id}-l-${i}`} placeholder={r.title_status === 'leased' ? 'Lease company' : 'Lender'} value={r.finance_party_name ?? ''} onChange={(e) => set(r.vin, 'finance_party_name', e.target.value)} /></>}
+                  {r.title_status === 'leased' && <span className="small ob-bad" title={LEASED_NOT_ADVISED} data-testid="vinlist-leased-warning">Leased: not advised. Needs the lease company&apos;s written permission.</span>}
                 </span> : <span className="small">{TITLE.find(([k]) => k === r.title_status)?.[1] ?? ''}</span>}</td>
+                <td role="cell" data-label="Kilometres">{r.ok && !made ? <span className="stack">
+                  <label className="vh" htmlFor={`${id}-o-${i}`}>Odometer (km): {r.vin}</label>
+                  <input className="input input--sm" id={`${id}-o-${i}`} inputMode="numeric" placeholder="Odometer (km)" value={r.odometer_km ?? ''} onChange={(e) => set(r.vin, 'odometer_km', e.target.value.replace(/[^\d]/g, ''))} data-testid="vin-list-odometer" />
+                  <label className="vh" htmlFor={`${id}-n-${i}`}>Next oil change due (km): {r.vin}</label>
+                  <input className="input input--sm" id={`${id}-n-${i}`} inputMode="numeric" placeholder="Next oil change (km)" value={r.next_oil_change_km ?? ''} onChange={(e) => set(r.vin, 'next_oil_change_km', e.target.value.replace(/[^\d]/g, ''))} data-testid="vin-list-next-oil" />
+                </span> : <span className="small">{r.odometer_km ? `${Number(r.odometer_km).toLocaleString('en-CA')} km` : ''}</span>}</td>
                 <td role="cell" data-label="Result" className={r.ok ? undefined : 'ob-bad'}>{r.ok ? (made ? 'Added' : 'Will be added') : r.why}</td>
               </tr>))}</tbody>
           </table>
         </div>)}
       {rows && !made && <div className="row" style={{ gap: 'var(--s-2)', alignItems: 'center', flexWrap: 'wrap' }}>
-        <><button type="button" className="btn btn--primary btn--sm" disabled={pending || good.length === 0 || lenderMissing || fleetMissing} onClick={create} data-testid="vin-list-create" aria-describedby="why-vinlist-70">
-          {pending ? 'Adding' : `Add ${good.length} car${good.length === 1 ? '' : 's'}`}</button><WhyDisabled id="why-vinlist-70" why={((good.length === 0) || lenderMissing || fleetMissing) ? (lenderMissing ? 'Enter the lender first' : fleetMissing ? 'Give each car its tier and plate first' : 'Add at least one good VIN first') : null} /></>
-        <span className="small muted">{rows.length - good.length > 0 ? `${rows.length - good.length} not added (see why above). ` : ''}{lenderMissing ? 'Name the lender or lease company of each financed or leased car.' : ''}{fleetMissing ? 'Give each car its tier and plate.' : ''}</span></div>}
+        <><button type="button" className="btn btn--primary btn--sm" disabled={pending || good.length === 0 || lenderMissing || fleetMissing || kmMissing} onClick={create} data-testid="vin-list-create" aria-describedby="why-vinlist-70">
+          {pending ? 'Adding' : `Add ${good.length} car${good.length === 1 ? '' : 's'}`}</button><WhyDisabled id="why-vinlist-70" why={((good.length === 0) || lenderMissing || fleetMissing || kmMissing) ? (lenderMissing ? 'Enter the lender first' : fleetMissing ? 'Give each car its tier first' : kmMissing ? 'Enter the odometer and next oil change of each car first' : 'Add at least one good VIN first') : null} /></>
+        <span className="small muted">{rows.length - good.length > 0 ? `${rows.length - good.length} not added (see why above). ` : ''}{lenderMissing ? 'Name the lender or lease company of each financed or leased car.' : ''}{fleetMissing ? 'Give each car its tier. The plate can wait until the car is registered.' : ''}{kmMissing ? ' Enter the odometer and the km of the next oil change of each car (on the oil change sticker on the windshield).' : ''}</span></div>}
       {made && <p className="alert alert--ok" role="status" data-testid="vin-list-done"><span>{made.good} car{made.good === 1 ? '' : 's'} added{made.application_number ? ` (application ${made.application_number})` : ''}. {fleet ? (viewer === 'owner' ? 'Each is on Schedule A of your lease: confirm them with one signature in Sign.' : 'Each is on Schedule A; the supplier confirms them with one signature.') : viewer === 'owner' ? 'We approve the terms of each next; you see every step on its page.' : 'Each waits for the Admin to approve its terms on the application.'}{done ? ` ${done}` : ''}</span></p>}
     </section>
   );

@@ -3,6 +3,8 @@
 -- out with work open, onboarding prep, shifts given up, claimed and swapped, the pay details (SIN) and Sales for field staff.
 -- Fixtures "r35x"; example.test only.
 select test.suite('99 r35x field portal');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 update program_settings set field_jobs_auto = false, field_jobs_auto_assign = 'none', academy_gate = true, company_latitude = null, company_longitude = null;
@@ -100,7 +102,7 @@ select test.throws('spend: someone else cannot add a receipt to it', format($$se
 select test.throws('Finance list: Fleet cannot read it', $$select test.r35x_or('r35x_fleet', 'field_spends')$$, 'Finance or an Admin');
 select test.eq('Finance list: the spending waits, with its receipt', (select (x ->> 'receipt_path') like 'field/%' from jsonb_array_elements(test.r35x_or('r35x_fin', 'field_spends')) x where x ->> 'id' = (select id::text from r35x_sp)), true);
 select test.throws('Finance: refusing needs a reason', format($$select test.r35x_op('r35x_fin', 'field_spend_decide', jsonb_build_object('id', %L, 'approve', false))$$, (select id from r35x_sp)), 'Say why');
-create temp table r35x_dec as select test.r35x_op('r35x_fin', 'field_spend_decide', jsonb_build_object('id', (select id from r35x_sp), 'approve', true)) as r;
+create temp table r35x_dec as select test.r35x_op('r35x_fin', 'field_spend_decide', jsonb_build_object('id', (select id from r35x_sp), 'approve', true, 'charge_to', 'company')) as r;
 grant select on r35x_dec to public;
 select test.eq('Finance: approved, a company expense under fuel for that car and person', (select ce.category || '/' || (ce.staff_user_id = test.id('r35x_a'))::text || '/' || (ce.amount_cents + ce.hst_cents)::text
   from company_expenses ce where ce.id = (select (r ->> 'company_expense_id')::uuid from r35x_dec)), 'field_fuel/true/5085');

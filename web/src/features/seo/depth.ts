@@ -7,10 +7,10 @@
 import { money } from '../../lib/format.ts';
 import { driveMinutes } from '../places/copy.ts';
 import { cityFacts, ETR407 } from './local-data.ts';
-import { kitRatings, kitSentences, kitTable, RATING_METHOD, SOURCE_LABEL } from './car-kit.ts';
+import { drivingScore, estimateFigures, ESTIMATE_DATE, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'maintenance' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
+export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'costs' | 'value' | 'estimates' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; /** a bar chart: each bar is a value out of max (the ratings out of 10) */ bars?: Array<{ label: string; value: number; max: number }>; links?: Array<{ href: string; label: string }> }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -23,6 +23,8 @@ export interface DepthFacts {
   /** the fee schedule (fee types with a standard amount, before HST) */
   fees?: Array<{ label: string; unit: string; amountCents: number; capCents: number | null }>;
   /** booking notice and the cancellation tiers (Program settings) */
+  /** the add-ons a renter can book (fee codes winter_tire, baby_seat, additional_driver) and the ways to pay (e-Transfer always; cards while the processor takes them) */
+  addOns?: Array<{ label: string; unit: string; amountCents: number; capCents: number | null }>; payments?: string[];
   noticeHours?: number | null; cancellation?: { graceHours: number; graceBps: number; earlyHours: number; earlyBps: number; lateHours: number; midBps: number } | null;
 }
 export interface DepthCar {
@@ -41,10 +43,16 @@ export interface DepthPlace {
 /** A spec row of vehicle_specs: its value and its source. */
 export interface DepthSpec { field: string; value: string; code?: string | null; trim?: string; source: string; source_url: string }
 export interface DepthVehicle {
-  name: string; specs: DepthSpec[];
+  name: string; specs: DepthSpec[]; year?: number | null; segment?: string | null;
   /** L/100 km combined from the car's own facts when vehicle_specs has none (the listing's consumption) */
   l100?: number | null; kwh100?: number | null; premium?: boolean;
+  /** NHTSA recalls and owner complaints loaded for the page's model year (vehicle_buy_extras) */
+  safety?: { year: number | null; recalls: Array<{ campaign: string; date: string | null; component: string | null; summary: string | null }> | null; complaints: { total: number; components: Array<{ component: string; n: number }> } | null } | null;
   maintenance?: { per_year_cents: number; per_10k_km_cents: number; assumptions: string; source: string; source_url: string } | null;
+}
+export interface CostFacts {
+  costs: Array<{ kind: 'oil' | 'tires' | 'rims'; basis: 'recorded' | 'entered'; n: number; amount_cents: number; low_cents: number | null; high_cents: number | null; dated_on: string; label: string | null; source_name: string | null; source_url: string | null }>;
+  value: { black_book_cents: number | null; purchase_cents?: number | null; n_purchase?: number; black_book_of_bought_cents?: number | null; n: number; msrp_cad: number | null; ask_min_cents: number | null; ask_max_cents: number | null } | null;
 }
 export interface DepthInput {
   path: string; facts: DepthFacts;
@@ -53,6 +61,11 @@ export interface DepthInput {
   place?: DepthPlace | null; pois?: DepthPoi[]; vehicle?: DepthVehicle | null;
   /** a comparison page: the company the searcher compared (named only as that) and whether it is a versus page */
   compare?: { company: string; versus: boolean } | null;
+  /** same-year, same-class models of other makes from the catalog (public.vehicle_rivals), and the events of /events with their sources */
+  rivals?: Array<{ name: string; path: string; l100: number | null; vclass: string | null }>;
+  /** public.vehicle_cost_facts: what the model's oil, tires and rims cost us (recorded) or an Admin entered (dated source), and its value (Black Book, asking prices) */
+  costFacts?: CostFacts | null;
+  events?: Array<{ name: string; city: string; when: string; path: string; sourceName: string; sourceUrl: string }>;
   related?: { cars?: Array<{ href: string; label: string }>; places?: Array<{ href: string; label: string }>; guides?: Array<{ href: string; label: string }> };
   topic?: string;
   /** sections the page already has in its own form (the car page's requirements) */
@@ -76,6 +89,25 @@ function specMap(specs: DepthSpec[]) {
 }
 
 /** The cost to drive 100 km: litres (or kWh) a 100 km times the price set in Program settings. */
+/** r50 hotfix 2: a full tank (tank litres x the litre price) or a full charge (battery kWh x the kWh price), and the
+ *  range: the published range when there is one, else the tank over the combined use. Null without real figures. */
+export function fullTank(v: { tankL?: number | null; batteryKwh?: number | null; l100?: number | null; kwh100?: number | null; rangeKm?: number | null; premium?: boolean }, fuel: DepthFacts['fuel']):
+  { what: string; cents: number; basis: string; rangeKm: number | null; rangeFrom: string; ev: boolean } | null {
+  if (!fuel) return null;
+  const ok = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
+  const published = ok(v.rangeKm) ? Math.round(v.rangeKm) : null;
+  if (ok(v.kwh100) && ok(v.batteryKwh) && fuel.kwhCents > 0) {
+    return { what: 'A full charge', cents: Math.round(v.batteryKwh * fuel.kwhCents), basis: `${v.batteryKwh} kWh at ${money(fuel.kwhCents, { cents: true })} a kWh`, ev: true,
+      rangeKm: published ?? Math.round((v.batteryKwh / v.kwh100) * 100), rangeFrom: published ? ' (the published range)' : ' (the battery over the rated use)' };
+  }
+  if (ok(v.tankL) && fuel.gasCents > 0) {
+    const c = fuel.gasCents + (v.premium ? fuel.premiumExtraCents : 0);
+    const est = ok(v.l100) ? Math.round((v.tankL / v.l100) * 100) : null;
+    return { what: 'A full tank', cents: Math.round(v.tankL * c), basis: `${v.tankL} L at ${money(c, { cents: true })} a litre of ${v.premium ? 'premium' : 'regular'}`, ev: false,
+      rangeKm: published ?? est, rangeFrom: published ? ' (the published range)' : ' (the tank over the combined rating)' };
+  }
+  return null;
+}
 export function costPer100(v: { l100?: number | null; kwh100?: number | null; premium?: boolean }, fuel: DepthFacts['fuel']): { cents: number; basis: string } | null {
   if (!fuel) return null;
   if (v.kwh100 && v.kwh100 > 0) return { cents: Math.round(v.kwh100 * fuel.kwhCents), basis: `${v.kwh100} kWh per 100 km at ${money(fuel.kwhCents, { cents: true })} a kWh` };
@@ -161,6 +193,12 @@ export function buildDepth(x: DepthInput): DepthText {
       attributions.push(`Highways: ${cf.source}`);
     }
     if (cf?.parking) { paras.push(T(`Parking in ${p.parentCity && p.kind === 'neighbourhood' ? p.parentCity : where}: ${cf.parking.text}`)); attributions.push(`Parking rule: ${cf.parking.source}`); }
+    // r50 hotfix 2 (the owner: local gas prices on every place page): the pump prices the site prices fuel with
+    // (Program settings, set weekly by staff), named as such; none when they are not set
+    if (p.region === 'CA-ON' && f.fuel?.gasCents) {
+      paras.push(T(`Fuel: we price gas at ${money(f.fuel.gasCents, { cents: true })} a litre of regular${f.fuel.premiumExtraCents ? ` and ${money(f.fuel.gasCents + f.fuel.premiumExtraCents, { cents: true })} of premium` : ''}${f.fuel.kwhCents ? `, and charging at ${money(f.fuel.kwhCents, { cents: true })} a kWh` : ''}, the Toronto area pump prices we use for fuel costs this week.`));
+      attributions.push('Fuel prices: the pump prices CarmaCars uses, updated by staff');
+    }
     let table: DepthTable | undefined;
     const lists = (x.pois ?? []).filter((q) => q.km <= 5 && q.kind !== 'parking_lot' && q.kind !== 'street_parking');
     if (lists.length) {
@@ -236,6 +274,17 @@ export function buildDepth(x: DepthInput): DepthText {
       paras.push(T(`Estimated cost to drive 100 km: ${money(cost.cents, { cents: true })} (${cost.basis}, the price set on this site).`));
       faq.push({ question: `How much does it cost to drive the ${v.name} 100 km?`, answer: T(`About ${money(cost.cents, { cents: true })}: ${cost.basis}.`) });
     }
+    // r50 hotfix 2 (the owner): a full tank or a full charge at the site's fuel prices, and how far it goes, only from real figures
+    const tank = Number(s.one('tank_l')?.value ?? NaN), batt = Number(s.one('battery_kwh')?.value ?? NaN), range = Number(s.one('range_km')?.value ?? NaN);
+    const full = fullTank({ tankL: tank, batteryKwh: batt, l100, kwh100: kwh, rangeKm: range, premium: v.premium }, f.fuel);
+    if (full) {
+      paras.push(T(`${full.what} of the ${v.name}: about ${money(full.cents, { cents: true })} (${full.basis})${full.rangeKm ? `, for about ${full.rangeKm.toLocaleString('en-CA')} km${full.rangeFrom}` : ''}.`));
+      faq.push({ question: `How much does it cost to ${full.ev ? 'charge' : 'fill up'} the ${v.name}?`, answer: T(`About ${money(full.cents, { cents: true })} for ${full.what.toLowerCase()}: ${full.basis}.${full.rangeKm ? ` It goes about ${full.rangeKm.toLocaleString('en-CA')} km${full.rangeFrom}.` : ''}`) });
+    }
+    const UNIT2: Record<string, string> = { per_day: ' a day', per_item: ' each', flat: '' };
+    const ao = (f.addOns ?? []).filter((a) => a.unit in UNIT2);
+    if (ao.length) paras.push(T(`Add-ons you can book with the ${v.name}: ${list(ao.map((a) => `${a.label.toLowerCase()} ${money(a.amountCents)}${UNIT2[a.unit]}${a.capCents ? ` (up to ${money(a.capCents)} a rental)` : ''}`))}, before HST.`));
+    if (f.payments?.length) paras.push(T(`You can pay by ${list(f.payments)}.`));
     const colours = s.many('paint_colour');
     if (colours.length) paras.push(T(`Factory paint colours: ${list(colours.map((c) => (c.code ? `${c.value} (${c.code})` : c.value)))}.`));
     const feats = s.many('features');
@@ -252,14 +301,73 @@ export function buildDepth(x: DepthInput): DepthText {
     }
     const ratings = kitRatings(v.specs);
     if (ratings.length) {
-      sections.push({ id: 'ratings', heading: `${v.name}: ratings out of 10`, paras: [RATING_METHOD], table: { head: ['Feature', 'Out of 10', 'From'], rows: ratings.map((r) => [r.label, String(r.score), r.basis]) } });
+      sections.push({ id: 'ratings', heading: `${v.name}: ratings out of 10`, paras: [RATING_METHOD], bars: ratings.map((r) => ({ label: r.label, value: r.score, max: 10 })), table: { head: ['Feature', 'Out of 10', 'From'], rows: ratings.map((r) => [r.label, String(r.score), r.basis]) } });
+      const ds = drivingScore(v.specs);
+      if (ds) { sections.push({ id: 'driving-score', heading: `${v.name}: driving score`, paras: [T(`The ${v.name} scores ${ds.score} out of 10 as a rental to drive, ${ds.basis}.`)] }); faq.push({ question: `What is the driving score of the ${v.name}?`, answer: `${ds.score} out of 10, ${ds.basis}.` }); }
       const pk = ratings.find((r) => r.label === 'Parkability');
       if (pk) faq.push({ question: `Is the ${v.name} easy to park?`, answer: `It scores ${pk.score} out of 10 for parkability (${pk.basis}).` });
     }
+    const cf = x.costFacts;
+    if (cf?.costs.length) {
+      const KIND = { oil: 'Oil change', tires: 'Tires', rims: 'Rims' } as const;
+      const rows = cf.costs.map((c) => [c.label ?? KIND[c.kind], c.basis === 'entered' ? money(c.amount_cents) : `${money(c.amount_cents)}${c.n > 1 && c.low_cents !== null && c.high_cents !== null ? ` (${money(c.low_cents)} to ${money(c.high_cents)})` : ''}`,
+        c.basis === 'entered' ? `${c.source_name}, ${c.dated_on}` : `What it cost CarmaCars, ${c.n} ${c.n === 1 ? 'job' : 'jobs'}, latest ${c.dated_on}`]);
+      sections.push({ id: 'costs', heading: `${v.name}: oil, tire and rim costs`, paras: [T('Prices before HST. "What it cost CarmaCars" is the middle price of our own recorded jobs on this make and model; the others are a shop\'s price with its source and date. A price today can differ.')], table: { head: ['Item', 'Cost', 'From'], rows } });
+      for (const c of cf.costs) if (c.source_url) attributions.push(`Price: ${c.source_url}`);
+    }
+    // estimates for what no source gave (owner Dec 5): shown as estimates, with the rule, only where the real figure is missing
+    const have = new Set((cf?.costs ?? []).map((c) => c.kind));
+    const est = estimateFigures(v.specs, v.year ?? null, v.segment ?? null).filter((e) => !(e.item === 'Oil change' && have.has('oil')) && !(e.item.startsWith('Tires') && have.has('tires')) && !(e.item.startsWith('Rims') && have.has('rims')));
+    if (est.length) sections.push({ id: 'estimates', heading: `${v.name}: estimated figures`, paras: [T(`CarmaCars' estimates for ${ESTIMATE_DATE}, worked out from the figures above with the rule shown. Prices are Ontario retail before HST. They are not quotes or measurements.`)], table: { head: ['Item', 'Estimate', 'How we worked it out'], rows: est.map((e) => [e.item, e.value, e.basis]) } });
+    const cv = cf?.value;
+    if (cv && (cv.black_book_cents || cv.ask_min_cents || cv.purchase_cents)) {
+      const paras: string[] = [];
+      if (cv.black_book_cents) paras.push(T(`The Canadian Black Book average trade-in value of our ${v.name}${cv.n > 1 ? ` (${cv.n} cars)` : ''} is ${money(cv.black_book_cents)}${cv.msrp_cad ? `, ${Math.round((1 - cv.black_book_cents / cv.msrp_cad) * 100)}% ${cv.black_book_cents <= cv.msrp_cad ? 'below' : 'above'} its ${money(cv.msrp_cad)} CAD list price` : ''}.`));
+      if (cv.purchase_cents && cv.black_book_of_bought_cents) paras.push(T(`We paid ${money(cv.purchase_cents)} on average${cv.n_purchase && cv.n_purchase > 1 ? ` for ${cv.n_purchase} of these cars` : ''}, before HST. Their Canadian Black Book trade-in value today averages ${money(cv.black_book_of_bought_cents)}, ${Math.round((1 - cv.black_book_of_bought_cents / cv.purchase_cents) * 100)}% ${cv.black_book_of_bought_cents <= cv.purchase_cents ? 'below' : 'above'} what we paid.`));
+      if (cv.ask_min_cents) paras.push(T(`${cv.ask_max_cents && cv.ask_max_cents !== cv.ask_min_cents ? `Our cars of this model for sale are asking ${money(cv.ask_min_cents)} to ${money(cv.ask_max_cents)}` : `A car of this model for sale from us is asking ${money(cv.ask_min_cents)}`}.`));
+      sections.push({ id: 'value', heading: `${v.name}: value`, paras });
+    }
+    const rv = x.rivals ?? [];
+    if (rv.length) {
+      const cls = rv[0]!.vclass;
+      sections.push({ id: 'rivals', heading: `Cars that compete with the ${v.name}`, paras: [T(`Other makes' models of the same model year in the same EPA class${cls ? ` (${cls.toLowerCase()})` : ''}, from the vehicle catalogue: ${list(rv.map((r) => `${r.name}${r.l100 ? ` (${r.l100} L/100 km combined)` : ''}`))}.`)], links: rv.map((r) => ({ href: r.path, label: r.name })) });
+      faq.push({ question: `What cars compete with the ${v.name}?`, answer: T(`${list(rv.map((r) => r.name))}, the other makes of its class and model year.`) });
+    }
+    const ev = x.events ?? [];
+    if (ev.length) {
+      sections.push({ id: 'events', heading: `Events to drive to in a ${v.name}`, paras: [T(`Events on our events page: ${list(ev.map((e) => `${e.name}, ${e.city} (${e.when})`))}.`), `Sources: ${list([...new Set(ev.map((e) => e.sourceName))])}.`], links: ev.map((e) => ({ href: e.path, label: e.name })) });
+      for (const e of ev) attributions.push(`Events: ${e.sourceUrl}`);
+    }
+    const lf = luggageFit(v.specs);
+    if (lf) sections.push({ id: 'luggage-fit', heading: `${v.name}: how much luggage fits`, paras: [T(lf.basis)], table: { head: ['Bag', 'Fits'], rows: lf.rows } });
+    const rt = renterTypes(v.specs);
+    if (rt.length) { sections.push({ id: 'who-for', heading: `Who the ${v.name} suits`, paras: [T(`From its own figures: ${list(rt.map((r) => `${r.type.toLowerCase()} (${r.why})`))}.`)] }); faq.push({ question: `Who is the ${v.name} best for?`, answer: T(`${list(rt.map((r) => r.type.toLowerCase()))}, going by its figures.`) }); }
     if (v.maintenance) {
       const m = v.maintenance;
       sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, paras: [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
       attributions.push(`Maintenance costs: ${m.source_url}`);
+    }
+  }
+
+  if (x.vehicle) {
+    const v = x.vehicle;
+    const sf = v.safety;
+    if (sf && (sf.recalls || sf.complaints)) {
+      const rc = sf.recalls ?? [];
+      const cm = sf.complaints;
+      const yr = sf.year ? `${sf.year} ` : '';
+      const paras: string[] = [];
+      let table: DepthTable | undefined;
+      if (sf.recalls) paras.push(rc.length ? T(`NHTSA lists ${rc.length} recall ${rc.length === 1 ? 'campaign' : 'campaigns'} for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`) : T(`NHTSA lists no recall campaign for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`));
+      if (cm && cm.total > 0) paras.push(T(`Owners filed ${cm.total.toLocaleString('en-CA')} ${cm.total === 1 ? 'complaint' : 'complaints'} with NHTSA${cm.components.length ? `, most often about ${list(cm.components.slice(0, 3).map((k) => `${k.component.toLowerCase()} (${k.n})`))}` : ''}.`));
+      else if (cm) paras.push('No owner complaints are on file with NHTSA for this model year.');
+      if (rc.length) {
+        for (const k of rc.slice(0, 5)) if (k.summary) paras.push(T(`Campaign ${k.campaign}${k.component ? `, ${k.component.toLowerCase()}` : ''}: ${k.summary}`));
+        table = { head: ['Campaign', 'Date', 'Component'], rows: rc.slice(0, 20).map((k) => [k.campaign, k.date ?? '', k.component?.toLowerCase() ?? '']) };
+      }
+      paras.push('These are US NHTSA records, counts and summaries as filed; they are not a rating. A US recall often has a Canadian twin from Transport Canada.');
+      sections.push({ id: 'issues', heading: `${yr}${v.name}: common issues and recalls`, paras, table });
+      attributions.push('Recalls and complaints: NHTSA (US National Highway Traffic Safety Administration)');
     }
   }
 

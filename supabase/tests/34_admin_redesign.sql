@@ -29,8 +29,8 @@ select test.eq('access: Admin > Settings shows who holds the role, each allowed'
   (select bool_and((h ->> 'allowed')::boolean) from jsonb_array_elements(test.ar_read('ar_admin', 'admin_access') -> 'holders') h), true);
 select test.throws('access: the list is for Admins', $$select test.ar_read('ar_cs', 'admin_access')$$, '');
 select test.throws('access: an address that holds the role stays on the list', $$select test.ar_do('ar_admin', 'admin_access_save', '{"emails":["owner@carmacars.ca"]}')$$, 'stays on the list');
-insert into test.ar select 'acc', test.ar_do('ar_admin', 'admin_access_save', '{"emails":["rent@carmacars.ca","abbas@carmacars.ca"]}');
-select test.eq('access: adding an address is saved and audited', ((test.arv('acc') -> 'allowed') ? 'abbas@carmacars.ca') || '/' || (select count(*) from audit_log where action = 'admin_access_save'), 'true/1');
+insert into test.ar select 'acc', test.ar_do('ar_admin', 'admin_access_save', '{"emails":["rent@carmacars.ca","owner2@carmacars.ca"]}');
+select test.eq('access: adding an address is saved and audited', ((test.arv('acc') -> 'allowed') ? 'owner2@carmacars.ca') || '/' || (select count(*) from audit_log where action = 'admin_access_save'), 'true/1');
 select test.ar_do('ar_admin', 'admin_access_save', '{"emails":["rent@carmacars.ca"]}');
 
 -- ================================================================ 2. sample photos
@@ -38,8 +38,8 @@ select test.mk_owner('ar_owen');
 select test.mk_vehicle('ARS', 'ar_owen');
 update vehicles set body_type = 'Sport Utility Vehicle (SUV)' where id = test.id('vehicle:ARS');
 select test.eq('samples: the body type is read from the car (an SUV)', app.sample_body_key(test.id('vehicle:ARS')), 'suv');
-select test.eq('samples: no real photo: the car uses sample photos, the studio SUV stand-ins (0073)',
-  app.vehicle_uses_sample_photos(test.id('vehicle:ARS')) || '/' || (app.vehicle_sample_photos(test.id('vehicle:ARS')) -> 0 ->> 'path' like '/sample-photos/studio/suv/%/lead/%.svg') || '/' || (app.vehicle_sample_photos(test.id('vehicle:ARS')) -> 0 ->> 'sample'),
+select test.eq('samples: no real photo: the car uses sample photos, the studio SUV stand-ins (0073), the side profile first (REQ-144, 5400)',
+  app.vehicle_uses_sample_photos(test.id('vehicle:ARS')) || '/' || (app.vehicle_sample_photos(test.id('vehicle:ARS')) -> 0 ->> 'path' like '/sample-photos/studio/suv/%/side/%.svg') || '/' || (app.vehicle_sample_photos(test.id('vehicle:ARS')) -> 0 ->> 'sample'),
   'true/true/true');
 select test.eq('samples: while publishing, no photo problem for a car that uses samples (the checklist still shows photos to do)',
   (select cardinality(app.listing_photo_problems(test.id('vehicle:ARS'))) > 0) || '/' || (select set_config('app.sample_photos_ok', test.id('vehicle:ARS')::text, true) is not null)
@@ -60,13 +60,13 @@ select test.eq('samples: staff see the car in "Using sample photos"', (select co
   where (u ->> 'vehicle_id')::uuid = test.id('vehicle:ARS')), 1::bigint);
 insert into vehicle_listings (vehicle_id, status, headline, description, features, faq) values (test.id('vehicle:ARS'), 'draft', 'x', 'x', '{}', '[]'::jsonb) on conflict (vehicle_id) do nothing;
 update vehicle_listings set status = 'published', slug = coalesce(slug, 'ar-sample-suv') where vehicle_id = test.id('vehicle:ARS');
-select test.eq('samples: the public page and the card show the Photos coming soon photo, marked as a sample (3701; no real photo, no plate check)',
+select test.eq('samples: the public page and the card show the sample photos, marked as samples (5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50; no real photo, no plate check)',
   (app.public_listing_photos(test.id('vehicle:ARS')) -> 0 ->> 'label') || '/' || coalesce(app.public_listing_row(test.id('vehicle:ARS')) ->> 'sample_photos', 'null'),
-  'Photos coming soon/' || coalesce((app.public_listing_row(test.id('vehicle:ARS')) ->> 'sample_photos'), 'null'));
+  'Sample photo/' || coalesce((app.public_listing_row(test.id('vehicle:ARS')) ->> 'sample_photos'), 'null'));
 insert into vehicle_photos (vehicle_id, shot_type, angle, status, processed_path, original_path, is_public, is_cover, sort_order, plate_status)
 select test.id('vehicle:ARS'), (select code from listing_shot_types where is_public order by seq limit 1), (select code from listing_shot_types where is_public order by seq limit 1), 'approved', 'vehicles/ars/front.jpg', 'vehicles/ars/front-original.jpg', true, true, 1, 'not_visible';
-select test.eq('samples: a real photo ends the samples but is never public (3701): the Photos coming soon photo stays until a render passes', app.vehicle_uses_sample_photos(test.id('vehicle:ARS')) || '/' || (app.public_listing_photos(test.id('vehicle:ARS')) -> 0 ->> 'path'),
-  'false//studio/coming-soon.jpg');
+select test.eq('samples: a real photo replaces the samples at once (5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50)', app.vehicle_uses_sample_photos(test.id('vehicle:ARS')) || '/' || (app.public_listing_photos(test.id('vehicle:ARS')) -> 0 ->> 'path'),
+  'false/vehicles/ars/front.jpg');
 select test.eq('samples: with a real photo the usual photo rules apply again', cardinality(app.listing_photo_problems(test.id('vehicle:ARS'))) > 0, true);
 select test.eq('samples: deleting a library photo returns its file to remove', test.ar_do('ar_admin', 'sample_photo_delete', jsonb_build_object('id', test.arv('lib') ->> 'id')) ->> 'path', 'samples/mb-c300.jpg');
 

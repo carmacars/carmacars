@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -84,4 +85,24 @@ test('phone alert keys: made only when the vault has no pair; a P-256 pair in ba
   assert.equal(Buffer.from(pub!, 'base64url')[0], 4, 'an uncompressed point');
   assert.match(priv!, /^[A-Za-z0-9_-]{43}$/);
   assert.notEqual(run('scripts/deploy/vapid.sh', ['make']).trim(), `${pub} ${priv}`);
+});
+
+// 2026-12-04: Quo turned its webhook off on Dec 2: the website on the server had QUO_API_KEY but no QUO_WEBHOOK_SECRET
+// (only the ci deploy job read it from the vault), so every delivery got 401
+test('the website on the server never ships a Quo key without the webhook secret, and the secrets step gives both', () => {
+  const env = { QUO_API_KEY: 'k', QUO_WEBHOOK_SECRET: '', CALLS_PROVIDER: 'off', GITHUB_ACTIONS: '' };
+  const envfile = (e: Record<string, string>) => execFileSync('bash', [join(ROOT, 'scripts/deploy/web-vps.sh'), 'envfile', '/dev/null'], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ...e } });
+  assert.throws(() => envfile(env), (e: { stdout?: string }) => /QUO_WEBHOOK_SECRET is not/.test(String(e.stdout)));
+  assert.match(envfile({ ...env, QUO_WEBHOOK_SECRET: 'whsec_x' }), /names written/);
+  const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
+  const secrets = sh.slice(sh.indexOf('\nsecrets()'), sh.indexOf('\n}\n', sh.indexOf('\nsecrets()')));
+  assert.match(secrets, /quo_webhook_secret:QUO_WEBHOOK_SECRET/);
+  assert.match(secrets, /auth_sms_hook_secret:AUTH_SMS_HOOK_SECRET/);
+});
+
+test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site cannot spend on Google AI', () => {
+  for (const f of ['scripts/deploy/web-vps.sh', '.github/workflows/deploy-vps.yml', '.github/workflows/ci.yml']) {
+    const text = readFileSync(join(ROOT, f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+    assert.doesNotMatch(text, /GEMINI_API_KEY/, `${f} still passes GEMINI_API_KEY`);
+  }
 });

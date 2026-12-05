@@ -11,7 +11,9 @@
 .car-card__slide { position: absolute; inset: 0; opacity: 0; }
 .car-card__slide.is-on { opacity: 1; }
 .car-card__slide > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.car-card__slide:empty { background: var(--k-dark-1, #111); }
+.car-card__slide:empty { background: var(--grey-950); }
+/* REQ-144: a render shown at the sample car's size (lib/car-fit.ts) may leave the frame's edge: the studio's dark shows there */
+.car-card__slide:has(> img[style*="transform"]) { background: var(--grey-950); overflow: hidden; }
 .car-card__media > span:not(.car-drive) { z-index: 3; pointer-events: none; }
 
 /* the dots: where you are (fixed size, so nothing shifts) */
@@ -45,10 +47,10 @@
 .car-card.is-driving .car-drive { visibility: visible; }
 .car-card.is-driving .car-card__dots { opacity: 0; }
 .car-drive img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.car-drive__floor, .car-drive__lift, .car-drive__car, .car-drive__body, .car-drive__ghost { position: absolute; inset: 0; }
+.car-drive__fit, .car-drive__floor, .car-drive__lift, .car-drive__car, .car-drive__body, .car-drive__ghost { position: absolute; inset: 0; }
 .car-drive__body, .car-drive__ghost { -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; mask: var(--m) 0 0 / 100% 100% no-repeat; }
-.car-drive__floor { -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: var(--m) 0 0 / 100% 100% no-repeat, linear-gradient(#000 0 0); mask-composite: exclude; }
+.car-drive__floor { -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor;
+  mask: var(--m) 0 0 / 100% 100% no-repeat, linear-gradient(var(--black) 0 0); mask-composite: exclude; }
 .car-drive__body { transform-origin: var(--rear-x, 80%) var(--floor-y, 80%); }
 .car-drive__ghost { opacity: 0; }
 .car-drive--mirror { --dir: -1; }
@@ -110,3 +112,20 @@
 @keyframes car-drive-blur-2 { 0%, 34% { opacity: 0; transform: none; } 66%, 100% { opacity: 0.16; transform: translateX(calc(var(--dir, 1) * 11%)); } }
 @keyframes car-drive-back { from { opacity: 1; } to { opacity: 0; } }
 @keyframes car-drive-floor { 0%, 14% { opacity: 1; } 60%, 100% { opacity: 0; } }
+
+/* Save and Compare on a card, the lists bar and the compare table (REQ-658, src/features/car-lists) */
+.car-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.car-actions__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--grey-200); border-radius: var(--ui-r-pill); background: var(--white); font-weight: 600; cursor: pointer; }
+.car-actions__btn svg { width: 16px; height: 16px; }
+.car-actions__btn[aria-pressed="true"] { border-color: var(--black); }
+.car-actions__note { flex-basis: 100%; margin: 0; }
+.lists-bar { position: sticky; bottom: 0; z-index: 5; background: var(--white); border-top: 1px solid var(--grey-200); padding: 10px 0; }
+.lists-bar__in { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.compare-table { border-collapse: collapse; width: 100%; min-width: 520px; }
+.compare-table th, .compare-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grey-200); }
+.compare-table thead th { display: grid; gap: 2px; }
+.compare-scroll { overflow-x: auto; }
+/* REQ-454: the CarmaCars mark sits small in the corner of every car photo (cards here, the car page's gallery below) */
+.car-card__media::before { content: ""; position: absolute; z-index: 2; right: 8px; bottom: 8px; width: 22px; height: 22px; background: url('/brand/carma-mark-white.svg') center / contain no-repeat; opacity: 0.8; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); pointer-events: none; }
+.gallery__mark { position: relative; display: block; height: 0; z-index: 2; pointer-events: none; }
+.gallery__mark i { position: absolute; right: var(--s-3); top: var(--s-3); width: 28px; height: 28px; background: url('/brand/carma-mark-white.svg') center / contain no-repeat; opacity: 0.8; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); }

@@ -277,16 +277,19 @@ select test.eq('shipped: the status, the tracking, and its cost in the books (ac
 select test.eq('the owner''s tab shows Shipped', (select m #>> '{request,status}' from jsonb_array_elements(public.owner_portal_rewards(test.id('zrw_olga')) -> 'milestones') m where m ->> 'kind' = 'merch_kit'), 'shipped');
 select test.ok('the owner was told at each step (ready is not sent after redeeming)', (select count(*) from app_events where code = 'owner_reward_update' and entity_id = test.id('owner:zrw_olga') and payload ->> 'reward_title' in ('Your merch kit is on our list to ship', 'Your merch kit has shipped')) = 2);
 
--- refer an owner: $100 once their car has been live 30 days, a line on the statement, in the books
-insert into owner_referral_links (referrer_owner_id, referred_owner_id) values (test.id('owner:zrw_olga'), test.id('owner:zrw_newo'));
+-- refer an owner: $100 once they have been with us 180 days (6 months, 5250) with a car live, a line on the statement, in the books
+insert into owner_referral_links (referrer_owner_id, referred_owner_id, share_bps) values (test.id('owner:zrw_olga'), test.id('owner:zrw_newo'), 0);   -- a share above 0 earns no credit (5290)
 insert into vehicle_listings (vehicle_id, slug, status, first_published_at, published_at) values (test.id('vehicle:zrw_other'), 'zrw-other-car', 'published', now() - interval '10 days', now() - interval '10 days')
 on conflict (vehicle_id) do update set status = 'published', first_published_at = now() - interval '10 days';
 select app.owner_reward_sync(test.id('owner:zrw_olga'));
 select test.eq('live 10 days: no credit yet', (select count(*) from owner_reward_ledger where owner_id = test.id('owner:zrw_olga') and kind = 'refer_owner'), 0::bigint);
 update vehicle_listings set first_published_at = now() - interval '31 days' where vehicle_id = test.id('vehicle:zrw_other');
 select app.owner_reward_sync(test.id('owner:zrw_olga'));
+select test.eq('live 31 days: no credit yet (6 months, 5250)', (select count(*) from owner_reward_ledger where owner_id = test.id('owner:zrw_olga') and kind = 'refer_owner'), 0::bigint);
+update vehicle_listings set first_published_at = now() - interval '181 days' where vehicle_id = test.id('vehicle:zrw_other');
 select app.owner_reward_sync(test.id('owner:zrw_olga'));
-select test.eq('live 31 days: a $100 credit, once: an open statement credit and an expense',
+select app.owner_reward_sync(test.id('owner:zrw_olga'));
+select test.eq('live 181 days: a $100 credit, once: an open statement credit and an expense',
   (select count(*) || '|' || max(g.amount_cents) || '|' || max(c.kind) || '|' || max(c.status) || '|' || max(e.category) from owner_reward_ledger g join owner_credits c on c.id = g.owner_credit_id join company_expenses e on e.id = g.expense_id
     where g.owner_id = test.id('owner:zrw_olga') and g.kind = 'refer_owner'), '1|10000|reward_credit|open|owner_reward');
 select test.ok('the credit''s words are the statement line', (select description like 'Owner rewards: you referred %($100.00 credit)' from owner_credits where owner_id = test.id('owner:zrw_olga') and kind = 'reward_credit'));
@@ -345,14 +348,20 @@ select test.eq('regenerated: a new draft in the same slot', (select status || '|
 select test.throws('a long dash is refused in a caption', $$select app.social_cal_save(test.id('zrw_sara'), jsonb_build_object('id', (select id from zrw_p where slot_no = 2), 'caption', 'A ' || chr(8212) || ' B'))$$, 'long dash');
 
 -- approve: the queue, per channel, at the best time; a story by hand; a reel needs its video
+select test.throws('a photo post needs a picture made for social media, not the website photo', $$select app.social_cal_decide(test.id('zrw_sara'), jsonb_build_object('id', (select id from zrw_p where slot_no = 1), 'action', 'approve'))$$, 'made for social media');
+insert into social_images (vehicle_id, format, path, bytes) values
+  (test.id('vehicle:zrw_car'), 'feed', 'vehicles/' || test.id('vehicle:zrw_car') || '/social/img-' || test.id('zrw-img1') || '.jpg', 200000),
+  (null, 'story', 'site/social/img-' || test.id('zrw-img2') || '.jpg', 200000);
 select app.door(test.id('zrw_sara'), 'aal2', 'va_do', 'social_cal_decide', jsonb_build_object('id', (select id from zrw_p where slot_no = 1), 'action', 'approve', '_va', 'sales'));
 select test.eq('approved photo: one queue row per channel at its best time, the tags on the caption, through Meta',
   (select string_agg(q.channel || '@' || to_char(q.scheduled_at at time zone 'America/Toronto', 'HH24:MI') || ':' || q.by_hand || ':' || q.format, ',' order by q.channel) || '|' || bool_and(q.caption like 'ZRW edited caption.%#CarmaCars%')
      from social_queue q where q.draft_id = (select id from zrw_p where slot_no = 1)), 'facebook_page@09:30:false:photo,instagram@12:00:false:photo|true');
 select app.social_cal_decide(test.id('zrw_sara'), jsonb_build_object('id', (select id from zrw_p where slot_no = 2), 'action', 'approve'));
-select test.eq('a story is posted by hand', (select string_agg(channel || ':' || by_hand, ',') from social_queue where draft_id = (select id from zrw_p where slot_no = 2)), 'instagram:true');
-select test.throws('a reel needs a short video first', $$select app.social_cal_decide(test.id('zrw_sara'), jsonb_build_object('id', (select id from zrw_p where slot_no = 3), 'action', 'approve'))$$, 'needs a short video');
-insert into social_videos (id, vehicle_id, path, mime, seconds, bytes) values (test.id('zrw-video'), test.id('vehicle:zrw_car'), 'vehicles/' || test.id('vehicle:zrw_car') || '/social/' || test.id('zrw-video') || '.mp4', 'video/mp4', 12, 2000000);
+select test.eq('a story is no longer posted by hand (REQ-765)', (select string_agg(channel || ':' || by_hand, ',') from social_queue where draft_id = (select id from zrw_p where slot_no = 2)), 'instagram:false');
+select test.throws('a reel needs filmed footage first', $$select app.social_cal_decide(test.id('zrw_sara'), jsonb_build_object('id', (select id from zrw_p where slot_no = 3), 'action', 'approve'))$$, 'needs filmed footage');
+insert into social_videos (id, vehicle_id, path, mime, seconds, bytes) values (test.id('zrw-slide'), test.id('vehicle:zrw_car'), 'vehicles/' || test.id('vehicle:zrw_car') || '/social/' || test.id('zrw-slide') || '.mp4', 'video/mp4', 12, 2000000);
+select test.throws('a photo slideshow is not a reel', $$select app.social_cal_decide(test.id('zrw_sara'), jsonb_build_object('id', (select id from zrw_p where slot_no = 3), 'action', 'approve'))$$, 'needs filmed footage');
+insert into social_videos (id, vehicle_id, path, mime, seconds, bytes, kind) values (test.id('zrw-video'), test.id('vehicle:zrw_car'), 'vehicles/' || test.id('vehicle:zrw_car') || '/social/' || test.id('zrw-video') || '.mp4', 'video/mp4', 12, 2000000, 'filmed');
 select app.social_cal_decide(test.id('zrw_sara'), jsonb_build_object('id', (select id from zrw_p where slot_no = 3), 'action', 'approve', 'music', 'A trending sound'));
 select test.eq('approved reel: the video on the Page, Instagram and TikTok, with the music picked at approval',
   (select string_agg(channel || ':' || media_kind, ',' order by channel) || '|' || max(music) from social_queue where draft_id = (select id from zrw_p where slot_no = 3)), 'facebook_page:video,instagram:video,tiktok:video|A trending sound');

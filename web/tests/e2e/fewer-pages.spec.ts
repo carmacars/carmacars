@@ -47,12 +47,16 @@ async function tabRow(page: Page, group: string, tab: string) {
 }
 
 const MERGED: Array<[string, string, Array<[string, string]>]> = [
-  ['/admin/money', 'Payments', [['day', 'By day'], ['payments', 'All payments'], ['refunds', 'Refunds'], ['deposits', 'Deposits'], ['disputes', 'Disputes'], ['reconciliation', 'Reconciliation']]],
+  ['/admin/money', 'Payments', [['day', 'By day'], ['payments', 'All payments'], ['refunds', 'Refunds'], ['disputes', 'Disputes'], ['reconciliation', 'Reconciliation']]],
+  // REQ-152: the deposits and their countdowns are the Deposits group of the same page
+  ['/admin/money', 'Deposits', [['deposits', 'Deposits'], ['countdowns', 'Countdowns']]],
   ['/admin/owner-money', 'Owner money', [['invoices', 'Invoices'], ['debits', 'Debits'], ['statements', 'Statements'], ['payouts', 'Payouts']]],
   ['/admin/insurers', 'Insurers', [['rates', 'Rates'], ['invoices', 'Invoices']]],
   ['/admin/damages', 'Damage and claims', [['damage', 'Damage'], ['incidents', 'Incidents'], ['claims', 'Claims']]],
   ['/admin/logs', 'Logs', [['emails', 'Emails'], ['blocked', 'Blocked addresses'], ['changes', 'Changes'], ['access', 'Data access']]],
-  ['/admin/renters', 'Renters', [['renters', 'Renters'], ['leads', 'Leads']]]
+  // REQ-152: the renter leads are a tab of Leads (Sales and marketing), on the same address
+  ['/admin/renters', 'Renters', [['renters', 'Renters']]],
+  ['/admin/renters', 'Leads', [['leads', 'Renter leads']]]
 ];
 // old address, where it goes (path and query)
 const MOVED: Array<[string, string]> = [
@@ -82,7 +86,7 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
   const page = await ctx.newPage();
   await signIn(page, admin.email, '/admin');
 
-  // the menu (r27, second cut): seven groups, 20 links; Cars, People, Marketing, Money and Settings are one link each
+  // the menu (r27, second cut): seven groups, 20 links; Cars, People, Sales and marketing, Money and Settings are one link each
   await page.goto('/admin/owner-money', { waitUntil: 'networkidle' });
   const nav = page.getByTestId('admin-nav');
   if (phone()) await page.getByTestId('nav-menu').click();
@@ -92,7 +96,7 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
   }
   // 20 since r27 (other branches may shorten Today and Bookings further, never lengthen them)
   expect(await nav.locator('.gn__links a, a.gn__single').count()).toBeLessThanOrEqual(20);
-  for (const l of ['Cars', 'People', 'Marketing', 'Money', 'Settings', 'Damage and claims', 'Reviews'])
+  for (const l of ['Cars', 'People', 'Sales and marketing', 'Money', 'Settings', 'Damage and claims', 'Reviews'])
     await expect(nav.getByRole('link', { name: new RegExp(`^${l}\\s*\\d*$`) })).toHaveCount(1);
   // Money is current on Owner money; the rows on top: Money's pages, then Owner money's tabs
   await expect(nav.locator('a[aria-current="page"]')).toHaveText(/^Money/);
@@ -103,7 +107,11 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
   if (phone()) await page.getByTestId('nav-menu').click();
 
   // every merged page, each tab: its own address, the tab row with the current tab, axe and no overflow
+  // REQ-152: two groups can share an address (/admin/money: Payments and Deposits); the address alone opens the first group's
+  const opened = new Set<string>();
   for (const [path, group, tabs] of MERGED) {
+    const first = !opened.has(path);
+    opened.add(path);
     for (const [i, [key, label]] of tabs.entries()) {
       const res = await page.goto(`${path}?tab=${key}`, { waitUntil: 'networkidle' });
       expect(res?.status(), `${path}?tab=${key}`).toBe(200);
@@ -112,8 +120,8 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
       // the revamped look (features/admin/revamp): on every page of the group
       await expect(page.locator('[data-revamp]')).toHaveCount(1);
       await check(page, `${path}?tab=${key}`);
-      if (i === 0) {
-        await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${group.toLowerCase().replace(/\W+/g, '-')}.png`, fullPage: true });
+      if (i === 0) await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${group.toLowerCase().replace(/\W+/g, '-')}.png`, fullPage: true });
+      if (i === 0 && first) {
         // the address alone opens the first tab
         await page.goto(path, { waitUntil: 'networkidle' });
         await tabRow(page, group, label);
@@ -155,7 +163,7 @@ test('admin: 20 menu links, the merged pages and their tabs, the old addresses, 
 
   // grouped pages keep their addresses and share a tab row
   // r27 consolidation: Company accounts and Staff pay are one Company group, Staff is Team, Ads and Channels are two groups
-  for (const [path, group, tab] of [['/admin/expenses', 'Company', 'Expenses'], ['/admin/money/field-pay', 'Company', 'Payroll'], ['/admin/referral-partners', 'Partners', 'Referral partners'],
+  for (const [path, group, tab] of [['/admin/expenses', 'Company', 'Expenses'], ['/admin/money/field-pay', 'Company', 'Payroll'], ['/admin/referral-partners', 'Partners and investors', 'Referral partners'],
     ['/admin/owners?view=checklist', 'Owners', 'Paid and signed'], ['/admin/applications', 'Owners', 'Applications'], ['/admin/hiring', 'Team', 'Hiring'], ['/admin/similar-cars', 'Listings', 'Similar cars'],
     ['/admin/marketing/report', 'Channels', 'Bookings by channel'], ['/admin/marketing/social', 'Ads', 'Social drafts']] as const) {
     await page.goto(path, { waitUntil: 'networkidle' });
@@ -192,14 +200,14 @@ test('staff Finance: Money with Admin\'s tabs and Owner money, each at its own a
   await page.goto('/staff/money', { waitUntil: 'networkidle' });
   const nav = page.getByTestId('va-nav');
   if (phone()) await page.getByTestId('nav-menu').click();
-  // the Finance group is always open, at most five links (r27 consolidation)
+  // the Finance group is always open and lists its pages (REQ-152: no More link, Deposits its own group)
   await expect(nav.getByTestId('nav-group-finance')).toHaveAttribute('aria-expanded', 'true');
   await expect(nav.getByRole('link', { name: 'Money', exact: true })).toHaveAttribute('aria-current', 'page');
-  for (const l of ['Owner money', 'Tolls and tickets', 'Turo trips', 'More finance', 'Bookings', 'Me']) await expect(nav.getByRole('link', { name: l, exact: true })).toHaveCount(1);
-  await expect(nav.locator('.gn__links a, a.gn__single')).toHaveCount(8);
+  for (const l of ['Deposits', 'Owner money', 'Tolls and tickets', 'Turo trips', 'Maintenance and expenses', 'Bookings', 'Me']) await expect(nav.getByRole('link', { name: l, exact: true })).toHaveCount(1);
+  await expect(nav.locator('.gn__links a, a.gn__single')).toHaveCount(9);
   if (phone()) await page.getByTestId('nav-menu').click();
   for (const [path, group, tab] of [['/staff/money', 'Money', 'To handle'], ['/staff/money?tab=day', 'Money', 'By day'], ['/staff/money?tab=payments', 'Money', 'All payments'], ['/staff/money?tab=refunds', 'Money', 'Refunds'],
-    ['/staff/money?tab=deposits', 'Money', 'Deposits'], ['/staff/money?tab=reconciliation', 'Money', 'Reconciliation'], ['/staff/owner-money?tab=invoices', 'Owner money', 'Invoices'], ['/staff/owner-money?tab=statements', 'Owner money', 'Statements']] as const) {
+    ['/staff/money?tab=deposits', 'Deposits', 'Deposits'], ['/staff/money?tab=reconciliation', 'Money', 'Reconciliation'], ['/staff/owner-money?tab=invoices', 'Owner money', 'Invoices'], ['/staff/owner-money?tab=statements', 'Owner money', 'Statements']] as const) {
     const res = await page.goto(path, { waitUntil: 'networkidle' });
     expect(res?.status(), path).toBe(200);
     await tabRow(page, group, tab);
@@ -222,9 +230,9 @@ test('staff Finance: Money with Admin\'s tabs and Owner money, each at its own a
   await sql.end();
 });
 
-// r50 (4000): customer service's group has Check-in visits, so the cs menu is eight links (five in its own group)
+// REQ-152: a role's group lists its pages: customer service 7 and Fleet 6, with To do, Bookings and Me
 // the r27 audit: each role's own group is always open, its jobs one tap away; a page group shows only the role's tabs
-for (const [fn, links, hub] of [['cs', 8, ['/staff/messages', 'Renters', 'Messages']], ['fleet', 8, ['/staff/checks', 'Checks', 'Daily checks']]] as const) {
+for (const [fn, links, hub] of [['cs', 10, ['/staff/messages', 'Renters', 'Messages']], ['fleet', 9, ['/staff/checks', 'Checks', 'Daily checks']]] as const) {
   test(`staff ${fn}: a short menu, the role's group open, page groups with the role's tabs`, async ({ browser }) => {
     test.setTimeout(120_000);
     const sql = db();

@@ -3,6 +3,8 @@
 -- slot already published, never before field_slots_auto_from; a cancelled one is not published again; a handover or return
 -- no slot covers gets a slot of its own (not before field_slots_auto_from); the hourly job does it. Fixtures "fsa".
 select test.suite('99 r45 field slots auto (2864)');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 
 select test.eq('on by default', (select column_default from test.shipped_defaults where column_name = 'field_slots_auto'), 'true');
 select test.eq('the default template: 10:00 to 17:00, one person, every second day from November 23, 2026',
@@ -49,7 +51,8 @@ select test.eq('the days before a slot already published are never filled in', (
 select test.mk_owner('fsa_o'); select test.mk_vehicle('FSA1', 'fsa_o'); select test.mk_renter('fsa_r');
 select test.mk_booking('CC-FSA1', 'FSA1', 'fsa_r', to_char(app.today() + 7, 'YYYY-MM-DD') || ' 22:00', to_char(app.today() + 9, 'YYYY-MM-DD') || ' 12:00', 'confirmed', 10000);
 select test.mk_booking('CC-FSA2', 'FSA1', 'fsa_r', to_char(app.today() + 2, 'YYYY-MM-DD') || ' 22:00', to_char(app.today() + 3, 'YYYY-MM-DD') || ' 08:00', 'confirmed', 10000);
-update program_settings set field_slots_auto_from = app.today() + 4;
+-- the window reaches the handover at any hour (6 days from now() ends before day 7 22:00 once Toronto's day is late: CI 46098506576)
+update program_settings set field_slots_auto_from = app.today() + 4, field_slots_auto_days = 10;
 select app.field_slots_auto_publish(now());
 select test.eq('the uncovered handover gets a covering slot; the return at 12:00 is in a shift already',
   (select string_agg(cover_leg, ',') from field_shift_slots where cover_booking_id = test.id('booking:CC-FSA1')), 'handover');

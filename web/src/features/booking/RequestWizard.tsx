@@ -1,9 +1,10 @@
 'use client';
+import { ReferrerPicker } from './ReferrerPicker';
 import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
 import Link from '@/components/Link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar } from '@/features/calendar/Calendar';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
@@ -29,13 +30,14 @@ import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
 import { addonsPayload } from '@/features/addons/model';
 import { useBookingGame } from '@/features/games/BookingGame';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
+import { StuckHelp } from './StuckHelp';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { gatePhone, usePhoneGate } from '@/features/phone-gate/usePhoneGate';
+import { addDriver, removeLastDriver, stepperHint } from './drivers-stepper';
 import { addressWords, driverRow, driversToOffer, fillFromProfile, licenceWords, profileFlags, type RenterProfile } from './profile-fill';
 import { HEARD_ABOUT, ageOn, checkRequest, dobIso, emptyRequest, migrateExtras, nonRefAllowed, stepOfKey, type RequestData, type RequestRules } from './schema';
 
-import { WhyDisabled } from '@/components/WhyDisabled';
 // Request to book: five steps (0066: add-ons have their own), autosaved to form_drafts (and this device) and resumable, one schema
 // checked here and again on the server, Turnstile, and one call to submit_booking_request with an
 // idempotency key. No card and no payment at this step.
@@ -47,6 +49,8 @@ export interface WizardProps {
   options: CarOption[]; initialCar: WizardCar | null; initialSlug: string | null; rules: RequestRules; airports: { code: string; name: string; surcharge_cents: number | null }[];
   tokens: LabelTokens & Record<'notice' | 'turnaround' | 'offerHours' | 'hst' | 'minAge' | 'licence' | 'addDrvPct' | 'cEarly' | 'c2' | 'nonRef' | 'winter' | 'winterCap' | 'baby' | 'babyCap' | 'maxDays' | 'brand', string>;
   agreeLine: string; ourAddress: string | null;
+  /** REQ-711: the business phone for the call-us note on the pricing steps (null when none is set) */
+  phone?: { tel: string; display: string } | null;
   /** the RentalCoverage suggestion's name when an Admin has turned it on, else null */
   affiliate?: string | null;
   /** 0280: the phone number box (site_facts().phone_gate) */
@@ -69,6 +73,7 @@ const band = (age: number | null) => (age === null ? '26_plus' : age < 21 ? '18_
 
 export function RequestWizard(p: WizardProps) {
   const router = useRouter();
+  const kiosk = (usePathname() ?? '').startsWith('/kiosk');
   const today = torontoToday();
   const [d, setD] = useState<RequestData>(() => ({ ...emptyRequest(), car: p.initialSlug ?? '' }));
   const [step, setStep] = useState(1);
@@ -95,6 +100,7 @@ export function RequestWizard(p: WizardProps) {
   const gateRequest = gateOn(p.gate, 'request');
   const [gatePh, setGatePh] = useState<string | null>(null);
   const [editPhone, setEditPhone] = useState(false);
+  const [focusDriver, setFocusDriver] = useState(-1);
   useEffect(() => {
     const g = gatePhone();
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -325,7 +331,7 @@ export function RequestWizard(p: WizardProps) {
       localStorage.removeItem(KEY);
     } catch { /* ignore */ }
     // r35a (1304): booked at once (a verified repeat renter): straight to Sign and pay
-    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}`;
+    const next = r.data.instant ? `/account/bookings/${encodeURIComponent(r.data.bookingNumber)}/checkout?instant=1` : `/book/sent/${encodeURIComponent(r.data.bookingNumber)}${now ? '?instant=no' : ''}${kiosk ? `${now ? '&' : '?'}kiosk=1` : ''}`;
     router.push(next, scrollOption(next));
   }
 
@@ -471,10 +477,11 @@ export function RequestWizard(p: WizardProps) {
               <span className="label" id="rq-add-l">Additional drivers</span>
               <p className="hint">{p.tokens.addDrvPct} of the car’s daily rate, a day, for each one. Each one needs a {p.tokens.licence} licence and signs the agreement.</p>
               <div className="qty">
-                <><button type="button" aria-label="Fewer additional drivers" disabled={!d.drivers.length} onClick={() => set('drivers', d.drivers.slice(0, -1))} aria-describedby="why-requestwizard-469">−</button><WhyDisabled id="why-requestwizard-469" why={((!d.drivers.length)) ? 'Add the drivers first' : null} /></>
+                <button type="button" aria-label="Fewer additional drivers" aria-describedby="rq-drivers-hint" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
                 <output aria-labelledby="rq-add-l">{d.drivers.length}</output>
-                <><button type="button" aria-label="More additional drivers" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => set('drivers', [...d.drivers, { first: '', last: '', email: '', licClass: '', dobY: '', dobM: '', dobD: '' }])} aria-describedby="why-requestwizard-471">+</button><WhyDisabled id="why-requestwizard-471" why={((d.drivers.length >= p.rules.maxAdditional)) ? 'That is the most additional drivers for this booking' : null} /></>
+                <button type="button" aria-label="More additional drivers" aria-describedby="rq-drivers-hint" data-testid="rq-add-driver" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => { set('drivers', addDriver(d.drivers, p.rules.maxAdditional)); setFocusDriver(d.drivers.length); }}>+</button>
               </div>
+              <p className="hint" id="rq-drivers-hint" data-testid="rq-drivers-hint">{stepperHint(d.drivers.length, p.rules.maxAdditional)}</p>
               <p className="error" role="alert">{err('drivers') ?? ''}</p>
             </div>
             {onFile.length > 0 && d.drivers.length < p.rules.maxAdditional && <p className="small" data-testid="rq-drivers-on-file">Drivers on your profile:{' '}
@@ -482,9 +489,9 @@ export function RequestWizard(p: WizardProps) {
             {d.drivers.map((x, i) => {
               const upd = (k: keyof typeof x, v: string) => { const n = d.drivers.slice(); n[i] = { ...x, [k]: v }; set('drivers', n); setErrors((e) => { const c = { ...e }; for (const kk of Object.keys(c)) if (kk.startsWith(`drivers.${i}.`)) delete c[kk]; return c; }); };
               return (
-                <fieldset className="panel stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
+                <fieldset className="ui-group stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
                   <div className="field-row">
-                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
+                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} autoFocus={focusDriver === i} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
                     <div className="field"><label className="label" htmlFor={`rq-ad${i}-last`}>Last name</label><input className="input" id={`rq-ad${i}-last`} value={x.last} onChange={(e) => upd('last', e.target.value)} /></div>
                   </div>
                   <div className={fieldCls(`drivers.${i}.email`)}><label className="label" htmlFor={`rq-ad${i}-email`}>Email</label><input className="input" id={`rq-ad${i}-email`} type="email" value={x.email} onChange={(e) => upd('email', e.target.value)} {...aria(`drivers.${i}.email`, `rq-ad${i}-email`)} />{errEl(`drivers.${i}.email`, `rq-ad${i}-email`)}</div>
@@ -496,7 +503,7 @@ export function RequestWizard(p: WizardProps) {
               <select className="select" id="rq-heard" value={d.heardAbout} onChange={(e) => set('heardAbout', e.target.value as RequestData['heardAbout'])} data-testid="rq-heard">
                 <option value="">Choose one</option>{HEARD_ABOUT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select></div>
-            <div className="field"><label className="label" htmlFor="rq-ref">Did someone refer you? <span className="opt">optional</span></label><input className="input" id="rq-ref" value={d.referrer} onChange={(e) => set('referrer', e.target.value)} aria-describedby="rq-ref-hint" /><p className="hint" id="rq-ref-hint">Their name, or the referral code from their flyer or card.</p></div>
+            <ReferrerPicker value={d.referrer} chosen={d.referrerKey} onChange={(text, key) => { set('referrer', text); set('referrerKey', key); }} />
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(1)}>Back</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(2)) show(3); }}>Continue to licence</button></div>
           </section>
 
@@ -620,6 +627,7 @@ export function RequestWizard(p: WizardProps) {
         </aside>
       </div>
       {game.popup}
+      <StuckHelp active={step === 4 || step === 5} stepKey={step} phone={p.phone ?? null} />
     </div>
   );
 }

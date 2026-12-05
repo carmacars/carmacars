@@ -10,7 +10,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
 import { OwnerForm } from '@/features/forms/OwnerForm';
 import { breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
-import { faqItems, fill, getStudioCovers, getFacts, getSettings, getTokens, slotPhoto } from '@/lib/site';
+import { faqItems, fill, getCutouts, getFacts, getSettings, getTokens, slotPhoto } from '@/lib/site';
 
 export const revalidate = 3600;
 const trail: Trail = [['Home', '/'], ['List your car']];
@@ -31,7 +31,7 @@ export default async function Owners() {
     <div className="p-owners">
       <JsonLd graph={[breadcrumbLd(trail, '/list-your-car'), faqLd(faq)]} />
       <section className="band band--hero on-dark">
-        <div className="band__media photo fx-drift"><SlotCars slot="owners.hero" photo={hero} studio={await getStudioCovers()} eager /></div>
+        <div className="band__media photo fx-drift"><SlotCars slot="owners.hero" photo={hero} cutouts={await getCutouts()} eager /></div>
         <div className="wrap band__inner"><div className="band__copy stack">
           <Crumbs trail={trail} />
           <p className="eyebrow">Owner program, {s.city}</p>
@@ -42,7 +42,7 @@ export default async function Owners() {
         </div></div>
       </section>
       <section className="facts on-dark" aria-label="Owner program at a glance"><div className="wrap"><dl className="facts__list">
-        <div><dt>Payout</dt><dd>{F('{{payoutDay}} of each month')}</dd></div><div><dt>Minimum term</dt><dd>None</dd></div><div><dt>Notice to leave</dt><dd>{F('{{noticeDays}} days')}</dd></div><div><dt>Security deposit</dt><dd>None</dd></div><div><dt>Your own use</dt><dd>Free when not booked</dd></div>
+        <div><dt>Payout</dt><dd>{F('{{payoutDay}} of each month')}</dd></div><div><dt>Minimum term</dt><dd>None</dd></div><div><dt>Notice to leave</dt><dd>{F('{{exitNotice}}')}</dd></div><div><dt>Security deposit</dt><dd>None</dd></div><div><dt>Your own use</dt><dd>Free when not booked</dd></div>
       </dl></div></section>
       <div className="section wrap" id="earnings"><EarningsCalculator data={calc} /></div>
       <section className="section" id="how" aria-labelledby="oh-how">
@@ -100,7 +100,7 @@ export default async function Owners() {
       </section>
       <section className="section on-dark" id="apply" aria-labelledby="oh-apply">
         <div className="wrap grid">
-          <div className="c-5 stack"><h2 className="d1" id="oh-apply">Put your car to work</h2><p className="lead muted">{F('Seven questions. We answer within {{ownerReply}} and arrange a call to confirm your fees and registration options. Applying commits you to nothing.')}</p></div>
+          <div className="c-5 stack"><h2 className="d1" id="oh-apply">Put your car to work</h2><p className="lead muted">{F('A short form. We answer within {{ownerReply}} and arrange a call to confirm your fees and registration options. Applying commits you to nothing.')}</p></div>
           <div className="c-6 s-7"><OwnerForm ownersEmail={f.email_aliases.owners ?? s.owners_email ?? undefined} ownerReply={t.ownerReply!} /></div>
         </div>
       </section>

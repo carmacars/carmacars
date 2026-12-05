@@ -75,6 +75,7 @@ async function signedBooking(sql: Sql, admin: string) {
   for (const k of ['damage', 'charges', 'fees', 'coverage', 'cancellation']) await sql`select public.server_esign_step(${s!.id}::uuid, 'initial', ${sql.json({ code: k, path: `esign/${s!.id}/initials-${k}.png` })})`;
   for (const k of ['esign', 'erecords', 'card']) await sql`select public.server_esign_step(${s!.id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
   await sql`select public.server_esign_step(${s!.id}::uuid, 'signature', ${sql.json({ method: 'drawn', path: `esign/${s!.id}/signature.png` })})`;
+  await sql`select public.server_esign_step(${s!.id}::uuid, 'full_name', jsonb_build_object('full_name', (select signer_name from esign_sessions where id = ${s!.id}::uuid)))`;
   await sql`select public.renter_sign_agreement(${b}::uuid, ${renter.id}::uuid, 'I sign.', ${sha}, '[]'::jsonb, null, ${`esign/${s!.id}/signature.png`}, '203.0.113.9', 'e2e')`;
   await sql`update rental_agreements set status = 'completed', completed_at = now() where booking_id = ${b} and status = 'signed'`;
   await sql`update signature_requests set status = 'completed', completed_at = now() where id = (select signature_request_id from bookings where id = ${b})`;
@@ -128,6 +129,7 @@ test('the Rental agreements card: missing fields filled; a material change signe
   await sql`update vehicles set replacement_value_cents = coalesce(replacement_value_cents, 3000000) where id = (select vehicle_id from bookings where id = ${bk.booking})`;
   await sql`update bookings set coverage_option = 3 where id = ${bk.booking}`;
   await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('agreement-tools').evaluate((d) => { (d as HTMLDetailsElement).open = true; }); // REQ-455: the tools fold away
   await page.getByTestId('agreement-more').getByText('More').click();
   await page.getByTestId('agreement-regenerate').click();
   await expect.poll(async () => (await sql`select count(*)::int n from agreement_versions where booking_id = ${bk.booking} and status = 'awaiting_signature'`)[0]!.n, { timeout: 90_000 }).toBe(1);

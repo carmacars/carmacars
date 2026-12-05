@@ -170,10 +170,14 @@ test('sitemaps: the index lists the place files; a file lists place pages by add
   expect(files.length).toBeGreaterThan(50);
   expect(files).toContain('/sitemap-places-rental.suv-rental.1.xml');
   expect(files).toContain('/sitemap-places-bodyshop.collision-repair.1.xml');
-  const one = await (await request.get('/sitemap-places-rental.suv-rental.1.xml')).text();
+  const oneRes = await request.get('/sitemap-places-rental.suv-rental.1.xml');
+  expect(oneRes.status()).toBe(200);
+  const one = await oneRes.text();
   expect(one).toContain('/car-rental/suv-rental/port-credit-mississauga-on');
   expect(one).not.toContain('/car-rental/suv-rental/cn-tower');
-  expect((await request.get('/sitemap-places-rental.nope.1.xml')).status()).toBe(200);
+  // REQ-167: a place file the index does not list (no such term) answers 404 (sitemap.ts placeSitemapFile), and the index never lists it
+  expect(files.some((f) => f.includes('.nope.'))).toBe(false);
+  expect((await request.get('/sitemap-places-rental.nope.1.xml')).status()).toBe(404);
   expect((await request.get('/sitemap-places-bad.xml')).status()).toBe(404);
   const pages = await (await request.get('/sitemap-pages.xml')).text();
   for (const p of ['/detailing', '/body-shop', '/place-data']) expect(pages).toContain(p);

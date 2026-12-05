@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import type { PhotoScope } from './angles';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { FUEL_EIGHTHS, confirmQuestion, selfieLive, type ReadingState } from './reading';
 
 // The odometer and fuel of a check-out or check-in (release 35, migration 0910). Two required photos beside the others:
@@ -68,13 +69,14 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
     } finally { setSelfieBusy(false); onBusy?.(false); }
   }
 
-  const typing = !!value.dash && !value.confirmed && state === 'unread';
+  // REQ-684: a reused reading is shown typed in, to check against the car
+  const typing = !!value.dash && !value.confirmed && (state === 'unread' || (state === 'idle' && !!value.reused));
   return (
     <fieldset className="stack ho-reading" data-testid={testId}>
       <legend className="label">Odometer and fuel (required)</legend>
       <div className="field">
         <label className="label" htmlFor={`${testId}-dash`}>1. Photo of the dashboard: odometer and fuel gauge</label>
-        <input className="input" id={`${testId}-dash`} type="file" accept="image/*" onChange={(e) => { void pickDash(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-dash`} />
+        <input className="input" id={`${testId}-dash`} type="file" accept={PHOTO_ACCEPT} onChange={(e) => { void pickDash(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-dash`} />
         <p className="small muted">{state === 'reading' ? 'Reading the dashboard' : value.dash ? 'Dashboard photo added.' : 'From the camera roll or take it now.'}</p>
       </div>
       {state === 'read' && value.ai && !value.confirmed && (
@@ -96,11 +98,11 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
               <option value="">Pick the level</option>{FUEL_EIGHTHS.map(([l, p]) => <option key={l} value={String(p)}>{l}</option>)}</select></div>
         </div>
       )}
-      <div className="field">
+      {value.reused ? <p className="small muted" data-testid={`${testId}-selfie-reused`}>2. Selfie: not needed, the photos and readings are reused from the earlier report.</p> : <div className="field">
         <label className="label" htmlFor={`${testId}-selfie`}>2. Selfie in front of the car (taken now with the camera)</label>
         <input className="input" id={`${testId}-selfie`} type="file" accept="image/*" capture="user" onChange={(e) => { void pickSelfie(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-selfie`} />
         <p className="small muted">{selfieBusy ? 'Uploading the selfie' : value.selfie ? 'Selfie added.' : 'Stand in front of the car so it shows behind you.'}</p>
-      </div>
+      </div>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
     </fieldset>
   );

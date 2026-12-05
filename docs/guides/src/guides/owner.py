@@ -268,7 +268,7 @@ def build():
     g.steps([
         'Check the key values at the top: who signs, your address, our commission, your insurance and your cars. The agreement is filled in from your partner record; open it to read it in full.',
         'Something wrong? Tell us before you sign and we fix it.',
-        f'Press {B("Sign")}. Your name on file is your signature (or press {B("Draw instead")}). CarmaCars countersigns at once and the signed copy is in Documents.',
+        f'Press {B("Sign")}. Type your full name, as on your ID, and draw your signature in the box. CarmaCars countersigns at once and the signed copy is in Documents.',
     ])
     g.tip('Your insurance covers your cars. We remind you before it expires: send us the new certificate and we record the new expiry.')
     g.tip('Prefer paper? Ask us for a copy, sign it and send us the scan. We record it and it counts the same.')
@@ -290,7 +290,7 @@ def build():
 
     g.task('Texts or email', f'On {P("Account", "Profile")}, under {B("Messages")}, choose {B("Email")}, {B("Text")} or {B("Both")}: new bookings, payouts, invoices and documents to sign by a short text with a link. Texts need a phone you verified with a code. Statements, invoices and signed documents are always emailed too. Reply STOP to any text to stop them.')
 
-    g.task('Take a car out of the program', 'You give 30 days\' notice for that car only. Your other cars stay in.')
+    g.task('Take a car out of the program', 'You give 2 months\' notice for that car only. Your other cars stay in. To sell the car to us instead, press Ask us to buy it: the price is its Canadian Black Book value plus 10%, with the same 2 months\' notice.')
     g.steps([
         'Open Vehicles and the car. Read Leaving: when the notice ends and what happens to your last fees.',
         f'Press {B("Give notice")}. Add a Reason (optional).',

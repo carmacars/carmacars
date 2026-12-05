@@ -97,12 +97,13 @@ test('Admin: each area at most five pages, actions are buttons, Ctrl+K finds eve
   const page = await ctx(browser);
   await signIn(page, admin.email, '/admin');
   const rows: Array<[string, string, string[]]> = [
-    ['/admin/applications', 'People', ['Owners', 'Partners', 'Renters', 'Team', 'Investors']],
+    // REQ-152: People is the people; the leads are Sales and marketing's
+    ['/admin/applications', 'People', ['Owners', 'Renters', 'Team', 'Meetings and Academy', 'Partners and investors']],
     // r35 part T: the field jobs board is Cars > Field jobs
     // r50 (4000): Check-in visits is the fifth page of Cars (five is the limit)
     ['/admin/vehicles', 'Cars', ['Vehicles', 'Listings', 'Field jobs', 'Maintenance', 'Check-in visits']],
-    ['/admin/marketing/marketplace', 'Marketing', ['Marketplace', 'Ads', 'Channels', 'Owner recruitment']],
-    ['/admin/money', 'Money', ['Payments', 'Owner money', 'Tolls and tickets', 'Company', 'Insurers']]
+    ['/admin/marketing/marketplace', 'Sales and marketing', ['Leads', 'Marketplace', 'Ads', 'Channels', 'Owner recruitment']],
+    ['/admin/money', 'Money', ['Payments', 'Deposits', 'Owner money', 'Tolls and tickets', 'Company']]
   ];
   for (const [path, area, items] of rows) {
     await page.goto(path, { waitUntil: 'networkidle' });
@@ -117,14 +118,15 @@ test('Admin: each area at most five pages, actions are buttons, Ctrl+K finds eve
   // People > Owners: the four tabs; Add a car for an owner is a button on the page
   await page.goto('/admin/owners', { waitUntil: 'networkidle' });
   // r35 (0950): the owner leads are a tab of Owners
-  await expect(page.getByTestId('hub-bar').locator('a')).toHaveText([/^Applications/, /^Owners/, /^Owner forms/, /^Paid and signed/, /^Leads/, /^Owner rewards/]);
+  // REQ-152: owner leads are All leads (chip Owners); the Owner pipeline is a tab here
+  await expect(page.getByTestId('hub-bar').locator('a')).toHaveText([/^Applications/, /^Owners/, /^Owner forms/, /^Paid and signed/, /^Owner pipeline/, /^Owner rewards/]);
   await expect(page.getByTestId('add-car-for-owner')).toBeVisible();
   await page.getByTestId('add-car-for-owner').click();
   await page.waitForURL(/\/admin\/owners\/add-car/);
   await expect(page.getByTestId('section-bar').locator('a[aria-current]')).toHaveText(/^Owners/);
   // no in-page tab row repeats the area's rows (Marketing had three rows)
   await page.goto('/admin/marketing/social', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('navigation', { name: 'Marketing' })).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: 'Sales and marketing' })).toHaveCount(1);
   await expect(page.getByTestId('hub-bar')).toHaveAttribute('aria-label', 'Ads');
   // Ctrl+K: a tab of a group, an action and a Visitors tab
   if (!phone()) {
@@ -152,7 +154,8 @@ test('Sales: Visitors (the map, Live now, Chat, History), the Marketplace and a 
   await openMenu(page, 'va-nav');
   const group = nav.getByTestId('nav-group-sales');
   await expect(group).toHaveAttribute('aria-expanded', 'true');
-  for (const l of ['Requests and offers', 'Visitors', 'Marketing', 'My sales', 'More sales']) await expect(nav.getByRole('link', { name: new RegExp(`^${l}`) })).toHaveCount(1);
+  // REQ-152: the Sales group lists its pages (My sales is under Me)
+  for (const l of ['Requests and offers', 'Visitors', 'Leads', 'Owners', 'Marketing']) await expect(nav.getByRole('link', { name: new RegExp(`^${l}`) })).toHaveCount(1);
   for (const gone of ['Live chat', 'Live visitors', 'Send an offer', 'New quote']) await expect(nav.getByRole('link', { name: gone, exact: true })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: /^Visitors/ })).toHaveAttribute('aria-current', 'page');
   if (phone()) await page.getByTestId('nav-menu').click();

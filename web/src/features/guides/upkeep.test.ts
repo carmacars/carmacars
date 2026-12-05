@@ -43,7 +43,7 @@ describe('labels', () => {
 describe('the facts read from the code', () => {
   const facts = portalFacts();
   it('has the seven admin groups and the assistant groups', () => {
-    expect(facts.nav.admin.map((g: { group: string }) => g.group)).toEqual(['Today', 'Bookings', 'Cars', 'People', 'Marketing', 'Money', 'Settings']);
+    expect(facts.nav.admin.map((g: { group: string }) => g.group)).toEqual(['Today', 'Bookings', 'Cars', 'People', 'Sales and marketing', 'Money', 'Settings']);
     expect(facts.nav.admin.find((g: { group: string }) => g.group === 'People').links).toContain('Applications');
     // r27 audit: Today first, then each role's own group (r27 consolidation: Visitors, with its Chat tab, in customer service and Sales)
     expect(facts.nav.va.map((g: { group: string }) => g.group)).toContain('To do');

@@ -32,8 +32,8 @@ end $$;
 create or replace function test.swmv(p text) returns uuid language sql stable as $$ select (test.swm(p) ->> 'vehicle_id')::uuid $$;
 create or replace function test.swmm() returns date language sql stable as $$ select (app.month_start(app.today()) - interval '1 month')::date $$;
 create or replace function test.swmpast(p_vehicle uuid, p_day integer, p_days integer, p_source text default 'phone') returns jsonb language sql as $$
-  select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', app.local_midnight(test.swmm() + p_day - 1) + interval '10 hours',
-    'return_at', app.local_midnight(test.swmm() + p_day - 1 + p_days) + interval '10 hours', 'source', p_source, 'coverage_option', 1, 'past', true,
+  select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', ((test.swmm() + p_day - 1) + time '10:00') at time zone 'America/Toronto',
+    'return_at', ((test.swmm() + p_day - 1 + p_days) + time '10:00') at time zone 'America/Toronto', 'source', p_source, 'coverage_option', 1, 'past', true,
     'renter_id', test.id('renter:swm_rita'), 'payment', jsonb_build_object('mode', 'other_way', 'method', 'cash')) $$;
 create or replace function test.swmfut(p_vehicle uuid, p_from interval, p_to interval, p_source text) returns jsonb language sql as $$
   select jsonb_build_object('vehicle_id', p_vehicle, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_to,
@@ -157,6 +157,7 @@ select test.eq('on shift now', app.swm_on_shift(test.id('swm_rem'), now()) || '/
 insert into s99w select 'web1', jsonb_build_object('id', app.request_booking(test.id('renter:swm_ron'), test.swmv('car9'), date_trunc('hour', now()) + interval '40 days',
   date_trunc('hour', now()) + interval '43 days', 'standard', null, 'web', test.id('swm_ron')));
 update bookings set requested_at = now() - interval '1 hour' where id = (test.swmb('web1')).id;  -- 0177: past the Sales wait
+select test.sales_called(test.id('swm_rem'), (test.swmb('web1')).renter_id);
 select app.door(test.id('swm_rem'), 'aal2', 'va_do', 'send_offer', jsonb_build_object('booking', (test.swmb('web1')).id, 'expires_at', now() + interval '24 hours', 'sales_choice', 'for_carmacars'));
 select test.eq('website request on shift: credited to the remote rep as sourced, a commission accruing',
   (select (sales_staff_id = test.id('swm_rem')) || '/' || sales_sourced || '/' || sales_choice || '/' || (sales_claim_by is null) from test.swmb('web1')) || '/' || (test.swmc('web1')).status,
@@ -166,6 +167,7 @@ select test.ok('website request on shift: a line in the booking''s history', exi
 insert into s99w select 'web2', jsonb_build_object('id', app.request_booking(test.id('renter:swm_ron'), test.swmv('car9'), date_trunc('hour', now()) + interval '50 days',
   date_trunc('hour', now()) + interval '53 days', 'standard', null, 'web', test.id('swm_ron')));
 update bookings set requested_at = now() - interval '1 hour' where id = (test.swmb('web2')).id;  -- 0177: past the Sales wait
+select test.sales_called(test.id('swm_rem2'), (test.swmb('web2')).renter_id);
 select app.door(test.id('swm_rem2'), 'aal2', 'va_do', 'send_offer', jsonb_build_object('booking', (test.swmb('web2')).id, 'expires_at', now() + interval '24 hours', 'sales_choice', 'sourced'));
 select test.eq('website request off shift: a claim for an Admin, as before', (select sales_sourced || '/' || (sales_claim_by = test.id('swm_rem2')) from test.swmb('web2')), 'false/true');
 

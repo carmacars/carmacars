@@ -26,6 +26,7 @@ import { PerkHint } from '@/features/rewards/RewardsClient';
 import { InstantHint } from '@/features/booking/BookChoice';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
 import { renterCheckin } from '@/server/checkins';
+import { LoyaltyCard } from '@/features/loyalty/LoyaltyCard';
 
 type Links = { verified: boolean; new: Array<{ kind: string; detail: string | null; booking_number: string | null }>; driver_trips: Array<{ booking_number: string; status: string; pickup_at: string; return_at: string; vehicle_name: string; accepted: boolean }> };
 
@@ -120,6 +121,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           ))}
         </div>
       )}
+      <LoyaltyCard userId={user.id} trips={list.filter((b) => b.status === 'closed' && b.booking_type !== 'owner').length} />
       <MyDiscounts list={codes} compact />
       {links && links.driver_trips.length > 0 && (
         <section className="stack" aria-labelledby="pt-driver-trips" data-testid="driver-trips">

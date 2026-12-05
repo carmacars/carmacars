@@ -7,7 +7,7 @@ import { IconSwap } from '@/portable/motion/react';
 import { when } from '@/features/agreement/model';
 import { renterReportEtransfer } from '@/server/actions/etransfer-renter';
 import { coversWords } from './etransfer';
-import { amountFor, coversFor, etransferParts, type RenterEtransfer } from './card-pay';
+import { amountFor, coversFor, etransferParts, withTip, type RenterEtransfer } from './card-pay';
 import './etransfer-pay.css';
 
 // Hotfix 3650: the payment box when card payments are paused (Sign and pay, the booking page, a pay link). Always shows:
@@ -33,15 +33,17 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
   const id = (k: string) => `${ids}-${k}`;
   const parts = etransferParts(s);
   const both = parts.rental > 0 && parts.deposit > 0;
+  // 5255 (REQ-163): the tip the renter chose goes with this e-Transfer
+  const tip = parts.total > 0 ? Math.max(0, s.tip_cents ?? 0) : 0;
   const [choice, setChoice] = useState<'all' | 'rental' | 'deposit'>('all');
-  const [amount, setAmount] = useState(() => (amountFor(parts, 'all') / 100).toFixed(2));
+  const [amount, setAmount] = useState(() => (withTip(amountFor(parts, 'all'), 'all', tip) / 100).toFixed(2));
   const [sender, setSender] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
   const email = s.e_transfer_email ?? '';
-  const pick = (c: 'all' | 'rental' | 'deposit') => { setChoice(c); setAmount((amountFor(parts, c) / 100).toFixed(2)); };
+  const pick = (c: 'all' | 'rental' | 'deposit') => { setChoice(c); setAmount((withTip(amountFor(parts, c), c, tip) / 100).toFixed(2)); };
   const why = !file ? 'Add the screenshot of your e-Transfer' : !(Number(amount) > 0) ? 'Enter the amount you sent' : null;
 
   const send = () => run(async () => {
@@ -68,6 +70,7 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
         <>
           {s.declined && <p className="alert alert--warn" role="alert" data-testid="etp-declined"><span><b>We could not find your e-Transfer of {fmt(s.declined.amount_cents)} yet.</b> {s.declined.reason}. Send it again, or upload a clearer screenshot below.</span></p>}
           {parts.total > 0 && <>
+            {s.request && <p className="small" data-testid="etp-request-sent">We emailed you these details {when(s.request.sent_at)}. Your booking is held while the e-Transfer arrives.</p>}
             <ol className="etp__steps">
               <li><b>Send an Interac e-Transfer</b> from your bank&apos;s app.</li>
               <li><b>Upload the screenshot</b> of the confirmation below.</li>
@@ -77,8 +80,18 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
               <div><dt>Message</dt><dd><span className="etp__val" data-testid="etp-message">{s.booking_number}</span><Copy text={s.booking_number} label="booking number" /></dd></div>
               {parts.rental > 0 && <div><dt>Rental</dt><dd><span className="etp__val num" data-testid="etp-rental">{fmt(parts.rental)}</span><Copy text={(parts.rental / 100).toFixed(2)} label="rental amount" /></dd></div>}
               {parts.deposit > 0 && <div><dt>Deposit</dt><dd><span className="etp__val num" data-testid="etp-deposit">{fmt(parts.deposit)}</span><Copy text={(parts.deposit / 100).toFixed(2)} label="deposit amount" /></dd></div>}
-              {both && <div className="etp__total"><dt>Total</dt><dd><b className="etp__val num" data-testid="etp-total">{fmt(parts.total)}</b><Copy text={(parts.total / 100).toFixed(2)} label="total" /></dd></div>}
+              {tip > 0 && <div><dt>Your tip</dt><dd><span className="etp__val num" data-testid="etp-tip">{fmt(tip)}</span></dd></div>}
+              {(both || tip > 0) && <div className="etp__total"><dt>Total</dt><dd><b className="etp__val num" data-testid="etp-total">{fmt(parts.total + tip)}</b><Copy text={((parts.total + tip) / 100).toFixed(2)} label="total" /></dd></div>}
             </dl>
+            {s.card?.direct_deposit && <details className="small" data-testid="etp-direct-deposit"><summary className="link">Or pay by direct deposit (bank transfer)</summary>
+              <dl className="pt-dl etp__dl">
+                {s.card.direct_deposit.account_name && <div><dt>Account name</dt><dd>{s.card.direct_deposit.account_name}</dd></div>}
+                {s.card.direct_deposit.bank && <div><dt>Bank</dt><dd>{s.card.direct_deposit.bank}</dd></div>}
+                <div><dt>Institution</dt><dd className="num">{s.card.direct_deposit.institution}</dd></div>
+                <div><dt>Transit</dt><dd className="num">{s.card.direct_deposit.transit}</dd></div>
+                <div><dt>Account</dt><dd><span className="etp__val num">{s.card.direct_deposit.account}</span><Copy text={s.card.direct_deposit.account} label="account number" /></dd></div>
+                <div><dt>Reference</dt><dd>{s.booking_number}</dd></div>
+              </dl></details>}
             {parts.deposit > 0 && <p className="small" data-testid="etp-deposit-note">The deposit is refundable: we send it back to you by e-Transfer after the trip, less anything owed.{s.deposit_card_cents > 0 && parts.deposit !== s.deposit_card_cents ? ` By e-Transfer it is ${fmt(parts.deposit)} (the card hold would be ${fmt(s.deposit_card_cents)}).` : ''} You can also pay it in cash at pickup instead.</p>}
           </>}
           {parts.cashRental > 0 && <p className="small" data-testid="etp-cash-rental">The rental of {fmt(parts.cashRental)} is paid in cash, as agreed with our team.</p>}
@@ -90,7 +103,7 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
               {both && (
                 <fieldset className="etp__choice">
                   <legend className="label">What you sent</legend>
-                  {([['all', `Both, ${fmt(parts.total)}`], ['rental', `The rental, ${fmt(parts.rental)}`], ['deposit', `The deposit, ${fmt(parts.deposit)}`]] as const).map(([v, l]) => (
+                  {([['all', `Both, ${fmt(parts.total + tip)}`], ['rental', `The rental${tip > 0 ? ' and the tip' : ''}, ${fmt(parts.rental + tip)}`], ['deposit', `The deposit, ${fmt(parts.deposit)}`]] as const).map(([v, l]) => (
                     <label key={v} className="radio" htmlFor={id(`c-${v}`)}><input type="radio" id={id(`c-${v}`)} name={id('c')} checked={choice === v} onChange={() => pick(v)} data-testid={`etp-choice-${v}`} /> <span>{l}</span></label>))}
                 </fieldset>)}
               <div className="etp__row">
@@ -102,7 +115,7 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
               <div className="field"><label className="label" htmlFor={id('file')}>Screenshot of the e-Transfer</label>
                 <input ref={fileRef} className="input etp__file" id={id('file')} type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="etp-file" data-guide="etp-file" />
                 <p className="hint">A photo or screenshot of the confirmation (JPG, PNG or PDF, up to 10 MB).</p></div>
-              <button className="btn btn--primary btn--lg btn--block etp__go" type="submit" disabled={pending || !!why} aria-busy={pending} title={why ?? undefined} data-testid="etp-send" data-guide="etp-send">{pending ? 'Sending' : 'Send the screenshot'}</button>
+              <button className="btn btn--primary btn--lg btn--block etp__go pay-thumb" type="submit" disabled={pending || !!why} aria-busy={pending} title={why ?? undefined} data-testid="etp-send" data-guide="etp-send">{pending ? 'Sending' : 'Send the screenshot'}</button>
               {why && !pending && <p className="small muted" aria-live="polite">{why}.</p>}
             </form>
           ) : (

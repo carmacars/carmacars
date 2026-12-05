@@ -58,19 +58,22 @@ async function seen(page: Page) {
   });
 }
 
-let fixture: { booking: string; vehicle: string; listing: string | null; paid: boolean } | null = null;
+let fixture: { booking: string; vehicle: string; listing: string | null; paid: boolean; manual: boolean } | null = null;
 async function pickFixture(sql: Sql) {
   if (fixture) return fixture;
   // a renter's confirmed booking (payments first when the data has them), its car and a listing review of a car
-  const [b] = await sql`select b.booking_number, b.vehicle_id, exists (select 1 from payments p where p.booking_id = b.id) as paid from bookings b
-    where b.status = 'confirmed' and b.bill_to = 'renter' and b.booking_type <> 'owner' order by 3 desc, b.created_at limit 1`;
+  // REQ-158 (CI 46176638224): the payments received another way are data too: prefer a booking that has them, and expect
+  // their card only when it does (which specs ran first in the shard decided it before)
+  const [b] = await sql`select b.booking_number, b.vehicle_id, exists (select 1 from payments p where p.booking_id = b.id) as paid,
+      exists (select 1 from manual_payments m where m.booking_id = b.id) as manual from bookings b
+    where b.status = 'confirmed' and b.bill_to = 'renter' and b.booking_type <> 'owner' order by 3 desc, 4 desc, b.created_at limit 1`;
   let [l] = await sql`select id from listing_intakes order by created_at limit 1`;
   if (!l) {
     // no listing review in the data yet: one waiting for review on the booking's car
     const [a] = await sql`select user_id from user_roles where role = 'admin' order by user_id limit 1`;
     [l] = await sql`insert into listing_intakes (vehicle_id, started_by, started_role, review_required, state) values (${b!.vehicle_id as string}, ${a!.user_id as string}, 'admin', true, 'needs_review') returning id`;
   }
-  fixture = { booking: b!.booking_number as string, vehicle: b!.vehicle_id as string, listing: (l?.id as string | undefined) ?? null, paid: b!.paid as boolean };
+  fixture = { booking: b!.booking_number as string, vehicle: b!.vehicle_id as string, listing: (l?.id as string | undefined) ?? null, paid: b!.paid as boolean, manual: b!.manual as boolean };
   return fixture;
 }
 
@@ -118,7 +121,7 @@ test('one booking, vehicle and listing page: each role sees exactly its parts, t
     // the money: an Admin's New refund, Finance's Request a refund; nobody else asks for one
     expect.soft(has(bk.money!, 'new-refund'), `${role}: New refund`).toBe(role === 'admin' && f.paid);
     expect.soft(has(bk.money!, 'request-refund'), `${role}: Request a refund`).toBe(role === 'finance');
-    if (role !== 'admin') expect.soft(has(bk.money!, 'booking-manual-payments'), `${role}: paid another way`).toBe(role === 'finance' || role === 'fleet');
+    if (role !== 'admin') expect.soft(has(bk.money!, 'booking-manual-payments'), `${role}: paid another way`).toBe((role === 'finance' || role === 'fleet') && f.manual);
     expect.soft(hasHeading(bk.money!, 'Offers'), `${role}: the offers table`).toBe(role === 'admin');
     // documents: no paper signature card unless one was recorded before 0720 (none here); the full renter documents card for an Admin
     expect.soft(has(bk.documents!, 'booking-paper'), `${role}: signed on paper`).toBe(false);

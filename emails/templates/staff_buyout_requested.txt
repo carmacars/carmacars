@@ -1,0 +1,28 @@
+CarmaCars  |  Buyout
+
+========================================
+
+[Buyout request]
+{{owner_name}} offers to sell us the {{vehicle_name}}
+
+The notice runs to {{decide_by}}. A buyout is our choice.
+
+Request received: {{requested_on}}
+Decide by: {{decide_by}}
+Price: {{value_note}}
+Owner note: {{note}}
+
+Open the owner:
+{{admin_url}}
+
+The price is the Canadian Black Book value plus 10%, plus any sales tax. Enter the value on the owner page; the price follows.
+
+----------------------------------------
+
+If this notice looks wrong, tell an admin.
+
+Internal CarmaCars notice. It may contain customer information. Do not forward it.
+
+CarmaCars
+{{#if company_address}}{{company_address}}
+{{/if}}https://carmacars.ca/

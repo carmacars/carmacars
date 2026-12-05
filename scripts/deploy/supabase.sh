@@ -8,6 +8,8 @@
 #   scripts/deploy/supabase.sh templates load the email templates into the catalogue (the sender renders them)
 #   scripts/deploy/supabase.sh auth      redirect URLs and the invitation email link (Supabase Auth)
 #   scripts/deploy/supabase.sh outbox    deploy the send-outbox Edge Function and schedule it every minute
+#   scripts/deploy/supabase.sh alertcheck the Admin alert path after a deploy (REQ-541; its own last CI step): fails only
+#                                        when nothing can send an alert, warns on delays
 #   scripts/deploy/supabase.sh debit     deploy the owner-debit Edge Function (the automatic monthly owner debit) and
 #                                        schedule it hourly
 #   scripts/deploy/supabase.sh calsync   deploy the calendar-sync Edge Function (Turo and other calendar links) and
@@ -61,6 +63,23 @@ secrets() {
   jwt=$(sb_jwt_secret)
   if [ -n "$jwt" ]; then mask "$jwt"; export_env SUPABASE_JWT_SECRET "$jwt"
   else notice "No JWT secret from the project: Admin view as cannot open the renter and owner portals"; fi
+  # Google Wallet (queue 240): a repository secret, when set, is written to the vault first (the deploy reads the vault below)
+  local gw gwn gwv gwe
+  # the secret may be the whole key file Google gives out (JSON): take its private_key (and the email when that secret is unset)
+  if [[ "${GOOGLE_WALLET_SA_KEY:-}" == "{"* ]]; then
+    local gk
+    gk=$(jq -r '.private_key // empty' <<<"$GOOGLE_WALLET_SA_KEY") || gk=""
+    [ -n "$gk" ] || die "GOOGLE_WALLET_SA_KEY is JSON but has no private_key"
+    [ -n "${GOOGLE_WALLET_SA_EMAIL:-}" ] || GOOGLE_WALLET_SA_EMAIL=$(jq -r '.client_email // empty' <<<"$GOOGLE_WALLET_SA_KEY")
+    GOOGLE_WALLET_SA_KEY="$gk"
+  fi
+  for gw in google_wallet_issuer_id:GOOGLE_WALLET_ISSUER_ID google_wallet_sa_email:GOOGLE_WALLET_SA_EMAIL google_wallet_sa_key:GOOGLE_WALLET_SA_KEY; do
+    gwn="deploy_${gw%%:*}"; gwe="${gw##*:}"
+    gwv="${!gwe:-}"
+    [ -n "$gwv" ] || continue
+    while IFS= read -r l; do [ ${#l} -ge 8 ] && mask "$l"; done <<<"$gwv"
+    [ "$(vault_get "$gwn")" = "$gwv" ] || vault_set "$gwn" "$gwv" "Google Wallet ($gwn), set by the deploy from the repository secret"
+  done
   local rows
   rows=$(sbq "select name, decrypted_secret as v from vault.decrypted_secrets where name like 'deploy\_%'")
   local pair name var val
@@ -75,6 +94,14 @@ secrets() {
     fi
     mask "$val"
     export_env "$var" "$val"
+  done
+  # 2026-12-04 (Quo turned its webhook off on Dec 2): the webhook signing secrets the quo and smshook steps keep in the
+  # vault. Before, only the ci deploy job exported them (to the Worker), so the website on the server (deploy-vps reads
+  # this step) had neither: Quo got 401 on every delivery and the Send SMS hook was refused.
+  for pair in quo_webhook_secret:QUO_WEBHOOK_SECRET auth_sms_hook_secret:AUTH_SMS_HOOK_SECRET; do
+    name="deploy_${pair%%:*}"; var="${pair##*:}"
+    val=$(jq -r --arg n "$name" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
+    if [ -n "$val" ]; then mask "$val"; mask "${val#v1,}"; export_env "$var" "$val"; else notice "No $name in the vault yet (the ci deploy's quo or smshook step makes it)"; fi
   done
   # optional: the Google Maps server key (Places API (New) and Routes); without it the site uses the fake adapter
   val=$(jq -r '[.[] | select(.name == "deploy_google_maps_api_key")][0].v // empty' <<<"$rows")
@@ -133,6 +160,17 @@ secrets() {
   done
   if [ "$wn" = 5 ]; then notice "Apple Wallet: on (the five deploy_wallet_* values are in the vault)"
   else notice "Apple Wallet: off and hidden ($wn of the five deploy_wallet_* values are in the vault)"; fi
+  # optional: Add to Google Wallet (queue 240): the issuer ID and a service account (email and PKCS#8 key), from the same vault
+  local gn=0 gpair
+  for gpair in google_wallet_issuer_id:GOOGLE_WALLET_ISSUER_ID google_wallet_sa_email:GOOGLE_WALLET_SA_EMAIL google_wallet_sa_key:GOOGLE_WALLET_SA_KEY; do
+    w="deploy_${gpair%%:*}"
+    wv=$(jq -r --arg n "$w" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
+    [ -n "$wv" ] || continue
+    while IFS= read -r l; do [ ${#l} -ge 8 ] && mask "$l"; done <<<"$wv"
+    export_env "${gpair##*:}" "$wv"; gn=$((gn + 1))
+  done
+  if [ "$gn" = 3 ]; then notice "Google Wallet: on (the three deploy_google_wallet_* values are in the vault)"
+  else notice "Google Wallet: off and hidden ($gn of the three deploy_google_wallet_* values are in the vault)"; fi
   # optional: alerts in the App Store and Google Play app (0390), the Firebase project's service account JSON (Firebase,
   # Project settings, Service accounts, Generate new private key; docs/apps/publish.md). Passed on as one line of base64 so
   # the whole value is masked in the logs. Without it the app's alerts card stays hidden; browser alerts are unaffected.
@@ -225,6 +263,76 @@ auth() {
     notice "Auth: redirect allow list and email templates updated"
   else
     log "auth: already configured"
+  fi
+  [ "$DB_BACKEND" = vps ] && [ "${DEPLOY_ENV:-production}" = production ] && auth_server
+  return 0
+}
+
+# REQ-165 (Nov 29): on the company server GoTrue keeps what the October copy gave it. The hosted API showed the Google
+# client secret as a hash, so Google refused every code ("Unable to exchange external code"), and the sign-in emails
+# went through Resend SMTP, whose daily count marketing shares (REQ-147).
+#   Google: the current client secret, from the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept in the vault as
+#           deploy_auth_google_secret) or the vault alone.
+#   SMTP:   Amazon SES (the outbox's AWS_SES_* keys; the SMTP password is derived from the secret key). When SES refuses
+#           the probe reset email, the previous SMTP settings go back and the deploy warns.
+auth_server() {
+  local cfg g patch="{}" old new r
+  cfg=$(sb_auth_get)
+  g="${AUTH_GOOGLE_CLIENT_SECRET:-}"
+  if [ -n "$g" ]; then
+    mask "$g"
+    [ "$(vault_get deploy_auth_google_secret)" = "$g" ] || vault_set deploy_auth_google_secret "$g" "Google sign-in: the OAuth client secret (Supabase Auth on the company server)"
+  else
+    g=$(vault_get deploy_auth_google_secret); mask "$g"
+  fi
+  if [ -n "$g" ] && jq -e '.external_google_enabled == true' <<<"$cfg" > /dev/null; then
+    patch=$(jq -n --arg g "$g" --argjson c "$cfg" 'if $c.external_google_secret == $g then {} else {external_google_secret: $g} end')
+  elif [ -z "$g" ]; then
+    warn "Google sign-in: no client secret in AUTH_GOOGLE_CLIENT_SECRET or the vault (deploy_auth_google_secret): the server keeps the copied one"
+  fi
+  if [ -n "${AWS_SES_ACCESS_KEY_ID:-}" ] && [ -n "${AWS_SES_SECRET_ACCESS_KEY:-}" ]; then
+    local region="${AWS_SES_REGION:-ca-central-1}" pass
+    pass=$(node "$HERE/auth-check.mjs" smtp-pass); mask "$pass"
+    new=$(jq -n --arg h "email-smtp.$region.amazonaws.com" --arg u "$AWS_SES_ACCESS_KEY_ID" --arg p "$pass" '{smtp_host: $h, smtp_port: "465", smtp_user: $u, smtp_pass: $p}')
+    old=$(jq '{smtp_host, smtp_port, smtp_user, smtp_pass}' <<<"$cfg")
+    if [ "$(jq -n --argjson c "$cfg" --argjson n "$new" '[$n | to_entries[] | select($c[.key] != .value)] | length')" != 0 ]; then
+      patch=$(jq -s '.[0] + .[1]' <(echo "$patch") <(echo "$new"))
+    else old=""; fi
+  fi
+  if [ "$patch" = "{}" ]; then log "auth: Google secret and SMTP already set"; return 0; fi
+  sb_auth_patch "$patch" > /dev/null
+  notice "Auth on the company server: updated $(jq -r 'keys - ["smtp_pass", "smtp_user", "external_google_secret"] + (if has("external_google_secret") then ["the Google client secret"] else [] end) | join(", ")' <<<"$patch")"
+  if [ -n "${old:-}" ] && jq -e 'has("smtp_host")' <<<"$patch" > /dev/null; then
+    sb_keys || die "auth: the anon or service_role key was not returned"
+    # only "recover 200" proves SES sends; a 429 (a probe in the last minute) is not a test: wait out GoTrue's
+    # per-address minute once and try again, then go back to the previous SMTP settings
+    local try sent=""
+    for try in 1 2; do
+      r=$(sb_auth_get | SB_URL="$SB_URL" SB_ANON_KEY="$SB_ANON_KEY" SB_SERVICE_KEY="$SB_SERVICE_KEY" APP_URL="$APP_URL" node "$HERE/auth-check.mjs" check --recover-only) || true
+      if jq -e '.notes | any(startswith("recover 200"))' <<<"$r" > /dev/null 2>&1; then sent=1; break; fi
+      jq -e '.warns | any(test("answered 429"))' <<<"$r" > /dev/null 2>&1 && [ "$try" = 1 ] || break
+      log "auth: the probe reset email was rate limited (429); trying again in 65 s"
+      sleep 65
+    done
+    if [ -n "$sent" ]; then
+      notice "Auth emails: Amazon SES SMTP ($(jq -r '.notes | join("; ")' <<<"$r"))"
+    else
+      sb_auth_patch "$old" > /dev/null
+      warn "Auth emails: Amazon SES SMTP did not send the probe reset email ($(jq -r '(.fails + .warns) | join("; ")' <<<"$r" 2>/dev/null)); the previous SMTP settings are back. The SES key needs ses:SendRawEmail"
+    fi
+  fi
+}
+
+# REQ-165: the deploy's sign-in check on the company server (scripts/deploy/auth-check.mjs): SITE_URL and the allow list,
+# Google on, Google accepts the client secret, and the recover email endpoint answers 200. A failure stops the deploy.
+authcheck() {
+  if [ "$DB_BACKEND" != vps ] || [ "${DEPLOY_ENV:-production}" != production ]; then log "authcheck: the company server in production only"; return 0; fi
+  sb_keys || die "authcheck: the anon or service_role key was not returned"
+  local r
+  if r=$(sb_auth_get | SB_URL="$SB_URL" SB_ANON_KEY="$SB_ANON_KEY" SB_SERVICE_KEY="$SB_SERVICE_KEY" APP_URL="$APP_URL" node "$HERE/auth-check.mjs" check); then
+    notice "Sign-in check: $(jq -r '.notes | join("; ")' <<<"$r")$(jq -r 'if (.warns | length) > 0 then "; warnings: " + (.warns | join("; ")) else "" end' <<<"$r")"
+  else
+    die "Sign-in check failed: $(jq -r '(.fails + .warns) | join("; ")' <<<"$r" 2>/dev/null || echo "$r")"
   fi
 }
 
@@ -319,7 +427,60 @@ deploy_fn() { # slug job schedule timeout_ms token_name label
   rm -rf "$dir"
 }
 
-outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; }
+outbox() { deploy_fn send-outbox carmacars-send-outbox '* * * * *' 30000 outbox_job_token "Outbox sender"; ses_report; }
+
+# REQ-541 (Nov 29: "the notifications have turned off automatically with the new deploy yet again"): the Admin alert
+# path after a deploy (app.admin_alert_check, 5470, 5471). Its own CI step, the last before "Tell the Admins", so it never
+# stops another step. It fails the deploy only when nothing can send an alert: the send-outbox pg_cron job missing or
+# paused (no_sender_job), no pg_cron (no_scheduler), and, in production, no Admin who gets alert emails (no_admin).
+# Due email waiting with nothing sent (outbox_stalled) and Admin digest lines held past their digest (digest_held, or
+# the backlog from before 5471) are warnings: the check waits up to ALERT_CHECK_WAIT minutes (default 10; 0 on an
+# emergency run) for them to clear first. A failed query is tried again twice.
+alert_query() { # minutes
+  local i r
+  for i in 1 2 3; do
+    r=$(sbq "select app.admin_alert_check($1) as c") && { printf '%s' "$r"; return 0; }
+    [ "$i" = 3 ] || { warn "Admin alerts: the check query failed (try $i of 3), trying again in 10 seconds"; sleep 10; }
+  done
+  return 1
+}
+alertcheck() {
+  if [ "$DB_BACKEND" = vps ] && ! vps_is_live; then notice "Admin alerts: not checked (the company server is not live yet)"; return 0; fi
+  local minutes="${ALERT_CHECK_MINUTES:-10}" wait="${ALERT_CHECK_WAIT:-10}" r hard soft deadline
+  local blocking='["no_sender_job", "no_scheduler"]'
+  [ "${DEPLOY_ENV:-production}" = production ] && blocking='["no_sender_job", "no_scheduler", "no_admin"]'
+  deadline=$(( $(date +%s) + wait * 60 ))
+  while :; do
+    r=$(alert_query "$minutes") || die "Admin alerts: the check could not run (3 tries)"
+    hard=$(jq -r --argjson b "$blocking" '.[0].c | [.keys, .problems] | transpose | map(select(.[0] as $k | $b | index($k))) | map(.[1]) | join("; ")' <<<"$r")
+    [ -z "$hard" ] || die "Admin alerts are off after this deploy: $hard"
+    soft=$(jq -r --argjson b "$blocking" '.[0].c | [.keys, .problems] | transpose | map(select(.[0] as $k | $b | index($k) | not)) | map(.[1]) | join("; ")' <<<"$r")
+    [ -n "$soft" ] && [ "$(date +%s)" -lt "$deadline" ] && { sleep 30; continue; }
+    [ -z "$soft" ] || warn "Admin alerts: $soft"
+    [ "$(jq -r '.[0].c.warnings // [] | length' <<<"$r")" = 0 ] || warn "Admin alerts: $(jq -r '.[0].c.warnings | join("; ")' <<<"$r")"
+    notice "Admin alerts: on ($(jq -r '.[0].c.admins' <<<"$r") Admin(s) get alert emails; the outbox sent $(jq -r '.[0].c.sent_recent' <<<"$r") in the last $minutes minutes)"
+    return 0
+  done
+}
+
+# REQ-147 (Nov 28: "it seems like the emails still have not switched over to Amazon SES"): the deploy says whether the
+# sender it just called sends through SES, and names what is missing when not. Names only, never a value.
+ses_report() {
+  if [ -z "${AWS_SES_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SES_SECRET_ACCESS_KEY:-}" ]; then
+    warn "Amazon SES is off for the outbox: the GitHub secret(s) $( [ -z "${AWS_SES_ACCESS_KEY_ID:-}" ] && printf 'AWS_SES_ACCESS_KEY_ID ')$( [ -z "${AWS_SES_SECRET_ACCESS_KEY:-}" ] && printf 'AWS_SES_SECRET_ACCESS_KEY ')are not set: booking and system email goes through Resend"
+    return 0
+  fi
+  if [ "$DB_BACKEND" = vps ] && ! vps_is_live; then return 0; fi
+  local r
+  r=$(sbq "select s.email_ses_enabled as enabled, s.email_ses_daily_max as max, coalesce(e.ses_seen_at > now() - interval '10 minutes', false) as seen,
+              coalesce(e.ses_failed_at > now() - interval '15 minutes', false) as resting, left(coalesce(e.ses_error, ''), 200) as error, app.ses_email_left(now()) as left_today
+         from app.settings() s left join email_provider_state e on true limit 1") || { warn "Amazon SES: its state could not be read"; return 0; }
+  if [ "$(jq -r '.[0].enabled' <<<"$r")" != true ]; then warn "Amazon SES: the Program setting email_ses_enabled is off: booking and system email goes through Resend"
+  elif [ "$(jq -r '.[0].seen' <<<"$r")" != true ]; then warn "Amazon SES: the sender did not report its SES keys after this deploy: check the send-outbox secrets AWS_SES_ACCESS_KEY_ID and AWS_SES_SECRET_ACCESS_KEY"
+  elif [ "$(jq -r '.[0].resting' <<<"$r")" = true ]; then warn "Amazon SES refused the account in the last 15 minutes ($(jq -r '.[0].error' <<<"$r")): Resend sends until it rests"
+  else notice "Amazon SES: first for booking, payment, account, staff and owner email; $(jq -r '.[0].left_today' <<<"$r") of $(jq -r '.[0].max' <<<"$r") left today; Resend after it, and for marketing"
+  fi
+}
 
 # The automatic monthly owner debit (docs/changes/2026-10-14-owner-debit.md): the owner-debit Edge Function, its
 # secrets (a job token in the vault, the Stripe key) and the hourly pg_cron call. The function decides itself whether

@@ -54,6 +54,9 @@ select test.eq('they say why', (select min(t.completion_note) from tasks t join 
 select test.eq('their captures stay', (select count(*) from contact_captures where email in ('on.person1@example.test', 'on.person2@example.test')), 2::bigint);
 
 -- ================================================================ 4. usage: red from a projected cost of US$5 a month, a quiet note under it
+-- (5234: the Worker CPU figure is off since the website moved to the company server; this file turns it on to test the
+-- money rules with it, and off again at the end)
+update usage_services set enabled = true where service = 'workers_cpu';
 delete from usage_alerts where service in ('workers_cpu', 'r2_storage');
 select app.usage_put('workers_cpu', app.today(), 'cloudflare', 0);
 select test.eq('under the allowance: no banner line', (select count(*) from jsonb_array_elements(app.usage_banner(test.id('on_admin'))) b where b ->> 'service' = 'workers_cpu'), 0::bigint);
@@ -146,8 +149,8 @@ select app.usage_put('workers_cpu', app.today(), 'cloudflare', (select v from on
 
 -- ================================================================ 10. the greeting name (0324)
 select test.eq('no greeting name: the account''s name', public.my_roles(test.id('on_admin')) ->> 'greeting', (select full_name from users where id = test.id('on_admin')));
-select test.eq('saved on My profile', app.door(test.id('on_admin'), 'aal2', 'admin_do', 'my_greeting_save', '{"greeting_name": "  Abbas and Mahad "}') ->> 'greeting', 'Abbas and Mahad');
-select test.eq('the frame and the roles carry it', (public.admin_gate(test.id('on_admin')) ->> 'greeting') || '/' || (public.my_roles(test.id('on_admin')) ->> 'greeting'), 'Abbas and Mahad/Abbas and Mahad');
+select test.eq('saved on My profile', app.door(test.id('on_admin'), 'aal2', 'admin_do', 'my_greeting_save', '{"greeting_name": "  Sam and Alex "}') ->> 'greeting', 'Sam and Alex');
+select test.eq('the frame and the roles carry it', (public.admin_gate(test.id('on_admin')) ->> 'greeting') || '/' || (public.my_roles(test.id('on_admin')) ->> 'greeting'), 'Sam and Alex/Sam and Alex');
 select test.eq('emptied: the account''s name again', app.door(test.id('on_admin'), 'aal2', 'admin_do', 'my_greeting_save', '{"greeting_name": ""}') ->> 'greeting_name', null);
 select test.throws('at most 60 characters', format($$select app.my_greeting_save(%L, jsonb_build_object('greeting_name', repeat('x', 61)))$$, test.id('on_admin')), '60');
 select test.throws('Admins only through the door', $$select app.door(gen_random_uuid(), 'aal2', 'admin_read', 'my_profile', '{}')$$, '');
@@ -178,3 +181,4 @@ update tasks set created_at = now() - interval '8 days' where dedupe_key = 'on:s
 select test.ok('the hourly hygiene closes a follow-up past 7 days', (app.job_task_hygiene() ->> 'follow_ups')::integer >= 1);
 select test.eq('and says why', (select status || '|' || left(completion_note, 33) from tasks where dedupe_key = 'on:spree'), 'cancelled|Closed by itself after 7 days: th');
 select test.ok('Licences to check: live bookings only', app.booking_live('confirmed') and app.booking_live('requested') and not app.booking_live('expired') and not app.booking_live('cancelled'));
+update usage_services set enabled = false where service = 'workers_cpu';

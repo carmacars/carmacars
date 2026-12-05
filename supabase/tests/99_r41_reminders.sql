@@ -11,7 +11,7 @@ update staff_profiles set functions = array[va_function::text] where user_id = t
 create function test.r41at(p_local text) returns timestamptz language sql immutable as $$ select p_local::timestamp at time zone 'America/Toronto' $$;
 create function test.r41ev(p_rule text, p_user text, p_step text) returns bigint language sql stable as $$
   select count(*) from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'rule' = p_rule and e.entity_id = test.id(p_user) and e.dedupe_key like '%:' || p_step || ':%' $$;
-update program_settings set townhall_weekday = 3, townhall_time = '13:00', hiring_auto_hire_sales = true, hiring_ai_auto_decide = true, hiring_auto_hire_mark = 80;
+update program_settings set townhall_weekday = 3, townhall_time = '13:00', hiring_auto_hire_sales = true, hiring_ai_auto_decide = true, hiring_auto_hire_mark = 80, hiring_ai_short = false;  -- 5500: the long interview's questions are checked here
 
 -- ================================================================ 1. townhall reminders (Wednesday January 15, 2031, 1:00 pm)
 select test.ok('the rules are on and wired', (select bool_and(enabled and wired) from staff_alert_rules where rule in ('townhall_reminder', 'interview_reminder', 'live_call_booked')));

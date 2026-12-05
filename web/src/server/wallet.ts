@@ -1,7 +1,7 @@
 import 'server-only';
 import { env } from '@/lib/env';
 import { zip } from '@/lib/zip';
-import { bytes, cmsSignedData, passJson, pemToDer, signedAttrs, type PassFacts } from '@/features/wallet/pkpass';
+import { bytes, cmsSignedData, loyaltyPassJson, passJson, pemToDer, signedAttrs, type LoyaltyFacts, type PassFacts } from '@/features/wallet/pkpass';
 import { WALLET_IMAGES } from '@/features/wallet/brand-images';
 
 // Apple Wallet passes for a confirmed booking (Release 22). Signing needs CarmaCars' own Pass Type ID certificate from the
@@ -19,8 +19,20 @@ const buf = (b: Uint8Array) => new Uint8Array(b);
 export async function buildPass(f: PassFacts): Promise<Uint8Array> {
   const e = env();
   if (!walletReady()) throw new Error('Apple Wallet is not set up');
+  return signPass(passJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }));
+}
+
+/** The loyalty stamp card (queue 240). Same signing; off until the five WALLET_* values are set. */
+export async function buildLoyaltyPass(f: LoyaltyFacts, ws?: { url: string; token: string }): Promise<Uint8Array> {
+  const e = env();
+  if (!walletReady()) throw new Error('Apple Wallet is not set up');
+  return signPass(loyaltyPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }, ws));
+}
+
+async function signPass(json: Record<string, unknown>): Promise<Uint8Array> {
+  const e = env();
   const files: Array<{ name: string; data: Uint8Array }> = [
-    { name: 'pass.json', data: bytes(JSON.stringify(passJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }))) },
+    { name: 'pass.json', data: bytes(JSON.stringify(json)) },
     // the brand's app icon and white logo (release 28)
     ...WALLET_IMAGES.map((i) => ({ name: i.name, data: i.data() }))
   ];

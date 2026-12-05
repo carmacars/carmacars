@@ -2,13 +2,16 @@
 import { useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { DateInput } from '@/components/DateInput';
-import { instantOfTorontoInput, torontoInputOf } from '@/lib/dates';
+import { instantOfTorontoInput, shortDate, torontoInputOf, torontoParts } from '@/lib/dates';
 import { PhotoPicker } from './PhotoPicker';
 import { DashReading } from './DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from './reading';
 import type { PickedPhoto } from './angles';
 import { oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
+import { reuseFuel, reuseNote } from './reuse';
+import { ReusePreview, type PreviewItem } from './ReusePreview';
+import { SkipPhotos } from './SkipPhotos';
 
 // One screen for a check-in or a check-out (migration 0545): the time (now unless changed), many photos at once with the
 // suggested angles, a note; 0910: the odometer and fuel from a required dashboard photo (read, then confirmed or typed) and
@@ -43,6 +46,37 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const pickup = kind === 'pickup';
+  // REQ-684: one button reuses the other side's photos, odometer and fuel (the check-out from the check-in; the check-in
+  // from the car's last check-out); the note carries where they came from
+  const [reusedFrom, setReusedFrom] = useState('');
+  const [reusing, startReuse] = useTransition();
+  // Abbas, Dec 4: look at the photos before they are reused, to be sure they can be
+  const [prev, setPrev] = useState<{ items: PreviewItem[]; from: string; readings: string } | null>(null);
+  const showPreview = () => startReuse(async () => {
+    setMsg(null);
+    const r = await fetch('/api/handover-photo/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking, kind, preview: true }) })
+      .then((x) => x.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; booking_number?: string | null; completed_at?: string;
+        odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; angle: string | null; ok: boolean }> };
+    if (!r.ok || !r.items) { setMsg({ ok: false, text: r.message ?? 'Nothing to reuse.' }); return; }
+    const day = r.completed_at ? shortDate(torontoParts(r.completed_at).date) : '';
+    setPrev({ items: r.items.map((x) => ({ i: x.i, ok: x.ok, label: x.angle ? x.angle.replace(/_/g, ' ') : `Photo ${x.i + 1}` })),
+      from: kind === 'return' ? `this booking's check-in${day ? ` of ${day}` : ''}` : `the last check-out${r.booking_number ? ` (${r.booking_number})` : ''}${day ? ` of ${day}` : ''}`,
+      readings: `Odometer ${typeof r.odometer_km === 'number' ? `${r.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof r.fuel_pct === 'number' ? `${r.fuel_pct}%` : 'not recorded'}.` });
+  });
+  const reuse = () => startReuse(async () => {
+    setMsg(null);
+    const r = await fetch('/api/handover-photo/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking, kind }) })
+      .then((x) => x.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; booking_number?: string | null; completed_at?: string;
+        odometer_km?: number | null; fuel_pct?: number | null; photos?: Array<{ bucket: string; path: string; angle: string | null; name: string }>; missing?: number };
+    if (!r.ok || !r.photos) { setMsg({ ok: false, text: r.message ?? 'Nothing to reuse.' }); return; }
+    const dash = r.photos.find((x) => x.angle === 'dashboard');
+    setPhotos((cur) => [...cur, ...r.photos!.filter((x) => x !== dash)]);
+    setReading((cur) => ({ ...cur, dash: dash ? { bucket: dash.bucket, path: dash.path } : cur.dash, ai: null, confirmed: false, reused: true,
+      km: typeof r.odometer_km === 'number' ? String(r.odometer_km) : cur.km, fuel: reuseFuel(r.fuel_pct) || cur.fuel }));
+    setPrev(null);
+    setReusedFrom(reuseNote(kind, r, (iso) => shortDate(torontoParts(iso).date)));
+    setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.${dash ? '' : ' Add a dashboard photo: the earlier report had none.'}` });
+  });
   const go = () => start(async () => {
     setMsg(null);
     const problem = readingProblem(reading);
@@ -56,12 +90,19 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       if (r.ok) router.refresh();
       return;
     }
-    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, refresh });
+    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, refresh, reused: !!reusedFrom });
     setMsg(r.ok ? { ok: true, text: pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.' } : { ok: false, text: r.message });
-    if (r.ok) { setPhotos([]); setReading(emptyReading()); router.refresh(); }
+    if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); router.refresh(); }
   });
-  return (
+  return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
+      {who === 'staff' && <div className="stack">
+        <button className="btn btn--ghost btn--sm" type="button" onClick={showPreview} disabled={reusing || pending || !!reusedFrom || !!prev} title={reusedFrom ? "Already added below" : reusing || pending ? "Wait for the save to finish" : undefined} data-testid={`os-${kind}-reuse`}>
+          {reusing ? 'Working' : pickup ? 'Car not driven since the last check-out: use those photos' : 'Car came back as it left: use the check-in photos'}</button>
+        {prev && <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId={`os-${kind}-preview`}
+          thumb={(i) => `/api/handover-photo/reuse?booking=${encodeURIComponent(booking)}&kind=${kind}&i=${i}`} onUse={reuse} onCancel={() => setPrev(null)}
+          note="The photos are copied under this booking. You can still add or remove photos before saving." />}
+        {reusedFrom && <p className="small" data-testid={`os-${kind}-reused`}>{reusedFrom}</p>}</div>}
       <PhotoPicker scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} photos={photos} onChange={setPhotos} onBusy={setBusy}
         label={who === 'renter' ? 'Photos of the car as you get it (all sides, inside, any damage)' : 'Photos (add to the renter\'s, if they took some)'} testId={`os-${kind}-photos`} />
       {pickup && <PickupIdentityStep booking={booking} who={who} call="ops_read" />}
@@ -82,5 +123,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={pending || busy > 0 || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>
     </form>
-  );
+    {who === 'staff' && <SkipPhotos booking={booking} kind={kind} at={instantOfTorontoInput(at) ?? undefined} refresh={refresh} testId={`os-${kind}-skip`}
+      extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} />}
+  </>);
 }

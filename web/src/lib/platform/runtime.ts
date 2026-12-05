@@ -1,5 +1,5 @@
 // Release 42: where the site runs (docs/hosting/off-cloudflare.md). One place asks for what Cloudflare gives a Worker
-// through bindings (Workers AI, the service binding to itself, the deployment's version, the Email Service binding) and
+// through bindings (the service binding to itself, the deployment's version, the Email Service binding) and
 // answers with the Node equivalent on the company's server:
 //   HOSTING_TARGET unset or `cloudflare`  the Worker's bindings (getCloudflareContext), as before release 42
 //   HOSTING_TARGET=node                   `next build` standalone under Node (infra/vps/web): no binding is ever asked for
@@ -9,7 +9,6 @@ export type HostingTarget = 'cloudflare' | 'node';
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 
-export interface AiBinding { run(model: string, input: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown> }
 export interface SelfFetcher { fetch(r: Request): Promise<Response> }
 export interface EmailBinding { send(m: Record<string, unknown>): Promise<unknown> }
 
@@ -28,35 +27,6 @@ const loadCloudflare: Loader = async () => {
 export async function cloudflareEnv(e: Env = process.env, load: Loader = loadCloudflare): Promise<Record<string, unknown> | null> {
   if (hostingTarget(e) === 'node') return null;
   try { return (await load()) ?? null; } catch { return null; }
-}
-
-// ------------------------------------------------------------------ Workers AI
-/** Workers AI over its REST API: the same models and the same daily free neurons as the binding, from any server.
- *  A refusal throws with Cloudflare's code and message, which the callers already read (4006: the day's free
- *  allocation is used up; 429 and 3036: rate limited). */
-export function restAi(accountId: string, token: string, f: Fetch = fetch): AiBinding {
-  return {
-    async run(model: string, input: Record<string, unknown>): Promise<unknown> {
-      const r = await f(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`, {
-        method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(input)
-      });
-      const j = (await r.json().catch(() => null)) as { success?: boolean; result?: unknown; errors?: Array<{ code?: number; message?: string }> } | null;
-      if (!r.ok || !j || j.success === false) {
-        const errs = (j?.errors ?? []).map((x) => `${x.code ?? ''} ${x.message ?? ''}`.trim()).filter(Boolean).join('; ');
-        throw new Error(`Workers AI ${r.status}${errs ? `: ${errs}` : ''}`.slice(0, 300));
-      }
-      return j.result;
-    }
-  };
-}
-
-/** Workers AI: the Worker's binding on Cloudflare; on Node the REST API when the account id and a token are set
- *  (CLOUDFLARE_ACCOUNT_ID, WORKERS_AI_API_TOKEN); null when neither is there (the callers then use their fake). */
-export async function aiBinding(e: Env = process.env, load: Loader = loadCloudflare, f: Fetch = fetch): Promise<AiBinding | null> {
-  const ai = (await cloudflareEnv(e, load))?.AI as AiBinding | undefined;
-  if (ai && typeof ai.run === 'function') return ai;
-  const acc = e.CLOUDFLARE_ACCOUNT_ID?.trim(), token = e.WORKERS_AI_API_TOKEN?.trim();
-  return hostingTarget(e) === 'node' && acc && token ? restAi(acc, token, f) : null;
 }
 
 // ------------------------------------------------------------------ the site calling itself

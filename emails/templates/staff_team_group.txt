@@ -3,15 +3,15 @@ CarmaCars  |  Welcome
 ========================================
 
 [Welcome to the team]
-Join {{group_name}}
+Join the {{group_name}}
 
 Hi {{first_name}}. Your academy is passed and your agreement is signed: your portal is open. The team keeps in touch in a WhatsApp group.
 
-Join {{group_name}} on WhatsApp:
+Join the {{group_name}} on WhatsApp:
 {{group_url}}
 
 {{#if second_group_url}}
-You also work with the {{second_group_name}} group: {{second_group_url}}
+You also work with the {{second_group_name}}: {{second_group_url}}
 {{/if}}
 
 Use the name you go by in your WhatsApp profile, so the team knows who you are.

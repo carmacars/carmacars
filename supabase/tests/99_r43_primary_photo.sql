@@ -21,7 +21,7 @@ select test.mk_vehicle('rq43p_g', 'rq43p_olive');   -- Redo with Gemini
 select test.eq('the standard angle first, the outside shots next, anything inside after them, a made cover before all',
   (select string_agg(app.photo_rank(s)::text, ',') from unnest(array['front_left', 'front_right', 'front', 'rear_left', 'rear_right', 'left', 'right', 'rear', 'exterior_more',
      'dashboard', 'front_seats', 'rear_seats', 'trunk', 'wheel', 'other', 'odometer', 'cover_flyer', 'cover_model']) s),
-  '0,5,1,3,7,2,6,4,8,20,21,22,23,24,30,30,-1,-1');  -- 2841: the standard set's order, the inside in its order
+  '1,5,3,2,7,0,6,4,8,20,21,23,24,22,30,30,-1,-1');  -- 5270 (REQ-144): the sample order, the side profile first; the inside: dashboard, seats, wheel
 select test.eq('an unknown or empty shot is not an outside one', (select app.photo_rank(null) + app.photo_rank('nothing')), 60);
 
 create or replace function test.rq43p_photo(p_car text, p_shot text, p_sort integer, p_cover boolean default false, p_live boolean default true) returns uuid language sql as $$
@@ -45,7 +45,7 @@ select test.rq43p_photo('rq43p_a', 'rear', 2);
 create temp table rq43p_afl as select test.rq43p_photo('rq43p_a', 'front_left', 3) as id;
 select test.eq('the site lists the standard angle first, the other outside shots, then the inside',
   test.rq43p_shots('rq43p_a'), 'front_left,rear,dashboard,front_seats');
-select test.eq('the public gallery: the Photos coming soon photo alone (3701)', app.public_listing_photos(test.id('vehicle:rq43p_a')) #>> '{0,shot}', 'placeholder');
+select test.eq('the public gallery opens on the standard angle (5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50)', app.public_listing_photos(test.id('vehicle:rq43p_a')) #>> '{0,shot}', 'front_left');
 select test.eq('the cover mark moved to the standard angle (the only one)', test.rq43p_covers('rq43p_a'), 'front_left');
 select test.eq('the car''s cover photo is the standard angle', (select shot_type from app.cover_photo(test.id('vehicle:rq43p_a'))), 'front_left');
 select test.eq('the car''s cover photo file is the standard angle (the public row shows the placeholder until a studio render passes, 3701)', (app.cover_photo(test.id('vehicle:rq43p_a'))).processed_path, 'vehicles/rq43p/rq43p_a-front_left.jpg');

@@ -8,14 +8,14 @@ import { friendlyDbError } from '@/lib/db/friendly';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
 import { viewAs, ViewAsReadOnly } from '@/server/view-as';
-import { ACADEMY_OPEN, ONBOARDING_OPEN, SIGN_FIRST_OPEN } from '@/features/academy/gate';
+import { AGREEMENT_OPEN, ONBOARDING_OPEN, SIGN_FIRST_OPEN, requiredFor } from '@/features/academy/gate';
 
 // The one door for staff and investors (migration 0031): every call carries the signed-in user and the
 // assurance level of their session (aal2 after the second factor). The database makes them the acting
 // user, refuses a staff session without the second factor while require_staff_two_step is on, and
 // checks what each role may read and do.
 const SR = { role: 'service_role' as const };
-export type Call = 'roles' | 'admin_list' | 'admin_read' | 'admin_save' | 'admin_do' | 'va_list' | 'va_read' | 'va_do' | 'field_read' | 'field_do' | 'investor_read' | 'investor_do' | 'ops_read' | 'ops_do';
+export type Call = 'roles' | 'admin_list' | 'admin_read' | 'admin_save' | 'admin_do' | 'va_list' | 'va_read' | 'va_do' | 'field_read' | 'field_do' | 'investor_read' | 'investor_do' | 'ops_read' | 'ops_do' | 'pulse_read';
 export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales' | null; va_functions?: Array<'finance' | 'fleet' | 'cs' | 'sales'>;
   /** every staff function held, field work included (0197) */ functions?: Array<'finance' | 'fleet' | 'cs' | 'sales' | 'field'>; sales_work_mode?: 'in_person' | 'remote' | null; field: boolean; owner: boolean; renter: boolean; investor: boolean; staff: boolean; two_step_required: boolean; name: string | null;
   /** 0324: the greeting name (Settings > My profile), else the account's name */ greeting?: string | null;
@@ -24,7 +24,9 @@ export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales
   /** 1060: locked after days without a sign-in, until an Admin unlocks it */ inactive_locked?: boolean; preferred_name?: string | null;
   /** 1151: not fully onboarded (academy, agreement, WhatsApp): Welcome and the onboarding screens only; the database refuses the rest */ onboarding_locked?: boolean;
   /** 1151: the onboarding step now */ onboarding_step?: 'academy' | 'agreement' | 'whatsapp' | 'done';
-  /** 0931: a field person who asked to do sales too, and whether the Sales path is passed (the Sales function then held) */ sales_opt_in?: boolean; sales_ready?: boolean }
+  /** 5171: sections to pass before continuing an area of the staff portal (stuck there) */ academy_required?: Array<{ area: string; href: string; title: string }>;
+  /** 0931: a field person who asked to do sales too, and whether the Sales path is passed (the Sales function then held) */ sales_opt_in?: boolean; sales_ready?: boolean;
+  /** 5201 (REQ-131): marked a manager by an Admin, and the size of their team */ manager?: boolean; team_size?: number }
 
 export async function sessionAal(): Promise<'aal1' | 'aal2' | null> {
   return (await auth()).assurance();
@@ -42,7 +44,7 @@ async function chosenFunction(): Promise<string | null> {
 
 // A read asked twice in one render (the frame's counts and the page, both reading the dashboard) goes to the
 // database once: React's cache() for the request, keyed by the call as text. Writes are never cached.
-const READS = new Set<Call>(['roles', 'admin_list', 'admin_read', 'va_list', 'va_read', 'field_read', 'investor_read', 'ops_read']);
+const READS = new Set<Call>(['roles', 'admin_list', 'admin_read', 'va_list', 'va_read', 'field_read', 'investor_read', 'ops_read', 'pulse_read']);
 const cachedRead = cache(async (key: string): Promise<unknown> => {
   const a = JSON.parse(key) as { p_user: string; p_aal: string; p_call: string; p_name: string; p: Json };
   return rpc('door', a, SR);
@@ -90,9 +92,14 @@ export async function requireStaff(kind: 'va' | 'field', next: string): Promise<
   if (roles.inactive_locked) redirect('/sign-in?locked=inactivity');
   // r48 FE (3198): the staff agreement first, then the academy (agreement, academy, WhatsApp, approval)
   if (roles.agreement_locked) { if (!SIGN_FIRST_OPEN.test(next)) redirect('/staff/welcome'); }
-  else if (roles.academy_locked && !ACADEMY_OPEN.test(next)) redirect('/staff/welcome');
+  // the owner (Nov 27 15:05): held by the academy, the academy and the onboarding pages (agreement, documents, pay details) only
+  else if (roles.academy_locked && !AGREEMENT_OPEN.test(next)) redirect('/staff/academy');
   // 1151: then the WhatsApp groups; nothing else opens until all three are done (the database holds the same line)
   if (roles.onboarding_locked && !ONBOARDING_OPEN.test(next)) redirect('/staff/welcome');
+  // 5171: stuck on a page: its academy section first, then that area opens again
+  // (never while the agreement is unsigned: the academy does not open to them yet, so the section would be a dead end)
+  const req = roles.agreement_locked ? null : requiredFor(roles.academy_required, next);
+  if (req) redirect(`${req.href}?required=1`);
   return { user, roles };
 }
 

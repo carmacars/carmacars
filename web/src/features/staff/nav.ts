@@ -1,4 +1,4 @@
-import { STAFF_HUBS, STAFF_SECTIONS, hubsFor, sectionLink, sectionsFor, type Hub, type Section } from '../admin/hubs.ts';
+import { STAFF_HUBS, STAFF_SECTIONS, hubsFor, pagesOf, sectionItems, sectionLink, sectionsFor, type Hub, type Section } from '../admin/hubs.ts';
 
 // The staff portal's one navigation (0197; the owner, October 30, 2026: "Instead of /va and /field it's just /staff"): the
 // groups of every function the person holds, in one menu. A person with Sales and field work sees the Sales pages and their
@@ -23,15 +23,17 @@ export const STAFF_FN_LABEL: Record<StaffFn, string> = { cs: 'Customer service',
 // Bookings and Me. r27 consolidation (November 2, 2026): at most five links a role; actions (Send an offer, New quote, Add a
 // rental, Report a problem) are buttons on their page (STAFF_ACTIONS); Live visitors and Live chat are one Visitors page;
 // Fleet and Field work have their map; Sales has Marketing (the Marketplace from their own profile, 0510). A person holding several functions sees each role's
-// group, a page once.
+// group, a page once. REQ-152 (Nov 28, the owner: "super overbuilt with very redundant pages ... Not just in the admin, but
+// across staff as well"): a role's group is its section (STAFF_SECTIONS): every page of the role in at most seven links, no
+// shortcut repeated under a "More" link, a group's other pages as tabs on top. docs/changes/2026-11-29-portal-simplify.md.
 export const STAFF_GROUPS: NavGroup[] = [
   { key: 'today', label: 'To do', links: [sec('todo', 'To do', 't')] },
-  { key: 'cs', label: 'Customer service', links: [{ href: '/staff/requests', label: 'Requests', key: 'r' }, { href: '/staff/visitors', label: 'Visitors', key: 'v' }, { href: '/staff/messages', label: 'Messages' }, { href: '/staff/check-ins', label: 'Check-in visits' }, sec('cs', 'More customer service')] },
-  { key: 'sales', label: 'Sales', links: [{ href: '/staff/requests', label: 'Requests and offers', key: 'r' }, { href: '/staff/visitors', label: 'Visitors', key: 'v' }, { href: '/staff/marketing', label: 'Marketing', also: ['/staff/marketplace', '/staff/marketing/seo', '/staff/marketing/emails', '/staff/marketing/calendar'] }, { href: '/staff/my-sales', label: 'My sales' }, sec('sales', 'More sales')] },
-  { key: 'fleet', label: 'Fleet', links: [{ href: '/staff/fleet', label: 'Field jobs', also: ['/staff/field-hours'] }, { href: '/staff/fleet/map', label: 'Fleet map' }, { href: '/staff/checks', label: 'Checks', also: ['/staff/reviews', '/staff/check-ins'] }, { href: '/staff/maintenance', label: 'Maintenance' }, sec('fleet', 'More fleet')] },
-  { key: 'finance', label: 'Finance', links: [{ href: '/staff/money', label: 'Money', also: ['/staff/payments', '/staff/reconciliation'] }, { href: '/staff/owner-money?tab=invoices', label: 'Owner money', also: ['/staff/owner-money'] }, { href: '/staff/tolls', label: 'Tolls and tickets' }, { href: '/staff/turo', label: 'Turo trips' }, sec('finance', 'More finance')] },
+  { key: 'cs', label: 'Customer service', links: [sec('cs', 'Customer service')] },
+  { key: 'sales', label: 'Sales', links: [sec('sales', 'Sales')] },
+  { key: 'fleet', label: 'Fleet', links: [sec('fleet', 'Fleet')] },
+  { key: 'finance', label: 'Finance', links: [sec('finance', 'Finance')] },
   // r35 part X: the field portal's four tabs (Cars now and the map are links on Today)
-  { key: 'field', label: 'Field work', links: [{ href: '/staff/field', label: 'Today', also: ['/staff/field/now', '/staff/field/map', '/staff/field/help', '/staff/field/check-ins'] }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay', also: ['/staff/field/hours'] }, { href: '/staff/field/training', label: 'Training', also: ['/staff/field/guide'] }] },
+  { key: 'field', label: 'Field work', links: [{ href: '/staff/field', label: 'Today', also: ['/staff/field/now', '/staff/field/map', '/staff/field/help', '/staff/field/check-ins'] }, { href: '/staff/inbox', label: 'Inbox' }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay', also: ['/staff/field/hours'] }, { href: '/staff/field/training', label: 'Training', also: ['/staff/field/guide'] }] },
   { key: 'bookings', label: 'Bookings', links: [sec('bookings', 'Bookings', 'b')] },
   { key: 'me', label: 'Me', links: [sec('me', 'Me')] }
 ];
@@ -40,6 +42,10 @@ export const STAFF_GROUPS: NavGroup[] = [
 const SHOWN: Record<string, StaffFn[]> = {
   today: OFFICE_FNS, cs: ['cs'], sales: ['sales'], fleet: ['fleet'], finance: ['finance'], bookings: OFFICE_FNS, me: [...OFFICE_FNS, 'field'], field: ['field']
 };
+// the keyboard shortcuts of a role's links
+const KEYS: Record<string, string> = { '/staff/requests': 'r', '/staff/visitors': 'v' };
+// pages outside a role's section that its menu link also covers (the Marketing page's own tabs, the old Money addresses)
+const ALSO: Record<string, string[]> = { '/staff/marketing': ['/staff/marketplace', '/staff/marketing/seo', '/staff/marketing/emails', '/staff/marketing/calendar'], '/staff/money': ['/staff/payments', '/staff/reconciliation'] };
 // field pages that the office pages already give a person who also holds an office function (Add a rental, My sales, Profile)
 const FIELD_ALONE = new Set(['/staff/field/rentals/new', '/staff/field/sales', '/staff/field/profile']);
 
@@ -66,8 +72,8 @@ export function staffSections(fns: readonly string[] | null | undefined): Sectio
     .filter((x) => order.includes(x.key)).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
 
-/** The menu for a person holding these functions. */
-export function staffNav(fns: readonly string[] | null | undefined): NavGroup[] {
+/** The menu for a person holding these functions. R51 (5201): a manager also has My team, before Me. */
+export function staffNav(fns: readonly string[] | null | undefined, opts: { manager?: boolean } = {}): NavGroup[] {
   const held = heldFunctions(fns);
   const office = held.some((f) => f !== 'field');
   const hubs = staffHubs(held);
@@ -77,13 +83,21 @@ export function staffNav(fns: readonly string[] | null | undefined): NavGroup[] 
   for (const g of STAFF_GROUPS) {
     if (!SHOWN[g.key]!.some((f) => held.includes(f))) continue;
     const direct = g.links.filter((l) => !l.sec).map((l) => l.href);
-    const links = g.links.map((l): NavLink | null => {
-      if (!l.sec) return l;
+    const role = (OFFICE_FNS as string[]).includes(g.key);
+    const links = g.links.flatMap((l): Array<NavLink | null> => {
+      if (!l.sec) return [l];
+      // a role's group: its section's items, each a link (a page group opens on its first tab, current on all of them)
+      if (role) {
+        const s = sections.find((x) => x.key === l.sec);
+        return s ? sectionItems(s, hubs).map((i) => ({ href: i.href, label: i.label, also: [...new Set([...(i.hub ? pagesOf(i.hub).map((t) => t.href) : i.paths), ...(ALSO[i.href] ?? [])])], ...(KEYS[i.href] ? { key: KEYS[i.href] } : {}) })) : [];
+      }
       const x = sectionLink(sections, hubs, l.sec, l.label, direct);
-      return x ? { ...x, ...(l.key ? { key: l.key } : {}) } : null;
+      return [x ? { ...x, ...(l.key ? { key: l.key } : {}) } : null];
     }).filter((l): l is NavLink => !!l && !(office && FIELD_ALONE.has(l.href)) && !seen.has(l.href));
     for (const l of links) seen.add(l.href);
-    if (links.length) out.push({ ...g, links });
+    if (g.key === 'me' && opts.manager) out.push({ key: 'team', label: 'My team', links: [{ href: '/staff/team', label: 'My team' }] });
+    // REQ-152: a role group left with one link (its other pages are another held role's) is that link, by its own name
+    if (links.length) out.push(role && links.length === 1 ? { ...g, label: links[0]!.label, links } : { ...g, links });
   }
   return out;
 }

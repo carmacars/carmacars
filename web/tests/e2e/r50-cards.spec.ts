@@ -16,7 +16,8 @@ let car = { id: '', slug: '' };
 let wasSample = false;
 // serve.mjs serves the local public bucket from .local-storage/vehicle-public (a file added to public/ after the build is a 404)
 const PUB = path.join(process.env.LOCAL_STORAGE_DIR ?? path.join(process.cwd(), '.local-storage'), 'vehicle-public');
-const SHOTS = ['left', 'front_left', 'front', 'rear_left', 'rear', 'dashboard', 'front_seats', 'rear_seats', 'trunk'];
+// 5080, REQ-144 (5270): the sample photos' eight angles in their order, the side profile the cover (its matte drives off)
+const SHOTS = ['left', 'front_left', 'rear_left', 'front', 'rear', 'dashboard', 'front_seats', 'wheel'];
 const BOX = { x: 0.15, y: 0.5, w: 0.7, h: 0.3 };
 // a studio render: the plate (a dark room) with a car standing in BOX, the view's name on the wall
 const svg = (label: string, withCar = true) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="1800" height="1200">
@@ -25,7 +26,7 @@ const svg = (label: string, withCar = true) => `<svg xmlns="http://www.w3.org/20
   ${withCar ? `<rect x="${BOX.x * 300}" y="${BOX.y * 200}" width="${BOX.w * 300}" height="${BOX.h * 200}" rx="12" fill="#c8c8c8"/>` : ''}</svg>`;
 
 test.beforeAll(async ({}, ti) => {
-  // a published car with no studio render of its own gets nine (3701: only renders are shown), and its side render's matte
+  // a published car with no studio render of its own gets eight (3701: only renders are shown), and its cover render's matte (5270: the side profile)
   const [c] = await sql`select v.id, l.slug, v.is_sample from vehicles v join vehicle_listings l on l.vehicle_id = v.id and l.status = 'published'
                          where not exists (select 1 from vehicle_photos p where p.vehicle_id = v.id and p.r48) order by l.slug limit 1`;
   car = { id: c!.id as string, slug: c!.slug as string }; wasSample = !!c!.is_sample;
@@ -171,16 +172,43 @@ test.describe('a phone', () => {
     expect(await track.evaluate((t) => Math.round(t.scrollLeft / t.clientWidth))).toBe(1);
     expect(page.url()).toMatch(/\/cars$/);
     // a vertical scroll on the photo scrolls the page, not the photos
-    const y0 = await page.evaluate(() => scrollY);
+    // (the card sits mid-screen after scrollIntoView: a short list leaves no room below it, so the finger goes the way the page can move)
+    // the scroll settles first (scrollIntoView and late images move it): a finger on a moving page is not a pan
+    // (the page height settles too: a list that shrinks under a finger moves the scroll by itself)
+    let last = '';
+    await expect.poll(async () => { const k = await page.evaluate(() => `${scrollY}/${document.documentElement.scrollHeight}`); const still = k === last; last = k; return still; }, { intervals: [300], timeout: 10_000 }).toBe(true);
+    await page.waitForTimeout(600);
+    const room = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+    const up = room < 120;
     const m2 = (await box(page));
-    await gesture(page, m2.x + m2.width / 2, m2.y + m2.height / 2, 6, -200);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0 + 50);
+    await gesture(page, m2.x + m2.width / 2, m2.y + m2.height / 2, 6, up ? 200 : -200);
+    // the page moved under the finger: the photo's own place on the screen (not scrollY). Near the top of the list the dates bar folds by
+    // itself once the cars scroll 200px under it (the owner's request of Oct 23): it shrinks the page above the viewport and the browser's
+    // scroll anchoring lowers scrollY by the same amount, so scrollY can end below where it began while the cars moved up (run 46112569166:
+    // scrollY 356, 552 under the finger, 319 after the fold; the page scrolled, touchmove was never cancelled)
+    const mediaTop = async () => (await cardOf(page).locator('.car-card__media').boundingBox())!.y;
+    if (up) await expect.poll(mediaTop, { message: `the photo from ${m2.y} with ${room}px of room below` }).toBeGreaterThan(m2.y + 50);
+    else await expect.poll(mediaTop, { message: `the photo from ${m2.y} with ${room}px of room below` }).toBeLessThan(m2.y - 50);
     expect(await onIndex(page)).toBe(1);
     // a tap opens the car
     await c.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const m3 = (await box(page));
+    // what the tap did, named if the car does not open (CI 46193804064: Chromium 141 on the runner never opened it, twice;
+    // Chromium 153 here opens it every time, also under CPU throttling and in the order of the CI shard)
+    await page.evaluate((slug) => {
+      const log: string[] = ((window as unknown as { __tap: string[] }).__tap = []);
+      const t0 = performance.now(), at = () => Math.round(performance.now() - t0);
+      const card = () => document.querySelector<HTMLElement>(`.car-card[data-slug="${slug}"]`);
+      const state = () => { const c = card(); return c ? `card="${c.className}" drive=${c.dataset.drive ?? '-'} track=${c.querySelector('.car-card__track')?.scrollLeft}` : 'no card'; };
+      window.addEventListener('click', (e) => { const t = e.target as Element; log.push(`${at()} click on ${t.tagName}.${t.className} trusted=${e.isTrusted} ${state()}`); }, true);
+      window.addEventListener('click', (e) => { log.push(`${at()} click bubbled prevented=${e.defaultPrevented}`); window.setTimeout(() => log.push(`${at()} +300 ms ${state()} at ${location.pathname}`), 300); });
+      for (const k of ['pushState', 'replaceState'] as const) { const f = history[k]; history[k] = function (...a: Parameters<History['pushState']>) { log.push(`${at()} ${k} ${String(a[2])}`); return f.apply(this, a); }; }
+    }, car.slug);
     await page.touchscreen.tap(m3.x + m3.width / 2, m3.y + m3.height / 2);
-    await page.waitForURL(new RegExp(`/cars/${car.slug}`), { timeout: 15_000 });
+    await page.waitForURL(new RegExp(`/cars/${car.slug}`), { timeout: 15_000 }).catch(async (e: Error) => {
+      const log = await page.evaluate(() => (window as unknown as { __tap?: string[] }).__tap ?? []).catch(() => ['the page is gone']);
+      throw new Error(`${e.message}\nthe tap: ${log.join(' | ') || 'no click'}\nerrors: ${errors.join(' | ')}`);
+    });
     expect(errors).toEqual([]);
   });
 });

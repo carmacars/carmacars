@@ -68,15 +68,17 @@ select test.eq('birthdays: the staff member saved theirs (month and day)', (sele
 select test.ok('birthdays: the slide shows it in the townhall''s week', (test.th6_slide('birthdays') -> 'lines')::text like '%Th6 Cs: %(this week)%');
 select test.throws('birthdays: a day the month has not is refused', format($q$select app.door(%L, 'aal1', 'ops_do', 'staff_birthday_save', '{"month": 4, "day": 31}')$q$, test.id('th6_field')), 'That day%');
 select test.throws('birthdays: a staff member cannot set someone else''s', format($q$select app.door(%L, 'aal1', 'ops_do', 'staff_birthday_save', jsonb_build_object('user_id', %L, 'month', 1, 'day', 2))$q$, test.id('th6_cs'), test.id('th6_field')));
-select app.door(test.id('th6_admin'), 'aal1', 'admin_do', 'staff_birthday_save', jsonb_build_object('user_id', test.id('th6_field'), 'month', 2, 'day', 29));
-select test.eq('birthdays: an Admin sets one; the staff list shows it', app.staff_access_facts(test.id('th6_admin'), '{}') #>> array[test.id('th6_field')::text, 'birthday'], '02-29');
+select test.throws('birthdays: an Admin does not set one either (5502, REQ-710: staff enter their own)', format($q$select app.door(%L, 'aal1', 'admin_do', 'staff_birthday_save', jsonb_build_object('user_id', %L, 'month', 2, 'day', 29))$q$, test.id('th6_admin'), test.id('th6_field')), 'Staff enter their own birthday%');
+select app.door(test.id('th6_field'), 'aal1', 'ops_do', 'staff_birthday_save', jsonb_build_object('month', 2, 'day', 29));
+select test.eq('birthdays: the person sets their own; the staff list shows it', app.staff_access_facts(test.id('th6_admin'), '{}') #>> array[test.id('th6_field')::text, 'birthday'], '02-29');
 select test.eq('birthdays: the staff member reads theirs', app.door(test.id('th6_field'), 'aal1', 'field_read', 'staff_birthday', '{}') ->> 'day', '29');
 select test.eq('birthdays: February 29 is February 28 in other years', app.birthday_on(2027, 2, 29), date '2027-02-28');
-select app.door(test.id('th6_admin'), 'aal1', 'admin_do', 'staff_birthday_save', jsonb_build_object('user_id', test.id('th6_field'), 'month', '', 'day', ''));
+select app.door(test.id('th6_field'), 'aal1', 'ops_do', 'staff_birthday_save', jsonb_build_object('month', '', 'day', ''));
 select test.eq('birthdays: cleared', (select birthday_month from staff_profiles where user_id = test.id('th6_field')), null::smallint);
 
 -- ================================================================ 5. KPIs hit, every staff member
-select test.ok('kpis: a line for every active staff member', not exists (select 1 from staff_profiles sp where app.staff_is_member(sp.user_id)
+select test.ok('kpis: a line for every real staff member with a tracked KPI (5074, REQ-070)', not exists (select 1 from staff_profiles sp where app.staff_is_member(sp.user_id)
+  and exists (select 1 from jsonb_array_elements(app.townhall_staff_kpis((select w from th6_w))) k where k ->> 'user_id' = sp.user_id::text)
   and not exists (select 1 from jsonb_array_elements(test.th6_slide('kpis') -> 'staff') x where x ->> 'user_id' = sp.user_id::text)));
 select test.eq('kpis: as many lines as staff', jsonb_array_length(test.th6_slide('kpis') -> 'lines'), jsonb_array_length(test.th6_slide('kpis') -> 'staff'));
 select test.ok('kpis: the Academy section passed is a KPI hit', not exists (select 1 from academy_sections)

@@ -21,7 +21,7 @@ update program_settings set require_staff_two_step = false;
 -- ================================================================ 1. the services and the ledger
 select test.eq('every metered service is in the ledger, in order',
   (select string_agg(service, ',' order by sort) from usage_services),
-  'workers_ai,workers_requests,workers_cpu,images,resend_day,resend_month,cf_email,quo_texts,supabase_db,supabase_storage,supabase_egress,r2_storage,github_actions,claude');  -- 0222, 0229
+  'workers_ai,workers_requests,workers_cpu,images,ses_day,resend_day,resend_month,cf_email,quo_texts,supabase_db,server_disk,supabase_storage,supabase_egress,r2_storage,github_actions,claude');  -- 0222, 0229, 5234
 select test.eq('the included defaults of the plans', (select string_agg(service || '=' || included::bigint, ',' order by sort) from usage_services where service in ('workers_ai', 'workers_requests', 'workers_cpu', 'images', 'resend_day', 'resend_month')),
   'workers_ai=10000,workers_requests=10000000,workers_cpu=30000000,images=5000,resend_day=100,resend_month=3000');
 select test.eq('what pauses, holds or only alerts', (select string_agg(service || ':' || pause_mode, ',' order by sort) from usage_services where service in ('workers_ai', 'workers_requests', 'images', 'resend_day', 'supabase_db', 'claude')),
@@ -58,7 +58,7 @@ select test.eq('the 80% email is not sent once the 100% one goes', (select email
 select test.eq('the gates'' ceiling is the included allowance', (app.settings()).chat_ai_total_daily_neurons, 10000);
 select test.eq('live chat: the AI stops (the visitor reads that the assistant rests; the chat goes to a person)', (app.chat_budget() ->> 'ok')::boolean, false);
 select test.eq('search copy waits for tomorrow', ((app.seo_neurons_today() ->> 'all')::numeric < (app.settings()).chat_ai_total_daily_neurons), false);
-select test.eq('the staff assistant''s gate is closed', (app.usage_gate('workers_ai') ->> 'ok')::boolean, false);
+select test.eq('the staff assistant''s gate stays open (REQ-732, 5910: the server''s own model, no neuron share)', (app.usage_gate('workers_ai') ->> 'ok')::boolean, true);
 update usage_services set included = 20000 where service = 'workers_ai';
 select test.eq('an Admin raising the allowance raises the gates, never above Program settings', (app.settings()).chat_ai_total_daily_neurons, 10000);
 update usage_services set included = 5000 where service = 'workers_ai';
@@ -199,4 +199,4 @@ select test.eq('Claude''s cost never spends the photo budget', (app.listing_budg
 
 -- ================================================================ 10. the photo retry once transformations may be used
 select test.eq('nothing to retry while paused or without fallbacks', app.usage_retry_photos(), 0);
-select test.eq('the hourly job reports every state', (select count(*) from jsonb_object_keys(app.job_usage_refresh() -> 'states')), 14::bigint);  -- 0222, 0229
+select test.eq('the hourly job reports every state', (select count(*) from jsonb_object_keys(app.job_usage_refresh() -> 'states')), 16::bigint);  -- 0222, 0229, 5234 (ses_day, server_disk)

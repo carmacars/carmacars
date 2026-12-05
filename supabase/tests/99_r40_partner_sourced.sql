@@ -2,12 +2,16 @@
 -- app.user_is_sales_staff does not know) is listed, can be saved as Sourced by, and earns sourced_by_bps of a completed
 -- referred rental. Fixtures start with "r40p".
 select test.suite('99 r40 partner sourced by');
+-- the onboarding gate on, whatever an earlier file left (REQ-117): put back at the end
+create temp table r40p_gate as select id, staff_onboarding_gate g from program_settings;
+update program_settings set staff_onboarding_gate = true;
 select test.mk_user('r40p_admin', 'admin');
 select test.mk_user('r40p_inperson', 'va', 'sales');
 select test.mk_user('r40p_cs', 'va', 'cs');
 select test.mk_renter('r40p_rita');
 -- in person, and still in onboarding: the Sales function, which the old check (the onboarding gate included) does not recognise
 update staff_profiles set sales_work_mode = 'in_person', onboarding_exempt = false, onboarding_done = false where user_id = test.id('r40p_inperson');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select test.ok('setup: the old check does not know this person', not app.user_is_sales_staff(test.id('r40p_inperson')));
 
 select test.ok('list: the Sourced by dropdown shows the in-person Sales person',
@@ -37,8 +41,10 @@ select test.ok('commission: the in-person Sales person earns sourced_by_bps (10%
 -- ================================================================ B. View as (Field work) for a field person still in onboarding (2425)
 select test.mk_user('r40p_field', 'field');
 update staff_profiles set onboarding_exempt = false, onboarding_done = false where user_id = test.id('r40p_field');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select test.ok('B setup: the gate holds the field person out of their own field role', not app.is_field_person(test.id('r40p_field')));
 select test.ok('B Portals lists them as field', exists (select 1 from jsonb_array_elements(app.admin_portal_people(test.id('r40p_admin'), 'r40p_field') -> 'people') x
   where x ->> 'id' = test.id('r40p_field')::text and (x -> 'portals' ->> 'field')::boolean));
 select test.eq('B View as (Field work) starts', public.server_view_as_start(test.id('r40p_admin'), test.id('r40p_field'), 'field') ->> 'portal', 'field');
 select test.ok('B and their own field role is still refused by the gate', not app.is_field_person(test.id('r40p_field')) and not app.user_is_field(test.id('r40p_field')));
+update program_settings p set staff_onboarding_gate = x.g from r40p_gate x where x.id = p.id;

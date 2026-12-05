@@ -4,6 +4,7 @@
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
 import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
 export interface ChatFacts {
@@ -35,7 +36,7 @@ export interface Step {
 export interface Turn { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; meta?: Record<string, unknown> }
 export interface AgentInput { history: Turn[]; text: string; page?: string | null; car?: string | null; name?: string | null; email?: string | null; phone?: string | null }
 export interface AgentResult {
-  reply?: string; handoff?: { reason: string; escalation?: Escalation }; neurons: number; model?: string; ok: boolean; error?: string;
+  reply?: string; handoff?: { reason: string; escalation?: Escalation; retry?: boolean }; neurons: number; model?: string; ok: boolean; error?: string;
   meta: { tools: Array<{ name: string; args: Record<string, unknown>; ok: boolean }>; quote_total_cents?: number; refused?: string[]; car?: string; cents?: number[]; faq?: string };
 }
 
@@ -96,6 +97,7 @@ export function factsText(f: ChatFacts, focus?: { car?: string | null; text?: st
     `Company: ${f.site.brand ?? 'CarmaCars'}, car rental in ${f.site.service_area ?? f.site.city ?? 'Toronto'}. Phone ${f.site.phone ?? ''}. Hours: ${f.site.hours ?? ''}. Replies to requests ${f.site.reply ?? 'quickly'}.`,
     `How booking works (request to book): the visitor sends a booking request on the car's page (Book this car). We check it and send an offer by email within ${f.site.reply ?? 'a short time'}. The offer is valid ${r.offer_hours ?? 24} hours. The renter approves the offer, signs the rental agreement online and pays by credit card; only then is the car booked. Nothing is booked or held before payment.`,
     `Requirements: age ${r.min_age ?? 18}+ (${r.standard_min_age ?? 21}+ for every car; drivers 18 to 20 only on cars marked so, with a young driver fee), a full Ontario licence (classes ${(r.licences ?? ['G']).join(', ')}; others reviewed by staff), a credit card in the renter's name, a licence photo and a selfie checked by our staff before pickup. Up to ${r.max_additional_drivers ?? 4} additional drivers. Rentals up to ${r.max_days ?? 30} days; book at least ${Math.round((r.notice_minutes ?? 120) / 60)} hours ahead.`,
+    `Rent to own: ${RENT_TO_OWN_SENTENCE}`,
     `Deposit: a hold on the credit card, the amount per car below, released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`,
     `Cancellation: full refund less 5% within ${c.grace_hours ?? 24} hours of booking (if pickup is more than ${c.early_hours ?? 48} hours away); ${pct(c.early_bps)} refund ${c.early_hours ?? 48}+ hours before pickup; ${pct(c.mid_bps)} refund ${c.late_hours ?? 24} to ${c.early_hours ?? 48} hours before; ${pct(c.late_bps)} under ${c.late_hours ?? 24} hours. A non-refundable booking is ${pct(r.non_refundable_discount_bps)} cheaper and is never refunded.`,
     `Delivery: pickup at our location or delivery for a fee shown in the quote; airports: ${(r.airports ?? []).map((a) => a.name).join(', ')}.`,
@@ -115,6 +117,7 @@ export function faqReply(f: ChatFacts, text: string): { topic: string; reply: st
   if (carsNamed(f, text).length || codesIn(text).length) return null;
   const r = f.rules, c = r.cancellation ?? {};
   const topics: Array<[string, RegExp, () => string]> = [
+    ['rent_to_own', RENT_TO_OWN_ASK, () => RENT_TO_OWN_FAQ.answer],
     ['deposit', /\bdeposit\b/, () => `The deposit is a hold on your credit card, not a charge. Each car shows its deposit on its page, and the hold is released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`],
     ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with a full Ontario licence (${(r.licences ?? ['G']).join(', ')}) and a credit card in your name. We check a licence photo and a selfie before pickup.`],
     ['booking', /\b(how (do|can) i (book|rent|reserve)|how does (it|booking|renting) work|how to (book|rent))\b/, () => `Send a booking request on the car's page (Book this car). We check it and email you an offer, valid ${r.offer_hours ?? 24} hours. You approve it, sign online and pay by credit card; only then is the car booked.`],
@@ -138,13 +141,14 @@ export function withContactAsk(reply: string, input: Pick<AgentInput, 'email' | 
 }
 
 export const SYSTEM = `You are the CarmaCars assistant in the live chat of carmacars.ca, a car rental company in Toronto.
-Answer in plain, friendly, short sentences (at most 4 sentences). Never use long dashes. Write the brand as CarmaCars.
-Use only the FACTS and the TOOL RESULTS. Never invent a price, a fee, a date, a car or a policy. Never compute a price yourself: for a price or availability on dates, call the tool "quote" (one car) or "search_cars" (which cars are free), then copy the amounts exactly as the tool result gives them.
-Never offer a discount, a promo code or a price change. Never promise a car is held, booked or confirmed: only a paid booking is booked. Never give legal or insurance advice and never say the words insurance or coverage; never name any provider. The optional protection is called the Protection Plan.
-Hand over to a person (action "handoff") for complaints, damage, accidents, breakdowns, payments, refunds, insurance or legal questions, anything you are not sure about, or when the visitor asks for a person.
-To start a booking request for the visitor, collect their full name, email and phone, the car and the dates, then call "start_request". Tell them a team member will send the offer by email.
-Dates must be YYYY-MM-DD and times HH:MM (24 hours, default 10:00). Use today's date from the FACTS for words like tomorrow or this weekend.
-Answer with one JSON object: {"action": "reply" | "search_cars" | "quote" | "start_request" | "handoff", "reply": "text for the visitor (for reply and handoff)", and the tool's fields: car (the slug), pickup_date, return_date, pickup_time, return_time, seats, class, name, email, phone, note, reason}.`;
+Follow these steps in order for every visitor message.
+STEP 1. Read the visitor's last message. If it is about a complaint, damage, an accident, a breakdown, a payment, a refund, insurance, a legal question, or the visitor asks for a person, or you are not sure: answer {"action": "handoff", "reason": "<why>", "reply": "<one short sentence: a team member will help>"} and stop.
+STEP 2. If the visitor asks a price or if a car is free on dates and the TOOL RESULTS do not have it yet: for one car answer {"action": "quote", "car": "<slug from FACTS>", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}; to find which cars are free answer {"action": "search_cars", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}. Stop and wait for the TOOL RESULTS.
+STEP 3. If the visitor wants to book and gave their full name, email, phone, the car and the dates: answer {"action": "start_request", "car": "<slug>", "pickup_date": "...", "return_date": "...", "name": "...", "email": "...", "phone": "..."}. If something is missing, ask for it with a "reply".
+STEP 4. Otherwise answer {"action": "reply", "reply": "<your answer>"} using only the FACTS and the TOOL RESULTS.
+RULES for every reply: at most 4 short, friendly sentences. Never use long dashes. Write the brand as CarmaCars. Never invent a price, a fee, a date, a car or a policy. Never compute a price: copy the amounts exactly from the TOOL RESULTS. Never offer a discount, a promo code or a price change. Never promise a car is held, booked or confirmed: only a paid booking is booked. Never say the words insurance or coverage and never name any provider; the optional protection is called the Protection Plan. Never write an email address or a phone number.
+Dates are YYYY-MM-DD and times HH:MM (24 hours, default 10:00). Use today's date from the FACTS for words like tomorrow or this weekend.
+Answer with ONE JSON object only, nothing before or after it: {"action": "reply" | "search_cars" | "quote" | "start_request" | "handoff", "reply": "...", and the fields of that action: car, pickup_date, return_date, pickup_time, return_time, seats, class, name, email, phone, note, reason}.`;
 
 function transcript(history: Turn[]): string {
   return history.slice(-12).map((t) => `${t.sender === 'visitor' ? 'Visitor' : t.sender === 'staff' ? 'Staff' : 'Assistant'}: ${t.body.replace(/\s+/g, ' ').slice(0, 600)}`).join('\n');
@@ -272,8 +276,8 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       const cents = [...centsIn(toolValues)];
       return { ok: true, neurons, model, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
     }
-    return { ok: true, neurons, model, meta, handoff: { reason: `the assistant could not answer safely (${c.reason})` } };
+    return { ok: true, neurons, model, meta, handoff: { reason: `the assistant could not answer safely (${c.reason})`, retry: true } };
   }
   if (lastQuote) return { ok: true, neurons, model, meta, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to) };
-  return { ok: true, neurons, model, meta, handoff: { reason: 'the assistant needed too many steps' } };
+  return { ok: true, neurons, model, meta, handoff: { reason: 'the assistant needed too many steps', retry: true } };
 }

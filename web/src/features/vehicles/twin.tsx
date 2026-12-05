@@ -18,6 +18,7 @@ import { chooseText, writeKit } from '@/features/kit';
 import { KitText } from '@/features/kit/KitText';
 import { vehicleInput, vehicleKit } from '@/features/kit/pages';
 import { stockPhoto } from './photo';
+import { ServicePromo } from '@/features/services/ServicePromo';
 import { termTreeRedirect } from '@/features/places/synonyms';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
@@ -42,7 +43,7 @@ type AnyPage = MakePage | ModelPage | YearPage | TrimPage | TierPage;
 export type Tree = { base: string; mode: TermMode; term: Term | null };
 export type Twin = { p: AnyPage; x: BuyExtras; tree: Tree };
 
-const extras = cache(async (make: string, model: string | null, year: number | null, trim: string | null) =>
+export const extras = cache(async (make: string, model: string | null, year: number | null, trim: string | null) =>
   ((await rpc('vehicle_buy_extras', { p_make: make, p_model: model as string, p_year: year as number, p_trim: trim as string })) as unknown as BuyExtras));
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((c) => [c.code, c.label]));
@@ -231,6 +232,8 @@ export async function TermIndex({ tree }: { tree: Tree }) {
       <VehicleHead trail={trail} h1={`${label}: every make, model, year and trim`} lead={`${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={[]} cta={['#h-makes', 'Choose a make']} also={tree.term?.also} />
       <div className="wrap vp-body"><section className="vp-sec" aria-labelledby="h-makes"><h2 className="d3" id="h-makes">Makes</h2>
         <ul className="chips">{makes.map((m) => <li key={m.slug}><Link prefetch={false} className="chip" href={`${tree.base}/${m.slug}`}>{m.name}</Link></li>)}</ul></section></div>
+      {/* r50 hotfix 2: the tracker, owner, chauffeur and rental offers on every search page */}
+      <ServicePromo pageKey={tree.base} />
     </div>
   );
 }
@@ -289,7 +292,7 @@ export async function TwinView(tw: Twin) {
     x: { recalls: x.recalls ? x.recalls.length : null, complaints: x.complaints, forSale: x.for_sale.length } }), t)));
   // release 35 (M): the depth sections on the renting twins ("01 Motors alternative: 2022 Toyota Camry"), from the page's data
   const depth = mode === 'rental' && 'model' in p ? await vehicleDepth({ path, name, make: o.make, model: o.model!, year: o.year ?? null, trim: o.trim ?? null,
-    segment: 'vclass' in p ? p.vclass : null, inv,
+    segment: 'vclass' in p ? p.vclass : null, inv, safety: o.year ? { year: o.year, recalls: x.recalls, complaints: x.complaints } : null,
     compare: tree.term && /-alternative$/.test(tree.term.slug) ? { company: tree.term.name.replace(/ alternative.*$/i, ''), versus: false } : null }) : null;
   if (depth) faq.push(...depth.faq);
   return (

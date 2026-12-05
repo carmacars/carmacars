@@ -30,6 +30,7 @@ on conflict (vehicle_id) do update set status = excluded.status, published_at = 
 create function test.pc_link() returns uuid language sql stable as $$
   select c.id from partner_crm_connections c join partners p on p.id = c.partner_id where p.business_name = '01 Motors' $$;
 create function test.pc_partner() returns uuid language sql stable as $$ select id from partners where business_name = '01 Motors' $$;
+-- "v.id in (select unnest(test.pc_ids()))" in a WHERE over vehicles: one feed build for the statement, not one per vehicle row (Nov 27: 160 s of CI)
 create function test.pc_out() returns jsonb language sql stable as $$ select app.partner_crm_outbound_cars(test.pc_link()) $$;
 create function test.pc_ids() returns uuid[] language sql stable as $$ select coalesce(array_agg((x ->> 'vehicle_id')::uuid), '{}') from jsonb_array_elements(test.pc_out()) x $$;
 
@@ -46,9 +47,9 @@ select test.ok('the second partner''s car is on the site too', app.public_listin
 select test.eq('outbound: no partner car at all, by supply type',
   (select count(*) from jsonb_array_elements(test.pc_out()) x where x ->> 'supply_type' not in ('company', 'program_owner')), 0::bigint);
 select test.eq('outbound: no car that has a partner',
-  (select count(*) from vehicles v where v.id = any (test.pc_ids()) and (v.partner_id is not null or v.supply_type = 'partner')), 0::bigint);
+  (select count(*) from vehicles v where v.id in (select unnest(test.pc_ids())) and (v.partner_id is not null or v.supply_type = 'partner')), 0::bigint);
 select test.ok('outbound: 01 Motors'' own cars are not in it, nor the other partner''s Ferrari',
-  not exists (select 1 from vehicles v where v.id = any (test.pc_ids()) and v.partner_id = test.pc_partner()) and not (test.id('vehicle:PC5') = any (test.pc_ids())));
+  not exists (select 1 from vehicles v where v.id in (select unnest(test.pc_ids())) and v.partner_id = test.pc_partner()) and not (test.id('vehicle:PC5') = any (test.pc_ids())));
 select test.ok('outbound: the company car and the program owner''s car are in it', test.id('vehicle:PC1') = any (test.pc_ids()) and test.id('vehicle:PC2') = any (test.pc_ids()));
 select test.ok('outbound: never a car off the site, never a sample car', not (test.id('vehicle:PC3') = any (test.pc_ids())) and not (test.id('vehicle:PC4') = any (test.pc_ids())));
 -- every setting turned on still never lets a partner car through
@@ -146,6 +147,8 @@ select test.eq('THE RULE in the records: no partner car ever has a record in a p
   (select count(*) from partner_crm_records r join vehicles v on v.id = r.vehicle_id where v.supply_type = 'partner' or v.partner_id is not null), 0::bigint);
 select test.ok('the run log: finished, ok, counts', (select ok and finished_at is not null and counts ->> 'created' = '2' from partner_crm_runs where connection_id = test.pc_link() and kind = 'sync' order by started_at desc limit 1));
 select test.eq('just synced: not due', test.pc_link() = any (array(select jsonb_array_elements_text(public.server_partner_crm_due())::uuid)), false);
+-- a partner's website due (5702) also makes the CRM job due: mark the sites read first
+update partners set site_synced_at = now() where site_kind is not null;
 select test.eq('the cron gate: nothing for crm', (app.server_jobs_due() ->> 'crm'), 'false');
 update rate_cards set daily_rate_cents = 19900 where vehicle_id = test.id('vehicle:PC1');
 select test.ok('a rate changed: a sync is asked for (on change)', (select sync_requested_at > last_sync_at from partner_crm_connections where id = test.pc_link()));

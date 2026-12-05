@@ -1,4 +1,4 @@
--- 5710 (REQ-741): two people sign one company document from one shared Admin login, each with their own name and their own
+-- 5710 (REQ-779): two people sign one company document from one shared Admin login, each with their own name and their own
 -- personal email.
 --
 -- The owner (Dec 4, 2026): "mahad and i share an admin account" and "just make us both put our personal emails when signing or

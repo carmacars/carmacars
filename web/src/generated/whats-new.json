@@ -381,6 +381,10 @@
    "summary": "Owners sign their agreement before any car comes over, card payments move to a new Canadian card processor with e-Transfer whenever cards are off, field expenses say whose money paid, and every car is shown in one studio look whose renders now actually finish.",
    "sections": {
     "renters": [
+     "Renters add notes to an open request and choose who referred them, so that person is credited",
+     "Your booking counts down to the pickup, live, and Add to calendar puts the pickup and return in Apple Calendar, Google Calendar or Outlook",
+     "Your steps from the request to the final statement are a line of checkpoints that tick as you go, with a finish flag at the end",
+     "Play a game a day in Rewards for points",
      "Guide me, at the top of your account and on the sign-up and booking pages: pick what you want to do (create your account, book a car, add your licence, sign and pay, pay by e-Transfer, pickup day, extend, return, your deposit, rewards) and a small card shows the next step. It is optional and never in the way.",
      "On the car page and in the booking form you choose: Request to book (no charge; we check and send you a pay link or an offer) or Book instantly (Gold Rewards members: pay now and the car is confirmed). With card payments paused, Book instantly is paid by Interac e-Transfer.",
      "Card payments now open the card processor's secure card window (Sign and pay, pay links, add-ons, gift cards). CarmaCars never sees the card number.",
@@ -391,6 +395,7 @@
      "Returning the car is never blocked: documents still being checked, the deposit, the agreement or money owed never stop a return, even when your pickup was never recorded (it is then recorded at your booked time). A licence approved on an earlier booking counts on every booking until it expires, and your booking asks only for what is really still missing"
     ],
     "owners": [
+     "Your application and each car's onboarding are a line of checkpoints that tick as you go; play a game a day in Rewards for points",
      "What you could earn now depends on your car's year as well as its make and model: an older car is estimated lower, a newer one higher",
      "Guide me, at the top of the owner portal and on the application page: step by step through applying, your profile, signing, adding a car, statements and payouts, invoices and documents",
      "Your next step, on Home and each car's page: every step of your car's onboarding (Transfer, Co-Registrant or Lease), the one thing to do now with its button, what to bring, where to go (the ServiceOntario centre finder) and how long it takes. You are emailed and texted when a step is yours",
@@ -404,7 +409,14 @@
      "Your car page lists the monthly check-in visits of long rentals: the date, the kilometres, the tire tread and the car's condition as we found it"
     ],
     "admins": [
-     "Field shifts in your Google Calendar: on Field jobs, Add shifts to Google Calendar gives you a private link with every field shift (who claimed it or Open, the tasks, a link to it), 14 days back to 60 ahead; one click adds it to Google, which refreshes it every few hours. No email",
+     "To do's close by themselves once their subject is settled, one booking's one problem keeps one To do, and week-old follow-ups expire, every hour, each with its reason",
+     "Data health \"Mark picked up\" and \"Close\" now work for a car already out with no deposit or signed report: the pickup is recorded at the booked time and what is owed becomes To do's",
+     "You hear 30 minutes before a car is due back and at the return time, and the moment a new request comes in",
+     "Phone alerts stay on after the app signs out and back in",
+     "Self-healing keeps one bug report for each problem, counts it and closes it by itself once the problem is gone",
+     "Hotfix: every car shows its photo again (the cards, the car pages and the home hero no longer show an empty studio); the top bar keeps the bell and an Account menu (Profile, Academy, the assistant, What's new, Guide, Guide me, Report a bug, Sign out); Add shifts, townhalls and interviews to Google Calendar also puts the weekly townhall and every booked interview call in your calendar",
+     "Hotfix 2: studio photos that can pass: Gemini makes each car alone and the site puts it on the same dealership background with the CarmaCars sign and the car's name, in the order of the sample photos, then the car's real outside photos cut out the same way; check-in photos are used when a car has no photos; each view gets at most 3 tries a day, every Gemini image counts in the daily photo budget, and the studio pauses with an alert when it spends too much for each photo that passes",
+     "Field shifts in your Google Calendar: on Field jobs, Add shifts, townhalls and interviews to Google Calendar gives you a private link with every field shift (who claimed it or Open, the tasks, a link to it), 14 days back to 60 ahead; one click adds it to Google, which refreshes it every few hours. No email",
      "Far fewer emails: only what needs you now comes by email (a card dispute, a failed payment on a confirmed booking, a security alert, a booked live interview, a request to book no salesperson holds, an urgent To do). Everything else is in the bell and in one email at 7:00 am, counted by type with a link per kind. Switch Email on for a kind in Notifications to get it as it happens",
      "One website crash To do per error, not one per page: it counts the reports and lists the pages, and closes by itself after 24 hours with no new report. The old per-page ones were merged",
      "Company documents (Settings): the shareholder agreement, articles, franchise agreement, insurance policy, lease and other corporate papers, Admins only, every version kept. A text to sign (with its fill-ins) is signed here by the Admins named, with the site's own signature; when everyone has signed, the signed copy is filed and each signer is told by email (it opens in Admin only). The connector: list_company_documents, company_document_upload and company_document_fields",
@@ -435,10 +447,17 @@
      "Academy: Guide me walkthroughs by staff member (started, completed, stopped) and the step people stop at most in each workflow",
      "Check-in visits (Cars): long rentals (28 days or more, long-term weekly, rideshare drivers) get a free monthly visit, on by default. Program settings: on or off, the length, the days between visits (30), the reminder lead (5 days), the office slots. Each booking has its own switch on its booking page; visits show on the booking timeline and the owner's car page.",
      "Onboarding steps on the owner page: each car's step and whose turn it is; Advance this step or Override a step (kept in the audit log). Owner pipeline (Marketing) shows every car by step",
-     "Settings > Incorporation referral: paste the affiliate link (off until then), see who was referred and record the commission"
+     "Settings > Incorporation referral: paste the affiliate link (off until then), see who was referred and record the commission",
+     "Claude can correct a renter's phone, email or legal name for you, previewed first; a renter with no phone keeps the bookings and simply gets no texts",
+     "The old Cloudflare Worker is no longer deployed now that the site runs on our own server; the steps to remove it and cancel the Workers Paid plan wait for your yes"
     ],
     "staff": [
-     "Fleet and field staff: Add shifts to Google Calendar (Field jobs, My shifts, Profile) puts the shifts in your Google Calendar by a private link; Google updates it every few hours",
+     "Finance checks tickets and 407 tolls from one place: a button for each city's ticket page, our RIN with Copy, the 407 account, the next check day, and a screenshot or statement upload that is matched to the booking",
+     "Finance and Admin: a Record a payment page records cash, an e-Transfer, a cheque or a hand-typed card payment on a booking in one short form, with your initials",
+     "A toll or ticket that matches no booking goes to the Admin at once as an urgent To do",
+     "Approving a reimbursement says who it is for: a renter's rental (taken from the deposit), the employee driving, or our own expense, with the car",
+     "Fleet and field staff: Add shifts, townhalls and interviews to Google Calendar (Field jobs, My shifts, Profile; field staff: Add my shifts and townhalls to Google Calendar) puts the shifts and the weekly townhall in your Google Calendar by a private link; Google updates it every few hours",
+     "The top bar keeps the bell and an Account menu: Profile, Academy, the assistant, What's new, Guide, Guide me, Report a bug and Sign out are in it",
      "Resign in your portal: the last section of your Profile (on Welcome while you are still in onboarding). Choose your last day (7 days' notice by default), add a reason if you like, see what happens next and confirm; you get an email with your final pay timing and what to return, and you can withdraw it until your last day",
      "Sales: Call and Text work again on every lead and client, even when two numbers look alike behind the hidden digits (BR-4)",
      "Admins: Renter approved by phone goes through after the coverage or the charges changed: the renter's offer is updated to the current charges and approved in one step, noted in the history (BR-3)",
@@ -456,13 +475,16 @@
      "Fleet and customer service see Agreements before cars on the owner page and can send the reminder",
      "Fleet gets a To do for every confirmed rental whose pickup was not recorded",
      "Field staff choose whose money paid each expense; what is owed to you is on My shifts and paid back on the payroll",
+     "Field staff on shift see every pickup and return of the day under Also today and the cars to prep under Before the next shift",
+     "The Academy: pass the basics and your portal opens; finish the rest before your payouts",
      "Check-in visits (Fleet: Checks; customer service: Renters; field work: Today): do the monthly visit of a long rental with the checklist; you are told when a renter picks a time and the morning of a visit. Guide me: Do a check-in visit walks you through it",
      "Record pickup at the booked time on a booking whose pickup was never recorded, and a renter's return report records it by itself: Admin and Fleet are told, and Fleet gets a To do with what is still owed and the documents to review. Approving a licence on one booking now approves it on the renter's other bookings"
     ],
     "investors": [
      "Business documents under Documents: the CarmaCars business plan, financial forecast, pitch deck and feature decks, each at its latest version with the date it was updated. We email you, and show a notice in your portal, when one is added or updated",
      "What's new at CarmaCars on Home and on Updates: what each release of the platform added, in plain words",
-     "Guide me at the top of the investor portal: your dashboard, statements and documents to sign, step by step"
+     "Guide me at the top of the investor portal: your dashboard, statements and documents to sign, step by step",
+     "How the business is growing on Home, and Traction on the deck: monthly active users of the website and the app, and the days rented each month"
     ]
    }
   }

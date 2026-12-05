@@ -1,5 +1,5 @@
 // r35 S2: short moments of motion at the key steps of the flow (owner: "so the flow feels alive"). Each plays once, each move
-// 300 ms or less (the owner's design rules), over the page and never blocks it (pointer-events: none, aria-hidden), and nothing plays under
+// 300 ms or less on its own (the owner's design rules), the scene 1 to 2 s so it can be seen, over the page and never blocks it (pointer-events: none, aria-hidden), and nothing plays under
 // prefers-reduced-motion: reduce (the CSS in styles/motion.css draws nothing then, and playMoment returns early).
 //   sent       the renter sent a request: a paper plane whooshes away with its trail
 //   confirmed  the renter confirmed or paid: a check draws, confetti falls, the car keys drop in
@@ -9,11 +9,14 @@
 // signature line and the check pops; review (a review sent): a ring and stars burst out from the check; tier (a new
 // Rewards tier): the ring and the check with the confetti.
 // Pure DOM (no library), so a server page plays one with <Moment kind="..."/> and an action handler calls playMoment().
-export type MomentKind = 'sent' | 'confirmed' | 'offer' | 'signed' | 'review' | 'tier';
-export const MOMENT_MS = 600;
+// queue 241: receipt (a receipt prints out when the booking is confirmed), route (a route draws and the trip's stats count on
+// trip complete), vault (a vault dial turns and the door opens when the deposit is released).
+export type MomentKind = 'sent' | 'confirmed' | 'offer' | 'signed' | 'review' | 'tier' | 'receipt' | 'route' | 'vault';
+/** How long each scene lasts, in ms (it was 300 ms: too fast to read). The CSS fades the whole scene out at the end. */
+export const MOMENT_MS: Record<MomentKind, number> = { sent: 1100, confirmed: 2000, offer: 1500, signed: 1700, review: 1600, tier: 2000, receipt: 1500, route: 1500, vault: 1500 };
 
 /** The confetti: deterministic pieces (no randomness: the same every time), spread across the top of the screen. */
-export function confettiPieces(n = 22): Array<{ x: number; delay: number; rot: number; hue: 'red' | 'white' | 'grey'; drift: number }> {
+export function confettiPieces(n = 40): Array<{ x: number; delay: number; rot: number; hue: 'red' | 'white' | 'grey'; drift: number }> {
   const hues = ['red', 'white', 'grey'] as const;
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(((i * 37) % 100) * 10) / 10, delay: (i % 7) * 40, rot: (i * 53) % 360, hue: hues[i % 3]!, drift: ((i * 29) % 40) - 20 }));
 }
@@ -31,7 +34,10 @@ const SVG = {
   keys: '<svg viewBox="0 0 64 64" width="52" height="52"><circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-width="5"/><path d="M28 28l24 24M44 44l5-5M50 50l5-5" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="34" y="6" width="22" height="14" rx="5" fill="#D0111B"/></svg>',
   car: '<svg viewBox="0 0 96 40" width="112" height="47"><path d="M8 28c0-5 3-8 9-9l12-9c3-2 6-3 10-3h18c4 0 7 1 10 4l9 8c8 1 12 4 12 9v4H8z" fill="#fff"/><path d="M33 12l-8 7h22V10H39c-2 0-4 1-6 2zm18-2v9h20l-7-6c-2-2-4-3-7-3z" fill="#c9cad0"/><circle cx="26" cy="32" r="7" fill="#111114" stroke="#fff" stroke-width="3"/><circle cx="72" cy="32" r="7" fill="#111114" stroke="#fff" stroke-width="3"/><rect x="84" y="22" width="6" height="3" rx="1.5" fill="#D0111B"/></svg>',
   pen: '<svg viewBox="0 0 160 48" width="180" height="54"><path class="mo-sign__line" d="M6 34c12-18 20-22 24-12s-6 14 2 10 14-22 20-14-4 16 6 10 12-14 20-10 4 12 14 8 16-8 24-6 12 4 30 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  star: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" fill="#D0111B"/></svg>',
+  star: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" fill="#fff"/></svg>',
+  receipt: '<svg viewBox="0 0 72 96" width="86" height="115"><path d="M6 2h60v88l-7.5-6-7.5 6-7.5-6-7.5 6-7.5-6-7.5 6-7.5-6z" fill="#fff"/><rect x="16" y="16" width="40" height="5" rx="2.5" fill="#111114"/><rect x="16" y="30" width="30" height="4" rx="2" fill="#c9cad0"/><rect x="16" y="42" width="34" height="4" rx="2" fill="#c9cad0"/><rect x="16" y="54" width="24" height="4" rx="2" fill="#c9cad0"/><rect x="16" y="68" width="40" height="6" rx="3" fill="#D0111B"/></svg>',
+  route: '<svg viewBox="0 0 200 90" width="240" height="108"><path class="mo-route__line" d="M12 74C40 74 38 22 76 22s32 52 62 52 26-46 50-46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="74" r="7" fill="#fff"/><circle class="mo-route__end" cx="188" cy="28" r="9" fill="#D0111B" stroke="#fff" stroke-width="3"/></svg>',
+  vault: '<svg viewBox="0 0 96 96" width="112" height="112"><circle cx="48" cy="48" r="44" fill="#1b1b20" stroke="#fff" stroke-width="4"/><g class="mo-vault__dial"><circle cx="48" cy="48" r="26" fill="#2a2a31" stroke="#c9cad0" stroke-width="3"/><path d="M48 24v10M48 62v10M24 48h10M62 48h10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M48 48V30" stroke="#D0111B" stroke-width="5" stroke-linecap="round"/></g><circle cx="48" cy="48" r="5" fill="#fff"/></svg>',
   mail: '<svg viewBox="0 0 48 48" width="40" height="40"><rect x="4" y="10" width="40" height="28" rx="4" fill="#fff"/><path d="M6 13l18 14 18-14" fill="none" stroke="#D0111B" stroke-width="3"/></svg>'
 };
 
@@ -41,7 +47,8 @@ export function playMoment(kind: MomentKind): void {
   const el = document.createElement('div');
   el.className = `mo mo--${kind}`;
   el.setAttribute('aria-hidden', 'true');
-  if (kind === 'sent') el.innerHTML = `<span class="mo-trail"></span><span class="mo-plane">${SVG.plane}</span>`;
+  el.style.setProperty('--mo-dur', `${MOMENT_MS[kind]}ms`);
+  if (kind === 'sent') el.innerHTML = `<span class="mo-plane">${SVG.plane}</span>`;
   if (kind === 'confirmed') {
     el.innerHTML = `<span class="mo-check">${SVG.check}</span><span class="mo-keys">${SVG.keys}</span><span class="mo-car">${SVG.car}</span>` +
       confettiPieces().map((p) => `<i class="mo-bit mo-bit--${p.hue}" style="--x:${p.x}%;--d:${p.delay}ms;--r:${p.rot}deg;--dx:${p.drift}vw"></i>`).join('');
@@ -56,9 +63,12 @@ export function playMoment(kind: MomentKind): void {
     el.innerHTML = `<span class="mo-ring"></span><span class="mo-check">${SVG.check}</span>` +
       confettiPieces().map((p) => `<i class="mo-bit mo-bit--${p.hue}" style="--x:${p.x}%;--d:${p.delay}ms;--r:${p.rot}deg;--dx:${p.drift}vw"></i>`).join('');
   }
+  if (kind === 'receipt') el.innerHTML = `<span class="mo-slot"></span><span class="mo-receipt">${SVG.receipt}</span><span class="mo-check mo-check--late">${SVG.check}</span>`;
+  if (kind === 'route') el.innerHTML = `<span class="mo-route">${SVG.route}</span>`;
+  if (kind === 'vault') el.innerHTML = `<span class="mo-vault">${SVG.vault}</span><span class="mo-check mo-check--late">${SVG.check}</span>`;
   if (kind === 'offer') el.innerHTML = `<span class="mo-ring"></span><span class="mo-check">${SVG.check}</span><span class="mo-mail">${SVG.mail}</span>`;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), MOMENT_MS + 150);
+  setTimeout(() => el.remove(), MOMENT_MS[kind] + 100);
 }
 
 /** Staff and Admin: a new request came in. A toast with a pulsing dot, its words and a link; gone after a few seconds. */

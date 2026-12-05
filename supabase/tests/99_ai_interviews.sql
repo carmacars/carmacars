@@ -42,11 +42,11 @@ create temp table aiv_days as select id from interview_days where active;
 update interview_days set active = false where id in (select id from aiv_days);
 
 -- ================================================================ 1. settings and who gets the interview
-select test.eq('on by default: 7 days, 4 follow-ups (2590), the Whisper model',
+select test.eq('on by default: 7 days, 1 follow-up (5500: shorter; 2590 had 4), the Whisper model',
   (select hiring_ai_interviews::text || '/' || hiring_ai_interview_days || '/' || hiring_ai_followups || '/' || hiring_ai_transcribe_model from app.settings()),
-  'true/7/4/@cf/openai/whisper-large-v3-turbo');
+  'true/7/1/@cf/openai/whisper-large-v3-turbo');
 -- this suite walks the 0380 interview: nine questions, two follow-ups at most, the Admin deciding (2590 has them as settings)
-update program_settings set hiring_ai_followups = 2, hiring_ai_harder = false, hiring_ai_auto_decide = false;
+update program_settings set hiring_ai_followups = 2, hiring_ai_harder = false, hiring_ai_auto_decide = false, hiring_ai_short = false;  -- 5500: the long interview this suite walks
 
 select test.aiv_app('aivcs', 'va-customer-service');
 select app.hiring_screen((test.aiv('aivcs')).id);

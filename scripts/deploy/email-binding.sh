@@ -38,7 +38,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     fs.writeFileSync(f, out); console.log("added");' "$f" 2>&1) || r="error: $r"
   case "$r" in
     already) echo "::notice title=email::EMAIL binding already in wrangler.jsonc (CF_EMAIL_BINDING='$v')" ;;
-    added) echo "::notice title=email::EMAIL binding added (CF_EMAIL_BINDING='$v'): the Worker sends the outbox through Cloudflare Email Service first, Resend after (the daily budgets of each are in Program settings)" ;;
+    added) echo "::notice title=email::EMAIL binding added (CF_EMAIL_BINDING='$v'): the Worker can send through Cloudflare Email Service; the outbox sender (send-outbox) sends through Amazon SES first, then Resend, and Cloudflare only while email_cloudflare_enabled is on (see the Amazon SES line of the Supabase step)" ;;
     *) echo "::warning title=email::EMAIL binding NOT added: CF_EMAIL_BINDING='$v' turns it on, but wrangler.jsonc could not be read (${r:0:200}); every email goes through Resend (its daily budget in Program settings)" ;;
   esac
 fi

@@ -3,10 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isExteriorShot, orderPhotos, photoRank, primaryNotExterior, primaryPhoto } from './photo-order.ts';
 
-test('the front three-quarter is first, then the other exterior shots, then the inside', () => {
-  const shots = ['dashboard', 'rear', 'front_seats', 'front_left', 'left', 'other', 'front', 'wheel', 'front_right'];
+test('REQ-144: the sample photos\' order: side profile, front three-quarter, rear three-quarter, front, rear, then the inside', () => {
+  const shots = ['dashboard', 'rear', 'wheel', 'front_seats', 'front_left', 'left', 'other', 'front', 'rear_left', 'front_right'];
   assert.deepEqual(orderPhotos(shots.map((shot) => ({ shot }))).map((p) => p.shot),
-    ['front_left', 'front', 'left', 'rear', 'front_right', 'dashboard', 'front_seats', 'wheel', 'other']);
+    ['left', 'front_left', 'rear_left', 'front', 'rear', 'front_right', 'dashboard', 'front_seats', 'wheel', 'other']);
+  // the same order whatever order the photos come in (deterministic)
+  const back = [...shots].reverse().map((shot) => ({ shot }));
+  assert.deepEqual(orderPhotos(back).map((p) => p.shot), orderPhotos(shots.map((shot) => ({ shot }))).map((p) => p.shot));
 });
 
 test('an interior photo marked cover or first in the list is never first while an exterior exists', () => {
@@ -37,7 +40,7 @@ test('same shot: the cover, then the order; the sort is stable', () => {
 
 test('a made cover stays first; ranks match the database', () => {
   assert.equal(primaryPhoto([{ shot: 'front_left' }, { shot: 'cover_flyer' }])?.shot, 'cover_flyer');
-  assert.deepEqual(['front_left', 'front', 'left', 'rear_left', 'rear', 'front_right', 'right', 'rear_right', 'exterior_more', 'dashboard', 'trunk', null].map(photoRank), [0, 1, 2, 3, 4, 5, 6, 7, 8, 20, 23, 30]);
+  assert.deepEqual(['left', 'front_left', 'rear_left', 'front', 'rear', 'front_right', 'right', 'rear_right', 'exterior_more', 'dashboard', 'front_seats', 'wheel', 'rear_seats', 'trunk', null].map(photoRank), [0, 1, 2, 3, 4, 5, 6, 7, 8, 20, 21, 22, 23, 24, 30]);
   assert.equal(isExteriorShot('front_left'), true);
   assert.equal(isExteriorShot('trunk'), false);
   assert.equal(isExteriorShot('toString'), false);

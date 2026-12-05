@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pct, pickVoice, progress, sceneMs, waitLeft, words } from './model.ts';
+import { pct, pickVoice, progress, sceneMs, sectionLine, waitLeft, words } from './model.ts';
 
 const scene = (say: string) => ({ caption: 'Cap', say, visual: { kind: 'title' as const, heading: 'h' } });
 test('an English voice: the default first, then en-CA, en-US, en-GB; none without English', () => {
@@ -32,4 +32,10 @@ test('1154: the time left before the quiz opens', () => {
   assert.equal(waitLeft('2026-11-11T13:00:01Z', now), '1:00:01');
   assert.equal(waitLeft('2026-11-11T11:59:00Z', now), '');
   assert.equal(waitLeft(undefined, now), '');
+});
+
+test('REQ-155: one line a section: lessons done of all, skipped, and the quiz', () => {
+  assert.equal(sectionLine({ lessons: 5, viewed: 3, skipped: 2, tries: 2, best_bps: 9000, passed: true }), 'lessons 3 of 5, 2 skipped · passed, best 90%, 2 tries');
+  assert.equal(sectionLine({ lessons: 4, viewed: 4, skipped: 0, tries: 1, best_bps: 5000, passed: false }), 'lessons 4 of 4 · not passed, best 50%, 1 try');
+  assert.equal(sectionLine({ lessons: 3, viewed: 1, skipped: 0, tries: 0, best_bps: null, passed: false }), 'lessons 1 of 3 · no quiz yet');
 });

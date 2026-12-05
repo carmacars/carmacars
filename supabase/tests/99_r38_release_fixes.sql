@@ -7,6 +7,7 @@ select test.mk_user('r38_fleet', 'va', 'fleet');
 select test.mk_user('r38_hire', 'va', 'sales');
 select test.mk_user('r38_cs', 'va', 'cs');
 update staff_profiles set onboarding_exempt = false where user_id in (test.id('r38_hire'), test.id('r38_cs'));
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 -- the gate on, whatever an earlier suite left (99_r35g_staff_onboarding turns it off at its end)
 update program_settings set staff_onboarding_gate = true, academy_gate = true, staff_agreement_gate = true where id = (app.settings()).id;
 
@@ -35,17 +36,17 @@ select test.eq('A after the academy: still no approval asked', pg_temp.asked('r3
 update staff_profiles set agreement_waived_at = now(), agreement_waived_by = test.id('r38_admin'), agreement_waived_reason = 'Signed on paper' where user_id = test.id('r38_hire');
 select test.eq('A after the agreement: the early WhatsApp counts, waiting for approval', pg_temp.st('r38_hire') ->> 'step', 'approval');
 select test.eq('A after the agreement: the approval is asked once', pg_temp.asked('r38_hire'), 1::bigint);
-select test.eq('A waiting on: the approval', pg_temp.st('r38_hire') -> 'waiting_on', '["Approval by an Admin or a Fleet VA"]'::jsonb);
+select test.eq('A waiting on: the approval', pg_temp.st('r38_hire') -> 'waiting_on', '["Approval by an Admin or a Fleet team member"]'::jsonb);
 select test.ok('A Fleet sees the person with what is missing',
   exists (select 1 from jsonb_array_elements(pg_temp.dr('r38_fleet', 'va_read', 'staff_onboarding_approvals')) x
-           where x ->> 'user_id' = test.id('r38_hire')::text and x ->> 'step' = 'approval' and x -> 'waiting_on' ? 'Approval by an Admin or a Fleet VA'));
+           where x ->> 'user_id' = test.id('r38_hire')::text and x ->> 'step' = 'approval' and x -> 'waiting_on' ? 'Approval by an Admin or a Fleet team member'));
 
 -- taken back at the approval step: back to the WhatsApp step, the earlier steps kept
 select pg_temp.dr('r38_admin', 'ops_do', 'staff_whatsapp_mark', jsonb_build_object('user', test.id('r38_hire'), 'joined', false));
 select test.eq('A taken back: the WhatsApp step, academy and agreement kept', (pg_temp.st('r38_hire') ->> 'step') || '/' || (pg_temp.st('r38_hire') ->> 'academy') || '/' || (pg_temp.st('r38_hire') ->> 'agreement'), 'whatsapp/true/true');
 select test.ok('A taken back: listed for Fleet, waiting on the WhatsApp groups',
   exists (select 1 from jsonb_array_elements(pg_temp.dr('r38_fleet', 'va_read', 'staff_onboarding_approvals')) x
-           where x ->> 'user_id' = test.id('r38_hire')::text and x ->> 'step' = 'whatsapp' and x -> 'waiting_on' ? 'WhatsApp CarmaCars Team group confirmation'));
+           where x ->> 'user_id' = test.id('r38_hire')::text and x ->> 'step' = 'whatsapp' and x -> 'waiting_on' ? 'WhatsApp Team group confirmation'));
 
 -- ---------------------------------------------------------------- B. an Admin confirms the groups and approves in one step
 select test.throws('B Fleet cannot confirm and approve', format('select pg_temp.dr(%L, %L, %L, %L::jsonb)', 'r38_fleet', 'ops_do', 'staff_whatsapp_approve', jsonb_build_object('user', test.id('r38_hire'))), 'Admin');

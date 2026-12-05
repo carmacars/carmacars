@@ -1,5 +1,7 @@
 import type { GenerateRequest, GenerateResult, TextGenerator } from './types';
-import { jsonIn } from './workers-ai.ts';
+import { jsonIn } from '../ai/json.ts';
+import { priorityOf } from '../ai/queue.ts';
+import { TASK_PURPOSE } from '../ai/purposes.ts';
 import { formatFor, ollamaChat } from '../ai/ollama.ts';
 
 // r48 part AI (3095): the server's local text model (Ollama in carmacars-llm; Qwen2.5 3B Instruct, Q4_K_M, pinned by digest
@@ -16,7 +18,8 @@ export function localText(base: string, model: string, timeoutMs = LOCAL_MIN_TIM
     async generate<T>(req: GenerateRequest): Promise<GenerateResult<T>> {
       const r = await ollamaChat(base, model, {
         system: `${req.system}\nReply with one JSON object only.`, user: req.prompt, format: formatFor(req.schema),
-        maxTokens: req.maxOutputTokens, temperature: req.temperature ?? 0.4
+        maxTokens: req.maxOutputTokens, temperature: req.temperature ?? 0.4,
+        priority: priorityOf(TASK_PURPOSE[req.task] ?? req.task)
       }, wait, f);
       if (!r.ok) return r;
       const usage = { inputTokens: r.promptTokens, outputTokens: r.outputTokens, neurons: 0 };

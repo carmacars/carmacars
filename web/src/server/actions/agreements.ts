@@ -12,6 +12,8 @@ import { SIGN_STATEMENT } from '@/features/agreement/model';
 // that holds this module (hundreds of copies in the Worker, scripts/worker-size.mjs)
 import { openAgreement } from '@/server/portal/agreement';
 import { submitDisputePack } from '@/server/agreements/dispute-pack';
+import { sha256Hex } from '@/server/links';
+import { proofKind } from '@/features/money/etransfer';
 
 // The Agreement card of a booking (migration 0154): fill what the agreements are missing, an Admin's override of the
 // check-in check, resend the links of a version waiting, make the agreements again, the dispute evidence pack; and the
@@ -68,6 +70,38 @@ export async function disputePackSubmit(booking: string, pack: string, refresh?:
     await door(user.id, 'ops_do', 'dispute_pack_get', { booking, pack }, aal); // an Admin or Finance, this booking's pack
     await submitDisputePack(pack, user.id);
     for (const p of refresh ?? []) revalidatePath(p);
+    return { ok: true, data: null };
+  } catch (e) { return fail(e); }
+}
+
+/** 5350 (REQ-037): the evidence deadline, and the pack prepared with the Admins' To do to submit it. */
+export async function disputePackPrepare(booking: string, dueAt: string, refresh?: string[]): Promise<R> {
+  try { const { user, aal } = await staff(); await door(user.id, 'ops_do', 'dispute_pack_prepare', { booking, due_at: dueAt }, aal); again(refresh); return { ok: true, data: null }; } catch (e) { return fail(e); }
+}
+/** 5350 (REQ-037): the owner submitted the pack in the Stripe Dashboard. */
+export async function disputePackMarkSubmitted(booking: string, refresh?: string[]): Promise<R> {
+  try { const { user, aal } = await staff(); await door(user.id, 'ops_do', 'dispute_pack_mark_submitted', { booking }, aal); for (const p of refresh ?? []) revalidatePath(p); return { ok: true, data: null }; } catch (e) { return fail(e); }
+}
+/** 5350 (REQ-037): another person's ID (a partner, a second driver) for the pack: a JPEG or PNG under 10 MB. */
+export async function disputePackAddId(form: FormData): Promise<R> {
+  const booking = String(form.get('booking') ?? '');
+  const whose = String(form.get('whose') ?? '').trim().slice(0, 80);
+  const file = form.get('file');
+  if (!/^[0-9a-f-]{36}$/.test(booking)) return { ok: false, code: 'refused', message: 'Open the booking again.' };
+  if (whose.length < 2) return { ok: false, code: 'invalid', message: 'Say whose ID it is.', fieldErrors: { whose: 'Say whose ID it is.' } };
+  if (!(file instanceof File) || file.size === 0 || file.size > 10 * 1024 * 1024) return { ok: false, code: 'invalid', message: 'Add a photo of the ID (under 10 MB).', fieldErrors: { file: 'Add a photo of the ID.' } };
+  try {
+    const { user, aal } = await staff();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = proofKind(bytes);
+    if (!kind || kind.ext === 'pdf') return { ok: false, code: 'invalid', message: 'Add a photo of the ID (JPEG or PNG).', fieldErrors: { file: 'JPEG or PNG.' } };
+    const key = `dispute-ids/${booking}/${crypto.randomUUID()}.${kind.ext}`;
+    const { storage } = await import('@/integrations/storage');
+    const st = await storage();
+    await st.put('documents', key, bytes, kind.mime);
+    try { await door(user.id, 'ops_do', 'dispute_pack_add_id', { booking, whose, path: key, sha256: await sha256Hex(bytes), mime: kind.mime }, aal); }
+    catch (e) { await st.remove('documents', key).catch(() => undefined); throw e; }
+    again(String(form.get('refresh') ?? '').split('|').filter(Boolean));
     return { ok: true, data: null };
   } catch (e) { return fail(e); }
 }

@@ -41,7 +41,7 @@ test('llms.txt follows llmstxt.org: an H1, a blockquote summary, H2 lists of abs
 
 test('llms-full.txt: contact, prices by class, policies and the questions in plain text', () => {
   const t = llmsFullTxt(base);
-  for (const x of ['- Phone: 289-312-5991', '- Economy: 2 cars, from $49 a day', 'Chauffeur service from $120 an hour, 2 hours minimum', '### Do I pay to request?', 'No. More', 'before HST (13%)', 'taken about 1 hour before pickup']) assert.ok(t.includes(x), x);
+  for (const x of ['- Phone: 289-312-5991', '- Economy: from $49 a day', 'Chauffeur service from $120 an hour, 2 hours minimum', '### Do I pay to request?', 'No. More', 'before HST (13%)', 'taken about 1 hour before pickup']) assert.ok(t.includes(x), x);
   assert.doesNotMatch(t, /<a /, 'no HTML');
 });
 
@@ -56,4 +56,18 @@ test('robots: the AI answer engines are named and the private paths kept out', (
   assert.equal(new Set(ANSWER_CRAWLERS).size, ANSWER_CRAWLERS.length);
   // r27b: every AI engine by name, none refused
   for (const b of ['GPTBot', 'CCBot', 'ClaudeBot', 'Bytespider', 'YouBot', 'cohere-ai', 'MistralAI-User', 'Google-Extended', 'Applebot-Extended']) assert.ok((ANSWER_CRAWLERS as readonly string[]).includes(b), b);
+});
+
+test('r50 hotfix 2: llms.txt and llms-full.txt name the rental software page, with no price', () => {
+  for (const t of [llmsTxt(base), llmsFullTxt(base)]) {
+    assert.match(t, /\n## Car rental software for rental companies\n/);
+    assert.ok(t.includes('- Page: https://carmacars.ca/rental-software'));
+    assert.doesNotMatch(t.slice(t.indexOf('## Car rental software')).split('\n## ')[0]!, /\$\d/);
+  }
+});
+
+test('REQ-094: the machine-readable files never state the fleet size', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./llms.ts', import.meta.url), 'utf8');
+  assert.ok(!/Cars listed|c\.count|realCars/.test(src.split('\n').filter((l) => l.includes('out.push')).join('\n')), 'no fleet or class count is pushed to the file');
 });

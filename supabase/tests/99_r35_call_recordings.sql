@@ -77,6 +77,7 @@ select test.ok('the summary job picks it up', exists (select 1 from jsonb_array_
 
 -- a lead's call: the lead's intent
 insert into leads (id, kind, name, email, phone) values (test.id('lead:crx'), 'contact', 'Crx Lead', 'crx.lead@example.test', '(647) 555-0288');
+insert into lead_claims (lead_id, claimed_by, expires_at, cap_at) values (test.id('lead:crx'), test.id('crx_sales'), now() + interval '15 minutes', now() + interval '15 minutes');  -- 5770 (REQ-562): claim before calling
 create temp table crx_call3 as select (app.server_twilio_call_start(jsonb_build_object('user_id', test.id('crx_sales'), 'number', '+16475550288')) ->> 'id')::uuid id;
 select test.eq('the lead''s call knows the lead', (select (c.lead_id = test.id('lead:crx'))::text from outbound_calls c join crx_call3 x using (id)), 'true');
 select app.server_twilio_call_event(jsonb_build_object('id', id, 'kind', 'dial', 'status', 'completed', 'duration', '40')) from crx_call3;

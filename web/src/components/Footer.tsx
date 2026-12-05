@@ -8,6 +8,7 @@ import { PortalSwitchFooter } from './HeaderClient';
 import type { HubLinks } from '@/features/seo/data';
 import type { AppLinks } from '@/lib/site';
 import { AppDownload } from '@/features/push/AppDownload';
+import { AccidentBand } from '@/features/accident-help/AccidentHelpPage';
 
 const SOCIAL: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', x: 'X', youtube: 'YouTube', linkedin: 'LinkedIn' };
 export const waLink = (e164: string) => `https://wa.me/${e164.replace(/\D/g, '')}`;
@@ -36,6 +37,8 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
   return <PortalSwitchFooter compact={compact} full={(
     <footer className="site-footer on-dark">
       <div className="wrap">
+        {/* REQ-703: "In an accident? Call us first" on every public page, with the way into the accident help pages */}
+        <AccidentBand phone={s.phone || null} phoneDisplay={s.phone_display || null} />
         <div className="footer-grid">
           <div className="footer-cta stack">
             {s.tagline && <p className="d3">{s.tagline}</p>}
@@ -66,6 +69,9 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
             {/* r48: the services hub and the tracker, linked from every page */}
             <li><Link prefetch={false} href="/services" data-testid="footer-services">Services</Link></li>{tracker && <li><Link prefetch={false} href="/trackers" data-testid="footer-trackers">GPS tracker and kill switch</Link></li>}
             <li><Link prefetch={false} href="/gift-cards" data-testid="footer-gift-cards">Gift cards</Link></li>
+            <li><Link prefetch={false} href="/partners/body-shops">Body shop partners</Link></li>
+            <li><Link prefetch={false} href="/partners/tow-trucks">Tow truck partners</Link></li>
+            <li><Link prefetch={false} href="/rental-software">Rental software</Link></li>
             <li><Link prefetch={false} href="/faq">FAQ</Link></li>
             <li><Link prefetch={false} href="/about">About</Link></li>{careers && <li><Link prefetch={false} href="/careers" data-testid="footer-careers">Careers</Link></li>}<li><Link prefetch={false} href="/contact">Contact</Link></li><li><Link prefetch={false} href="/sign-in">Sign in</Link></li>
             {socials.map(([k, v]) => <li key={k}><a href={v} rel="noopener">{SOCIAL[k]}</a></li>)}
@@ -84,6 +90,8 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
           <li><Link prefetch={false} href="/car-rental">All rental areas and terms</Link></li>
           <li><Link prefetch={false} href="/detailing">Car detailing</Link></li>
           <li><Link prefetch={false} href="/body-shop">Auto body shop</Link></li>
+          <li><Link prefetch={false} href="/accident-help">What to do after a car accident</Link></li>
+          <li><Link prefetch={false} href="/turo-problems">Turo problems and alternatives</Link></li>
           <li><Link prefetch={false} href="/buy/cars-for-sale/toronto">Buying a car</Link></li>
           <li><Link prefetch={false} href="/places">Every place we cover</Link></li>
           <li><Link prefetch={false} href="/makes">Every make and model</Link></li>

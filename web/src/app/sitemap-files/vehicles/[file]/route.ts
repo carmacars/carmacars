@@ -5,5 +5,5 @@ export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ file: string }> };
 export async function GET(_req: Request, { params }: P) {
   const m = /^sitemap-vehicles-(.+)\.xml$/.exec((await params).file);
-  return guarded(() => vehicleSitemapFile(m ? m[1]! : ''));
+  return guarded(() => vehicleSitemapFile(m ? m[1]! : ''), `/${(await params).file}`);
 }

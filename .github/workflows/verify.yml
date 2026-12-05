@@ -134,44 +134,6 @@ jobs:
           head -1 "$RUNNER_TEMP/seo.txt" | sed 's/^/::notice title=seo::/'
           tail -n 12 "$RUNNER_TEMP/seo.txt" | sed 's/^/::notice title=seo::/'
           if [ "$status" != 0 ]; then echo "::warning title=seo::the live SEO audit found problems (see the notices)"; fi
-      - name: The Worker on Cloudflare, the last 24 hours (invocations by outcome, Error 1102, CPU time, 5xx by path)
-        if: always()
-        continue-on-error: true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/verify"
-          node scripts/cf-analytics.mjs --hours 24 --out "$RUNNER_TEMP/verify/worker-24h.json" > /dev/null
-          node scripts/cf-analytics.mjs --hours 1 --out "$RUNNER_TEMP/verify/worker-1h.json" > /dev/null
-          for w in 24h 1h; do
-            f="$RUNNER_TEMP/verify/worker-$w.json"
-            jq -r --arg w "$w" '.invocations | if .unavailable then "\($w): invocations unavailable: \(.unavailable)" else "\($w): \(.all.requests // 0) invocations, \(.all.errors // 0) errors, exceeded resources (Error 1102) \(.exceeded_resources); CPU ms p50 \(.all.cpu_ms_p50) p90 \(.all.cpu_ms_p90) p99 \(.all.cpu_ms_p99) p99.9 \(.all.cpu_ms_p999)" end' "$f" | sed 's/^/::notice title=worker::/'
-            jq -r --arg w "$w" '.invocations.by_status // {} | to_entries[] | "\($w) status \(.key): \(.value.requests) requests, \(.value.errors) errors, CPU ms p50 \(.value.cpu_ms_p50) p99 \(.value.cpu_ms_p99)"' "$f" | sed 's/^/::notice title=worker::/'
-          done
-          f="$RUNNER_TEMP/verify/worker-24h.json"
-          jq -r '.http | if .unavailable then "24h 5xx by path unavailable: \(.unavailable)" else "24h: \(.requests) requests, \(.errors_5xx) answered 5xx: \(.by_path[:12] | map("\(.path) x\(.count)") | join(", "))" end' "$f" | sed 's/^/::notice title=worker::/'
-          jq -r '.cpu_by_path | if .unavailable then "CPU by path unavailable: \(.unavailable)" else "CPU by path (\(.grouped_by)): \(.rows[:15] | map("\(.path) n\(.requests) p50 \(.p50) p99 \(.p99)") | join("; "))" end' "$f" | sed 's/^/::notice title=worker::/'
-          { echo "## The Worker on Cloudflare"; echo; for w in 24h 1h; do echo "### Last $w"; echo '```json'; jq '.' "$RUNNER_TEMP/verify/worker-$w.json"; echo '```'; done; } >> "$GITHUB_STEP_SUMMARY"
-          n=$(jq -r '.invocations.exceeded_resources // 0' "$f")
-          if [ "${n:-0}" != 0 ]; then echo "::warning title=worker::Cloudflare stopped $n request(s) in the last 24 hours with Error 1102 (the plan's CPU limit). Workers Paid removes the 10 ms limit."; fi
-      - name: The Worker's failures (Workers Observability, this run and the last 24 hours)
-        if: always()
-        continue-on-error: true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/verify"
-          node scripts/cf-errors.mjs --from "${RUN_T0:-$(( ($(date +%s) - 3600) * 1000 ))}" --out "$RUNNER_TEMP/run.json" > /dev/null
-          node scripts/cf-errors.mjs --hours 24 --out "$RUNNER_TEMP/day.json" > /dev/null
-          jq -n --slurpfile r "$RUNNER_TEMP/run.json" --slurpfile d "$RUNNER_TEMP/day.json" '{run: $r[0], last_24h: $d[0]}' > "$RUNNER_TEMP/verify/worker-errors.json"
-          f="$RUNNER_TEMP/verify/worker-errors.json"
-          jq -r '.last_24h | if .unavailable then empty else "24h by outcome: " + ((.outcomes // {}) | to_entries | map("\(.key) \(.value.n)") | join(", ")) + "; failures kept: \(.failures // [] | length)" end' "$f" | sed 's/^/::notice title=worker errors::/'
-          jq -r '.run | if .unavailable then empty else "this run by outcome: " + ((.outcomes // {}) | to_entries | map("\(.key) \(.value.n)") | join(", ")) end' "$f" | sed 's/^/::notice title=worker errors::/'
-          jq -r '.last_24h.failures_by_route // [] | .[:8][] | "\(.count)x \(.key)"' "$f" | sed 's/^/::notice title=worker errors::/'
-          jq -r '.last_24h | select(.unavailable) | "Workers Observability could not be read: \(.unavailable). \(if .permission_needed then "Missing permission: \(.permission_needed)." else "" end)"' "$f" | sed 's/^/::warning title=worker errors::/'
-          { echo "## The Worker's failures"; echo; echo '```json'; jq '{run: .run.outcomes, last_24h: .last_24h.outcomes, by_route: .last_24h.failures_by_route, unavailable: .last_24h.unavailable}' "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Report and screenshots into Supabase Storage (deploy-reports)
         if: always()
         run: |

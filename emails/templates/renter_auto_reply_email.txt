@@ -1,0 +1,29 @@
+CarmaCars  |  Your question
+
+========================================
+
+[Your question]
+Our answer
+
+Hi {{first_name}}. You wrote to CarmaCars. Here is our answer.
+
+{{answer_text}}
+
+See our cars:
+https://carmacars.ca/cars
+
+This answer was written automatically from our FAQ. Reply to this email and a person will help you. Nothing is booked until you approve an offer, sign and pay.
+
+----------------------------------------
+
+Help: reply to this email or call {{support_phone}}. We reply {{reply_time}}, day or night.
+
+You are receiving this because you have an account or a booking with CarmaCars. Messages about your booking, payments or safety are always sent.
+
+Questions: {{contact_email}} or {{support_phone}}. {{opening_hours}}. We reply {{reply_time}}.
+
+CarmaCars
+{{#if company_address}}{{company_address}}
+{{/if}}https://carmacars.ca/
+{{#if instagram_url}}Instagram: {{instagram_url}}
+{{/if}}{{#if tiktok_url}}TikTok: {{tiktok_url}}{{/if}}

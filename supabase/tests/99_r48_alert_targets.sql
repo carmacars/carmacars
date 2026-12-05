@@ -126,6 +126,8 @@ begin
              when r.entity = 'message' then 'x.booking_id is not null or x.owner_id is not null or x.renter_id is not null'
              when r.entity = 'field_spend' then 'x.booking_id is not null or x.vehicle_id is not null'
              when r.entity = 'task' then 'x.booking_id is not null'
+             -- a receipt opens its Match To do: pick one that has one (other files leave receipts without it, REQ-117)
+             when r.entity = 'etransfer_receipt' then 'exists (select 1 from tasks t where t.related_table = ''etransfer_receipts'' and t.related_id = x.id)'
              -- a capture whose visit is no longer kept and that made nothing has nothing to open
              when r.entity = 'contact_capture' then 'x.lead_id is not null or x.chat_id is not null or x.renter_id is not null or exists (select 1 from visitor_sessions s where s.visitor_id = x.visitor_id)'
              else 'true' end) into v_id;

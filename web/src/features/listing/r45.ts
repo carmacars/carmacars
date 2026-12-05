@@ -26,11 +26,12 @@ export const R45_TRIES = 3;
 export interface StandardAngle { shot: string; label: string; exterior: boolean; view: string }
 /** The standard set every car shows, in the order the site shows them: the front three-quarter first, the other outside
  *  views, then the inside. The shot codes are listing_shot_types'. */
+// REQ-144 (5270): in the sample photos' order, the side profile first (lib/photo-order.ts ranks them the same way).
 export const STANDARD_ANGLES: readonly StandardAngle[] = [
-  { shot: 'front_left', label: 'Front three-quarter', exterior: true, view: 'front three-quarter view from the driver side (the front and the left side of the car both visible, the car turned about 35 degrees from the camera)' },
-  { shot: 'front', label: 'Front', exterior: true, view: 'straight front view, the camera level with the headlights, the whole front of the car square to the camera' },
   { shot: 'left', label: 'Side profile', exterior: true, view: 'full side profile from the driver side, the camera level with the door handles, both wheels fully visible' },
+  { shot: 'front_left', label: 'Front three-quarter', exterior: true, view: 'front three-quarter view from the driver side (the front and the left side of the car both visible, the car turned about 35 degrees from the camera)' },
   { shot: 'rear_left', label: 'Rear three-quarter', exterior: true, view: 'rear three-quarter view from the driver side (the back and the left side of the car both visible)' },
+  { shot: 'front', label: 'Front', exterior: true, view: 'straight front view, the camera level with the headlights, the whole front of the car square to the camera' },
   { shot: 'rear', label: 'Rear', exterior: true, view: 'straight rear view, the camera level with the tail lights, the whole back of the car square to the camera' },
   { shot: 'dashboard', label: 'Dashboard', exterior: false, view: 'the dashboard seen from between the front seats: the steering wheel, the instrument cluster, the centre screen and the console' },
   { shot: 'front_seats', label: 'Front seats', exterior: false, view: 'both front seats seen through the open driver door or from the rear seats' },

@@ -26,9 +26,9 @@ select test.eq('with the site''s daily rate', (select (c ->> 'daily_cents')::int
 select public.door(test.id('lch_admin'), 'aal2', 'admin_do', 'vehicle_channel_opt_out', jsonb_build_object('vehicle', test.id('vehicle:LCH2'), 'opt_out', true));
 select test.ok('an opted-out car leaves every feed', not exists (select 1 from jsonb_array_elements(public.server_channel_feed((select feed_token from listing_channels where slug = 'kayak')) -> 'cars') c
   where c ->> 'vehicle_id' = test.id('vehicle:LCH2')::text));
-select public.door(test.id('lch_admin'), 'aal2', 'admin_do', 'listing_channel_save', jsonb_build_object('id', (select id from listing_channels where slug = 'kayak'), 'feed_enabled', false, 'status', 'applied', 'login_owner', 'Abbas', 'notes', 'Emailed the partner team'));
+select public.door(test.id('lch_admin'), 'aal2', 'admin_do', 'listing_channel_save', jsonb_build_object('id', (select id from listing_channels where slug = 'kayak'), 'feed_enabled', false, 'status', 'applied', 'login_owner', 'Sam', 'notes', 'Emailed the partner team'));
 select test.ok('a channel turned off has no feed', public.server_channel_feed((select feed_token from listing_channels where slug = 'kayak')) is null
-  and exists (select 1 from listing_channels where slug = 'kayak' and status = 'applied' and login_owner = 'Abbas'));
+  and exists (select 1 from listing_channels where slug = 'kayak' and status = 'applied' and login_owner = 'Sam'));
 create temp table lch_old as select feed_token t from listing_channels where slug = 'meta_catalog';
 select public.door(test.id('lch_admin'), 'aal2', 'admin_do', 'listing_channel_feed_rotate', jsonb_build_object('id', (select id from listing_channels where slug = 'meta_catalog')));
 select test.ok('a new key ends the old address', public.server_channel_feed((select t from lch_old)) is null);

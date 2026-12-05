@@ -15,7 +15,7 @@ select test.mk_user('zly_fleet', 'va', 'fleet');
 
 create function test.zly(p_user text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb language sql as $$
   select app.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
-create function test.zly_lead(p_label text, p_kind text, p_source text, p_name text, p_email text, p_phone text, p_payload jsonb default '{}'::jsonb, p_ago interval default '5 minutes') returns uuid
+create function test.zly_lead(p_label text, p_kind text, p_source text, p_name text, p_email text, p_phone text, p_payload jsonb default '{}'::jsonb, p_ago interval default '20 minutes') returns uuid  -- 5770: past the 15-minute routing window for Sales
 language plpgsql as $$
 begin
   insert into leads (id, kind, source, name, email, phone, message, payload, status, created_at)
@@ -62,14 +62,14 @@ select test.throws('list: Fleet do not read leads', $$ select test.zly('zly_flee
 create table test.zly_c1 as select test.zly('zly_s1', 'va_do', 'lead_claim', jsonb_build_object('lead', test.id('lead:form'))) j;
 select test.eq('claim: holds 15 minutes by default', (select round(extract(epoch from (expires_at - claimed_at)) / 60)::integer from lead_claims where lead_id = test.id('lead:form')), 15);
 select test.ok('claim: the row says it is mine', (select (j #>> '{claim,mine}')::boolean from test.zly_c1));
-select test.throws('claim: someone else cannot claim it meanwhile', format($$ select test.zly('zly_s2', 'va_do', 'lead_claim', jsonb_build_object('lead', %L)) $$, test.id('lead:form')), '%working on this lead%');
+select test.throws('claim: someone else cannot claim it meanwhile (5770, REQ-581: it is hidden from them)', format($$ select test.zly('zly_s2', 'va_do', 'lead_claim', jsonb_build_object('lead', %L)) $$, test.id('lead:form')), 'Lead not found');
 select test.zly('zly_s1', 'va_do', 'lead_contact', jsonb_build_object('lead', test.id('lead:form'), 'channel', 'call'));
 select test.eq('extend: a logged call extends the claim by the window', (select round(extract(epoch from (expires_at - claimed_at)) / 60)::integer from lead_claims where lead_id = test.id('lead:form')), 30);
 select test.ok('extend: the call is the first contact and the lead is contacted', (select first_contact_at is not null and status = 'contacted' from leads where id = test.id('lead:form')));
 select test.zly('zly_s1', 'va_do', 'lead_contact', jsonb_build_object('lead', test.id('lead:form'), 'channel', 'text'));
 select test.zly('zly_s1', 'va_do', 'lead_contact', jsonb_build_object('lead', test.id('lead:form'), 'channel', 'email'));
 select test.zly('zly_s1', 'va_do', 'lead_contact', jsonb_build_object('lead', test.id('lead:form'), 'channel', 'note', 'note', 'Wants a convertible'));
-select test.eq('extend: never past the most (60 minutes from the claim)', (select round(extract(epoch from (expires_at - claimed_at)) / 60)::integer from lead_claims where lead_id = test.id('lead:form')), 60);
+select test.eq('extend: each call, text, email and note adds the window again, with no cap (5770, REQ-581)', (select round(extract(epoch from (expires_at - claimed_at)) / 60)::integer from lead_claims where lead_id = test.id('lead:form')), 75);
 select test.throws('contact: a note needs its text', format($$ select test.zly('zly_s1', 'va_do', 'lead_contact', jsonb_build_object('lead', %L, 'channel', 'note')) $$, test.id('lead:form')), '%Write the note%');
 select test.zly('zly_s1', 'va_do', 'lead_unclaim', jsonb_build_object('lead', test.id('lead:form')));
 select test.eq('unclaim: back to the pool at once', (select count(*) from lead_claims where lead_id = test.id('lead:form')), 0::bigint);

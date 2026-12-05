@@ -31,7 +31,11 @@ const MARKER = '/* carmacars worker-size: inlined css */';
 // about 1 MiB a release; the trim (handler.mjs.meta.json shows what each input adds) is still to do before 50.
 // r50: 50 -> 52 MiB: the bundle reached 50.3 MiB (Helcim, studio, owner agreements). Still 12 MiB under Cloudflare's
 // limit; the trim is due in r51 (payments/index and the cards-off seam are bundled into ~200 chunks each).
-const BUDGET_MIB = 55;
+// r50 hotfix 2: 55 -> 58 MiB: the combined hotfix reached 56.2 MiB. The site now runs on the company server; the Worker is standby. Still 6 MiB under the limit; the trim stays due in r51.
+// Dec 5 (owner chose this on a decision card): 70. The site runs on the company's server (Node entry, REQ-164), no Worker is
+// deployed, so Cloudflare's 64 MiB limit no longer applies; train 2 (about 50 branches) measured 64.4. The check stays to catch
+// runaway growth (a duplicated module).
+const BUDGET_MIB = 70;
 
 const ANCHOR = `    return edits.length === 0
         ? valueText

@@ -19,8 +19,8 @@ select test.mk_vehicle('rq48_a', 'rq48_olive');   -- listing photos: front three
 select test.mk_vehicle('rq48_h', 'rq48_olive');   -- no listing photo: check-in photos only
 select test.mk_vehicle('rq48_c', 'rq48_olive');   -- one inside listing photo and check-in photos
 
--- r48.3 since 3701 (99_r50ph_studio_only.sql)
-select test.eq('the standard is the web''s R48_SPEC', app.photo_r48_spec(), 'r48.3');
+-- r48.4 since 5080 (99_r50h2_studio_composite.sql)
+select test.eq('the standard is the web''s R48_SPEC (r48.4 since 5080)', app.photo_r48_spec(), 'r48.4');
 select test.ok('the r48 run is on by default; the r45 fleet remake off',
   (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'listing_photo_r48_auto') = 'true'
   and (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'listing_photo_r45_auto') = 'false');
@@ -74,16 +74,22 @@ select test.ok('a car with no listing photo: its check-in photos, the same angle
   (select e -> 0 ->> 'shot' = 'front_left' and jsonb_array_length(e) = 3 and bool_and(x ->> 'from' = 'handover' and x ->> 'bucket' = 'condition-photos')
           and bool_and(x ->> 'shot' in ('front_left', 'rear', 'left'))
      from (select app.photo_r48_refs(test.id('vehicle:rq48_h'), 'front_left') e) t, jsonb_array_elements(e) x group by e));
-select test.ok('too few listing photos (one, inside only): its listing photo first, then the check-in photos fill up',
-  (select e -> 0 ->> 'from' = 'listing' and (select count(*) from jsonb_array_elements(e) x where x ->> 'from' = 'handover') = 3
+select test.ok('5080: one listing photo, inside only: for an outside view its outside check-in photos first, then its listing photo (colour and trim)',
+  (select e -> 0 ->> 'from' = 'handover' and e -> 3 ->> 'from' = 'listing' and (select count(*) from jsonb_array_elements(e) x where x ->> 'from' = 'handover') = 3
      from (select app.photo_r48_refs(test.id('vehicle:rq48_c'), 'rear') e) t));
 
 -- ---------------------------------------------------------------- 2. the job: the front three-quarter of every car first
-update program_settings set listing_photo_r45_batch = least(200, greatest(1, (select count(*) from app.photo_r48_cars() c where jsonb_array_length(app.photo_r48_refs(c.vehicle_id, 'front_left')) > 0)::integer))
+-- the room is the cars that take a side profile now: a car whose side profile another file left made or flagged takes none,
+-- and its room would go to a second view of another car (REQ-117, run 46211755281: 99_photo_angles_order's cars)
+update program_settings set listing_photo_r45_batch = least(200, greatest(1, (select count(*) from app.photo_r48_cars() c join vehicles v on v.id = c.vehicle_id
+   where not coalesce(v.is_sample, true)
+     and (jsonb_array_length(app.photo_r48_refs(c.vehicle_id, 'left')) > 0 or app.photo_r48_stock(c.vehicle_id) is not null)
+     and coalesce((select ph.r45 ->> 'state' from vehicle_photos ph where ph.vehicle_id = c.vehicle_id and ph.r48 and ph.shot_type = 'left' and ph.replaced_at is null
+                    order by ph.created_at desc limit 1), '') not in ('done', 'flagged'))::integer))
  where id = (select id from app.settings());
 create temp table rq48_run1 as select app.job_photo_r48() as msg, (select listing_photo_r45_batch from app.settings()) as room;
--- r48 AN (3150): the side profile is the cover now, so it comes first
-select test.ok('with room for one view a car, every car gets its side profile first',
+-- 5270 (REQ-003, REQ-144): the cover is the side profile (the sample photos' order, side view first), so it comes first
+select test.ok('with room for one view a car, every car gets its cover (the side profile) first',
   (select count(*) > 0 and bool_and(ph.shot_type = 'left') from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id where j.kind = 'photo_r45' and j.status = 'queued')
   and (test.rq48_row('rq48_a', 'left')).id is not null and (test.rq48_row('rq48_h', 'left')).id is not null and (test.rq48_row('rq48_c', 'left')).id is not null,
   (select msg || ', room ' || room from rq48_run1) || '; queued: ' || coalesce((select string_agg(ph.shot_type || '/' || coalesce(v.fleet_number, left(v.id::text, 4)), ',') from listing_jobs j join vehicle_photos ph on ph.id = j.vehicle_photo_id
@@ -93,19 +99,19 @@ update program_settings set listing_photo_r45_batch = 200 where id = (select id 
 insert into app.fleet_trend (vehicle_id, score) select test.id('vehicle:' || c), 99999999 from unnest(array['rq48_a', 'rq48_h', 'rq48_c']) c
   on conflict (vehicle_id) do update set score = excluded.score;
 select app.job_photo_r48();
-select test.eq('then the other eight angles of the car, in the site''s order (the front three-quarter sorted first)',
+select test.eq('then the other seven angles of the car, in the sample photos'' order (5270 / REQ-144: the eight sample angles, the side profile first)',
   (select string_agg(shot_type, ',' order by sort_order) from vehicle_photos where vehicle_id = test.id('vehicle:rq48_a') and r48 and replaced_at is null),
-  'front_left,front,left,rear_left,rear,dashboard,front_seats,rear_seats,trunk');
+  'left,front_left,rear_left,front,rear,dashboard,front_seats,wheel');
 select test.ok('each r48 view: ai_generated, off the site until it passes, one job photo_r45 in mode r48 with the car named',
-  (select count(*) = 9 and bool_and(ph.ai_generated and not ph.is_public and ph.status = 'processing' and j.input #>> '{r45,mode}' = 'r48' and j.input #>> '{r45,car,make}' is not null)
+  (select count(*) = 8 and bool_and(ph.ai_generated and not ph.is_public and ph.status = 'processing' and j.input #>> '{r45,mode}' = 'r48' and j.input #>> '{r45,car,make}' is not null)
      from vehicle_photos ph join listing_jobs j on j.vehicle_photo_id = ph.id and j.kind = 'photo_r45' and j.status = 'queued'
     where ph.vehicle_id = test.id('vehicle:rq48_a') and ph.r48));
 select app.job_photo_r48();
-select test.eq('again: nothing new (one view an angle)', (select count(*)::text from vehicle_photos where vehicle_id = test.id('vehicle:rq48_a') and r48), '9');
-update listing_jobs set status = 'cancelled', finished_at = now() where vehicle_photo_id = (test.rq48_row('rq48_c', 'trunk')).id and status = 'queued';
-select app.photo_r48_queue(null, test.id('vehicle:rq48_c'), 'trunk');
+select test.eq('again: nothing new (one view an angle)', (select count(*)::text from vehicle_photos where vehicle_id = test.id('vehicle:rq48_a') and r48), '8');  -- 5080 / REQ-001: eight
+update listing_jobs set status = 'cancelled', finished_at = now() where vehicle_photo_id = (test.rq48_row('rq48_c', 'wheel')).id and status = 'queued';
+select app.photo_r48_queue(null, test.id('vehicle:rq48_c'), 'wheel');
 select test.ok('a view whose step was lost (cancelled) is queued again, the same row',
-  (test.rq48_job((test.rq48_row('rq48_c', 'trunk')).id)).status = 'queued' and (select count(*) = 1 from vehicle_photos where vehicle_id = test.id('vehicle:rq48_c') and r48 and shot_type = 'trunk'));
+  (test.rq48_job((test.rq48_row('rq48_c', 'wheel')).id)).status = 'queued' and (select count(*) = 1 from vehicle_photos where vehicle_id = test.id('vehicle:rq48_c') and r48 and shot_type = 'wheel'));
 select test.ok('the r45 machinery leaves the r48 views alone', not exists (select 1 from vehicle_photos ph where ph.r48 and app.photo_r45_applies(ph)));
 
 -- a car photographed only at handovers: a listing to run on (not published), and its check-in photos never become listing photos
@@ -116,8 +122,8 @@ select test.ok('its check-in photos are never a listing photo nor on the site: o
 
 -- ---------------------------------------------------------------- 3. the worker's context
 create temp table rq48_ctx as select app.listing_job_context((test.rq48_job((test.rq48_row('rq48_h', 'front_left')).id)).id) as x;
-select test.ok('context: the references fresh (check-in photos for this car), the family, the guide, the body; no plate yet',
-  (select x #>> '{input,r45,family}' = 'side' and x #>> '{input,r45,guide}' like 'site/r48/guides/%-lead.jpg' and x #> '{input,r45,refs,0}' ->> 'bucket' = 'condition-photos'
+select test.ok('context: the references fresh (check-in photos for this car), the family, no side drawing for a three-quarter (5270), the body; no plate yet',
+  (select x #>> '{input,r45,family}' = 'side' and x #>> '{input,r45,guide}' is null and x #> '{input,r45,refs,0}' ->> 'bucket' = 'condition-photos'
           and x #>> '{input,r45,plate}' is null and x #>> '{input,r45,body}' is not null from rq48_ctx));
 select test.ok('an inside angle: no family and no stock photo',
   (select x #>> '{input,r45,family}' is null and x #>> '{input,r45,stock}' is null
@@ -144,7 +150,7 @@ select test.eq('Make a new one: the side plate taken off (Gemini makes it with t
 
 -- ---------------------------------------------------------------- 5. passed: on the site in place of the real photo of the angle; the real one stays
 select test.rq48_answer((test.rq48_row('rq48_a', 'front_left')).id, test.rq48_made('vehicles/rq48/a-fl-r48.jpg',
-  jsonb_build_object('gate', jsonb_build_object('pass', true, 'spec', 'r48.3', 'reasons', '[]'::jsonb))));  -- 3701: passed the studio gate
+  jsonb_build_object('gate', jsonb_build_object('pass', true, 'spec', app.photo_r48_spec(), 'reasons', '[]'::jsonb))));  -- 3701: passed the studio gate
 select test.ok('passed: approved, public, done, marked ai_generated',
   (select status = 'approved' and is_public and ai_generated and r45 ->> 'state' = 'done' and processed_path = 'vehicles/rq48/a-fl-r48.jpg' from test.rq48_row('rq48_a', 'front_left')));
 select test.eq('the gallery leads with the r48 front three-quarter', app.public_listing_photos(test.id('vehicle:rq48_a')) -> 0 ->> 'path', 'vehicles/rq48/a-fl-r48.jpg');
@@ -180,10 +186,10 @@ select test.ok('a flagged view is not made again by itself', not exists (select 
 
 -- ---------------------------------------------------------------- 7. Admin: the card and the redo
 create temp table rq48_view as select app.photo_r45_fleet_read(test.id('rq48_fleet')) as v;
-select test.ok('the card: per car its r48 set (done, flagged, of nine), a handover-only car listed too, the r48 run on',
-  (select (c #>> '{r48,done}')::int = 1 and (c #>> '{r48,flagged}')::int = 1 and (c #>> '{r48,angles}')::int = 9 from rq48_view, jsonb_array_elements(v -> 'cars') c where c ->> 'id' = test.id('vehicle:rq48_a')::text)
+select test.ok('the card: per car its r48 set (done, flagged, of eight: 5080 / REQ-001), a handover-only car listed too, the r48 run on',
+  (select (c #>> '{r48,done}')::int = 1 and (c #>> '{r48,flagged}')::int = 1 and (c #>> '{r48,angles}')::int = 8 from rq48_view, jsonb_array_elements(v -> 'cars') c where c ->> 'id' = test.id('vehicle:rq48_a')::text)
   and (select (c #>> '{r48,handover_refs}')::boolean from rq48_view, jsonb_array_elements(v -> 'cars') c where c ->> 'id' = test.id('vehicle:rq48_h')::text)
-  and (select (v ->> 'r48_auto')::boolean and v ->> 'r48_spec' = 'r48.3' from rq48_view));
+  and (select (v ->> 'r48_auto')::boolean and v ->> 'r48_spec' = app.photo_r48_spec() from rq48_view));
 create temp table rq48_redo as select app.photo_r45_redo(test.id('rq48_fleet'), jsonb_build_object('vehicle', test.id('vehicle:rq48_a'))) as r;
 select test.ok('Redo this car now: the flagged and the done views queued again, the done one stays on the site meanwhile',
   (select (r ->> 'r48')::int >= 2 from rq48_redo)

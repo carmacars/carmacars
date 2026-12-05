@@ -8,6 +8,7 @@ import { CLAUSES, standardText } from '@/features/agreement/wording';
 import { blindSpotBoxes } from './BlindSpotBoxes';
 import { BlindSpotBoxesForm } from './BlindSpotBoxesForm';
 import { ToolPane, ToolsProvider } from '@/features/admin/MoreMenu';
+import { DisputePack, type DisputePackView } from '@/features/disputes/DisputePack';
 
 // The booking page's Agreement card (migration 0154), for an Admin and the assistants: the current version of the two
 // rental agreements and every earlier one (what changed, both PDFs, who signed or countersigned), a version waiting for
@@ -21,7 +22,7 @@ interface Version {
 interface State {
   booking_id: string; booking_number: string; status: string; plan_state: string; pending: { kind: string; material: boolean; changes: unknown[] } | null;
   versions: Version[]; waiting: { version_no: number; signers: Array<{ id: string; name: string; role: string; token: string }> } | null;
-  missing: Missing[]; overrides: Array<{ at: string; reason: string; by: string | null }>; job: { due_at: string; attempts: number; last_error: string | null } | null; is_admin: boolean;
+  missing: Missing[]; overrides: Array<{ at: string; reason: string; by: string | null }>; job: { due_at: string; attempts: number; last_error: string | null } | null; is_admin: boolean; /** 5921: Admin or staff who check cars out */ can_override?: boolean;
   /** 0195: the blanks the renter fills in from their account */
   renter_missing?: Array<{ key: string; label: string }>;
   /** 0183: every printed field with its value */
@@ -42,6 +43,8 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
   const current = s.versions.find((v) => v.status !== 'superseded' && v.status !== 'awaiting_signature') ?? s.versions[0];
   const refresh = [base];
   const bsBoxes = openDocs ? await blindSpotBoxes(s.booking_id, userId) : null;
+  // 5350 (REQ-037): the dispute pack with its deadline and checklist, for an Admin or Finance
+  const pack = finance || s.is_admin ? await door<DisputePackView>(userId, 'ops_read', 'dispute_pack_view', { booking: b.id }, aal).catch(() => null) : null;
   return (
     <Card title="Rental agreements" testId="agreement-panel" tone={s.waiting || required.length ? 'warn' : undefined}>
       <ToolsProvider><div className="stack">
@@ -71,14 +74,19 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
           </details>
         </>}
         {(s.renter_missing?.length ?? 0) > 0 && ['pending_payment', 'confirmed', 'on_rent'].includes(s.status) && <p className="small" role="status" data-testid="agreement-renter-waiting"><b>Waiting for the renter&apos;s details:</b> {s.renter_missing!.map((m) => m.label).join('; ')}. Their account asks before they sign and pay; you can fill them below.</p>}
-        <MissingFields booking={s.booking_id} missing={s.missing} refresh={refresh} isAdmin={s.is_admin} overrides={s.overrides} />
+        <MissingFields booking={s.booking_id} missing={s.missing} refresh={refresh} isAdmin={s.can_override ?? s.is_admin} overrides={s.overrides} />
+        {/* REQ-455: the editing tools fold away; the summary line, a waiting signature and missing details stay in view */}
+        <details className="agreement-tools" open={!!s.waiting || required.length > 0} data-testid="agreement-tools"><summary className="link">Edit, fill and send</summary><div className="stack">
         {s.wording?.is_admin ? <AgreementWording booking={s.booking_id} refresh={refresh} now={s.wording.wording} history={s.wording.history}
             clauses={CLAUSES.map((c) => ({ code: c.code, part: c.part, title: c.title, removable: c.removable, editable: c.editable, standard: standardText(c.code) }))} />
           : s.wording && Object.keys(s.wording.wording).length > 0 && <p className="small" data-testid="agreement-wording-note">{Object.keys(s.wording.wording).length} clause{Object.keys(s.wording.wording).length === 1 ? ' is' : 's are'} worded for this booking by an Admin.</p>}
         {s.current && <AgreementEditAll booking={s.booking_id} current={s.current} refresh={refresh} isAdmin={s.is_admin} />}
-        {bsBoxes && <ToolPane id="blindspot"><BlindSpotBoxesForm booking={s.booking_id} boxes={bsBoxes} refresh={refresh} /></ToolPane>}
+        {bsBoxes && <ToolPane id="blindspot"><BlindSpotBoxesForm booking={s.booking_id} boxes={bsBoxes.boxes} log={bsBoxes.log} refresh={refresh} /></ToolPane>}
         <AgreementActions booking={s.booking_id} refresh={refresh} waiting={!!s.waiting} finance={finance || s.is_admin} disputes={s.disputes} docBase={openDocs ? docBase : ''}
           edit={!!s.current} wording={!!s.wording?.is_admin} blindspot={!!bsBoxes} />
+        {pack && (pack.pack ? <DisputePack v={pack} refresh={refresh} docBase={openDocs ? docBase : ''} />
+          : <details data-testid="dispute-pack-closed"><summary className="link small">Dispute evidence pack (deadline, IDs)</summary><DisputePack v={pack} refresh={refresh} docBase={openDocs ? docBase : ''} /></details>)}
+        </div></details>
       </div></ToolsProvider>
     </Card>
   );

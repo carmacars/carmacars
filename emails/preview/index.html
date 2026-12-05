@@ -21,10 +21,10 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 .tags .m{background:#D0111B;border-color:#D0111B;color:#fff}.tags .d{background:#000;color:#fff}
 .ln a{font-size:13px;font-weight:700;color:#111;margin-right:12px}
 </style></head><body>
-<header><div class="wm">Carma<b>Cars</b></div><p>296 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
-<nav><a href="#renter">Renter <span>113</span></a><a href="#owner">Owner <span>65</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>27</span></a><a href="#staff_va_finance">Staff: finance <span>16</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>18</span></a><a href="#insurer">Insurer (billing contact) <span>1</span></a><a href="#applicant">Job applicant <span>14</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
+<header><div class="wm">Carma<b>Cars</b></div><p>317 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
+<nav><a href="#renter">Renter <span>119</span></a><a href="#owner">Owner <span>70</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>30</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>20</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
 <main>
-<h2 id="renter">Renter (113)</h2>
+<h2 id="renter">Renter (119)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/account_password_reset.html"><img loading="lazy" src="../shots/account_password_reset.desktop.png" alt="Screenshot of account_password_reset"></a><div class="b">
 <div class="code">account_password_reset</div><div class="sub">Reset your CarmaCars password</div>
@@ -49,6 +49,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A staff member writes from a booking billed to an insurer and sends it as Blind Spot Car Rental (insurance): Email the adjuster (to the adjuster's email on the booking), or Email the renter with Blind Spot Car Rental chosen as the sender (migration 0187). The subject is the one they typed. The message is kept on the booking with who sent it. One email per message.</div>
 <div class="ln"><a href="../dist/insurance_staff_message.html">HTML</a><a href="../dist/insurance_staff_message.txt">Text</a><a href="../shots/insurance_staff_message.desktop.png">Desktop</a><a href="../shots/insurance_staff_message.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/lead_welcome.html"><img loading="lazy" src="../shots/lead_welcome.desktop.png" alt="Screenshot of lead_welcome"></a><div class="b">
+<div class="code">lead_welcome</div><div class="sub">Got your message, Sam</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-691 (5650): a person sends a message on carmacars.ca (a new contact lead with an email address). Sent at once, once per lead, in plain human words. The same lead also gets a text (when it has a phone number) and a very short missed call from the business line.</div>
+<div class="ln"><a href="../dist/lead_welcome.html">HTML</a><a href="../dist/lead_welcome.txt">Text</a><a href="../shots/lead_welcome.desktop.png">Desktop</a><a href="../shots/lead_welcome.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/marketing_new_vehicle.html"><img loading="lazy" src="../shots/marketing_new_vehicle.desktop.png" alt="Screenshot of marketing_new_vehicle"></a><div class="b">
 <div class="code">marketing_new_vehicle</div><div class="sub">New in the fleet: the 2024 Honda Civic Sport</div>
@@ -103,6 +109,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A new version of the booking's two rental agreements (CarmaCars' and Blind Spot's) is made after the agreement was signed (migration 0154): the car checked in (the &quot;as picked up&quot; copy), checked out (the closing copy), a correction, or a material change (dates, price, car, drivers, coverage option) that the renter and the affected drivers sign again with their own link. Also sent with the signed copies once every signature of a changed version is in. Both PDFs are attached.</div>
 <div class="ln"><a href="../dist/renter_agreement_version.html">HTML</a><a href="../dist/renter_agreement_version.txt">Text</a><a href="../shots/renter_agreement_version.desktop.png">Desktop</a><a href="../shots/renter_agreement_version.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/renter_auto_reply_email.html"><img loading="lazy" src="../shots/renter_auto_reply_email.desktop.png" alt="Screenshot of renter_auto_reply_email"></a><div class="b">
+<div class="code">renter_auto_reply_email</div><div class="sub">Re: Do you rent to drivers under 21?</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-732 (5587): someone emailed one of the auto-reply inboxes (help@ by default) with a basic question the FAQ answers, or a person will answer it. The site accepts the email at once, the server's own AI takes the time it needs, and this email carries its answer to the sender. One email per question. It is the answer to what they asked, so it is transactional.</div>
+<div class="ln"><a href="../dist/renter_auto_reply_email.html">HTML</a><a href="../dist/renter_auto_reply_email.txt">Text</a><a href="../shots/renter_auto_reply_email.desktop.png">Desktop</a><a href="../shots/renter_auto_reply_email.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_balance_overdue.html"><img loading="lazy" src="../shots/renter_balance_overdue.desktop.png" alt="Screenshot of renter_balance_overdue"></a><div class="b">
 <div class="code">renter_balance_overdue</div><div class="sub">Overdue: $80.57 on booking CC-10482</div>
@@ -189,13 +201,13 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/renter_chat_transcript.html">HTML</a><a href="../dist/renter_chat_transcript.txt">Text</a><a href="../shots/renter_chat_transcript.desktop.png">Desktop</a><a href="../shots/renter_chat_transcript.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_checkin_followup.html"><img loading="lazy" src="../shots/renter_checkin_followup.desktop.png" alt="Screenshot of renter_checkin_followup"></a><div class="b">
-<div class="code">renter_checkin_followup</div><div class="sub">Still time for your check-in visit</div>
+<div class="code">renter_checkin_followup</div><div class="sub">Your free mid-rental car check: pick a time</div>
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">Release 50 (4000): the monthly check-in visit of a long-term rental reached its due date and no time was picked. One gentle follow-up per visit, never more.</div>
 <div class="ln"><a href="../dist/renter_checkin_followup.html">HTML</a><a href="../dist/renter_checkin_followup.txt">Text</a><a href="../shots/renter_checkin_followup.desktop.png">Desktop</a><a href="../shots/renter_checkin_followup.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_checkin_reminder.html"><img loading="lazy" src="../shots/renter_checkin_reminder.desktop.png" alt="Screenshot of renter_checkin_reminder"></a><div class="b">
-<div class="code">renter_checkin_reminder</div><div class="sub">Your monthly check-in visit: around Monday, December 14</div>
+<div class="code">renter_checkin_reminder</div><div class="sub">Your free mid-rental car check: around Monday, December 14</div>
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">Release 50 (4000): a long-term rental (longer than the check-in minimum, 28 days by default, a long-term weekly rental, or a booking with check-ins switched on) has its monthly check-in visit coming up: sent the reminder lead (5 days by default) before the visit is due, once per visit. A suggestion, never a requirement or a fee.</div>
 <div class="ln"><a href="../dist/renter_checkin_reminder.html">HTML</a><a href="../dist/renter_checkin_reminder.txt">Text</a><a href="../shots/renter_checkin_reminder.desktop.png">Desktop</a><a href="../shots/renter_checkin_reminder.phone.png">Phone</a></div>
@@ -277,6 +289,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">Hotfix 3650: Finance or an Admin pressed Not received on an e-Transfer the renter reported, with the reason. Nothing was recorded; the renter can send it again or upload a clearer screenshot. Once per report.</div>
 <div class="ln"><a href="../dist/renter_etransfer_declined.html">HTML</a><a href="../dist/renter_etransfer_declined.txt">Text</a><a href="../shots/renter_etransfer_declined.desktop.png">Desktop</a><a href="../shots/renter_etransfer_declined.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/renter_etransfer_request.html"><img loading="lazy" src="../shots/renter_etransfer_request.desktop.png" alt="Screenshot of renter_etransfer_request"></a><div class="b">
+<div class="code">renter_etransfer_request</div><div class="sub">Send $1,240.50 by e-Transfer for booking CC-10482</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5350, REQ-127): a renter pays by e-Transfer (card payments are paused, or they pressed Pay by e-Transfer instead on Sign and pay). The exact amount, the company e-Transfer email and the booking number as the message. Once per amount: new amounts replace the request and send it again.</div>
+<div class="ln"><a href="../dist/renter_etransfer_request.html">HTML</a><a href="../dist/renter_etransfer_request.txt">Text</a><a href="../shots/renter_etransfer_request.desktop.png">Desktop</a><a href="../shots/renter_etransfer_request.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_extension_approved.html"><img loading="lazy" src="../shots/renter_extension_approved.desktop.png" alt="Screenshot of renter_extension_approved"></a><div class="b">
 <div class="code">renter_extension_approved</div><div class="sub">Extension available. Pay $226.00 by 10:00 am to confirm</div>
@@ -497,7 +515,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="c"><a class="th" href="../dist/renter_rental_added.html"><img loading="lazy" src="../shots/renter_rental_added.desktop.png" alt="Screenshot of renter_rental_added"></a><div class="b">
 <div class="code">renter_rental_added</div><div class="sub">Booked: 2024 Honda Civic Sport, Fri, Oct 23, 2026</div>
 <div class="tags"><span>Transactional</span></div>
-<div class="tr">CarmaCars staff add a rental by hand (Admin &gt; Bookings &gt; Add a rental, or the VA equivalent) and it is confirmed at once: paid another way, to be charged to the saved card when the renter signs, or to be invoiced later. Not sent when staff tick &quot;Do not email the renter&quot;, for a past rental, or for a payment link (the offer email carries the link).</div>
+<div class="tr">CarmaCars staff add a rental by hand (Admin &gt; Bookings &gt; Add a rental, or the Staff portal equivalent) and it is confirmed at once: paid another way, to be charged to the saved card when the renter signs, or to be invoiced later. Not sent when staff tick &quot;Do not email the renter&quot;, for a past rental, or for a payment link (the offer email carries the link).</div>
 <div class="ln"><a href="../dist/renter_rental_added.html">HTML</a><a href="../dist/renter_rental_added.txt">Text</a><a href="../shots/renter_rental_added.desktop.png">Desktop</a><a href="../shots/renter_rental_added.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_rental_started.html"><img loading="lazy" src="../shots/renter_rental_started.desktop.png" alt="Screenshot of renter_rental_started"></a><div class="b">
@@ -638,11 +656,23 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tr">CarmaCars Rewards notices (migration 3000): points were earned (a completed rental, a damage-free rental, the first rental, booking again, a review, a review photo, a Google review, a referral, the birthday). One email per renter for everything earned at once (the dedupe key is the renter and the transaction), never for a follow on social media or an Admin's adjustment, never for a booking marked Do not email. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
 <div class="ln"><a href="../dist/renter_rewards_points.html">HTML</a><a href="../dist/renter_rewards_points.txt">Text</a><a href="../shots/renter_rewards_points.desktop.png">Desktop</a><a href="../shots/renter_rewards_points.phone.png">Phone</a></div>
 </div></div>
+<div class="c"><a class="th" href="../dist/renter_rewards_post_trip.html"><img loading="lazy" src="../shots/renter_rewards_post_trip.desktop.png" alt="Screenshot of renter_rewards_post_trip"></a><div class="b">
+<div class="code">renter_rewards_post_trip</div><div class="sub">Thank you for renting with us, Sam</div>
+<div class="tags"><span class="m">Marketing</span></div>
+<div class="tr">CarmaCars Rewards notices (migration 5980): one day after a rental closes and earns points (a trigger on reward_ledger, the rental line), for a renter who has not unsubscribed and whose booking is not marked Do not email. Once per booking (the dedupe key is the renter and the booking). Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
+<div class="ln"><a href="../dist/renter_rewards_post_trip.html">HTML</a><a href="../dist/renter_rewards_post_trip.txt">Text</a><a href="../shots/renter_rewards_post_trip.desktop.png">Desktop</a><a href="../shots/renter_rewards_post_trip.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/renter_rewards_statement.html"><img loading="lazy" src="../shots/renter_rewards_statement.desktop.png" alt="Screenshot of renter_rewards_statement"></a><div class="b">
 <div class="code">renter_rewards_statement</div><div class="sub">Your CarmaCars points for October 2026</div>
 <div class="tags"><span class="m">Marketing</span></div>
 <div class="tr">CarmaCars Rewards notices (migration 3000, hourly job): on the 1st of each month from 9:00 Toronto time, the last month's points for each renter with a balance above 0 or points earned or used that month. Once per renter and month. Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
 <div class="ln"><a href="../dist/renter_rewards_statement.html">HTML</a><a href="../dist/renter_rewards_statement.txt">Text</a><a href="../shots/renter_rewards_statement.desktop.png">Desktop</a><a href="../shots/renter_rewards_statement.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/renter_rewards_summer.html"><img loading="lazy" src="../shots/renter_rewards_summer.desktop.png" alt="Screenshot of renter_rewards_summer"></a><div class="b">
+<div class="code">renter_rewards_summer</div><div class="sub">Book direct for summer: your points and your upgrade are on us</div>
+<div class="tags"><span class="m">Marketing</span></div>
+<div class="tr">CarmaCars Rewards notices (migration 5980, hourly job): once a year, 3 weeks before summer begins (from May 31 to June 20), to every renter with a Rewards account who has finished a rental and has not unsubscribed. The link opens the cars page with the direct-booking points. Once per renter and year (the dedupe key is the renter and the year). Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
+<div class="ln"><a href="../dist/renter_rewards_summer.html">HTML</a><a href="../dist/renter_rewards_summer.txt">Text</a><a href="../shots/renter_rewards_summer.desktop.png">Desktop</a><a href="../shots/renter_rewards_summer.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_rewards_tier_up.html"><img loading="lazy" src="../shots/renter_rewards_tier_up.desktop.png" alt="Screenshot of renter_rewards_tier_up"></a><div class="b">
 <div class="code">renter_rewards_tier_up</div><div class="sub">You are Gold now</div>
@@ -698,6 +728,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tr">A tracker command of type engine disable for a booking is confirmed by the tracker (status confirmed), after admin approval. (Message template T15.)</div>
 <div class="ln"><a href="../dist/renter_vehicle_disabled.html">HTML</a><a href="../dist/renter_vehicle_disabled.txt">Text</a><a href="../shots/renter_vehicle_disabled.desktop.png">Desktop</a><a href="../shots/renter_vehicle_disabled.phone.png">Phone</a></div>
 </div></div>
+<div class="c"><a class="th" href="../dist/renter_winter_tire_changed.html"><img loading="lazy" src="../shots/renter_winter_tire_changed.desktop.png" alt="Screenshot of renter_winter_tire_changed"></a><div class="b">
+<div class="code">renter_winter_tire_changed</div><div class="sub">Winter tires on booking CC-10482: $84.00</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5142): staff change the winter tire fee of a confirmed rental the renter pays (the rate a day, or the tires added or removed), with the reason. Not on a rental an insurer pays.</div>
+<div class="ln"><a href="../dist/renter_winter_tire_changed.html">HTML</a><a href="../dist/renter_winter_tire_changed.txt">Text</a><a href="../shots/renter_winter_tire_changed.desktop.png">Desktop</a><a href="../shots/renter_winter_tire_changed.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/text_fell_back.html"><img loading="lazy" src="../shots/text_fell_back.desktop.png" alt="Screenshot of text_fell_back"></a><div class="b">
 <div class="code">text_fell_back</div><div class="sub">A message from CarmaCars</div>
 <div class="tags"><span>Transactional</span></div>
@@ -705,7 +741,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/text_fell_back.html">HTML</a><a href="../dist/text_fell_back.txt">Text</a><a href="../shots/text_fell_back.desktop.png">Desktop</a><a href="../shots/text_fell_back.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="owner">Owner (65)</h2>
+<h2 id="owner">Owner (70)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/document_signing_code.html"><img loading="lazy" src="../shots/document_signing_code.desktop.png" alt="Screenshot of document_signing_code"></a><div class="b">
 <div class="code">document_signing_code</div><div class="sub">Your CarmaCars signing code: 482913</div>
@@ -778,6 +814,24 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A booking of type owner (an Owner Booking: the owner driving their own vehicle) changes to confirmed, after the owner signs the Owner Rental agreement and staff confirm the licence is valid.</div>
 <div class="ln"><a href="../dist/owner_booking_confirmed.html">HTML</a><a href="../dist/owner_booking_confirmed.txt">Text</a><a href="../shots/owner_booking_confirmed.desktop.png">Desktop</a><a href="../shots/owner_booking_confirmed.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_buyout_decided.html"><img loading="lazy" src="../shots/owner_buyout_decided.desktop.png" alt="Screenshot of owner_buyout_decided"></a><div class="b">
+<div class="code">owner_buyout_decided</div><div class="sub">Your buyout request for your 2021 Toyota Camry: accepted</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-172 (migration 5322): an Admin accepts or declines an owner's buyout request (Admin &gt; Owners &gt; the owner, Leaving and buyouts), or the request lapses with no answer by the end of the notice (app.job_buyouts_lapse). Accepted needs the Canadian Black Book value on the request; the price is that value plus the Buyout Premium (10%).</div>
+<div class="ln"><a href="../dist/owner_buyout_decided.html">HTML</a><a href="../dist/owner_buyout_decided.txt">Text</a><a href="../shots/owner_buyout_decided.desktop.png">Desktop</a><a href="../shots/owner_buyout_decided.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_buyout_requested.html"><img loading="lazy" src="../shots/owner_buyout_requested.desktop.png" alt="Screenshot of owner_buyout_requested"></a><div class="b">
+<div class="code">owner_buyout_requested</div><div class="sub">We have your buyout request for your 2021 Toyota Camry</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-172 (migration 5322): the owner asks CarmaCars to buy one of their cars, in the owner portal on the car page (Leaving). The request starts the notice (2 months on the new agreement, 30 days until the owner accepts it); an Admin gets the To do &quot;Buyout request&quot; and the email staff_buyout_requested at the same moment.</div>
+<div class="ln"><a href="../dist/owner_buyout_requested.html">HTML</a><a href="../dist/owner_buyout_requested.txt">Text</a><a href="../shots/owner_buyout_requested.desktop.png">Desktop</a><a href="../shots/owner_buyout_requested.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_car_cost_added.html"><img loading="lazy" src="../shots/owner_car_cost_added.desktop.png" alt="Screenshot of owner_car_cost_added"></a><div class="b">
+<div class="code">owner_car_cost_added</div><div class="sub">A cost for your 2021 Toyota RAV4: $96.05</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5143): staff log an expense on the owner's car from its receipt, and the owner pays it: it is an owner deduction on the owner's next statement, with the receipt in the owner's documents.</div>
+<div class="ln"><a href="../dist/owner_car_cost_added.html">HTML</a><a href="../dist/owner_car_cost_added.txt">Text</a><a href="../shots/owner_car_cost_added.desktop.png">Desktop</a><a href="../shots/owner_car_cost_added.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/owner_car_delivered.html"><img loading="lazy" src="../shots/owner_car_delivered.desktop.png" alt="Screenshot of owner_car_delivered"></a><div class="b">
 <div class="code">owner_car_delivered</div><div class="sub">Approved: your 2021 Toyota Camry is on the lease from Tue, Nov 24, 2026</div>
@@ -983,6 +1037,18 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tr">A payout row for an owner changes to paid (an admin sent the bank transfer and recorded its reference). Normally the 10th. Not sent when the statement shows a balance owing instead of a payout. (Message template T26, payment part.)</div>
 <div class="ln"><a href="../dist/owner_payout_sent.html">HTML</a><a href="../dist/owner_payout_sent.txt">Text</a><a href="../shots/owner_payout_sent.desktop.png">Desktop</a><a href="../shots/owner_payout_sent.phone.png">Phone</a></div>
 </div></div>
+<div class="c"><a class="th" href="../dist/owner_permit_filed.html"><img loading="lazy" src="../shots/owner_permit_filed.desktop.png" alt="Screenshot of owner_permit_filed"></a><div class="b">
+<div class="code">owner_permit_filed</div><div class="sub">Ownership permit on file: 2021 Toyota RAV4</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5144): an ownership permit (vehicle permit) is filed on the owner's car by staff, matched by its VIN, its plate or by hand.</div>
+<div class="ln"><a href="../dist/owner_permit_filed.html">HTML</a><a href="../dist/owner_permit_filed.txt">Text</a><a href="../shots/owner_permit_filed.desktop.png">Desktop</a><a href="../shots/owner_permit_filed.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_plate_needed.html"><img loading="lazy" src="../shots/owner_plate_needed.desktop.png" alt="Screenshot of owner_plate_needed"></a><div class="b">
+<div class="code">owner_plate_needed</div><div class="sub">Add the plate of your 2021 Toyota Camry</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">The plate after registration (R51, migration 5212, REQ-141): an owner's car is with CarmaCars without a real plate on file (empty or a placeholder such as XXXXXXXX), for example a car applied for before it was registered. The application never asks the plate. Once per car; Fleet gets the To do &quot;Plate needed&quot; at the same moment.</div>
+<div class="ln"><a href="../dist/owner_plate_needed.html">HTML</a><a href="../dist/owner_plate_needed.txt">Text</a><a href="../shots/owner_plate_needed.desktop.png">Desktop</a><a href="../shots/owner_plate_needed.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/owner_recruit_outreach.html"><img loading="lazy" src="../shots/owner_recruit_outreach.desktop.png" alt="Screenshot of owner_recruit_outreach"></a><div class="b">
 <div class="code">owner_recruit_outreach</div><div class="sub">Your 2021 Honda Civic and the CarmaCars owner program</div>
 <div class="tags"><span class="m">Marketing</span></div>
@@ -998,7 +1064,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="c"><a class="th" href="../dist/owner_reward_update.html"><img loading="lazy" src="../shots/owner_reward_update.desktop.png" alt="Screenshot of owner_reward_update"></a><div class="b">
 <div class="code">owner_reward_update</div><div class="sub">Your merch kit has shipped</div>
 <div class="tags"><span>Transactional</span></div>
-<div class="tr">Owner rewards (release 48, migration 3262), to an owner in the Vehicle Owner Program, once per event: a merch kit ready to redeem (6 months) or the premium kit (12 months); a kit redeemed (on our list to ship) and shipped; a free upgrade request received, approved (with its code) or declined (with the reason); the credit for referring an owner (once their car has been live 30 days); the birthday rental credit; a friend's rental confirmed with the owner's code; a credit added by an Admin. The type &quot;Owner rewards&quot; on the owner's Notifications tab switches it per channel.</div>
+<div class="tr">Owner rewards (release 48, migration 3262), to an owner in the Vehicle Owner Program, once per event: a merch kit ready to redeem (6 months) or the premium kit (12 months); a kit redeemed (on our list to ship) and shipped; a free upgrade request received, approved (with its code) or declined (with the reason); the credit for referring an owner (referred from Nov 28, 2026, once they have been with us 6 months with a car live); the birthday rental credit; a friend's rental confirmed with the owner's code; a credit added by an Admin. The type &quot;Owner rewards&quot; on the owner's Notifications tab switches it per channel.</div>
 <div class="ln"><a href="../dist/owner_reward_update.html">HTML</a><a href="../dist/owner_reward_update.txt">Text</a><a href="../shots/owner_reward_update.desktop.png">Desktop</a><a href="../shots/owner_reward_update.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/owner_schedule_ready.html"><img loading="lazy" src="../shots/owner_schedule_ready.desktop.png" alt="Screenshot of owner_schedule_ready"></a><div class="b">
@@ -1125,8 +1191,20 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/investor_statement_ready.html">HTML</a><a href="../dist/investor_statement_ready.txt">Text</a><a href="../shots/investor_statement_ready.desktop.png">Desktop</a><a href="../shots/investor_statement_ready.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="staff_admin">Staff: admin (27)</h2>
+<h2 id="staff_admin">Staff: admin (30)</h2>
 <div class="grid">
+<div class="c"><a class="th" href="../dist/admin_call_cancelled.html"><img loading="lazy" src="../shots/admin_call_cancelled.desktop.png" alt="Screenshot of admin_call_cancelled"></a><div class="b">
+<div class="code">admin_call_cancelled</div><div class="sub">Weekly Admin call: removed from your calendar</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5150): a calendar cancellation of the weekly Admin call (an .ics file, METHOD:CANCEL) to a person who is no longer an Admin. Sent by the townhall job (app.admin_call_invites_sweep).</div>
+<div class="ln"><a href="../dist/admin_call_cancelled.html">HTML</a><a href="../dist/admin_call_cancelled.txt">Text</a><a href="../shots/admin_call_cancelled.desktop.png">Desktop</a><a href="../shots/admin_call_cancelled.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/admin_call_invite.html"><img loading="lazy" src="../shots/admin_call_invite.desktop.png" alt="Screenshot of admin_call_invite"></a><div class="b">
+<div class="code">admin_call_invite</div><div class="sub">Weekly Admin call: your calendar invite</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5150): the weekly Admin call calendar invite (an .ics file, METHOD:REQUEST, repeating every week, Toronto time) to every active Admin: once when they become an Admin, and again as an update whenever the day, the time or the length changes (Admin call page or Program settings). Sent by the townhall job (app.admin_call_invites_sweep).</div>
+<div class="ln"><a href="../dist/admin_call_invite.html">HTML</a><a href="../dist/admin_call_invite.txt">Text</a><a href="../shots/admin_call_invite.desktop.png">Desktop</a><a href="../shots/admin_call_invite.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/admin_card_payments_paused.html"><img loading="lazy" src="../shots/admin_card_payments_paused.desktop.png" alt="Screenshot of admin_card_payments_paused"></a><div class="b">
 <div class="code">admin_card_payments_paused</div><div class="sub">Card payments are paused: renters pay by e-Transfer</div>
 <div class="tags"><span>Transactional</span></div>
@@ -1148,13 +1226,19 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="c"><a class="th" href="../dist/staff_approval_needed.html"><img loading="lazy" src="../shots/staff_approval_needed.desktop.png" alt="Screenshot of staff_approval_needed"></a><div class="b">
 <div class="code">staff_approval_needed</div><div class="sub">Approval needed: Refund outside the table, $468.95</div>
 <div class="tags"><span>Transactional</span><span class="d">Digest</span></div>
-<div class="tr">A task that only an admin can approve is raised, other than a tracker disable: a refund outside the tier table or over the VA limit, a deposit release with a hold-back, a price override, a fee off the grid, or a write-off. Queued for the next admin digest. Sent immediately instead when its due time is within 4 hours.</div>
+<div class="tr">A task that only an admin can approve is raised, other than a tracker disable: a refund outside the tier table or over the staff member's limit, a deposit release with a hold-back, a price override, a fee off the grid, or a write-off. Queued for the next admin digest. Sent immediately instead when its due time is within 4 hours.</div>
 <div class="ln"><a href="../dist/staff_approval_needed.html">HTML</a><a href="../dist/staff_approval_needed.txt">Text</a><a href="../shots/staff_approval_needed.desktop.png">Desktop</a><a href="../shots/staff_approval_needed.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/staff_buyout_requested.html"><img loading="lazy" src="../shots/staff_buyout_requested.desktop.png" alt="Screenshot of staff_buyout_requested"></a><div class="b">
+<div class="code">staff_buyout_requested</div><div class="sub">Buyout request: Jordan Lee, 2021 Toyota Camry, decide by Thu, Jan 28, 2027</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-172 (migration 5322): an owner asks CarmaCars to buy one of their cars (owner portal, the car page, Leaving). Sent to the Admins at once, with the To do &quot;Buyout request&quot; due at the end of the notice.</div>
+<div class="ln"><a href="../dist/staff_buyout_requested.html">HTML</a><a href="../dist/staff_buyout_requested.txt">Text</a><a href="../shots/staff_buyout_requested.desktop.png">Desktop</a><a href="../shots/staff_buyout_requested.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_digest_eod_admin.html"><img loading="lazy" src="../shots/staff_digest_eod_admin.desktop.png" alt="Screenshot of staff_digest_eod_admin"></a><div class="b">
 <div class="code">staff_digest_eod_admin</div><div class="sub">Admin end of day: 4 items open, Tue, Oct 20</div>
 <div class="tags"><span>Transactional</span></div>
-<div class="tr">Scheduled digest for Admin. Sent every day at 18:15 Toronto time (after the 18:00 reconcile job) to each active staff member with this role. Skipped when there is nothing to report. It carries every notice queued for this role with digest true since the last digest, plus these lists computed at send time: bookings confirmed today, money collected today, approvals still open, incidents updated today, anything a VA escalated that is not closed, tomorrow's pickups and returns. Each line links to the item. One email replaces the separate notices.</div>
+<div class="tr">Scheduled digest for Admin. Sent every day at 18:15 Toronto time (after the 18:00 reconcile job) to each active staff member with this role. Skipped when there is nothing to report. It carries every notice queued for this role with digest true since the last digest, plus these lists computed at send time: bookings confirmed today, money collected today, approvals still open, incidents updated today, anything staff escalated that is not closed, tomorrow's pickups and returns. Each line links to the item. One email replaces the separate notices.</div>
 <div class="ln"><a href="../dist/staff_digest_eod_admin.html">HTML</a><a href="../dist/staff_digest_eod_admin.txt">Text</a><a href="../shots/staff_digest_eod_admin.desktop.png">Desktop</a><a href="../shots/staff_digest_eod_admin.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_digest_hourly.html"><img loading="lazy" src="../shots/staff_digest_hourly.desktop.png" alt="Screenshot of staff_digest_hourly"></a><div class="b">
@@ -1290,7 +1374,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/staff_weekly_summary.html">HTML</a><a href="../dist/staff_weekly_summary.txt">Text</a><a href="../shots/staff_weekly_summary.desktop.png">Desktop</a><a href="../shots/staff_weekly_summary.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="staff_va_finance">Staff: finance (16)</h2>
+<h2 id="staff_va_finance">Staff: finance (18)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/staff_balance_overdue_digest.html"><img loading="lazy" src="../shots/staff_balance_overdue_digest.desktop.png" alt="Screenshot of staff_balance_overdue_digest"></a><div class="b">
 <div class="code">staff_balance_overdue_digest</div><div class="sub">2 renter balances overdue, $680.40</div>
@@ -1328,6 +1412,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tr">Release 49 (3610): a Sales rep reports on a booking waiting for payment that the renter sent an e-Transfer (Renter sent an e-Transfer, with the amount, what it covers, the sender and a screenshot). Nothing is recorded: a Check e-Transfer To do is raised for Finance and the Admins. Immediate, once per report, to Finance and the Admins.</div>
 <div class="ln"><a href="../dist/staff_etransfer_reported.html">HTML</a><a href="../dist/staff_etransfer_reported.txt">Text</a><a href="../shots/staff_etransfer_reported.desktop.png">Desktop</a><a href="../shots/staff_etransfer_reported.phone.png">Phone</a></div>
 </div></div>
+<div class="c"><a class="th" href="../dist/staff_etransfer_unmatched.html"><img loading="lazy" src="../shots/staff_etransfer_unmatched.desktop.png" alt="Screenshot of staff_etransfer_unmatched"></a><div class="b">
+<div class="code">staff_etransfer_unmatched</div><div class="sub">Match e-Transfer: $1,240.50 from Maya Okafor</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">R50 hotfix 2 (5350, REQ-038): an e-Transfer arrived (the bank email or an Interac text to the Quo line) and no booking was found by itself, or Finance sent its Check e-Transfer back. A Match e-Transfer To do is raised for Finance and the Admins. Immediate, once each time it needs a match.</div>
+<div class="ln"><a href="../dist/staff_etransfer_unmatched.html">HTML</a><a href="../dist/staff_etransfer_unmatched.txt">Text</a><a href="../shots/staff_etransfer_unmatched.desktop.png">Desktop</a><a href="../shots/staff_etransfer_unmatched.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/staff_expense_submitted.html"><img loading="lazy" src="../shots/staff_expense_submitted.desktop.png" alt="Screenshot of staff_expense_submitted"></a><div class="b">
 <div class="code">staff_expense_submitted</div><div class="sub">Approve $64.20 spent by Marco Reyes: Their own money (pay them back)</div>
 <div class="tags"><span>Transactional</span></div>
@@ -1345,6 +1435,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span><span class="d">Digest</span></div>
 <div class="tr">Daily check at 06:00: an insurer_invoices row with status sent or part_paid has a balance and sent_at is 30 days ago. Queued once for the finance morning digest, then listed again every 7 days while the balance remains. At 60 days it is also queued for the admin digest.</div>
 <div class="ln"><a href="../dist/staff_insurer_invoice_due.html">HTML</a><a href="../dist/staff_insurer_invoice_due.txt">Text</a><a href="../shots/staff_insurer_invoice_due.desktop.png">Desktop</a><a href="../shots/staff_insurer_invoice_due.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/staff_insurer_rental_added.html"><img loading="lazy" src="../shots/staff_insurer_rental_added.desktop.png" alt="Screenshot of staff_insurer_rental_added"></a><div class="b">
+<div class="code">staff_insurer_rental_added</div><div class="sub">Insurance replacement CC-10482: Northern Mutual Insurance (sample), claim CL-88213-A</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">Release 50 (5120): an insurance replacement is added from Insurance replacements (the page or the CarmaCars_Admin connector). To Finance and the Admins, once per rental, so the claim is invoiced and chased.</div>
+<div class="ln"><a href="../dist/staff_insurer_rental_added.html">HTML</a><a href="../dist/staff_insurer_rental_added.txt">Text</a><a href="../shots/staff_insurer_rental_added.desktop.png">Desktop</a><a href="../shots/staff_insurer_rental_added.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_owner_invoice_failed.html"><img loading="lazy" src="../shots/staff_owner_invoice_failed.desktop.png" alt="Screenshot of staff_owner_invoice_failed"></a><div class="b">
 <div class="code">staff_owner_invoice_failed</div><div class="sub">Owner payment bounced: $536.75 from Daniel Rossi, 2022 Hyundai Elantra Preferred</div>
@@ -1493,7 +1589,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="c"><a class="th" href="../dist/staff_booking_request_new.html"><img loading="lazy" src="../shots/staff_booking_request_new.desktop.png" alt="Screenshot of staff_booking_request_new"></a><div class="b">
 <div class="code">staff_booking_request_new</div><div class="sub">New request CC-10482: 2024 Honda Civic Sport, Fri, Oct 23, 2026</div>
 <div class="tags"><span>Transactional</span></div>
-<div class="tr">A booking row is created with status requested (booking event requested). Sent to every active customer service VA. Immediate, never batched.</div>
+<div class="tr">A booking row is created with status requested (booking event requested). Sent at once to every active customer service, fleet and finance staff member (salaried staff); Sales are told after the wait set in Program settings (15 minutes). Immediate, never batched.</div>
 <div class="ln"><a href="../dist/staff_booking_request_new.html">HTML</a><a href="../dist/staff_booking_request_new.txt">Text</a><a href="../shots/staff_booking_request_new.desktop.png">Desktop</a><a href="../shots/staff_booking_request_new.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_change_proposal_answered.html"><img loading="lazy" src="../shots/staff_change_proposal_answered.desktop.png" alt="Screenshot of staff_change_proposal_answered"></a><div class="b">
@@ -1610,7 +1706,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="c"><a class="th" href="../dist/staff_owner_application_received.html"><img loading="lazy" src="../shots/staff_owner_application_received.desktop.png" alt="Screenshot of staff_owner_application_received"></a><div class="b">
 <div class="code">staff_owner_application_received</div><div class="sub">New owner application: Daniel Rossi, 2023 Toyota RAV4 XLE</div>
 <div class="tags"><span>Transactional</span></div>
-<div class="tr">An owner vehicle application is submitted (vehicle onboarding row created with status intake), from a new owner or an enrolled owner adding a vehicle. Sent to every active sales VA. Immediate.</div>
+<div class="tr">An owner vehicle application is submitted (vehicle onboarding row created with status intake), from a new owner or an enrolled owner adding a vehicle. Sent to every active salesperson. Immediate.</div>
 <div class="ln"><a href="../dist/staff_owner_application_received.html">HTML</a><a href="../dist/staff_owner_application_received.txt">Text</a><a href="../shots/staff_owner_application_received.desktop.png">Desktop</a><a href="../shots/staff_owner_application_received.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_request_open_to_sales.html"><img loading="lazy" src="../shots/staff_request_open_to_sales.desktop.png" alt="Screenshot of staff_request_open_to_sales"></a><div class="b">
@@ -1620,7 +1716,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/staff_request_open_to_sales.html">HTML</a><a href="../dist/staff_request_open_to_sales.txt">Text</a><a href="../shots/staff_request_open_to_sales.desktop.png">Desktop</a><a href="../shots/staff_request_open_to_sales.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="staff_field">Staff: field (18)</h2>
+<h2 id="staff_field">Staff: field (20)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/staff_access_restored.html"><img loading="lazy" src="../shots/staff_access_restored.desktop.png" alt="Screenshot of staff_access_restored"></a><div class="b">
 <div class="code">staff_access_restored</div><div class="sub">Your CarmaCars access is back</div>
@@ -1639,6 +1735,18 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A staff member's staff agreement has waited 3 days for their signature (migration 1060). Sent once to that staff member. The agreement opens for signing once their academy is passed.</div>
 <div class="ln"><a href="../dist/staff_agreement_reminder.html">HTML</a><a href="../dist/staff_agreement_reminder.txt">Text</a><a href="../shots/staff_agreement_reminder.desktop.png">Desktop</a><a href="../shots/staff_agreement_reminder.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/staff_calendar_cancelled.html"><img loading="lazy" src="../shots/staff_calendar_cancelled.desktop.png" alt="Screenshot of staff_calendar_cancelled"></a><div class="b">
+<div class="code">staff_calendar_cancelled</div><div class="sub">Cancelled: field shift, Tuesday, December 1</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-322 (5472): a calendar cancellation (an .ics file, METHOD:CANCEL) of an event the person had an invite for: the field shift is cancelled or no longer theirs, or the interview call is cancelled, released or moved off its slot. Once per event per person. Sent by app.staff_calendar_sweep.</div>
+<div class="ln"><a href="../dist/staff_calendar_cancelled.html">HTML</a><a href="../dist/staff_calendar_cancelled.txt">Text</a><a href="../shots/staff_calendar_cancelled.desktop.png">Desktop</a><a href="../shots/staff_calendar_cancelled.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/staff_calendar_invite.html"><img loading="lazy" src="../shots/staff_calendar_invite.desktop.png" alt="Screenshot of staff_calendar_invite"></a><div class="b">
+<div class="code">staff_calendar_invite</div><div class="sub">Field shift: Tuesday, December 1, 9:00 am</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-322 (5472): a calendar invite (an .ics file, METHOD:REQUEST, Toronto time) for one event the person is in: a field shift they claimed or were given (to that person), or a booked interview call (to every active Admin). One email per event per person; an update only when the start or the end changes. Sent by app.staff_calendar_sweep (the townhall job every 15 minutes, and at once when a shift or an interview changes).</div>
+<div class="ln"><a href="../dist/staff_calendar_invite.html">HTML</a><a href="../dist/staff_calendar_invite.txt">Text</a><a href="../shots/staff_calendar_invite.desktop.png">Desktop</a><a href="../shots/staff_calendar_invite.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_data_check.html"><img loading="lazy" src="../shots/staff_data_check.desktop.png" alt="Screenshot of staff_data_check"></a><div class="b">
 <div class="code">staff_data_check</div><div class="sub">Please check your CarmaCars details</div>
@@ -1713,7 +1821,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/staff_reward_update.html">HTML</a><a href="../dist/staff_reward_update.txt">Text</a><a href="../shots/staff_reward_update.desktop.png">Desktop</a><a href="../shots/staff_reward_update.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_team_group.html"><img loading="lazy" src="../shots/staff_team_group.desktop.png" alt="Screenshot of staff_team_group"></a><div class="b">
-<div class="code">staff_team_group</div><div class="sub">You are in: join the CarmaCars Team WhatsApp group</div>
+<div class="code">staff_team_group</div><div class="sub">You are in: join the Team group on WhatsApp</div>
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A new staff member has passed the academy and signed their staff agreement, and a WhatsApp group link is set in Program settings (migration 1060). Sent once: Sales staff get the Sales group, customer service, fleet, finance and field staff the team group (both when they do both).</div>
 <div class="ln"><a href="../dist/staff_team_group.html">HTML</a><a href="../dist/staff_team_group.txt">Text</a><a href="../shots/staff_team_group.desktop.png">Desktop</a><a href="../shots/staff_team_group.phone.png">Phone</a></div>
@@ -1731,22 +1839,40 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/staff_townhall_invite.html">HTML</a><a href="../dist/staff_townhall_invite.txt">Text</a><a href="../shots/staff_townhall_invite.desktop.png">Desktop</a><a href="../shots/staff_townhall_invite.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="insurer">Insurer (billing contact) (1)</h2>
+<h2 id="insurer">Insurer (billing contact) (3)</h2>
 <div class="grid">
+<div class="c"><a class="th" href="../dist/insurer_estimate.html"><img loading="lazy" src="../shots/insurer_estimate.desktop.png" alt="Screenshot of insurer_estimate"></a><div class="b">
+<div class="code">insurer_estimate</div><div class="sub">Estimate INS-1004 for Maya Chen: $339.00</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">An estimate for an insurance replacement is sent from Insurance replacements (Send as estimate, by email): what the rental will cost the insurer, with a 7-day link to the PDF of that version. It bills nothing. Sending again sends a new version.</div>
+<div class="ln"><a href="../dist/insurer_estimate.html">HTML</a><a href="../dist/insurer_estimate.txt">Text</a><a href="../shots/insurer_estimate.desktop.png">Desktop</a><a href="../shots/insurer_estimate.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/insurer_invoice.html"><img loading="lazy" src="../shots/insurer_invoice.desktop.png" alt="Screenshot of insurer_invoice"></a><div class="b">
 <div class="code">insurer_invoice</div><div class="sub">Invoice INS-1004 for Maya Chen: $339.00</div>
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">An insurer invoice is sent from the admin portal (Send by email): the invoice for a replacement rental billed to an insurer, with a 7-day link to the PDF. Sending again sends a new email.</div>
 <div class="ln"><a href="../dist/insurer_invoice.html">HTML</a><a href="../dist/insurer_invoice.txt">Text</a><a href="../shots/insurer_invoice.desktop.png">Desktop</a><a href="../shots/insurer_invoice.phone.png">Phone</a></div>
 </div></div>
+<div class="c"><a class="th" href="../dist/insurer_payment_received.html"><img loading="lazy" src="../shots/insurer_payment_received.desktop.png" alt="Screenshot of insurer_payment_received"></a><div class="b">
+<div class="code">insurer_payment_received</div><div class="sub">Payment received: invoice INS-1004, $339.00</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">Finance or an Admin records a payment on an insurer invoice (app.record_insurer_payment, migration 5190): a receipt to the adjuster on the booking, or the insurer's billing contact, with the amount, what is left to pay, or that the invoice is paid in full. One email per payment.</div>
+<div class="ln"><a href="../dist/insurer_payment_received.html">HTML</a><a href="../dist/insurer_payment_received.txt">Text</a><a href="../shots/insurer_payment_received.desktop.png">Desktop</a><a href="../shots/insurer_payment_received.phone.png">Phone</a></div>
+</div></div>
 </div>
-<h2 id="applicant">Job applicant (14)</h2>
+<h2 id="applicant">Job applicant (15)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/applicant_ai_interview.html"><img loading="lazy" src="../shots/applicant_ai_interview.desktop.png" alt="Screenshot of applicant_ai_interview"></a><div class="b">
 <div class="code">applicant_ai_interview</div><div class="sub">CarmaCars: your interview for Customer Service Coordinator (Remote)</div>
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A candidate for a remote assistant role (customer service, fleet, finance or remote sales) passes screening, or an Admin presses Invite anyway or New interview link in Admin &gt; People &gt; Hiring, while AI interviews are on (migration 0380): the personal link to the recorded interview they take on their own, instead of the link to book a live call. In-person roles keep their calls. One email per link; no reminders and no texts. Since migration 2680 an Admin can also redo a hired or interviewed applicant's interview (Admin &gt; People &gt; Hiring &gt; the candidate &gt; Redo the AI interview): the same email with a friendly explanation that the role needs the recorded video interview.</div>
 <div class="ln"><a href="../dist/applicant_ai_interview.html">HTML</a><a href="../dist/applicant_ai_interview.txt">Text</a><a href="../shots/applicant_ai_interview.desktop.png">Desktop</a><a href="../shots/applicant_ai_interview.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/applicant_ai_interview_reminder.html"><img loading="lazy" src="../shots/applicant_ai_interview_reminder.desktop.png" alt="Screenshot of applicant_ai_interview_reminder"></a><div class="b">
+<div class="code">applicant_ai_interview_reminder</div><div class="sub">Reminder: your CarmaCars interview for Customer Service Coordinator (Remote)</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">An applicant invited to the recorded AI interview has not finished it (r50 hotfix 2, migration 5161): a reminder with the one-tap link, a day after the link was sent, three days after, and the day before it expires (Program settings hiring_ai_reminder_hours). None once the interview is sent in, the link has expired or another email to the applicant is still waiting to go. A text goes with it to a Canadian or US number while texts are on.</div>
+<div class="ln"><a href="../dist/applicant_ai_interview_reminder.html">HTML</a><a href="../dist/applicant_ai_interview_reminder.txt">Text</a><a href="../shots/applicant_ai_interview_reminder.desktop.png">Desktop</a><a href="../shots/applicant_ai_interview_reminder.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/applicant_ai_interview_sorry.html"><img loading="lazy" src="../shots/applicant_ai_interview_sorry.desktop.png" alt="Screenshot of applicant_ai_interview_sorry"></a><div class="b">
 <div class="code">applicant_ai_interview_sorry</div><div class="sub">CarmaCars: sorry about the interview times, here is your interview link</div>

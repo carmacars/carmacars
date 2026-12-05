@@ -28,7 +28,8 @@ export default async function Requirements() {
     ['Fuel', 'Less fuel than at pickup', 'Pump price + {{fuelPct}}, + {{fuelFee}}'], ['Recharging', 'Less charge than at pickup', '{{evPer}} per 10% of battery, + {{fuelFee}}'],
     ['Cleaning', 'More than a standard clean', '{{clean}}; {{cleanHeavy}} if heavy'], ['Pet cleaning', 'Hair, odour or soiling', '{{pet}}'], ['Smoking', 'Evidence of smoking or vaping', '{{smoke}}'],
     ['Lost key or fob', 'Each one', 'Replacement cost + {{keyFee}}'], ['Tolls', 'Each toll invoice, on top of the toll', '{{tollFee}}'],
-    ['Tickets, fines, towing, impound', 'Each item, on top of its amount', '{{ticketFee}}'], ['Declined payment', 'Once per declined charge', '{{declined}}']
+    ['Tickets, fines, towing, impound', 'Each item, on top of its amount', '{{ticketFee}}'], ['Declined payment', 'Once per declined charge', '{{declined}}'],
+    ['Damage administration', 'A claim on our fleet policy', '{{adminClaim}}'], ['Damage administration', 'Damage billed at cost, under the deductible', '{{adminOther}}']
   ];
   return (
     <div className="p-req">
@@ -68,7 +69,7 @@ export default async function Requirements() {
             <div className="alert alert--ok"><span className="alert__title">Included in every rate</span><span>Third-party liability coverage at the minimum limits Ontario law requires, and basic 24-hour roadside assistance for mechanical breakdown{tel ? <>: call {tel}</> : ''}. Liability coverage does not cover damage to the rental car or your belongings.</span></div>
             <div className="table-scroll" tabIndex={0} role="region" aria-label="Coverage options compared">
               <table className="data cov-table"><thead><tr><th scope="col">Option</th><th scope="col">What it is</th><th scope="col">What we need from you</th><th scope="col">What we check</th></tr></thead><tbody>
-                <tr><th scope="row">1. OPCF 27</th><td>Rental vehicle coverage on your own active auto policy</td><td>The policy page or an insurer letter showing OPCF 27</td><td>It is active to your return date and covers this car and every driver</td></tr>
+                <tr><th scope="row"><Link className="link" href="/car-rental/opcf-27">1. OPCF 27</Link></th><td>Rental vehicle coverage on your own active auto policy</td><td>The policy page or an insurer letter showing OPCF 27</td><td>It is active to your return date and covers this car and every driver</td></tr>
                 <tr><th scope="row">2. Credit card</th><td>Rental car coverage that comes with your credit card. <Link className="link" href="/credit-card-rental-coverage">Which cards include it</Link></td><td>The card’s benefits certificate</td><td>The same card pays for the rental, and the benefit covers this class of car and the length of the trip</td></tr>
                 <tr><th scope="row">3. Protection Plan</th><td>The {s.brand_name} Protection Plan, added to your booking. A third-party provider supplies it on its own terms</td><td>Payment for it. We send the provider’s terms before you buy.</td><td>We activate it and confirm. Priced in your offer, by car and driver age.</td></tr>
               </tbody></table>

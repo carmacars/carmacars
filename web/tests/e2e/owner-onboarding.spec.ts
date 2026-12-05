@@ -194,8 +194,16 @@ test('the owner: the checklist on the car, a photo replaced, cars from a list of
   await expect(page.getByTestId('vin-list-table')).toContainText('check digit');
   await expect(page.getByTestId('vin-list-table')).toContainText('Listed twice');
   await check(page, 'owner add cars');
+  // REQ-551: each car needs its odometer and next oil change before Add
+  await expect(page.getByTestId('vin-list-create')).toBeDisabled();
+  for (const [n, km] of [[0, '61000'], [1, '72000']] as const) {
+    await page.getByTestId('vin-list-odometer').nth(n).fill(km);
+    await page.getByTestId('vin-list-next-oil').nth(n).fill(String(Number(km) + 5000));
+  }
   await page.getByTestId('vin-list-create').click();
   await expect(page.getByTestId('vin-list-done')).toContainText('2 cars added', { timeout: 30_000 });
   expect((await sql`select count(*)::int n from vehicles where owner_id = ${app.ownerId}`)[0]!.n).toBe(3);
+  expect((await sql`select count(*)::int n from vehicle_service_items i join vehicles v on v.id = i.vehicle_id
+    where v.owner_id = ${app.ownerId} and i.item_code = 'oil_filter' and i.stated_next_due_km in (66000, 77000)`)[0]!.n).toBe(2);
   await sql.end();
 });

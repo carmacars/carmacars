@@ -55,7 +55,7 @@
       "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
     }
   ],
-  "count": 296,
+  "count": 317,
   "emails": [
     {
       "code": "account_password_reset",
@@ -395,6 +395,71 @@
       ],
       "template_html": "templates/insurance_staff_message.html",
       "template_text": "templates/insurance_staff_message.txt"
+    },
+    {
+      "code": "lead_welcome",
+      "audience": "renter",
+      "category": "transactional",
+      "trigger": "REQ-691 (5650): a person sends a message on carmacars.ca (a new contact lead with an email address). Sent at once, once per lead, in plain human words. The same lead also gets a text (when it has a phone number) and a very short missed call from the business line.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Got your message, {{first_name}}",
+      "preheader": "A real person on our team is reading it now.",
+      "sample_subject": "Got your message, Sam",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/lead_welcome.html",
+      "template_text": "templates/lead_welcome.txt"
     },
     {
       "code": "marketing_new_vehicle",
@@ -1278,6 +1343,81 @@
       ],
       "template_html": "templates/renter_agreement_version.html",
       "template_text": "templates/renter_agreement_version.txt"
+    },
+    {
+      "code": "renter_auto_reply_email",
+      "audience": "renter",
+      "category": "transactional",
+      "trigger": "REQ-732 (5587): someone emailed one of the auto-reply inboxes (help@ by default) with a basic question the FAQ answers, or a person will answer it. The site accepts the email at once, the server's own AI takes the time it needs, and this email carries its answer to the sender. One email per question. It is the answer to what they asked, so it is transactional.",
+      "timing": "Immediate once the AI has answered (a small model on the company's server: seconds to minutes)",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Re: {{question_subject}}",
+      "preheader": "Our answer to your email.",
+      "sample_subject": "Re: Do you rent to drivers under 21?",
+      "variables": [
+        {
+          "name": "answer_text",
+          "type": "string",
+          "sample": "Drivers must be 21 or older. Drivers 18 to 20 can rent only the cars marked for them, with a young driver fee. You need a full Ontario licence."
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "there",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "question_subject",
+          "type": "string",
+          "sample": "Do you rent to drivers under 21?"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/renter_auto_reply_email.html",
+      "template_text": "templates/renter_auto_reply_email.txt"
     },
     {
       "code": "renter_balance_overdue",
@@ -2854,9 +2994,9 @@
       "digest": false,
       "from": "CarmaCars <bookings@carmacars.ca>",
       "reply_to": "bookings@carmacars.ca",
-      "subject": "Still time for your check-in visit",
-      "preheader": "Pick a time for the {{vehicle_name}} when it suits you. Free, about 15 minutes.",
-      "sample_subject": "Still time for your check-in visit",
+      "subject": "Your free mid-rental car check: pick a time",
+      "preheader": "You keep the {{vehicle_name}}: a free 15-minute look at it while you have it. Nothing to pay.",
+      "sample_subject": "Your free mid-rental car check: pick a time",
       "variables": [
         {
           "name": "booking_number",
@@ -2936,9 +3076,9 @@
       "digest": false,
       "from": "CarmaCars <bookings@carmacars.ca>",
       "reply_to": "bookings@carmacars.ca",
-      "subject": "Your monthly check-in visit: around {{checkin_due_date}}",
-      "preheader": "A quick look at the {{vehicle_name}} to keep it in top shape. Nothing to pay. Pick a time that suits you.",
-      "sample_subject": "Your monthly check-in visit: around Monday, December 14",
+      "subject": "Your free mid-rental car check: around {{checkin_due_date}}",
+      "preheader": "You keep the {{vehicle_name}}: a free 15-minute look at it to keep it in top shape. Pick a time that suits you.",
+      "sample_subject": "Your free mid-rental car check: around Monday, December 14",
       "variables": [
         {
           "name": "booking_number",
@@ -4291,6 +4431,102 @@
       ],
       "template_html": "templates/renter_etransfer_declined.html",
       "template_text": "templates/renter_etransfer_declined.txt"
+    },
+    {
+      "code": "renter_etransfer_request",
+      "audience": "renter",
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5350, REQ-127): a renter pays by e-Transfer (card payments are paused, or they pressed Pay by e-Transfer instead on Sign and pay). The exact amount, the company e-Transfer email and the booking number as the message. Once per amount: new amounts replace the request and send it again.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <billing@carmacars.ca>",
+      "reply_to": "billing@carmacars.ca",
+      "subject": "Send {{etransfer_amount}} by e-Transfer for booking {{booking_number}}",
+      "preheader": "To {{e_transfer_email}}, with {{etransfer_message}} as the message.",
+      "sample_subject": "Send $1,240.50 by e-Transfer for booking CC-10482",
+      "variables": [
+        {
+          "name": "booking_number",
+          "type": "string",
+          "sample": "CC-10482",
+          "note": "Agreement and booking number shown to the customer."
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "e_transfer_email",
+          "type": "string",
+          "sample": "pay@example.test"
+        },
+        {
+          "name": "etransfer_amount",
+          "type": "string",
+          "sample": "$1,240.50"
+        },
+        {
+          "name": "etransfer_deposit",
+          "type": "string",
+          "sample": "$500.00"
+        },
+        {
+          "name": "etransfer_message",
+          "type": "string",
+          "sample": "CC-10482"
+        },
+        {
+          "name": "etransfer_rental",
+          "type": "string",
+          "sample": "$740.50"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Maya",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/renter_etransfer_request.html",
+      "template_text": "templates/renter_etransfer_request.txt"
     },
     {
       "code": "renter_extension_approved",
@@ -8278,7 +8514,7 @@
       "code": "renter_rental_added",
       "audience": "renter",
       "category": "transactional",
-      "trigger": "CarmaCars staff add a rental by hand (Admin > Bookings > Add a rental, or the VA equivalent) and it is confirmed at once: paid another way, to be charged to the saved card when the renter signs, or to be invoiced later. Not sent when staff tick \"Do not email the renter\", for a past rental, or for a payment link (the offer email carries the link).",
+      "trigger": "CarmaCars staff add a rental by hand (Admin > Bookings > Add a rental, or the Staff portal equivalent) and it is confirmed at once: paid another way, to be charged to the saved card when the renter signs, or to be invoiced later. Not sent when staff tick \"Do not email the renter\", for a past rental, or for a payment link (the offer email carries the link).",
       "timing": "Immediate",
       "digest": false,
       "from": "CarmaCars <bookings@carmacars.ca>",
@@ -10843,6 +11079,87 @@
       "template_text": "templates/renter_rewards_points.txt"
     },
     {
+      "code": "renter_rewards_post_trip",
+      "audience": "renter",
+      "category": "marketing",
+      "trigger": "CarmaCars Rewards notices (migration 5980): one day after a rental closes and earns points (a trigger on reward_ledger, the rental line), for a renter who has not unsubscribed and whose booking is not marked Do not email. Once per booking (the dedupe key is the renter and the booking). Marketing: only while the renter has not unsubscribed. Switch: Admin > Settings > Rewards, Emails and notices (on by default).",
+      "timing": "One day after a rental closes",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Thank you for renting with us, {{first_name}}",
+      "preheader": "Book your next trip direct and keep earning points.",
+      "sample_subject": "Thank you for renting with us, Sam",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "points_balance",
+          "type": "string",
+          "sample": "1,240"
+        },
+        {
+          "name": "points_value",
+          "type": "string",
+          "sample": "$62.00"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "unsubscribe_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/unsubscribe?token=sample",
+          "note": "One-click unsubscribe link, tokenised per recipient. Also send it in the List-Unsubscribe header."
+        }
+      ],
+      "template_html": "templates/renter_rewards_post_trip.html",
+      "template_text": "templates/renter_rewards_post_trip.txt"
+    },
+    {
       "code": "renter_rewards_statement",
       "audience": "renter",
       "category": "marketing",
@@ -10988,6 +11305,87 @@
       ],
       "template_html": "templates/renter_rewards_statement.html",
       "template_text": "templates/renter_rewards_statement.txt"
+    },
+    {
+      "code": "renter_rewards_summer",
+      "audience": "renter",
+      "category": "marketing",
+      "trigger": "CarmaCars Rewards notices (migration 5980, hourly job): once a year, 3 weeks before summer begins (from May 31 to June 20), to every renter with a Rewards account who has finished a rental and has not unsubscribed. The link opens the cars page with the direct-booking points. Once per renter and year (the dedupe key is the renter and the year). Marketing: only while the renter has not unsubscribed. Switch: Admin > Settings > Rewards, Emails and notices (on by default).",
+      "timing": "3 weeks before summer, once a year",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Book direct for summer: your points and your upgrade are on us",
+      "preheader": "Summer weekends go first. Book on carmacars.ca.",
+      "sample_subject": "Book direct for summer: your points and your upgrade are on us",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "points_balance",
+          "type": "string",
+          "sample": "1,240"
+        },
+        {
+          "name": "points_value",
+          "type": "string",
+          "sample": "$62.00"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "unsubscribe_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/unsubscribe?token=sample",
+          "note": "One-click unsubscribe link, tokenised per recipient. Also send it in the List-Unsubscribe header."
+        }
+      ],
+      "template_html": "templates/renter_rewards_summer.html",
+      "template_text": "templates/renter_rewards_summer.txt"
     },
     {
       "code": "renter_rewards_tier_up",
@@ -11839,6 +12237,97 @@
       ],
       "template_html": "templates/renter_vehicle_disabled.html",
       "template_text": "templates/renter_vehicle_disabled.txt"
+    },
+    {
+      "code": "renter_winter_tire_changed",
+      "audience": "renter",
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5142): staff change the winter tire fee of a confirmed rental the renter pays (the rate a day, or the tires added or removed), with the reason. Not on a rental an insurer pays.",
+      "timing": "Immediate, when the fee is changed",
+      "digest": false,
+      "from": "CarmaCars <bookings@carmacars.ca>",
+      "reply_to": "bookings@carmacars.ca",
+      "subject": "Winter tires on booking {{booking_number}}: {{winter_after}}",
+      "preheader": "The winter tire charge of your rental changed. Your new total is {{total_text}}.",
+      "sample_subject": "Winter tires on booking CC-10482: $84.00",
+      "variables": [
+        {
+          "name": "booking_number",
+          "type": "string",
+          "sample": "CC-10482",
+          "note": "Agreement and booking number shown to the customer."
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Maya",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "total_text",
+          "type": "string",
+          "sample": "$612.45"
+        },
+        {
+          "name": "winter_after",
+          "type": "string",
+          "sample": "$84.00"
+        },
+        {
+          "name": "winter_before",
+          "type": "string",
+          "sample": "$150.00"
+        },
+        {
+          "name": "winter_rate",
+          "type": "string",
+          "sample": "$12.00"
+        }
+      ],
+      "template_html": "templates/renter_winter_tire_changed.html",
+      "template_text": "templates/renter_winter_tire_changed.txt"
     },
     {
       "code": "text_fell_back",
@@ -13021,6 +13510,315 @@
       ],
       "template_html": "templates/owner_booking_confirmed.html",
       "template_text": "templates/owner_booking_confirmed.txt"
+    },
+    {
+      "code": "owner_buyout_decided",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-172 (migration 5322): an Admin accepts or declines an owner's buyout request (Admin > Owners > the owner, Leaving and buyouts), or the request lapses with no answer by the end of the notice (app.job_buyouts_lapse). Accepted needs the Canadian Black Book value on the request; the price is that value plus the Buyout Premium (10%).",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "Your buyout request for your {{vehicle_name}}: {{decision_word}}",
+      "preheader": "{{decision_lead}}",
+      "sample_subject": "Your buyout request for your 2021 Toyota Camry: accepted",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "decide_by",
+          "type": "string",
+          "sample": "Thu, Jan 28, 2027"
+        },
+        {
+          "name": "decision_lead",
+          "type": "string",
+          "sample": "We accept your offer to sell us your 2021 Toyota Camry."
+        },
+        {
+          "name": "decision_next",
+          "type": "string",
+          "sample": "The sale closes by the end of the notice, as is, with clear title. Any lender or lease company is paid from the price first. We send you the papers to sign."
+        },
+        {
+          "name": "decision_word",
+          "type": "string",
+          "sample": "accepted"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "portal_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/owner/vehicles/00000000-0000-4000-8000-000000000001#leaving"
+        },
+        {
+          "name": "premium_pct",
+          "type": "string",
+          "sample": "10%"
+        },
+        {
+          "name": "price_text",
+          "type": "string",
+          "sample": "$26,400.00, plus any sales tax"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "value_text",
+          "type": "string",
+          "sample": "$24,000.00"
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota Camry",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/owner_buyout_decided.html",
+      "template_text": "templates/owner_buyout_decided.txt"
+    },
+    {
+      "code": "owner_buyout_requested",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-172 (migration 5322): the owner asks CarmaCars to buy one of their cars, in the owner portal on the car page (Leaving). The request starts the notice (2 months on the new agreement, 30 days until the owner accepts it); an Admin gets the To do \"Buyout request\" and the email staff_buyout_requested at the same moment.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "We have your buyout request for your {{vehicle_name}}",
+      "preheader": "Our answer comes by {{decide_by}}, the end of the notice.",
+      "sample_subject": "We have your buyout request for your 2021 Toyota Camry",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "decide_by",
+          "type": "string",
+          "sample": "Thu, Jan 28, 2027"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "portal_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/owner/vehicles/00000000-0000-4000-8000-000000000001#leaving"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "requested_on",
+          "type": "string",
+          "sample": "Sat, Nov 28, 2026"
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "value_note",
+          "type": "string",
+          "sample": "Canadian Black Book value plus 10%, plus any sales tax. We look up the value and tell you the price."
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota Camry",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/owner_buyout_requested.html",
+      "template_text": "templates/owner_buyout_requested.txt"
+    },
+    {
+      "code": "owner_car_cost_added",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5143): staff log an expense on the owner's car from its receipt, and the owner pays it: it is an owner deduction on the owner's next statement, with the receipt in the owner's documents.",
+      "timing": "Immediate, when the expense is logged",
+      "digest": false,
+      "from": "CarmaCars <billing@carmacars.ca>",
+      "reply_to": "billing@carmacars.ca",
+      "subject": "A cost for your {{vehicle_name}}: {{cost_amount}}",
+      "preheader": "{{cost_description}}. It comes off your next statement.",
+      "sample_subject": "A cost for your 2021 Toyota RAV4: $96.05",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "cost_amount",
+          "type": "string",
+          "sample": "$96.05"
+        },
+        {
+          "name": "cost_date",
+          "type": "string",
+          "sample": "Mon, Nov 23, 2026"
+        },
+        {
+          "name": "cost_description",
+          "type": "string",
+          "sample": "Car service: oil change: Quick Lube"
+        },
+        {
+          "name": "cost_tax",
+          "type": "string",
+          "sample": "$11.05"
+        },
+        {
+          "name": "cost_vendor",
+          "type": "string",
+          "sample": "Quick Lube"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "payee_name",
+          "type": "string",
+          "sample": "18122211 Canada Inc., operating as CarmaCars",
+          "note": "The payee of the pre-authorized debit as the emails name it (app.owner_email_payee_name, 0128): the legal name, operating as the business name, as the legal review approved (0053). The agreements name the company by its legal name alone (0122); an email never shows the numbered company alone. Named in every owner billing email."
+        },
+        {
+          "name": "receipt_count",
+          "type": "string",
+          "sample": "2"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota RAV4",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/owner_car_cost_added.html",
+      "template_text": "templates/owner_car_cost_added.txt"
     },
     {
       "code": "owner_car_delivered",
@@ -16782,6 +17580,158 @@
       "template_text": "templates/owner_payout_sent.txt"
     },
     {
+      "code": "owner_permit_filed",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5144): an ownership permit (vehicle permit) is filed on the owner's car by staff, matched by its VIN, its plate or by hand.",
+      "timing": "Immediate, when the permit is filed",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "Ownership permit on file: {{vehicle_name}}",
+      "preheader": "The permit for plate {{plate_text}} is in your documents.",
+      "sample_subject": "Ownership permit on file: 2021 Toyota RAV4",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "plate_text",
+          "type": "string",
+          "sample": "CCAB 123"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota RAV4",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/owner_permit_filed.html",
+      "template_text": "templates/owner_permit_filed.txt"
+    },
+    {
+      "code": "owner_plate_needed",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "The plate after registration (R51, migration 5212, REQ-141): an owner's car is with CarmaCars without a real plate on file (empty or a placeholder such as XXXXXXXX), for example a car applied for before it was registered. The application never asks the plate. Once per car; Fleet gets the To do \"Plate needed\" at the same moment.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "Add the plate of your {{vehicle_name}}",
+      "preheader": "Once the car is registered, add its plate in your portal. About a minute.",
+      "sample_subject": "Add the plate of your 2021 Toyota Camry",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "plate_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/owner/vehicles/00000000-0000-4000-8000-000000000001#plate"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota Camry",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/owner_plate_needed.html",
+      "template_text": "templates/owner_plate_needed.txt"
+    },
+    {
       "code": "owner_recruit_outreach",
       "audience": "owner",
       "category": "marketing",
@@ -17004,7 +17954,7 @@
       "code": "owner_reward_update",
       "audience": "owner",
       "category": "transactional",
-      "trigger": "Owner rewards (release 48, migration 3262), to an owner in the Vehicle Owner Program, once per event: a merch kit ready to redeem (6 months) or the premium kit (12 months); a kit redeemed (on our list to ship) and shipped; a free upgrade request received, approved (with its code) or declined (with the reason); the credit for referring an owner (once their car has been live 30 days); the birthday rental credit; a friend's rental confirmed with the owner's code; a credit added by an Admin. The type \"Owner rewards\" on the owner's Notifications tab switches it per channel.",
+      "trigger": "Owner rewards (release 48, migration 3262), to an owner in the Vehicle Owner Program, once per event: a merch kit ready to redeem (6 months) or the premium kit (12 months); a kit redeemed (on our list to ship) and shipped; a free upgrade request received, approved (with its code) or declined (with the reason); the credit for referring an owner (referred from Nov 28, 2026, once they have been with us 6 months with a car live); the birthday rental credit; a friend's rental confirmed with the owner's code; a credit added by an Admin. The type \"Owner rewards\" on the owner's Notifications tab switches it per channel.",
       "timing": "Immediate, once per event",
       "digest": false,
       "from": "CarmaCars <owners@carmacars.ca>",
@@ -19294,6 +20244,104 @@
       "template_text": "templates/investor_statement_ready.txt"
     },
     {
+      "code": "admin_call_cancelled",
+      "audience": "staff_admin",
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5150): a calendar cancellation of the weekly Admin call (an .ics file, METHOD:CANCEL) to a person who is no longer an Admin. Sent by the townhall job (app.admin_call_invites_sweep).",
+      "timing": "Immediate, when the person is no longer an Admin",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{invite_subject}}",
+      "preheader": "The weekly Admin call comes off your calendar.",
+      "sample_subject": "Weekly Admin call: removed from your calendar",
+      "variables": [
+        {
+          "name": "call_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/admin/admin-call/live"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "invite_subject",
+          "type": "string",
+          "sample": "Weekly Admin call: removed from your calendar"
+        }
+      ],
+      "template_html": "templates/admin_call_cancelled.html",
+      "template_text": "templates/admin_call_cancelled.txt"
+    },
+    {
+      "code": "admin_call_invite",
+      "audience": "staff_admin",
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5150): the weekly Admin call calendar invite (an .ics file, METHOD:REQUEST, repeating every week, Toronto time) to every active Admin: once when they become an Admin, and again as an update whenever the day, the time or the length changes (Admin call page or Program settings). Sent by the townhall job (app.admin_call_invites_sweep).",
+      "timing": "Immediate: on becoming an Admin, and on every change of the day, time or length",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{invite_subject}}",
+      "preheader": "{{call_when}}, {{call_minutes}} minutes. Open the invite to add it to your calendar.",
+      "sample_subject": "Weekly Admin call: your calendar invite",
+      "variables": [
+        {
+          "name": "call_minutes",
+          "type": "string",
+          "sample": "60"
+        },
+        {
+          "name": "call_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/admin/admin-call/live"
+        },
+        {
+          "name": "call_when",
+          "type": "string",
+          "sample": "Every Sunday at 7:00 pm Toronto time"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "invite_subject",
+          "type": "string",
+          "sample": "Weekly Admin call: your calendar invite"
+        },
+        {
+          "name": "invite_title",
+          "type": "string",
+          "sample": "Your Admin call invite"
+        },
+        {
+          "name": "is_update",
+          "type": "boolean",
+          "sample": false
+        }
+      ],
+      "template_html": "templates/admin_call_invite.html",
+      "template_text": "templates/admin_call_invite.txt"
+    },
+    {
       "code": "admin_card_payments_paused",
       "audience": "staff_admin",
       "category": "transactional",
@@ -19383,7 +20431,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -19437,7 +20485,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -19458,7 +20506,7 @@
       "code": "staff_approval_needed",
       "audience": "staff_admin",
       "category": "transactional",
-      "trigger": "A task that only an admin can approve is raised, other than a tracker disable: a refund outside the tier table or over the VA limit, a deposit release with a hold-back, a price override, a fee off the grid, or a write-off. Queued for the next admin digest. Sent immediately instead when its due time is within 4 hours.",
+      "trigger": "A task that only an admin can approve is raised, other than a tracker disable: a refund outside the tier table or over the staff member's limit, a deposit release with a hold-back, a price override, a fee off the grid, or a write-off. Queued for the next admin digest. Sent immediately instead when its due time is within 4 hours.",
       "timing": "Next digest. Immediate if due within 4 hours",
       "digest": true,
       "digest_slot": "next",
@@ -19519,10 +20567,69 @@
       "template_text": "templates/staff_approval_needed.txt"
     },
     {
+      "code": "staff_buyout_requested",
+      "audience": "staff_admin",
+      "category": "transactional",
+      "trigger": "REQ-172 (migration 5322): an owner asks CarmaCars to buy one of their cars (owner portal, the car page, Leaving). Sent to the Admins at once, with the To do \"Buyout request\" due at the end of the notice.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Buyout request: {{owner_name}}, {{vehicle_name}}, decide by {{decide_by}}",
+      "preheader": "Enter the Canadian Black Book value, then accept or decline.",
+      "sample_subject": "Buyout request: Jordan Lee, 2021 Toyota Camry, decide by Thu, Jan 28, 2027",
+      "variables": [
+        {
+          "name": "admin_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/admin/owners/00000000-0000-4000-8000-000000000002#leaving"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "decide_by",
+          "type": "string",
+          "sample": "Thu, Jan 28, 2027"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "sample": "Moving abroad"
+        },
+        {
+          "name": "owner_name",
+          "type": "string",
+          "sample": "Jordan Lee"
+        },
+        {
+          "name": "requested_on",
+          "type": "string",
+          "sample": "Sat, Nov 28, 2026"
+        },
+        {
+          "name": "value_note",
+          "type": "string",
+          "sample": "No Canadian Black Book value on file yet"
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2021 Toyota Camry",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/staff_buyout_requested.html",
+      "template_text": "templates/staff_buyout_requested.txt"
+    },
+    {
       "code": "staff_digest_eod_admin",
       "audience": "staff_admin",
       "category": "transactional",
-      "trigger": "Scheduled digest for Admin. Sent every day at 18:15 Toronto time (after the 18:00 reconcile job) to each active staff member with this role. Skipped when there is nothing to report. It carries every notice queued for this role with digest true since the last digest, plus these lists computed at send time: bookings confirmed today, money collected today, approvals still open, incidents updated today, anything a VA escalated that is not closed, tomorrow's pickups and returns. Each line links to the item. One email replaces the separate notices.",
+      "trigger": "Scheduled digest for Admin. Sent every day at 18:15 Toronto time (after the 18:00 reconcile job) to each active staff member with this role. Skipped when there is nothing to report. It carries every notice queued for this role with digest true since the last digest, plus these lists computed at send time: bookings confirmed today, money collected today, approvals still open, incidents updated today, anything staff escalated that is not closed, tomorrow's pickups and returns. Each line links to the item. One email replaces the separate notices.",
       "timing": "Daily 18:15",
       "digest": false,
       "from": "CarmaCars <hello@carmacars.ca>",
@@ -19555,7 +20662,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -19673,7 +20780,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -19748,7 +20855,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20036,7 +21143,7 @@
         {
           "name": "actor_name",
           "type": "string",
-          "sample": "Abbas"
+          "sample": "Sam"
         },
         {
           "name": "amount_voided",
@@ -20241,7 +21348,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -20331,7 +21438,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -21202,7 +22309,7 @@
         {
           "name": "first_name",
           "type": "string",
-          "sample": "Abbas",
+          "sample": "Sam",
           "note": "First name of the person the email is addressed to."
         },
         {
@@ -21839,6 +22946,62 @@
       "template_text": "templates/staff_etransfer_reported.txt"
     },
     {
+      "code": "staff_etransfer_unmatched",
+      "audience": "staff_va_finance",
+      "also_sent_to": [
+        "staff_admin"
+      ],
+      "category": "transactional",
+      "trigger": "R50 hotfix 2 (5350, REQ-038): an e-Transfer arrived (the bank email or an Interac text to the Quo line) and no booking was found by itself, or Finance sent its Check e-Transfer back. A Match e-Transfer To do is raised for Finance and the Admins. Immediate, once each time it needs a match.",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <billing@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Match e-Transfer: {{etransfer_amount}} from {{etransfer_sender}}",
+      "preheader": "{{unmatched_reason}}",
+      "sample_subject": "Match e-Transfer: $1,240.50 from Maya Okafor",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "etransfer_amount",
+          "type": "string",
+          "sample": "$1,240.50"
+        },
+        {
+          "name": "etransfer_memo",
+          "type": "string",
+          "sample": "car rental"
+        },
+        {
+          "name": "etransfer_receipt",
+          "type": "string",
+          "sample": "ER-1001"
+        },
+        {
+          "name": "etransfer_sender",
+          "type": "string",
+          "sample": "Maya Okafor"
+        },
+        {
+          "name": "etransfer_source",
+          "type": "string",
+          "sample": "The bank email"
+        },
+        {
+          "name": "unmatched_reason",
+          "type": "string",
+          "sample": "No booking number in its message and no open e-Transfer request of this amount from this sender"
+        }
+      ],
+      "template_html": "templates/staff_etransfer_unmatched.html",
+      "template_text": "templates/staff_etransfer_unmatched.txt"
+    },
+    {
       "code": "staff_expense_submitted",
       "audience": "staff_va_finance",
       "also_sent_to": [
@@ -22050,6 +23213,69 @@
       ],
       "template_html": "templates/staff_insurer_invoice_due.html",
       "template_text": "templates/staff_insurer_invoice_due.txt"
+    },
+    {
+      "code": "staff_insurer_rental_added",
+      "audience": "staff_va_finance",
+      "also_sent_to": [
+        "staff_admin"
+      ],
+      "category": "transactional",
+      "trigger": "Release 50 (5120): an insurance replacement is added from Insurance replacements (the page or the CarmaCars_Admin connector). To Finance and the Admins, once per rental, so the claim is invoiced and chased.",
+      "timing": "Immediate, when the rental is added",
+      "digest": false,
+      "from": "CarmaCars <billing@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Insurance replacement {{booking_number}}: {{insurer_name}}, claim {{claim_number}}",
+      "preheader": "{{renter_name}}, {{vehicle_name}}, {{period}}. Added by {{added_by}}.",
+      "sample_subject": "Insurance replacement CC-10482: Northern Mutual Insurance (sample), claim CL-88213-A",
+      "variables": [
+        {
+          "name": "added_by",
+          "type": "string",
+          "sample": "Jordan Example"
+        },
+        {
+          "name": "booking_number",
+          "type": "string",
+          "sample": "CC-10482",
+          "note": "Agreement and booking number shown to the customer."
+        },
+        {
+          "name": "claim_number",
+          "type": "string",
+          "sample": "CL-88213-A"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "insurer_name",
+          "type": "string",
+          "sample": "Northern Mutual Insurance (sample)"
+        },
+        {
+          "name": "period",
+          "type": "string",
+          "sample": "Fri, Nov 27, 2026 to Mon, Dec 7, 2026"
+        },
+        {
+          "name": "renter_name",
+          "type": "string",
+          "sample": "Maya Chen"
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2023 Toyota RAV4 XLE",
+          "note": "Year, make, model and trim."
+        }
+      ],
+      "template_html": "templates/staff_insurer_rental_added.html",
+      "template_text": "templates/staff_insurer_rental_added.txt"
     },
     {
       "code": "staff_owner_invoice_failed",
@@ -23659,8 +24885,12 @@
     {
       "code": "staff_booking_request_new",
       "audience": "staff_va_cs",
+      "also_sent_to": [
+        "staff_va_fleet",
+        "staff_va_finance"
+      ],
       "category": "transactional",
-      "trigger": "A booking row is created with status requested (booking event requested). Sent to every active customer service VA. Immediate, never batched.",
+      "trigger": "A booking row is created with status requested (booking event requested). Sent at once to every active customer service, fleet and finance staff member (salaried staff); Sales are told after the wait set in Program settings (15 minutes). Immediate, never batched.",
       "timing": "Immediate",
       "digest": false,
       "from": "CarmaCars <bookings@carmacars.ca>",
@@ -25155,7 +26385,7 @@
       "code": "staff_owner_application_received",
       "audience": "staff_va_sales",
       "category": "transactional",
-      "trigger": "An owner vehicle application is submitted (vehicle onboarding row created with status intake), from a new owner or an enrolled owner adding a vehicle. Sent to every active sales VA. Immediate.",
+      "trigger": "An owner vehicle application is submitted (vehicle onboarding row created with status intake), from a new owner or an enrolled owner adding a vehicle. Sent to every active salesperson. Immediate.",
       "timing": "Immediate",
       "digest": false,
       "from": "CarmaCars <owners@carmacars.ca>",
@@ -25407,6 +26637,114 @@
       ],
       "template_html": "templates/staff_agreement_reminder.html",
       "template_text": "templates/staff_agreement_reminder.txt"
+    },
+    {
+      "code": "staff_calendar_cancelled",
+      "audience": "staff_field",
+      "category": "transactional",
+      "trigger": "REQ-322 (5472): a calendar cancellation (an .ics file, METHOD:CANCEL) of an event the person had an invite for: the field shift is cancelled or no longer theirs, or the interview call is cancelled, released or moved off its slot. Once per event per person. Sent by app.staff_calendar_sweep.",
+      "timing": "Immediate, once, when the event is off",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{cancel_subject}}",
+      "preheader": "{{event_when}} is off your calendar.",
+      "sample_subject": "Cancelled: field shift, Tuesday, December 1",
+      "variables": [
+        {
+          "name": "cancel_subject",
+          "type": "string",
+          "sample": "Cancelled: field shift, Tuesday, December 1"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "event_title",
+          "type": "string",
+          "sample": "Field shift"
+        },
+        {
+          "name": "event_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/staff/field/shifts"
+        },
+        {
+          "name": "event_when",
+          "type": "string",
+          "sample": "Tuesday, December 1, 9:00 am to 5:00 pm Toronto time"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        }
+      ],
+      "template_html": "templates/staff_calendar_cancelled.html",
+      "template_text": "templates/staff_calendar_cancelled.txt"
+    },
+    {
+      "code": "staff_calendar_invite",
+      "audience": "staff_field",
+      "category": "transactional",
+      "trigger": "REQ-322 (5472): a calendar invite (an .ics file, METHOD:REQUEST, Toronto time) for one event the person is in: a field shift they claimed or were given (to that person), or a booked interview call (to every active Admin). One email per event per person; an update only when the start or the end changes. Sent by app.staff_calendar_sweep (the townhall job every 15 minutes, and at once when a shift or an interview changes).",
+      "timing": "Immediate: once per event, and again only when its time changes",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "{{invite_subject}}",
+      "preheader": "{{event_when}}. Open the invite to add it to your calendar.",
+      "sample_subject": "Field shift: Tuesday, December 1, 9:00 am",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "event_title",
+          "type": "string",
+          "sample": "Field shift"
+        },
+        {
+          "name": "event_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/staff/field/shifts"
+        },
+        {
+          "name": "event_what",
+          "type": "string",
+          "sample": "Your field shift: 2 tasks given to you"
+        },
+        {
+          "name": "event_when",
+          "type": "string",
+          "sample": "Tuesday, December 1, 9:00 am to 5:00 pm Toronto time"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "invite_subject",
+          "type": "string",
+          "sample": "Field shift: Tuesday, December 1, 9:00 am"
+        },
+        {
+          "name": "is_update",
+          "type": "boolean",
+          "sample": false
+        }
+      ],
+      "template_html": "templates/staff_calendar_invite.html",
+      "template_text": "templates/staff_calendar_invite.txt"
     },
     {
       "code": "staff_data_check",
@@ -26229,9 +27567,9 @@
       "digest": false,
       "from": "CarmaCars <hello@carmacars.ca>",
       "reply_to": "contact@carmacars.ca",
-      "subject": "You are in: join the {{group_name}} WhatsApp group",
+      "subject": "You are in: join the {{group_name}} on WhatsApp",
       "preheader": "The team talks there every day.",
-      "sample_subject": "You are in: join the CarmaCars Team WhatsApp group",
+      "sample_subject": "You are in: join the Team group on WhatsApp",
       "variables": [
         {
           "name": "company_address",
@@ -26248,7 +27586,7 @@
         {
           "name": "group_name",
           "type": "string",
-          "sample": "CarmaCars Team"
+          "sample": "Team group"
         },
         {
           "name": "group_url",
@@ -26393,6 +27731,123 @@
       "template_text": "templates/staff_townhall_invite.txt"
     },
     {
+      "code": "insurer_estimate",
+      "audience": "insurer",
+      "category": "transactional",
+      "trigger": "An estimate for an insurance replacement is sent from Insurance replacements (Send as estimate, by email): what the rental will cost the insurer, with a 7-day link to the PDF of that version. It bills nothing. Sending again sends a new version.",
+      "timing": "When Finance or an Admin sends the estimate",
+      "digest": false,
+      "from": "Blind Spot Car Rental <blindspotcarrental@carmacars.ca>",
+      "reply_to": "blindspotcarrental@carmacars.ca",
+      "subject": "Estimate {{invoice_number}} for {{renter_name}}: {{invoice_total}}",
+      "preheader": "Rental of a {{vehicle_name}}, {{period}}. Claim {{claim_number}}. Not an invoice.",
+      "sample_subject": "Estimate INS-1004 for Maya Chen: $339.00",
+      "variables": [
+        {
+          "name": "claim_number",
+          "type": "string",
+          "sample": "CL-2026-77812"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Clara",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "insurer_name",
+          "type": "string",
+          "sample": "Northbridge Mutual"
+        },
+        {
+          "name": "invoice_amount",
+          "type": "string",
+          "sample": "$300.00"
+        },
+        {
+          "name": "invoice_hst",
+          "type": "string",
+          "sample": "$39.00"
+        },
+        {
+          "name": "invoice_lines",
+          "type": "list",
+          "sample": [
+            {
+              "label": "Replacement rental, 3 days",
+              "amount": "$300.00"
+            }
+          ],
+          "fields": [
+            "label",
+            "amount"
+          ]
+        },
+        {
+          "name": "invoice_number",
+          "type": "string",
+          "sample": "INS-1004"
+        },
+        {
+          "name": "invoice_total",
+          "type": "string",
+          "sample": "$339.00"
+        },
+        {
+          "name": "invoice_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/d/sample-estimate-link"
+        },
+        {
+          "name": "link_expiry",
+          "type": "string",
+          "sample": "7 days",
+          "note": "How long the one-time link stays valid."
+        },
+        {
+          "name": "period",
+          "type": "string",
+          "sample": "Fri, Oct 23, 2026 to Mon, Oct 26, 2026"
+        },
+        {
+          "name": "renter_name",
+          "type": "string",
+          "sample": "Maya Chen"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "vehicle_name",
+          "type": "string",
+          "sample": "2023 Toyota RAV4 XLE",
+          "note": "Year, make, model and trim."
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "sample": "2"
+        }
+      ],
+      "template_html": "templates/insurer_estimate.html",
+      "template_text": "templates/insurer_estimate.txt"
+    },
+    {
       "code": "insurer_invoice",
       "audience": "insurer",
       "category": "transactional",
@@ -26505,6 +27960,102 @@
       "template_text": "templates/insurer_invoice.txt"
     },
     {
+      "code": "insurer_payment_received",
+      "audience": "insurer",
+      "category": "transactional",
+      "trigger": "Finance or an Admin records a payment on an insurer invoice (app.record_insurer_payment, migration 5190): a receipt to the adjuster on the booking, or the insurer's billing contact, with the amount, what is left to pay, or that the invoice is paid in full. One email per payment.",
+      "timing": "When the payment is recorded",
+      "digest": false,
+      "from": "Blind Spot Car Rental <blindspotcarrental@carmacars.ca>",
+      "reply_to": "blindspotcarrental@carmacars.ca",
+      "subject": "Payment received: invoice {{invoice_number}}, {{amount_paid}}",
+      "preheader": "Claim {{claim_number}}. {{balance_line}}",
+      "sample_subject": "Payment received: invoice INS-1004, $339.00",
+      "variables": [
+        {
+          "name": "amount_paid",
+          "type": "string",
+          "sample": "$339.00"
+        },
+        {
+          "name": "balance",
+          "type": "string",
+          "sample": "$0.00"
+        },
+        {
+          "name": "balance_line",
+          "type": "string",
+          "sample": "Paid in full."
+        },
+        {
+          "name": "claim_number",
+          "type": "string",
+          "sample": "CL-2026-77812"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Clara",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "insurer_name",
+          "type": "string",
+          "sample": "Northbridge Mutual"
+        },
+        {
+          "name": "invoice_number",
+          "type": "string",
+          "sample": "INS-1004"
+        },
+        {
+          "name": "invoice_total",
+          "type": "string",
+          "sample": "$339.00"
+        },
+        {
+          "name": "paid_in_full",
+          "type": "boolean",
+          "sample": true
+        },
+        {
+          "name": "paid_on",
+          "type": "string",
+          "sample": "Mon, Nov 30, 2026"
+        },
+        {
+          "name": "paid_to_date",
+          "type": "string",
+          "sample": "$339.00"
+        },
+        {
+          "name": "renter_name",
+          "type": "string",
+          "sample": "Maya Chen"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        }
+      ],
+      "template_html": "templates/insurer_payment_received.html",
+      "template_text": "templates/insurer_payment_received.txt"
+    },
+    {
       "code": "applicant_ai_interview",
       "audience": "applicant",
       "category": "transactional",
@@ -26598,6 +28149,96 @@
       ],
       "template_html": "templates/applicant_ai_interview.html",
       "template_text": "templates/applicant_ai_interview.txt"
+    },
+    {
+      "code": "applicant_ai_interview_reminder",
+      "audience": "applicant",
+      "category": "transactional",
+      "trigger": "An applicant invited to the recorded AI interview has not finished it (r50 hotfix 2, migration 5161): a reminder with the one-tap link, a day after the link was sent, three days after, and the day before it expires (Program settings hiring_ai_reminder_hours). None once the interview is sent in, the link has expired or another email to the applicant is still waiting to go. A text goes with it to a Canadian or US number while texts are on.",
+      "timing": "1 day and 3 days after the interview link, and 1 day before it expires",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Reminder: your CarmaCars interview for {{role_title}}",
+      "preheader": "One tap starts it. About {{minutes}} minutes, before {{expires_on}}.",
+      "sample_subject": "Reminder: your CarmaCars interview for Customer Service Coordinator (Remote)",
+      "variables": [
+        {
+          "name": "answered_line",
+          "type": "string",
+          "sample": "You have answered 2 of 9 questions: it picks up where you left off."
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "expires_on",
+          "type": "string",
+          "sample": "Saturday, November 14"
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Jordan",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "interview_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/careers/interview/3f9a1c"
+        },
+        {
+          "name": "minutes",
+          "type": "string",
+          "sample": "10"
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "role_title",
+          "type": "string",
+          "sample": "Customer Service Coordinator (Remote)"
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/applicant_ai_interview_reminder.html",
+      "template_text": "templates/applicant_ai_interview_reminder.txt"
     },
     {
       "code": "applicant_ai_interview_sorry",

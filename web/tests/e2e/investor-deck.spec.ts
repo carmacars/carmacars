@@ -99,7 +99,7 @@ test.describe('investor deck', () => {
       await expect(page.getByTestId('deck-option-2')).toContainText('20 to 25% profit share');
       await expect(page.locator('#ask')).toContainText('prospectus exemption');
       await expect(page.locator('#ask')).toContainText('18122211 Canada Inc.');
-      await expect(page.locator('#about')).toContainText('Abbas and Mahad run the business side by side.');
+      await expect(page.locator('#about')).toContainText('Two co-founders and directors run the business side by side.');
       await check(page, 'deck');
       await shot(page, 'cover');
 

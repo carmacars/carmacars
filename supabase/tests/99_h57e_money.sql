@@ -1,0 +1,196 @@
+-- 5350 (REQ-127, REQ-038, REQ-037): the e-Transfer request, the match of the bank's e-Transfer emails and Interac texts,
+-- and the dispute pack. Fixtures "h57"; example.test only.
+select test.suite('99 h57e e-Transfer requests, matches and the dispute pack');
+
+select test.mk_user('h57_admin', 'admin');
+select test.mk_user('h57_fin', 'va', 'finance');
+select test.mk_user('h57_sales', 'va', 'sales');
+update staff_profiles set single_limit_cents = 100000000 where user_id = test.id('h57_fin');
+
+create table test.h57 (k text primary key, v jsonb);
+grant select on test.h57 to authenticated, service_role;
+create function test.h57v(p text) returns jsonb language sql stable as $$ select v from test.h57 where k = p $$;
+create function test.h57b(p text) returns bookings language sql stable security definer as $$
+  select * from public.bookings where id = coalesce((test.h57v(p) ->> 'booking_id')::uuid, (test.h57v(p) ->> 'id')::uuid) $$;
+create function test.h57u(p text) returns uuid language sql stable security definer as $$
+  select r.user_id from public.renters r where r.id = (test.h57b(p)).renter_id $$;
+create function test.h57_owed(p text) returns bigint language sql stable as $$ select (app.etransfer_owed((test.h57b(p)).id) ->> 'total_cents')::bigint $$;
+
+do $$
+begin
+  insert into test.h57 select 'car1', app.vehicle_add(test.id('h57_admin'), jsonb_build_object('supply_type', 'company', 'vin', '1XFCXCF0000057001',
+    'plate', 'HFE001', 'year', 2024, 'make', 'Kia', 'model', 'K5', 'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 70000, 'monthly', 300000, 'deposit', 30000)));
+end $$;
+create function test.h57_offer(p_key text, p_name text, p_email text, p_from interval) returns void language plpgsql as $$
+declare v_driver uuid; k text;
+begin
+  insert into test.h57 select p_key, app.door(test.id('h57_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object(
+    'vehicle_id', (test.h57v('car1') ->> 'vehicle_id')::uuid, 'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_from + interval '3 days',
+    'renter', jsonb_build_object('full_name', p_name, 'email', p_email, 'mobile', '(289) 555-07' || (10 + length(p_key))::text, 'date_of_birth', (now() - interval '30 years')::date),
+    'coverage_option', 1, 'channels', jsonb_build_object('email', false, 'text', false)));
+  v_driver := (select bd.driver_id from booking_drivers bd where bd.booking_id = (test.h57b(p_key)).id and bd.role = 'renter');
+  foreach k in array array['licence_front', 'licence_back', 'selfie'] loop
+    perform app.register_verification_upload((test.h57b(p_key)).id, test.h57u(p_key), k, v_driver, 'renters/h57/' || p_key || '-' || k || '-' || gen_random_uuid() || '.jpg', repeat('e', 64), 'image/jpeg', null, 'identity');
+  end loop;
+  perform public.renter_save_details(test.h57u(p_key), jsonb_build_object('licence_number', 'N1234-12345-12345', 'licence_issuer', 'ON', 'licence_class', 'G',
+    'licence_expiry', (now() + interval '3 years')::date), (test.h57b(p_key)).id);
+  perform public.renter_approve_offer((test.h57b(p_key)).id, (test.h57b(p_key)).current_offer_version, test.h57u(p_key));
+end $$;
+
+select test.h57_offer('b1', 'Nora Fieldstone', 'nora.h57a@example.test', interval '6 days');
+select test.h57_offer('b2', 'Omar Quillfeather', 'omar.h57b@example.test', interval '12 days');
+select test.h57_offer('b3', 'Pia Lindqvist', 'pia.h57c@example.test', interval '18 days');
+select test.h57_offer('b4', 'Rui Tamborlane', 'rui.h57d@example.test', interval '24 days');
+
+-- ================================================================ 1. REQ-127: the request (card payments on: the renter chose it)
+insert into test.h57 select 'q1', public.server_renter_etransfer_request((test.h57b('b1')).id, test.h57u('b1'));
+select test.eq('the request is emailed with the exact amount owed by e-Transfer (card on: the rental and fees)',
+  (test.h57v('q1') ->> 'sent') || '/' || ((test.h57v('q1') ->> 'total_cents')::bigint = test.h57_owed('b1'))::text || '/' || ((test.h57v('q1') ->> 'total_cents')::bigint > 0)::text, 'true/true/true');
+select test.eq('one renter_etransfer_request event, with the booking number as the message and the e-Transfer email',
+  (select count(*) || '/' || max(e.payload ->> 'etransfer_message') || '/' || (max(e.payload ->> 'e_transfer_email') like '%@%')::text
+     from app_events e where e.code = 'renter_etransfer_request' and e.entity_id = (test.h57b('b1')).id), '1/' || (test.h57b('b1')).booking_number || '/true');
+insert into test.h57 select 'q1b', public.server_renter_etransfer_request((test.h57b('b1')).id, test.h57u('b1'));
+select test.eq('the same amounts are never emailed twice', (test.h57v('q1b') ->> 'sent') || '/' || (select count(*) from app_events where code = 'renter_etransfer_request' and entity_id = (test.h57b('b1')).id)::text, 'false/1');
+select test.throws('another renter cannot ask for it', $$select public.server_renter_etransfer_request((test.h57b('b1')).id, test.h57u('b2'))$$, 'Booking not found');
+select test.ok('the renter''s e-Transfer box shows the open request', app.renter_etransfer_state((test.h57b('b1')).id, test.h57u('b1')) -> 'request' ->> 'total_cents' is not null);
+select test.ok('the booking waits for it: held unpaid at least 24 hours from the request',
+  app.unpaid_hold_until(test.h57b('b1')) >= (select q.sent_at + interval '23 hours' from etransfer_requests q where q.booking_id = (test.h57b('b1')).id and q.status = 'open'));
+
+-- ================================================================ 2. REQ-038: the bank email names the booking: matched, Finance confirms in one tap
+insert into test.h57 select 'r1', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-1@example.test>', 'sender_name', 'NORA FIELDSTONE',
+  'amount_cents', test.h57_owed('b1'), 'memo', 'booking ' || lower((test.h57b('b1')).booking_number), 'bank_reference', 'CAH57REF0001', 'verified', true));
+select test.eq('matched by the booking number in the message, into a Check e-Transfer with no person behind it',
+  (test.h57v('r1') ->> 'status') || '/' || (test.h57v('r1') ->> 'booking_number') || '/' || (test.h57v('r1') ->> 'covers')
+  || '/' || (select (reported_by is null)::text || ':' || (receipt_id is not null)::text from etransfer_reports where report_number = test.h57v('r1') ->> 'report_number'),
+  'matched/' || (test.h57b('b1')).booking_number || '/rental/true:true');
+select test.eq('nothing is recorded yet: still waiting for payment', (test.h57b('b1')).status::text || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('b1')).id)::text, 'pending_payment/0');
+select test.eq('Finance and the Admins have the Check e-Transfer To do and the notice',
+  (select count(*) from tasks where task_type = 'etransfer_check' and booking_id = (test.h57b('b1')).id and status = 'open')::text || '/'
+  || (select count(*) from app_events where code = 'staff_etransfer_reported' and entity_id = (test.h57b('b1')).id)::text, '2/1');
+insert into test.h57 select 'r1dup', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-1@example.test>', 'amount_cents', 100));
+select test.eq('the same email again is taken once', test.h57v('r1dup') ->> 'duplicate', 'true');
+select test.eq('Finance may decide a report no person made', (app.door(test.id('h57_fin'), 'aal2', 'ops_read', 'etransfer_reports', jsonb_build_object('booking', (test.h57b('b1')).id)) ->> 'may_decide'), 'true');
+insert into test.h57 select 'd1', app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('r1') ->> 'report_number', 'decision', 'confirm', 'reference', 'CAH57REF0001'));
+select test.eq('one tap: recorded, the booking confirmed, the request paid, the receipt recorded',
+  (test.h57b('b1')).status::text || '/' || (select status from etransfer_requests where booking_id = (test.h57b('b1')).id order by sent_at desc limit 1)
+  || '/' || (select status from etransfer_receipts where receipt_number = test.h57v('r1') ->> 'receipt_number'), 'confirmed/paid/recorded');
+select test.ok('the renter is told it was received', exists (select 1 from app_events where code = 'renter_etransfer_confirmed' and entity_id = (test.h57b('b1')).id));
+
+-- ================================================================ 3. no booking number: the one open request of that amount from that renter
+insert into test.h57 select 'q2', public.server_renter_etransfer_request((test.h57b('b2')).id, test.h57u('b2'));
+insert into test.h57 select 'r2', public.server_etransfer_receive(jsonb_build_object('source', 'quo_sms', 'ref', 'quo-h57-2', 'sender_name', 'OMAR QUILLFEATHER',
+  'amount_cents', (test.h57v('q2') ->> 'total_cents')::bigint, 'memo', 'car'));
+select test.eq('an Interac text to the Quo line is matched by the request''s amount and the renter''s name',
+  (test.h57v('r2') ->> 'status') || '/' || (test.h57v('r2') ->> 'booking_number'), 'matched/' || (test.h57b('b2')).booking_number);
+select test.eq('the name match needs the full name: a shared first name or an initial is not enough',
+  app.etransfer_names_match('Omar Q', 'Omar Quillfeather')::text || '/' || app.etransfer_names_match('Omar', 'Omar Quillfeather')::text
+  || '/' || app.etransfer_names_match('OMAR QUILLFEATHER', 'Omar J Quillfeather')::text, 'false/false/true');
+select test.ok('the To do says an Interac text is unverified',
+  exists (select 1 from tasks where task_type = 'etransfer_check' and booking_id = (test.h57b('b2')).id and detail like '%unverified%'));
+-- Finance sends it back: the receipt is open to match again, with its To do
+select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('r2') ->> 'report_number', 'decision', 'decline', 'reason', 'Not in the bank account'));
+select test.eq('sent back: unmatched again, a Match e-Transfer To do',
+  (select status from etransfer_receipts where receipt_number = test.h57v('r2') ->> 'receipt_number') || '/'
+  || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r2') ->> 'id')::uuid and status = 'open')::text, 'unmatched/2');
+
+-- ================================================================ 4. no match: Finance's To do and notice; Finance matches or ignores
+insert into test.h57 select 'r3', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-3@example.test>', 'sender_name', 'Someone Else',
+  'amount_cents', 12345, 'memo', 'thanks'));
+select test.eq('no booking found: unmatched, a To do for Finance and the Admins, the notice',
+  (test.h57v('r3') ->> 'status') || '/' || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r3') ->> 'id')::uuid and status = 'open')::text
+  || '/' || (select count(*) from app_events where code = 'staff_etransfer_unmatched' and entity_id = (test.h57v('r3') ->> 'id')::uuid)::text, 'unmatched/2/1');
+select test.throws('Sales cannot match an e-Transfer', $$select app.door(test.id('h57_sales'), 'aal2', 'ops_do', 'etransfer_receipt_decide',
+  jsonb_build_object('receipt', test.h57v('r3') ->> 'receipt_number', 'decision', 'match', 'booking', (test.h57b('b3')).booking_number))$$, 'Only Finance');
+insert into test.h57 select 'm3', app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_receipt_decide',
+  jsonb_build_object('receipt', test.h57v('r3') ->> 'receipt_number', 'decision', 'match', 'booking', (test.h57b('b3')).booking_number));
+select test.eq('Finance matches it: a Check e-Transfer on that booking, the match To dos closed',
+  (test.h57v('m3') ->> 'status') || '/' || (test.h57v('m3') ->> 'booking_number') || '/'
+  || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r3') ->> 'id')::uuid and status = 'open')::text, 'matched/' || (test.h57b('b3')).booking_number || '/0');
+select test.eq('a receipt is matched once', (select count(*) from etransfer_receipts where id = (test.h57v('r3') ->> 'id')::uuid and status = 'matched'), 1::bigint);
+-- review fix 1: receipts joined to an open report. The same transfer (same amount and sender) is recorded with it; another
+-- amount goes back to be matched; on Not received every joined receipt goes back
+insert into test.h57 select 'r5', public.server_etransfer_receive(jsonb_build_object('source', 'quo_sms', 'ref', 'quo-h57-5', 'sender_name', 'Someone Else',
+  'amount_cents', 12345, 'memo', (test.h57b('b3')).booking_number));
+insert into test.h57 select 'r6', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-6@example.test>', 'sender_name', 'Other Person',
+  'amount_cents', 500, 'memo', (test.h57b('b3')).booking_number));
+select test.eq('both join the open report; the one from someone else says the sender is not the renter',
+  (test.h57v('r5') ->> 'joined') || '/' || (test.h57v('r6') ->> 'joined') || '/'
+  || ((select match_how from etransfer_receipts where id = (test.h57v('r6') ->> 'id')::uuid) like '%the sender name does not match the renter%')::text, 'true/true/true');
+select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('m3') ->> 'report_number', 'decision', 'confirm', 'reference', 'CAH57REF0003'));
+select test.eq('on confirm: the report''s receipt and the same transfer recorded; the other amount open again with its To do',
+  (select string_agg(status, ',' order by receipt_number) from etransfer_receipts where id in ((test.h57v('r3') ->> 'id')::uuid, (test.h57v('r5') ->> 'id')::uuid, (test.h57v('r6') ->> 'id')::uuid))
+  || '/' || (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('r6') ->> 'id')::uuid and status = 'open')::text, 'recorded,recorded,unmatched/2');
+insert into test.h57 select 'r7', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-7@example.test>', 'sender_name', 'RUI TAMBORLANE',
+  'amount_cents', 4000, 'memo', (test.h57b('b4')).booking_number));
+insert into test.h57 select 'r8', public.server_etransfer_receive(jsonb_build_object('source', 'quo_sms', 'ref', 'quo-h57-8', 'sender_name', 'RUI TAMBORLANE',
+  'amount_cents', 4000, 'memo', (test.h57b('b4')).booking_number));
+select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.h57v('r7') ->> 'report_number', 'decision', 'decline', 'reason', 'Not in the bank account'));
+select test.eq('on Not received every receipt of the report is open again, each with its To do',
+  (select string_agg(status, ',') from etransfer_receipts where id in ((test.h57v('r7') ->> 'id')::uuid, (test.h57v('r8') ->> 'id')::uuid))
+  || '/' || (select count(distinct related_id) from tasks where task_type = 'etransfer_match' and related_id in ((test.h57v('r7') ->> 'id')::uuid, (test.h57v('r8') ->> 'id')::uuid) and status = 'open')::text,
+  'unmatched,unmatched/2');
+select test.throws('ignoring needs a reason', $$select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_receipt_decide', jsonb_build_object('receipt', test.h57v('r2') ->> 'receipt_number', 'decision', 'ignore'))$$, 'Say why');
+select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_receipt_decide', jsonb_build_object('receipt', test.h57v('r2') ->> 'receipt_number', 'decision', 'ignore', 'reason', 'A refund from a supplier'));
+select test.eq('ignored with the reason; no unmatched receipt is left without a To do (r6, r7 and r8 have theirs)',
+  (select status from etransfer_receipts where id = (test.h57v('r2') ->> 'id')::uuid) || '/'
+  || (select count(*) from etransfer_receipts r where r.status = 'unmatched' and not exists (select 1 from tasks t where t.id = any (r.todo_task_ids) and t.status = 'open'))::text, 'ignored/0');
+
+-- ================================================================ 5. REQ-037: the dispute pack
+insert into test.h57 select 'p1', app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'dispute_pack_prepare',
+  jsonb_build_object('booking', (test.h57b('b1')).booking_number, 'due_at', (now() + interval '9 days')::text));
+select test.eq('prepared with its deadline, the Admins'' To do due then',
+  ((test.h57v('p1') #>> '{pack,due_at}') is not null)::text || '/'
+  || (select count(*) || ':' || bool_and(t.due_at is not null) from tasks t where t.task_type = 'dispute_pack_submit' and t.booking_id = (test.h57b('b1')).id and t.status = 'open'), 'true/1:true');
+select test.eq('the checklist: the renter''s licence and selfie are there, no other ID yet',
+  (select string_agg(c ->> 'key' || '=' || (c ->> 'done'), ',' order by c ->> 'key') from jsonb_array_elements(test.h57v('p1') -> 'checklist') c where c ->> 'key' in ('renter_licence', 'renter_selfie', 'other_ids')),
+  'other_ids=false,renter_licence=true,renter_selfie=true');
+select test.throws('an ID must be a photo stored under the booking', $$select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'dispute_pack_add_id',
+  jsonb_build_object('booking', (test.h57b('b1')).id, 'whose', 'Partner: Jo Example', 'path', 'elsewhere/x.jpg', 'sha256', repeat('a', 64), 'mime', 'image/jpeg'))$$, 'Add a photo');
+insert into test.h57 select 'p2', app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'dispute_pack_add_id',
+  jsonb_build_object('booking', (test.h57b('b1')).id, 'whose', 'Partner: Jo Example', 'path', 'dispute-ids/' || (test.h57b('b1')).id || '/' || gen_random_uuid() || '.jpg', 'sha256', repeat('a', 64), 'mime', 'image/jpeg'));
+select test.eq('the partner''s ID is on the pack, kept on legal hold',
+  (select c ->> 'done' from jsonb_array_elements(test.h57v('p2') -> 'checklist') c where c ->> 'key' = 'other_ids') || '/' || (test.h57v('p2') #>> '{other_ids,0,whose}')
+  || '/' || (select legal_hold::text from documents where id = (test.h57v('p2') ->> 'document_id')::uuid), 'true/Partner: Jo Example/true');
+select test.ok('the PDF''s evidence prints it beside the licence and selfie',
+  exists (select 1 from jsonb_array_elements(public.server_dispute_evidence((test.h57v('p1') #>> '{pack,id}')::uuid) -> 'licence') l where l ->> 'kind' = 'other_id' and l ->> 'driver' = 'Partner: Jo Example')
+  and exists (select 1 from jsonb_array_elements(public.server_dispute_evidence((test.h57v('p1') #>> '{pack,id}')::uuid) -> 'licence') l where l ->> 'kind' = 'selfie'));
+select test.throws('Finance cannot mark it submitted (the owner does)', $$select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'dispute_pack_mark_submitted', jsonb_build_object('booking', (test.h57b('b1')).booking_number))$$, 'An Admin');
+select test.throws('not before it is built', $$select app.door(test.id('h57_admin'), 'aal2', 'ops_do', 'dispute_pack_mark_submitted', jsonb_build_object('booking', (test.h57b('b1')).booking_number))$$, 'not built yet');
+update dispute_packs set status = 'built', built_at = now(), document_id = (test.h57v('p2') ->> 'document_id')::uuid where booking_id = (test.h57b('b1')).id;
+select test.eq('the deadline alert fires 5 days before for a pack with its own deadline',
+  app.dispute_deadline_alerts(now() + interval '5 days'), 1);
+insert into test.h57 select 'p3', app.door(test.id('h57_admin'), 'aal2', 'ops_do', 'dispute_pack_mark_submitted', jsonb_build_object('booking', (test.h57b('b1')).booking_number));
+select test.eq('marked submitted, the To do closed',
+  (test.h57v('p3') #>> '{pack,status}') || '/' || (select count(*) from tasks where task_type = 'dispute_pack_submit' and booking_id = (test.h57b('b1')).id and status = 'open')::text, 'submitted/0');
+
+-- ================================================================ 6. the connector: reads, and a write previewed then confirmed
+create function test.h57_h(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+create temp table h57_ps as select id, api_access_enabled e, api_calls_per_minute n from program_settings;
+update program_settings set api_access_enabled = true, api_calls_per_minute = 600 where id is not null;
+select app.api_key_create(test.id('h57_admin'), test.id('h57_admin'), 'Laptop', array['admin:read', 'admin:write'], test.h57_h('cc_live_h57_full'), 'cc_live_h57_');
+select test.eq('etransfer_receipts lists what arrived', (select jsonb_array_length(v #> '{result,receipts}') >= 3 from (select app.api_call(test.h57_h('cc_live_h57_full'), 'etransfer_receipts', '{}'::jsonb, 'test') v) x), true);
+select test.eq('dispute_pack reads the pack', (select v #>> '{result,pack,status}' from (select app.api_call(test.h57_h('cc_live_h57_full'), 'dispute_pack', jsonb_build_object('booking', (test.h57b('b1')).booking_number), 'test') v) x), 'submitted');
+insert into test.h57 select 'r4', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-4@example.test>', 'sender_name', 'Nobody Known', 'amount_cents', 999));
+insert into test.h57 select 'c1', app.api_call(test.h57_h('cc_live_h57_full'), 'etransfer_receipt_match', jsonb_build_object('receipt', test.h57v('r4') ->> 'receipt_number', 'decision', 'ignore', 'reason', 'Owner moved own money'), 'test');
+select test.eq('the preview changes nothing', (test.h57v('c1') #>> '{result,preview}') || '/' || (select status from etransfer_receipts where id = (test.h57v('r4') ->> 'id')::uuid), 'true/unmatched');
+select test.eq('the confirm does it', (select v #>> '{result,result,status}' from (select app.api_call(test.h57_h('cc_live_h57_full'), 'etransfer_receipt_match',
+  jsonb_build_object('receipt', test.h57v('r4') ->> 'receipt_number', 'decision', 'ignore', 'reason', 'Owner moved own money', 'confirm', true, 'preview_id', test.h57v('c1') #>> '{result,preview_id}'), 'test') v) x), 'ignored');
+update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from h57_ps s where s.id = p.id;
+
+-- ================================================================ 7. the notices build; privileges
+select app.process_events(100000);
+select test.eq('every new email was built, with no variable missing',
+  (select string_agg(c, ',' order by c) from unnest(array['renter_etransfer_request', 'staff_etransfer_unmatched']) c
+    where not exists (select 1 from notification_outbox o where o.code = c and o.missing_variables = '{}')
+      and not exists (select 1 from staff_digest_items d where d.code = c)), null::text);
+select test.eq('the browser roles cannot run the new functions or write the tables',
+  has_function_privilege('authenticated', 'public.server_etransfer_receive(jsonb)', 'execute')::text
+  || '/' || has_function_privilege('anon', 'public.server_renter_etransfer_request(uuid, uuid)', 'execute')::text
+  || '/' || has_function_privilege('authenticated', 'app.etransfer_receipt_decide(uuid, jsonb)', 'execute')::text
+  || '/' || has_table_privilege('authenticated', 'etransfer_receipts', 'insert')::text, 'false/false/false/false');
+select test.eq('every function of 5350 runs with pg_temp last on its search_path',
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where ((n.nspname = 'app' and (p.proname like 'etransfer_%' or p.proname like 'dispute_pack_%' or p.proname in ('dispute_deadline_alerts', 'api_5350_run')) and p.proname not in ('dispute_pack_queue', 'dispute_pack_build_variant', 'dispute_pack_on_dispute'))
+        or (n.nspname = 'public' and p.proname in ('server_etransfer_receive', 'server_renter_etransfer_request')))
+      and p.proname not like '%_pre3610' and p.proname not like '%_pre3650' and p.proname not like '%_pre5255'
+      and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')), 0::bigint);

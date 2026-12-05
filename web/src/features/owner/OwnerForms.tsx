@@ -4,7 +4,7 @@ import { AddressFields } from '@/features/forms/AddressFields';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { useAct } from '@/features/portal/useAct';
-import { bookOwnCar, giveExitNotice, saveOwnerProfile, submitPayoutAccount, type OwnerProfileInput, type PayoutInput } from '@/server/actions/owner';
+import { addOwnerPlate, bookOwnCar, giveExitNotice, requestBuyout, saveOwnerProfile, submitPayoutAccount, type OwnerProfileInput, type PayoutInput } from '@/server/actions/owner';
 import { TypedInput } from '@/components/DateInput';
 
 // Small owner forms: exit notice, payout details, contact details, booking my own car.
@@ -22,7 +22,14 @@ function Input({ id, label, value, set, err, hint, ...props }: { id: string; lab
 const iso = (s: string) => { const d = new Date(s); return s && !isNaN(d.getTime()) ? d.toISOString() : ''; };
 const Problem = ({ a }: { a: { res: { ok: true } | { ok: false; message: string; fieldErrors?: Record<string, string> } | null } }) => (a.res && !a.res.ok && !a.res.fieldErrors ? <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p> : null);
 
-export function ExitNoticeForm({ vehicleId }: { vehicleId: string }) {
+/** REQ-172 (5322): the exit terms in force (Program settings), from ops_read owner_buyouts. */
+export interface ExitTerms { exit_notice_months: number; free_retransfer_months: number; buyout_premium_bps: number;
+  /** REQ-178 (5322): this owner's notice: 2 months on the new agreement, 30 days until they accept it, a fleet lease car its lease notice */
+  exit_notice?: { basis: 'fleet_lease' | 'new_agreement' | 'old_agreement'; text: string; ends_on: string } }
+const noticeText = (t: ExitTerms) => t.exit_notice?.text ?? monthsText(t.exit_notice_months);
+const monthsText = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
+
+export function ExitNoticeForm({ vehicleId, terms }: { vehicleId: string; terms: ExitTerms }) {
   const router = useRouter();
   const a = useAct<{ exit_date: string; retransfer_fees_paid_by: string }>();
   const [reason, setReason] = useState('');
@@ -31,7 +38,7 @@ export function ExitNoticeForm({ vehicleId }: { vehicleId: string }) {
   const [open, setOpen] = useState(false);
   if (!open) return (
     <div className="stack">
-      <p className="small">30 days&apos; notice, on this vehicle only. The Exit Date is the end of the notice or, if later, the end of a rental in progress. Under 6 months on our fleet policy you pay the transfer-back registry fees; after 6 months we do. The final month&apos;s Insurance Fee comes from your prepaid last month; any unused part is refunded.</p>
+      <p className="small">{noticeText(terms)}&apos; notice, on this vehicle only. The Exit Date is the end of the notice or, if later, the end of a rental in progress. Under {monthsText(terms.free_retransfer_months)} on our fleet policy you pay the transfer-back registry fees; after {monthsText(terms.free_retransfer_months)} we do. The final month&apos;s Insurance Fee comes from your prepaid last month; any unused part is refunded.</p>
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)}>Give notice</button>
     </div>
   );
@@ -39,10 +46,53 @@ export function ExitNoticeForm({ vehicleId }: { vehicleId: string }) {
     <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => giveExitNotice(vehicleId, reason, to, ok), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Give exit notice">
       <Input id="ow-exit-reason" label="Reason (optional)" value={reason} set={setReason} />
       <Input id="ow-exit-to" label="Return the registration to" value={to} set={setTo} hint="Leave empty for you. Or a person's name and address." />
-      <div className={`field${a.err('confirm') ? ' has-error' : ''}`}><label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} aria-describedby="ow-exit-c-err" /><span>I give 30 days&apos; notice to take this vehicle out of the program. My other vehicles are not affected.</span></label><p className="error" role="alert" id="ow-exit-c-err">{a.err('confirm') ?? ''}</p></div>
+      <div className={`field${a.err('confirm') ? ' has-error' : ''}`}><label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} aria-describedby="ow-exit-c-err" /><span>I give {noticeText(terms)}&apos; notice to take this vehicle out of the program. My other vehicles are not affected.</span></label><p className="error" role="alert" id="ow-exit-c-err">{a.err('confirm') ?? ''}</p></div>
       <Problem a={a} />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>Notice received. Exit Date {a.res.data.exit_date}.</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Sending' : 'Give notice'}</button>
+    </form>
+  );
+}
+
+/** REQ-172 (5322): the owner asks CarmaCars to buy the car: the request starts the notice; the price is the Canadian Black
+ *  Book value plus the Buyout Premium. A buyout is CarmaCars' choice; the answer comes by the end of the notice. */
+export function BuyoutForm({ vehicleId, terms }: { vehicleId: string; terms: ExitTerms }) {
+  const router = useRouter();
+  const a = useAct<{ closes_by: string }>();
+  const [note, setNote] = useState('');
+  const [ok, setOk] = useState(false);
+  const [open, setOpen] = useState(false);
+  const pct = `${terms.buyout_premium_bps / 100}%`;
+  if (!open) return (
+    <div className="stack">
+      <p className="small">Want us to buy this car? We can buy it for its Canadian Black Book value plus {pct}, plus any sales tax. Ask with {noticeText(terms)}&apos; notice; we answer by the end of it. Any lender or lease company is paid from the price first.</p>
+      <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid="buyout-open">Ask us to buy it</button>
+    </div>
+  );
+  return (
+    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => requestBuyout(vehicleId, note, ok), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Ask us to buy this car">
+      <Input id="ow-buy-note" label="Anything we should know (optional)" value={note} set={setNote} maxLength={500} />
+      <div className={`field${a.err('confirm') ? ' has-error' : ''}`}><label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} aria-describedby="ow-buy-c-err" /><span>I offer to sell this car to CarmaCars for its Canadian Black Book value plus {pct}, with {noticeText(terms)}&apos; notice. The car keeps earning until then.</span></label><p className="error" role="alert" id="ow-buy-c-err">{a.err('confirm') ?? ''}</p></div>
+      <Problem a={a} />
+      <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}>
+        <button className="btn btn--primary" type="submit" disabled={a.pending} data-testid="buyout-send">{a.pending ? 'Sending' : 'Send the request'}</button>
+        <button className="btn btn--quiet" type="button" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+/** REQ-141 (5212): the plate, added once the car is registered (never asked at the application). */
+export function OwnerPlateForm({ vehicleId }: { vehicleId: string }) {
+  const router = useRouter();
+  const a = useAct<{ plate: string }>();
+  const [plate, setPlate] = useState('');
+  return (
+    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => addOwnerPlate(vehicleId, plate), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Add the plate" data-testid="owner-plate-form">
+      <Input id="ow-plate" label="Plate" value={plate} set={(x) => setPlate(x.toUpperCase())} err={a.err('plate')} hint="As on the ownership permit, for example ABCD 123." autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={10} />
+      <Problem a={a} />
+      {a.res?.ok && <p className="alert alert--ok" role="status"><span>Plate {a.res.data.plate} added. Thank you.</span></p>}
+      <button className="btn btn--primary" type="submit" disabled={a.pending} aria-busy={a.pending || undefined} data-testid="owner-plate-save">{a.pending ? 'Adding' : 'Add the plate'}</button>
     </form>
   );
 }

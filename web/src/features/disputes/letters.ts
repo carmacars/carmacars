@@ -11,7 +11,10 @@ export interface LetterInput {
   reason: string | null; variant: Variant; bookingNumber: string; agreementNumber: string | null; renter: string; car: string; from: string; to: string;
   handedOver: string | null; returned: string | null; amountCents: number | null; charges: LetterCharge[];
   signedWithCode: boolean; signedAt: string | null; ip: string | null; idChecked: boolean; faceMatch: number | null; previousTrips: number; sameCardTrips: number;
-  avs: string | null; cvc: string | null; threeDs: string | null; refundsCents: number; paymentsCount: number
+  avs: string | null; cvc: string | null; threeDs: string | null; refundsCents: number; paymentsCount: number;
+  /** 5476: what the record shows, so the letter claims nothing more: the renter's signature method, the calls on record
+   *  (and how many have a recording or transcript), and the photos stored with the condition reports */
+  signature?: string | null; calls?: number; recordedCalls?: number; reportPhotos?: number
 }
 export interface Letter { title: string; paragraphs: string[]; stripe: Record<string, string> }
 
@@ -34,16 +37,19 @@ function chargesText(i: LetterInput): string[] {
 }
 
 function proofOfPerson(i: LetterInput): string {
-  const bits = [i.signedWithCode ? 'confirmed their identity with a one-time code sent to their own phone or email' : 'signed electronically',
+  const how = i.signature === 'drawn' ? 'drew their signature on the rental agreement' : i.signature === 'click' ? 'accepted the rental agreement electronically by click'
+    : i.signature === 'paper' ? 'signed the rental agreement on paper' : 'signed electronically';
+  const bits = [i.signedWithCode ? `confirmed their identity with a one-time code sent to their own phone or email and ${how}` : how,
     i.signedAt ? `on ${d(i.signedAt)}` : '', i.ip ? `from IP ${i.ip}` : '',
     i.idChecked ? `their driver's licence was checked${i.faceMatch !== null ? ` and their selfie matched it (score ${i.faceMatch})` : ''}` : '',
-    i.avs ? `the address check was ${i.avs}` : '', i.cvc ? `the CVC check was ${i.cvc}` : '', i.threeDs ? `3D Secure: ${i.threeDs}` : ''].filter(Boolean);
+    i.avs ? `the address check was ${i.avs}` : '', i.cvc ? `the CVC check was ${i.cvc}` : '', i.threeDs ? `3D Secure: ${i.threeDs}` : '',
+    i.calls ? `${i.calls} call(s) with the cardholder are on record${i.recordedCalls ? `, ${i.recordedCalls} with a recording or transcript (in the exhibits)` : ''}` : ''].filter(Boolean);
   return `The cardholder ${bits.join('; ')}.`;
 }
 
 export function coverLetter(i: LetterInput): Letter {
   const reason = reasonOf(i.reason);
-  const rental = `${i.renter} rented a ${i.car} from CarmaCars under booking ${i.bookingNumber}, from ${d(i.from)} to ${d(i.to)}. The car was handed over on ${d(i.handedOver)} and returned on ${d(i.returned)}; the check-out and check-in reports, with time- and GPS-stamped photos, are in the exhibits.`;
+  const rental = `${i.renter} rented a ${i.car} from CarmaCars under booking ${i.bookingNumber}, from ${d(i.from)} to ${d(i.to)}. The car was handed over on ${d(i.handedOver)} and returned on ${d(i.returned)}${i.reportPhotos === 0 ? '.' : '; the check-out and check-in reports, with time- and GPS-stamped photos, are in the exhibits.'}`;
   const history = i.previousTrips || i.sameCardTrips ? `The same person has ${i.previousTrips} earlier completed rental(s) with us${i.sameCardTrips ? `, ${i.sameCardTrips} of them with this same card` : ''}, none disputed.` : '';
   const ch = chargesText(i);
   if (i.variant === 'insurer') {
@@ -67,7 +73,7 @@ export function coverLetter(i: LetterInput): Letter {
       close: 'The person who rented, signed and drove the car is the cardholder.', stripe: {} },
     unrecognized: { title: 'The cardholder will recognize this rental', lead: `The cardholder does not recognize the charge. It is their car rental from CarmaCars (booking ${i.bookingNumber}); the statement descriptor names CarmaCars and every receipt was emailed to them.`,
       close: 'The charge is the rental and its signed charges, described on the receipts the cardholder received.', stripe: {} },
-    product_not_received: { title: 'The rental was provided', lead: 'The cardholder says the service was not received. The car was handed over to them and driven for the whole rental, as the signed check-out report, the photos and the Tracker show.',
+    product_not_received: { title: 'The rental was provided', lead: 'The cardholder says the service was not received. The car was handed over to them and driven for the whole rental, as the records in the exhibits show.',
       close: 'The service, the car rental, was provided in full.', stripe: { 'evidence[service_date]': d(i.handedOver ?? i.from) } },
     credit_not_processed: { title: 'No credit is owed', lead: `The cardholder says a credit was not processed. ${i.refundsCents > 0 ? `${m(i.refundsCents)} was refunded already (the refund is in the exhibits); ` : ''}No further credit is owed under the rental agreement: the deposit was applied only to the charges below, each under a signed clause.`,
       close: 'The cancellation and refund terms were accepted when signing; the amounts kept follow them.', stripe: { 'evidence[refund_refusal_explanation]': 'The amounts kept are charges under clauses of the signed rental agreement, each notified before billing with its evidence; any refund owed was made.' } },

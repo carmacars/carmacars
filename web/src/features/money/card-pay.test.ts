@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { amountFor, cardOn, cardPausedWhy, coversFor, etransferMessage, etransferParts } from './card-pay.ts';
+import { amountFor, cardOn, cardPausedWhy, coversFor, etransferMessage, etransferParts, withTip } from './card-pay.ts';
 
 const fmt = (c: number) => `$${(c / 100).toFixed(2)}`;
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -68,7 +68,10 @@ test('the database refuses every staff call that starts a card payment while pau
 
 test('the pages that took a card show e-Transfer while paused', () => {
   const checkout = read('../../app/account/bookings/[number]/checkout/page.tsx');
-  assert.match(checkout, /cardOff && et \? \([\s\S]*<EtransferPay s=\{et\} \/>/);
+  // 5350 (REQ-127): the e-Transfer box while paused, or once the renter chose e-Transfer (an open request)
+  assert.match(checkout, /const et = cardOff \|\| etAll\?\.request \? etAll : null;/);
+  assert.match(checkout, /\{et \? \([\s\S]*<EtransferPay s=\{et\} \/>/);
+  assert.match(checkout, /server_renter_etransfer_request/);
   assert.match(checkout, /server_card_off_prepare/);
   assert.match(read('../../app/pay/[token]/page.tsx'), /paylink-card-off/);
   assert.match(read('../../server/actions/portal.ts'), /if \(!\(await cardPaymentsOn\(\)\)\) return fail\(CARD_OFF_RENTER, 'card_off'\)/);
@@ -76,4 +79,25 @@ test('the pages that took a card show e-Transfer while paused', () => {
   assert.match(money, /const may = cardsOff \? \{ \.\.\.m\.may, collect: false, charge: false \} : m\.may;/);
   assert.match(money, /<CardPausedNote /);
   assert.doesNotMatch(money.slice(money.indexOf('const may = cardsOff')), /m\.may\./);
+});
+
+// r50 hotfix2 review (5110): with the card setting off no card form is reachable. Every page or tab that renders a card
+// form component reads the card state and shows e-Transfer or direct deposit instead (the database refuses the card calls,
+// test above and 99_hotfix_card_off.sql).
+test('every page that renders a card form checks the card state first', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const FORMS = ['PayForm', 'PayLinkForm', 'AddonPayForm', 'OwnerPayForm', 'DebitSetupForm', 'GiftBuy', 'GiftPay'];
+  const root = new URL('../../app/', import.meta.url).pathname;
+  const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx$/.test(n) ? [p] : []; });
+  const users = walk(root).filter((f) => FORMS.some((c) => new RegExp(`import[^;]*\\b${c}\\b`).test(readFileSync(f, 'utf8'))));
+  assert.ok(users.length >= 6, `found ${users.length}`);
+  for (const f of users) assert.match(readFileSync(f, 'utf8'), /cardOn\(|cardPaymentsOn\(|cardsOn/, f);
+});
+
+test('the tip the renter chose goes with the rental or everything, not the deposit alone (5255, REQ-163)', () => {
+  assert.equal(withTip(50000, 'all', 1500), 51500);
+  assert.equal(withTip(50000, 'rental', 1500), 51500);
+  assert.equal(withTip(60000, 'deposit', 1500), 60000);
+  assert.equal(withTip(50000, 'all', 0), 50000);
 });

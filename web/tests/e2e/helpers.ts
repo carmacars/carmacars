@@ -9,8 +9,10 @@ export const db = () => postgres(process.env.DATABASE_URL ?? 'postgresql://postg
 /** Collects console errors and failed requests while a test runs. */
 export function watch(page: Page) {
   const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(String(e)));
+  // a hydration error (React #418) names the page it came from, so a failure shows where
+  const at = (t: string) => (/#4(18|23|25)/.test(t) ? `${t} @ ${page.url()}` : t);
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(at(m.text())); });
+  page.on('pageerror', (e) => errors.push(at(String(e))));
   return errors;
 }
 
@@ -18,12 +20,17 @@ export async function noOverflow(page: Page) {
   // the stylesheet's safety net (html, body { overflow-x: clip }) would hide an overflow from scrollWidth: lifted while measuring
   const net = await page.addStyleTag({ content: 'html, body { overflow-x: visible !important; }' });
   const { over, wide } = await page.evaluate(() => {
+    const over0 = (a: string[], b: string[]) => [...a, ...b];
     const w = window.innerWidth;
     // the elements whose right edge passes the window (the deepest first), so a failure names its cause
-    const wide = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 0.5 && !e.closest('[aria-hidden="true"]'))
+    const wide = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 0.5 && (!e.closest('[aria-hidden="true"]') || getComputedStyle(e).display !== 'none'))
       .filter((e, _i, all) => !all.some((o) => o !== e && e.contains(o)))
       .slice(0, 5).map((e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.getAttribute('class') ? '.' + String(e.getAttribute('class')).trim().split(/\s+/).join('.') : ''}${e.getAttribute('data-testid') ? `[data-testid=${e.getAttribute('data-testid')}]` : ''} right=${Math.round(e.getBoundingClientRect().right)} "${(e.textContent ?? '').trim().slice(0, 40)}"`);
-    return { over: document.documentElement.scrollWidth - w, wide };
+    // text or children spilling out of a box that does not clip (the box itself fits, its content does not)
+    const spill = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.right <= w + 0.5 && r.left + e.scrollWidth > w + 0.5 && getComputedStyle(e).overflowX === 'visible'; })
+      .filter((e, _i, all) => !all.some((o) => o !== e && e.contains(o))).slice(0, 5)
+      .map((e) => `spill ${e.tagName.toLowerCase()}${e.getAttribute('class') ? '.' + String(e.getAttribute('class')).trim().split(/\s+/).join('.') : ''}${e.getAttribute('data-testid') ? `[data-testid=${e.getAttribute('data-testid')}]` : ''} to=${Math.round(e.getBoundingClientRect().left + e.scrollWidth)} "${(e.textContent ?? '').trim().slice(0, 40)}"`);
+    return { over: document.documentElement.scrollWidth - w, wide: over0(wide, spill) };
   });
   await net.evaluate((e) => (e as Element).remove());
   expect(over, `horizontal overflow in px; past the edge: ${wide.join(' | ') || 'none found'}`).toBeLessThanOrEqual(0);
@@ -48,7 +55,7 @@ export async function panelFits(page: Page, panel: Locator) {
 
 /** r46: each label of a portal's top row stays inside its own button (it wraps), so none runs over its neighbours. */
 export async function labelsInButtons(page: Page) {
-  const out = await page.evaluate(() => [...document.querySelectorAll('.hd-act')].filter((b) => (b as HTMLElement).offsetParent).map((b) => {
+  const out = await page.evaluate(() => [...document.querySelectorAll('.hd-act')].filter((b) => (b as HTMLElement).offsetParent && !b.closest('.hd-more:not(.is-open) .hd-more__panel')).map((b) => {
     const l = b.querySelector('.hd-lbl'); if (!l) return null;
     const br = b.getBoundingClientRect(); const lr = l.getBoundingClientRect();
     if (lr.width <= 1) return null; // a label shown to screen readers only
@@ -60,6 +67,10 @@ export async function labelsInButtons(page: Page) {
 /** Accepts the cookie banner so it does not cover what a test clicks. */
 export async function acceptCookies(page: Page) {
   const b = page.getByRole('button', { name: 'Necessary only' }).first();
+  // the banner mounts after the page hydrates (CookieBanner's effect reads the stored choice): a click that only looks once
+  // misses it, and it then covers the page's bottom edge (CI 46261817651: a tap on a car card landed on the cookie line)
+  const stored = (await page.context().cookies()).some((c) => c.name === 'cc_cookie_choice');
+  if (!stored) await b.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await b.isVisible().catch(() => false)) await b.click();
 }
 
@@ -166,6 +177,7 @@ export async function readyEsign(sql: ReturnType<typeof db>, signerId: string, c
   for (const k of ['esign', 'erecords', 'card']) await sql`select public.server_esign_step(${id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
   const path = `esign/${id}/signature.png`;
   await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'full_name', jsonb_build_object('full_name', (select signer_name from esign_sessions where id = ${id}::uuid)))`;
   return path;
 }
 
@@ -216,7 +228,17 @@ export async function drawOn(page: Page, pad: Locator, points = 24) {
 /** The signature that holds up (migration 0154), on any signing page: the code (shown on the page by the local fake
  *  line), the reading, each key term initialled, each consent, the drawn signature; resolves once the page's Sign
  *  button may be pressed. */
-export async function strongSign(page: Page, scope: Page | Locator = page, channel: 'sms' | 'email' = 'sms', useCode = false) {
+/** REQ-186 (5420): the full name in its own field (the signature itself is drawn), saved when the field is left. */
+export async function signFullName(flow: Locator, name?: string, stayInField = false) {
+  const f = flow.getByTestId('esign-full-name');
+  // the name on file unless a test types another (a different name raises a To do for staff)
+  await f.fill(name ?? (await f.getAttribute('data-signer')) ?? '');
+  // REQ-671: an iPhone does not leave the field when the finger goes to the signature box; stayInField signs that way
+  if (!stayInField) await f.blur();
+  await expect(flow.getByTestId('esign-name-saved')).toBeVisible({ timeout: 15_000 });
+}
+
+export async function strongSign(page: Page, scope: Page | Locator = page, channel: 'sms' | 'email' = 'sms', useCode = false, stayInNameField = false) {
   const flow = scope.getByTestId('esign-flow');
   await expect(flow).toBeVisible({ timeout: 20_000 });
   // 0186: the code is optional (Program settings, off by default): the step is a link then; useCode opens it anyway
@@ -237,15 +259,31 @@ export async function strongSign(page: Page, scope: Page | Locator = page, chann
   await flow.getByTestId('esign-viewed').click();
   await expect(flow.getByTestId('esign-viewed')).toBeChecked({ timeout: 10_000 });
   for (let n = 0; n < 6; n++) {
+    // REQ-722: after the first initials, each next box takes the same initials with one tap
+    const reuse = flow.locator('[data-testid^="esign-reuse-initials-"]').first();
+    if (await reuse.count()) {
+      const rid = await reuse.getAttribute('data-testid');
+      await reuse.click();
+      await expect(flow.getByTestId(rid!)).toHaveCount(0, { timeout: 15_000 });
+      continue;
+    }
     const pad = flow.locator('canvas[data-testid^="initials-"]').first();
     if (!(await pad.count())) break;
     const id = await pad.getAttribute('data-testid');
-    await drawOn(page, pad, 10);
+    // a refresh after the last save can remount the next box and drop what was drawn on it: draw again until Save enables
+    const save0 = flow.getByTestId(`esign-save-initials-${id!.replace(/^initials-/, '')}`);
+    for (let tries = 0; tries < 3; tries++) {
+      await drawOn(page, flow.locator(`canvas[data-testid="${id}"]`), 10);
+      if (await save0.isEnabled().catch(() => false)) break;
+      await page.waitForTimeout(1500);
+      if (await save0.isEnabled().catch(() => false)) break;
+    }
     // 0186: drawn initials are saved only when the signer presses Save initials
     // r49: wait for the button to enable (the drawing reached the draft state), then for the real save response (the
     // server action POST), never a fixed pause
     const save = flow.getByTestId(`esign-save-initials-${id!.replace(/^initials-/, '')}`);
-    await expect(save).toBeEnabled({ timeout: 15_000 });
+    // (a failure names what the pad and the page looked like)
+    await expect(save, `pad ${id}: ${await flow.locator(`canvas[data-testid="${id}"]`).evaluate((c) => `signed=${!!c.closest('.sigpad__box')?.classList.contains('is-signed')} ${c.getBoundingClientRect().width}x${c.getBoundingClientRect().height} busyButtons=${[...document.querySelectorAll('[data-testid="esign-flow"] button[disabled]')].map((b) => b.getAttribute('data-testid')).join(',')} top=${((r) => { const t = document.elementFromPoint(r.x + 12, r.y + r.height * 0.6); return t === c ? 'the pad' : t ? `${t.tagName.toLowerCase()}.${String(t.className).slice(0, 60)}[${t.getAttribute('data-testid') ?? ''}] in ${t.closest('[data-testid]')?.getAttribute('data-testid') ?? ''}` : 'nothing'; })(c.getBoundingClientRect())} at=${new Date().toISOString()}`).catch(() => 'gone')}`).toBeEnabled({ timeout: 15_000 });
     const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.request().headers()['next-action'] !== undefined, { timeout: 30_000 });
     await save.click();
     expect((await saved).ok()).toBe(true);
@@ -259,6 +297,7 @@ export async function strongSign(page: Page, scope: Page | Locator = page, chann
     await expect(flow.getByTestId(id!)).toBeChecked({ timeout: 10_000 });
   }
   await expect(flow.locator('input[data-testid^="esign-consent-"]:not(:checked)')).toHaveCount(0, { timeout: 15_000 });
+  await signFullName(flow, undefined, stayInNameField);
   await drawOn(page, flow.getByTestId('signature-pad'), 30);
   await expect(flow).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
   // the page's Sign button takes the session once the drawn signature is stored
@@ -322,6 +361,7 @@ export async function readyDocumentsEsign(sql: ReturnType<typeof db>, signerId: 
   for (const k of need!.c as string[]) await sql`select public.server_esign_step(${id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
   const path = `esign/${id}/signature.png`;
   await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path })})`;
+  await sql`select public.server_esign_step(${id}::uuid, 'full_name', jsonb_build_object('full_name', (select signer_name from esign_sessions where id = ${id}::uuid)))`;
   return path;
 }
 
@@ -446,4 +486,20 @@ async function rebuild(baseURL?: string) {
   const token = (await import('node:crypto')).createHmac('sha256', /^LINK_SIGNING_KEY=(.*)$/m.exec(env)![1]!.trim()).update('carmacars-listing-worker-v1').digest('hex');
   await request.post('/api/jobs/public-rebuild', { headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, data: {} });
   await request.dispose();
+}
+
+/** R50 hotfix: a portal's top bar keeps the bell and the account menu; Profile, Academy, the assistant, What's new, the
+ *  guide, Guide me, Report a bug and Sign out are inside the menu. Opens it. REQ-158: in Admin and staff those items are
+ *  visible buttons (account-tools); there it checks they show. On a portal page (Admin, staff, owner,
+ *  investor; not a no-access page) the menu must be there: the test fails if it is missing. A renter's page has none. */
+export async function openAccountMenu(page: Page) {
+  const path = new URL(page.url()).pathname;
+  // REQ-158: Admin and staff show the account items as their own buttons (PortalTools): nothing to open, they must show
+  if (/^\/(admin|staff)(\/|$)/.test(path) && !/no-access/.test(path)) { await expect(page.getByTestId('account-tools').first(), `the account buttons on ${path}`).toBeVisible({ timeout: 10_000 }); return; }
+  const portal = /^\/(owner|investor)(\/|$)/.test(path) && !/no-access/.test(path);
+  const btn = page.getByTestId('account-menu-button').first();
+  if (portal) await expect(btn, `the account menu on ${path}`).toBeVisible({ timeout: 10_000 });
+  else if (!(await btn.isVisible().catch(() => false))) return;
+  if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
 }

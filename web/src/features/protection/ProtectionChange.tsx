@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { openToShow } from '@/features/booking-page/readiness';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { offersDo } from '@/server/actions/offers';
@@ -45,7 +46,7 @@ export function ProtectionChange({ x, cards, proofUrl, admin }: { x: ProtectionO
     <div className="stack" data-testid="protection">
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-3)', alignItems: 'center' }}>
         <span><span className="small muted">Damage to the car: </span><b data-testid="protection-now">{label(x.option_label)}</b>
-          {x.open_cents > 0 && <span className="small muted"> · {fmt(x.open_cents)} open to collect</span>}</span>
+          {openToShow(x.open_cents) > 0 && <span className="small muted"> · {fmt(x.open_cents)} open to collect</span>}</span>
         {x.may && <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setMsg(null); ref.current?.showModal(); }} data-testid="protection-open">Change protection</button>}
         {!x.may && x.why_not && <span className="small muted">{x.why_not}</span>}
       </div>

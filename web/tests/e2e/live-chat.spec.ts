@@ -63,6 +63,12 @@ async function viewAndBeacon(page: Page, path: string) {
   await page.goto(path, { waitUntil: 'load' });
   await sent;
 }
+/** /api/t answers after at most BEACON_WAIT_MS and writes in the background, so a view can land after the staff page
+ *  has read the list (it refreshes every 15 s). Wait until the database has this campaign's car views. */
+async function landed(sql: Sql, campaign: string, cars: number) {
+  await expect.poll(async () => Number((await sql`select count(distinct e.path)::int as n from visitor_events e join visitor_sessions s on s.id = e.session_id
+    where s.utm ->> 'campaign' = ${campaign} and e.kind = 'car_view'`)[0]?.n ?? 0), { timeout: 30_000 }).toBeGreaterThanOrEqual(cars);
+}
 async function openMenuIfPhone(page: Page, nav: string) {
   if (isPhone()) await page.getByTestId(nav).getByRole('button', { name: /^Menu\. You are on/ }).click();
 }
@@ -78,6 +84,7 @@ test('Live visitors: a visitor viewing six cars shows with a viewing spree for c
   for (const slug of CARS) await viewAndBeacon(v, `/cars/${slug}`);
   // the chat button waits until the cookie banner is answered, then sits in the corner
   await expect(v.getByTestId('chat-open')).toBeVisible({ timeout: 15_000 });
+  await landed(sql, camp, CARS.length);
 
   const staff = await ctx(browser);
   await signIn(staff, cs.email, '/staff');
@@ -174,6 +181,7 @@ test('Proactive chat: customer service starts a chat from Live visitors and the 
   const camp = tag();
   const v = await visitor(browser, camp);
   await viewAndBeacon(v, '/cars/mercedes-benz-c300');
+  await landed(sql, camp, 1);
   const staff = await ctx(browser);
   await signIn(staff, sales.email, '/staff');
   await staff.goto('/staff/visitors', { waitUntil: 'networkidle' });

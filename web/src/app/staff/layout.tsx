@@ -18,6 +18,7 @@ import { PushInvite } from '@/features/push/PushAlerts';
 import { LocationSharer } from '@/features/location/LocationSharer';
 import { BrandMark } from '@/components/BrandMark';
 import { AlertsBell } from '@/features/alerts/AlertsBell';
+import { SoundAlerts } from '@/features/sounds/SoundAlerts';
 import { AlertPulse } from '@/features/motion/AlertPulse';
 import { LivePortal } from '@/features/live/realtime/LiveRefresh';
 import { liveTokens } from '@/server/live';
@@ -40,6 +41,9 @@ import { TownhallLink } from '@/features/townhall/TownhallLink';
 import { ActivityBeat } from '@/features/staff-clock/ActivityBeat';
 import { BugReportButton } from '@/features/bug-report/BugReport';
 import { GuideMe } from '@/features/guide-me/GuideMe';
+import { PortalTools } from '@/components/PortalTools';
+import { TopLinks } from '@/features/top-bar/TopLinks';
+import { staffTop } from '@/features/top-bar/links';
 
 // The staff portal's frame (0197; docs/blueprint/05-va.md and 06-field.md): one portal for every kind of staff work. The
 // menu holds the groups of every function the person has (customer service, fleet, finance, sales, field work); the
@@ -85,16 +89,17 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         {staff && roles ? (
           <aside className="ad__rail">
             <div className="ad__who"><span className="muted"><BrandMark size={22} className="ad__mark" />{office ? STAFF_FN_LABEL[roles.va!] : STAFF_FN_LABEL.field} · <b data-testid="account-email">{roles.preferred_name ?? roles.name ?? user?.email}</b></span>
-              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && staff ? <LivePortal tokens={live} /> : null}{user ? <AlertsBell userId={user.id} href="/staff/alerts" /> : null}<Link prefetch={false} className="btn btn--quiet btn--sm hd-act" href={office ? '/staff/profile' : '/staff/field/profile'} title="Profile" data-testid="va-profile-link"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" /></svg><span className="hd-lbl">Profile</span></Link><Link prefetch={false} className="btn btn--quiet btn--sm hd-act" href="/staff/academy" title="Academy" data-testid="va-academy-link"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8l9-4 9 4-9 4-9-4z" /><path d="M7 10v5c1.5 1.5 3 2 5 2s3.5-.5 5-2v-5" /></svg><span className="hd-lbl">Academy</span></Link><AssistantPanel portal={portal} />{user ? <WhatsNew portal="staff" userId={user.id} /> : null}<GuideLink portal={portal} />{user && !viewing ? <GuideMe portal={portal} functions={held} /> : null}{user && !viewing ? <BugReportButton portal={office ? 'staff' : 'field'} mineHref="/staff/bug-reports" /> : null}<SignOutOrExit /></span></div>
+              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && staff ? <LivePortal tokens={live} /> : null}<TopLinks links={staffTop(office ? roles.va : 'field', held)} counts={{ '/staff': open, '/staff/visitors': chat + hot }} />{user ? <AlertsBell userId={user.id} href="/staff/alerts" /> : null}{user && staff && !viewing ? <SoundAlerts userId={user.id} topics={[live.me, live.leads, live.messages]} /> : null}</span>
+              <PortalTools perRow={4}><Link prefetch={false} className="btn btn--quiet btn--sm hd-act" href={office ? '/staff/profile' : '/staff/field/profile'} title="Profile" data-testid="va-profile-link"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" /></svg><span className="hd-lbl">Profile</span></Link><Link prefetch={false} className="btn btn--quiet btn--sm hd-act" href="/staff/academy" title="Academy" data-testid="va-academy-link"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8l9-4 9 4-9 4-9-4z" /><path d="M7 10v5c1.5 1.5 3 2 5 2s3.5-.5 5-2v-5" /></svg><span className="hd-lbl">Academy</span></Link><AssistantPanel portal={portal} />{user ? <WhatsNew portal="staff" userId={user.id} /> : null}<GuideLink portal={portal} />{user && !viewing ? <GuideMe portal={portal} functions={held} /> : null}{user && !viewing ? <BugReportButton portal={office ? 'staff' : 'field'} mineHref="/staff/bug-reports" /> : null}<SignOutOrExit /></PortalTools></div>
             <PortalSwitch current="va" />
             {/* r35 part C (1505): the weekly townhall's call link, on every staff portal */}
             {user && !viewing ? <TownhallLink userId={user.id} /> : null}
             {/* 1800: the inactivity tracker (the fact of activity only) for the staff who clock in */}
             {user && !viewing && (held.includes('cs') || held.includes('fleet') || held.includes('finance')) ? <ActivityBeat /> : null}
-            <StaffNav functions={held} open={open} chat={chat} hot={hot} />
+            <StaffNav functions={held} open={open} chat={chat} hot={hot} manager={!!roles.manager} />
           </aside>
         ) : <div />}
-        <div className="ad__main">{/* r48 FE (3197): what looks wrong on the person's own record, in a pop-up */}{staff && user && !viewing ? <DataCheckModal issues={await dataChecks(user.id, 'staff')} /> : null}{needsAddress ? <HomeAddressCard portal={portal} canada={canada} /> : null}{staff && user ? <GuideBanner portal={portal} userId={user.id} /> : null}{staff && user ? <StuckHelp portal={portal} /> : null}{office && user ? <CallerPopup portal="va" quiet={Boolean(viewing)} topic={live.calls} /> : null}{staff && user ? <VoiceDock quiet={Boolean(viewing)} /> : null}{staff && user && !needsAddress ? <PushInvite portal={office ? 'staff' : 'field'} home={office ? '/staff' : ['/staff', '/staff/field']} userId={user.id} /> : null}{staff && user && !viewing ? <LocationSharer /> : null}{staff ? <HubBar hubs={staffHubs(held)} sections={staffSections(held)} /> : null}<DoorProvider kind="va"><RevampScope list={REVAMP_STAFF}>{staff && user ? <TermsGate userId={user.id} portal={office ? 'staff' : 'field'}>{children}</TermsGate> : children}</RevampScope></DoorProvider></div>
+        <div className="ad__main">{/* r48 FE (3197): what looks wrong on the person's own record, in a pop-up */}{staff && user && !viewing ? <DataCheckModal issues={await dataChecks(user.id, 'staff')} /> : null}{needsAddress ? <HomeAddressCard portal={portal} canada={canada} /> : null}{staff && user ? <GuideBanner portal={portal} userId={user.id} /> : null}{staff && user ? <StuckHelp portal={portal} /> : null}{office && user ? <CallerPopup portal="va" quiet={Boolean(viewing)} topic={live.calls} /> : null}{staff && user ? <VoiceDock quiet={Boolean(viewing)} dialer={Boolean(office)} /> : null}{staff && user && !needsAddress ? <PushInvite portal={office ? 'staff' : 'field'} home={office ? '/staff' : ['/staff', '/staff/field']} userId={user.id} /> : null}{staff && user && !viewing ? <LocationSharer /> : null}{staff ? <HubBar hubs={staffHubs(held)} sections={staffSections(held)} /> : null}<DoorProvider kind="va"><RevampScope list={REVAMP_STAFF}>{staff && user ? <TermsGate userId={user.id} portal={office ? 'staff' : 'field'}>{children}</TermsGate> : children}</RevampScope></DoorProvider></div>
       </div>
     </div>
   );

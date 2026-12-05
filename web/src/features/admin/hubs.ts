@@ -17,14 +17,17 @@ export interface Section { key: string; label: string; items: Array<string | Hub
 // five pages in its row, related pages as tabs of one, actions as buttons. Before and after: docs/changes/2026-11-07-consolidation.md.
 export const ADMIN_HUBS: Hub[] = [
   { key: 'payments', label: 'Payments', tabs: [
-    { href: '/admin/money?tab=day', label: 'By day' }, { href: '/admin/money?tab=countdowns', label: 'Countdowns' }, { href: '/admin/money?tab=payments', label: 'All payments' }, { href: '/admin/money?tab=refunds', label: 'Refunds' },
-    { href: '/admin/money?tab=deposits', label: 'Deposits' }, { href: '/admin/deposit-reviews', label: 'Deposit reviews' }, { href: '/admin/money?tab=disputes', label: 'Disputes' }, { href: '/admin/money?tab=reconciliation', label: 'Reconciliation' },
+    { href: '/admin/money?tab=day', label: 'By day' }, { href: '/admin/money?tab=payments', label: 'All payments' }, { href: '/admin/money?tab=refunds', label: 'Refunds' },
+    { href: '/admin/money?tab=disputes', label: 'Disputes' }, { href: '/admin/money?tab=reconciliation', label: 'Reconciliation' },
     { href: '/admin/money?tab=stripe', label: 'Unlinked Stripe' }, { href: '/admin/money?tab=tips', label: 'Tips' },
     { href: '/admin/money?tab=gift', label: 'Gift cards' }] },
+  // REQ-152 (Nov 28, the owner: "super overbuilt with very redundant pages"): the money held, its release decisions and the
+  // hold countdowns were three of eleven Payments tabs; one group now (the same addresses)
+  { key: 'deposits', label: 'Deposits', tabs: [{ href: '/admin/money?tab=deposits', label: 'Deposits' }, { href: '/admin/deposit-reviews', label: 'Deposit reviews' }, { href: '/admin/money?tab=countdowns', label: 'Countdowns' }] },
   { key: 'owner-money', label: 'Owner money', tabs: [
     { href: '/admin/owner-money?tab=invoices', label: 'Invoices' }, { href: '/admin/owner-money?tab=debits', label: 'Debits' },
     { href: '/admin/owner-money?tab=statements', label: 'Statements' }, { href: '/admin/owner-money?tab=payouts', label: 'Payouts' }] },
-  { key: 'insurers', label: 'Insurers', tabs: [{ href: '/admin/insurers?tab=rates', label: 'Rates' }, { href: '/admin/insurers?tab=invoices', label: 'Invoices' }] },
+  { key: 'insurers', label: 'Insurers', tabs: [{ href: '/admin/insurance-replacements', label: 'Replacements' }, { href: '/admin/insurers?tab=rates', label: 'Rates' }, { href: '/admin/insurers?tab=invoices', label: 'Invoices' }] },
   // Company accounts and Staff pay were two pages of the Money row: one now
   // r49 (3480): the Finance dashboard (cash, money in and out, HST, receivables, the bank reconciliation) opens the group
   { key: 'company', label: 'Company', tabs: [{ href: '/admin/finance', label: 'Finance' }, { href: '/admin/reports', label: 'Monthly statements' }, { href: '/admin/money/model', label: 'Company model' }, { href: '/admin/expenses', label: 'Expenses' },
@@ -33,43 +36,63 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
     { href: '/admin/logs?tab=emails', label: 'Emails' }, { href: '/admin/logs?tab=blocked', label: 'Blocked addresses' },
-    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }] },
+    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' }] },
   // r35 (0950): every lead in one place (renters, owners, partners), with the Sales team's numbers
-  { key: 'renters', label: 'Renters', tabs: [{ href: '/admin/renters?tab=renters', label: 'Renters' }, { href: '/admin/renters?tab=leads', label: 'Leads' },
-    { href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/sales-leads?tab=team', label: 'Sales team' }, { href: '/admin/unanswered', label: 'Unanswered' }] },
+  // REQ-152: the renters and their unanswered conversations; every lead and the Sales team's work is the Leads group
+  { key: 'renters', label: 'Renters', tabs: [{ href: '/admin/renters?tab=renters', label: 'Renters' }, { href: '/admin/unanswered', label: 'Unanswered' }] },
+  // REQ-152: every lead in one group (All leads with its Lead type chips, the renter leads of the offers, forms and the game),
+  // with the people who work them: the Sales team's numbers, the lead generators (5134), the flagged calls and texts (5137)
+  { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/inbox', label: 'Inbox' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
+    { href: '/admin/sales-leads?tab=team', label: 'Sales team' }, { href: '/admin/lead-generators', label: 'Lead generators' }, { href: '/admin/call-flags', label: 'Call flags' }] },
   { key: 'vehicles', label: 'Vehicles', tabs: [
-    { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' }, { href: '/admin/calendar-sync', label: 'Calendar sync' }],
+    { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' },
+    // R50 hotfix 2 (5144): ownership permits uploaded in bulk, each filed on its car
+    { href: '/admin/ownership-documents', label: 'Ownership documents' }],
     actions: [{ href: '/admin/vehicles/new', label: 'Add a car' }, { href: '/admin/vehicles/bulk-rates', label: 'Rates for many cars' }, { href: '/admin/vehicles/samples', label: 'Retire or delete' }, { href: '/admin/vehicles/import-photos', label: 'Import photos from Drive' }] },
-  { key: 'listings', label: 'Listings', tabs: [{ href: '/admin/listings', label: 'Listings' }, { href: '/admin/similar-cars', label: 'Similar cars' }] },
+  // R50 hotfix 2 (5185): Add old photos beside Check-in visits (Cars keeps five items)
+  { key: 'visits', label: 'Check-in visits', tabs: [{ href: '/admin/check-ins', label: 'Check-in visits' }, { href: '/admin/old-photos', label: 'Add old photos' }] },
+  // REQ-152: Calendar sync is a listing tool (the Turo and other calendars of a listing), as in the staff portal
+  { key: 'listings', label: 'Listings', tabs: [{ href: '/admin/listings', label: 'Listings' }, { href: '/admin/similar-cars', label: 'Similar cars' }, { href: '/admin/calendar-sync', label: 'Calendar sync' },
+    // REQ-743 (5740): the car views made in the Gemini app on the owner's subscription
+    { href: '/admin/gemini-studio', label: 'Gemini studio' }] },
   // the owner: "People -> Owners (tabs: Applications, Owners, Owner forms, Paid and signed; Add a car for an owner as a button)"
   { key: 'owners', label: 'Owners', tabs: [
     { href: '/admin/applications', label: 'Applications' }, { href: '/admin/owners', label: 'Owners' }, { href: '/admin/owner-forms', label: 'Owner forms' },
-    { href: '/admin/owners?view=checklist', label: 'Paid and signed' }, { href: '/admin/owners?view=leads', label: 'Leads' },
+    // REQ-152 (Nov 28): owner leads are All leads with the Owner chip (People > Renters > All leads); /admin/owners?view=leads redirects
+    { href: '/admin/owners?view=checklist', label: 'Paid and signed' },
+    // REQ-152: the owners onboarding a car by step sat in Marketing; it is the owners' next step after Applications (as staff have it)
+    { href: '/admin/marketing/owner-pipeline', label: 'Owner pipeline' },
     // r48 (3262): merch kits to ship, upgrades to approve, credits
     { href: '/admin/owners/rewards', label: 'Owner rewards' }],
     actions: [{ href: '/admin/owners/add-car', label: 'Add a car for an owner' }] },
-  { key: 'partners', label: 'Partners', tabs: [{ href: '/admin/partners', label: 'Rental partners' }, { href: '/admin/referral-partners', label: 'Referral partners' }] },
+  // REQ-152: Investors was a page of its own in the People row; the people CarmaCars works with besides owners and renters
+  { key: 'partners', label: 'Partners and investors', tabs: [{ href: '/admin/partners', label: 'Rental partners' }, { href: '/admin/referral-partners', label: 'Referral partners' }, { href: '/admin/investors', label: 'Investors' }] },
+  // REQ-152: Team had twelve tabs. The staff and their work stay here; the meetings and the Academy are their own group;
+  // Portals and view as and the demo portals (tools used rarely) are under Settings
   { key: 'team', label: 'Team', tabs: [
-    { href: '/admin/settings/staff', label: 'Staff and roles' }, { href: '/admin/academy', label: 'Academy' },
-    { href: '/admin/hiring', label: 'Hiring' }, { href: '/admin/portals', label: 'Portals and view as' },
-    // r35 part K: the office staff's hours and the weekly townhall
-    { href: '/admin/timesheet', label: 'Timesheet' }, { href: '/admin/townhall', label: 'Townhall' },
-    // r35 part C (1502, 1504): the schedules and the role KPIs
-    { href: '/admin/schedules', label: 'Schedules' }, { href: '/admin/kpis', label: 'KPIs' },
+    { href: '/admin/settings/staff', label: 'Staff and roles' }, { href: '/admin/hiring', label: 'Hiring' },
+    // r35 part C (1502, 1504), r35 part K: the schedules, the clocked hours and the role KPIs
+    { href: '/admin/schedules', label: 'Schedules' }, { href: '/admin/timesheet', label: 'Timesheet' },
+    // r50 hotfix 2 (5136): salespeople's shift claims to approve
+    { href: '/admin/shift-claims', label: 'Shift claims' }, { href: '/admin/kpis', label: 'KPIs' },
     // r48 (3261): who gets staff perks, what was used
     { href: '/admin/staff/rewards', label: 'Staff rewards' }] },
+  // the weekly townhall (1062), the weekly Admin call (5150) and the Academy
+  { key: 'meetings', label: 'Meetings and Academy', tabs: [{ href: '/admin/townhall', label: 'Townhall' }, { href: '/admin/admin-call', label: 'Admin call' }, { href: '/admin/academy', label: 'Academy' }] },
+  { key: 'portals', label: 'Portals', tabs: [{ href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }] },
+  // Release 50 (4800): Site health: the staff's bug reports and the self-healing engine's escalations
+  { key: 'health', label: 'Site health', tabs: [{ href: '/admin/bug-reports', label: 'Bug reports' }, { href: '/admin/self-healing', label: 'Self-healing' }] },
   { key: 'ads', label: 'Ads', tabs: [
     { href: '/admin/marketing/listings', label: 'Ad listings' }, { href: '/admin/marketing/ads', label: 'Posted ads' }, { href: '/admin/marketing/social', label: 'Social drafts' },
     // r48 (3263): the month of social posts, approved before anything is published
     { href: '/admin/marketing/calendar', label: 'Content calendar' }] },
   { key: 'channels', label: 'Channels', tabs: [{ href: '/admin/marketing/channels', label: 'Listing channels' }, { href: '/admin/marketing/report', label: 'Bookings by channel' },
     // release 36: the events with a "Rent a car for" page
-    { href: '/admin/marketing/events', label: 'Event pages' },
+    { href: '/admin/marketing/events', label: 'Event pages' }, { href: '/admin/marketing/costs', label: 'Page costs' },
     // 1860: Search Console clicks against the goal, queries, pages and indexing
     { href: '/admin/marketing/seo', label: 'SEO' },
     // r41 (2520): the weekly email and the new car emails to everyone who gave us their email
-    { href: '/admin/marketing/emails', label: 'Email campaigns' }] },
-  { key: 'recruit', label: 'Owner recruitment', tabs: [{ href: '/admin/marketing/recruit', label: 'Recruitment' }, { href: '/admin/marketing/owner-pipeline', label: 'Owner pipeline' }] }
+    { href: '/admin/marketing/emails', label: 'Email campaigns' }] }
 ];
 
 // The staff portal's page groups (r27 audit, the owner: "Lots of the tabs under admin and under each staff account are
@@ -79,30 +102,51 @@ export const STAFF_HUBS: Hub[] = [
   // Finance's money (r27 consolidation, Admin's merged Payments): one page, a tab each
   { key: 'money', label: 'Money', tabs: [{ href: '/staff/money', label: 'To handle', fns: 'finance' },
     // r49 (3480): Admin's Finance dashboard, for the Finance role (the bank import and reconciliation are theirs)
-    { href: '/staff/finance', label: 'Finance', fns: 'finance' }, { href: '/staff/money?tab=countdowns', label: 'Countdowns', fns: 'finance' },
-    { href: '/staff/deposit-reviews', label: 'Deposit reviews', fns: 'finance' }, { href: '/staff/money?tab=day', label: 'By day', fns: 'finance' },
+    { href: '/staff/finance', label: 'Finance', fns: 'finance' }, { href: '/staff/money?tab=day', label: 'By day', fns: 'finance' },
     { href: '/staff/money?tab=payments', label: 'All payments', fns: 'finance' }, { href: '/staff/money?tab=refunds', label: 'Refunds', fns: 'finance' },
-    { href: '/staff/money?tab=deposits', label: 'Deposits', fns: 'finance' }, { href: '/staff/money?tab=reconciliation', label: 'Reconciliation', fns: 'finance' },
+    { href: '/staff/money?tab=reconciliation', label: 'Reconciliation', fns: 'finance' },
     { href: '/staff/money?tab=stripe', label: 'Unlinked Stripe', fns: 'finance' }, { href: '/staff/money?tab=gift', label: 'Gift cards', fns: 'finance' },
     { href: '/staff/money?tab=partners', label: 'Partner invoices', fns: 'finance' }, { href: '/staff/money?tab=kickbacks', label: 'Kickbacks and repairs', fns: 'finance' },
-    { href: '/staff/field-spending', label: 'Field spending', fns: 'finance' }] },
+    { href: '/staff/field-spending', label: 'Field spending', fns: 'finance' },
+    // r50 hotfix 2 (5120): every rental an insurer pays for
+    { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'finance' }] },
+  // REQ-152: Admin's Deposits group (the money held, the release decisions, the hold countdowns)
+  { key: 'deposits', label: 'Deposits', tabs: [{ href: '/staff/money?tab=deposits', label: 'Deposits', fns: 'finance' }, { href: '/staff/deposit-reviews', label: 'Deposit reviews', fns: 'finance' }, { href: '/staff/money?tab=countdowns', label: 'Countdowns', fns: 'finance' }] },
   { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' },
     // r35 part K (1061): the whole Partners section, as Admin has it
     { href: '/staff/partners', label: 'Rental partners', fns: 'finance' }, { href: '/staff/referral-partners', label: 'Referral partners', fns: 'finance' }] },
-  { key: 'leads', label: 'Leads', tabs: [{ href: '/staff/sales-leads', label: 'All leads', fns: 'cs sales' }, { href: '/staff/sales-leads?mine=1', label: 'Mine', fns: 'cs sales' }] },
-  { key: 'renters', label: 'Renters', tabs: [{ href: '/staff/messages', label: 'Messages', fns: 'cs' }, { href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' }, { href: '/staff/game-leads', label: 'Leads', fns: 'cs sales' }] },
-  { key: 'owners', label: 'Owners', tabs: [{ href: '/staff/owners', label: 'Owners', fns: 'cs fleet' }, { href: '/staff/owner-leads', label: 'Leads', fns: 'cs sales' }, { href: '/staff/leads', label: 'Owner and buyer leads', fns: 'cs sales' }, { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs sales fleet' },
+  // REQ-152: Chauffeur is a tab of Requests and offers, as in Admin (it was a page of its own in two sections)
+  { key: 'requests', label: 'Requests and offers', tabs: [{ href: '/staff/requests', label: 'Requests and offers', fns: 'cs sales' }, { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'cs sales' }] },
+  // REQ-152: every lead in one group; the renter leads (expired offers, contacts typed in forms, the game) were a "Leads" tab of Renters
+  { key: 'leads', label: 'Leads', tabs: [{ href: '/staff/sales-leads', label: 'All leads', fns: 'cs sales' }, { href: '/staff/sales-leads?mine=1', label: 'Mine', fns: 'cs sales' }, { href: '/staff/game-leads', label: 'Renter leads', fns: 'cs sales' }] },
+  { key: 'renters', label: 'Renters', tabs: [{ href: '/staff/messages', label: 'Messages', fns: 'cs' }, { href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' }] },
+  { key: 'owners', label: 'Owners', tabs: [{ href: '/staff/owners', label: 'Owners', fns: 'cs fleet' },
+    // REQ-152 (Nov 28): Leads and Owner and buyer leads showed the leads of Leads > All leads again: they redirect there
+    { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs sales fleet' },
+    // r50 hotfix 2 (5134): the owners a lead generator found
+    { href: '/staff/my-owner-leads', label: 'Owners I found', fns: 'sales' },
     { href: '/staff/owner-forms', label: 'Owner forms', fns: 'cs' }, { href: '/staff/government-forms', label: 'Government forms', fns: 'fleet' }], actions: [{ href: '/staff/owners/add-car', label: 'Add a car for an owner', fns: 'cs fleet' }] },
   { key: 'listings', label: 'Listings', tabs: [{ href: '/staff/listings', label: 'Listings', fns: 'cs fleet' }, { href: '/staff/similar-cars', label: 'Similar cars', fns: 'cs fleet' },
-    { href: '/staff/calendar-sync', label: 'Calendar sync', fns: 'fleet' }, { href: '/staff/addons', label: 'Add-ons', fns: 'fleet' }],
-    actions: [{ href: '/staff/owners/add-car', label: 'Add a car', fns: 'fleet' }, { href: '/staff/listings/import-photos', label: 'Import photos from Drive', fns: 'cs fleet' }] },
-  { key: 'field-jobs', label: 'Field jobs', tabs: [{ href: '/staff/fleet', label: 'Jobs', fns: 'fleet' }, { href: '/staff/field-hours', label: 'Field hours', fns: 'fleet' }, { href: '/staff/past-trips', label: 'Close ended trips', fns: 'fleet' }, { href: '/staff/fleet/calls', label: 'Calls and texts', fns: 'fleet' }] },
-  { key: 'checks', label: 'Checks', tabs: [{ href: '/staff/checks', label: 'Daily checks', fns: 'fleet' }, { href: '/staff/reviews', label: 'Photo reviews', fns: 'fleet' }, { href: '/staff/deposit-reviews?view=fleet', label: 'Deposit reviews', fns: 'fleet' },
-    // r50 (4000): the monthly check-in visits of long rentals
-    { href: '/staff/check-ins', label: 'Check-in visits', fns: 'fleet' }] },
+    { href: '/staff/calendar-sync', label: 'Calendar sync', fns: 'fleet' }, { href: '/staff/addons', label: 'Add-ons', fns: 'fleet' },
+    // 5144: the cars' ownership permits, filed in bulk (customer service and Fleet)
+    { href: '/staff/ownership-documents', label: 'Ownership documents', fns: 'cs fleet' }],
+    // REQ-152: Add a car is Owners' action for Fleet too (the Listings page keeps its button)
+    actions: [{ href: '/staff/listings/import-photos', label: 'Import photos from Drive', fns: 'cs fleet' }] },
+  // REQ-152: the fleet map is the field jobs' map (it was a menu link and a section page too)
+  { key: 'field-jobs', label: 'Field jobs', tabs: [{ href: '/staff/fleet', label: 'Jobs', fns: 'fleet' }, { href: '/staff/fleet/map', label: 'Fleet map', fns: 'fleet' }, { href: '/staff/field-hours', label: 'Field hours', fns: 'fleet' }, { href: '/staff/past-trips', label: 'Close ended trips', fns: 'fleet' }, { href: '/staff/fleet/calls', label: 'Calls and texts', fns: 'fleet' }] },
+  // 5143: a car's maintenance and its expenses from receipts, one place for Fleet and Finance (five items a section)
+  { key: 'car-costs', label: 'Maintenance and expenses', tabs: [{ href: '/staff/maintenance', label: 'Maintenance', fns: 'fleet finance' }, { href: '/staff/expenses', label: 'Expenses', fns: 'fleet finance' }] },
+  { key: 'checks', label: 'Checks', tabs: [{ href: '/staff/checks', label: 'Daily checks', fns: 'fleet' }, { href: '/staff/reviews', label: 'Photo reviews', fns: 'fleet' }, { href: '/staff/deposit-reviews?view=fleet', label: 'Deposit reviews', fns: 'fleet' }] },
+  // r50 (4000): the monthly check-in visits of long rentals; R50 hotfix 2 (5185): photos of earlier check-ins and check-outs
+  // onto past bookings. REQ-152: one group, as Admin's Cars > Check-in visits, for Fleet and customer service
+  { key: 'visits', label: 'Check-in visits', tabs: [{ href: '/staff/check-ins', label: 'Check-in visits', fns: 'fleet cs' }, { href: '/staff/old-photos', label: 'Add old photos', fns: 'fleet cs' }] },
+  // r50 hotfix 2: the Academy and the demo portals are one Me item (a Me section has at most five items)
+  { key: 'learn', label: 'Academy', tabs: [{ href: '/staff/academy', label: 'Academy', fns: 'cs fleet finance sales field' }, { href: '/staff/demo', label: 'Demo portals', fns: 'cs fleet finance sales field' }] },
   { key: 'numbers', label: 'My numbers', tabs: [{ href: '/staff/scorecard', label: 'Scorecard', fns: 'cs fleet finance sales' }, { href: '/staff/my-sales', label: 'My sales', fns: 'cs fleet finance sales' },
     // r48 (3261): the staff member's own rewards
     { href: '/staff/rewards', label: 'My rewards', fns: 'cs fleet finance sales' },
+    // r50 hotfix 2 (5135): the in-person salesperson's invite link and recruits
+    { href: '/staff/recruits', label: 'My recruits', fns: 'sales' },
     { href: '/staff/sales-start', label: 'Do sales too', fns: 'finance' }] },
   // 1061: the hours of the office staff
   { key: 'hours', label: 'Hours', tabs: [{ href: '/staff/hours', label: 'My hours', fns: 'cs fleet finance' }, { href: '/staff/schedule', label: 'Schedule', fns: 'cs fleet finance sales' },
@@ -121,19 +165,20 @@ const split = (href: string): [string, URLSearchParams] => { const [p = href, q 
  *  page with no tab value shows its group's first tab of that address (the default tab). Detail pages show no tab row. */
 export function hubOf(hubs: Hub[], path: string, query: string): { hub: Hub; tab: HubTab } | null {
   const here = new URLSearchParams(query);
+  // REQ-152: one address can hold tabs of two groups (/admin/money: Payments and Deposits), so the best match of every group wins
+  let first: { hub: Hub; tab: HubTab } | null = null;
+  let best: { hub: Hub; tab: HubTab } | null = null; let n = -1;
   for (const hub of hubs) {
-    const same = hub.tabs.filter((t) => split(t.href)[0] === path);
-    if (!same.length) continue;
-    let best: HubTab | null = null; let n = -1;
-    for (const t of same) {
+    for (const t of hub.tabs) {
+      if (split(t.href)[0] !== path) continue;
+      first ??= { hub, tab: t };
       const q = split(t.href)[1];
       const keys = [...q.keys()];
-      if (keys.every((k) => here.get(k) === q.get(k)) && keys.length > n) { best = t; n = keys.length; }
+      if (keys.every((k) => here.get(k) === q.get(k)) && keys.length > n) { best = { hub, tab: t }; n = keys.length; }
     }
-    // no tab value matched (none, or one the page does not have): the address's default tab, its first
-    return { hub, tab: best ?? same[0]! };
   }
-  return null;
+  // no tab value matched (none, or one the page does not have): the address's default tab, its first
+  return best ?? first;
 }
 
 /** A group's tabs and its action pages. */
@@ -167,25 +212,32 @@ export function movedTo(path: string, tab: string, sp: Record<string, string | s
 
 // ---------------------------------------------------------------- sections (r27, second cut)
 export const ADMIN_SECTIONS: Section[] = [
-  { key: 'cars', label: 'Cars', items: ['vehicles', 'listings', { href: '/admin/field-jobs', label: 'Field jobs' }, { href: '/admin/maintenance', label: 'Maintenance' }, { href: '/admin/check-ins', label: 'Check-in visits' }] },
-  { key: 'people', label: 'People', items: ['owners', 'partners', 'renters', 'team', { href: '/admin/investors', label: 'Investors' }] },
-  { key: 'marketing', label: 'Marketing', items: [{ href: '/admin/marketing/marketplace', label: 'Marketplace' }, 'ads', 'channels', 'recruit'] },
-  { key: 'money', label: 'Money', items: ['payments', 'owner-money', { href: '/admin/tolls', label: 'Tolls and tickets' }, 'company', 'insurers'] },
-  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', { href: '/admin/bug-reports', label: 'Bug reports' }, { href: '/admin/self-healing', label: 'Self-healing' }, { href: '/admin/company-documents', label: 'Documents' }] }
+  { key: 'cars', label: 'Cars', items: ['vehicles', 'listings', { href: '/admin/field-jobs', label: 'Field jobs' }, { href: '/admin/maintenance', label: 'Maintenance' }, 'visits'] },
+  { key: 'people', label: 'People', items: ['owners', 'renters', 'team', 'meetings', 'partners'] },
+  // REQ-152: the leads and the Sales team's work open the area (they were three groups deep in People > Renters)
+  { key: 'marketing', label: 'Sales and marketing', items: ['leads', { href: '/admin/marketing/marketplace', label: 'Marketplace' }, 'ads', 'channels', { href: '/admin/marketing/recruit', label: 'Owner recruitment' }] },
+  // REQ-152: Insurers is the Insurance link of Bookings (REQ-145); it was in this row a second time
+  { key: 'money', label: 'Money', items: ['payments', 'deposits', 'owner-money', { href: '/admin/tolls', label: 'Tolls and tickets' }, 'company'] },
+  // REQ-152: settings and the tools used rarely, in one place
+  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', 'portals', { href: '/admin/company-documents', label: 'Documents' }] }
 ];
 
 // The staff portal's sections: what each role does less often ("More ..."), Bookings and Me. Single pages name their
 // functions like tabs do; a person sees only their items. At most five items a role (r27 consolidation).
 const OFFICE = 'cs fleet finance sales';
 export const STAFF_SECTIONS: Section[] = [
-  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }] },
-  { key: 'cs', label: 'Customer service', items: ['leads', 'renters', 'owners', 'listings', { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'cs' }] },
-  { key: 'sales', label: 'Sales', items: ['leads', 'renters', 'owners', { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'sales' }] },
-  { key: 'fleet', label: 'Fleet', items: ['field-jobs', { href: '/staff/fleet/map', label: 'Fleet map', fns: 'fleet' }, 'checks', { href: '/staff/maintenance', label: 'Maintenance', fns: 'fleet' }, 'listings'] },
-  { key: 'finance', label: 'Finance', items: ['money', 'owner-money', { href: '/staff/tolls', label: 'Tolls and tickets', fns: 'finance' }, { href: '/staff/turo', label: 'Turo trips', fns: 'finance' }, { href: '/staff/maintenance', label: 'Maintenance bills', fns: 'finance' }] },
-  { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
+  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: OFFICE }, { href: '/staff/inbox', label: 'Inbox', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }] },
+  // REQ-152 (Nov 28): a role's section is its menu group (staff/nav.ts): every page of the role in at most seven links, by
+  // the day's work, no "More" link and no page listed twice
+  { key: 'cs', label: 'Customer service', items: ['requests', { href: '/staff/visitors', label: 'Visitors', fns: 'cs' }, 'renters', 'leads', 'owners', 'listings', 'visits'] },
+  { key: 'sales', label: 'Sales', items: ['requests', { href: '/staff/visitors', label: 'Visitors', fns: 'sales' }, 'leads', 'owners', { href: '/staff/marketing', label: 'Marketing', fns: 'sales' }] },
+  // R50 hotfix 2 (5143, 5144): expenses from receipt photos with maintenance (Fleet and Finance), ownership permits on the Listings hub (Fleet and customer service)
+  // REQ-152: Owners (Owners, Owner pipeline, Government forms) were Fleet's tabs with no link to them
+  { key: 'fleet', label: 'Fleet', items: ['field-jobs', 'checks', 'visits', 'car-costs', 'listings', 'owners'] },
+  { key: 'finance', label: 'Finance', items: ['money', 'deposits', 'owner-money', { href: '/staff/tolls', label: 'Tolls and tickets', fns: 'finance' }, { href: '/staff/turo', label: 'Turo trips', fns: 'finance' }, 'car-costs'] },
+  { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/handovers', label: 'Check-ins and check-outs', fns: 'cs fleet sales' }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
     { href: '/staff/renters', label: 'Find a renter', fns: 'cs fleet finance' }, { href: '/staff/card-coverage', label: 'Card coverage', fns: OFFICE }] },
-  { key: 'me', label: 'Me', items: ['numbers', 'hours', { href: '/staff/townhall', label: 'Townhall', fns: `${OFFICE} field` }, { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/academy', label: 'Academy', fns: `${OFFICE} field` }, { href: '/staff/bug-reports', label: 'My bug reports', fns: OFFICE }] }
+  { key: 'me', label: 'Me', items: ['numbers', 'hours', { href: '/staff/townhall', label: 'Townhall', fns: `${OFFICE} field` }, 'learn', { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/bug-reports', label: 'My bug reports', fns: OFFICE }] }
 ];
 
 /** Actions that are buttons on a page, not menu items (r27 consolidation): each with its parent page. They stay one search away. */
@@ -193,6 +245,8 @@ export const STAFF_ACTIONS: Array<HubTab & { on: string }> = [
   { href: '/staff/offers/new', label: 'Send an offer', fns: 'cs sales', on: '/staff/requests' },
   { href: '/staff/quotes/new', label: 'New quote', fns: OFFICE, on: '/staff/requests' },
   { href: '/staff/bookings/new', label: 'Add a rental', fns: OFFICE, on: '/staff/bookings' },
+  // r50 hotfix 2 (5120): customer service enters and follows insurance replacements from Bookings
+  { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'cs finance', on: '/staff/bookings' },
   // r35 part X: a problem is reported from the Add button on Today; adding a rental is on the Sales tab
   { href: '/staff/field/rentals/new', label: 'Add a rental', fns: 'field', on: '/staff/field/sales' }
 ];
@@ -231,10 +285,16 @@ export function sectionLink(sections: Section[], hubs: Hub[], key: string, label
 /** Where the page shown sits: its section (the first that holds it) with the current item, and its page group and tab. */
 export function placeOf(sections: Section[], hubs: Hub[], path: string, query: string): { section: { label: string; items: SectionItem[]; current: SectionItem } | null; hub: { hub: Hub; tab: HubTab } | null } {
   const at = hubOf(hubs, path, query);
-  for (const s of sections) {
-    const items = sectionItems(s, hubs);
-    const current = (at ? items.find((i) => i.key === at.hub.key) : undefined) ?? items.find((i) => i.paths.includes(path));
-    if (current) return { section: items.length > 1 ? { label: s.label, items, current } : null, hub: at };
-  }
-  return { section: null, hub: at };
+  // the section of the page's group first (REQ-152: /admin/renters?tab=leads is in Leads, not Renters), then by address
+  const found = (pick: (i: SectionItem) => boolean) => {
+    for (const s of sections) {
+      const items = sectionItems(s, hubs);
+      const current = items.find(pick);
+      if (current) return { section: items.length > 1 ? { label: s.label, items, current } : null, hub: at };
+    }
+    return null;
+  };
+  // a page group outside every section (Damage and claims, Insurers) shows only its tabs
+  if (at) return found((i) => i.key === at.hub.key) ?? { section: null, hub: at };
+  return found((i) => i.paths.includes(path)) ?? { section: null, hub: at };
 }

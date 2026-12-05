@@ -29,12 +29,12 @@ begin
 end $$;
 
 -- ================================================================== A. catalogue
-select test.eq('A the catalogue holds every email of emails/catalogue.json plus the in-app notices (0043 cap, 0044 document to sign, 0370 a visitor message waiting in live chat, 0430 the start and end notices, 0400 the two tracker alerts, 0441 the data health notice, 0380 adds one email, 0460 the lead and visitor alerts, 0462 the staff alerts, 0532 the return report denied, 0535 the apology to remote applicants moved to the AI interview, 0547 the partner invoice, 0583 the staff email digest, 0955 the accounts merged note, 2520 the weekly and new-car marketing emails, 2620 the owner trip and weekly emails, 3000 the eleven Rewards emails, 3113 the text fallback and the two suspension emails, 3152 the two studio photos notices, 3199 the three data check emails, 3231 the GPS tracker waitlist email, 3321 the four tracker event emails, 3326 the border alert email, 3350 the monitoring policy copy, 3260 to 3271 the summary, the two rewards updates, the weekly driving summary and the two owner money emails (the owner tracker alert is 3321''s), 3480 the unmatched bank line, 3600 the seven gift card emails, 3610 the three e-Transfer report emails, 3650 card payments paused and the renter''s two e-Transfer answers, 4001 the four check-in visit emails, 4512 the three owner pipeline emails, 5021 the three resignation emails, 5061 the two company document signing emails))',
-  (select count(*) filter (where has_email and in_catalogue) || '/' || count(*) filter (where not has_email) from notification_catalogue), '296/21');
+select test.eq('A the catalogue holds every email of emails/catalogue.json plus the in-app notices (0043 cap, 0044 document to sign, 0370 a visitor message waiting in live chat, 0430 the start and end notices, 0400 the two tracker alerts, 0441 the data health notice, 0380 adds one email, 0460 the lead and visitor alerts, 0462 the staff alerts, 0532 the return report denied, 0535 the apology to remote applicants moved to the AI interview, 0547 the partner invoice, 0583 the staff email digest, 0955 the accounts merged note, 2520 the weekly and new-car marketing emails, 2620 the owner trip and weekly emails, 3000 the eleven Rewards emails, 3113 the text fallback and the two suspension emails, 3152 the two studio photos notices, 3199 the three data check emails, 3231 the GPS tracker waitlist email, 3321 the four tracker event emails, 3326 the border alert email, 3350 the monitoring policy copy, 3260 to 3271 the summary, the two rewards updates, the weekly driving summary and the two owner money emails (the owner tracker alert is 3321''s), 3480 the unmatched bank line, 3600 the seven gift card emails, 3610 the three e-Transfer report emails, 3650 card payments paused and the renter''s two e-Transfer answers, 4001 the four check-in visit emails, 4512 the three owner pipeline emails, 5021 the three resignation emails, 5061 the two company document signing emails, 5145 the winter tire fee, the car cost and the ownership permit emails, 5121 the insurer estimate and the insurer rental added, 5150 the Admin call invite and cancellation, 5161 the AI interview reminder, 5190 the insurer''s payment receipt, 5212 the owner''s plate email, 5322 the three owner buyout emails, 5472 the shift and interview calendar invite and cancellation; 5585 the salesperson''s customer message notice, 5587 the emailed auto-reply answer, 5650 the lead welcome))',
+  (select count(*) filter (where has_email and in_catalogue) || '/' || count(*) filter (where not has_email) from notification_catalogue), '317/22');
 select test.eq('A the two emails added here are in the catalogue',
   (select string_agg(code, ',' order by code) from notification_catalogue where code in ('renter_named_to_authority', 'staff_monthly_statements_ready')),
   'renter_named_to_authority,staff_monthly_statements_ready');
-select test.eq('A every path of emails/src/links.mjs is loaded (3610 adds the two booking Money links, 3650 Program settings, 3720 the two field spending links, 3800 the owner page for Fleet, 4001 the check-in visit links, 4301 the investor documents link, 5060 the two company document links)', (select count(*) from notification_link_paths), 93::bigint);
+select test.eq('A every path of emails/src/links.mjs is loaded (3610 adds the two booking Money links, 3650 Program settings, 3720 the two field spending links, 3800 the owner page for Fleet, 4001 the check-in visit links, 4301 the investor documents link, 5060 the two company document links, 5121 the insurer rental page)', (select count(*) from notification_link_paths), 94::bigint);
 select test.eq('A every email code says what emits it; only the two sign-in service emails are emitted by nobody (the sign-in link is the owner invitation''s, 0029)',
   (select string_agg(code, ',' order by code) from notification_catalogue where has_email and (emitted_by is null or emitted_by like 'not emitted%')),
   'account_password_reset,account_security_notice');
@@ -46,7 +46,7 @@ select test.eq('A priority classes: customer, owner and investor, staff, digests
   '1:renter,2:owner,3:staff,4:staff,5:mkt');
 select test.eq('A each come-back email needs express consent, the review request, the 2520 campaigns (an address given on the site) and the 3000 Rewards nudges (members) implied consent',
   (select string_agg(code || '=' || consent_rule, ',' order by code) from notification_catalogue where category = 'marketing'),
-  'marketing_new_vehicle=implied,marketing_weekly=implied,owner_recruit_outreach=express,renter_comeback_1m=express,renter_comeback_1w=express,renter_google_review_request=implied,renter_promo_expiry_1d=express,renter_promo_expiry_3d=express,renter_recovery_request=express,renter_review_ask=implied,renter_review_final=implied,renter_review_preask=implied,renter_review_reminder=implied,renter_review_request=implied,renter_rewards_birthday=implied,renter_rewards_holiday=implied,renter_rewards_near_tier=implied,renter_rewards_statement=implied,renter_rewards_waiting=implied');
+  'marketing_new_vehicle=implied,marketing_weekly=implied,owner_recruit_outreach=express,renter_comeback_1m=express,renter_comeback_1w=express,renter_google_review_request=implied,renter_promo_expiry_1d=express,renter_promo_expiry_3d=express,renter_recovery_request=express,renter_review_ask=implied,renter_review_final=implied,renter_review_preask=implied,renter_review_reminder=implied,renter_review_request=implied,renter_rewards_birthday=implied,renter_rewards_holiday=implied,renter_rewards_near_tier=implied,renter_rewards_post_trip=implied,renter_rewards_statement=implied,renter_rewards_summer=implied,renter_rewards_waiting=implied');
 select test.ok('A every program setting the layer reads has a value',
   (select notify_daily_cap = 100 and notify_class_limits = array[97, 95, 90, 80, 60] and notify_comeback_1w_bps = 1000
           and notify_comeback_1m_bps = 1500 and notify_comeback_valid_days = 30 and notify_digest_morning = time '07:30'
@@ -63,9 +63,9 @@ select test.eq('B one request is one acknowledgement to its renter',
                           where e.code = 'renter_request_received' group by e.id having count(o.id) <> 1) x), 0::bigint);
 select test.eq('B no booking is announced as requested twice',
   (select count(*) from (select entity_id from app_events where code = 'renter_request_received' group by entity_id having count(*) > 1) x), 0::bigint);
-select test.ok('B a new request reaches every active customer service assistant once, never twice',
+select test.ok('B a new request reaches every active customer service, fleet and finance staff member once, never twice (5644: the salaried staff, Sales after the wait)',
   (select bool_and(n = (select count(*) from users u join staff_profiles sp on sp.user_id = u.id
-                          where u.status = 'active' and sp.is_active and sp.va_function = 'cs') and n = d)
+                          where u.status = 'active' and sp.is_active and sp.va_function in ('cs', 'fleet', 'finance')) and n = d)
      from (select count(*) n, count(distinct recipient_user_id) d from notification_outbox where code = 'staff_booking_request_new' group by event_id) x));
 select test.eq('B a booking that went to confirmed gets exactly one confirmation and its owner none (2620: the owner hears when the trip is complete)',
   (select count(*) from bookings b
@@ -118,9 +118,9 @@ select test.mk_booking('NT-1', 'NT1', 'nt_rita', '2031-03-10 10:00', '2031-03-13
 insert into booking_events (booking_id, kind, from_status, to_status, actor_type) values (test.id('booking:NT-1'), 'requested', null, 'requested', 'renter');
 insert into booking_events (booking_id, kind, from_status, to_status, actor_type) values (test.id('booking:NT-1'), 'requested', null, 'requested', 'renter');
 select test.flush();
-select test.eq('C a request (logged twice) is one event, one email to the renter, one to customer service',
+select test.eq('C a request (logged twice) is one event, one email to the renter, one each to customer service, fleet and finance (5644)',
   (select string_agg(o.code || '>' || o.to_address, ',' order by o.code) from notification_outbox o where o.entity_id = test.id('booking:NT-1')),
-  'renter_request_received>nt_rita@example.test,staff_booking_request_new>nt_cs@example.test');
+  'renter_request_received>nt_rita@example.test,staff_booking_request_new>nt_cs@example.test,staff_booking_request_new>nt_fleet@example.test,staff_booking_request_new>nt_fin@example.test');
 select test.eq('C the renter also has the in-app notice, its title filled in, with the request link',
   (select (title not like '%{{%') || ' | ' || url from notifications where user_id = test.id('nt_rita') and code = 'renter_request_received'),
   'true | https://carmacars.ca/account/bookings/NT-1/request');
@@ -776,9 +776,11 @@ update program_settings set uptime_alert_email = 'rent@carmacars.ca';
 -- the discount game code and its reminder (0069); the play is claimed whatever it drew: without the replay prize (0171:
 -- never claimed; 0172: a new play draws from the whole table)
 update program_settings set game_prizes = app.game_prizes_real(game_prizes);
+-- 5600: the gas pump wins only on a stop at exactly $100.00, so the plays claimed here are never the pump (99_req730_gas_pump tests it)
+update program_settings set game_weights = game_weights || '{"pump": 0}';
 select app.server_game_claim(jsonb_build_object('token', (app.game_start(jsonb_build_object('vid', test.id('nt_game_vid'))) ->> 'token'),
   'first_name', 'Nora', 'email', 'nt.game@example.test'));
-update program_settings set game_prizes = default;
+update program_settings set game_prizes = default, game_weights = default;
 select app.emit_event('renter_game_code_reminder', 'game_claim', (select id from game_claims where email = 'nt.game@example.test'), '{}', 'renter_game_code_reminder:nt');
 select app.emit_event('renter_game_code_reminder_3d', 'game_claim', (select id from game_claims where email = 'nt.game@example.test'), '{}', 'renter_game_code_reminder_3d:nt');
 -- the promo code expiry reminders of a code made for a renter (0161); suite 99 tests when they are sent
@@ -916,6 +918,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and not (c.code = any (app.gift_notice_codes())) -- the gift card emails (3600), built in 99_r49_gift_cards
       and c.code not in ('staff_etransfer_reported', 'staff_etransfer_confirmed', 'staff_etransfer_declined') -- the e-Transfer reports (3610), built in 99_r49_etransfer_reports
       and c.code not in ('admin_card_payments_paused', 'renter_etransfer_confirmed', 'renter_etransfer_declined') -- card payments paused (3650), built in 99_hotfix_card_off
+      and c.code not in ('renter_etransfer_request', 'staff_etransfer_unmatched') -- the e-Transfer request and match (5350), built in 99_h57e_money (section 7: no variable missing)
       and c.code not in ('owner_master_agreement_ready', 'owner_schedule_ready', 'owner_sign_reminder', 'owner_car_delivered', 'staff_owner_signed', 'owner_document_reissued') -- sign first and the owner fixes (3800, 3810), built in 99_r50ow_sign_first and 99_r50ow_owner_fixes
       and c.code not in ('staff_expense_submitted', 'staff_expense_approved', 'staff_expense_declined') -- whose money (3720), built in 99_r50_field_reimbursements
       and c.code not in ('renter_checkin_reminder', 'renter_checkin_followup', 'staff_checkin_booked', 'staff_checkin_today') -- check-in visits (4001), built in 99_r50_checkins
@@ -924,6 +927,12 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code not in ('owner_stage_your_turn', 'owner_stage_nudge', 'staff_owner_stage_stalled') -- the owner pipeline (4511, 4512), built in 99_r50op_owner_pipeline
       and c.code not in ('staff_resignation_confirmed', 'staff_resignation_received', 'staff_resignation_withdrawn') -- resign (5020, 5021), built in 99_r50_resign
       and c.code not in ('admin_company_document_to_sign', 'admin_company_document_signed') -- company documents (5060, 5061), built in 99_r50_company_documents
+      and c.code not in ('renter_winter_tire_changed', 'owner_car_cost_added', 'owner_permit_filed', 'insurer_estimate', 'staff_insurer_rental_added') -- R50 hotfix 2 (5142 to 5145; 5121 insurance replacements), built in 99_r50h2_winter_tire, 99_r50h2_expense_receipts, 99_r50h2_ownership_documents, 99_r50i_insurance_replacements
+      and c.code <> 'admin_call_cancelled' -- the weekly Admin call (5150): a person no longer an Admin, built in 99_r50h2ux_admin_call
+      and c.code <> 'applicant_ai_interview_reminder' -- interview reminders (5161), built in 99_r50h2_seo_hiring_traction
+      and c.code not in ('owner_buyout_requested', 'owner_buyout_decided', 'staff_buyout_requested') -- owner buyouts (5322, REQ-172), emitted in 99_h51o_owner_exit_terms
+      and c.code not in ('staff_calendar_invite', 'staff_calendar_cancelled') -- shift and interview invites (5472, REQ-322), built in 99_req322_calendar_invites
+      and c.code <> 'renter_auto_reply_email' -- the emailed auto-reply answer (5587, REQ-732), built in 99_req732_auto_reply_email
       and not exists (select 1 from notification_outbox o where o.code = c.code)
       and not exists (select 1 from staff_digest_items d where d.code = c.code)),
   null::text);

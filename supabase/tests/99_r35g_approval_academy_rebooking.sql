@@ -1,4 +1,4 @@
--- 99: release 35 part G (migration 1154). Onboarding step 4 (approved by an Admin or a Fleet VA), the academy's safeguards
+-- 99: release 35 part G (migration 1154). Onboarding step 4 (approved by an Admin or a Fleet team member), the academy's safeguards
 -- (90% pass mark, reading time, random order, cooldown, tries a day, too-fast flag, an Admin's reset) and the rebooking claim
 -- (a returning renter's lead goes to the salesperson of their last booking). Fixtures start with "gap".
 select test.suite('99 r35g approval, academy, rebooking');
@@ -10,6 +10,7 @@ select test.mk_user('gap_hire', 'va', 'sales');      -- the new hire
 select test.mk_user('gap_cs', 'va', 'cs');           -- a learner
 select test.mk_user('gap_verify', 'va', 'sales');
 update staff_profiles set onboarding_exempt = false where user_id in (test.id('gap_hire'), test.id('gap_verify'));
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 update users set email = 'verify-gap@carmacars.ca' where id = test.id('gap_verify');
 
 create function pg_temp.dr(p_user text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb language sql as
@@ -28,7 +29,7 @@ select test.eq('approval: not fully onboarded yet', app.staff_fully_onboarded(te
 select test.eq('approval: one open Fleet To do', (select queue || ':' || status || ':' || title from tasks where task_type = 'approve_onboarding' and related_id = test.id('gap_hire')), 'fleet:open:Approve Gap Hire''s onboarding');
 select test.eq('approval: Welcome shows the step, open and not done',
   (select (s ->> 'open') || '/' || (s ->> 'done') from jsonb_array_elements(pg_temp.dr('gap_hire', 'ops_read', 'staff_welcome') -> 'steps') s where s ->> 'key' = 'approval'), 'true/false');
-select test.ok('approval: the Fleet VA sees the person waiting',
+select test.ok('approval: the Fleet team member sees the person waiting',
   exists (select 1 from jsonb_array_elements(pg_temp.dr('gap_fleet', 'va_read', 'staff_onboarding_approvals')) x where x ->> 'user_id' = test.id('gap_hire')::text));
 select test.throws('approval: never by the person', $$select pg_temp.dr('gap_hire', 'ops_do', 'staff_onboarding_approve', jsonb_build_object('user', test.id('gap_hire')))$$);
 select test.throws('approval: not by Sales', $$select pg_temp.dr('gap_rep', 'ops_do', 'staff_onboarding_approve', jsonb_build_object('user', test.id('gap_hire')))$$, 'Admins and Fleet only');
@@ -41,7 +42,7 @@ select test.eq('reject: Welcome shows the reason',
 select test.eq('ask again: asked', (pg_temp.dr('gap_hire', 'ops_do', 'staff_onboarding_ask_again') ->> 'asked')::boolean, true);
 select test.eq('ask again: a new open To do', pg_temp.task_status('gap_hire'), 'cancelled,open');
 select pg_temp.dr('gap_fleet', 'va_do', 'staff_onboarding_approve', jsonb_build_object('user', test.id('gap_hire')));
-select test.eq('approved by a Fleet VA: fully onboarded', app.staff_fully_onboarded(test.id('gap_hire')), true);
+select test.eq('approved by a Fleet team member: fully onboarded', app.staff_fully_onboarded(test.id('gap_hire')), true);
 select test.eq('approved: the step is done', pg_temp.st('gap_hire'), 'done');
 select test.eq('approved: the To do is done', pg_temp.task_status('gap_hire'), 'cancelled,done');
 select test.eq('approved: logged', (select count(*)::int from audit_log where action = 'staff_onboarding_approved' and entity_id = test.id('gap_hire')::text and actor_user_id = test.id('gap_fleet')), 1);
@@ -65,9 +66,15 @@ select test.eq('academy: 30 minutes after a failed try, 3 tries a day, flagged u
   (select academy_fail_cooldown_minutes || '/' || academy_attempts_per_day || '/' || academy_rapid_seconds from program_settings where id = (app.settings()).id), '30/3/3');
 create temp table gap_q as select q.id, q.answer, q.sort, jsonb_array_length(q.options) n, q.options from academy_questions q join academy_sections s on s.id = q.section_id where s.slug = 'prices-and-deposits';
 create function pg_temp.start() returns jsonb language sql as $$ select pg_temp.dr('gap_cs', 'ops_do', 'academy_quiz_start', '{"section": "prices-and-deposits"}') $$;
-create function pg_temp.submit(p_right boolean) returns jsonb language sql as $$
-  select pg_temp.dr('gap_cs', 'ops_do', 'academy_quiz_submit', jsonb_build_object('section', 'prices-and-deposits',
-    'answers', (select jsonb_object_agg(id::text, case when p_right then answer else (answer + 1) % n end) from gap_q))) $$;
+-- 5070: a first check below the mark is held for its one fix; the same answers again are the graded try
+create function pg_temp.submit(p_right boolean) returns jsonb language plpgsql as $$
+declare
+  a jsonb := jsonb_build_object('section', 'prices-and-deposits', 'answers', (select jsonb_object_agg(id::text, case when p_right then answer else (answer + 1) % n end) from gap_q));
+  r jsonb := pg_temp.dr('gap_cs', 'ops_do', 'academy_quiz_submit', a);
+begin
+  if coalesce((r ->> 'fix')::boolean, false) then r := pg_temp.dr('gap_cs', 'ops_do', 'academy_quiz_submit', a); end if;
+  return r;
+end $$;
 select test.ok('reading: the section has a reading time', app.academy_read_seconds((select id from academy_sections where slug = 'prices-and-deposits')) > 0);
 select test.ok('reading: no questions in the section read', jsonb_array_length(pg_temp.dr('gap_cs', 'ops_read', 'academy_section', '{"path": "cs", "section": "prices-and-deposits"}') -> 'questions') = 0);
 select test.throws('reading: the quiz waits until the section is opened and read', $$select pg_temp.start()$$, 'Read the section first');
@@ -111,7 +118,7 @@ update academy_quiz_starts set started_at = now() - interval '5 minutes' where u
 select test.eq('reset: tries again today, and a pass', (pg_temp.submit(true) ->> 'passed')::boolean, true);
 select test.eq('pass: answered at a normal pace: not flagged', (select flagged from academy_attempts where user_id = test.id('gap_cs') order by created_at desc limit 1), false);
 select test.eq('pass: the section is passed', app.academy_passed(test.id('gap_cs'), (select id from academy_sections where slug = 'prices-and-deposits')), true);
-update program_settings set academy_fail_cooldown_minutes = 30 where id = (app.settings()).id;
+update program_settings set academy_fail_cooldown_minutes = 2, academy_attempts_per_day = 10 where id = (app.settings()).id;
 
 -- ================================================================ C. rebooking: the last booking's salesperson claims the lead
 select test.mk_owner('gap_owner');
@@ -132,6 +139,7 @@ insert into leads (id, kind, name, email, source) values (test.id('lead:gap3'), 
 select test.ok('rebooking: a new person goes to the pool', not exists (select 1 from lead_claims where lead_id = test.id('lead:gap3')));
 -- the salesperson not fully onboarded: the pool
 update staff_profiles set onboarding_exempt = false where user_id = test.id('gap_rep');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 insert into leads (id, kind, name, email, source) values (test.id('lead:gap4'), 'contact', 'Gap Back', 'gap_back@example.test', 'web');
 select test.ok('rebooking: not to a salesperson not onboarded', not exists (select 1 from lead_claims where lead_id = test.id('lead:gap4')));
 update staff_profiles set onboarding_exempt = true where user_id = test.id('gap_rep');

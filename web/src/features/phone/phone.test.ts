@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuoEvent, signQuo, signQuoLegacy, transcriptText, verifyQuoSignature, EVENTS } from './webhook.ts';
+import { isLate, parseQuoEvent, signQuo, signQuoLegacy, transcriptText, verifyQuoSignature, EVENTS } from './webhook.ts';
 import { SAMPLES, OUR, THEM } from './samples.ts';
 import { renderTemplate, templateProblem, segments, SAMPLE_VARS } from './templates.ts';
 import { ensureWebhook, listNumbers, sendText, QuoError } from './quo-api.ts';
@@ -130,4 +130,13 @@ test('API client: the webhook is set up once (created, then kept; a missing key 
   assert.deepEqual(await ensureWebhook({ key: 'k', fetch: f }, { ...p, haveKey: false }), { id: '1', action: 'rotated', key: 'whsec_rotated' });
   assert.equal(hooks.length, 1);
   assert.ok(seen.every((s) => s.endsWith('2026-03-30')));
+});
+
+test('a delivery more than 30 minutes after the event is late (no AI auto-reply to an old text)', () => {
+  const now = Date.parse('2026-12-04T15:00:00Z');
+  assert.equal(isLate('2026-12-04T14:45:00Z', now), false);
+  assert.equal(isLate('2026-12-04T14:29:00Z', now), true);
+  assert.equal(isLate('2026-12-02T10:00:00Z', now), true);
+  assert.equal(isLate(null, now), false);
+  assert.equal(isLate('not a time', now), false);
 });

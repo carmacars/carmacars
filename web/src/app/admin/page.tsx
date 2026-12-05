@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { HandoversToday } from '@/features/handover/HandoversToday';
+import { BookedBoard } from '@/features/handover/BookedBoard';
 import { door } from '@/server/door';
 import { BookingLink, Card, t } from '@/features/admin/ui';
 import { TodayBoard, boardTiles, type Dash } from '@/features/admin/today/TodayBoard';
@@ -90,6 +91,7 @@ export default async function AdminToDo() {
           <UnfinishedRentals rows={drafts} base="/admin" />
           {d.teams && d.teams.length > 0 && <Teams teams={d.teams} />}
           <HandoversToday userId={user.id} base="/admin" />
+          <BookedBoard userId={user.id} base="/admin" />
           <UsageCards userId={user.id} />
           <DataHealthCard userId={user.id} />
           {h && <SiteHealth h={h} />}

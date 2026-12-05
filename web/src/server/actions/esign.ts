@@ -5,7 +5,10 @@ import { env } from '@/lib/env';
 import type { ActionResult } from '@/features/forms/schemas';
 import { storage } from '@/integrations/storage';
 import { phoneLine } from '@/integrations/phone';
+import { headers } from 'next/headers';
 import { requestMeta } from '@/server/request';
+import { compareSignatureWithId } from '@/server/signature-match';
+import { geoFromHeaders } from '@/lib/platform/node-edge';
 import { readToken, sha256Hex } from '@/server/links';
 import { currentUser, findBooking } from '@/server/portal/data';
 import { rolesOf } from '@/server/door';
@@ -192,13 +195,16 @@ export type EsignStep =
   | { kind: 'initial_clear'; code: string }
   | { kind: 'consent'; code: ConsentCode }
   | { kind: 'geolocation'; lat: number; lng: number; accuracy: number }
-  | { kind: 'signature'; png?: string; typed?: string };
+  | { kind: 'full_name'; fullName: string }
+  // REQ-186 (5420): the signature is always drawn; the full name is its own field
+  | { kind: 'signature'; png: string; fullName?: string };
 
 /** One step of the signer. Drawn initials and the signature are stored privately; the step keeps their key. */
 export async function esignStep(ctx: EsignContext, session: string, step: EsignStep): Promise<R<EsignView & { path?: string }>> {
   try {
     await own(ctx, session);
     const meta = await requestMeta();
+    const h = await headers();
     let detail: Record<string, unknown> = {};
     let path: string | undefined;
     const store = async (png: Uint8Array, what: string) => {
@@ -217,9 +223,21 @@ export async function esignStep(ctx: EsignContext, session: string, step: EsignS
     }
     else if (step.kind === 'geolocation') detail = { lat: step.lat, lng: step.lng, accuracy: step.accuracy };
     else if (step.kind === 'document_opened') detail = { title: step.title.slice(0, 120) };
+    else if (step.kind === 'full_name') detail = { full_name: (step.fullName ?? '').trim().slice(0, 120) };
     else if (step.kind === 'signature') {
-      if (step.png) { const b = pngBytes(step.png); if (!b) throw new Error('Please sign in the box.'); path = await store(b, 'signature'); detail = { method: 'drawn', path }; }
-      else detail = { method: 'typed', path: (step.typed ?? '').trim().slice(0, 120) };
+      const b = step.png ? pngBytes(step.png) : null;
+      if (!b) throw new Error('Draw your signature in the box.');
+      // REQ-186: compared with the signature on the signer's ID; a clear mismatch asks for one more drawing
+      // REQ-723 (owner Dec 4): the signer waits for our own server's AI to compare the drawing with the ID, with no time
+      // limit; a model that fails answers "unsure" (signature-match.ts), which raises the staff To do
+      const m = await compareSignatureWithId(session, b);
+      if (m.result === 'mismatch' && (await rpc('server_esign_redraw', { p_session: session, p_reason: m.reason, p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent }, SR)) === true) {
+        return { ok: false, code: 'redraw', message: 'Your signature does not look like the one on your ID. Please draw it again the way you sign your ID.' };
+      }
+      path = await store(b, 'signature');
+      const g = geoFromHeaders((n) => h.get(n));
+      detail = { method: 'drawn', path, full_name: (step.fullName ?? '').trim().slice(0, 120) || undefined, id_match: m.result, id_match_reason: m.reason,
+        ip_place: g.country ? { city: g.city, region: g.region, country: g.country } : undefined };
     }
     const v = (await rpc('server_esign_step', { p_session: session, p_kind: step.kind, p_detail: detail as unknown as Json, p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent }, SR)) as unknown as EsignView;
     return { ok: true, data: { ...v, path } };

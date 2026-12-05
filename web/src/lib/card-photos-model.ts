@@ -9,6 +9,8 @@ export const DRIVE_MS = 620;
 /** A click or tap starts the car page this long after the drive-off starts (the wind-up and the launch are seen; the
  *  owner's limit is about 250 ms). */
 export const DRIVE_NAV_MS = 140;
+/** REQ-144: after the drive-off, the link has this long to open the car page before the page goes there itself. */
+export const OPEN_FALLBACK_MS = 1500;
 /** Still on the page this long after a drive-off (the navigation was refused or slow): the car comes back. */
 export const DRIVE_RESET_MS = 1600;
 

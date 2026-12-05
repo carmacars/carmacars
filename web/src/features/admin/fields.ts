@@ -5,6 +5,10 @@ import type { Field } from './Act';
 const nice = (k: string) => { const s = k.replace(/_(cents|bps)$/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 // settings whose meaning needs a sentence (0042: one turnaround between trips; the tolls, plates and vision settings)
 const LABELS: Record<string, string> = {
+  // R50 hotfix 2 (5185): Add old photos
+  old_photos_days: 'Add old photos: past bookings from the last this many days', old_photos_match_hours: 'Add old photos: a photo is suggested for a pickup or return within this many hours of it',
+  handover_autofill_hours: 'A check-in or check-out left with no photos fills itself from the other side after this many hours (0 is off)',
+  old_photos_group_minutes: 'Add old photos: photos taken within this many minutes of each other are one group',
   // hotfix 3650: card payments on or off, the processor
   card_payments: 'Card payments (off: every pay page shows e-Transfer)', card_provider: 'Card processor',
   // r49 (3480): the Finance dashboard's bank reconciliation
@@ -22,7 +26,7 @@ const LABELS: Record<string, string> = {
   owner_reward_enabled: 'Owner rewards on', owner_reward_fleet_bps: 'Fleet discount while the owner\'s own car is not available', owner_reward_ff_bps: 'Friends and family: off a first rental',
   owner_use_bill: 'Owner-use bookings: bill their charges to the owner', owner_use_charge_due_days: 'Owner-use charges: days unpaid before the statement takes it', owner_use_reminder_days: 'Owner-use charges: days between reminders', owner_use_settle_minutes: 'Owner-use charges: minutes before a new charge is billed',
   owner_insurance_late_fee_bps: 'Late Fee on unpaid insurance (basis points: 500 is 5%)', owner_insurance_late_fee_hst: 'Late Fee on unpaid insurance: charge HST on the fee', owner_insurance_late_reminder_days: 'Late Fee on unpaid insurance: reminder days before the due date',
-  owner_reward_refer_cents: 'Refer an owner: the credit', owner_reward_refer_live_days: 'Refer an owner: days the new car must be live', owner_reward_merch_months: 'Merch kit: months in the program',
+  owner_reward_refer_cents: 'Refer an owner: the credit', owner_reward_refer_live_days: 'Refer an owner: days the referred owner must be active with us, with a car live (180: 6 months)', owner_reward_refer_from: 'Referral credits: only referrals and leads made from this day on earn the $100 (owner referrals and lead generators)', owner_reward_merch_months: 'Merch kit: months in the program',
   owner_reward_merch_premium_months: 'Premium merch kit: months in the program', owner_reward_merch_cost_cents: 'Merch kit: what it costs us (posted when it ships)',
   owner_reward_merch_premium_cost_cents: 'Premium merch kit: what it costs us', owner_reward_birthday_cents: 'Birthday rental credit', owner_reward_birthday_valid_days: 'Birthday credit: days to use it',
   owner_reward_upgrade_default_cents: 'Free upgrade: the amount offered when approving',
@@ -40,6 +44,10 @@ const LABELS: Record<string, string> = {
   theft_recovery_fee_cents: 'Theft recovery charge (before HST, plus actual costs)', roadside_admin_fee_cents: 'Tire and roadside administration fee (before HST, on top of the actual cost)',
   fee_evidence_gate: 'Every fee needs its evidence before it is charged', clean_evidence_min_photos: 'Return not clean: guided evidence photos needed',
   hiring_resend_per_run: 'Hiring re-send: referrals and interview links per run (every 15 minutes)',
+  // r50 hotfix 2 (5161): the AI interview reminders and the one-tap new link
+  hiring_ai_reminder_hours: 'AI interview reminders: hours after the link went (1 and 3 days unless you change them)',
+  hiring_ai_reminder_last_hours: 'AI interview: the last reminder this many hours before the link expires (0: none)',
+  hiring_ai_self_renewals: 'AI interview: links an applicant may have in all when they open a new one from an expired link',
   offline_deposit_double: 'Deposit by e-Transfer or cash: a multiple of the deposit', offline_deposit_multiplier: 'Deposit by e-Transfer or cash (times the deposit)',
   tips_on: 'Tips: renters may add one, staff record cash and e-Transfer tips', tip_percents_bps: 'Tip suggestions (percent of the total, hundredths: 1000 is 10%)',
   tip_sales_share_bps: 'Tip: the salesperson\'s share (hundredths of a percent; the rest to the handover)',
@@ -138,7 +146,14 @@ const LABELS: Record<string, string> = {
   listing_showroom: 'Showroom photos: new outside photos in the dark CarmaCars showroom (logo on the wall, the model behind the car on the cover) instead of the black studio',
   listing_showroom_ai: 'Showroom photos: let the image model make them look photographed (needs its key on the server; else the free showroom)',
   listing_showroom_photo_bg: 'Showroom photos: photographed showroom rooms (real dealership photos, stored once) instead of the drawn room', listing_showroom_car_width: 'Showroom photos: the car\'s share of the width in a photographed room (0.70 is 70%)', listing_cutout_min_quality: 'Showroom photos: cut-out quality floor (0 to 1; a cut-out below it is never placed in a room, the real photo is used)',
-  listing_photo_r48_auto: 'Listing photos: generate every car\'s nine standard views with Gemini from its photos, the sample view, the stock photo and the showroom plate (every 5 minutes, front three-quarter first)',
+  listing_photo_r48_auto: 'Listing photos: generate every car\'s nine standard views with Gemini from its photos (else its check-in photos), cut out on the dealership background with the sign and its name (every 5 minutes, front three-quarter first)',
+  // R50 hotfix 2 (5080): the studio's cost and its guard
+  listing_showroom_ai_call_microusd: 'Listing photos: what one image from the image model costs, in micro-dollars (39000 is 0.039 USD); counted in the daily photo budget',
+  listing_photo_r48_daily_tries: 'Listing photos: image calls one view gets in a day at most (then it waits for tomorrow)',
+  listing_photo_r48_max_calls_per_pass: 'Listing photos: the cost guard pauses the studio for a day and alerts the Admins when the last 24 hours took more image calls than this for each view that passed',
+  listing_photo_r48_extras: 'Listing photos: how many of a car\'s real outside photos are cut out on the dealership after its nine views',
+  listing_photo_r48_paused_at: 'Listing photos: when the cost guard paused the studio (it starts again 24 hours later); empty it to start again now',
+  listing_photo_r48_pause_why: 'Listing photos: why the cost guard paused the studio',
   // r48 (3030): the scene of every car's studio set
   listing_photo_scene: 'Listing photos: the scene every car stands in (a marketing scene code: showroom_dark is the dark dealership with the CarmaCars sign; highway, brick_building...)',
   listing_showroom_ai_model: 'Showroom photos: image model name', listing_showroom_ai_daily: 'Showroom photos: image model calls a day at most (a hard stop, then the free showroom)',
@@ -153,7 +168,14 @@ const LABELS: Record<string, string> = {
   listing_cover_flyer: 'First photo "flyer": headline, offer, cta (call to action), badge (empty: none), logo (true or false), band, accent and text colours (#RRGGBB); {car}, {price}, {weekly}, {monthly} are filled for each car from its live price',
   occupancy_season: 'Owner forecast: the GTA seasonal curve, the factor of each month (jan to dec) against an average month (1.00); every car\'s forecast starts from it and blends in its own occupancy after 3 months',
   occupancy_base_pct: 'Owner forecast: the occupancy of an average month, in percent, for a car with no history of its own (a month\'s curve is this times its factor)',
-  owner_calc_base_days: 'Earnings calculator on List your car: the rented days of an average month it starts from (12 is about 40% of a month). Keep it low: a new car takes months to fill',
+  owner_calc_base_days: 'No longer used: the earnings calculator starts at the occupancy below (5141)',
+  owner_calc_typical_cents: 'Earnings calculator: what a typical car makes for its owner in a month at the occupancy (the owner: about $1,200)',
+  owner_calc_floor_cents: 'Earnings calculator: the least a car is shown to make in a month at the occupancy (the owner: never under $800)',
+  owner_calc_occupancy_pct: 'Earnings calculator: the occupancy the typical month is at, and where the days slider starts (80% is 24 days)',
+  owner_calc_typical_age: 'Earnings calculator: the age in years of the typical car',
+  owner_calc_age_step_pct: 'Earnings calculator: each year newer than the typical car adds this percent, each year older takes it off',
+  owner_calc_premium_max_age: 'Earnings calculator: a premium or luxury make older than this many years is priced as the car under the make',
+  owner_calc_class_factor: 'Earnings calculator: renter demand by class against a standard car (1.0), for example {"suv": 1.1}',
   owner_calc_discount_pct: 'Earnings calculator on List your car: the percent that comes off the listed daily rate on a rented day (weekly and monthly rates, promo codes, offers)',
   owner_calc_season: 'Earnings calculator on List your car: the factor of each month (jan to dec) against an average month (1.00). Summer busiest, winter slow, the shoulder months slowest',
   marketing_scenes: 'Marketing scenes: the list staff choose from (code, label, made: local or photo, place: the image model\'s words for it); the photo of a real place is chosen on the Marketing scenes card',
@@ -180,13 +202,15 @@ const LABELS: Record<string, string> = {
   email_limit_texts: 'Email limit: text booking and pickup messages', deposit_link_auto: 'Deposit link by text before pickup', deposit_link_hours: 'Deposit link: hours before pickup', email_limit_text_codes: 'Email limit: the emails texted while held',
   google_drive_api_key: 'Google Drive photo import: a Google API key with the Drive API on (optional). Set: the import lists and downloads through the Drive API and reads folders of any size. Empty: it reads the public folder pages (first 50 files of a folder only if the embedded view fails).',
   academy_gate: 'Academy gate: staff open only the academy until they pass their paths', academy_pass_bps: 'Academy: pass mark of a quiz',
+  academy_hold_hours: 'Academy: hold pay for hours until the whole academy is passed (Field, customer service, Fleet, Finance)',
   request_response_target_minutes: 'First reply target for customer service and sales (minutes)',
   request_claim_minutes: 'Booking requests: the person answering a request holds it for (minutes)',
   request_sales_after_minutes: 'Booking requests: Sales may answer a request this many minutes after it came in',
   deposit_release_reminder_days: 'Deposits: with no check-out recorded, due back this many business days after the return',
   // the deposit review (1010)
   deposit_review_required: 'Deposit review: Fleet then Finance check every returned booking before its deposit is released',
-  deposit_review_sweep_days: 'Deposit review: the Finance sweep days (mon,wed,fri)', deposit_review_toll_url: 'Deposit review: where Finance checks the highway tolls of a plate',
+  deposit_review_sweep_days: 'Deposit review: the Finance sweep days (mon,wed,fri)', deposit_review_toll_url: 'Deposit review: the 407 ETR account sign-in (Finance checks a plate and downloads statements)',
+  company_rin: 'Company RIN (Finance copies it on the tolls and tickets check)',
   deposit_review_ticket_places: 'Deposit review: the places Finance checks for tickets, each with its name and official lookup link',
   investor_sheet_daily_rate_cents: 'Investor sheets: the default daily rate of the Fund a car sheet (cents)',
   accident_plan_claim_url: 'Accident card: the claim page of the plan sold with a rental',
@@ -268,13 +292,14 @@ const LABELS: Record<string, string> = {
   tracker_owner_device_cents: 'GPS tracker product: what a vehicle owner pays for the tracker (0: free)', tracker_free_preorder_cap: 'GPS tracker product: how many pre-orders really get the tracker free. Never shown on the site',
   tracker_free_preorder_public: 'GPS tracker product: the number the site says ("free for the first 100 pre-orders")', tracker_preorder_price_cents: 'GPS tracker product: the pre-order price once the free pre-orders are taken',
   tracker_regular_price_cents: 'GPS tracker product: the regular price after launch', tracker_product_launch_note: 'GPS tracker product: the words beside Join the waitlist while trackers cannot be installed yet',
-  lead_auto_merge: 'Duplicate leads: join a new website form to the person\'s open lead of the same kind (same email or phone)', lead_auto_merge_days: 'Duplicate leads: how many days back the rule looks for the open lead',
+  lead_auto_merge: 'Duplicate leads: merge the open leads of one person and kind by themselves (same email, phone or name variants)', lead_auto_merge_days: 'Duplicate leads: no longer used (5131: any age merges)',
+  lead_gen_flat_cents: 'Lead generators: paid for each owner lead they found who signs, once the first insurance invoice is paid', lead_gen_wait_days: 'Lead generators: days after signing before the credit is due, at the earliest',
   own_apr_bps: 'Renting vs owning: the financing rate assumed', own_term_months: 'Renting vs owning: the loan term assumed (months)', own_km_per_month: 'Renting vs owning: kilometres a month behind the fuel cost',
   own_depreciation_bps: 'Renting vs owning: the yearly loss of value assumed', own_cleaning_monthly_cents: 'Renting vs owning: cleaning and detailing a month (empty: left out)',
   seo_i18n_min_coverage_bps: 'Languages: the share of the template strings translated before a language\'s pages are indexed',
   seo_striking_min_pos: 'SEO: the best average position of a query listed as within reach (5)', seo_striking_max_pos: 'SEO: the worst average position of a query listed as within reach (30)',
   seo_i18n_grace_days: 'Languages: days a new or changed template string is given to be translated before it counts against a language\'s coverage',
-  game_max_per_visit: 'Discount games: most games shown in one visit (1: once a visit)', game_visit_gap_minutes: 'Discount games: minutes away before the next page is a new visit (the game comes back)', game_max_per_day: 'Discount games: most games shown in one day in one browser (0: no daily cap)', game_booking_offer: 'Discount games: offer the game in the request-to-book form (signed-in renters too)',
+  game_max_per_visit: 'Discount games: most games shown in one visit (1: once a visit)', game_visit_gap_minutes: 'Discount games: minutes away before the next page is a new visit (the game comes back)', game_max_per_day: 'Discount games: most games shown in one day in one browser (0: no daily cap)', game_points_max_per_day: 'Discount games: most Rewards points one person can take from game prizes in a day (100 points = $1; 0: no points from the games)', game_booking_offer: 'Discount games: offer the game in the request-to-book form (signed-in renters too)',
   game_dismiss_days: 'Discount games: a visitor keeps the same prize for (days)', game_replay_after_claim_days: 'Discount games: after claiming a code, play again after (days; 0: never again)', game_saved_again_days: 'Discount games: Play again on a prize not claimed, once every (days; 0: off)', game_task_min_cars: 'Discount games: Sales task when the visitor viewed this many cars (0: every claim)',
   game_reminder_hours: 'Discount games: no longer used (see Promo codes: the reminder the day before a code ends)',
   notify_comeback_valid_days: 'Come-back offers: a code is good for (days)',
@@ -307,6 +332,9 @@ const LABELS: Record<string, string> = {
   phone_ai_summaries: 'Calls: a one-line AI summary when Quo gives none', phone_twilio_record: 'Calls from the site (Twilio): record, transcribe and summarise each call on the person\'s history', phone_twilio_delete_recording: 'Calls from the site (Twilio): delete the recording at Twilio once our copy is stored', phone_browser_calls: 'Calls in the browser: staff make and take calls in the staff and Admin portals with the CarmaCars number (Twilio)',
   phone_inbound_ring: 'Calls in the browser: whose browser rings for a call to the business number (admin, cs, sales, fleet, finance)', phone_inbound_ring_seconds: 'Calls in the browser: ring for (seconds)',
   phone_inbound_forward_number: 'Calls in the browser: nobody answered, forward to (empty: the message; never a staff member\'s own number)', phone_inbound_message: 'Calls in the browser: nobody answered, the message',
+  phone_ext_key: 'Staff extensions: the Quo menu option (0 to 9) that forwards to the Twilio number for extensions (empty: not set up in Quo yet)',
+  phone_ext_prompt: 'Staff extensions: what callers hear before they enter an extension',
+  phone_ext_greeting: 'Staff extensions: the one voicemail greeting ({name} and {position} are filled in)',
   phone_call_own_mobile: 'Calls from the site: ring the staff member\'s own mobile first (the old way; off: calls are made in the browser)', phone_ai_daily_neurons: 'Phone and texts: AI neurons a day',
   phone_link_visitors: 'Show the site visit of a caller who gave the same phone in live chat or a game',
   phone_quo_buttons: 'Call and Text buttons go through Quo (Text sends from the CarmaCars number; Call opens Quo). Off: the device\'s own phone and messages apps',
@@ -333,7 +361,7 @@ const LABELS: Record<string, string> = {
   licence_auto_approve: 'Approve automatically when every check passes', licence_primary_ontario: 'Primary driver must hold an Ontario licence',
   ai_vision_enabled: 'Vision model on', ai_vision_model: 'Vision model', ai_vision_fallback_model: 'Vision model if the first is not available', ai_vision_daily_neurons: 'Vision model: neurons a day',
   esign_code_required: 'E-signing: ask for a one-time code by text or email first', esign_strict: 'E-signing: sign only after reading, initialling, consenting and drawing the signature',
-  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their name and initials', esign_code_minutes: 'E-signing: the code works for (minutes)',
+  esign_typed_fallback: 'E-signing: a signer who cannot draw may type their initials (the signature is always drawn, REQ-186)', esign_code_minutes: 'E-signing: the code works for (minutes)',
   card_name_check: 'Card in the renter\'s name: check the name on the card (a name that differs goes to staff, never blocks)'
 };
 const HINTS: Record<string, string> = {
@@ -365,6 +393,7 @@ const HINTS: Record<string, string> = {
   phone_gate_texts_per_day: 'The cost cap: 200 codes a day is about $2.',
   academy_gate: 'On (the default): a new hire from one-step Hire, or a person an Admin enrolled, who has not passed every path of their functions opens only the academy, the guide, their profile and Welcome in the staff portal. Staff already working and Admins are never held. Off: the academy records progress only.',
   academy_pass_bps: 'The share of a section\'s questions to answer right (80% by default). A passed section opens the next one of the path.',
+  academy_hold_hours: 'On (the default, the owner Nov 27): the pay lines of Field, customer service, Fleet and Finance staff wait until they pass the whole academy or an Admin waives it, then the next Record all payments pays them in full. Off: only commission, bonuses and referral fees wait. Ontario ESA requires employees\' wages for hours worked on the regular pay day; this is lawful for contractors.',
   esign_code_required: 'Off by default: the signer reads, initials each key term, consents and draws the signature, and the certificate records the time, IP address and device of each step and says the identity was not confirmed by a code. On: the code comes first, as before. Signers can still verify by code when it is off.',
   vlf_daily_cents: 'The VLF a day put on a rental when it is first billed to an insurer (the insurer pays it with the rental, also when it pays the rental only), printed on the Blind Spot form\'s VLF line (43). $0: none. Each booking\'s rate is changed or removed under Charges to the insurer.',
   deposit_release_reminder_days: 'A deposit is due back 7 business days after the check-out. When no check-out was recorded, the reminder counts from the return instead. On the day (a little before, in the Finance queue) Finance gets one task and the Admins and Finance an in-app notice; nothing is emailed. The task closes by itself once the deposit is settled.',
@@ -444,6 +473,7 @@ const HINTS: Record<string, string> = {
   game_trigger_car_pages: 'Every page counts (2 by default, or 30 seconds). On the first page of a phone visit from a search engine it comes 15 seconds after its rule as a small slide-in. Never in the portals or on booking, checkout, pay, sign or sign-in pages, never once a booking request is in progress. Signed-in people get it too (staff as a preview, with no code).',
   game_reshow_car_pages: 'Each time a game this visitor has not seen yet, never the same one twice in a row. Later visits start again. Once a prize was won, a small "Your 5% off is saved" badge shows between cards. After a claim, none for the rest of that visit; later visits: "play again after" below.',
   game_saved_again_days: 'A visitor with a prize won and not claimed sees it pop up once a visit, small, with Get my code and Play again. Play again is a new game; they keep the better of the two prizes. Once a visit and once in this many days (1: once a day). 0: no Play again, only Get my code.',
+  game_points_max_per_day: 'A signed-in winner may take Rewards points instead of the code. This is the most points one person can take from game prizes in a Toronto day, counting the points of the game in Rewards too. A prize worth more than what is left that day is offered as the code only. 5000 by default ($50).',
   game_replay_after_claim_days: 'A person who claimed a code gets the game again on a later visit once this many days have passed since their latest claim, and can win another code (1 by default). Counted per browser, email, phone and account. Each code is still for one booking and never combined with another. 0: one code per person, ever.',
   game_dismiss_days: 'Closing a game and seeing another never draws a new prize, so the chances stay as set. After this many days a new prize is drawn.',
   game_booking_offer: 'A card "Play for a discount on this booking" on the add-ons and review steps, for anyone who has not claimed a prize in the wait set below (a day by default). A won code goes on that booking at once. Never for staff.',
@@ -506,7 +536,7 @@ const HINTS: Record<string, string> = {
   search_scope: 'What search engines are invited to read (robots.txt, the sitemaps, IndexNow). Full: every page, which costs more website CPU time as crawlers read them. Core: the fixed pages, the cars, the landing pages, the guides and the vehicle pages down to the trim. From 70% of the month\'s CPU allowance crawlers get no catalog page until the month resets, in either scope. Takes effect within minutes, no deploy.'
 };
 // numbers with a range the database also checks
-const RANGES: Record<string, [number, number]> = { usage_cached_pct: [1, 100], occupancy_base_pct: [5, 100], owner_calc_base_days: [1, 28], owner_calc_discount_pct: [0, 60], seo_low_ctr_min_impressions: [1, 1000000], phone_gate_free_photos: [1, 30], phone_gate_texts_per_number_day: [1, 20], phone_gate_texts_per_ip_day: [1, 200], phone_gate_texts_per_day: [1, 5000], review_checkin_min_days: [1, 30], review_preask_days_before: [1, 7], review_checkin_after_hours: [1, 240], review_ask_after_minutes: [0, 10080], review_reminder_hours: [1, 336], review_final_days: [1, 60], review_send_from_hour: [0, 23], review_send_until_hour: [1, 24], review_ask_max_days: [1, 365], review_google_match_days: [1, 365], sms_quiet_from_hour: [0, 23], sms_quiet_until_hour: [0, 23], signin_phone_hourly_per_number: [1, 50], signin_phone_hourly_per_ip: [1, 500], phone_missed_call_text_hours: [1, 168], phone_keep_months: [1, 120], owner_debit_notice_days: [10, 30], game_trigger_car_pages: [0, 20], game_max_per_day: [0, 50], game_trigger_seconds: [0, 1800], game_reshow_car_pages: [0, 20], game_reshow_seconds: [0, 3600], game_max_per_visit: [1, 10], fleet_trending_days: [1, 90], fleet_hot_count: [0, 12], fleet_demand_cap_rank: [2, 50], fleet_demand_min_requests: [1, 1000], seo_rental_count_min: [1, 100], own_term_months: [12, 96], own_km_per_month: [100, 10000], game_visit_gap_minutes: [5, 1440], game_replay_after_claim_days: [0, 90], game_saved_again_days: [0, 30], default_km_allowance_per_day: [1, 5000], request_response_target_minutes: [1, 1440], request_claim_minutes: [5, 240], request_sales_after_minutes: [0, 1440], sales_remote_min_touches: [0, 10000], sales_remote_drop_tiers: [0, 3], sales_remote_cover_hours: [0, 84], sales_remote_reply_minutes: [1, 240], sales_remote_peak_from_hour: [0, 23], sales_remote_peak_until_hour: [1, 24], deposit_release_reminder_days: [1, 60], chat_auto_close_minutes: [2, 1440], notify_pickup_soon_hours: [1, 12], notify_return_soon_hours: [1, 12], notify_late_first_minutes: [0, 110], notify_renter_from_hour: [0, 23], notify_renter_until_hour: [1, 24], notify_pickup_unrecorded_minutes: [5, 600], notify_lead_burst_count: [2, 50], notify_lead_burst_minutes: [1, 120], notify_pickup_unrecorded_admin_minutes: [10, 1440], notify_not_back_minutes: [0, 600] };
+const RANGES: Record<string, [number, number]> = { usage_cached_pct: [1, 100], occupancy_base_pct: [5, 100], owner_calc_base_days: [1, 28], owner_calc_discount_pct: [0, 60], owner_calc_occupancy_pct: [10, 95], owner_calc_typical_age: [0, 30], owner_calc_age_step_pct: [0, 20], owner_calc_premium_max_age: [1, 40], seo_low_ctr_min_impressions: [1, 1000000], phone_gate_free_photos: [1, 30], phone_gate_texts_per_number_day: [1, 20], phone_gate_texts_per_ip_day: [1, 200], phone_gate_texts_per_day: [1, 5000], review_checkin_min_days: [1, 30], review_preask_days_before: [1, 7], review_checkin_after_hours: [1, 240], review_ask_after_minutes: [0, 10080], review_reminder_hours: [1, 336], review_final_days: [1, 60], review_send_from_hour: [0, 23], review_send_until_hour: [1, 24], review_ask_max_days: [1, 365], review_google_match_days: [1, 365], sms_quiet_from_hour: [0, 23], sms_quiet_until_hour: [0, 23], signin_phone_hourly_per_number: [1, 50], signin_phone_hourly_per_ip: [1, 500], phone_missed_call_text_hours: [1, 168], phone_keep_months: [1, 120], owner_debit_notice_days: [10, 30], game_trigger_car_pages: [0, 20], game_max_per_day: [0, 50], game_points_max_per_day: [0, 1000000], game_trigger_seconds: [0, 1800], game_reshow_car_pages: [0, 20], game_reshow_seconds: [0, 3600], game_max_per_visit: [1, 10], fleet_trending_days: [1, 90], fleet_hot_count: [0, 12], fleet_demand_cap_rank: [2, 50], fleet_demand_min_requests: [1, 1000], seo_rental_count_min: [1, 100], own_term_months: [12, 96], own_km_per_month: [100, 10000], game_visit_gap_minutes: [5, 1440], game_replay_after_claim_days: [0, 90], game_saved_again_days: [0, 30], default_km_allowance_per_day: [1, 5000], request_response_target_minutes: [1, 1440], request_claim_minutes: [5, 240], request_sales_after_minutes: [0, 1440], sales_remote_min_touches: [0, 10000], sales_remote_drop_tiers: [0, 3], sales_remote_cover_hours: [0, 84], sales_remote_reply_minutes: [1, 240], sales_remote_peak_from_hour: [0, 23], sales_remote_peak_until_hour: [1, 24], deposit_release_reminder_days: [1, 60], chat_auto_close_minutes: [2, 1440], notify_pickup_soon_hours: [1, 12], notify_return_soon_hours: [1, 12], notify_late_first_minutes: [0, 110], notify_renter_from_hour: [0, 23], notify_renter_until_hour: [1, 24], notify_pickup_unrecorded_minutes: [5, 600], notify_lead_burst_count: [2, 50], notify_lead_burst_minutes: [1, 120], notify_pickup_unrecorded_admin_minutes: [10, 1440], notify_not_back_minutes: [0, 600], listing_photo_r48_daily_tries: [1, 20], listing_photo_r48_max_calls_per_pass: [2, 100], listing_photo_r48_extras: [0, 20], listing_showroom_ai_call_microusd: [0, 10000000] };
 export function fieldFor(k: string, v: unknown, options?: Array<[string, string]>): Field {
   const f = fieldForBase(k, v, options);
   return { ...f, ...(LABELS[k] ? { label: LABELS[k] } : {}), ...(HINTS[k] ? { hint: HINTS[k], info: false as const } : {}), ...(RANGES[k] ? { min: RANGES[k][0], max: RANGES[k][1] } : {}) };
@@ -528,7 +558,7 @@ function fieldForBase(k: string, v: unknown, options?: Array<[string, string]>):
 // settings that are one of a few words (a select)
 const OPTIONS: Record<string, Array<[string, string]>> = {
   search_scope: [['full', 'Full (every page)'], ['core', 'Core (about 23,000 pages)']],
-  card_provider: [['stripe', 'Stripe'], ['helcim', 'Helcim']],
+  card_provider: [['airwallex', 'Airwallex']],
   card_types_accepted: [['credit', 'Credit only (default)'], ['any', 'Credit, debit and prepaid']],
   deposit_timing: [['pickup_day', 'On the morning of pickup day (default)'], ['handover', 'At handover (old)']],
   owner_revenue_visibility: [['right_away', 'Right away (default)'], ['after_return', 'After the return'], ['statement', 'When the statement is approved']]

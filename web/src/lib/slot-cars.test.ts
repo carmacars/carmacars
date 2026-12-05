@@ -5,7 +5,7 @@ import { carPlace, isStandIn, slotScene, HERO_MAX, type SiteCutout } from './slo
 import { SLOT_CARS } from './slot-cars-data.ts';
 
 const photo = (base: string) => ({ alt: 'x', wide: { path: `site/${base}-wide.svg`, width: 2400, height: 1200 }, tall: { path: `site/${base}-tall.svg`, width: 1200, height: 1500 } });
-const cut = (id: string, facing: 'left' | 'right' = 'left'): SiteCutout => ({ vehicle_id: id, path: `site/cutouts/${id}/left-1.webp`, width: 1600, height: 600, facing, alt: `Car ${id}` });
+const cut = (id: string, facing: 'left' | 'right' = 'left', shot = 'left'): SiteCutout => ({ vehicle_id: id, shot, path: `site/cutouts/${id}/${shot}-1.webp`, width: 1600, height: 600, facing, alt: `Car ${id}` });
 
 test('only a section photo that is still the stand-in with its sample car gets cars', () => {
   assert.equal(isStandIn('home.hero', photo('home-hero')), true);
@@ -36,4 +36,13 @@ test('a section with several sample cars gets a car each; a car facing the other
 
 test('a car stands as long as the sample car, on its ground line', () => {
   assert.deepEqual(carPlace({ left: 51.04, top: 50.67, width: 41.92, height: 25.75 }), { left: 51.04, width: 41.92, bottom: 23.58 });
+});
+
+test('a cutout at another angle (another length-to-height) does not stand in the sample car\'s spot', () => {
+  // home.hero: the sample car is about 3.3 times as long as it is high on the wide frame
+  const side = cut('side'), tall = { ...cut('front'), width: 900, height: 700 };
+  const s = slotScene('home.hero', photo('home-hero'), [tall, side], { rotate: true })!;
+  assert.deepEqual(s.cars[0]!.map((c) => c.alt), ['Car side']);
+  // when none is close, the nearest still show (the section never goes bare)
+  assert.equal(slotScene('home.hero', photo('home-hero'), [tall])!.cars[0]!.length, 1);
 });

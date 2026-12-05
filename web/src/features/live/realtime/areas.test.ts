@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { areasFor, topicsFor, typingIn } from './areas.ts';
+import { areasFor, refreshPaused, topicsFor, typingIn } from './areas.ts';
 
 // Live updates (release 41): which areas each portal screen watches, and when a refresh waits for typing.
 describe('live areas', () => {
@@ -45,5 +45,17 @@ describe('live areas', () => {
     assert.equal(typingIn({ tagName: 'BUTTON' }), false);
     assert.equal(typingIn({ tagName: 'INPUT', type: 'text', readOnly: true }), false);
     assert.equal(typingIn(null), false);
+  });
+});
+
+// REQ-148 (Nov 28): a page that failed (its error panel shown) is not rendered again by live changes; the panel retries itself
+describe('live refresh on a failed page', () => {
+  it('pauses while the server error panel is shown, and runs otherwise', () => {
+    // a tiny stand-in for the page: the error panel with its cause, or none
+    const page = (cause: string | null) => ({ querySelector: (s: string) => (cause && s === '[data-testid="error-panel"][data-cause="server"]' && cause === 'server' ? {} : null) });
+    assert.equal(refreshPaused(page('server')), true, 'the servers were busy: the panel retries, live updates wait');
+    assert.equal(refreshPaused(page('device')), false, 'a failure on the device: live updates go on');
+    assert.equal(refreshPaused(page(null)), false);
+    assert.equal(refreshPaused(null), false);
   });
 });

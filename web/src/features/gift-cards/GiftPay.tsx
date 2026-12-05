@@ -96,7 +96,7 @@ export function GiftPay({ number, state, depositCents, coverageOption, debitOk }
       {covered ? (
         <div className="stack" data-testid="gift-covered">
           <p className="small">Your saved card is kept for the {money(depositCents)} refundable deposit, held on the day of pickup.</p>
-          <button type="button" className="btn btn--primary btn--lg btn--block" onClick={payAll} disabled={!!busy} aria-busy={busy === 'pay'} data-testid="gift-pay-all">{busy === 'pay' ? 'Confirming' : `Confirm with gift cards, ${fmt(s.applied_cents)}`}</button>
+          <button type="button" className="btn btn--primary btn--lg btn--block pay-thumb" onClick={payAll} disabled={!!busy} aria-busy={busy === 'pay'} data-testid="gift-pay-all">{busy === 'pay' ? 'Confirming' : `Confirm with gift cards, ${fmt(s.applied_cents)}`}</button>
         </div>
       ) : card}
     </div>

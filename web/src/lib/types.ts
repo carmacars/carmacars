@@ -8,8 +8,14 @@ export interface Photo { path: string; variants?: { width: number; path: string;
   placeholder?: boolean;
   /** r48 AN (3150): an AI render of the photo standard (renders come first in the gallery, the car's real photos after) */
   generated?: boolean;
+  /** 5080: a real car's cutout (transparent) over a sample photo: the room it stands in (the same for every car) */
+  plate?: string;
   /** r48 AN (3150): one of the car's own photos (after the renders) */
   real?: boolean;
+  /** REQ-144 (5360): a live render whose car faces the other way from the sample car: shown mirrored until its redo passes */
+  mirror?: boolean;
+  /** REQ-144 (5360): the car's box in the render (fractions), so the car is shown at the sample car's size (lib/car-fit.ts) */
+  box?: { x: number; y: number; w: number; h: number } | null;
   /** r48 AN (3150): the cover's side cutout (rembg, 3080): the card's car drives off its frame on hover */
   cutout?: { path: string; width: number | null; height: number | null; facing: 'left' | 'right';
     /** r50 (5030): 'matte' = a PNG in the render's frame whose alpha is the car, with the plate cropped like the render and the
@@ -25,6 +31,8 @@ export interface CarRow {
   class: string; classes: string[]; body_style: string | null; seats: number | null; transmission: string | null;
   doors: number | null; drivetrain: string | null; luggage: string | null; home_area: string | null;
   allows_18_to_20: boolean; is_featured: boolean; taking_requests: boolean; model_hub_path: string; is_sample?: boolean;
+  /** r50 hotfix2 (5114): a renter with a complete profile may book it at once (never a sample car or an owner kept off it) */
+  instant_book?: boolean;
   /** 0079: the public car code (CC-7F3A) a renter quotes to staff; never the fleet number. */
   car_code?: string | null;
   daily_rate_cents: number; weekend_rate_cents: number; weekly_rate_cents: number; monthly_rate_cents: number;
@@ -86,7 +94,7 @@ export interface SiteFacts {
   offer_expiry_hours: number; verification_due_hours_before_pickup: number; accepted_licence_classes: string[];
   other_licence_for_review: boolean; max_additional_drivers: number; max_baby_seats: number; request_note_max_chars: number;
   deductible_cents: number; non_refundable_discount_bps: number; damage_late_report_hours: number; incident_report_hours: number;
-  payout_day: number; billing_day: number; notice_period_days: number; kickback_bps: number; install_fee_cents: number;
+  payout_day: number; billing_day: number; notice_period_days: number; exit_notice_months?: number; kickback_bps: number; install_fee_cents: number;
   delivery_per_km_cents: number; delivery_min_cents?: number | null; delivery_max_cents?: number | null; privacy_officer_name: string | null; privacy_officer_email: string | null;
   company_email: string | null; incident_line_phone: string | null;
   /** r35 UX (1108): add-ons not returned */ unreturned?: { ev_charger_cents: number; phone_mount_cents: number; child_seat_cents: number; booster_seat_cents: number; other_times: number | string; other_min_cents: number };

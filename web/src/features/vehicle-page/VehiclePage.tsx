@@ -37,6 +37,7 @@ import { ValueFuel, type ValueFuelData } from './ValueFuel';
 import { CarLocation } from '@/features/tracking/CarLocation';
 import type { CarLoc } from '@/features/tracking/location';
 import { GovernmentForms, type GovData } from '@/features/onboarding/GovernmentForms';
+import { plateMissing } from '@/features/vehicles/plate';
 
 type R = Record<string, unknown>;
 type PriceLimitsRead = { owner_id: string | null; owner: Limits; car: Limits; effective: CarLimits };
@@ -119,6 +120,12 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
         <span>Added before its VIN or plate was known. Until one is added it is not listed, not bookable and not put on the fleet policy.</span>
         <Act ops action="vehicle_id_set" payload={{ vehicle_id: id }} label="Add the VIN or plate" variant="primary" refresh={refresh} testId="vehicle-id-set"
           fields={[{ name: 'vin', label: 'VIN (17 characters)', type: 'vin' }, { name: 'plate', label: 'Plate', type: 'text' }]} /></div>}
+      {/* REQ-141 (5212): no real plate on file (empty or a placeholder such as XXXXXXXX): not published or handed over until added */}
+      {v.id_pending !== true && plateMissing(v.plate) && v.supply_type !== 'partner' && !v.is_sample && !v.retired_at && !['exited', 'total_loss', 'declined'].includes(v.status) && (
+        <div className="alert alert--warn" role="status" id="plate" data-testid="vehicle-plate-needed"><span className="alert__title">Plate needed</span>
+          <span>No real plate on file ({v.plate?.trim() || 'empty'}).{v.supply_type === 'program_owner' ? ' The owner is asked by email to add it once the car is registered.' : ''} Until it is added the car is not published or handed over.</span>
+          <Act ops action="vehicle_plate_set" payload={{ vehicle_id: id }} label="Add the plate" variant="primary" refresh={refresh} testId="vehicle-plate-set"
+            fields={[{ name: 'plate', label: 'Plate', type: 'text', required: true }]} /></div>)}
       {tab === 'overview' && (
         <div className="ad-cols ad-cols--2">
           <Card title="Where the car is" testId="vehicle-location"><CarLocation d={loc} at={at} mapHref="/admin/vehicles/tracking" /></Card>
@@ -176,6 +183,12 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Kv rows={[['For sale', v.for_sale ? `Yes, ${v.asking_price_cents ? `$${(Number(v.asking_price_cents) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2 })}` : 'no price'}` : 'No']]} />
             <Act inline action="vehicle_for_sale" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-for-sale-save" fields={[
               { name: 'for_sale', label: 'For sale', type: 'bool', value: !!v.for_sale }, { name: 'asking_price_cents', label: 'Asking price', type: 'money', value: (v.asking_price_cents as number | null) ?? null }]} />
+          </Card>
+          <Card title="What we paid" testId="vehicle-purchase">
+            <p className="small muted">Before HST. The car pages show only the average of the cars of a model against their Canadian Black Book value, never one car.</p>
+            <Kv rows={[['Purchase price', v.purchase_price_cents ? `${$(v.purchase_price_cents as number)}${v.purchased_on ? `, ${d(String(v.purchased_on))}` : ''}` : 'Not entered']]} />
+            <Act inline action="vehicle_purchase_set" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-purchase-save" fields={[
+              { name: 'purchase_price_cents', label: 'Purchase price before HST', type: 'money', value: (v.purchase_price_cents as number | null) ?? null }, { name: 'purchased_on', label: 'Bought on', type: 'date', value: (v.purchased_on as string | null) ?? null }]} />
           </Card>
           <Card title="Who supplies the car" testId="vehicle-supply">
             {sp.added && <p className="alert alert--ok" role="status"><span>Car added, with its fleet number and standard settings. Values set automatically are marked on the Overview and the Rates tab: review them.</span></p>}

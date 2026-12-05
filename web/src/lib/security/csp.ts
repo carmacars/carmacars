@@ -11,15 +11,14 @@ export function newNonce(): string {
   return btoa(s);
 }
 
-// Stripe's Payment Element (its script and its card frame) and browser uploads straight to R2.
-// Hotfix 3420 (Nov 23): Stripe.js now starts its frames on subdomains of js.stripe.com (Stripe's CSP guide), and Link's
-// frames come from link.com: without them the card box stayed empty on Sign and pay.
-const STRIPE_JS = 'https://js.stripe.com https://*.js.stripe.com', STRIPE_HOOKS = 'https://hooks.stripe.com', STRIPE_API = 'https://api.stripe.com';
-const STRIPE_LINK = 'https://link.com https://*.link.com';
+// Browser uploads straight to R2.
 const R2_UPLOADS = 'https://*.r2.cloudflarestorage.com';
-// r50: Helcim (the Canadian card processor since Stripe closed the account). HelcimPay.js loads from secure.helcim.app and
-// opens its card modal in an iframe from the same host; the browser never calls api.helcim.com (our server does).
-const HELCIM = 'https://secure.helcim.app';
+// REQ-689 (Dec 2026): Stripe (account closed) and Helcim (rejected) are off every live payment path, so their scripts and
+// frames are no longer allowed; past Stripe payments are read by our server only.
+// REQ-741: Airwallex (the card processor since Dec 2026). Airwallex.js loads from static.airwallex.com and runs its Drop-in
+// (card, Apple Pay, Google Pay) in frames from checkout.airwallex.com; the sandbox hosts for a demo key. The browser never
+// calls api.airwallex.com with our key (our server does).
+const AIRWALLEX = 'https://static.airwallex.com https://checkout.airwallex.com https://static-demo.airwallex.com https://checkout-demo.airwallex.com';
 
 export interface CspOptions {
   turnstile?: boolean;
@@ -52,7 +51,11 @@ export function mediaOrigins(url: string | undefined | null): string[] {
 
 // Twilio's Voice SDK: signalling on wss://*.twilio.com (voice-js and the regional chunderw hosts), call insights on
 // eventgw, the ringing and dial tones on sdk.twilio.com. The audio itself is WebRTC media, which the policy does not cover.
-const TWILIO_VOICE_CONNECT = ['wss://*.twilio.com', 'https://eventgw.twilio.com', 'https://sdk.twilio.com'];
+/** 5680 (REQ-676): the Live map's street tiles (OpenFreeMap, OpenStreetMap data). */
+const OSM_TILES = 'https://tiles.openfreemap.org';
+// 5521: the SDK posts its call reports to the region's gateway (eventgw.us1.twilio.com); blocked, every call filled the bug
+// reports with "Failed to fetch" (BR-446)
+const TWILIO_VOICE_CONNECT = ['wss://*.twilio.com', 'https://eventgw.twilio.com', 'https://eventgw.us1.twilio.com', 'https://sdk.twilio.com'];
 const TWILIO_VOICE_MEDIA = 'https://sdk.twilio.com';
 
 /** The pages with the browser's phone (r44): the staff and Admin portals. */
@@ -68,18 +71,18 @@ export function embeddable(path: string): boolean {
 export function cspHeader(nonce: string, o: CspOptions = {}): string {
   const turnstile = o.turnstile ? ' https://challenges.cloudflare.com' : '';
   const img = ['\'self\'', 'data:', 'blob:', ...(o.imgOrigins ?? [])].join(' ');
-  const connect = ['\'self\'', ...(o.connectOrigins ?? []), 'https://*.supabase.co', 'wss://*.supabase.co', STRIPE_API, STRIPE_LINK, HELCIM, R2_UPLOADS, ...(o.voice ? TWILIO_VOICE_CONNECT : []), ...(o.calls ?? [])].join(' ');
+  const connect = ['\'self\'', ...(o.connectOrigins ?? []), 'https://*.supabase.co', 'wss://*.supabase.co', AIRWALLEX, R2_UPLOADS, OSM_TILES, ...(o.voice ? TWILIO_VOICE_CONNECT : []), ...(o.calls ?? [])].join(' ');
   return [
     `default-src 'self'`,
     // 'wasm-unsafe-eval': WebAssembly only (release 28: the VIN barcode reader, self-hosted zxing-wasm), never eval of strings
-    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${turnstile} ${STRIPE_JS} ${HELCIM}`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${turnstile} ${AIRWALLEX}`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src ${img} https:`,
     `font-src 'self'`,
     // the investor deck's narrated video, its poster and captions: short-lived signed links to Supabase Storage
     `media-src 'self' blob: ${['https://*.supabase.co', ...(o.connectOrigins ?? []), ...(o.voice ? [TWILIO_VOICE_MEDIA] : [])].join(' ')}`,
     `connect-src ${connect}${turnstile}`,
-    `frame-src${turnstile} ${STRIPE_JS} ${STRIPE_HOOKS} ${STRIPE_LINK} ${HELCIM}`,
+    `frame-src${turnstile} ${AIRWALLEX}`,
     `frame-ancestors ${o.frameAncestors ?? "'none'"}`,
     // phone alerts (migration 0300): the alerts service worker (/push-sw.js) and the web app manifest come from this
     // origin only. Both were already allowed (worker-src falls back to script-src, manifest-src to default-src); naming
@@ -99,7 +102,7 @@ export function securityHeaders(): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://js.stripe.com" "https://*.js.stripe.com" "https://secure.helcim.app"), usb=(), interest-cohort=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://checkout.airwallex.com"), usb=(), interest-cohort=()',
     'Cross-Origin-Opener-Policy': 'same-origin'
   };
 }

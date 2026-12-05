@@ -10,20 +10,22 @@ select test.mk_user('acd_field', 'field', null, 'driver');
 select test.mk_user('acd_renter', 'renter');
 
 -- ================================================================ 1. the content and the paths
-select test.eq('eight paths: one per function, and The renter''s side (2990)', (select count(*)::int from academy_paths), 8);
-select test.ok('every path has sections, every section lessons and at least 5 questions',
+select test.eq('nine paths: one per function, The renter''s side (2990) and Managers (R51, 5206)', (select count(*)::int from academy_paths), 9);
+-- 5172: the audit removed the questions the lessons never teach and the repeats, so a short section keeps 3 or 4
+select test.ok('every path has sections, every section lessons and at least 3 questions',
   not exists (select 1 from academy_paths p where not exists (select 1 from academy_path_sections ps where ps.path_code = p.code))
   and not exists (select 1 from academy_sections s where not exists (select 1 from academy_lessons l where l.section_id = s.id)
-                    or (select count(*) from academy_questions q where q.section_id = s.id) < 5));
+                    or (select count(*) from academy_questions q where q.section_id = s.id) < 3));
 select test.ok('every scene has a caption, words and a known picture', not exists (
   select 1 from academy_lessons l, jsonb_array_elements(l.scenes) sc
    where coalesce(sc ->> 'caption', '') = '' or coalesce(sc ->> 'say', '') = '' or sc #>> '{visual,kind}' not in ('title', 'chat', 'list', 'steps', 'money', 'rule', 'shot', 'pic', 'compare', 'flow', 'dodont', 'icons')));
 select test.eq('customer service takes the customer service path', app.academy_paths_of(test.id('acd_cs')), array['cs', 'renter_side']);
-select test.eq('Sales in person by default', app.academy_paths_of(test.id('acd_sales')), array['renter_side', 'sales_in_person']);
+-- 5172: the renter's side is customer service's only
+select test.eq('Sales in person by default', app.academy_paths_of(test.id('acd_sales')), array['sales_in_person']);
 update staff_profiles set sales_work_mode = 'remote' where user_id = test.id('acd_sales');
-select test.eq('remote Sales takes the remote path', app.academy_paths_of(test.id('acd_sales')), array['renter_side', 'sales_remote']);
-select test.eq('field work', app.academy_paths_of(test.id('acd_field')), array['field', 'renter_side']);
-select test.eq('an Admin takes the Admin path', app.academy_paths_of(test.id('acd_admin')), array['admin', 'renter_side']);
+select test.eq('remote Sales takes the remote path', app.academy_paths_of(test.id('acd_sales')), array['sales_remote']);
+select test.eq('field work', app.academy_paths_of(test.id('acd_field')), array['field']);
+select test.eq('an Admin takes the Admin path', app.academy_paths_of(test.id('acd_admin')), array['admin']);
 select test.eq('the gate is on by default (0731)', (app.settings()).academy_gate, true);
 select test.eq('the pass mark is 90% (1154)', (app.settings()).academy_pass_bps, 9000);
 -- 1154's reading time and cooldown have a suite of their own: off here
@@ -54,6 +56,9 @@ create temp table acd_q as select q.id, q.answer, q.sort, jsonb_array_length(q.o
 select test.eq('all wrong fails',
   (public.door(test.id('acd_cs'), 'aal2', 'ops_do', 'academy_quiz_submit', jsonb_build_object('section', 'prices-and-deposits',
      'answers', (select jsonb_object_agg(id::text, (answer + 1) % n) from acd_q))) ->> 'passed')::boolean, false);
+-- 5070: that first check is held for its one fix; the same answers again are the graded try
+select public.door(test.id('acd_cs'), 'aal2', 'ops_do', 'academy_quiz_submit', jsonb_build_object('section', 'prices-and-deposits',
+  'answers', (select jsonb_object_agg(id::text, (answer + 1) % n) from acd_q)));
 select pg_temp.start('acd_cs');
 select test.throws('every question answered',
   format($s$select public.door(%L, 'aal2', 'ops_do', 'academy_quiz_submit', '{"section": "prices-and-deposits", "answers": {}}')$s$, test.id('acd_cs')), 'Answer every question');
@@ -63,12 +68,12 @@ select test.eq('4 of 6 is under 90%',
   (public.door(test.id('acd_cs'), 'aal2', 'ops_do', 'academy_quiz_submit', jsonb_build_object('section', 'prices-and-deposits',
      'answers', (select jsonb_object_agg(id::text, case when sort <= 4 then answer else (answer + 1) % n end) from acd_q))) ->> 'score_bps')::int, 6666);
 select test.eq('still closed after a fail', app.academy_open(test.id('acd_cs'), 'cs', (select id from academy_sections where slug = 'coverage-and-drivers')), false);
--- all right on a retry
+-- all right on the fix (5070: the 4 of 6 was held for its one fix; reopening the quiz brings it back)
 select pg_temp.start('acd_cs');
-select test.eq('a retry, all right, passes',
+select test.eq('the fix, all right, passes',
   (public.door(test.id('acd_cs'), 'aal2', 'ops_do', 'academy_quiz_submit', jsonb_build_object('section', 'prices-and-deposits',
      'answers', (select jsonb_object_agg(id::text, answer) from acd_q))) ->> 'passed')::boolean, true);
-select test.eq('three attempts kept', (select count(*)::int from academy_attempts where user_id = test.id('acd_cs')), 3);
+select test.eq('two attempts kept (5070: a first check below the mark is not an attempt)', (select count(*)::int from academy_attempts where user_id = test.id('acd_cs')), 2);
 select test.eq('the next section opens', app.academy_open(test.id('acd_cs'), 'cs', (select id from academy_sections where slug = 'coverage-and-drivers')), true);
 select test.eq('passed once counts on every path with that section (Admin path too)', app.academy_passed(test.id('acd_cs'), (select id from academy_sections where slug = 'prices-and-deposits')), true);
 
@@ -107,4 +112,4 @@ select test.eq('gate on: a staff member an Admin enrolled, with paths to pass, i
 select test.eq('gate on: an Admin is never locked', app.academy_locked(test.id('acd_admin')), false);
 update program_settings set academy_gate = false where id = (app.settings()).id;
 -- 1154's settings back to their defaults for the suites after this one
-update program_settings set academy_read_wpm = 200, academy_fail_cooldown_minutes = 30 where id = (app.settings()).id;
+update program_settings set academy_read_wpm = 200, academy_fail_cooldown_minutes = 2 where id = (app.settings()).id;

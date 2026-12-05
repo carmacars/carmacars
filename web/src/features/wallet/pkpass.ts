@@ -30,6 +30,29 @@ export function passJson(f: PassFacts, ids: PassIds): Record<string, unknown> {
   };
 }
 
+/** The loyalty stamp card (queue 240): a store card with the stamps row, the Rewards tier and the referral link on the back. */
+export interface LoyaltyFacts { serial: string; name: string; tier: string; stamps: number; of: number; row: string; points: number; referralUrl: string; site: string }
+/** ws: Apple's pass web service (the phone registers and asks for the newest card there; src/app/api/wallet/apple). */
+export function loyaltyPassJson(f: LoyaltyFacts, ids: PassIds, ws?: { url: string; token: string }): Record<string, unknown> {
+  return {
+    ...(ws ? { webServiceURL: ws.url, authenticationToken: ws.token } : {}),
+    formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    organizationName: 'CarmaCars', description: 'CarmaCars stamp card',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
+    barcodes: [{ format: 'PKBarcodeFormatQR', message: f.referralUrl, messageEncoding: 'iso-8859-1', altText: 'Share to refer a friend' }],
+    storeCard: {
+      headerFields: [{ key: 'tier', label: 'TIER', value: f.tier }],
+      primaryFields: [{ key: 'stamps', label: 'STAMPS', value: `${f.stamps} of ${f.of}` }],
+      secondaryFields: [{ key: 'row', label: 'YOUR CARD', value: f.row }, { key: 'points', label: 'POINTS', value: f.points, numberStyle: 'PKNumberStyleDecimal' }],
+      backFields: [
+        { key: 'how', label: 'How it works', value: `Every finished trip booked direct adds a stamp. ${f.of} stamps fill a card. Points come off your next rental.` },
+        { key: 'refer', label: 'Refer a friend', value: f.referralUrl },
+        { key: 'manage', label: 'Your Rewards', value: `${f.site.replace(/\/$/, '')}/account/rewards` }
+      ]
+    }
+  };
+}
+
 // ---------------------------------------------------------------------------------------------- a plain PNG (the icon)
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc(b: Uint8Array): number { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff]! ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
