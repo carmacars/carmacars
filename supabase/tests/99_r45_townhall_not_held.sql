@@ -66,3 +66,4 @@ select test.eq('once over, a cancelled one is not held, even with a check-in', (
 -- the settings back as the other suites expect them
 delete from townhall_cancellations;
 update program_settings set townhall_weekday = 3, townhall_time = '13:00';
+update program_settings set townhall_min_attendees = 4;   -- back to the default (5670) for the files after this one

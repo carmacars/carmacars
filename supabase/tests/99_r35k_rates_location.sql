@@ -140,3 +140,4 @@ select test.ok('the staff list counts the townhalls missed', (test.r35m('r35m_ad
 update bookings set confirmed_at = now(), sales_staff_id = test.id('r35m_sales'), sales_source = 'offer', sales_attributed_at = now() where id = test.id('booking:CC-R35M1');
 select test.eq('a booking confirmed now is celebrated with the car and the Sales credit',
   (select c ->> 'sales' from jsonb_array_elements(app.live_map_pre0470(test.id('r35m_admin'), '{"part": "kpi"}') -> 'celebrations') c where c ->> 'booking_number' = 'CC-R35M1'), 'R35m');
+update program_settings set townhall_min_attendees = 4;   -- back to the default (5670) for the files after this one

@@ -1,6 +1,8 @@
 -- 99: 5770 lead routing, claims and the call before an offer (REQ-562, REQ-581, REQ-583, REQ-688, REQ-690). Fixtures start
 -- with "lr5" and "LR5".
 select test.suite('99 req562 lead routing and claims');
+-- other files set the lead cap to 1: this file claims two leads for one person
+update sales_lead_settings set lead_cap_base = greatest(lead_cap_base, 5), lead_cap_max = greatest(lead_cap_max, 5) where id;
 
 select test.mk_user('lr5_admin', 'admin');
 select test.mk_user('lr5_cs', 'va', 'cs');
