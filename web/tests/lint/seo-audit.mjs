@@ -97,10 +97,10 @@ if (/<sitemapindex/.test(sm)) {
   smUrls.push(...[...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
 }
 const paths = smUrls.map((u) => new URL(u).pathname);
-// The city and colour pages and the /buy twins (0097) are tens of thousands of addresses of a few templates: every
+// The year-in-place pages (REQ-678: /cars/<make>/<model>/<year>/<place>) and the /buy and /t twins (0097) are tens of thousands of addresses of a few templates: every
 // address is checked in the sitemaps (on the site, no duplicates, lastmod), and an even sample of each kind is audited
 // as a page (title, description, canonical, JSON-LD, uniqueness among the sample and with every other page).
-const heavy = (p) => /^\/(buy|t)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+\/.+/.test(p);
+const heavy = (p) => /^\/(buy|t)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p);
 const SAMPLE = Number(process.env.SEO_SAMPLE ?? 12);
 const sampleOf = (xs) => xs.length <= SAMPLE ? xs : Array.from({ length: SAMPLE }, (_, i) => xs[Math.floor((i * xs.length) / SAMPLE)]);
 const kinds = new Map();
