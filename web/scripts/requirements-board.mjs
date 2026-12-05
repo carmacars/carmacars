@@ -21,7 +21,7 @@ const PHRASES = [
   [/\bApple Wallet and Google Wallet\b/gi, 'the phone wallets'], [/\bGoogle Wallet\b/gi, 'phone wallet'],
   [/\bGoogle (reviews?)\b/gi, 'public $1'], [/\bGoogle (result|clicks|search)\b/gi, 'search $1'], [/\bGoogle key\b/gi, 'map key'],
   [/\bGoogle sign-in\b/gi, 'social sign-in'], [/\b(signing you in|signs in) with Google\b/gi, '$1 with a social account'],
-  [/\bCloudflare Workers?\b/gi, 'hosting worker'], [/\bsupabase\//gi, ''],
+  [/\bWorkers[ _-]?AI\b/gi, 'hosted AI'], [/\bCloudflare Workers?\b/gi, 'hosting worker'], [/\bsupabase\//gi, ''],
 ];
 const NAMES = [
   ['Amazon SES', 'email service'], ['Supabase', 'database'], ['Cloudflare', 'hosting'], ['Resend', 'email service'], ['SES', 'email service'], ['Stripe', 'card processor'],

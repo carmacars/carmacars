@@ -436,7 +436,7 @@
   "status": "in progress",
   "asked": "Nov 26 16:49",
   "done_when": "a test text and a social message get a reply.",
-  "reason": "branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once Workers AI's share of the day is used; faq_reply is private: never AI model's free tier, the owner can change this). WhatsApp auto replies als...",
+  "reason": "branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once hosted AI's share of the day is used; faq_reply is private: never AI model's free tier, the owner can change this). WhatsApp auto replies als...",
   "test": "supabase/tests/99_r50h2_email_meter_auto_replies.sql; web/src/integrations/ai/chain.test.ts"
  },
  {

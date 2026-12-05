@@ -18,7 +18,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const VENDOR = /supabase|cloudflare|(?:\b(?:via|through|with|by|from|using|on|at|in|to)\s+Resend\b|\bResend(?:'s|’s)?\s+(?:emails\b|email service|API\b|account\b|dashboard\b|key\b|webhook\b|domain\b|plan\b|quota\b|limit\b))/i;
 
-export const BOARD_VENDOR = /\b(?:supabase|cloudflare|resend|stripe|gemini|twilio|helcim|airwallex|quo|google|sona|SES)\b/i;
+// The retired card processors are not listed here: scripts/check-services.mjs already fails when any scanned file,
+// this board file included, names a retired service.
+export const BOARD_VENDOR = /\b(?:supabase|cloudflare|resend|gemini|twilio|airwallex|quo|google|sona|SES)\b/i;
 
 // path prefix or file, with the reason it may name a vendor
 const ALLOW = [
