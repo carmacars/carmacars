@@ -5154,7 +5154,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (15:38): Gemini runs in the CarmaCars Chrome profile on the CarmaCars Google Workspace account (rent@), never the owner's personal account. The studio also makes the Marketplace and social marketing copies (migration 5741); social posts take a Gemini picture on Social pictures (REQ-615).
 - Done when: an Admin page lists every car view waiting for an image with its source photos and exact prompt; a pasted image becomes the published view on the same backdrop in the right slot; one real car is done end to end in Chrome and checked on the car page. Marketplace and social copies that need a new place or a person are listed on the same page with their images and words, and a pasted image becomes the copy (5741).
 ### REQ-767 Lead alerts go to everyone who finished onboarding
-- Status: done (built, targeted tests pass; not yet live)
+- Status: in progress
 - Proof: migration 5773_lead_alerts_all_onboarded.sql (drops the on-duty check from the unassigned lead alert)
 - Test: supabase/tests/99_r35g_unassigned_lead_alerts.sql, 99_lead_alerts.sql
 - Asked: Dec 4
