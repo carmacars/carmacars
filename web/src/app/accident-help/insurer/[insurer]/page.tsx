@@ -11,7 +11,7 @@ export const generateStaticParams = () => ACCIDENT_INSURERS.map((i) => ({ insure
 export async function generateMetadata({ params }: Params) {
   const i = findInsurer((await params).insurer);
   if (!i) notFound();
-  return seoMeta({ title: `${insurerTitle(i.name)} | CarmaCars`, path: insurerPath(i.slug), description: `Insured with ${i.name} and in an accident? Call 911 if anyone is hurt, tell ${i.name} within seven days, and call CarmaCars first for towing, repairs and a replacement car.` });
+  return seoMeta({ title: [`${insurerTitle(i.name)} | CarmaCars`, `${i.name} car accident claim in Ontario | CarmaCars`].find((t) => t.length <= 70)!, path: insurerPath(i.slug), description: `In an accident and insured with ${i.name}? Call 911 if hurt, tell ${i.name} within seven days, then call CarmaCars for towing, repairs and a car.` });
 }
 
 export default async function Page({ params }: Params) {
