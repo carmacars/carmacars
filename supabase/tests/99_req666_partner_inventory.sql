@@ -58,27 +58,30 @@ update partner_crm_connections c set location_id = l.location_id from r666_loc l
 -- 706: Sauga City Rentals
 select test.ok('Sauga City Rentals is on file as a partner', exists (select 1 from partners where business_name = 'Sauga City Rentals' and status = 'active'));
 
--- 706, 737 (5701): the 29 cars of Sauga City's site are matched to the inventory first; a match is edited, only a car with no match is added
+-- 706, 737 (5701): the 29 cars of Sauga City's site are Sauga City's own cars (matched only against its own cars on file, never 01 Motors')
 create function pg_temp.sauga() returns uuid language sql as $$ select id from partners where business_name = 'Sauga City Rentals' $$;
 create function pg_temp.site(p_sheet text) returns uuid language sql as $$ select vehicle_id from partner_site_cars where partner_id = pg_temp.sauga() and sheet = p_sheet $$;
 select test.eq('Sauga City: all 29 cars of its site are mapped to a car on file', (select count(*) from partner_site_cars where partner_id = pg_temp.sauga()), 29::bigint);
-select test.eq('Sauga City: 9 were already in the inventory and were edited, not added again', (select count(*) from partner_site_cars where partner_id = pg_temp.sauga() and matched), 9::bigint);
-select test.eq('Sauga City: only the 20 others were added', (select count(*) from vehicles where partner_id = pg_temp.sauga()), 20::bigint);
+select test.eq('Sauga City: it had no cars before, so all 29 were added and none matched a car of 01 Motors', (select count(*) from partner_site_cars where partner_id = pg_temp.sauga() and not matched), 29::bigint);
+select test.eq('Sauga City: 29 cars of its own', (select count(*) from vehicles where partner_id = pg_temp.sauga()), 29::bigint);
 select test.eq('Sauga City: no two site cars are one car on file', (select count(*) - count(distinct vehicle_id) from partner_site_cars), 0::bigint);
-select test.eq('Sauga City: its Urus is the 01 Motors Urus already on file',
-  (select p.business_name || ':' || m.matched from partner_site_cars m join vehicles v on v.id = m.vehicle_id join partners p on p.id = v.partner_id where m.partner_id = pg_temp.sauga() and m.sheet = 'Lamborghini Urus'), '01 Motors:true');
-select test.ok('Sauga City: the matched Urus keeps its own rate (the site price does not overwrite it)',
-  (select rc.daily_rate_cents from rate_cards rc where rc.vehicle_id = pg_temp.site('Lamborghini Urus') and rc.effective_to is null order by rc.effective_from desc limit 1) <> 170000);
-select test.eq('Sauga City: a second Urus of another colour is its own car',
-  (select v.colour || ':' || m.matched from partner_site_cars m join vehicles v on v.id = m.vehicle_id where m.partner_id = pg_temp.sauga() and m.sheet = 'Lamborghini Urus (Grey)'), 'Grey:false');
-select test.eq('Sauga City: the BMW X4 on file gets the 2022 the site states',
+select test.eq('Sauga City: a second run adds nothing', (select count(*) from (select app.partner_site_car_add('Sauga City Rentals',
+  '{"sheet":"Lamborghini Urus","make":"Lamborghini","model":"Urus","trim":null,"colour":null,"body":"SUV","class":"exotic","year":2024,"year_known":false,"base":170000,"multi":170000,"long":170000}'::jsonb)) x), 1::bigint);
+select test.eq('Sauga City: still 29 cars of its own', (select count(*) from vehicles where partner_id = pg_temp.sauga()), 29::bigint);
+select test.eq('Sauga City: its Urus is its own car, not the 01 Motors Urus',
+  (select p.business_name from partner_site_cars m join vehicles v on v.id = m.vehicle_id join partners p on p.id = v.partner_id where m.partner_id = pg_temp.sauga() and m.sheet = 'Lamborghini Urus'), 'Sauga City Rentals');
+select test.eq('Sauga City: the Urus daily rate is its published $1,700 (no markup)',
+  (select rc.daily_rate_cents from rate_cards rc where rc.vehicle_id = pg_temp.site('Lamborghini Urus') and rc.effective_to is null order by rc.effective_from desc limit 1), 170000::bigint);
+select test.eq('Sauga City: the Urus in grey is another car of its own',
+  (select v.colour || ':' || (pg_temp.site('Lamborghini Urus (Grey)') <> pg_temp.site('Lamborghini Urus'))::text from vehicles v where v.id = pg_temp.site('Lamborghini Urus (Grey)')), 'Grey:true');
+select test.eq('Sauga City: the BMW X4 is a 2022 with a confirmed year',
   (select v.year::text || '/' || v.year_approximate::text from vehicles v where v.id = pg_temp.site('BMW X4')), '2022/false');
-select test.eq('Sauga City: the Audi R8 coupe is not the 01 Motors R8 Spyder',
+select test.eq('Sauga City: the Audi R8 is its own car',
   (select p.business_name from vehicles v join partners p on p.id = v.partner_id where v.id = pg_temp.site('Audi R8')), 'Sauga City Rentals');
 select test.eq('Sauga City: the Z06 daily rate is its published $600 (no markup)',
   (select rc.daily_rate_cents from rate_cards rc where rc.vehicle_id = pg_temp.site('Chevrolet Corvette Z06') and rc.effective_to is null order by rc.effective_from desc limit 1), 60000::bigint);
 -- 737: a vehicle with no daily price on its site is "price on request", never on the public site
-select test.eq('price on request: the sprinter, the S63 and the Maybach', (select count(*) from vehicles where price_on_request), 3::bigint);
+select test.eq('price on request: the sprinter, the Suburban, the S63 and the Maybach', (select count(*) from vehicles where price_on_request), 4::bigint);
 select test.eq('price on request: none is on the public site', (select count(*) from vehicles v join vehicle_listings l on l.vehicle_id = v.id where v.price_on_request and l.status = 'published'), 0::bigint);
 select test.eq('price on request: Sales sees the flag and the Maybach''s hourly price',
   (select string_agg((c ->> 'price_on_request') || ':' || coalesce(c ->> 'price_note', ''), ';')
