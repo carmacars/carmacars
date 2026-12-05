@@ -618,7 +618,7 @@ jobs:
             if [ -n "${{ vars.APP_APPLE_TEAM_ID }}" ]; then echo "APP_APPLE_TEAM_ID=${{ vars.APP_APPLE_TEAM_ID }}"; fi
             if [ -n "${{ vars.APP_ANDROID_CERT_SHA256 }}" ]; then echo "APP_ANDROID_CERT_SHA256=${{ vars.APP_ANDROID_CERT_SHA256 }}"; fi
             echo "VIN_DECODER=vpic"
-            echo "LLM_PROVIDER=workers-ai"
+            echo "LLM_PROVIDER=local"
             echo "PHOTO_PROVIDER=cloudflare"
             echo "QUO_PROVIDER=quo"
             if [ -n "${{ vars.RENTALCOVER_API_BASE }}" ]; then echo "RENTALCOVER_API_BASE=${{ vars.RENTALCOVER_API_BASE }}"; fi

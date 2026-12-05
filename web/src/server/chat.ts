@@ -68,7 +68,7 @@ export async function answer(token: string, st: VisitorMessageState, text: strin
 export async function answerFailed(token: string, st: VisitorMessageState, e: unknown): Promise<void> {
   const msg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
   console.error('chat assistant', msg);
-  await rpc('server_chat_ai_reply', { p_token: token, p: { body: null, neurons: 0, model: st.model ?? 'workers-ai', ok: false, error: `error: ${msg}` } as unknown as Json }, SR).catch(() => undefined);
+  await rpc('server_chat_ai_reply', { p_token: token, p: { body: null, neurons: 0, model: st.model ?? 'local', ok: false, error: `error: ${msg}` } as unknown as Json }, SR).catch(() => undefined);
   await staffNote(token, failureNote(msg));
   await rpc('server_chat_handoff', { p_token: token, p_reason: 'the assistant is not available' }, SR);
 }

@@ -58,7 +58,7 @@ select test.eq('the 80% email is not sent once the 100% one goes', (select email
 select test.eq('the gates'' ceiling is the included allowance', (app.settings()).chat_ai_total_daily_neurons, 10000);
 select test.eq('live chat: the AI stops (the visitor reads that the assistant rests; the chat goes to a person)', (app.chat_budget() ->> 'ok')::boolean, false);
 select test.eq('search copy waits for tomorrow', ((app.seo_neurons_today() ->> 'all')::numeric < (app.settings()).chat_ai_total_daily_neurons), false);
-select test.eq('the staff assistant''s gate is closed', (app.usage_gate('workers_ai') ->> 'ok')::boolean, false);
+select test.eq('the staff assistant''s gate stays open (REQ-732, 5910: the server''s own model, no neuron share)', (app.usage_gate('workers_ai') ->> 'ok')::boolean, true);
 update usage_services set included = 20000 where service = 'workers_ai';
 select test.eq('an Admin raising the allowance raises the gates, never above Program settings', (app.settings()).chat_ai_total_daily_neurons, 10000);
 update usage_services set included = 5000 where service = 'workers_ai';

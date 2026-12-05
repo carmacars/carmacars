@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiBinding, cloudflareEnv, deploymentId, emailBinding, hostingTarget, internalUrl, restAi, selfFetcher, storageProviderFor } from './runtime.ts';
+import { cloudflareEnv, deploymentId, emailBinding, hostingTarget, internalUrl, selfFetcher, storageProviderFor } from './runtime.ts';
 import { cronEnabled, jobsForTick } from './cron-plan.ts';
 import type { JobsDue } from '../edge/cron-gate.ts';
 
@@ -21,44 +21,6 @@ test('cloudflareEnv: the bindings in a Worker, null outside one, never asked for
   assert.equal(await cloudflareEnv({}, worker(env)), env);
   assert.equal(await cloudflareEnv({}, noWorker), null);
   assert.equal(await cloudflareEnv(NODE, neverLoaded), null);
-});
-
-test('aiBinding: the Worker binding on Cloudflare, even when REST keys are set', async () => {
-  const AI = { run: async () => ({ response: 'from the binding' }) };
-  const ai = await aiBinding({ CLOUDFLARE_ACCOUNT_ID: 'acc', WORKERS_AI_API_TOKEN: 't' }, worker({ AI }));
-  assert.equal(ai, AI);
-});
-
-test('aiBinding: nothing without a Worker or without keys (the callers then use their fake)', async () => {
-  assert.equal(await aiBinding({}, noWorker), null);
-  // a local server without HOSTING_TARGET=node never calls Cloudflare, whatever keys the machine has
-  assert.equal(await aiBinding({ CLOUDFLARE_ACCOUNT_ID: 'acc', WORKERS_AI_API_TOKEN: 't' }, noWorker), null);
-  assert.equal(await aiBinding(NODE, neverLoaded), null);
-  assert.equal(await aiBinding({ ...NODE, CLOUDFLARE_ACCOUNT_ID: 'acc' }, neverLoaded), null);
-});
-
-test('aiBinding on Node: Workers AI over REST, with the model in the address and the result unwrapped', async () => {
-  const calls: Array<{ url: string; init: RequestInit }> = [];
-  const f = (async (url: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(url), init: init ?? {} });
-    return new Response(JSON.stringify({ success: true, result: { response: '{"a":1}', usage: { prompt_tokens: 3, completion_tokens: 2 } } }), { status: 200 });
-  }) as typeof fetch;
-  const ai = await aiBinding({ ...NODE, CLOUDFLARE_ACCOUNT_ID: 'acc 1', WORKERS_AI_API_TOKEN: 'tok' }, neverLoaded, f);
-  assert.ok(ai);
-  const out = await ai.run('@cf/meta/llama-3.1-8b-instruct-fp8-fast', { messages: [{ role: 'user', content: 'hi' }], max_tokens: 5 });
-  assert.deepEqual(out, { response: '{"a":1}', usage: { prompt_tokens: 3, completion_tokens: 2 } });
-  assert.equal(calls[0]!.url, 'https://api.cloudflare.com/client/v4/accounts/acc%201/ai/run/@cf/meta/llama-3.1-8b-instruct-fp8-fast');
-  const headers = calls[0]!.init.headers as Record<string, string>;
-  assert.equal(headers.authorization, 'Bearer tok');
-  assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), { messages: [{ role: 'user', content: 'hi' }], max_tokens: 5 });
-});
-
-test('restAi: a refusal throws with Cloudflare\'s code, as the binding does (the callers read 4006 and 429)', async () => {
-  const refused = (status: number, body: unknown) => (async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })) as typeof fetch;
-  await assert.rejects(restAi('a', 't', refused(429, { success: false, errors: [{ code: 4006, message: 'you have used up your daily free allocation of 10,000 neurons' }] })).run('@cf/m', {}),
-    (e: Error) => /4006/.test(e.message) && /neuron/.test(e.message) && /429/.test(e.message));
-  await assert.rejects(restAi('a', 't', refused(502, '<html>bad gateway</html>')).run('@cf/m', {}), /Workers AI 502/);
-  await assert.rejects(restAi('a', 't', refused(200, { success: false, errors: [{ code: 3036, message: 'rate limited' }] })).run('@cf/m', {}), /3036/);
 });
 
 test('internalUrl: the same path on the app\'s own port when INTERNAL_ORIGIN is set', () => {

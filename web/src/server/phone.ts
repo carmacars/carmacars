@@ -9,7 +9,7 @@ import { isLate, parseQuoEvent, transcriptText, verifyQuoSignature, type PhoneEv
 
 // The business phone line (migration 0085): what the Worker does with Quo. The database decides (matching, the
 // missed-call rule, opt-outs, templates, who may do what); this file verifies deliveries, sends texts through Quo from
-// the CarmaCars number and calls Workers AI for drafts and summaries within the database's allowance.
+// the CarmaCars number and asks the server's own model for drafts and summaries (REQ-732).
 const SR = { role: 'service_role' as const };
 type Send = { id: string; to: string; body: string };
 
@@ -79,16 +79,6 @@ const SUMMARY_SCHEMA = { type: 'object', properties: { summary: { type: 'string'
 const DRAFT_SCHEMA = { type: 'object', properties: { reply: { type: 'string' } }, required: ['reply'] };
 const clean = (s: string, max: number) => s.replace(/\s+/g, ' ').replace(/\u2014/g, ',').replace(/\u2013/g, '-').trim().slice(0, max);
 
-/** The usage guard (0080): Workers AI is paused for the day once its included allowance is used (or all AI use of the day
- *  reached the cap). The phone line's own budget (phone_ai_daily_neurons) still applies on top. A guard that cannot be
- *  read does not stop the phone line. */
-async function workersAiPaused(): Promise<boolean> {
-  try {
-    const g = (await rpc('server_usage_gate', { p_service: 'workers_ai' }, SR)) as unknown as { paused?: boolean; used?: number | string; all_cap?: number | string };
-    return g.paused === true || (g.all_cap !== undefined && g.used !== undefined && Number(g.used) >= Number(g.all_cap));
-  } catch { return false; }
-}
-
 /** The five-minute job: booking texts that are due, the AI one-liners of calls Quo did not summarise, and (0190) the
  *  Quo contacts of people who changed. A failure of one part never stops the other. */
 export async function runPhoneJob(): Promise<Record<string, unknown>> {
@@ -126,18 +116,17 @@ async function runTextsJob(): Promise<Record<string, unknown>> {
   const due = (await rpc('server_phone_due', { p_limit: 20 }, SR)) as unknown as { texts: Send[]; summaries: Array<{ id: string; transcript: PhoneEvent['transcript'] | null }>; ai: Budget; from: string | null };
   const sent = await sendTexts(due.texts, due.from);
   let summaries = 0;
-  if (due.summaries.length && due.ai.ok && due.ai.summaries && await workersAiPaused()) due.ai.ok = false;
   for (const s of due.summaries) {
     const text = transcriptText(s.transcript);
     if (!text || !due.ai.ok || !due.ai.summaries) { await rpc('server_phone_summary', { p: { id: s.id, summary: '', ok: false, neurons: 0, error: !text ? 'no transcript' : 'AI allowance used or off' } as unknown as Json }, SR); continue; }
     const t0 = Date.now();
-    const gen = await textGenerator(due.ai.model, 20_000);
+    const gen = await textGenerator(due.ai.model);
     const r = await gen.generate<{ summary: string }>({ task: 'phone_summary', maxOutputTokens: 80, temperature: 0.2, schema: SUMMARY_SCHEMA,
       system: 'You summarise phone calls of CarmaCars, a car rental company in Toronto, for its staff. Answer in JSON {"summary": "..."}: one plain sentence of at most 20 words saying what the caller wanted and what was agreed. No names of insurers, no long dashes, nothing that is not in the transcript.',
       prompt: `<transcript>\n${text}\n</transcript>` });
     await rpc('server_phone_summary', { p: { id: s.id, summary: r.ok ? clean(r.data.summary ?? '', 200) : '', ok: r.ok, neurons: r.usage?.neurons ?? 0, error: r.ok ? null : r.message, duration_ms: Date.now() - t0 } as unknown as Json }, SR);
     summaries++;
-    due.ai.ok = false; // one model call per run keeps the job light; the rest wait five minutes
+    due.ai.ok = false; // one model call per run keeps the job light; the rest wait five minutes (the local queue is shared)
   }
   return { ok: true, sent: sent.filter((x) => x.ok).length, failed: sent.filter((x) => !x.ok).length, summaries };
 }
@@ -186,9 +175,9 @@ export async function staffReply(d: Door, id: string, body: string): Promise<{ o
 /** A suggested reply (never sent): from the conversation, the booking and the site's facts. */
 export async function staffDraft(d: Door, id: string): Promise<{ ok: boolean; draft?: string; error?: string }> {
   const c = (await d('va_do', 'phone_draft', { id })) as { ai: Budget; who: string; booking: Record<string, unknown> | null; site: Record<string, unknown>; messages: Array<Record<string, unknown>> };
-  if (!c.ai.ok || await workersAiPaused()) return { ok: false, error: 'The AI allowance for today is used. Write the reply yourself.' };
+  if (!c.ai.ok) return { ok: false, error: 'The AI is switched off. Write the reply yourself.' };
   const t0 = Date.now();
-  const gen = await textGenerator(c.ai.model, 20_000);
+  const gen = await textGenerator(c.ai.model);
   const r = await gen.generate<{ reply: string }>({ task: 'phone_draft', maxOutputTokens: 160, temperature: 0.3, schema: DRAFT_SCHEMA,
     system: 'You draft text message replies for CarmaCars staff (car rental, Toronto). Answer in JSON {"reply": "..."}: one short, friendly text under 300 characters, signed "CarmaCars". Use only the facts given. Never quote a price, promise a car, a discount or a refund, or mention insurance or coverage; if they ask for any of that, say a team member will confirm. No long dashes. A person reviews and sends it.',
     prompt: `<who>${c.who}</who>\n<site>${JSON.stringify(c.site)}</site>\n<booking>${JSON.stringify(c.booking)}</booking>\n<conversation>\n${c.messages.map((m) => `${m.from === 'customer' ? 'Customer' : 'CarmaCars'} (${String(m.at)}): ${String(m.text ?? '')}`).join('\n')}\n</conversation>` });
