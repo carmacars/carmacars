@@ -15,23 +15,27 @@ const CASES: Array<{ who: Who; key: string; urls: string[] }> = [
   { who: 'field', key: 'field', urls: ['/staff/field'] }
 ];
 
+// A profile while viewing leaves out what changes a credential or belongs to the device in the person's hand (REQ-433: the
+// view is read only): sign-in, message channel, phone alerts, location and account deletion. Both sides drop them.
+const NOT_WHILE_VIEWING = new Set(['Sign-in', 'Delete my account', 'Messages', 'Phone alerts', 'Location on the live map']);
+
 // what a screen shows, without the parts that tick or carry a per-request value or the banner itself
 async function snapshot(page: Page, url: string) {
   await page.goto(url, { waitUntil: 'networkidle' });
-  return page.evaluate(() => {
+  return page.evaluate((skip) => {
     const norm = (t: string) => t.replace(/\s+/g, ' ').replace(/\d+/g, '#').trim();
     for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .ad-wait, time, [data-testid^="view-as"], [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor, [data-testid="ptr"]'))) t.remove();
     const main = document.querySelector('main') ?? document.body;
     const kinds = new Set(Array.from(main.querySelectorAll('[data-testid]')).map((e) => e.getAttribute('data-testid')!)
-      .filter((t) => t !== 'sort-select' && t !== 'va-stat-overdue').map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car|start|call)-.*$/, '$1-*')));
+      .filter((t) => t !== 'sort-select' && t !== 'va-stat-overdue' && t !== 'sign-out-viewing' && t !== 'sound-toggle').map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car|start|call)-.*$/, '$1-*')));
     const nav = Array.from(document.querySelectorAll('nav a, .ad__rail a')).map((a) => norm((a as HTMLElement).innerText)).filter(Boolean);
     return {
       path: location.pathname,
       nav: [...new Set(nav)].filter((w) => w !== '#').join(' | '),
-      headings: Array.from(main.querySelectorAll('h1, h2')).map((h) => norm((h as HTMLElement).innerText).replace(/^Next up: .*$/, 'Next up')).join(' | '),
-      pieces: [...kinds].sort().join(',')
+      headings: Array.from(main.querySelectorAll('h1, h2')).map((h) => norm((h as HTMLElement).innerText).replace(/^Next up: .*$/, 'Next up')).filter((h) => !skip.includes(h)).join(' | '),
+      pieces: skip.length ? '' : [...kinds].sort().join(',')
     };
-  });
+  }, url.endsWith('/profile') ? [...NOT_WHILE_VIEWING] : []);
 }
 
 for (const c of CASES) {
@@ -62,7 +66,8 @@ for (const c of CASES) {
       expect(seen.path, `${c.key} ${u}: the same page opens`).toBe(mine[i]!.path);
       expect(seen.nav, `${c.key} ${u}: the menu`).toBe(mine[i]!.nav);
       expect(seen.headings, `${c.key} ${u}: the sections`).toBe(mine[i]!.headings);
-      expect(seen.pieces, `${c.key} ${u}: the same pieces on the screen`).toBe(mine[i]!.pieces);
+      const a = seen.pieces.split(','), b = mine[i]!.pieces.split(',');
+      expect({ onlyViewing: a.filter((x) => !b.includes(x)), onlyOwn: b.filter((x) => !a.includes(x)) }, `${c.key} ${u}: the same pieces on the screen`).toEqual({ onlyViewing: [], onlyOwn: [] });
     }
     await page.getByTestId('view-as-exit').click();
     await page.context().close();

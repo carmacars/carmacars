@@ -12,12 +12,12 @@ async function inFront(page: Page) {
   await expect(dlg).toBeVisible();
   const cal = dlg.locator('.popover:not([hidden])').first();
   await expect(cal, 'the calendar opens').toBeVisible();
-  const ok = await cal.evaluate((el) => {
+  // the calendar settles (it is placed after it opens): poll until the element at its centre belongs to it
+  await expect.poll(() => cal.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 120));
     return { inDialog: !!el.closest('dialog[open]'), hit: !!top && el.contains(top), inside: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 };
-  });
-  expect(ok, 'the calendar is in the dialog, on top, and on screen').toEqual({ inDialog: true, hit: true, inside: true });
+  }), { message: 'the calendar is in the dialog, on top, and on screen' }).toEqual({ inDialog: true, hit: true, inside: true });
   return { dlg, cal };
 }
 
@@ -31,14 +31,17 @@ for (const where of [
     await signInAs(page, await mkPerson(sql, 'admin', 'datepick'));
     await sql.end();
     await page.goto(where.path, { waitUntil: 'networkidle' });
+    // the monthly run sits in a fold under the owner invoices
+    if (where.path === '/admin/owner-money') await page.getByText('The monthly run and tracker invoices').click();
     await page.getByRole('button', { name: where.button }).first().click();
     const field = page.locator('dialog[open]').getByLabel(where.label);
-    await field.click();
+    const opener = page.locator('dialog[open]').getByRole('button', { name: 'Open calendar' });
+    await opener.click();
     const first = await inFront(page);
     await first.cal.getByRole('button', { name: 'Done' }).click();
     await expect(first.cal).toBeHidden();
     // reopen: the calendar is in front again
-    await field.click();
+    await opener.click();
     const again = await inFront(page);
     // pick a day: the date is written and the dialog stays open
     const before = await field.inputValue();
