@@ -5,6 +5,7 @@ import { caught } from '@/server/caught';
 import { CACHE_MS } from '@/features/live-map/config';
 import { MAP_PARTS, mergeParts, toView, type FleetCar, type MapPart, type MapView, type RawMap } from '@/features/live-map/model';
 import { stateOf, withDemo, type Fleet } from '@/features/tracking/model';
+import { staleKeeper } from '@/features/live-map/stale';
 
 // The Live map's read (migration 0242; 1080: a call per layer, at once): through the door (admin_read live_map; the database checks the Admin
 // again), kept 20 seconds in this Worker instance so a TV and a laptop refreshing together cost one read. The answer is
@@ -25,11 +26,26 @@ async function readParts(userId: string, call: 'admin_read' | 'va_read', aal?: '
 }
 let pending: Promise<RawMap> | null = null;
 
+// REQ-719: a busy database fails every layer at once; the last good answer of this reader (5 minutes) is shown instead of nothing
+const lastGood = staleKeeper<RawMap>();
+async function readOrStale(userId: string, call: 'admin_read' | 'va_read', aal?: 'aal1' | 'aal2' | null): Promise<RawMap> {
+  const key = `${call}:${userId}`;
+  try {
+    const data = await readParts(userId, call, aal);
+    if (!data.failed?.length) lastGood.remember(key, data);
+    return data;
+  } catch (e) {
+    const old = lastGood.fallback(key, e);
+    if (old) { caught('/api/staff/live-map', 'live map served from its last good answer', null)(e); return old; }
+    throw e;
+  }
+}
+
 export async function liveMap(adminId: string, contact: boolean, aal?: 'aal1' | 'aal2' | null): Promise<MapView> {
   const now = Date.now();
   const keep = env().APP_ENV === 'production' ? CACHE_MS : 0;
   if (!kept || now - kept.at >= keep) {
-    pending ??= readParts(adminId, 'admin_read', aal).then((data) => { kept = { at: data.failed?.length ? 0 : Date.now(), data }; return data; }).finally(() => { pending = null; });
+    pending ??= readOrStale(adminId, 'admin_read', aal).then((data) => { kept = { at: data.failed?.length ? 0 : Date.now(), data }; return data; }).finally(() => { pending = null; });
     await pending;
   }
   const raw = kept!.data as RawMap & { tracker_demo?: boolean };
@@ -55,5 +71,5 @@ async function demoFleet(adminId: string, aal?: 'aal1' | 'aal2' | null): Promise
  *  (the database checks the function again and leaves out the fleet layer and the money). Read afresh each time: the
  *  answer depends on the person. */
 export async function staffLiveMap(userId: string, contact: boolean, aal?: 'aal1' | 'aal2' | null): Promise<MapView> {
-  return toView(await readParts(userId, 'va_read', aal), contact);
+  return toView(await readOrStale(userId, 'va_read', aal), contact);
 }

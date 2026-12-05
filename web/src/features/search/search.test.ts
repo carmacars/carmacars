@@ -37,3 +37,16 @@ test('the lists link only to this site, each once', () => {
   const keys = [...PORTALS, ...PAGES].map((i) => `${i.h} ${i.t}`);
   assert.equal(new Set(keys).size, keys.length);
 });
+
+import { openableGroups } from './openable.ts';
+
+test('BR-453: a search leaves out the rows whose page the person cannot open', () => {
+  const groups = [
+    { key: 'renters', label: 'Renters', rows: [{ title: 'Owner Lead', href: '/staff/renters?id=1&q=x' }] },
+    { key: 'cars', label: 'Cars', rows: [{ title: 'Camry', href: '/staff/vehicles/9' }, { title: 'Lead', href: '/staff/sales-leads/5' }] }];
+  const sales = (p: string) => !p.startsWith('/staff/renters') && !p.startsWith('/staff/vehicles/');
+  const out = openableGroups(groups, sales);
+  assert.deepEqual(out.map((g) => g.key), ['cars']);
+  assert.deepEqual(out[0]!.rows.map((r) => r.href), ['/staff/sales-leads/5']);
+  assert.equal(openableGroups(groups, () => true).length, 2);
+});
