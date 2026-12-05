@@ -5502,9 +5502,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A booked live interview appears on the manager's schedule with a notice.
 
 ### REQ-566 Processes clearer and easier everywhere
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Dec 4 21:10 map of every open staff report (Admin connector bug_reports_list, 22 open) to the branch that fixes it: handover photos not findable BR-451, 452 (okpohg, REQ-713: Returned opens the full photo form); All leads tab switching to Mine BR-454, 457, lead page and owner search crash BR-453, 460, Visitors page BR-442, 444, 445 (ffptnw); calls and "servers busy" BR-441, 443, 446, 447, 455, 458, 459, 462 (19zwb9 load fix, 2v4rw0 extensions); offer would not send BR-463 (366bqq); 01 Motors car year BR-464 (waits on the owner). Bookings already show Next step (one button for that step). Done when all of these are live and no new confusion report comes in for a week.
+- Test: GAP
 - Asked: Dec 2 20:40
 - Owner: "everyone is confused by all of the processes"
 - Rule: Review every staff process and make each step, button and message clearer.
