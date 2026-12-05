@@ -22,7 +22,7 @@ interface Version {
 interface State {
   booking_id: string; booking_number: string; status: string; plan_state: string; pending: { kind: string; material: boolean; changes: unknown[] } | null;
   versions: Version[]; waiting: { version_no: number; signers: Array<{ id: string; name: string; role: string; token: string }> } | null;
-  missing: Missing[]; overrides: Array<{ at: string; reason: string; by: string | null }>; job: { due_at: string; attempts: number; last_error: string | null } | null; is_admin: boolean;
+  missing: Missing[]; overrides: Array<{ at: string; reason: string; by: string | null }>; job: { due_at: string; attempts: number; last_error: string | null } | null; is_admin: boolean; /** 5921: Admin or staff who check cars out */ can_override?: boolean;
   /** 0195: the blanks the renter fills in from their account */
   renter_missing?: Array<{ key: string; label: string }>;
   /** 0183: every printed field with its value */
@@ -74,7 +74,7 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
           </details>
         </>}
         {(s.renter_missing?.length ?? 0) > 0 && ['pending_payment', 'confirmed', 'on_rent'].includes(s.status) && <p className="small" role="status" data-testid="agreement-renter-waiting"><b>Waiting for the renter&apos;s details:</b> {s.renter_missing!.map((m) => m.label).join('; ')}. Their account asks before they sign and pay; you can fill them below.</p>}
-        <MissingFields booking={s.booking_id} missing={s.missing} refresh={refresh} isAdmin={s.is_admin} overrides={s.overrides} />
+        <MissingFields booking={s.booking_id} missing={s.missing} refresh={refresh} isAdmin={s.can_override ?? s.is_admin} overrides={s.overrides} />
         {s.wording?.is_admin ? <AgreementWording booking={s.booking_id} refresh={refresh} now={s.wording.wording} history={s.wording.history}
             clauses={CLAUSES.map((c) => ({ code: c.code, part: c.part, title: c.title, removable: c.removable, editable: c.editable, standard: standardText(c.code) }))} />
           : s.wording && Object.keys(s.wording.wording).length > 0 && <p className="small" data-testid="agreement-wording-note">{Object.keys(s.wording.wording).length} clause{Object.keys(s.wording.wording).length === 1 ? ' is' : 's are'} worded for this booking by an Admin.</p>}
