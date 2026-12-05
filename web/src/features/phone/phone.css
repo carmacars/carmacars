@@ -137,3 +137,17 @@
     --vc-on: var(--white); --vc-on-fg: var(--black); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 56px -18px rgb(0 0 0 / 0.9); }
   .vc-ctl:hover .vc-ctl__b, .vc-key:hover { background: var(--grey-700); }
 }
+
+/* REQ-638: the minimized call: a bar at the top of the screen (a phone) or the bottom left (a computer), the page stays usable */
+.vc-bar { --vc-end: var(--red-600); position: fixed; z-index: 61; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); display: flex; align-items: center; gap: 8px;
+  padding: 6px 6px 6px 12px; border-radius: var(--r-pill); background: var(--black); color: var(--white); box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.5); }
+.vc-bar__open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vc-bar__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ui-ok); }
+.vc-bar__who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vc-bar__st { flex: none; color: var(--grey-300); font-variant-numeric: tabular-nums; }
+.vc-bar__b { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--grey-800); color: var(--white); cursor: pointer; }
+.vc-bar__b.is-on { background: var(--white); color: var(--black); }
+.vc-bar__b:disabled { opacity: 0.45; }
+.vc-bar__b--end { background: var(--vc-end); }
+.vc-bar__b--end .vc-ic { transform: rotate(135deg); }
+@media (min-width: 48rem) { .vc-bar { top: auto; right: auto; left: 16px; bottom: 16px; width: 22rem; } }
