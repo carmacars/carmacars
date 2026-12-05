@@ -313,7 +313,7 @@ async function processPhoto(d: WorkerDeps, j: JobContext, b: Budget, used: { tra
   // may be asked (gemini_wait), so a fleet-wide redo finishes over the following days by itself
   const strictFail = (why: string, wait?: string | null): JobResult => ({ ok: false, provider: 'gemini', error: `${GEMINI_ONLY}${why}. The photo was not changed.`, retryable: false,
     ...(wait === 'limit' || wait === 'quota' ? { output: { gemini_wait: wait } } : {}) });
-  if (strict && !d.showroomAi) return strictFail('Gemini is not set up on the website (no GEMINI_API_KEY)');
+  if (strict && !d.showroomAi) return strictFail('Gemini photos are made in Admin > Listings > Gemini studio (REQ-774)');
   if (strict && !(p.rebackground && sceneOf(p) === 'showroom')) return strictFail('only an outside photo in the showroom is made with Gemini');
   const fb: typeof fallback = strict ? async (_d, _j, reason, message) => strictFail(`${reason}: ${message}`) : fallback;
   // a photo that never goes on the website (the odometer) is kept as it was taken
@@ -996,7 +996,7 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const car: CarFacts = inp.car ?? { model: p.model ?? null };
   const no = (why: string, extra: Record<string, unknown> = {}, wait: string | null = null): R45Made =>
     ({ pass: false, why, wait, output: { r45: { pass: false, spec: R45_SPEC, why, generated, ...(wait ? { wait } : {}), ...extra } } });
-  if (!d.angleAi || !d.checkPhoto) return no('Gemini is not set up on the website (no GEMINI_API_KEY)', {}, 'no_key');
+  if (!d.angleAi || !d.checkPhoto) return no('Gemini photos are made in Admin > Listings > Gemini studio (REQ-774)', {}, 'no_key');
   const paths = generated ? (inp.sources ?? []).slice(0, 3) : [p.original_path];
   const real: Array<{ bytes: Uint8Array; contentType: string }> = [];
   for (const path of paths) { const m = await forModel(await d.files.getPrivate(path).catch(() => null)); if (m) real.push(m); }
