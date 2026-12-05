@@ -25,7 +25,9 @@ create function test.xa_v(p_id text, p_cents bigint, p_status text default 'succ
 -- ================================================================ 1. the switch
 select test.eq('Airwallex is the card processor in force',
   (select card_provider from program_settings where effective_from <= now() order by effective_from desc limit 1), 'airwallex');
-select test.eq('the first dated row keeps the processor it had', (select card_provider from program_settings order by effective_from limit 1), 'stripe');
+-- 5730 keeps stripe and helcim as names a dated history row may hold (the migration moves only the row in force and later ones)
+select test.ok('stripe and helcim stay valid names for history rows',
+  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'program_settings_card_provider_check') ~ 'stripe.*helcim|helcim.*stripe');
 select test.throws('another processor name is refused', $$update program_settings set card_provider = 'square'$$, 'check');
 
 -- ================================================================ 2. a payment link paid in Airwallex, linked to its booking

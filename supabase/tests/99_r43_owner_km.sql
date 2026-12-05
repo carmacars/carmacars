@@ -44,8 +44,9 @@ select test.throws('upcoming, billed to the renter by a payment link, no "Do not
 insert into test.k43 select 'ph', app.door(test.id('rq43k_admin'), 'aal2', 'ops_do', 'manual_rental_create', test.k43mr(jsonb_build_object('do_not_email', true), 2));
 select test.ok('upcoming, "Do not email", phone only: saved with no email', (test.k43b('ph')).id is not null and (select email is null and user_id is null from renters where id = (test.k43b('ph')).renter_id));
 select test.eq('a task asks staff to add the email (the agreement waits)', (select count(*) from tasks where booking_id = (test.k43b('ph')).id and task_type = 'renter_email_needed'), 1::bigint);
-select test.throws('upcoming, neither phone nor email, not insurer-billed: refused', $$ select app.door(test.id('rq43k_admin'), 'aal2', 'ops_do', 'manual_rental_create',
-  test.k43mr(jsonb_build_object('do_not_email', true, 'renter', jsonb_build_object('full_name', 'No Contact', 'date_of_birth', '1980-01-01')), 8)) $$, '%email address or phone%');
+-- (5560, REQ-607) neither an email nor a phone is needed on any rental
+select test.lives('upcoming, neither phone nor email, not insurer-billed: saved (REQ-607)', $$ select app.door(test.id('rq43k_admin'), 'aal2', 'ops_do', 'manual_rental_create',
+  test.k43mr(jsonb_build_object('do_not_email', true, 'renter', jsonb_build_object('full_name', 'No Contact', 'date_of_birth', '1980-01-01')), 8)) $$);
 -- do not email: no email needed, a phone is
 insert into test.k43 select 'dne', app.door(test.id('rq43k_admin'), 'aal2', 'ops_do', 'manual_rental_create',
   test.k43mr(jsonb_build_object('do_not_email', true, 'renter', jsonb_build_object('full_name', 'Dee Notemail', 'date_of_birth', '1980-01-01', 'mobile', '4165550144')), 12));

@@ -39962,7 +39962,6 @@ export type Database = {
       admin_do: { Args: { p_admin: string; p_action: string; p?: Json }; Returns: Json };
       admin_gate: { Args: { p_user: string }; Returns: Json };
       admin_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
-      manager_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
       admin_issue_tracker_install_invoices: { Args: { p_admin: string; p_owner?: string; p_vehicles?: string[] }; Returns: Json };
       admin_issue_upfront_invoices: { Args: { p_owner: string; p_admin: string; p_vehicles?: string[] }; Returns: Json };
       admin_list: { Args: { p_admin: string; p_rel: string; p?: Json }; Returns: Json };
@@ -40055,6 +40054,7 @@ export type Database = {
       live_poll: { Args: { p_topics: string[] }; Returns: Json };
       load_form_draft: { Args: { p_form_code: string; p_user?: string; p_token?: string; p_entity_table?: string; p_entity_id?: string }; Returns: Json };
       maintenance_cost_for: { Args: { p_make: string; p_segment: string }; Returns: Json };
+      manager_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
       mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number };
       model_hub: { Args: { p_hub: string }; Returns: Json };
       model_hubs: { Args: never; Returns: Json[] };
@@ -40917,7 +40917,7 @@ export type Database = {
       server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
       server_wallet_pending: { Args: never; Returns: Json };
       server_wallet_pushed: { Args: { p_serials: string[] }; Returns: undefined };
-      server_wallet_register: { Args: { p_device: string; p_type: string; p_serial: string; p_push: string | null }; Returns: undefined };
+      server_wallet_register: { Args: { p_device: string; p_type: string; p_serial: string; p_push: string }; Returns: undefined };
       server_wallet_serials: { Args: { p_device: string; p_type: string; p_since: number }; Returns: Json };
       server_wallet_trips: { Args: { p_user: string }; Returns: number };
       server_wallet_unregister: { Args: { p_device: string; p_type: string; p_serial: string }; Returns: undefined };

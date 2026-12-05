@@ -124,7 +124,10 @@ create function app.tg_contact_phone_outbox() returns trigger language plpgsql s
 begin
   if new.kind <> 'staff' then return new; end if;
   if new.sent_by is not null then perform app.contact_refuse(new.body);
-  elsif coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0 then
+  elsif coalesce(array_length(app.contact_leaks(new.body), 1), 0) > 0
+        -- a text to our own team (an alert with the renter's phone, REQ-0970) is not a text to a customer
+        and not exists (select 1 from users u where app.phone_e164(u.phone) = app.phone_e164(new.to_number)
+                          and (exists (select 1 from staff_profiles sp where sp.user_id = u.id) or exists (select 1 from user_roles ur where ur.user_id = u.id and ur.role = 'admin'))) then
     perform app.contact_log_removed('sms', new.body, null); new.body := app.contact_scrub(new.body);
   end if;
   return new;

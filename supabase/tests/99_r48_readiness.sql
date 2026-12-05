@@ -70,6 +70,8 @@ select test.mk_booking('CC-RR3', 'R8QB', 'r8q_paul', to_char(now() at time zone 
   to_char(now() at time zone 'America/Toronto' + interval '32 days', 'YYYY-MM-DD 10:00'), 'confirmed');
 update bookings set coverage_option = 3 where id = test.id('booking:CC-RR3');
 select test.mk_line('CC-RR3', 'coverage_sold', 3000);
-select test.eq('paid: counted once, and Approve all confirms it', (test.rr_review('CC-RR3') ->> 'waiting') || '|' || (select r ->> 'approved' from app.doc_review_approve_all(test.id('r8q_admin'), jsonb_build_object('booking', 'CC-RR3')) r), '1|1');
+-- (5620, REQ-734) a paid Protection Plan confirms itself: nothing waits for staff, Approve all has nothing to confirm
+select test.eq('paid: confirmed by itself, nothing waits, Approve all approves nothing', (test.rr_review('CC-RR3') ->> 'waiting') || '|' || (select r ->> 'approved' from app.doc_review_approve_all(test.id('r8q_admin'), jsonb_build_object('booking', 'CC-RR3')) r)
+  || '|' || (app.coverage_state(test.id('booking:CC-RR3')) ->> 'confirmed'), '0|0|true');
 
 select test.ok('the renter''s coverage read carries the same needs', app.renter_coverage(test.id('booking:CC-RR1')) ? 'needs');
