@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { BOOKING_SECTIONS, bookingSection, shows } from '@/features/booking-sections/sections';
 import { BookingCarSection } from '@/features/booking-sections/BookingCarSection';
 import { ReopenOffer } from '@/features/offers/ReopenOffer';
+import { ReviveBooking } from '@/features/offers/ReviveBooking';
 import { BookingInsurer, type BookingInsurerData } from '@/features/insurers/BookingInsurer';
 import { InsurerClaimEdit, type AdjusterOpt } from '@/features/insurers/InsurerClaimEdit';
 import { StaffDocUpload } from '@/features/admin/StaffDocUpload';
@@ -317,6 +318,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           ...(can.admin || (b as R).sales_choice ? [] : [{ name: 'sales_choice', label: 'Who found this client?', type: 'select' as const, required: true, options: [['sourced', 'I sourced this client'], ['for_carmacars', 'Entered for CarmaCars']] as Array<[string, string]> }])]} refresh={refresh} />}
         {can.offer && b.status === 'offered' && <Act action="approve_offer_by_phone" payload={{ ...P, expected_version: b.current_offer_version }} label="Renter approved by phone" title="Renter approved by phone" fields={[{ name: 'override_reason', label: 'Reason, if the licence is not uploaded yet (Admin)', type: 'text', hint: 'Optional. The licence is checked before handover either way.' }]} confirm="Record that the renter approved this offer on the phone. The history shows it was staff." refresh={refresh} />}
         {can.offer && b.status === 'expired' && <ReopenOffer booking={b.id} pickupAt={b.pickup_at} returnAt={b.return_at} refresh={refresh} />}
+        {can.admin && b.status === 'expired' && <ReviveBooking booking={b.id} refresh={refresh} />}
         {can.admin && ['confirmed', 'requested', 'offered', 'pending_payment', 'tentative'].includes(b.status) && !b.handed_over_at && (b.placeholder?.on
           ? <Act action="booking_placeholder" payload={{ ...P, on: false }} label="Make it a real booking" fields={[{ name: 'reason', label: 'Why', type: 'text', required: true }]} refresh={refresh} testId="placeholder-off" />
           : <Act action="booking_placeholder" payload={{ ...P, on: true }} label="Mark as a placeholder" confirm="A placeholder (for an insurer, or a hold) never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket. The owner sees only that the car is unavailable." fields={[{ name: 'reason', label: 'What it is for', type: 'text', placeholder: 'Insurance or a hold' }]} refresh={refresh} testId="placeholder-on" />)}

@@ -30,7 +30,7 @@ export const dynamic = 'force-dynamic';
 const SR = { role: 'service_role' as const };
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
-const BOOK_NOW_TOOLS = ['send_offer', 'create_offer', 'book_offer_now'];
+const BOOK_NOW_TOOLS = ['send_offer', 'create_offer', 'book_offer_now', 'revive_booking'];
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
