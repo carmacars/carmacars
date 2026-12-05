@@ -132,3 +132,11 @@ test('the value section compares the cars we bought with their Black Book value 
     costFacts: { costs: [], value: { black_book_cents: 3000000, purchase_cents: 4000000, n_purchase: 2, black_book_of_bought_cents: 3000000, n: 2, msrp_cad: null, ask_min_cents: null, ask_max_cents: null } } });
   assert.match(d.sections.find((x) => x.id === 'value')!.paras.join(' '), /We paid \$40,000 on average for 2 of these cars.*\$30,000, 25% below what we paid/);
 });
+
+test('Wikidata: the generation of a model year is a named generation in production that year, never a variant (REQ-678)', () => {
+  const bind = (id: string, label: string, start: string, end?: string) => ({ model: { value: `http://www.wikidata.org/entity/${id}` }, modelLabel: { value: label }, start: { value: start }, ...(end ? { end: { value: end } } : {}) });
+  const answer = { results: { bindings: [bind('Q1', 'Toyota Corolla', '1966-01-01'), bind('Q2', 'Toyota Corolla (E210)', '2018-01-01'), bind('Q3', 'Toyota Corolla (E170)', '2013-01-01', '2019-01-01'), bind('Q4', 'Toyota Corolla GR', '2022-01-01')] } };
+  const rows = wikidataRows(answer, [{ make: 'Toyota', model: 'Corolla', year: 2019 }, { make: 'Toyota', model: 'Corolla', year: 2023 }, { make: 'Toyota', model: 'Corolla', year: 2005 }], AT).filter((r) => r.field === 'generation');
+  assert.deepEqual(rows.map((r) => [r.year, r.value]), [[2019, 'Toyota Corolla (E210)'], [2023, 'Toyota Corolla (E210)']]);
+  assert.equal(rows[0]!.source, 'wikidata');
+});

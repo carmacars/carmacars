@@ -33,3 +33,7 @@ select app.door(test.id('rcx_admin'), '', 'admin_do', 'vehicle_purchase_set', js
 select test.eq('purchase: the average and the Black Book of the same cars', (public.vehicle_cost_facts('Cfmake', 'Cfmodel', 2023) #>> '{value,purchase_cents}') || '/' || (public.vehicle_cost_facts('Cfmake', 'Cfmodel', 2023) #>> '{value,black_book_of_bought_cents}'), '4000000/3000000');
 select test.throws('purchase: customer service cannot set it', format($$select app.door(%L, '', 'ops_do', 'vehicle_purchase_set', '{}')$$, test.id('rcx_cs')), '');
 select test.throws('purchase: zero is refused', format($$select app.vehicle_purchase_set(%L, jsonb_build_object('vehicle_id', %L, 'purchase_price_cents', 0))$$, test.id('rcx_admin'), test.id('vehicle:rcx1')), 'more than zero');
+-- 5973: the new spec fields are accepted, with a source
+insert into vehicle_specs (make, model, year, field, value, source, source_url, fetched_at) values ('Cfmake', 'Cfmodel', 2023, 'generation', 'Cfmake Cfmodel (X1)', 'wikidata', 'https://www.wikidata.org/wiki/Q1', now());
+select test.eq('specs: a generation is stored', (select count(*)::int from vehicle_specs where make = 'Cfmake' and field = 'generation'), 1);
+select test.throws('specs: an unknown field is still refused', $$insert into vehicle_specs (make, model, year, field, value, source, source_url, fetched_at) values ('Cfmake', 'Cfmodel', 2023, 'invented', 'x', 'oem', 'https://example.test', now())$$, 'vehicle_specs_field_check');
