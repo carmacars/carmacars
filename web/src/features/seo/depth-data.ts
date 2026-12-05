@@ -79,7 +79,7 @@ export async function vehicleDepth(o: { path: string; name: string; make: string
   const [facts, specs, maint, rivals, events, costFacts] = await Promise.all([getDepthFacts(), getSpecs(o.make, o.model, o.year), getMaintenance(o.make, o.segment), getRivals(o.make, o.model, o.year), getEvents(), getCostFacts(o.make, o.model, o.year)]);
   const mine = specs.filter((r) => !r.trim || !o.trim || r.trim.toLowerCase() === o.trim.toLowerCase());
   return buildDepth({ path: o.path, facts, cars: o.inv.exact.map(depthCar), fallbackCars: [...o.inv.same_model, ...o.inv.similar].map(depthCar),
-    vehicle: { name: o.name, specs: mine, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint, safety: o.safety ?? null }, compare: o.compare ?? null, rivals, events: upcomingEvents(events), costFacts,
+    vehicle: { name: o.name, specs: mine, year: o.year, segment: o.segment, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint, safety: o.safety ?? null }, compare: o.compare ?? null, rivals, events: upcomingEvents(events), costFacts,
     related: { cars: [...o.inv.exact, ...o.inv.same_model, ...o.inv.similar].slice(0, 8).map((c) => ({ href: c.path, label: `${depthCar(c).name} for rent` })),
       places: o.related ?? [] } });
 }
