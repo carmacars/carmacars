@@ -11,7 +11,7 @@ const dollars = (cents: number) => (cents / 100).toFixed(2);
 export function landingServiceLd(o: { base: string; path: string; name: string; areas: string[]; carCount: number; minDailyCents: number | null; maxDailyCents?: number | null }) {
   const offer = o.minDailyCents !== null && o.carCount > 0
     ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'CAD', lowPrice: dollars(o.minDailyCents), ...(o.maxDailyCents ? { highPrice: dollars(o.maxDailyCents) } : {}),
-        offerCount: o.carCount, url: o.base + o.path, availability: 'https://schema.org/InStock' } }
+        url: o.base + o.path, availability: 'https://schema.org/InStock' } }
     : {};
   return { '@type': 'Service', '@id': `${o.base}${o.path}#service`, name: o.name, serviceType: 'Car rental', url: o.base + o.path,
     provider: { '@id': `${o.base}/#business` }, areaServed: o.areas.map((name) => ({ '@type': 'City', name })), ...offer };
@@ -19,7 +19,7 @@ export function landingServiceLd(o: { base: string; path: string; name: string; 
 
 /** The one-sentence answer of a rental place page we deliver to: what, where, from what price, how to book. */
 export function hubAnswerLead(o: { h1: string; brand: string; where: string; carCount: number; minDailyCents: number | null; deliveryFromCents: number | null; km: number | null; pickup: string; phone: string | null }) {
-  const cars = o.carCount > 0 ? `${o.carCount} ${o.carCount === 1 ? 'car' : 'cars'}${o.minDailyCents !== null ? ` from ${money(o.minDailyCents)} a day` : ''}` : 'cars';
+  const cars = o.carCount > 0 ? `cars${o.minDailyCents !== null ? ` from ${money(o.minDailyCents)} a day` : ''}` : 'cars';
   const fee = o.deliveryFromCents ? ` from ${money(o.deliveryFromCents)}` : '';
   const km = o.km !== null ? ` (about ${Math.round(o.km)} km from us)` : '';
   return `${o.h1}: ${cars} with ${o.brand}, delivered to ${o.where}${fee}${km} or picked up at ${o.pickup}. Send a request online with no payment${o.phone ? `, or call ${o.phone}` : ''}.`;

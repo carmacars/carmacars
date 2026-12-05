@@ -10,7 +10,7 @@ import { cityFacts, ETR407 } from './local-data.ts';
 import { kitRatings, kitSentences, kitTable, RATING_METHOD, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'maintenance' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
+export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -44,6 +44,8 @@ export interface DepthVehicle {
   name: string; specs: DepthSpec[];
   /** L/100 km combined from the car's own facts when vehicle_specs has none (the listing's consumption) */
   l100?: number | null; kwh100?: number | null; premium?: boolean;
+  /** NHTSA recalls and owner complaints loaded for the page's model year (vehicle_buy_extras) */
+  safety?: { year: number | null; recalls: Array<{ campaign: string; date: string | null; component: string | null; summary: string | null }> | null; complaints: { total: number; components: Array<{ component: string; n: number }> } | null } | null;
   maintenance?: { per_year_cents: number; per_10k_km_cents: number; assumptions: string; source: string; source_url: string } | null;
 }
 export interface DepthInput {
@@ -292,6 +294,28 @@ export function buildDepth(x: DepthInput): DepthText {
       const m = v.maintenance;
       sections.push({ id: 'maintenance', heading: `Estimated maintenance cost`, paras: [T(`About ${money(m.per_year_cents)} a year, or ${money(m.per_10k_km_cents)} per 10,000 km, for this make and segment. ${m.assumptions}`), `Source: ${m.source}.`] });
       attributions.push(`Maintenance costs: ${m.source_url}`);
+    }
+  }
+
+  if (x.vehicle) {
+    const v = x.vehicle;
+    const sf = v.safety;
+    if (sf && (sf.recalls || sf.complaints)) {
+      const rc = sf.recalls ?? [];
+      const cm = sf.complaints;
+      const yr = sf.year ? `${sf.year} ` : '';
+      const paras: string[] = [];
+      let table: DepthTable | undefined;
+      if (sf.recalls) paras.push(rc.length ? T(`NHTSA lists ${rc.length} recall ${rc.length === 1 ? 'campaign' : 'campaigns'} for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`) : T(`NHTSA lists no recall campaign for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`));
+      if (cm && cm.total > 0) paras.push(T(`Owners filed ${cm.total.toLocaleString('en-CA')} ${cm.total === 1 ? 'complaint' : 'complaints'} with NHTSA${cm.components.length ? `, most often about ${list(cm.components.slice(0, 3).map((k) => `${k.component.toLowerCase()} (${k.n})`))}` : ''}.`));
+      else if (cm) paras.push('No owner complaints are on file with NHTSA for this model year.');
+      if (rc.length) {
+        for (const k of rc.slice(0, 5)) if (k.summary) paras.push(T(`Campaign ${k.campaign}${k.component ? `, ${k.component.toLowerCase()}` : ''}: ${k.summary}`));
+        table = { head: ['Campaign', 'Date', 'Component'], rows: rc.slice(0, 20).map((k) => [k.campaign, k.date ?? '', k.component?.toLowerCase() ?? '']) };
+      }
+      paras.push('These are US NHTSA records, counts and summaries as filed; they are not a rating. A US recall often has a Canadian twin from Transport Canada.');
+      sections.push({ id: 'issues', heading: `${yr}${v.name}: common issues and recalls`, paras, table });
+      attributions.push('Recalls and complaints: NHTSA (US National Highway Traffic Safety Administration)');
     }
   }
 
