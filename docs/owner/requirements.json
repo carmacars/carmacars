@@ -8957,9 +8957,9 @@
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "in progress",
     "asked": "Dec 5 08:45 UTC",
-    "owner_quote": "\"Fix how long this is taking permanently\"",
+    "owner_quote": "\"Fix how long this is taking permanently\". Dec 5 09:23 UTC: \"I don't think the problem is that it's 12 changes each. I think the problem is your ability to test things in the deployments before they go live, because it seems like you're testing a lot of things and your tests only fail when they're running through the CI.\"",
     "rule": "a train is small and ships daily; a branch passes its own touched tests before its head is accepted; the full suite runs every night on the integration branch; tests do not depend on the date; the full suite is still green before a production deploy.",
-    "done_when": "a train of at most 12 branches goes from merge to green full run in one working session with no new failure first seen in the final run; a date-dependent test cannot be added without the check failing.",
+    "done_when": "one command (scripts/preflight.sh) gives a thread the same result CI gives, on the head merged with the train, and run 9's failures reproduce with it locally; then a train of at most 12 branches goes from merge to green full run in one working session with no new failure first seen in the final run; a date-dependent test cannot be added without the check failing.",
     "proof": "docs/release-process.md; .github/workflows/branch-check.yml, nightly.yml, ci.yml (e2e needs fast, --max-failures, base database cache); scripts/affected-tests.mjs, check-date-safe.mjs, check-train-size.mjs, head-accepted.sh; CLAUDE.md rules 11 to 15",
     "test": "scripts run locally (affected-tests, check-date-safe, check-train-size); workflows parse; first live run of branch-check and nightly: GAP until dispatched on GitHub"
   }

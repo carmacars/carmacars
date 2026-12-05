@@ -18,12 +18,32 @@ GitHub runs 47477713415, 47485059087 and 47496761329 (Dec 5).
 
 The cause is not the machines. A giant train finds every break at once, at the end, when no one can tell which branch caused it.
 
+## Why tests passed for threads and failed in CI (Dec 5, measured)
+
+Abbas: "your tests only fail when they're running through the CI". Reproduced on the train 2 head (5b1773a23), on this
+repo's own tooling:
+
+- Database: with a fresh database from all 1120 migrations, the base files passed in 22 minutes and the 99_ files named in
+  run 9 gave 35 failed assertions locally. 29 of the 32 failed assertions in the CI file reproduce by name; the rest are the
+  same files with a different count. So these failures are not CI quirks. They were never run on the merged head.
+- Browser: the same head on the real Worker build fails vehicle-pages and seo-coverage locally (14 failed in the two files,
+  phone width), the same specs that fail in CI.
+- Why nobody saw it before CI: (1) threads tested their branch alone, and the failures are between branches (one branch's
+  test against another branch's code, for example sales offer rules against the Sales walk test); (2) the browser tests need
+  a local stack and a Worker build (about 8 minutes the first time here), so threads skipped them and the first browser run
+  of the train was the CI run; (3) tests that read today's date pass on the day they are written and fail later (owner money
+  cut-off tests, statements permanent); (4) the rule "targeted tests per thread" had no definition of targeted, so it meant
+  only the files the thread wrote.
+
+`scripts/preflight.sh` closes (1), (2) and (4): it merges the train head into a throwaway copy of the branch, builds the database
+fresh, runs the CI gates, the touched database tests and the touched browser tests on the real build. The date check closes (3).
+
 ## The rules
 
 1. **Small trains, shipped daily.** A train is at most 12 branches (`scripts/check-train-size.mjs`, enforced on every
    release/* push; release/train2 is the one exception). Ship what is green now. Anything not ready waits for the next
    train, which starts the same day. A deploy hold never holds the build of the next train.
-2. **A branch is accepted only after its own gate.** Before a thread sends its head, it runs `branch-check.yml` on its
+2. **A branch is accepted only after its own gate.** Before a thread sends its head, it runs `scripts/preflight.sh` (PREFLIGHT PASSED), then `branch-check.yml` on its
    branch (`gh workflow run branch-check.yml --ref <branch> -f base=<train or main>`). It runs the text, migration, date-safe
    and notification checks, lint, types and unit tests, then only the database tests and browser tests the change touches
    (`scripts/affected-tests.mjs`). When it touches a shared file it says so, and the thread runs ci.yml with full=true
