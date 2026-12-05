@@ -5638,7 +5638,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-586 Finance hub with on-the-fly invoices
 - Status: done
 - Proof: web/src/features/finance/InvoicesHub.tsx: Finance > Invoices (Admin and Finance role) lists booking (open by booking number), owner and insurer invoices and links to the existing pages; Admin gets New owner invoice
-- Test: GAP (no e2e for the tab; tsc and lint clean)
+- Test: web/tests/e2e/finance-invoices-record.spec.ts (written, not yet run: needs the app and database)
 - Asked: Dec 3 19:00
 - Owner: "live in a finance hub of some sort so that they can be generated on the fly for anything"
 - Rule: Generated invoices live in a finance hub, creatable for anything that needs one, synced to everything.
@@ -5647,7 +5647,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-587 Finance dashboard for cash, e-Transfers and manual card payments
 - Status: in progress
 - Proof: web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; RBC API check (Dec 4): RBC offers a Balance and Transactions API (real-time) and Move Money/Pay APIs at rbcroyalbank.com/business/api, access only through the RBC Advisor, so it waits on Abbas asking his advisor; the bank file import and feed stay until then
-- Test: GAP (no e2e for the form; record_booking_payment is covered by the booking money tests)
+- Test: web/tests/e2e/finance-invoices-record.spec.ts (written, not yet run: needs the app and database)
 - Asked: Dec 3 19:00
 - Owner: "easily document cash that has been received and to quickly input what its for"
 - Rule: Staff record cash, e-Transfers and manual card payments quickly with what each is for, and initial manual card payments.
@@ -5934,9 +5934,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Finance sees a button per jurisdiction and a copyable RIN; an uploaded 407 statement and a ticket are extracted and matched to bookings in a test; an unmatched item raises an urgent Admin alert; the schedule shows the next check date.
 
 ### REQ-618 Finance VAs can opt in to Sales work
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Finance staff opt in on /staff/sales-start (finance_sales_optin, 1010; the Sales path first, then the Sales pages); the opt-in never changes their Finance function, so Finance work earns no sales credit (flat staff commission applies only to rentals they source)
+- Test: supabase/tests/99_r35r_deposit_review.sql section 8 (opt in, path on the academy, opt out)
 - Asked: Nov 8 (recorded Dec 4 from the chat audit)
 - Owner: "also finance va's should have the option to also do sales work"
 - Rule: A Finance VA can turn on Sales work for themself (or Admin turns it on); they then get the Sales functions. Commission rules for Finance follow the no-commission rule for CS, Fleet and Finance unless the owner says otherwise.
@@ -6262,7 +6262,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-654 Every booking shows whether a deposit hold is taken
 - Status: in progress
 - Proof: web/src/features/money/deposit-words.ts depositChip (release 47) beside the status on every booking page for every role (web/src/features/booking-page/BookingPage.tsx)
-- Test: web/src/features/money/deposit-chip.test.ts; GAP: the e2e test for Sales, Fleet and Admin
+- Test: web/tests/e2e/finance-invoices-record.spec.ts (written, not yet run: needs the app and database) checks the deposit chip on a booking title
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Sales can’t easily tell if a hold is taken on a credit card"
 - Rule: Every booking page shows a deposit status chip (held, not held, waived) next to the booking status, for every role.

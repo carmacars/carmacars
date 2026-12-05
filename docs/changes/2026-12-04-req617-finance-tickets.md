@@ -44,4 +44,5 @@ Finance > Invoices (Admin and Finance role): booking invoices open by booking nu
 - supabase/tests/99_req617_ticket_407.sql
 - supabase/tests/99_r50_field_reimbursements.sql (5631 section)
 - web/src/server/portal/capture-check.test.ts
+- web/tests/e2e/finance-invoices-record.spec.ts (Invoices tab, deposit chip, Record a payment; written, run with the release suite)
 - supabase/tests/99_r48_tips_and_payments (record_booking_payment, unchanged); the form itself has no e2e test yet (REQ-587 Test: GAP)
