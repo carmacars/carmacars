@@ -7127,3 +7127,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "No, our product is car rentals, and I want the experience to be as amazing as possible for our staff and for customers. And I care a lot about the calls and the inboxes on the staff stuff as well, by the way."
 - Rule: Staff calls ring natively when the app is closed or the phone is locked (Twilio Voice with CallKit and PushKit on iPhone, ConnectionService on Android, native audio routing). Inbox messages arrive as rich push with reply from the notification. Needs Apple's VoIP push certificate (after the developer account is approved) and a real phone to test.
 - Done when: a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.
+
+### REQ-779 Two partners sign one company document from one shared Admin login
+- Status: in progress
+- Proof: supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents
+- Test: supabase/tests/99_company_doc_cosign.sql
+- Asked: Dec 5
+- Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
+- Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
+- Done when: both partners can sign one document from the shared login and the document shows both names.

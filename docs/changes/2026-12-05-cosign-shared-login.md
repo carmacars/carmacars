@@ -1,4 +1,4 @@
-# REQ-741: two partners sign from one shared Admin login (migration 5710)
+# REQ-779: two partners sign from one shared Admin login (migration 5710)
 
 Owner (Dec 5, 2026): "mahad and i share an admin account" and "just make us both put our personal emails when signing or something".
 

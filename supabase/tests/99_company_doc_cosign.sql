@@ -1,4 +1,4 @@
--- 99: two people sign one company document from one shared Admin login (migration 5710, REQ-741).
+-- 99: two people sign one company document from one shared Admin login (migration 5710, REQ-779).
 -- A signer slot with a name: the same Admin can hold two on one version; each signs with their own personal email, which is
 -- not the login's address and not the other signer's; it is kept on the sign request and shown in the sign facts. A slot
 -- without a name signs as before (no email asked). Dummy text; every address is example.test; fixtures start with "cos_".

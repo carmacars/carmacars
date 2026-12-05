@@ -8938,5 +8938,17 @@
     "done_when": "a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.",
     "proof": "v1 is the staff Inbox tab and Sales call-me-first; v1.1 native calling (Twilio Voice SDK, CallKit, PushKit, ConnectionService) and reply from the notification are not built yet",
     "test": "GAP"
+  },
+  {
+    "id": "REQ-779",
+    "title": "Two partners sign one company document from one shared Admin login",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 5",
+    "owner_quote": "both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)",
+    "rule": "a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.",
+    "done_when": "both partners can sign one document from the shared login and the document shows both names.",
+    "proof": "supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents",
+    "test": "supabase/tests/99_company_doc_cosign.sql"
   }
 ]
