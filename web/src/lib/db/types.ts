@@ -39021,6 +39021,7 @@ export type Database = {
       server_auto_reply_chat_on: { Args: never; Returns: boolean };
       server_auto_reply_gate: { Args: { p: Json }; Returns: Json };
       server_auto_reply_inboxes: { Args: never; Returns: Json };
+      server_auto_reply_email_send: { Args: { p: Json }; Returns: Json };
       server_auto_reply_record: { Args: { p: Json }; Returns: Json };
       server_balance_next: { Args: { p_booking: string }; Returns: Json };
       server_balance_payreq: { Args: { p_booking: string; p_token_sha256: string; p_amount: number }; Returns: Json };
@@ -39077,7 +39078,7 @@ export type Database = {
       server_chat_contact: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_end: { Args: { p_token: string }; Returns: Json };
       server_chat_facts: { Args: never; Returns: Json };
-      server_chat_handoff: { Args: { p_token: string; p_reason: string; p_message?: string }; Returns: Json };
+      server_chat_handoff: { Args: { p_token: string; p_reason: string; p_message?: string; p_escalate?: boolean }; Returns: Json };
       server_chat_lead: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_open: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_chat_staff_note: { Args: { p_token: string; p_note: string }; Returns: Json };
