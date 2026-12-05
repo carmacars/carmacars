@@ -63,6 +63,7 @@ language sql stable set search_path = public, app, pg_temp as $$
     when 'staff_lead_new' then '/staff/leads'
     when 'staff_resignation_confirmed' then '/staff/profile'
     when 'staff_resignation_received' then '/admin/staff'
+    when 'staff_resignation_withdrawn' then '/admin/staff'
     when 'staff_townhall_invite' then '/staff/townhall'
     when 'notify_summary' then '/staff/today'
     else null end

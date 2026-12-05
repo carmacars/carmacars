@@ -70,7 +70,9 @@ select test.eq('assigned again: the manager closes it', pg_temp.dr('mf51_boss', 
 update team_followups set due_at = now() - interval '1 hour' where member_id = test.id('mf51_new') and kind = 'onboarding';
 select test.eq('overdue: escalated to the Admins once', (app.job_team_followups() ->> 'escalated')::int || '/' || (app.job_team_followups() ->> 'escalated')::int, '1/0');
 select test.ok('the Admins get it', exists (select 1 from app_events where payload ->> 'rule' = 'team_followup_overdue'));
-select test.eq('the weekly summary goes to the manager', app.job_team_weekly(), 1);
+-- (managers other files left in the database get their summary too: count this manager's own)
+select app.job_team_weekly();
+select test.eq('the weekly summary goes to the manager', (select count(*) from app_events where payload ->> 'rule' = 'team_weekly' and payload ->> 'assigned_to' = test.id('mf51_boss')::text), 1::bigint);
 select test.ok('it says the team''s numbers', exists (select 1 from app_events where payload ->> 'rule' = 'team_weekly' and payload ->> 'assigned_to' = test.id('mf51_boss')::text
   and payload ->> 'alert_body' like '3 people.%Follow-ups open:%'));
 select test.eq('the browser roles cannot run the jobs', has_function_privilege('authenticated', 'app.job_team_followups(timestamptz)', 'execute'), false);

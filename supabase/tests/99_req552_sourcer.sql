@@ -33,6 +33,7 @@ create function test.s552new(p_claim text, p_from interval, p_to interval) retur
 
 -- ================================================================ 1. the partner and the sourcer (an Admin sets both)
 insert into test.s552 select 'past', app.insurer_rental_create(test.id('s552_admin'), test.s552new('S552-PAST', interval '-40 days', interval '-30 days'));
+set session_replication_role = replica; update bookings set status = 'closed', checked_in_at = return_at where id = (test.s552b('past')).id; set session_replication_role = origin;  -- (REQ-601) a rental already over stays open until staff close it
 select test.eq('before the partner exists, an insurer rental carries no partner', (test.s552b('past')).referral_partner_id, null::uuid);
 insert into test.s552 select 'p', test.s552do('s552_admin', 'admin_do', 'referral_partner_save', jsonb_build_object('kind', 'insurer_rentals', 'business_name', 'S552 Broker',
   'rate_kind', 'percent', 'rate_bps', 6000, 'sourced_by', test.id('s552_src'), 'sourced_by_bps', 1000));
@@ -73,6 +74,7 @@ select test.eq('a new rental of the insurer added by customer service carries th
 insert into test.s552 select 'none', app.insurer_rental_create(test.id('s552_cs'), test.s552new('S552-NONE', interval '20 days', interval '25 days') || '{"referral_partner": ""}');
 select test.eq('staff may say it came from no partner', (test.s552b('none')).referral_partner_id, null::uuid);
 insert into test.s552 select 'new', app.insurer_rental_create(test.id('s552_admin'), test.s552new('S552-NEW', interval '-20 days', interval '-10 days'));
+set session_replication_role = replica; update bookings set status = 'closed', checked_in_at = return_at where id = (test.s552b('new')).id; set session_replication_role = origin;  -- (REQ-601) a rental already over stays open until staff close it
 select test.eq('a past-dated rental added by an Admin carries the partner too', (test.s552b('new')).referral_partner_id::text, test.s552v('p') ->> 'id');
 select test.eq('the rental charge is $1,000.00 before tax', (test.s552b('new')).rental_charge_cents, 100000::bigint);
 select app.insurer_invoice_send(test.id('s552_admin'), jsonb_build_object('booking', test.s552v('new') ->> 'booking_number', 'email', false));
