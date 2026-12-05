@@ -95,7 +95,7 @@ test('resign: a field staff member resigns, the Admin sees it and moves the last
     // the Admin: Resigning with the last day, the reason and the To do; Change last day
     const ap = await phone(browser, 375);
     await signIn(ap, admin.email, '/admin');
-    await ap.goto('/admin/settings/staff', { waitUntil: 'networkidle' });
+    await ap.goto(`/admin/settings/staff?q=${encodeURIComponent(field.email)}`, { waitUntil: 'networkidle' });
     const badge = ap.getByTestId(`resign-${field.email}`);
     await expect(badge).toContainText('Resigning: last day');
     await expect(badge).toContainText('Moving to another city');

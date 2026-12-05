@@ -14,13 +14,13 @@ export function RecruitCampaigns({ email, text, rows }: { email: CampaignPreview
   return (
     <Card title="Campaigns" testId="rc-campaigns">
       <p className="small muted">One message to every open lead the consent log allows. Now: email to <b className="num">{email.allowed}</b> of {email.leads} open leads{Object.keys(email.held).length ? ` (held back: ${reasons(email.held)})` : ''}; text to <b className="num">{text.allowed}</b>{Object.keys(text.held).length ? ` (held back: ${reasons(text.held)})` : ''}.</p>
-      <p><Act action="recruit_campaign_send" payload={{ id: crypto.randomUUID() }} label="Send a campaign" submitLabel="Send to the leads with consent" variant="ghost" testId="rc-campaign-send" refresh={['/admin/marketing/recruit']}
+      <div><Act action="recruit_campaign_send" payload={{ id: crypto.randomUUID() }} label="Send a campaign" submitLabel="Send to the leads with consent" variant="ghost" testId="rc-campaign-send" refresh={['/admin/marketing/recruit']}
         disabled={!!why} disabledWhy={why} confirm="Send this message to every open lead the consent log allows? It cannot be taken back."
         fields={[{ name: 'channel', label: 'Send by', type: 'select', required: true, options: [['email', 'Email'], ['text', 'Text']], value: 'email' },
           { name: 'lead_status', label: 'To the leads', type: 'select', options: [['open', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['qualified', 'Interested']], value: 'open' },
           { name: 'subject', label: 'Subject (email)', type: 'text', wide: true },
           { name: 'body', label: 'Message: name CarmaCars; the unsubscribe and STOP are added', type: 'textarea', required: true, wide: true }]}
-        done="Sent where the consent log allows. The counts are below." /></p>
+        done="Sent where the consent log allows. The counts are below." /></div>
       <Table<CampaignRow & Record<string, unknown>> rows={rows as Array<CampaignRow & Record<string, unknown>>} rowKey={(r) => r.id} testId="rc-campaign-log"
         empty="No campaign sent yet. Each campaign shows here with how many went and why the others were held back."
         cols={[{ key: 'created_at', label: 'Sent', render: (r) => d(r.created_at) }, { key: 'channel', label: 'By', render: (r) => (r.channel === 'email' ? 'Email' : 'Text') },

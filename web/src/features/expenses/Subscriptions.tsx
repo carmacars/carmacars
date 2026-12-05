@@ -37,7 +37,7 @@ export function Subscriptions({ data, refresh }: { data: SubData; refresh: strin
             <Act ops action="subscription_cancelled" payload={{ id: r.id }} fields={[{ name: 'on', label: 'Cancelled on', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) }]} label="Mark cancelled" submitLabel="Mark cancelled" refresh={[refresh]} testId="subscription-cancelled" />
           </span> }
         ]} />
-      <p><Act ops action="subscription_save" fields={fields()} label="Add a subscription" submitLabel="Add the subscription" variant="primary" refresh={[refresh]} testId="subscription-add" /></p>
+      <div><Act ops action="subscription_save" fields={fields()} label="Add a subscription" submitLabel="Add the subscription" variant="primary" refresh={[refresh]} testId="subscription-add" /></div>
     </Card>
   );
 }
