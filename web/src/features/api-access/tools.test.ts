@@ -440,3 +440,29 @@ test('5620: override_handover is a two-step Admin write mapped to handover_overr
   assert.match(SQL5620, /when 'override_handover' then '\{"call":"ops_do","name":"handover_override","target":"booking"\}'/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5620), 'search_path ends with pg_temp');
 });
+
+// r50 hotfix2 (5575, REQ-575): waive_deposit, previewed then confirmed, Admin only
+const SQL5575 = readFileSync(new URL('../../../../supabase/migrations/5575_req575_waive_deposit_any_time.sql', import.meta.url), 'utf8');
+test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive with preview and confirm', async () => {
+  const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
+  const t = DEPOSIT_WAIVE_TOOLS[0]!;
+  assert.equal(t.name, 'waive_deposit');
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.equal(TOOLS.filter((x) => x.name === 'waive_deposit').length, 1);
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'reason']);
+  assert.match(SQL5575, /app\.api_call_pre5575\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5575, /api_key_check\(p_hash, 'admin:write'/);
+  assert.match(SQL5575, /pv\.args is distinct from v_args/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5575), 'search_path ends with pg_temp');
+});
+
+const SQL5576 = readFileSync(new URL('../../../../supabase/migrations/5576_req575_waive_deposit_staff_ask.sql', import.meta.url), 'utf8');
+test('5576: waive_deposit_decide is a two-step Admin write that runs app.deposit_waive_decide', async () => {
+  const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
+  const t = DEPOSIT_WAIVE_TOOLS.find((x) => x.name === 'waive_deposit_decide')!;
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'approve']);
+  assert.match(SQL5576, /app\.api_call_pre5576\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5576, /pv\.args is distinct from v_args/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5576), 'search_path ends with pg_temp');
+});

@@ -1443,7 +1443,7 @@ select test.eq('V approved: the Coverage Option is confirmed on the booking, and
 select test.eq('V handover is refused: the Deposit first', test.go('v1'), 'The Deposit is taken at pickup, before handover');
 select test.throws('V only an Admin waives the Deposit', $$select app.waive_deposit(test.ba('v1'), test.id('ba_cs'), 'long-standing customer')$$, 'Only an Admin waives the Deposit');
 select test.throws('V and with a reason', $$select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), '  ')$$, 'needs a reason');
-select test.throws('V and on a confirmed booking, not on a request', $$select app.waive_deposit(test.ba('r5'), test.id('ba_admin'), 'x')$$, 'waived on a confirmed booking');
+-- 5575 (REQ-575): a waiver is no longer limited to a confirmed booking (99_req575_waive_deposit.sql)
 select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), 'Long-standing customer, approved by the owner');
 select test.eq('V an Admin waives the Deposit with a reason: who, when, why and the amount waived are kept, and it is in the history',
   (select deposit_cents || '/' || deposit_waived_cents || '/' || (deposit_waived_by = test.id('ba_admin')) || '/' || (deposit_waived_at is not null) || '/' || deposit_waived_reason
