@@ -45,7 +45,7 @@ Owner: "Social media should not be posted by hand. It should be posted automatic
 - Rule: every approved post goes to the Facebook Page and Instagram by itself at its time: photos, reels, carousels (Instagram carousel,
   Page multi-photo post) and stories (Instagram). Approval happens on Admin > Townhall call (a "Social posts to approve" panel) or on the
   calendar. Auto-posting is on by default (the pause switch from the rethink is off). No post is ever "by hand".
-- TikTok: it has no posting API for us until TikTok approves our app, so it is removed from the calendar and never queued by hand.
+- TikTok: no posting API until TikTok approves our app. Meanwhile approved reels for TikTok are published through tiktok.com by Claude in the CarmaCars Chrome (the "Chrome runner": download the due video from Admin > Marketing > Social, upload it on tiktok.com/upload with the caption, press Post, then mark it posted with the link). The developer app (organization CarmaCars) stays the long-term route.
 - Done when: an approved story and carousel are queued with by_hand false and go out through Meta (unit tests of the Graph calls,
   database test of the queue); the townhall page lists posts to approve.
 - Code: `web/src/integrations/meta.ts` (story, carousel, multi-photo), `server/ads.ts`, migration 5780 (`social_queue.extra_paths`), `admin/townhall/live`.

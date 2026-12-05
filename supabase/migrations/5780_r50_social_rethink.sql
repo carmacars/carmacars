@@ -37,6 +37,8 @@ language sql stable security definer set search_path = public, app as $$
            where c.created_at >= app.local_midnight(date_trunc('month', app.local_date(p_now))::date)) s
 $$;
 
+alter table social_queue drop constraint if exists social_queue_how_check;
+alter table social_queue add constraint social_queue_how_check check (how in ('api', 'hand', 'chrome'));
 alter table social_queue add column if not exists extra_paths text[] not null default '{}';
 comment on column social_queue.extra_paths is 'A carousel''s other pictures (the first is media_path): social pictures only.';
 update social_queue set by_hand = false where status in ('queued', 'due') and channel in ('facebook_page', 'instagram');
@@ -141,8 +143,8 @@ begin
     end if;
     v_caption := left(x.caption || case when cardinality(x.hashtags) > 0 then E'\n\n' || array_to_string(x.hashtags, ' ') else '' end, 2200);
     foreach v_ch in array x.channels loop
-      -- TikTok takes videos only; Instagram reels are MP4
-      continue when v_ch = 'tiktok'; -- no posting API for us: never queued to be posted by hand
+      -- TikTok takes videos only; it is posted by the Chrome runner from tiktok.com (REQ-765), never by hand
+      continue when v_ch = 'tiktok' and x.format <> 'reel';
       continue when v_ch = 'instagram' and x.format = 'reel' and v.mime <> 'video/mp4';
       insert into social_queue (channel, media_kind, media_path, video_id, draft_id, vehicle_id, caption, link, scheduled_at, created_by, format, by_hand, music, extra_paths)
       values (v_ch, case when x.format = 'reel' then 'video' else 'photo' end, case when x.format = 'reel' then v.path else v_photo end, case when x.format = 'reel' then v.id end,

@@ -133,7 +133,7 @@ export function ContentCalendar({ d, base, status }: { d: CalData; base: string;
       </nav>
 
       <ul className="rw-cal__notes" data-testid="cal-notes">
-        <li data-testid="cal-meta"><b>Publishing.</b> {d.meta.connected ? `Meta is connected: every approved post (photos, reels, carousels and stories) goes to the Facebook Page${d.meta.instagram ? ' and Instagram' : ''} by itself at its time. Nothing is posted by hand.` : 'Meta is not connected yet: connect it under Settings > Meta publishing so approved posts go out by themselves. Nothing is posted by hand.'} TikTok is not used until its posting API is approved.
+        <li data-testid="cal-meta"><b>Publishing.</b> {d.meta.connected ? `Meta is connected: every approved post (photos, reels, carousels and stories) goes to the Facebook Page${d.meta.instagram ? ' and Instagram' : ''} by itself at its time. Nothing is posted by hand.` : 'Meta is not connected yet: connect it under Settings > Meta publishing so approved posts go out by themselves. Nothing is posted by hand.'} TikTok reels are published through tiktok.com by the Chrome runner at their time, until TikTok approves our posting API.
           {' '}<Link prefetch={false} className="link" href={queuePage}>The queue</Link></li>
         <li data-testid="cal-autoreply"><b>Comments and messages.</b> {d.auto_reply.rule} Instagram: {d.auto_reply.instagram ? 'on' : 'off'}. Messenger: {d.auto_reply.messenger ? 'on' : 'off'}.</li>
         {learned && <li data-testid="cal-learned"><b>What worked.</b> {learned}</li>}
