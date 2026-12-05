@@ -4,6 +4,7 @@ import { ladderView, type RewardsState } from '@/features/rewards/types';
 import { CopyLink } from '@/features/rewards/RewardsClient';
 import { stampsOf } from './stamps';
 import { walletReady } from '@/server/wallet';
+import { googleWalletReady } from '@/server/google-wallet';
 
 // The direct-booking loyalty card on the renter's home (queue 240): the tier and the points to the next one, the next
 // holiday weekend with its discount (the seasonal nudge), and the refer-a-friend link. All from my_rewards (migration 0214);
@@ -33,7 +34,10 @@ export async function LoyaltyCard({ userId, trips = 0 }: { userId: string; trips
       <div className="loyalty__stamps" data-testid="loyalty-stamps">
         <ol className="loyalty__row" aria-label={st.line}>{Array.from({ length: st.of }, (_, i) => <li key={i} className={i < st.onCard ? 'is-on' : undefined} aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 15l2-6c.4-1 1-1.5 2-1.5h10c1 0 1.6.5 2 1.5l2 6v3h-2v1.5h-2.5V18h-9v1.5H5V18H3zm3-1h12l-1.3-4H7.3zM6.5 16a1 1 0 100-2 1 1 0 000 2zm11 0a1 1 0 100-2 1 1 0 000 2z" fill="currentColor" /></svg></li>)}</ol>
         <p className="small muted">{st.line}</p>
-        {walletReady() && <a className="btn btn--ghost btn--sm" href="/account/rewards/wallet" data-testid="loyalty-wallet">Add the stamp card to Apple Wallet</a>}
+        {(walletReady() || googleWalletReady()) && <p className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}>
+          {walletReady() && <a className="btn btn--ghost btn--sm" href="/account/rewards/wallet" data-testid="loyalty-wallet">Add to Apple Wallet</a>}
+          {googleWalletReady() && <a className="btn btn--ghost btn--sm" href="/account/rewards/google-wallet" data-testid="loyalty-google-wallet">Add to Google Wallet</a>}
+        </p>}
       </div>
       {next && <p className="loyalty__nudge" data-testid="loyalty-season">{next.name} weekend, {day(next.from)} to {day(next.to)}: {pct ? `${pct} off when you book direct.` : 'book direct and earn points.'}</p>}
       <div className="loyalty__refer">

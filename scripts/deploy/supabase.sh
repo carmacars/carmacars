@@ -133,6 +133,17 @@ secrets() {
   done
   if [ "$wn" = 5 ]; then notice "Apple Wallet: on (the five deploy_wallet_* values are in the vault)"
   else notice "Apple Wallet: off and hidden ($wn of the five deploy_wallet_* values are in the vault)"; fi
+  # optional: Add to Google Wallet (queue 240): the issuer ID and a service account (email and PKCS#8 key), from the same vault
+  local gn=0 gpair
+  for gpair in google_wallet_issuer_id:GOOGLE_WALLET_ISSUER_ID google_wallet_sa_email:GOOGLE_WALLET_SA_EMAIL google_wallet_sa_key:GOOGLE_WALLET_SA_KEY; do
+    w="deploy_${gpair%%:*}"
+    wv=$(jq -r --arg n "$w" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
+    [ -n "$wv" ] || continue
+    while IFS= read -r l; do [ ${#l} -ge 8 ] && mask "$l"; done <<<"$wv"
+    export_env "${gpair##*:}" "$wv"; gn=$((gn + 1))
+  done
+  if [ "$gn" = 3 ]; then notice "Google Wallet: on (the three deploy_google_wallet_* values are in the vault)"
+  else notice "Google Wallet: off and hidden ($gn of the three deploy_google_wallet_* values are in the vault)"; fi
   # optional: alerts in the App Store and Google Play app (0390), the Firebase project's service account JSON (Firebase,
   # Project settings, Service accounts, Generate new private key; docs/apps/publish.md). Passed on as one line of base64 so
   # the whole value is masked in the logs. Without it the app's alerts card stays hidden; browser alerts are unaffected.

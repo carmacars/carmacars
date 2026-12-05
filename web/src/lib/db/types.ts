@@ -38193,6 +38193,13 @@ export type Database = {
       server_voice_presence: { Args: { p_user: string; p: Json }; Returns: Json };
       server_voice_ring: { Args: { p: Json }; Returns: Json };
       server_voice_settings: { Args: never; Returns: Json };
+      server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
+      server_wallet_pending: { Args: Record<string, never>; Returns: Json };
+      server_wallet_pushed: { Args: { p_serials: string[] }; Returns: undefined };
+      server_wallet_register: { Args: { p_device: string; p_type: string; p_serial: string; p_push: string | null }; Returns: undefined };
+      server_wallet_serials: { Args: { p_device: string; p_type: string; p_since: number }; Returns: Json };
+      server_wallet_trips: { Args: { p_user: string }; Returns: number };
+      server_wallet_unregister: { Args: { p_device: string; p_type: string; p_serial: string }; Returns: undefined };
       server_webhook_event_claim: { Args: { p_provider: string; p_event_id: string; p_event_type?: string; p_booking?: string; p_summary?: Json }; Returns: Json };
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
