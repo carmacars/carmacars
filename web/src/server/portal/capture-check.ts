@@ -16,7 +16,7 @@ export const UNREACHABLE_WAITS = [800, 1600, 3200, 5000];
 
 /** Waits (ms) between the reads of the intent after a failed capture: a clash gets longer, a refusal one quick read. */
 export function recheckDelays(errorMessage: string): number[] {
-  return IDEMPOTENCY_CLASH.test(errorMessage) ? [...UNREACHABLE_WAITS] : [0];
+  return IDEMPOTENCY_CLASH.test(errorMessage) ? [...UNREACHABLE_WAITS] : [0, 700, 1500];
 }
 
 /** Read the intent again after a failed capture until it shows captured, or the waits run out. REQ-651: when Stripe cannot
@@ -24,13 +24,13 @@ export function recheckDelays(errorMessage: string): number[] {
  *  call often means the capture went through). */
 export async function recheckCapture(errorMessage: string, read: () => Promise<IntentLike>, sleep: (ms: number) => Promise<void>): Promise<CaptureCheck> {
   const waits = recheckDelays(errorMessage);
-  let longer = waits.length > 1;
+  let longer = waits.length > 3;
   for (let n = 0; n < waits.length; n++) {
     if (waits[n]) await sleep(waits[n]!);
     const now = await read().catch(() => null);
     if (now?.status === 'succeeded') return 'captured';
     // REQ-651: the read itself failed (a network blip): we do not know, so we read again before we call it a failure
-    if (!now) continue;
+    if (!now) { if (!longer) { waits.push(...UNREACHABLE_WAITS); longer = true; } continue; }
     // refused for good: no wait changes it
     if (now && now.status !== 'requires_capture' && now.status !== 'processing') return 'failed';
     // not read, or still capturing after a call that errored: wait and read again before calling it a failure

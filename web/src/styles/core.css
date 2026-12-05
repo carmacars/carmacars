@@ -850,7 +850,7 @@ td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
 }
 
 /* the installed app's short launch screen (features/app-shell/LaunchScreen.tsx, queue 242) */
-.launch { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 100%, #8f0b12 0%, #1a0305 45%, #000 100%); color: #fff; opacity: 1; }
+.launch { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 100%, var(--red-700) 0%, var(--grey-950) 45%, var(--black) 100%); color: var(--white); opacity: 1; }
 .launch__key { display: block; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: no-preference) { .launch__key { animation: launch-turn 700ms 120ms var(--ease-out) both; } }
 @keyframes launch-turn { 0% { transform: rotate(-70deg) scale(.7); opacity: 0; } 40% { opacity: 1; } 100% { transform: rotate(0) scale(1); opacity: 1; } }

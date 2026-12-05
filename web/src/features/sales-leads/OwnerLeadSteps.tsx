@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/components/DateInput';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { leadAct } from '@/server/actions/sales-leads';
@@ -51,7 +52,7 @@ export function OwnerLeadSteps({ lead, steps }: { lead: string; steps: OwnerStep
               </div>
               {open === k && (
                 <div className="stack" style={{ gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>
-                  {k !== 'transfer' && <label className="stack small">Day and time<input type="datetime-local" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>}
+                  {k !== 'transfer' && <label className="stack small">Day and time<DateInput type="datetime-local" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>}
                   {k === 'dropoff' && <label className="stack small">Place<input type="text" maxLength={200} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></label>}
                   {k === 'transfer' && <label className="stack small">Method<select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{TRANSFER_METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
                   <div><button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => run(k, 'enter')} data-testid={`owner-step-${k}-save`}>Save</button></div>

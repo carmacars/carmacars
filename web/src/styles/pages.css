@@ -192,7 +192,7 @@
 @media (max-width: 63.99rem) {
   .filters { inset: auto 0 0 0; max-height: 88dvh; border-radius: var(--r-3) var(--r-3) 0 0; box-shadow: var(--shadow-4); overscroll-behavior: contain; }
   .filters.is-open { box-shadow: var(--shadow-4), 0 0 0 100vmax rgb(15 23 42 / 0.45); }
-  .filters__grip { display: block; width: 40px; height: 4px; border-radius: 999px; background: var(--grey-200); margin: var(--s-2) auto 0; }
+  .filters__grip { display: block; width: 40px; height: 4px; border-radius: var(--ui-r-pill); background: var(--grey-200); margin: var(--s-2) auto 0; }
   .filters__foot { bottom: 0; padding-bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); }
 }
 .filters__head { position: sticky; top: 0; z-index: 1; background: var(--white); display: flex; justify-content: space-between; align-items: center; padding-block: var(--s-4); border-bottom: var(--bw) solid var(--black); }

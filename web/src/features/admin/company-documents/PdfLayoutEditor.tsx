@@ -83,7 +83,7 @@ export function PdfLayoutEditor({ document: documentId, version, signers, initia
         {problems.length > 0 && <p className="small muted" role="status" data-testid="pdf-problems">{problems.join(' ')}</p>}
         <p className="ad-actions">
           <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => save(false)} data-testid="pdf-save">Save the boxes</button>
-          <button type="button" className="btn btn--primary btn--sm" disabled={pending || problems.length > 0} aria-busy={pending || undefined} onClick={() => save(true)} data-testid="pdf-send">{pending ? 'Working' : 'Save and send for signing'}</button>
+          <button type="button" className="btn btn--primary btn--sm" disabled={pending || problems.length > 0} title={problems.length > 0 ? 'Fix what the layout check lists first' : undefined} aria-busy={pending || undefined} onClick={() => save(true)} data-testid="pdf-send">{pending ? 'Working' : 'Save and send for signing'}</button>
         </p>
         {msg && <p className={msg.ok ? 'small' : 'error'} role={msg.ok ? 'status' : 'alert'} data-testid="pdf-msg">{msg.text}</p>}
       </>)}

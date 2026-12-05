@@ -9,7 +9,7 @@ function Copy({ label, value, testId }: { label: string; value: string; testId: 
   return (
     <span className="ins-actions">
       <span className="small"><b>{label}:</b> <span data-testid={`${testId}-value`}>{value || 'type the number above'}</span></span>
-      <button type="button" className="btn btn--quiet btn--sm" disabled={!value} data-testid={testId}
+      <button type="button" className="btn btn--quiet btn--sm" disabled={!value} title={!value ? 'Nothing to open yet' : undefined} data-testid={testId}
         onClick={() => { void navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }}>{done ? 'Copied' : 'Copy'}</button>
     </span>);
 }
@@ -48,14 +48,14 @@ export function FaxVersion({ booking, version, invoiceId, invoiceNumber, claim, 
             <input className="input" id={`fax-${version}`} type="tel" inputMode="tel" value={to} onChange={(e) => setTo(e.target.value)} placeholder="(416) 555-0123" data-testid="ins-fax-number" />
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => { setOpen(false); setMsg(null); }}>Close</button>
           </span>
-          {auto ? <button type="button" className="btn btn--primary btn--sm" disabled={pending || !to.trim()} onClick={send} data-testid="ins-fax-send">{pending ? 'Sending' : 'Send the fax'}</button> : (
+          {auto ? <button type="button" className="btn btn--primary btn--sm" disabled={pending || !to.trim()} title={!to.trim() ? 'Type the fax number first' : undefined} onClick={send} data-testid="ins-fax-send">{pending ? 'Sending' : 'Send the fax'}</button> : (
             <span className="stack" data-testid="ins-fax-free">
               <span className="small">Send it free by hand: open <a className="link" href={FREE_FAX_SITE.url} target="_blank" rel="noopener noreferrer" data-testid="ins-fax-site">{FREE_FAX_SITE.name}</a> (a few pages a day, free), paste each field, attach the PDF, then press Mark faxed.</span>
               <Copy label="To (fax number)" value={to.trim()} testId="ins-fax-copy-number" />
               <Copy label="From (name)" value={FAX_SENDER} testId="ins-fax-copy-sender" />
               <Copy label="Cover text" value={faxCover({ kind, invoiceNumber, version, claim })} testId="ins-fax-copy-cover" />
               <a className="btn btn--ghost btn--sm" href={`/files/insurer_invoice/${invoiceId}:v${version}?download=1`} data-testid="ins-fax-pdf">Download the PDF to attach</a>
-              <button type="button" className="btn btn--primary btn--sm" disabled={pending || !to.trim()} onClick={mark} data-testid="ins-fax-mark">{pending ? 'Saving' : 'Mark faxed'}</button>
+              <button type="button" className="btn btn--primary btn--sm" disabled={pending || !to.trim()} title={!to.trim() ? 'Type the fax number first' : undefined} onClick={mark} data-testid="ins-fax-mark">{pending ? 'Saving' : 'Mark faxed'}</button>
             </span>)}
         </span>)}
       {msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}

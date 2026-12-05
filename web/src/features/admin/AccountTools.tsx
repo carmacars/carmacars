@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/components/DateInput';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { SendGenerated } from '@/features/manual/SignRequests';
@@ -91,7 +92,7 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
         <div className="field ad-field"><label className="label" htmlFor="inv-e">Email</label><input className="input" id="inv-e" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={!!errs.email || undefined} />{err('email')}</div>
         {f.role === 'staff' && <><div className="field ad-field"><label className="label" htmlFor="inv-ph">Phone (optional)</label><input className="input" id="inv-ph" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
           <div className="field ad-field"><label className="label" htmlFor="inv-ci">City in Canada (optional)</label><input className="input" id="inv-ci" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
-          <div className="field ad-field"><label className="label" htmlFor="inv-sd">Start date (optional)</label><input className="input" id="inv-sd" type="date" value={f.started_on} onChange={(e) => setF({ ...f, started_on: e.target.value })} /></div></>}
+          <div className="field ad-field"><label className="label" htmlFor="inv-sd">Start date (optional)</label><DateInput className="input" id="inv-sd" type="date" value={f.started_on} onChange={(e) => setF({ ...f, started_on: e.target.value })} /></div></>}
         {f.role === 'staff' && <fieldset className="field ad-field" data-testid="inv-functions"><legend className="label">Staff work</legend>
           {FNS.map(([k, l]) => <label key={k} className="check"><input type="checkbox" value={k} checked={f.functions.includes(k)} onChange={(e) => setF({ ...f, functions: e.target.checked ? [...f.functions, k] : f.functions.filter((c) => c !== k) })} /><span className="small">{l}</span></label>)}{err('functions')}</fieldset>}
         {f.role === 'staff' && f.functions.includes('sales') && <div className="field ad-field"><label className="label" htmlFor="inv-m">Sales work</label>

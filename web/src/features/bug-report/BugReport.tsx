@@ -154,7 +154,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
               <div className="br-voice" data-testid="bug-report-voice">
                 {dict.state === 'listening'
                   ? <button type="button" className="btn btn--sm br-mic br-mic--on" onClick={dict.stop} aria-pressed="true" data-testid="bug-report-mic-stop"><MicIcon />Stop speaking</button>
-                  : <button type="button" className="btn btn--sm br-mic" onClick={dict.start} disabled={dict.state === 'transcribing'} data-testid="bug-report-mic"><MicIcon />{dict.state === 'transcribing' ? 'Turning your voice into text…' : 'Speak instead of typing'}</button>}
+                  : <button type="button" className="btn btn--sm br-mic" onClick={dict.start} disabled={dict.state === 'transcribing'} title={dict.state === 'transcribing' ? 'Wait until your voice is text' : undefined} data-testid="bug-report-mic"><MicIcon />{dict.state === 'transcribing' ? 'Turning your voice into text…' : 'Speak instead of typing'}</button>}
                 <span className="small muted" role="status" aria-live="polite">{dict.state === 'listening' ? (dict.interim ? `Hearing: ${dict.interim}` : 'Listening. Say what happened, then press Stop speaking.') : 'Your words are added above. You can fix them before you send.'}</span>
                 {dict.note ? <p className="small err" role="alert" data-testid="bug-report-voice-note">{dict.note}</p> : null}
               </div>

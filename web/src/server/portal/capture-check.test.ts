@@ -25,7 +25,7 @@ test('a refusal, a cancelled intent, or still not captured after the waits: a fa
   assert.equal(await recheckCapture(CLASH, async () => { throw new Error('network'); }, noSleep), 'failed');
   let reads = 0;
   assert.equal(await recheckCapture('timeout', async () => { reads++; throw new Error('network'); }, noSleep), 'failed');
-  assert.equal(reads, 5, 'Stripe unreachable: read once, then four more times before a failure');
+  assert.equal(reads, 7, 'Stripe unreachable: the three quick reads, then four more with longer waits, before a failure');
 });
 test('REQ-651: the capture call errors but Stripe shows the payment taken: captured, never failed', async () => {
   assert.equal(await recheckCapture('Request timed out', async () => ({ status: 'succeeded' }), noSleep), 'captured');

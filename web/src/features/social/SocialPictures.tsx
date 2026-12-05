@@ -86,7 +86,7 @@ export function SocialPictures({ vehicle }: { vehicle: string }) {
       {kit.images.length > 0 && <ul className="row" style={{ gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-start' }} data-testid="social-picture-list">{kit.images.map((i) => (
         <li key={i.id} className="stack" style={{ gap: '0.25rem', width: 120 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/social/image?vehicle=${vehicle}&image=${i.id}`} alt={WORDS[i.format]} width={120} height={i.format === 'feed' ? 150 : 213} loading="lazy" style={{ borderRadius: 4, background: '#000' }} />
+          <img src={`/api/social/image?vehicle=${vehicle}&image=${i.id}`} alt={WORDS[i.format]} width={120} height={i.format === 'feed' ? 150 : 213} loading="lazy" style={{ borderRadius: 'var(--r-1)', background: 'var(--black)' }} />
           <span className="small">{WORDS[i.format]}</span>
           <span className="row" style={{ gap: '0.25rem' }}>
             <a className="btn btn--ghost btn--sm" href={`/api/social/image?vehicle=${vehicle}&image=${i.id}&download=1`} download>Download</a>

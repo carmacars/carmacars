@@ -298,7 +298,7 @@ test('worker: engine gemini with no key fails the step and puts nothing on the s
   const none = await runJob(s.deps({ showroomNoKey: true }), gem(), budget);
   assert.equal(none.ok, false);
   assert.equal(none.retryable, false);
-  assert.match(none.error ?? '', /^Redo with Gemini: Gemini is not set up/);
+  assert.match(none.error ?? '', /^Redo with Gemini: Gemini photos are made in Admin > Listings > Gemini studio/);
   assert.match(none.error ?? '', /The photo was not changed/);
   assert.equal(s.pub.size, 0, 'nothing was stored on the site');
   assert.equal(s.composited(), 0, 'and nothing was drawn by the Cloudflare composite');
