@@ -7136,3 +7136,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-780 Role agents for escalations: build them now
+- Status: in progress
+- Proof: supabase/migrations/5995_req780_role_agents.sql (queue, roles, log, hand-back To do), web/src/app/api/agent/route.ts (the office PC's steps), web/src/app/admin/agents and web/src/app/staff/agents (setup, queue, Ask an agent), office-agent/ (runner on Claude Code, role briefs, setup guide)
+- Test: supabase/tests/99_req780_role_agents.sql, web/src/features/agents/model.test.ts, office-agent/agent.test.mjs; GAP for a live run on the office PC (needs the PC, the subscription sign-in and each agent's key)
+- Asked: Dec 5 05:04 UTC (Dec 5 12:04 AM Toronto)
+- Owner: "have u built the agents? u could be working on that rn couldnt u?"
+- Rule: Builds REQ-681 now, not last. One agent per staff role (customer service, sales, fleet, finance, growth, general Admin tasks) takes escalations from the site's own model and tasks any staff member asks for. They run on one office PC in Claude Code on the owner's subscription, never an API key (REQ-681, Dec 4 10:16). Connector first, browser only for what it cannot do; every call logged with values before and after as the agent's own Admin account; money out, settings, staff and accepting an offer for a renter are not in any agent's tools; a hand-back or failure opens a To do for a person; the Admin sees every run, can retry and ask the agent to undo its changes. The site's own AI stays on the server's model (REQ-732): the agents are not site features.
+- Done when: a live chat escalation and a staff request each reach their role's agent on the office PC, which answers or hands back with a To do, and Admin > Agents shows what it did.

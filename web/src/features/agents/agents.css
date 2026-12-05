@@ -1,0 +1,17 @@
+/* REQ-780: the Agents pages (layout only: buttons, cards, fields and badges are the kit's) */
+.ag { display: grid; gap: 16px; }
+.ag-roles { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.ag-role { display: grid; gap: 8px; align-content: start; }
+.ag-role__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+.ag-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.875rem; color: var(--grey-600); }
+.ag-warn { color: var(--red-600); font-size: 0.875rem; }
+.ag-form { display: grid; gap: 8px; }
+.ag-form .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ag-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ag-item { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--grey-200); }
+.ag-item:last-child { border-bottom: 0; }
+.ag-item__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.ag-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; color: var(--grey-600); margin: 0; }
+.ag-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ag-log { margin: 0; padding-left: 1.25rem; font-size: 0.875rem; overflow-wrap: anywhere; }
+.ag-note { color: var(--grey-600); font-size: 0.875rem; }

@@ -837,6 +837,105 @@ export type Database = {
         };
         Relationships: [];
       };
+      agent_escalations: {
+        Row: {
+          id: string;
+          number: string;
+          role: string;
+          source: string;
+          source_ref: string | null;
+          title: string;
+          detail: string | null;
+          priority: number;
+          status: string;
+          attempts: number;
+          asked_by: string | null;
+          claimed_by: string | null;
+          claimed_at: string | null;
+          finished_at: string | null;
+          outcome: string | null;
+          actions: Json;
+          task_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          number?: string;
+          role: string;
+          source: string;
+          source_ref?: string | null;
+          title: string;
+          detail?: string | null;
+          priority?: number;
+          status?: string;
+          attempts?: number;
+          asked_by?: string | null;
+          claimed_by?: string | null;
+          claimed_at?: string | null;
+          finished_at?: string | null;
+          outcome?: string | null;
+          actions?: Json;
+          task_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          number?: string;
+          role?: string;
+          source?: string;
+          source_ref?: string | null;
+          title?: string;
+          detail?: string | null;
+          priority?: number;
+          status?: string;
+          attempts?: number;
+          asked_by?: string | null;
+          claimed_by?: string | null;
+          claimed_at?: string | null;
+          finished_at?: string | null;
+          outcome?: string | null;
+          actions?: Json;
+          task_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      agent_roles: {
+        Row: {
+          role: string;
+          label: string;
+          queue: string;
+          user_id: string | null;
+          enabled: boolean;
+          note: string | null;
+          max_per_hour: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          role: string;
+          label: string;
+          queue: string;
+          user_id?: string | null;
+          enabled?: boolean;
+          note?: string | null;
+          max_per_hour?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          role?: string;
+          label?: string;
+          queue?: string;
+          user_id?: string | null;
+          enabled?: boolean;
+          note?: string | null;
+          max_per_hour?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       agreement_auto_runs: {
         Row: {
           id: string;
@@ -39029,6 +39128,12 @@ export type Database = {
       server_address_search: { Args: { p_q: string; p_limit?: number }; Returns: Json };
       server_ads_job: { Args: never; Returns: Json };
       server_ads_job_pre3263: { Args: never; Returns: Json };
+      server_agent_ask: { Args: { p_user: string; p_role: string; p_title: string; p_detail?: string }; Returns: Json };
+      server_agent_cancel: { Args: { p_user: string; p_id: string; p_retry?: boolean }; Returns: Json };
+      server_agent_op: { Args: { p_hash: string; p_op: string; p_args: Json; p_client?: string }; Returns: Json };
+      server_agent_overview: { Args: { p_user: string }; Returns: Json };
+      server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
+      server_agent_undo: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_agreement_auto_done: { Args: { p_booking: string; p_ok: boolean; p_error?: string; p_source?: string }; Returns: Json };
       server_agreement_companion: { Args: { p_booking: string }; Returns: Json };
       server_agreement_extra: { Args: { p_booking: string; p_by: string }; Returns: Json };
