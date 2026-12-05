@@ -20,3 +20,11 @@ test('REQ-708: search finds a person, hidden or not', () => {
   assert.deepEqual(filterStaff(rows, { q: ' BO@ ' }).map((r) => r.id), ['2']);
   assert.deepEqual(filterStaff(rows, { q: 'ana@' }).map((r) => r.id), ['1']);
 });
+
+import { filterApprovals } from './team-filter.ts';
+test('REQ-611: the search filters the approvals section too', () => {
+  const rows = [{ name: 'Ana Example', functions: ['cs'] }, { name: 'Bo Example', functions: ['sales'] }];
+  assert.equal(filterApprovals(rows, '').length, 2);
+  assert.deepEqual(filterApprovals(rows, 'bo').map((r) => r.name), ['Bo Example']);
+  assert.deepEqual(filterApprovals(rows, 'cs').map((r) => r.name), ['Ana Example']);
+});

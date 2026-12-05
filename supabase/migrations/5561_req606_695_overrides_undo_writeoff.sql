@@ -126,15 +126,30 @@ declare
   b bookings;
   ii insurer_invoices;
   v_new jsonb;
+  fb jsonb;
+  v_add jsonb;
 begin
   select * into b from bookings where id = p_booking;
   if b.id is null or b.bill_to not in ('insurer', 'split') then return; end if;
   ii := app.insurer_live_invoice(p_booking);
-  if ii.id is null or ii.status in ('draft', 'written_off') or ii.pending is not null then return; end if;
-  v_new := app.insurer_from_booking(p_booking);
+  if ii.id is null or ii.status not in ('sent', 'part_paid') or ii.pending is not null then return; end if;
+  -- the lines typed by hand stay (the winter tire fee); only the lines the booking makes take their amounts now
+  begin
+    v_new := app.insurer_refresh_days(p_booking, app.insurer_working(ii));
+    -- a charge the booking has now and the invoice has no line for is added (a fee added on the booking)
+    fb := app.insurer_from_booking(p_booking);
+    select coalesce(jsonb_agg(x), '[]'::jsonb) into v_add from jsonb_array_elements(fb -> 'lines') x
+     where not exists (select 1 from jsonb_array_elements(v_new -> 'lines') y where y ->> 'description' = x ->> 'description');
+    if jsonb_array_length(v_add) > 0 then
+      v_new := v_new || jsonb_build_object('lines', (v_new -> 'lines') || v_add);
+      v_new := v_new || jsonb_build_object('hst_cents', round((select coalesce(sum((e ->> 'amount_cents')::bigint), 0) from jsonb_array_elements(v_new -> 'lines') e
+                                   where coalesce((e ->> 'taxable')::boolean, true)) * b.hst_bps / 10000.0)::bigint);
+    end if;
+  exception when others then
+    return;  -- a charge change on the booking is never blocked by the invoice
+  end;
   if (v_new -> 'lines') is not distinct from ii.lines and (v_new ->> 'hst_cents')::bigint is not distinct from ii.hst_cents then return; end if;
-  update insurer_invoices set pending = jsonb_build_object('lines', v_new -> 'lines', 'hst_cents', (v_new ->> 'hst_cents')::bigint,
-           'claim_number', v_new ->> 'claim_number', 'period_start', v_new ->> 'period_start', 'period_end', v_new ->> 'period_end') where id = ii.id;
+  update insurer_invoices set pending = v_new where id = ii.id;
   perform app.insurer_log(null, p_booking, 'The booking''s charges changed: the invoice''s next version is ready to send');
 end $$;
 revoke all on function app.insurer_follow_booking(uuid) from public, anon, authenticated;

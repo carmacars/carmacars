@@ -51,10 +51,10 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         { name: 'adjuster_phone', label: 'Adjuster\'s phone', type: 'tel', value: x.claim.adjuster_phone }, { name: 'authorized_days', label: 'Days authorized', type: 'number', value: b.authorized_days, min: 0, max: 400 },
         { name: 'renter_phone', label: 'Renter\'s phone', type: 'tel', value: x.renter.phone }, { name: 'renter_email', label: 'Renter\'s email', type: 'email', value: x.renter.email },
         { name: 'notes', label: 'Notes', type: 'textarea', value: b.notes }]} />}>
-      <p className="ins-actions" data-testid="ins-claim-status"><span><b>Claim status:</b> {claimStatusLine(x.claim.status, x.claim.status_at, x.claim.status_note)}</span>
+      <div className="ins-actions" data-testid="ins-claim-status"><span><b>Claim status:</b> {claimStatusLine(x.claim.status, x.claim.status_at, x.claim.status_note)}</span>
         <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Set the status" variant="quiet" title="Where the claim stands" testId="ins-set-claim-status" refresh={R} done="Saved."
           fields={[{ name: 'claim_status', label: 'Status', type: 'select', value: x.claim.status ?? '', options: [['', 'Not set'], ...(Object.entries(CLAIM_STATUS) as Array<[string, string]>)] },
-            { name: 'claim_status_note', label: 'Note (optional)', value: x.claim.status_note }]} /></p>
+            { name: 'claim_status_note', label: 'Note (optional)', value: x.claim.status_note }]} /></div>
       <Kv rows={[['Insurer', x.claim.insurer], ['Claim number', x.claim.claim_number ?? 'not given'],
         ['Adjuster', [x.claim.adjuster_name, x.claim.adjuster_email, x.claim.adjuster_phone].filter(Boolean).join(', ') || 'not given'],
         ['Renter', [x.renter.name, x.renter.phone, x.renter.email].filter(Boolean).join(', ')],
@@ -90,10 +90,10 @@ export function InsuranceRental({ x, base, added }: { x: InsRental; base: InsBas
         const prev = x.versions.filter((p) => p.version < v.version).pop() ?? null;
         const changes = diffVersions(prev?.snapshot ?? null, v.snapshot);
         return (<li key={v.id} data-testid="ins-version">
-          <p className="ins-actions"><b>Version {v.version}: {v.kind === 'estimate' ? 'estimate' : 'invoice'}</b><span>{$(v.snapshot.total_cents)}</span>
+          <div className="ins-actions"><b>Version {v.version}: {v.kind === 'estimate' ? 'estimate' : 'invoice'}</b><span>{$(v.snapshot.total_cents)}</span>
             <span className="small muted">{t(v.sent_at)}{v.sent_by ? `, by ${v.sent_by}` : ''}{v.emailed_to ? `, to ${v.emailed_to}` : ', sent another way'}</span>
             <a className="link small" href={`/files/insurer_invoice/${i?.id}:v${v.version}`} data-testid="ins-version-pdf">PDF</a>
-            {i && <FaxVersion booking={n} version={v.version} invoiceId={i.id} invoiceNumber={i.invoice_number} claim={x.claim.claim_number} kind={v.kind === 'estimate' ? 'estimate' : 'invoice'} mayMoney={x.may_money} />}</p>
+            {i && <FaxVersion booking={n} version={v.version} invoiceId={i.id} invoiceNumber={i.invoice_number} claim={x.claim.claim_number} kind={v.kind === 'estimate' ? 'estimate' : 'invoice'} mayMoney={x.may_money} />}</div>
           {prev ? changes.length ? <ul className="ins-diff" data-testid="ins-version-diff">{changes.map((c) => <li key={c.label}><span>{c.label}</span><span><del>{c.before}</del> to <ins>{c.after}</ins></span></li>)}</ul>
             : <p className="small muted">The same as version {prev.version}.</p> : null}
           {/* 5204 (REQ-136): delivered means sent with no bounce in 24 hours (the provider gives no receipt) */}

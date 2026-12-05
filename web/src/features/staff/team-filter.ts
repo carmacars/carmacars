@@ -24,3 +24,9 @@ export function filterStaff<T extends StaffListRow>(rows: T[], o: { q?: string; 
 export function hiddenCount<T extends StaffListRow>(rows: T[], waiting?: Set<string>): number {
   return rows.length - filterStaff(rows, { waiting }).length;
 }
+
+/** REQ-611: the search works on the approvals section too (name or function). */
+export function filterApprovals<T extends { name: string; functions?: string[] }>(rows: T[], q?: string, words?: (r: T) => string): T[] {
+  const n = norm(q);
+  return n ? rows.filter((r) => [r.name, ...(r.functions ?? []), words?.(r)].some((x) => norm(x).includes(n))) : rows;
+}

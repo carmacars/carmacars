@@ -88,3 +88,8 @@ select test.eq('REQ-694: delivered is final', (select status from insurer_faxes 
 select public.server_insurer_fax_record(test.id('rn6_fin'), (test.rn6b('r')).id, (test.rn6i('r')).id, 1, '+14165550199', 'manual', '', 'sent', '');
 select test.eq('REQ-694: a fax marked as sent by hand is kept and in the history', ((select status from insurer_faxes where provider = 'manual' and to_number = '+14165550199'),
   (select count(*) from booking_events e where e.booking_id = (test.rn6b('r')).id and e.note = 'Version 1 faxed to +14165550199 (sent)'))::text, '(sent,1)');
+
+-- REQ-577: the rate sheet adds every adjuster across every insurer, and it adds up to the billed rows
+select test.ok('REQ-577: by_adjuster is on the rate sheet and adds up to the billed rows', jsonb_typeof(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'by_adjuster') = 'array'
+  and coalesce((select sum((a ->> 'bookings')::int) from jsonb_array_elements(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'by_adjuster') a), 0)
+    = coalesce((select sum((a ->> 'bookings')::int) from jsonb_array_elements(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'billed') a), 0));

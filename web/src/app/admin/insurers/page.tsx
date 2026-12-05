@@ -16,7 +16,7 @@ type Rate = SheetRate & { id: string; effective_from: string };
 type Ins = { id: string; name: string; is_active: boolean; rates: Record<string, { now: Rate | null; next: Rate | null }>; open_bookings: number; billed_cents: number; outstanding_cents: number };
 type Billed = Record<string, unknown> & { insurer_id: string; insurer: string; class_code: string; class_label: string | null; bookings: number; days: number; average_rate_cents: number | null;
   rental_cents: number; fees_cents: number; hst_cents: number; share_cents: number; billed_cents: number; paid_cents: number; outstanding_cents: number };
-type Sheet = { today: string; classes: Array<{ code: string; label: string }>; insurers: Ins[]; billed?: Billed[] };
+type Sheet = { today: string; classes: Array<{ code: string; label: string }>; insurers: Ins[]; billed?: Billed[]; by_adjuster?: Array<Record<string, unknown> & { insurer_id: string; insurer: string; adjuster_id: string | null; adjuster: string; bookings: number; days: number; average_rate_cents: number | null; billed_cents: number; paid_cents: number; outstanding_cents: number }> };
 
 // The insurance-replacement rate sheet (migration 0163): one row per insurer, one column per car class. Each cell is the
 // rate today (with the next one already saved); Set or Change adds a rate from a date, the earlier one stays in the
@@ -72,6 +72,15 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
       <p className="small">Each insurer over all its bookings: the average daily rate charged, what it was billed, what it paid and what it still owes. Open an insurer for the same by adjuster.</p>
       <Table<ByInsurer> rows={byInsurer(s.billed ?? [])} rowKey={(b) => b.insurer_id} empty="Nothing billed to an insurer yet."
         cols={[{ key: 'insurer', label: 'Insurer', render: (b) => <Link prefetch={false} className="link" href={`/admin/insurers/${b.insurer_id}`}>{b.insurer}</Link> },
+          { key: 'bookings', label: 'Bookings', num: true }, { key: 'days', label: 'Days', num: true },
+          { key: 'average_rate_cents', label: 'Average daily rate', num: true, render: (b) => (b.average_rate_cents == null ? '' : $(b.average_rate_cents)) },
+          { key: 'billed_cents', label: 'Billed', num: true, render: (b) => $(b.billed_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (b) => $(b.paid_cents) },
+          { key: 'outstanding_cents', label: 'Outstanding', num: true, render: (b) => $(b.outstanding_cents) }]} />
+    </Card>
+    <Card title="By adjuster: rates charged and paid" testId="ir-by-adjuster">
+      <p className="small">Every adjuster at every insurer: the average daily rate charged on their bookings, what was billed, what they paid and what is still owed.</p>
+      <Table<NonNullable<Sheet['by_adjuster']>[number]> rows={s.by_adjuster ?? []} rowKey={(b) => `${b.insurer_id}-${b.adjuster_id ?? 'none'}`} empty="Nothing billed to an insurer yet."
+        cols={[{ key: 'adjuster', label: 'Adjuster' }, { key: 'insurer', label: 'Insurer', render: (b) => <Link prefetch={false} className="link" href={`/admin/insurers/${b.insurer_id}`}>{b.insurer}</Link> },
           { key: 'bookings', label: 'Bookings', num: true }, { key: 'days', label: 'Days', num: true },
           { key: 'average_rate_cents', label: 'Average daily rate', num: true, render: (b) => (b.average_rate_cents == null ? '' : $(b.average_rate_cents)) },
           { key: 'billed_cents', label: 'Billed', num: true, render: (b) => $(b.billed_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (b) => $(b.paid_cents) },

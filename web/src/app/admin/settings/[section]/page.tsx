@@ -49,7 +49,7 @@ import { ReviewSettings, type ReviewSettingsData } from '@/features/reviews/Revi
 import { googleKeys } from '@/server/reviews/google';
 import { SalesModesCard, type SalesModes } from '@/features/sales/SalesModesAdmin';
 import { StaffFunctions } from '@/features/staff/StaffFunctions';
-import { filterStaff, hiddenCount } from '@/features/staff/team-filter';
+import { filterApprovals, filterStaff, hiddenCount } from '@/features/staff/team-filter';
 import { GetForm } from '@/components/GetForm';
 import { StaffLine, type LineRow } from '@/features/phone/StaffLine';
 type Teams = { managers: Array<{ id: string; name: string }>; people: Record<string, { is_manager: boolean; manager_id: string | null; manager: string | null; team: number }> };
@@ -571,7 +571,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const staffRows = filterStaff(s.staff as Array<R & { id: string }>, { q: tq, all: tall, waiting: waitingIds }, fnWords);
     const hiddenStaff = hiddenCount(s.staff as Array<R & { id: string }>, waitingIds);
     return (<>{head}
-      {approvals.length > 0 && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={approvals} /></Card>}
+      {approvals.length > 0 && (tq ? filterApprovals(approvals, tq).length > 0 : true) && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={filterApprovals(approvals, tq)} /></Card>}
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>

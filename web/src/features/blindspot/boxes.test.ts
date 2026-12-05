@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layout, SIG } from './layout.ts';
+import { layout, SIG, EDITABLE_BOXES } from './layout.ts';
 import { sampleFacts } from './sample.ts';
 import { toBlindSpotFacts } from './facts.ts';
 import { richFacts } from '../agreement/rich-fixture.ts';
@@ -57,4 +57,17 @@ test('REQ-353: no box of the form is drawn empty', () => {
   for (const o of [{}, { insurer: true }] as const) for (const t of layout(sampleFacts({ mailing: MAILING, hst_number: '79878 1234 RT0001' }, o as never)).texts) if (!t.text.trim()) empty.push(t.box);
   for (const st of ['open', 'pickup', 'return'] as const) { const { f, x, bs } = richFacts(st); for (const t of layout(toBlindSpotFacts(f, bs as never, x)).texts) if (!t.text.trim()) empty.push(`${st}:${t.box}`); }
   assert.deepEqual(empty, []);
+});
+
+// REQ-606: every box of the form can be typed into (the car boxes too), except the signatures; each has its place on the page.
+test('REQ-606: every drawn box is editable, and a typed value lands in each editable box', () => {
+  const names = new Set(EDITABLE_BOXES.map(([n]) => n));
+  const drawnNames = [...drawn()].map((n) => n.replace(/-na$/, '')).filter((n) => !(boxOf(n) in SIGNED) && n !== 'ra' && n !== 'address');
+  assert.deepEqual([...new Set(drawnNames)].filter((n) => !names.has(n)), []);
+  for (const car of ['22', '23', '24-make', '24-model', 'r-22', '30', '32', '8-dob', '5-city']) assert.ok(names.has(car), `${car} is editable`);
+  const base = sampleFacts({ mailing: MAILING, hst_number: null });
+  const overrides = Object.fromEntries(EDITABLE_BOXES.map(([n]) => [n, 'T']));
+  const l = layout({ ...base, extra: { ...base.extra, overrides } } as never);
+  const missing = EDITABLE_BOXES.map(([n]) => n).filter((n) => !l.texts.some((t) => t.box === n && t.text === 'T'));
+  assert.deepEqual(missing, []);
 });

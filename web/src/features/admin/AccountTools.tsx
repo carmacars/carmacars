@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { SendGenerated } from '@/features/manual/SignRequests';
 import { inviteAccount, sendPasswordLink } from '@/server/actions/admin-portal';
 
 // Sign-in tools for Admins: invite a person into any role, and send anyone the link to choose a password.
@@ -96,7 +97,8 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
           <select className="select" id="inv-f" value={f.field_function} onChange={(e) => setF({ ...f, field_function: e.target.value })}>
             <option value="driver">Driver</option><option value="detailer">Detailer</option><option value="driver_detailer">Driver and detailer</option></select>{err('field_function')}</div>}
       </div>
-      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Inviting' : 'Invite'}</button>{msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}{agr && msg?.ok && <a className="link small" href={`/admin/settings/staff#staff-agr-${agr}`} data-testid="invite-agreement-link">Fill in their agreement and send it to sign</a>}</div>
+      <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Inviting' : 'Invite'}</button>{msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}{agr && msg?.ok && <a className="link small" href={`/admin/settings/staff#staff-agr-${agr}`} data-testid="invite-agreement-link">Open their agreement in the list</a>}</div>
+      {agr && msg?.ok && <div className="stack" data-testid="invite-agreement"><p className="small">REQ-610: their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</p><SendGenerated docType="staff_agreement" who={agr} refresh={['/admin/settings/staff']} /></div>}
     </form>
   );
 }
