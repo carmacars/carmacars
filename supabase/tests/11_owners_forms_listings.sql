@@ -262,7 +262,8 @@ select test.eq('D on-grid terms by a customer service assistant take effect: Veh
 -- the grid changes: a new row from today
 insert into owner_fee_grid (min_vehicles, max_vehicles, insurance_fee_cents, revenue_share_bps, tracker_fee_cents, effective_from)
 values (3, 9, 39000, 3000, 2000, app.today());
-select test.eq('D a new grid row changes the default for the next vehicle', (app.set_vehicle_terms(test.ofl_v(2), test.id('ofl_cs')) ->> 'insurance_fee_cents'), '39000');
+-- REQ-550 (5613): a later car starts from the owner's other cars, so the new grid row ($390) does not move this owner's second car ($400 on the first)
+select test.eq('D a new grid row does not change the next vehicle of an owner who has terms: it copies the other car (REQ-550)', (app.set_vehicle_terms(test.ofl_v(2), test.id('ofl_cs')) ->> 'insurance_fee_cents'), '40000');
 select test.eq('D terms off the grid entered by an assistant wait for an Admin',
   (app.set_vehicle_terms(test.ofl_v(3), test.id('ofl_cs'), '{"insurance_fee_cents": 38000}') ->> 'status'), 'needs_admin_approval');
 select test.eq('D with an escalated Admin task', (select queue || ':' || escalated from tasks where task_type = 'approve_vehicle_terms' and vehicle_id = test.ofl_v(3)), 'admin:true');
@@ -291,7 +292,7 @@ create temp table ofl_inv as select i.vehicle_id, i.id as invoice_id, i.invoice_
 grant all on ofl_inv to authenticated, anon;
 select test.eq('D upfront invoices: first and last month''s Insurance Fee, HST 13%; registry costs and the Install Fee (0029) are not on them',
   (select string_agg(fees_cents || '+' || hst_cents || '=' || total_cents, ' ' order by fees_cents desc) from ofl_inv),
-  '80000+10400=90400 78000+10140=88140 76000+9880=85880');
+  '80000+10400=90400 80000+10400=90400 76000+9880=85880');
 select test.eq('D each invoice has its two lines and is issued; Finance gets a collect task per invoice (0020)',
   (select count(*) from owner_invoice_lines l join ofl_inv i on i.invoice_id = l.owner_invoice_id) || '/'
   || (select string_agg(distinct status, ',') from owner_invoices where id in (select invoice_id from ofl_inv)) || '/'

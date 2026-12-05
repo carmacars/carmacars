@@ -12,11 +12,24 @@ type Car = { id: string; name: string; plate: string | null; retired: boolean };
 type Insurer = { id: string; name: string };
 /** The short form's fields, all text as typed: saved as the draft (rental_drafts, data.form = 'insurer'). */
 export type InsF = Partial<Record<'renter_name' | 'renter_phone' | 'renter_email' | 'insurer_id' | 'insurer_name' | 'claim_number' | 'adjuster_name' | 'adjuster_email' | 'adjuster_phone'
-  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'authorized_days' | 'pays' | 'bypass' | 'notes', string>>;
+  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes', string>>;
 export interface InsDraft { id: string; data: { form?: string; f?: InsF } }
 
 const money = (s: string | undefined) => { const n = Number(String(s ?? '').replace(/[$,\s]/g, '')); return s && Number.isFinite(n) ? Math.round(n * 100) : undefined; };
 const NEW = '__new__';
+/** Whole days between two Toronto date-times as typed, a started day counting as a day (as the database counts them). */
+function rentalDaysOf(from?: string, to?: string): number {
+  const a = instantOfTorontoInput(from); const b = instantOfTorontoInput(to);
+  if (!a || !b) return 0;
+  const ms = new Date(b).getTime() - new Date(a).getTime();
+  return ms > 0 ? Math.max(1, Math.ceil(ms / 86_400_000)) : 0;
+}
+/** The other figure: a rate typed gives the total (rate times days), a total typed gives the rate (total over days, to the cent). */
+function fillOther(typed: string, days: number, want: 'rate' | 'total'): string {
+  const c = money(typed);
+  if (c === undefined || !days) return '';
+  return ((want === 'total' ? c * days : Math.round(c / days)) / 100).toFixed(2);
+}
 
 // Insurance replacements, Add (5120): only the renter's name, the insurer and claim, and the dates are needed. The car is
 // one of the fleet or typed in. Paste text reads an adjuster's email or a claim notice into the fields, for the person to
@@ -37,6 +50,10 @@ export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[
   const outside = f.car_mode === 'outside';
   // off the calendar and owner notices: always for a car not in the fleet; a choice for a fleet car (off by default)
   const bypass = outside || f.bypass === 'yes';
+  // REQ-604: the rate a day or the total for the rental; the one typed fills the other over the days of the dates
+  const days = rentalDaysOf(f.pickup_at, f.return_at);
+  const setRate = (e: { target: { value: string } }) => setF((x) => ({ ...x, rate_typed: 'rate', daily_rate: e.target.value, total: fillOther(e.target.value, days, 'total') }));
+  const setTotal = (e: { target: { value: string } }) => setF((x) => ({ ...x, rate_typed: 'total', total: e.target.value, daily_rate: fillOther(e.target.value, days, 'rate') }));
 
   // the draft, saved 1.5 s after the last change, one save at a time, each with the latest id
   const save = () => {
@@ -88,14 +105,14 @@ export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[
     if (!(f.claim_number ?? '').trim()) { setErr('Type the claim number.'); return; }
     if (!from || !to) { setErr('Give the pickup and the return.'); return; }
     if (!outside && !f.vehicle_id) { setErr('Choose the car, or Not in the fleet and type it.'); return; }
-    if (outside && !(f.car_year && f.car_make && f.car_model && f.car_plate)) { setErr('The car not in the fleet: its year, make, model and plate.'); return; }
+    if (outside && !(f.car_year && f.car_make && f.car_model)) { setErr('The car not in the fleet: its year, make and model (the plate when known).'); return; }
     const r = await insuranceDo<{ booking_number: string }>('insurer_rental_create', {
       renter_name: f.renter_name, renter_phone: f.renter_phone || undefined, renter_email: f.renter_email || undefined,
       ...(f.insurer_id === NEW ? { insurer_name: f.insurer_name } : { insurer_id: f.insurer_id }), claim_number: f.claim_number,
       adjuster_name: f.adjuster_name || undefined, adjuster_email: f.adjuster_email || undefined, adjuster_phone: f.adjuster_phone || undefined,
       pickup_at: from, return_at: to,
       ...(outside ? { car: { year: Number(f.car_year), make: f.car_make, model: f.car_model, plate: f.car_plate || undefined } } : { vehicle_id: f.vehicle_id }),
-      daily_rate_cents: money(f.daily_rate), authorized_days: f.authorized_days ? Number(f.authorized_days) : undefined, pays: f.pays, bypass, notes: f.notes || undefined,
+      ...(f.rate_typed === 'total' ? { total_cents: money(f.total) } : { daily_rate_cents: money(f.daily_rate) }), authorized_days: f.authorized_days ? Number(f.authorized_days) : undefined, pays: f.pays, bypass, notes: f.notes || undefined,
       ...(idRef.current ? { draft_id: idRef.current } : {}) });
     if (!r.ok) { setErr(r.message); return; }
     router.push(`${base}/insurance-replacements/${encodeURIComponent(r.data.booking_number)}?added=1`);
@@ -167,8 +184,13 @@ export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[
           {!outside ? <label className="ins-field"><span>Car<span className="ins-req" aria-hidden="true"> *</span></span>
             <select className="input" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} data-testid="ins-vehicle_id">
               <option value="">Choose</option>{cars.filter((c) => !c.retired).map((c) => <option key={c.id} value={c.id}>{c.name}{c.plate ? ` (${c.plate})` : ''}</option>)}</select></label>
-            : <>{field('car_year', 'Year', { inputMode: 'numeric', req: true })}{field('car_make', 'Make', { req: true })}{field('car_model', 'Model', { req: true })}{field('car_plate', 'Plate', { req: true })}</>}
-          {field('daily_rate', 'The insurer pays a day ($)', { inputMode: 'decimal', hint: outside ? 'Empty: type the invoice lines later.' : 'Empty: the insurer\'s rate sheet.' })}
+            : <>{field('car_year', 'Year', { inputMode: 'numeric', req: true })}{field('car_make', 'Make', { req: true })}{field('car_model', 'Model', { req: true })}{field('car_plate', 'Plate', { hint: 'Optional: add it later from the rental.' })}</>}
+          <label className="ins-field"><span>The insurer pays a day ($)</span>
+            <TypedInput className="input" inputMode="decimal" value={f.daily_rate ?? ''} onChange={setRate} data-testid="ins-daily_rate" />
+            <span className="small muted">{outside ? 'Or type the total. Empty: type the invoice lines later.' : 'Or type the total. Empty: the insurer\'s rate sheet.'}</span></label>
+          <label className="ins-field"><span>Or the total for the rental ($)</span>
+            <TypedInput className="input" inputMode="decimal" value={f.total ?? ''} onChange={setTotal} data-testid="ins-total" />
+            <span className="small muted">{days ? `${days} day${days === 1 ? '' : 's'} from the dates.` : 'Give the dates first.'}</span></label>
           {field('authorized_days', 'Days authorized', { inputMode: 'numeric' })}
           <label className="ins-field"><span>The insurer pays</span>
             <select className="input" value={f.pays ?? 'insurer'} onChange={set('pays')} data-testid="ins-pays">

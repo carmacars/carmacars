@@ -24,8 +24,9 @@ update program_settings set phone_enabled = true;
 create function pg_temp.dr(p_user text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb language sql as
 $$ select public.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
 create function pg_temp.lead(p_label text, p_phone text default null, p_sourced text default null) returns uuid language sql as $$
-  insert into leads (id, kind, name, email, phone, source, sourced_by)
-  values (test.id('lead:zh' || p_label), 'contact', 'Lead ' || p_label, 'zh' || p_label || '.lead@example.test', p_phone, 'web', case when p_sourced is not null then test.id(p_sourced) end) returning id $$;
+  insert into leads (id, kind, name, email, phone, source, sourced_by, created_at)
+  values (test.id('lead:zh' || p_label), 'contact', 'Lead ' || p_label, 'zh' || p_label || '.lead@example.test', p_phone, 'web', case when p_sourced is not null then test.id(p_sourced) end,
+          now() - interval '20 minutes') returning id $$;  -- 5770: past the routing window for Sales
 -- a Quo call by a Quo user (answered): from a number
 create function pg_temp.call(p_id text, p_number text, p_quo text, p_dir text default 'in') returns void language sql as $$
   select app.server_phone_event(jsonb_build_object('type', 'call.completed', 'event_id', 'EV' || p_id, 'call_id', p_id, 'quo_id', p_id, 'direction', p_dir,
@@ -152,6 +153,7 @@ select test.eq('Create lead from a call: held by the creator', (select held_by::
 
 -- ---------------------------------------------------------------- 6. never for someone not onboarded, or an Admin
 update staff_profiles set onboarding_exempt = false where user_id = test.id('zh_new');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 update program_settings set staff_onboarding_gate = true;
 select test.eq('precondition: the new hire is not fully onboarded', app.staff_fully_onboarded(test.id('zh_new')), false);
 select pg_temp.lead('i', '+14165559011');

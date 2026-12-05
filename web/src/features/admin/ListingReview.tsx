@@ -19,6 +19,7 @@ import { StudioSet } from '@/features/listing/StudioSet';
 import { ListingCover } from '@/features/listing/Cover';
 import { MissingAngles } from '@/features/listing/MissingAngle';
 import { ShortVideo } from '@/features/social/ShortVideo';
+import { SocialPictures } from '@/features/social/SocialPictures';
 import { autoShown, autoText, type AutoPlate } from '@/features/listing/plate-auto-view';
 import { WideRow } from '@/features/listing/WideRow';
 
@@ -122,6 +123,8 @@ export function ListingReview({ l, plates, copy, exterior = [] }: { l: L; plates
           <MissingAngles vehicle={l.vehicle_id} />
           {/* r36b (2210): the short video for Reels, TikTok and Stories */}
           <ShortVideo vehicle={l.vehicle_id} />
+          {/* social rethink (5630): pictures made for social media; the only pictures a post may use */}
+          <SocialPictures vehicle={l.vehicle_id} />
           {/* a shot kept as taken (the odometer, never published) stays in the private originals: shown through its signed link */}
           <ul className="ad-photos">{l.photos.map((p) => { const path = p.processed_path && p.processed_path !== p.original_path ? photoUrl(p.processed_path) : p.original_url ?? null; return (
             <Fragment key={p.id}>

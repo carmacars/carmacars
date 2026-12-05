@@ -1,5 +1,5 @@
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
-import { MONTHS, birthdayOfKey } from '@/features/staff/birthday';
+import { isTestStaffEmail } from '@/features/staff/test-accounts';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
 import { VoiceSelfCheck } from '@/features/phone/VoiceSelfCheck';
 import { ChannelPolicyCard } from '@/features/channel-policy/ChannelPolicy';
@@ -9,6 +9,8 @@ import { ShowroomPlates } from '@/features/listing/ShowroomPlates';
 import type { ApprovalRow } from '@/features/staff-onboarding/model';
 import { OnboardingApprovals } from '@/features/staff-onboarding/Approvals';
 import { DataIssuesCard } from '@/features/data-checks/DataIssuesCard';
+import { NameChangeCard } from '@/features/admin/NameChangeCard';
+import { nameChangesFor } from '@/server/self-profile';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -49,9 +51,11 @@ import { ReviewSettings, type ReviewSettingsData } from '@/features/reviews/Revi
 import { googleKeys } from '@/server/reviews/google';
 import { SalesModesCard, type SalesModes } from '@/features/sales/SalesModesAdmin';
 import { StaffFunctions } from '@/features/staff/StaffFunctions';
+import { filterApprovals, filterStaff, hiddenCount } from '@/features/staff/team-filter';
+import { GetForm } from '@/components/GetForm';
 import { StaffLine, type LineRow } from '@/features/phone/StaffLine';
+import { StaffVoicemails, type VoicemailData } from '@/features/phone/StaffVoicemails';
 type Teams = { managers: Array<{ id: string; name: string }>; people: Record<string, { is_manager: boolean; manager_id: string | null; manager: string | null; team: number }> };
-import { CardReaderAdmin, type TerminalState } from '@/features/terminal/CardReaderAdmin';
 import { LeadTimeSettings } from '@/features/rates/LeadTimeEditor';
 import { StuckReport, type StuckReportData } from '@/features/help/StuckReport';
 import type { Tier } from '@/features/rates/lead-time';
@@ -78,6 +82,9 @@ const SITE_GROUPS: Array<[string, string[]]> = [
   ['Deposit link by text', ['deposit_link_auto', 'deposit_link_hours']],
   ['Business name, address and phone', ['business_name', 'business_street', 'business_city', 'business_region', 'business_postal_code', 'business_latitude', 'business_longitude', 'business_categories', 'business_description']]
 ];
+// Settings of providers the site no longer uses (Dec 4 2026): Workers AI budgets (the site's AI runs on the server's own model),
+// the Workers AI model of auto-replies. The columns stay for old rows; they are not shown.
+const RETIRED_PROGRAM = /^(ai_(assistant_reserve_bps|background_bps|live_bps|release_hour|assistant_cushion|vision_daily_neurons)|chat_ai_(model|daily_neurons|total_daily_neurons)|phone_ai_daily_neurons|auto_reply_model)$/;
 const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   // hotfix 3650: the one switch for card payments (off, or the processor not taking charges: renters pay by e-Transfer)
   ['Card payments (off: renters pay by e-Transfer and upload the screenshot)', (k) => ['card_payments', 'card_provider', 'e_transfer_email'].includes(k)],
@@ -275,8 +282,8 @@ export default async function Section({ params, searchParams }: { params: Promis
       rpc('server_gsc_coverage_trend', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Cov).catch(() => [] as Cov)]);
     const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '');
     return (<>{head}
-      <p className="small muted">The car pages, the landing pages and the guides are written by the daily Claude batch (docs/seo-batches.md; Workers AI only when its writer is on in Program settings) from the facts in the database, checked (lengths, the house style, no number or claim the facts do not support) and published by themselves. Nothing waits for review. A field you change is locked and kept by every rewrite.</p>
-      <Card title="Today" testId="seo-today"><Kv rows={[['Workers AI used for search copy', `${o.neurons.seo} of ${o.neurons.seo_cap} neurons`], ['All Workers AI use today', `${o.neurons.all} of ${o.neurons.all_cap} neurons`],
+      <p className="small muted">The car pages, the landing pages and the guides are written by the website with the server&apos;s own model (REQ-732; pages an earlier Claude batch wrote keep their text) from the facts in the database, checked (lengths, the house style, no number or claim the facts do not support) and published by themselves. Nothing waits for review. A field you change is locked and kept by every rewrite.</p>
+      <Card title="Today" testId="seo-today"><Kv rows={[
         ['IndexNow', `${o.indexnow.waiting} addresses waiting, ${o.indexnow.sent_7d} sent in 7 days${o.indexnow.last?.at ? `, last ${t(o.indexnow.last.at)} (${String(o.indexnow.last.status ?? '')})` : ''}`],
         // R23 (0220): the changed pages and the sweep each with their last answer and back-off
         ['IndexNow: changed pages', <span key="ixq" data-testid="seo-indexnow-answer">{ixLine(o.indexnow.answer, t)}</span>],
@@ -303,13 +310,13 @@ export default async function Section({ params, searchParams }: { params: Promis
         <Table rows={o.pages as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
           { key: 'name', label: 'Page', render: (r) => <a className="link" href={String(r.path)} target="_blank" rel="noopener">{String(r.name)}</a> }, { key: 'kind', label: 'Kind', render: (r) => (r.kind === 'location' ? 'Place' : 'Use') },
           { key: 'indexable', label: 'In search', render: (r) => (r.indexable ? 'Yes' : 'No: switched off') }, { key: 'car_count', label: 'Cars', num: true },
-          { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'Workers AI', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }]} />
+          { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'The server model', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }]} />
         {o.pages.map((p) => <details key={p.slug}><summary className="link">Edit {p.name}</summary><PageEditor p={p} /></details>)}
       </Card>
       <Card title={`Guides (${o.articles.length})`} testId="seo-articles">
         <Table rows={o.articles as unknown as R[]} rowKey={(r) => String(r.slug)} cols={[
           { key: 'title', label: 'Guide', render: (r) => <a className="link" href={String(r.path)} target="_blank" rel="noopener">{String(r.title)}</a> }, { key: 'is_published', label: 'Published', render: (r) => yes(r.is_published) },
-          { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'Workers AI', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
+          { key: 'source', label: 'Written by', render: (r) => ({ seed: 'Launch copy', ai: 'The server model', staff: 'An Admin' } as Record<string, string>)[String(r.source)] ?? String(r.source) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
           { key: 'content_updated_at', label: 'Updated', render: (r) => t(r.content_updated_at) }]} />
         {o.articles.map((a) => <details key={a.slug}><summary className="link">Edit {a.title}</summary><ArticleEditor a={a} /></details>)}
       </Card>
@@ -336,9 +343,9 @@ export default async function Section({ params, searchParams }: { params: Promis
     // the giveaway game (0069): on by default with the owner's settings; everything here is optional to change
     const r = await door<GameReport>(user.id, 'admin_read', 'game_report', { days: 30 });
     const keys = ['game_enabled', 'game_max_discount_cents', 'game_code_valid_days', 'game_trigger_car_pages', 'game_trigger_seconds', 'game_exit_intent', 'game_reshow_car_pages', 'game_reshow_seconds',
-      'game_max_per_visit', 'game_visit_gap_minutes', 'game_max_per_day', 'game_booking_offer', 'game_dismiss_days', 'game_replay_after_claim_days', 'game_saved_again_days', 'game_task_min_cars'];
+      'game_max_per_visit', 'game_visit_gap_minutes', 'game_max_per_day', 'game_booking_offer', 'game_dismiss_days', 'game_replay_after_claim_days', 'game_saved_again_days', 'game_points_max_per_day', 'game_task_min_cars'];
     return (<>{head}
-      <p className="small muted">Everyone, signed in or not, gets one quick game on their 2nd page view or after 30 seconds, whichever first: spin the wheel, scratch to reveal, quick blackjack, cup shuffle, Plinko, the card pack, coin flip, dice roll, slot machine, prize drop or mystery box. At most one game a visit (a setting), and it comes back on every new visit: a visit ends after 30 minutes away (a setting), also when they closed it without playing. With more than one a visit, another game (never the same one twice in a row) comes back on the 3rd page view after the close or 2 minutes later. After claiming a code, no game for the rest of that visit; a day later (a setting) the game comes back on their next visit and they can win another code. No games once a booking request is in progress, and never on booking, checkout or payment pages: the request-to-book form offers its own game to anyone who has not claimed in the last day, signed-in renters too. Every play wins a promo code for the rental charge, or another go (Play again: a second, different game that always ends in a code); the prize shows only as the game&apos;s outcome. A prize won and not claimed shows as a small &quot;Your 5% off is saved&quot; badge, and pops up again once a visit as a small slide-in (&quot;Your 5% off is still waiting&quot;) with Get my code and Play again: a new game, and they keep the better of the two prizes (once a day, a setting), until it is claimed or the visitor&apos;s prize ends. To see the code they give a first name and an email (a mobile number is optional), and the code is emailed. It is on now; nothing needs setting up. Leads are under <Link prefetch={false} className="link" href="/admin/leads">Bookings &gt; Renter leads</Link>.</p>
+      <p className="small muted">Everyone, signed in or not, gets one quick game on their 2nd page view or after 30 seconds, whichever first: spin the wheel, scratch to reveal, quick blackjack, cup shuffle, Plinko, the card pack, coin flip, dice roll, slot machine, prize drop, mystery box or the gas pump. At most one game a visit (a setting), and it comes back on every new visit: a visit ends after 30 minutes away (a setting), also when they closed it without playing. With more than one a visit, another game (never the same one twice in a row) comes back on the 3rd page view after the close or 2 minutes later. After claiming a code, no game for the rest of that visit; a day later (a setting) the game comes back on their next visit and they can win another code. No games once a booking request is in progress, and never on booking, checkout or payment pages: the request-to-book form offers its own game to anyone who has not claimed in the last day, signed-in renters too. Every play but the gas pump wins a promo code for the rental charge, or another go (Play again: a second, different game that always ends in a code); the prize shows only as the game&apos;s outcome. The gas pump is a game of skill: the meter runs to $100.00 in under 5 seconds, jumps near the end, and only a stop on exactly $100.00 wins (the database checks the stop); any other amount ends that game with no prize. A prize won and not claimed shows as a small &quot;Your 5% off is saved&quot; badge, and pops up again once a visit as a small slide-in (&quot;Your 5% off is still waiting&quot;) with Get my code and Play again: a new game, and they keep the better of the two prizes (once a day, a setting), until it is claimed or the visitor&apos;s prize ends. To see the code they give a first name and an email (a mobile number is optional), and the code is emailed. It is on now; nothing needs setting up. Leads are under <Link prefetch={false} className="link" href="/admin/leads">Bookings &gt; Renter leads</Link>.</p>
       <Card title="See it yourself" testId="game-preview"><p className="small">Open the site with the game on screen at once, signed in or not. A preview plays a game through to a sample prize: no code is made and nothing is recorded or remembered.</p>
         <p><a className="btn btn--primary btn--sm" href="/?preview=game" target="_blank" rel="noopener" data-testid="game-preview-link">Preview the game</a></p></Card>
       <Card title="On or off and the rules" testId="game-rules"><SaveForm table="program_settings" rowKey="current" testId="program-games" fields={fieldsFrom(s.program, keys)} /></Card>
@@ -415,7 +422,6 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SaveForm table="program_settings" rowKey="current" testId="program-lead-alerts" fields={fieldsFrom(s.program, leadAlerts)} />
       </Card></>);
   }
-  case 'card-reader': return (<>{head}<CardReaderAdmin s={await door<TerminalState>(user.id, 'ops_read', 'terminal_state')} /></>);
   case 'class-rules': return (<>{head}<ClassRules data={await door<ClassRulesData>(user.id, 'ops_read', 'class_rules')} /></>);
   case 'forms': {
     // the registry forms, then the forms filled for every booking (0127: Blind Spot's rental agreement)
@@ -437,9 +443,9 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* hotfix 3650: where card payments stand: the switch below, and the processor's own answer */}
       {cp && <Card title="Card payments" testId="card-payments-state">
         <p className={cp.on ? 'small' : 'alert alert--warn'} role="status" data-testid="card-payments-line"><span>{cp.on
-          ? `On: renters pay by card (${cp.provider === 'helcim' ? 'Helcim' : 'Stripe'}).`
+          ? `On: renters pay by card, Apple Pay or Google Pay (${processorName(cp.provider)}).`
           : `Paused: ${cardPausedWhy(cp)} Renters see e-Transfer instructions with the exact amounts and upload the screenshot; Finance confirms each one. Collect a card, card links and deposit holds are off.`}</span></p>
-        {cp.processor?.checked_at && <p className="small muted" data-testid="card-processor-line">{cp.configured_provider === 'helcim' ? 'Helcim' : 'Stripe'} last checked {d(cp.processor.checked_at)}: card payments {cp.processor.charges_enabled ? 'on' : 'off'}, payouts {cp.processor.payouts_enabled ? 'on' : 'off'}{cp.processor.disabled_reason ? ` (${cp.processor.disabled_reason})` : ''}.{cp.processor.paused_since ? ` Paused since ${d(cp.processor.paused_since)}; cards come back by themselves when the processor takes payments again.` : ''}</p>}
+        {cp.processor?.checked_at && <p className="small muted" data-testid="card-processor-line">{processorName(cp.configured_provider)} last checked {d(cp.processor.checked_at)}: card payments {cp.processor.charges_enabled ? 'on' : 'off'}, payouts {cp.processor.payouts_enabled ? 'on' : 'off'}{cp.processor.disabled_reason ? ` (${cp.processor.disabled_reason})` : ''}.{cp.processor.paused_since ? ` Paused since ${d(cp.processor.paused_since)}; cards come back by themselves when the processor takes payments again.` : ''}</p>}
       </Card>}
       <p className="small muted">Saving writes a new dated row from today; the rows before it stay as they were. In force since {d(s.program.effective_from)}; {s.program_rows.length} dated rows.</p>
       <Card title="Lead-time pricing" testId="lead-time-card"><LeadTimeSettings enabled={s.program.lead_time_enabled !== false} insurer={s.program.lead_time_insurer === true}
@@ -455,7 +461,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         <p className="small" data-testid="drive-key-state">{s.program.google_drive_api_key_set ? `A Google API key is set (ends ${String(s.program.google_drive_api_key_last4 ?? '')}). It is never shown in full.` : 'No key is set: the import reads the public folder page.'}</p>
         <SaveForm table="program_settings" rowKey="current" testId="program-drive-key" label="Save the key" fields={[{ name: 'google_drive_api_key', label: s.program.google_drive_api_key_set ? 'New key (replaces the one set; empty and Save removes it)' : 'Google API key (optional)', value: '', hint: 'A Google API key with the Drive API on. Set: the import lists and downloads through the Drive API and reads folders of any size.' }]} />
       </Card>
-      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length) return null; return (
+      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length) return null; return (
         <Card key={title} title={title}><details open={title === 'Booking requests and offers' || title.startsWith('Card payments')}><summary className="link">{ks.length} settings</summary>
           <SaveForm table="program_settings" rowKey="current" testId={`program-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.program, ks)} /></details></Card>); })}
       {/* r36 (2110): what the AI auto-replies did (their settings are the group above) */}
@@ -550,23 +556,39 @@ export default async function Section({ params, searchParams }: { params: Promis
     </>);
   case 'staff': {
     // 1060: the preferred name, the last use and the inactivity lock
-    const access = await door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>));
+    const access = await door<Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>>(user.id, 'admin_read', 'staff_access_facts', {}).catch(() => ({} as Record<string, { last_active_at: string | null; locked_at: string | null; lock_reason?: string | null; end_reason?: string | null; ended_on?: string | null; preferred_name: string | null; location?: string | null; townhalls_missed?: number; birthday?: string | null }>));
     // r43: who waits for approval is the first thing on this page (the alert lands here), with Approve and Reject; the pipeline of hiring and onboarding is under People > Hiring
     const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[]);
     const waitingFor = new Map(approvals.map((a) => [a.user_id, a]));
+    // REQ-709 (5501): a staff member's name change request shows here too, beside Change name on their row
+    const staffIds = new Set(s.staff.map((r) => String(r.id)));
+    const nameChanges = (await nameChangesFor(user.id)).filter((n) => staffIds.has(n.user_id));
+    // REQ-510 (5673): who is outside the Team WhatsApp chat, with the one deadline they were given
+    const outOfChat = await door<Record<string, { deadline: string }>>(user.id, 'admin_read', 'staff_team_chat', {}).catch(() => ({} as Record<string, { deadline: string }>));
     // r50 (5020): who resigned: Resigning (the last day, the reason, the To do) or Resigned, with the dates
     const resigned = await door<Record<string, StaffResignation>>(user.id, 'admin_read', 'staff_resignations', {}).catch(() => ({} as Record<string, StaffResignation>));
     const torontoToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     // R51 (5200, 5201): each person's own phone line (last 4 digits only) and their manager or team
-    const [lines, teams] = await Promise.all([
+    const [lines, teams, voicemails] = await Promise.all([
       door<Record<string, LineRow>>(user.id, 'admin_read', 'staff_lines', {}).catch(() => ({} as Record<string, LineRow>)),
-      door<Teams>(user.id, 'admin_read', 'staff_teams', {}).catch((): Teams => ({ managers: [], people: {} }))]);
-    return (<>{head}
-      {approvals.length > 0 && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={approvals} /></Card>}
+      door<Teams>(user.id, 'admin_read', 'staff_teams', {}).catch((): Teams => ({ managers: [], people: {} })),
+      door<VoicemailData>(user.id, 'admin_read', 'staff_voicemails', {}).catch((): VoicemailData => ({ voicemails: [], leavers: [] }))]);
+    // REQ-611, REQ-708: search, and current staff only unless "previous hires" is ticked
+    const tsp = (await searchParams) ?? {};
+    const tq = (tsp.q ?? '').trim(); const tall = tsp.all === '1';
+    const waitingIds = new Set(approvals.map((a) => a.user_id));
+    const fnWords = (r: R) => (r.profile ? staffFns(r.profile as R).map((f) => STAFF_FN_LABEL[f]).join(' ') : '');
+    const staffRows = filterStaff(s.staff as Array<R & { id: string }>, { q: tq, all: tall, waiting: waitingIds }, fnWords);
+    const hiddenStaff = hiddenCount(s.staff as Array<R & { id: string }>, waitingIds);
+    // REQ-553: who waits for approval comes before the page title, so Approve is in the first screen at 375 px too
+    return (<>
+      {approvals.length > 0 && (tq ? filterApprovals(approvals, tq).length > 0 : true) && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={filterApprovals(approvals, tq)} /></Card>}
+      {head}
+      <NameChangeCard items={nameChanges} refresh={['/admin/settings/staff']} />
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
-      <Card title="Invite"><p className="small muted">An invitation email with a link to choose a password (24 hours), then their portal. Owners and investors on file are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>. Admin access is only through the addresses under Admin access below.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
+      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application or interview. Name, email and the work are needed; phone, city and start date are optional. An invitation email with a link to choose a password (24 hours), then their portal. Owners and investors on file are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>. Admin access is only through the addresses under Admin access below.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
       {await (async () => {
         const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
         if (!acc) return null;
@@ -578,7 +600,16 @@ export default async function Section({ params, searchParams }: { params: Promis
             <ul className="ad-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
           </Card>);
       })()}
-      <Card title="Staff"><Table rows={s.staff} testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="ad-flag ad-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+      <GetForm className="row ad-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
+        <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
+        <label className="check"><input type="checkbox" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
+        <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(tq || tall) && <Link prefetch={false} className="link small" href="/admin/settings/staff">Clear</Link>}
+      </GetForm>
+
+      <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="ad-flag ad-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
+          {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="ad-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}
+          {r.status !== 'active' && !access[String(r.id)]?.locked_at ? <span className="cr-sub small" data-testid={`ended-${String(r.email)}`}><span className="ad-flag ad-flag--red">Access ended</span>{access[String(r.id)]?.ended_on ? ` ${dayWords(String(access[String(r.id)]!.ended_on))}` : ''}. {access[String(r.id)]?.end_reason ? `Reason: ${access[String(r.id)]!.end_reason}` : 'No reason was recorded.'}</span> : null}
+          {outOfChat[String(r.id)] ? <span className="cr-sub small" data-testid={`not-in-chat-${String(r.email)}`}><span className="ad-flag ad-flag--red">Not in the Team chat</span> Access ends {dayWords(String(outOfChat[String(r.id)]!.deadline).slice(0, 10))} unless they join.</span> : null}
           {access[String(r.id)]?.location ? <span className="cr-sub small muted">{access[String(r.id)]!.location}</span> : null}
           {(access[String(r.id)]?.townhalls_missed ?? 0) > 0 ? <> <span className="ad-flag" data-testid={`th-missed-${String(r.email)}`}>Missed {access[String(r.id)]!.townhalls_missed} townhall{access[String(r.id)]!.townhalls_missed === 1 ? '' : 's'} (8 weeks)</span></> : null}
           {(() => { const x = resigned[String(r.id)]; const b = resignBadge(x, r.status === 'active'); if (!x || !b) return null;
@@ -599,7 +630,7 @@ export default async function Section({ params, searchParams }: { params: Promis
                 fields={[{ name: 'manager_id', label: 'Manager', type: 'select', value: t?.manager_id ?? '', options: [['', 'No manager'], ...teams.managers.filter((m) => m.id !== String(r.id)).map((m) => [m.id, m.name] as [string, string])] }]} />}
             </span></span>; } },
         { key: 'academy', label: 'Academy', render: (r) => { const a = academy?.get(String(r.id)); return a && a.sections ? <Link prefetch={false} className="link" href={`/admin/academy/staff/${String(r.id)}`} data-testid={`academy-${String(r.email)}`}>{a.done ? 'Passed' : `${a.passed} of ${a.sections}`}</Link> : ''; } },
-        { key: 'act', label: 'Actions', render: (r) => r.id === user.id ? <span className="muted small">you</span> : <span className="ad-actions">
+        { key: 'act', label: 'Actions', render: (r) => r.id === user.id ? <span className="muted small">you</span> : <details className="ad-more" open={tq !== '' && staffRows.length === 1} data-testid={`staff-actions-${String(r.email)}`}><summary className="link small">Actions</summary><span className="ad-actions">
           {access[String(r.id)]?.locked_at && <Act action="staff_unlock" payload={{ user_id: r.id }} label="Unlock" variant="primary" testId={`unlock-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Unlocked: they can sign in again." />}
           {waitingFor.has(String(r.id)) && !waitingFor.get(String(r.id))!.self && (waitingFor.get(String(r.id))!.step === 'whatsapp'
             ? <Act ops action="staff_whatsapp_approve" payload={{ user: r.id }} label="Approve onboarding" variant="primary" confirm={`Mark ${String(r.full_name)}'s WhatsApp groups confirmed and approve their onboarding? Their portal opens now.`} testId={`row-approve-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Approved." />
@@ -610,10 +641,9 @@ export default async function Section({ params, searchParams }: { params: Promis
           {r.status === 'active' && (r.profile as R | null) && staffFns(r.profile as R).includes('field') && <ViewAsButton user={String(r.id)} portal="field" label={`View as (${STAFF_FN_LABEL.field})`} testId={`view-as-${String(r.email)}-field`} />}
           {(r.profile as R | null) && <StaffFunctions user={String(r.id)} functions={staffFns(r.profile as R)} salesMode={((r.profile as R).sales_work_mode as string | null) ?? null} fieldRole={((r.profile as R).field_function as string | null) ?? null} testId={`functions-${String(r.email)}`} />}
           {(r.profile as R | null) && <SaveFormLimits id={String(r.id)} p={r.profile as R} />}
-          {(r.profile as R | null) && <Act action="staff_birthday_save" payload={{ user_id: r.id }} label={birthdayOfKey(access[String(r.id)]?.birthday) ? `Birthday: ${birthdayOfKey(access[String(r.id)]?.birthday)}` : 'Add birthday'} title={`${String(r.full_name)}'s birthday`} submitLabel="Save"
-            testId={`birthday-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: on the townhall deck in their birthday week."
-            fields={[{ name: 'month', label: 'Month', type: 'select', value: access[String(r.id)]?.birthday ? String(Number(access[String(r.id)]!.birthday!.slice(0, 2))) : '', options: [['', 'None'], ...MONTHS.map((m, i) => [String(i + 1), m] as [string, string])] },
-              { name: 'day', label: 'Day', type: 'number', min: 1, max: 31, value: access[String(r.id)]?.birthday ? Number(access[String(r.id)]!.birthday!.slice(3)) : '' }]} />}
+          {(r.profile as R | null) && <Act action="staff_rename" payload={{ user_id: r.id }} label="Change name" title={`Change ${String(r.full_name ?? '')}'s name`} submitLabel="Save the name"
+            testId={`rename-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: the name on their account and agreements is changed."
+            fields={[{ name: 'full_name', label: 'Full name', type: 'text', required: true, value: String(r.full_name ?? ''), hint: 'As it should appear on their agreements.' }, { name: 'reason', label: 'Reason (kept in the log)', type: 'text' }]} />}
           {(r.profile as R | null)?.va_function ? <>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/scorecard`}>Scorecard</Link>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/sales`} data-testid={`sales-${String(r.email)}`}>Sales</Link>
@@ -627,12 +657,13 @@ export default async function Section({ params, searchParams }: { params: Promis
             : <Act action="staff_resign" payload={{ user_id: r.id }} label="Record a resignation" title={`${String(r.full_name)} resigned`} submitLabel="Record" testId={`resign-record-${String(r.email)}`} refresh={['/admin/settings/staff']}
                 done="Recorded: they are emailed the confirmation and the offboarding To do is open."
                 fields={[{ name: 'last_day', label: 'Last day', type: 'date', required: true, value: torontoToday, hint: 'Today ends their access now; a later day ends it after that day.' }, { name: 'reason', label: 'Reason (as they gave it)', type: 'textarea' }]} />)}
-          {r.status === 'active' ? <Act action="staff_end" payload={{ user: r.id }} label={resigned[String(r.id)]?.status === 'pending' ? 'End access now' : 'End access'} variant="danger" confirm={`End ${String(r.full_name)}'s access now? The staff portal closes to them at once.`} refresh={['/admin/settings/staff']} />
-            : <Act action="staff_restore" payload={{ user: r.id }} label="Restore" refresh={['/admin/settings/staff']} />}</span> }]} /></Card>
+          {r.status === 'active' ? <Act action="staff_end" payload={{ user: r.id }} label={resigned[String(r.id)]?.status === 'pending' ? 'End access now' : 'End access'} variant="danger" title={`End ${String(r.full_name)}'s access now`} submitLabel="End access" testId={`end-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Ended: the staff portal is closed to them." fields={[{ name: 'reason', label: 'Why (they and Admin see this)', type: 'textarea', required: true, hint: 'The staff portal closes to them at once.' }]} />
+            : <Act action="staff_restore" payload={{ user: r.id }} label="Restore" refresh={['/admin/settings/staff']} />}</span></details> }]} /></Card>
       {await (async () => {
         const sm = await read<SalesModes>('sales_modes').catch(() => null);
         return sm ? <SalesModesCard data={sm} /> : null;
       })()}
+      <Card title="Voicemails and phone lines" testId="staff-voicemails-card"><StaffVoicemails data={voicemails} /></Card>
       <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [])} />
         <StaffAgreements rows={await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [])} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
     </>);
@@ -652,3 +683,6 @@ function ixLine(a: IxAnswer | undefined, t: (x: string) => string): string {
   const msg = a.error ? (/"message":"([^"]+)"/.exec(a.error)?.[1] ?? a.error).slice(0, 120) : '';
   return `last answer ${a.status ?? 'none'} ${t(a.at)}${msg ? ` (${msg})` : ''}${a.until ? `; waits until ${t(a.until)}` : ''}`;
 }
+
+/** REQ-741: the card processor's name as staff read it. */
+function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p === 'helcim' ? 'Helcim' : p === 'stripe' ? 'Stripe' : p; }

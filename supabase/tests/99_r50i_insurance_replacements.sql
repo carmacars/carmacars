@@ -29,7 +29,8 @@ create function test.r50inew(p jsonb) returns jsonb language sql as $$
 select test.throws('the renter''s name is needed', $$select app.insurer_rental_create(test.id('r50i_cs'), test.r50inew('{"renter_name": ""}'))$$, '%renter''s name%');
 select test.throws('the claim number is needed', $$select app.insurer_rental_create(test.id('r50i_cs'), test.r50inew('{"claim_number": " "}'))$$, '%claim number%');
 select test.throws('the return comes after the pickup', $$select app.insurer_rental_create(test.id('r50i_cs'), test.r50inew(jsonb_build_object('return_at', now() + interval '1 day', 'car', '{"year": 2023, "make": "Kia", "model": "Soul"}')))$$, '%return after the pickup%');
-select test.throws('a typed-in car needs its plate', $$select app.insurer_rental_create(test.id('r50i_cs'), test.r50inew('{"car": {"year": 2023, "make": "Kia", "model": "Soul"}}'))$$, '%year, make, model and plate%');
+-- REQ-603 (5560): the plate of a typed-in car is optional now; its make is still needed
+select test.throws('a typed-in car needs its make', $$select app.insurer_rental_create(test.id('r50i_cs'), test.r50inew('{"car": {"year": 2023, "model": "Soul"}}'))$$, '%year, make and model%');
 select test.throws('the car is needed', $$select app.insurer_rental_create(test.id('r50i_cs'), test.r50inew('{}'))$$, '%Choose the car%');
 select test.throws('Fleet staff do not work insurance replacements', $$select app.insurer_rental_create(test.id('r50i_fleet'), test.r50inew('{"car": {"year": 2023, "make": "Kia", "model": "Soul", "plate": "X1"}}'))$$, '%Admins, Finance and customer service%');
 

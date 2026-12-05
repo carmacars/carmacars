@@ -115,7 +115,7 @@ export function EtransferPay({ s, title = 'Pay by e-Transfer', upload = true, si
               <div className="field"><label className="label" htmlFor={id('file')}>Screenshot of the e-Transfer</label>
                 <input ref={fileRef} className="input etp__file" id={id('file')} type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="etp-file" data-guide="etp-file" />
                 <p className="hint">A photo or screenshot of the confirmation (JPG, PNG or PDF, up to 10 MB).</p></div>
-              <button className="btn btn--primary btn--lg btn--block etp__go" type="submit" disabled={pending || !!why} aria-busy={pending} title={why ?? undefined} data-testid="etp-send" data-guide="etp-send">{pending ? 'Sending' : 'Send the screenshot'}</button>
+              <button className="btn btn--primary btn--lg btn--block etp__go pay-thumb" type="submit" disabled={pending || !!why} aria-busy={pending} title={why ?? undefined} data-testid="etp-send" data-guide="etp-send">{pending ? 'Sending' : 'Send the screenshot'}</button>
               {why && !pending && <p className="small muted" aria-live="polite">{why}.</p>}
             </form>
           ) : (

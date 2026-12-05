@@ -25,6 +25,7 @@ export function recoverInBrowser(e: { message?: string; digest?: string }): bool
   try { last = Number(window.sessionStorage.getItem(RECOVER_KEY)) || 0; } catch { /* private mode: once per page */ }
   if (recoveryFor(e, last, Date.now()) !== 'reload') return false;
   try { window.sessionStorage.setItem(RECOVER_KEY, String(Date.now())); } catch { /* nothing kept */ }
+  void import('./keep-input').then((k) => k.keepInputs()).catch(() => undefined);
   window.setTimeout(() => window.location.reload(), 1200);
   return true;
 }

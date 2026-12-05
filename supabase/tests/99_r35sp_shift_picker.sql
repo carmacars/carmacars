@@ -2,6 +2,8 @@
 -- (an onboarding step), standing weekly shifts, the minimum and its nag, unclaimed slot alerts with suggestions, the board's
 -- counts, and the role checks. Fixtures "r35sp"; example.test only.
 select test.suite('99 r35sp shift picker');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 update program_settings set field_jobs_auto = false, field_jobs_auto_assign = 'none', academy_gate = true,
@@ -56,6 +58,7 @@ select test.eq('availability: by the grid, f is free Monday morning only', app.f
 update program_settings set academy_gate = false;
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = now(), whatsapp_joined = app.staff_required_groups(functions), onboarding_approved_at = now()
  where user_id = test.id('r35sp_new');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 select app.staff_onboarding_refresh(test.id('r35sp_new'));
 select test.eq('onboarding: the next step is availability', app.staff_onboarding_state(test.id('r35sp_new')) ->> 'step', 'availability');
 select test.eq('onboarding: held until it is given', app.staff_fully_onboarded(test.id('r35sp_new')), false);

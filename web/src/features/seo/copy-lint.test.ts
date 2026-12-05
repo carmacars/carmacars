@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lintSource, negativeHits, stripComments } from './copy-lint.ts';
 import { styleProblems } from './copy.ts';
-import { pickSimilar, steer } from './steer.ts';
+import { pickSimilar, popularByDemand, steer } from './steer.ts';
 
 test('the negative phrases are found, the positive ones pass', () => {
   for (const bad of ['This car is not available.', 'We don’t have that model.', 'We do not offer leases.', 'No car matches this right now.', 'Not from our fleet right now.',
@@ -33,4 +33,15 @@ test('demand steering: the popular car goes last, and the similar cars rotate by
   assert.ok(pages.size > 1, 'pages show different similar cars');
   assert.deepEqual(pickSimilar(cars, 3, '/cars/x'), pickSimilar(cars, 3, '/cars/x'));
   assert.deepEqual(pickSimilar(cars.slice(0, 2), 3, 'k').map((c) => c.vehicle_id), ['b', 'a']);
+});
+
+test('REQ-211: a car with far more requests than the fleet average is popular and drops out of similar lists', () => {
+  const counts = { a: 40, b: 3, c: 2, d: 1, e: 0, f: 2 };
+  assert.deepEqual(popularByDemand(counts), ['a']);
+  assert.deepEqual(popularByDemand({ a: 2, b: 1 }), [], 'too few requests to judge');
+  assert.deepEqual(popularByDemand({ a: 5, b: 5, c: 5 }), [], 'an even fleet has no popular car');
+  assert.deepEqual(popularByDemand({ x: 30, y: 28, z: 1, w: 0, v: 0, u: 0 }, 2), ['x', 'y']);
+  const cars = Object.keys(counts).map((id) => ({ vehicle_id: id }));
+  const picks = ['/cars/p', '/cars/q', '/cars/r'].map((k) => pickSimilar(cars, 3, k, popularByDemand(counts)).map((c) => c.vehicle_id));
+  for (const p of picks) assert.ok(!p.includes('a'), 'the over-requested car is not linked while others fill the list');
 });

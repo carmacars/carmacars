@@ -78,8 +78,6 @@ jobs:
           build: node
       - name: The Cloudflare cutover script against a stand-in of the API (steps A and B, rollback, Origin CA, permissions)
         run: ../.github/ci-run.sh "Cloudflare cutover" node --test ../scripts/deploy/cf-site.test.mjs
-      - name: Workers AI credentials against a stand-in of the API (the secret, a narrow token, the CI token, the permission named)
-        run: ../.github/ci-run.sh "Workers AI credentials" node --test ../scripts/deploy/workers-ai-cred.test.mjs
       # r48 part AI: the server's local model in its container (the same image and pinned model as production), then the chat
       # and the staff assistant answer with it. Its absence (a download that fails on the runner) is a warning, never a failure.
       - name: Local model container (Ollama, the pinned text model)
@@ -143,16 +141,20 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # Workers AI over its REST API (the free daily allowance): a token with Account > Workers AI > Read only
-      WORKERS_AI_API_TOKEN: ${{ secrets.WORKERS_AI_API_TOKEN }}
       QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+      GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
+      GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
+      GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
+      # REQ-741: Airwallex, the card processor (docs/ops/airwallex-setup.md). Without both keys cards stay off (e-Transfer)
+      AIRWALLEX_CLIENT_ID: ${{ secrets.AIRWALLEX_CLIENT_ID }}
+      AIRWALLEX_API_KEY: ${{ secrets.AIRWALLEX_API_KEY }}
+      AIRWALLEX_WEBHOOK_SECRET: ${{ secrets.AIRWALLEX_WEBHOOK_SECRET }}
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_API_KEY: ${{ secrets.TWILIO_API_KEY }}
       TWILIO_API_SECRET: ${{ secrets.TWILIO_API_SECRET }}
       TWILIO_CALLER_ID: ${{ secrets.TWILIO_CALLER_ID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
       WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
       RENTALCOVER_API_KEY: ${{ secrets.RENTALCOVER_API_KEY }}
@@ -220,7 +222,7 @@ jobs:
           RENTALCOVER_API_BASE: ${{ vars.RENTALCOVER_API_BASE }}
         run: |
           set -euo pipefail
-          export APP_ENV=production DATA_BACKEND=supabase NEXT_PUBLIC_APP_URL="$APP_URL" PAYMENTS_PROVIDER=helcim VIN_DECODER=vpic QUO_PROVIDER=quo AUTH_OAUTH_PROVIDERS=google
+          export APP_ENV=production DATA_BACKEND=supabase NEXT_PUBLIC_APP_URL="$APP_URL" PAYMENTS_PROVIDER=airwallex VIN_DECODER=vpic QUO_PROVIDER=quo AUTH_OAUTH_PROVIDERS=google
           export MAPS_PROVIDER="${MAPS_PROVIDER:-fake}"
           # files: Supabase Storage on the server (the Worker's R2 bindings do not exist there); photos from its public bucket
           export STORAGE_PROVIDER=supabase
@@ -230,24 +232,16 @@ jobs:
             export STORAGE_PROVIDER=r2 R2_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" R2_BUCKET_PREFIX=carmacars-prod-
           fi
           export NEXT_PUBLIC_VEHICLE_PHOTOS_URL="${PHOTOS_URL:-$NEXT_PUBLIC_SUPABASE_URL/storage/v1/object/public/vehicle-public}"
-          # AI (r48 part AI, docs/hosting/off-cloudflare.md 2.2): every call goes down the chain Workers AI -> the server's own
-          # models -> Gemini (not for private features), with no new secret. Workers AI's token: the WORKERS_AI_API_TOKEN secret,
-          # else a Workers-AI-only token made by the CI token; never the CI token itself (it may edit DNS), so without either the
-          # server has no Workers AI. One cheap probe says whether it may run Workers AI and names the permission to add when not ("Workers AI Read"). Never a failed deploy.
-          node scripts/deploy/workers-ai-cred.mjs "$RUNNER_TEMP/workers-ai.json" || echo '{"token":""}' > "$RUNNER_TEMP/workers-ai.json"
-          WORKERS_AI_API_TOKEN="$(jq -r '.token // ""' "$RUNNER_TEMP/workers-ai.json")"; export WORKERS_AI_API_TOKEN
-          rm -f "$RUNNER_TEMP/workers-ai.json"
+          # AI (REQ-732): the server's own models only (infra/vps/ai); no Workers AI, Gemini or Claude is configured
           {
             echo "### AI on the server"
-            if [ -n "$WORKERS_AI_API_TOKEN" ]; then echo "- Workers AI: on (the free 10,000 neurons a day, behind the usage guard)"; else echo "- Workers AI: off. Add **Account > Workers AI Read** to the CLOUDFLARE_API_TOKEN token (or a WORKERS_AI_API_TOKEN secret with it)"; fi
-            echo "- The server's own models (infra/vps/ai/models.env): warming up in the background after the deploy, then on"
-            if [ -n "${GEMINI_API_KEY:-}" ]; then echo "- Gemini: last, for what is not private"; else echo "- Gemini: not set"; fi
+            echo "- The server's own models (infra/vps/ai/models.env): warming up in the background after the deploy, then on. Nothing else answers AI calls."
           } >> "$GITHUB_STEP_SUMMARY"
           # the server's own models (infra/vps/ai): the containers on the Supabase stack's network, the pinned names and digests
           set -a; . infra/vps/ai/models.env; set +a
           export LOCAL_LLM_URL=http://carmacars-llm:11434 LOCAL_STT_URL=http://carmacars-stt:8080
-          # never the fake on the server: the chain always has the local models (and Workers AI or Gemini when set)
-          export LLM_PROVIDER=workers-ai
+          # never the fake on the server: every AI call goes to the local models
+          export LLM_PROVIDER=local
           export PHOTO_PROVIDER=cloudflare
           scripts/deploy/web-vps.sh envfile "$RUNNER_TEMP/web.env"
           # the build reads the same public settings as the Worker build (web/.env.production); no secret is written there

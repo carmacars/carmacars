@@ -1,0 +1,51 @@
+import Link from '@/components/Link';
+import { Badge, Table, d } from '@/features/admin/ui';
+import { money } from '@/lib/format';
+import { BookingInvoiceGo } from './BookingInvoiceGo';
+
+type R = Record<string, unknown>;
+const usd = (v: unknown) => money(Number(v ?? 0), { cents: true });
+
+// REQ-586 (Dec 4): "finance hub with on-the-fly invoices". One Invoices tab on Finance for all three kinds: booking (the
+// renter's invoice lives on the booking page), owner and insurer. It lists and links to the existing pages; it replaces none.
+// Admin gets the create links; the Finance role gets the lists (owner invoices are read only there, insurer invoices are Admin's).
+export function InvoicesHub({ owner, insurer, bookingBase, admin }: { owner: R[]; insurer: R[] | null; bookingBase: string; admin: boolean }) {
+  const openOwner = owner.filter((r) => ['open', 'partly_paid', 'failed', 'in_arrears'].includes(String(r.status)));
+  const ownerHome = admin ? '/admin/owner-money?tab=invoices' : '/staff/owner-money?tab=invoices';
+  return (
+    <div className="stack">
+      <section className="pt-card stack" aria-label="Booking invoices">
+        <h2 className="h3">Booking invoices</h2>
+        <p className="small muted">A renter&apos;s invoice is on their booking: every line, the HST and what is paid. Open it by booking number. To take a payment for it, use Record a payment.</p>
+        <BookingInvoiceGo bookingBase={bookingBase} />
+      </section>
+      <section className="pt-card stack" aria-label="Owner invoices" data-testid="invoices-owner">
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
+          <h2 className="h3">Owner invoices <span className="small muted">{openOwner.length} open of {owner.length} latest</span></h2>
+          <span className="row" style={{ gap: 'var(--s-2)' }}>
+            <Link prefetch={false} className="btn btn--ghost btn--sm" href={ownerHome}>All owner invoices</Link>
+            {admin && <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/invoices/new" data-testid="invoices-new-owner">New owner invoice</Link>}
+          </span>
+        </div>
+        <Table<R> rows={owner.slice(0, 15)} empty="No owner invoices yet." cols={[
+          { key: 'invoice_number', label: 'Invoice', render: (r) => admin ? <Link prefetch={false} className="link" href={`/admin/invoices/${String(r.invoice_number)}`}>{String(r.invoice_number)}</Link> : String(r.invoice_number ?? 'draft') },
+          { key: 'owner_name', label: 'Owner' }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
+          { key: 'total_cents', label: 'Total', num: true, render: (r) => usd(r.total_cents) }, { key: 'balance_cents', label: 'Balance', num: true, render: (r) => usd(r.balance_cents) },
+          { key: 'billing_date', label: 'Billed', render: (r) => d(r.billing_date) }]} />
+      </section>
+      <section className="pt-card stack" aria-label="Insurer invoices" data-testid="invoices-insurer">
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
+          <h2 className="h3">Insurer invoices</h2>
+          {admin && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/insurers?tab=invoices">All insurer invoices</Link>}
+        </div>
+        {insurer === null ? <p className="small muted">Insurer invoices are managed by an Admin.</p> : (<>
+          <p className="small muted">An insurer invoice is drafted from a booking billed to an insurer: open that booking and choose Draft insurer invoice. Send, payment and write-off are on the Insurers page.</p>
+          <Table<R> rows={insurer.slice(0, 15)} empty="No insurer invoices yet." cols={[
+            { key: 'invoice_number', label: 'Invoice', render: (r) => <a className="link" href={`/files/insurer_invoice/${String(r.id)}`}>{String(r.invoice_number)}</a> },
+            { key: 'insurer_name', label: 'Insurer' }, { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${String(r.booking_number)}`}>{String(r.booking_number)}</Link> },
+            { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'total_cents', label: 'Total', num: true, render: (r) => usd(r.total_cents) }, { key: 'balance_cents', label: 'Balance', num: true, render: (r) => usd(r.balance_cents) }]} />
+        </>)}
+      </section>
+    </div>
+  );
+}

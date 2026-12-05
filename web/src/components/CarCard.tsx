@@ -3,6 +3,7 @@ import type { CarRow } from '@/lib/types';
 import { money, FUEL_LABEL } from '@/lib/format';
 import { CarImage, StudioTurn } from './Picture';
 import { photoUrl } from '@/lib/photo';
+import { CarListActions } from '@/features/car-lists/CarListActions';
 
 export const carName = (c: Pick<CarRow, 'make' | 'model'>) => `${c.make} ${c.model}`;
 export const classLabel = (codes: string[], labels: Record<string, string>) => codes.map((c) => labels[c] ?? c).join(', ');
@@ -55,6 +56,7 @@ export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked 
           {c.transmission && <li>{c.transmission}</li>}
           <li>{FUEL_LABEL[c.fuel] ?? c.fuel}</li>
         </ul>
+        {!c.is_sample && <CarListActions slug={c.slug} name={`${c.make} ${c.model}`} />}
       </div>
     </article>
   );

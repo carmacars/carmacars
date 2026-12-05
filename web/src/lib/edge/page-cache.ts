@@ -111,6 +111,17 @@ export function keptCopyFresh(pathname: string, storedAt: number, startedAt: num
   return ttl > 0 && now - storedAt < ttl * 1000;
 }
 
+/** REQ-561 (Dec 4): the sitemap files on the company's server are kept for SITEMAP_TTL_S and answered from the copy: a
+ *  crawler's visit to a vehicle tier file read 600-row slices from the database every time (vehicle_tier_sitemap ran
+ *  15.8 million times since Oct 23, the database's largest cost). The files stay listed (REQ-185); a new page shows in
+ *  them within this time, or at the next deploy. robots.txt is not kept. */
+export const SITEMAP_TTL_S = 6 * 3600;
+export const SITEMAP_BROWSER_CC = 'public, max-age=3600';
+export const keptSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname);
+export function sitemapCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
+  return keptSitemap(pathname) && storedAt >= startedAt && storedAt <= now && now - storedAt < SITEMAP_TTL_S * 1000;
+}
+
 /** True when a tag rebuilt on demand can change a public page (portal and API pages only change themselves). */
 export function tagsTouchPublic(tags: ReadonlyArray<string | { tag: string }>): boolean {
   return tags.some((t) => {

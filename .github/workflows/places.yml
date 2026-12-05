@@ -157,6 +157,13 @@ jobs:
           export DATABASE_URL
           ../.github/ci-run.sh "Places load" node scripts/places/load.mjs --in "$RUNNER_TEMP/out" --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" | tee "$RUNNER_TEMP/load.txt"
           grep -E '^(loaded|by country|paced)|skipped' "$RUNNER_TEMP/load.txt" | sed 's/^/::notice title=places::/'
+      # REQ-572: the other names of the places of Ontario (GeoNames alternate names), after the places are in
+      - name: Load other place names
+        run: |
+          set -euo pipefail
+          DATABASE_URL=$("$GITHUB_WORKSPACE/scripts/deploy/sb.sh" db-url)
+          export DATABASE_URL
+          ../.github/ci-run.sh "Places alt names" node scripts/places/alt-names.mjs --in "$RUNNER_TEMP/out" | sed 's/^/::notice title=alt names::/'
       # 0106: the top pages warmed again after the load (the Worker's post-deploy warm-up, 0102), production only
       - name: Warm the public pages
         if: inputs.environment == 'production'

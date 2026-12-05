@@ -55,7 +55,7 @@
       "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
     }
   ],
-  "count": 314,
+  "count": 317,
   "emails": [
     {
       "code": "account_password_reset",
@@ -1343,6 +1343,81 @@
       ],
       "template_html": "templates/renter_agreement_version.html",
       "template_text": "templates/renter_agreement_version.txt"
+    },
+    {
+      "code": "renter_auto_reply_email",
+      "audience": "renter",
+      "category": "transactional",
+      "trigger": "REQ-732 (5587): someone emailed one of the auto-reply inboxes (help@ by default) with a basic question the FAQ answers, or a person will answer it. The site accepts the email at once, the server's own AI takes the time it needs, and this email carries its answer to the sender. One email per question. It is the answer to what they asked, so it is transactional.",
+      "timing": "Immediate once the AI has answered (a small model on the company's server: seconds to minutes)",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Re: {{question_subject}}",
+      "preheader": "Our answer to your email.",
+      "sample_subject": "Re: Do you rent to drivers under 21?",
+      "variables": [
+        {
+          "name": "answer_text",
+          "type": "string",
+          "sample": "Drivers must be 21 or older. Drivers 18 to 20 can rent only the cars marked for them, with a young driver fee. You need a full Ontario licence."
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "there",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "question_subject",
+          "type": "string",
+          "sample": "Do you rent to drivers under 21?"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/renter_auto_reply_email.html",
+      "template_text": "templates/renter_auto_reply_email.txt"
     },
     {
       "code": "renter_balance_overdue",
@@ -11004,6 +11079,87 @@
       "template_text": "templates/renter_rewards_points.txt"
     },
     {
+      "code": "renter_rewards_post_trip",
+      "audience": "renter",
+      "category": "marketing",
+      "trigger": "CarmaCars Rewards notices (migration 5980): one day after a rental closes and earns points (a trigger on reward_ledger, the rental line), for a renter who has not unsubscribed and whose booking is not marked Do not email. Once per booking (the dedupe key is the renter and the booking). Marketing: only while the renter has not unsubscribed. Switch: Admin > Settings > Rewards, Emails and notices (on by default).",
+      "timing": "One day after a rental closes",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Thank you for renting with us, {{first_name}}",
+      "preheader": "Book your next trip direct and keep earning points.",
+      "sample_subject": "Thank you for renting with us, Sam",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "points_balance",
+          "type": "string",
+          "sample": "1,240"
+        },
+        {
+          "name": "points_value",
+          "type": "string",
+          "sample": "$62.00"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "unsubscribe_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/unsubscribe?token=sample",
+          "note": "One-click unsubscribe link, tokenised per recipient. Also send it in the List-Unsubscribe header."
+        }
+      ],
+      "template_html": "templates/renter_rewards_post_trip.html",
+      "template_text": "templates/renter_rewards_post_trip.txt"
+    },
+    {
       "code": "renter_rewards_statement",
       "audience": "renter",
       "category": "marketing",
@@ -11149,6 +11305,87 @@
       ],
       "template_html": "templates/renter_rewards_statement.html",
       "template_text": "templates/renter_rewards_statement.txt"
+    },
+    {
+      "code": "renter_rewards_summer",
+      "audience": "renter",
+      "category": "marketing",
+      "trigger": "CarmaCars Rewards notices (migration 5980, hourly job): once a year, 3 weeks before summer begins (from May 31 to June 20), to every renter with a Rewards account who has finished a rental and has not unsubscribed. The link opens the cars page with the direct-booking points. Once per renter and year (the dedupe key is the renter and the year). Marketing: only while the renter has not unsubscribed. Switch: Admin > Settings > Rewards, Emails and notices (on by default).",
+      "timing": "3 weeks before summer, once a year",
+      "digest": false,
+      "from": "CarmaCars <hello@carmacars.ca>",
+      "reply_to": "contact@carmacars.ca",
+      "subject": "Book direct for summer: your points and your upgrade are on us",
+      "preheader": "Summer weekends go first. Book on carmacars.ca.",
+      "sample_subject": "Book direct for summer: your points and your upgrade are on us",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Sam",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "points_balance",
+          "type": "string",
+          "sample": "1,240"
+        },
+        {
+          "name": "points_value",
+          "type": "string",
+          "sample": "$62.00"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        },
+        {
+          "name": "unsubscribe_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/unsubscribe?token=sample",
+          "note": "One-click unsubscribe link, tokenised per recipient. Also send it in the List-Unsubscribe header."
+        }
+      ],
+      "template_html": "templates/renter_rewards_summer.html",
+      "template_text": "templates/renter_rewards_summer.txt"
     },
     {
       "code": "renter_rewards_tier_up",
@@ -24648,8 +24885,12 @@
     {
       "code": "staff_booking_request_new",
       "audience": "staff_va_cs",
+      "also_sent_to": [
+        "staff_va_fleet",
+        "staff_va_finance"
+      ],
       "category": "transactional",
-      "trigger": "A booking row is created with status requested (booking event requested). Sent to every active customer service staff member. Immediate, never batched.",
+      "trigger": "A booking row is created with status requested (booking event requested). Sent at once to every active customer service, fleet and finance staff member (salaried staff); Sales are told after the wait set in Program settings (15 minutes). Immediate, never batched.",
       "timing": "Immediate",
       "digest": false,
       "from": "CarmaCars <bookings@carmacars.ca>",

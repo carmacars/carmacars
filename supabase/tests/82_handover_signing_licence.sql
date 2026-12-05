@@ -211,7 +211,7 @@ select test.eq('check-in: returned, with the minutes late against the due-back t
 select test.eq('check-in: the kilometre and fuel charges are in the settlement at once, and the late fee chosen on the return screen (2710)',
   (select string_agg(assessment_key, ',' order by assessment_key) from booking_line_items where booking_id = test.b('hoA') and voided_at is null and assessment_key is not null and amount_cents > 0),
   'fuel,fuel_service_fee,late_return_fee,mileage_overage');
-select test.eq('check-in: the kilometres over at the booking''s rate', test.op_line('hoA', 'mileage_overage') like (50 * 35)::text || '+%', true);
+select test.eq('check-in: the kilometres over at the booking''s rate', test.op_line('hoA', 'mileage_overage') like (50 * (select overage_cents_per_km from bookings where id = test.b('hoA')))::text || '+%', true);
 -- 1402: no receipt: the tank x the fuel missing x the pump price x the multiplier (the line keeps the working), no pump cost
 select test.eq('check-in: no receipt yet: the fuel shortfall formula, with its working kept on the line',
   (select (supporting_refs ->> 'pump_cost_cents') is null and amount_cents = (supporting_refs #>> '{shortfall,energy_cents}')::bigint and amount_cents > 0

@@ -3,7 +3,8 @@
 export interface Point { label: string; value: string }
 export interface Item { key: string; kind: 'shift' | 'todo' | 'money' | 'deposit' | 'payout'; label: string; detail: string; href: string; approve: string; deny: string;
   decision?: 'approve' | 'deny'; decided_by?: string; decided_at?: string; decision_note?: string | null }
-export interface Slide { key: string; title: string; points: Point[]; lines?: string[]; items?: Item[]; note?: string | null }
+/** 5675: the "Plan next week's shifts" step carries its planner link and, read live, whether next week is published. */
+export interface Slide { key: string; title: string; points: Point[]; lines?: string[]; items?: Item[]; note?: string | null; href?: string; week_start?: string; done?: boolean }
 export interface AdminCall { next_at: string | null; weekday: number; time: string; minutes: number; in_site: boolean; weeks: string[];
   deck: { id: string; week_of: string; call_at: string; built_at: string; slides: Slide[]; decided: number } | null }
 

@@ -61,22 +61,16 @@ select test.eq('passing: the full academy passed opens the portal', test.zag_loc
 -- ================================================================ 4. the waiver
 select test.throws('waiver: staff cannot waive', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L, 'reason', 'experienced')) $$, test.id('zag_other'), test.id('zag_field')), '%Admin%');
 select test.throws('waiver: an Admin gives a reason', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L)) $$, test.id('zag_admin'), test.id('zag_field')), '%reason%');
-select test.eq('waiver: waived for one person, with the reason and who',
-  (select (x ->> 'locked') || '/' || (x #>> '{waiver,reason}') || '/' || (x #>> '{waiver,by}') from app.door(test.id('zag_admin'), 'aal2', 'admin_do', 'academy_waive',
-     jsonb_build_object('user_id', test.id('zag_field'), 'reason', 'Ten years of handovers at another rental company')) x),
-  'false/Ten years of handovers at another rental company/Zag Admin');
-select test.eq('waiver: the person''s portal opens', test.zag_locked('zag_field'), false);
-select test.eq('waiver: in the audit log', (select count(*) from audit_log where entity_table = 'academy_waivers' and entity_id is not null and actor_user_id = test.id('zag_admin')) >= 1, true);
-select test.eq('waiver: the other hire is still held', (select app.academy_locked(test.id('zag_other'))), true);
-select app.door(test.id('zag_admin'), 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('zag_field'), 'on', false));
-select test.eq('waiver: taken back, held again', test.zag_locked('zag_field'), true);
+select test.throws('waiver: refused before 6 sections are passed (REQ-663)', format($$ select app.door(%L, 'aal2', 'admin_do', 'academy_waive', jsonb_build_object('user_id', %L, 'reason', 'Ten years of handovers elsewhere')) $$, test.id('zag_admin'), test.id('zag_field')), '%6 academy sections%');
+select test.eq('waiver: the person stays held', test.zag_locked('zag_field'), true);
+select test.eq('waiver: the passed count is a number', app.academy_passed_count(test.id('zag_field')) >= 0, true);
 
 -- ================================================================ 5. Welcome
 create table test.zag_t as select app.raise_task(p_type => 'first_day', p_title => 'First day: read your guide', p_detail => 'Guide in your portal', p_related_table => 'users', p_related_id => test.id('zag_field'),
   p_due_at => now(), p_priority => 'normal', p_dedupe => 'zag:first', p_queue => 'fleet', p_created_by => test.id('zag_admin')) as id;
 update tasks set assigned_to = test.id('zag_field') where id = (select id from test.zag_t);
 create table test.zag_w as select app.door(test.id('zag_field'), 'aal2', 'ops_read', 'staff_welcome', '{}'::jsonb) as j;
-select test.eq('welcome: the steps in order (r48 FE: the agreement first, then the academy; 1154: the approval after the team group; 1770: a field person''s availability after the agreement)', (select string_agg(x ->> 'key', ',') from test.zag_w, jsonb_array_elements(j -> 'steps') x), 'welcome,profile,agreement,academy,availability,team,approval,tasks,pay'); -- r48 FE: the agreement comes right after the profile; R51 (5205): pay details last
+select test.eq('welcome: the steps in order (r48 FE: the agreement first, then the academy; 1154: the approval after the team group; 1770: a field person''s availability after the agreement)', (select string_agg(x ->> 'key', ',') from test.zag_w, jsonb_array_elements(j -> 'steps') x), 'welcome,profile,agreement,academy,availability,team,approval,tasks,pay,birthday'); -- r48 FE: the agreement comes right after the profile; R51 (5205): pay details last
 select test.eq('welcome: a field hire, held, with the academy not done and the first task open',
   (select (j ->> 'portal') || '/' || (j ->> 'locked') || '/' || (j #>> '{steps,3,done}') || '/' || (j #>> '{steps,7,done}') || '/' || jsonb_array_length(j #> '{steps,7,tasks}') from test.zag_w), 'field/true/false/false/1');
 select test.throws('welcome: nobody ticks another person''s task', format($$ select app.door(%L, 'aal2', 'ops_do', 'staff_welcome_task', jsonb_build_object('id', %L)) $$,
@@ -102,3 +96,10 @@ select test.eq('the door still answers what it did before', (select app.door(tes
 select app.process_events(1000) >= 0 as processed;
 -- 1154's settings back to their defaults for the suites after this one
 update program_settings set academy_read_wpm = 200, academy_fail_cooldown_minutes = 2 where id = (app.settings()).id;
+
+-- 5640 (REQ-557): the staff-without-alerts list runs and lists a staff member with no device
+select test.eq('alerts off: the list is an array', jsonb_typeof(public.server_staff_without_alerts()), 'array');
+select test.eq('alerts off: a staff member with no device is listed', (select count(*) from jsonb_array_elements(public.server_staff_without_alerts()) e where e ->> 'user_id' = test.id('zag_field')::text), 1::bigint);
+
+-- 5640 (REQ-693): the auto-clear runs and returns its counts
+select test.eq('auto clear: returns counts', (select (public.server_auto_clear_reviews() ? 'call_flags')), true);

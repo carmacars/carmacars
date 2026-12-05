@@ -244,7 +244,7 @@
 @keyframes line-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* ---------- r35 S2: moments (src/features/motion/moment.ts) ----------
-   Played once over the page, each move 300 ms or less, never blocking it; nothing at all under reduced motion. */
+   Played once over the page on a dim scrim, never blocking it; nothing at all under reduced motion. A scene lasts 1 to 2 seconds (moment.ts), because a celebration that ends in 300 ms cannot be seen; its single moves still ease in 300 ms or less. */
 .mo { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
 .mo-toasts { position: fixed; right: 16px; top: 72px; z-index: 2147483001; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
 .mo-toast { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--ui-r-tile); background: var(--grey-950); color: var(--white); text-decoration: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: .92rem; }
@@ -252,36 +252,55 @@
 .mo-toast.is-out { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .mo { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .mo--sent .mo-plane { position: absolute; left: 50%; top: 55%; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); animation: mo-plane 300ms var(--ease-out) forwards; }
-  .mo--sent .mo-trail { position: absolute; left: 50%; top: calc(55% + 28px); height: 3px; width: 0; border-radius: var(--r-1); background: linear-gradient(90deg, rgba(208, 17, 27, 0), var(--red-600)); transform-origin: right; animation: mo-trail 300ms var(--ease-out) forwards; }
-  @keyframes mo-plane { 0% { transform: translate(-50%, 0) scale(.6) rotate(0); opacity: 0; } 18% { opacity: 1; transform: translate(-50%, -6px) scale(1) rotate(-4deg); } 100% { transform: translate(45vw, -45vh) scale(.7) rotate(-18deg); opacity: 0; } }
-  @keyframes mo-trail { 0% { width: 0; opacity: 0; transform: translateX(-60%); } 30% { width: 30vw; opacity: .9; } 100% { width: 50vw; opacity: 0; transform: translate(10vw, -30vh) rotate(-28deg); } }
-  .mo--confirmed .mo-check, .mo--offer .mo-check { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: mo-pop 300ms var(--ease-spring) forwards; }
-  .mo-check__tick { stroke-dasharray: 48; stroke-dashoffset: 48; animation: mo-tick .2s .08s var(--ease-out) forwards; }
-  @keyframes mo-pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.95); } }
+  /* Each moment is one clear scene: a dim scrim so white and red read on any page, the mark pops in (300 ms spring), the
+     rest follows, it holds, then the whole scene fades. Length per kind comes from --mo-dur (moment.ts). */
+  .mo { animation: mo-life var(--mo-dur, 1400ms) linear forwards; }
+  .mo::before { content: ""; position: absolute; inset: 0; background: rgba(10, 10, 12, .58); }
+  .mo--sent::before { background: rgba(10, 10, 12, .38); }
+  @keyframes mo-life { 0% { opacity: 0; } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+  /* the mark: a red disc with a white tick, a ring that breathes out behind it */
+  .mo-check { position: absolute; left: 50%; top: 40%; margin: -48px 0 0 -48px; width: 96px; height: 96px; opacity: 0; transform: scale(.4);
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45)); animation: mo-pop 300ms 120ms var(--ease-spring) forwards; }
+  .mo-check svg { display: block; width: 100%; height: 100%; }
+  @keyframes mo-pop { to { opacity: 1; transform: scale(1); } }
+  .mo-check__tick { stroke-dasharray: 48; stroke-dashoffset: 48; animation: mo-tick 320ms 380ms var(--ease-out) forwards; }
   @keyframes mo-tick { to { stroke-dashoffset: 0; } }
-  .mo--confirmed .mo-keys { position: absolute; left: calc(50% + 46px); top: 30%; opacity: 0; animation: mo-keys 300ms 60ms var(--ease-spring) forwards; }
-  @keyframes mo-keys { 0% { opacity: 0; transform: translateY(-40px) rotate(-40deg); } 40% { opacity: 1; transform: translateY(18px) rotate(12deg); } 75% { opacity: 1; transform: translateY(14px) rotate(-6deg); } 100% { opacity: 0; transform: translateY(20px) rotate(0); } }
-  .mo-bit { position: absolute; left: var(--x); top: -12px; width: 8px; height: 14px; border-radius: var(--r-1); opacity: 0; animation: mo-fall 300ms var(--d) cubic-bezier(.25, .6, .4, 1) forwards; }
-  .mo-bit--red { background: var(--red-600); } .mo-bit--white { background: var(--white); box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); } .mo-bit--grey { background: var(--grey-500); }
-  @keyframes mo-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(var(--r)); } 100% { opacity: 0; transform: translate(var(--dx), 70vh) rotate(calc(var(--r) + 540deg)); } }
-  .mo--offer .mo-ring { position: absolute; left: 50%; top: 42%; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 3px solid var(--red-600); opacity: 0; animation: mo-ring 300ms var(--ease-out) forwards; }
-  @keyframes mo-ring { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(3.2); } }
-  .mo--offer .mo-mail { position: absolute; left: 50%; top: 42%; opacity: 0; animation: mo-mail 300ms 80ms var(--ease-out) forwards; }
-  @keyframes mo-mail { 0% { opacity: 0; transform: translate(10px, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(40vw, -30vh) rotate(-12deg); } }
-  /* r40: the car drives in under the check (confirmed); the pen draws the signature, then the check (signed);
-     the ring and the stars burst from the check (review) */
-  .mo--confirmed .mo-car { position: absolute; left: 50%; top: calc(42% + 56px); opacity: 0; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); animation: mo-car 300ms var(--ease-out) forwards; }
-  @keyframes mo-car { 0% { opacity: 0; transform: translateX(-60vw); } 45% { opacity: 1; transform: translateX(-50%); } 80% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
-  .mo--signed .mo-sign { position: absolute; left: 50%; top: calc(42% + 52px); transform: translateX(-50%); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45)); animation: mo-fade 300ms var(--ease-out) forwards; }
-  .mo-sign__line { stroke-dasharray: 360; stroke-dashoffset: 360; animation: mo-tick .3s var(--ease-out) forwards; }
-  .mo--signed .mo-check { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: mo-pop 300ms 100ms var(--ease-spring) forwards; }
-  .mo--signed .mo-check__tick { animation-delay: .18s; }
-  @keyframes mo-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
-  .mo--review .mo-check, .mo--tier .mo-check { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: mo-pop 300ms var(--ease-spring) forwards; }
-  .mo--review .mo-ring, .mo--tier .mo-ring { position: absolute; left: 50%; top: 42%; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 3px solid var(--red-600); opacity: 0; animation: mo-ring 300ms var(--ease-out) forwards; }
-  .mo-star { position: absolute; left: 50%; top: 42%; margin: -11px 0 0 -11px; opacity: 0; animation: mo-star 300ms var(--d) var(--ease-out) forwards; }
-  @keyframes mo-star { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-120px) scale(1); } }
+  .mo-ring { position: absolute; left: 50%; top: 40%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 3px solid var(--white); opacity: 0; animation: mo-ring 700ms 380ms var(--ease-out) forwards; }
+  @keyframes mo-ring { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
+  /* sent: the paper plane banks and flies off to the top right, its trail behind it */
+  .mo--sent .mo-plane { position: absolute; left: 50%; top: 52%; margin-left: -28px; opacity: 0; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .4)); animation: mo-plane 700ms 80ms cubic-bezier(.55, .05, .25, 1) forwards; }
+  @keyframes mo-plane { 0% { opacity: 0; transform: translate(-30vw, 6vh) scale(.5) rotate(8deg); } 20% { opacity: 1; } 55% { opacity: 1; transform: translate(0, 0) scale(1.1) rotate(-6deg); } 100% { opacity: 0; transform: translate(55vw, -50vh) scale(.6) rotate(-22deg); } }
+  /* confirmed: the car drives in under the check, the keys drop beside it */
+  .mo--confirmed .mo-car { position: absolute; left: 50%; top: calc(40% + 76px); margin-left: -56px; opacity: 0; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .5)); animation: mo-car 520ms 560ms var(--ease-out) forwards; }
+  @keyframes mo-car { 0% { opacity: 0; transform: translateX(-70vw); } 25% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  .mo--confirmed .mo-keys { position: absolute; left: 50%; top: calc(40% - 70px); margin-left: 52px; opacity: 0; animation: mo-keys 420ms 760ms var(--ease-spring) forwards; }
+  @keyframes mo-keys { 0% { opacity: 0; transform: translateY(-50px) rotate(-40deg); } 100% { opacity: 1; transform: rotate(10deg); } }
+  /* confetti: falls the full height, slowly enough to see */
+  .mo-bit { position: absolute; left: var(--x); top: -16px; width: 9px; height: 15px; border-radius: var(--r-1); opacity: 0; animation: mo-fall 1300ms calc(200ms + var(--d)) cubic-bezier(.3, .55, .45, 1) forwards; }
+  .mo-bit--red { background: var(--red-600); } .mo-bit--white { background: var(--white); } .mo-bit--grey { background: var(--grey-300); }
+  @keyframes mo-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(var(--r)); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 108vh) rotate(calc(var(--r) + 540deg)); } }
+  /* offer: the envelope lifts off toward the top right */
+  .mo--offer .mo-mail { position: absolute; left: 50%; top: calc(40% + 70px); margin-left: -20px; opacity: 0; animation: mo-mail 800ms 520ms cubic-bezier(.5, 0, .3, 1) forwards; }
+  @keyframes mo-mail { 0% { opacity: 0; transform: translateY(16px) scale(.8); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(45vw, -55vh) rotate(-14deg) scale(.7); } }
+  /* signed: the signature draws, then the check */
+  .mo--signed .mo-sign { position: absolute; left: 50%; top: calc(40% + 76px); margin-left: -90px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); }
+  .mo-sign__line { stroke-dasharray: 360; stroke-dashoffset: 360; animation: mo-tick 700ms 100ms var(--ease-out) forwards; }
+  .mo--signed .mo-check { animation-delay: 700ms; } .mo--signed .mo-check__tick { animation-delay: 960ms; }
+  /* review: stars burst out from the check */
+  .mo-star { position: absolute; left: 50%; top: 40%; margin: -15px 0 0 -15px; opacity: 0; animation: mo-star 800ms calc(380ms + var(--d)) var(--ease-out) forwards; }
+  @keyframes mo-star { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-40px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-130px) scale(1.2); } }
+  /* queue 241: the receipt prints out of a slot, the route draws, the vault dial turns (each under 1.5 s, transform and opacity only) */
+  .mo-slot { position: absolute; left: 50%; top: 24%; width: 120px; height: 10px; margin-left: -60px; border-radius: var(--r-2); background: var(--white); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+  .mo-receipt { position: absolute; left: 50%; top: calc(24% + 8px); margin-left: -43px; transform-origin: top center; opacity: 0; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .45)); animation: mo-print 700ms 80ms var(--ease-out) forwards; }
+  @keyframes mo-print { 0% { opacity: 0; transform: scaleY(.1); } 20% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  .mo-check--late { top: 62%; width: 64px; height: 64px; margin: -32px 0 0 -32px; animation-delay: 700ms; } .mo-check--late .mo-check__tick { animation-delay: 940ms; }
+  .mo--route .mo-route { position: absolute; left: 50%; top: 40%; margin: -54px 0 0 -120px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)); }
+  .mo-route__line { stroke-dasharray: 340; stroke-dashoffset: 340; animation: mo-route 800ms 100ms var(--ease-out) forwards; }
+  @keyframes mo-route { to { stroke-dashoffset: 0; } }
+  .mo-route__end { opacity: 0; transform-box: fill-box; transform-origin: center; animation: mo-pop 300ms 780ms var(--ease-spring) forwards; }
+  .mo--vault .mo-vault { position: absolute; left: 50%; top: 36%; margin: -56px 0 0 -56px; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); }
+  .mo-vault__dial { transform-box: fill-box; transform-origin: center; animation: mo-dial 800ms 100ms var(--ease-out) forwards; }
+  @keyframes mo-dial { 0% { transform: rotate(0); } 100% { transform: rotate(300deg); } }
   .mo-toast { animation: mo-toast-in .3s var(--ease-spring); transition: opacity .25s; }
   @keyframes mo-toast-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
   .mo-toast__dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--red-600); animation: mo-pulse 300ms var(--ease-out) 3; }

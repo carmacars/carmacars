@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { BOOKING_SECTIONS, bookingSection, shows } from '@/features/booking-sections/sections';
 import { BookingCarSection } from '@/features/booking-sections/BookingCarSection';
 import { ReopenOffer } from '@/features/offers/ReopenOffer';
+import { ReviveBooking } from '@/features/offers/ReviveBooking';
 import { BookingInsurer, type BookingInsurerData } from '@/features/insurers/BookingInsurer';
 import { InsurerClaimEdit, type AdjusterOpt } from '@/features/insurers/InsurerClaimEdit';
 import { StaffDocUpload } from '@/features/admin/StaffDocUpload';
@@ -56,6 +57,7 @@ import { BookingCheckins } from '@/features/checkins/BookingCheckins';
 import type { VisitRead } from '@/features/checkins/model';
 import type { RollingState } from '@/features/rolling-weekly/model';
 import { PayPlanCard } from '@/features/bookings-now/PayPlanCard';
+import { BillingChange } from '@/features/bookings-now/BillingChange';
 import type { Pay } from '@/features/bookings-now/model';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { LatePanel, type Late } from '@/features/va/LatePanel';
@@ -73,9 +75,8 @@ import type { AccidentCardData } from '@/features/accident-card/model';
 import { CountdownTable } from '@/features/deposit-review/Countdowns';
 import { stageWords, type Countdowns, type ReviewView } from '@/features/deposit-review/model';
 import { activityQuery, readParams, type ActivityPage } from '@/features/activity/model';
-import { SALE_STATUSES, readyNext, readinessHref, readinessLines, readinessSummary, saleSteps, showReadiness } from './readiness';
+import { SALE_STATUSES, readinessLines, readinessSummary, saleSteps, showReadiness } from './readiness';
 import { Milestones } from '@/components/portal-ui/Milestones';
-import { JumpLink } from './JumpLink';
 import { PrepareProgress } from '@/features/field-portal/PrepareProgress';
 import type { PrepareProgressData } from '@/features/field-portal/prepare';
 import { NameChangeCard } from '@/features/admin/NameChangeCard';
@@ -87,6 +88,7 @@ import { InstantBookCard, RideshareStaffCard, SecondaryContactCard, type Instant
 import type { History, Revert } from '@/features/request-history/model';
 import { CarLocation } from '@/features/tracking/CarLocation';
 import type { CarLoc } from '@/features/tracking/location';
+import { PartnerCheck } from '@/features/partner/PartnerCheck';
 
 // r31 "Simple": one booking page for Admin and staff (03-admin.md section 4, 05-va.md sections 2 to 5). The loader picks
 // the access path from the viewer (PageCtx) and reads only what the viewer's function uses; every section and button
@@ -132,6 +134,8 @@ function ReplacedNote({ chain, portal }: { chain: BookingChain | null; portal: s
     </p>
   );
 }
+
+type WaiveReq = { id: string; amount_cents: number | null; reason: string; status: 'open' | 'approved' | 'declined'; requested_by: string | null; decided_by: string | null; decision_note: string | null; waived_cents: number | null };
 
 export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: string; sp: Record<string, string | undefined> }) {
   const { viewer, user, aal, read, list, own, ops } = ctx;
@@ -255,6 +259,12 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const etransfer = notOwner && (on('money') || on('overview')) && !['requested', 'offered', 'tentative', 'cancelled', 'declined', 'expired'].includes(String(b.status))
     ? await ops<EtransferView | null>('etransfer_reports', { booking: b.id }, true).catch(none(null)) : null;
   const etOpen = etransfer?.reports.find((r) => r.status === 'open') ?? null;
+  // 5576 (REQ-575): staff ask an Admin to waive a deposit; the Admin approves or declines on the Money tab
+  const waiveReqs = on('money') && notOwner && Number(b.deposit_cents ?? 0) + Number((b as unknown as R).deposit_waived_cents ?? 0) > 0
+    ? await ops<WaiveReq[]>('deposit_waive_requests', { booking: b.id }).catch(none([] as WaiveReq[])) : [] as WaiveReq[];
+  const waiveOpen = waiveReqs.find((x) => x.status === 'open') ?? null;
+  const waiveLast = waiveReqs.find((x) => x.status !== 'open') ?? null;
+  const waiveCan = !['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && Number(b.deposit_cents ?? 0) > 0 && !(b as unknown as R).deposit_waived_at;
   // r35 part RR (1010): the deposit review (Fleet, Finance and the Admin) and the Finance countdowns of this booking
   const moneyStaff = can.admin || fn === 'finance';
   const [review, countdown] = await Promise.all([
@@ -287,6 +297,12 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // Release 47: the deposit in one chip beside the status, for every role (Sales could not easily tell whether a hold was taken)
   const depChip = b.bill_to === 'insurer' ? null : depositChip(b.status, Number(b.deposit_cents ?? 0), b.deposit, !!(b as unknown as R).deposit_waived_at, depPending);
   const depLine = depositPendingLine(depPending);
+  // the winter tire fee (5142): Admins, Finance; customer service and Sales while Program settings let them change fees
+  const mayWinter = notOwner && (can.admin || fn === 'finance' || fn === 'cs' || fn === 'sales') && !['cancelled', 'declined', 'expired', 'no_show', 'closed'].includes(String(b.status));
+  const winterAddon = (b.addons ?? []).find((a) => a.code === 'winter_tire');
+  const winterLine = winterAddon ? `Winter tires: ${money(Number(winterAddon.unit_price_cents), { cents: true })} a day${mayWinter ? ' (change it on the Money tab)' : ''}` : null;
+  const showRolling = !!rolling && !!(rolling.on || (rolling.may_turn_on && rolling.may_change));
+  const showCheckins = !!checkins && (checkins.on || checkins.may_switch);
   // the next step under the status (2026-10-30): one sentence, and a button only when the viewer can do the step
   const step = nextStep({ status: b.status, base, now: new Date(), pickupAt: b.pickup_at, returnAt: b.return_at, offerExpiresAt: b.offer_expires_at,
     dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
@@ -316,6 +332,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           ...(can.admin || (b as R).sales_choice ? [] : [{ name: 'sales_choice', label: 'Who found this client?', type: 'select' as const, required: true, options: [['sourced', 'I sourced this client'], ['for_carmacars', 'Entered for CarmaCars']] as Array<[string, string]> }])]} refresh={refresh} />}
         {can.offer && b.status === 'offered' && <Act action="approve_offer_by_phone" payload={{ ...P, expected_version: b.current_offer_version }} label="Renter approved by phone" title="Renter approved by phone" fields={[{ name: 'override_reason', label: 'Reason, if the licence is not uploaded yet (Admin)', type: 'text', hint: 'Optional. The licence is checked before handover either way.' }]} confirm="Record that the renter approved this offer on the phone. The history shows it was staff." refresh={refresh} />}
         {can.offer && b.status === 'expired' && <ReopenOffer booking={b.id} pickupAt={b.pickup_at} returnAt={b.return_at} refresh={refresh} />}
+        {can.admin && b.status === 'expired' && <ReviveBooking booking={b.id} refresh={refresh} />}
         {can.admin && ['confirmed', 'requested', 'offered', 'pending_payment', 'tentative'].includes(b.status) && !b.handed_over_at && (b.placeholder?.on
           ? <Act action="booking_placeholder" payload={{ ...P, on: false }} label="Make it a real booking" fields={[{ name: 'reason', label: 'Why', type: 'text', required: true }]} refresh={refresh} testId="placeholder-off" />
           : <Act action="booking_placeholder" payload={{ ...P, on: true }} label="Mark as a placeholder" confirm="A placeholder (for an insurer, or a hold) never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket. The owner sees only that the car is unavailable." fields={[{ name: 'reason', label: 'What it is for', type: 'text', placeholder: 'Insurance or a hold' }]} refresh={refresh} testId="placeholder-on" />)}
@@ -350,38 +367,27 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {insurerBilled && b.insurer_adjuster_email && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages&to=adjuster`} data-testid="email-adjuster-link">Email the adjuster</Link>}
         </MoreActions>
       </PageHead>
+      {['requested', 'offered'].includes(b.status) && <PartnerCheck check={b.partner_check ?? null} partnerHref={b.partner_check ? `${can.admin ? '/admin' : '/staff'}/partners/${b.partner_check.partner_id}` : undefined} />}
       {depLine && <p className={`small ${depPending?.overdue ? 'ad-late' : 'muted'}`} data-testid="deposit-pending-line">{depLine}{can.money && <> <Link prefetch={false} className="link" href={`${base}?tab=money`}>Money tab</Link></>}</p>}
       {can.admin && b.placeholder?.on ? <PlaceholderBanner p={b.placeholder} items={b.competing} /> : <NextStepPanel s={step} />}
-      {/* r35 UX (1106): is the renter good to go? one line per thing the pickup needs (Admin, customer service, Sales) */}
-      {/* r50 hotfix 2: the staff steps from the sale to the pickup (the stepped tracker), on the overview */}
-      {can.readiness && notOwner && section === 'overview' && SALE_STATUSES.includes(String(b.status)) && (
-        <Card title="From sale to pickup" testId="sale-steps">
-          <Milestones steps={saleSteps({ status: String(b.status), dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
-            paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
-            readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null }, base)}
-            storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" />
-        </Card>)}
-      {can.readiness && notOwner && showReadiness(b.status) && (section === 'overview' || section === 'money' || section === 'documents') && (() => {
-        const lines = readinessLines({ status: b.status, dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
+      {/* REQ-685: ONE checklist: the stepped tracker from the sale to the pickup (it holds every line the old second list had) */}
+      {can.readiness && notOwner && (section === 'overview' || section === 'money' || section === 'documents') && SALE_STATUSES.includes(String(b.status)) && (() => {
+        const facts = { status: String(b.status), dueCents: Number(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents ?? 0),
           paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
-          readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null });
+          readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null };
         return (
-          <div id="booking-readiness"><Card title="Ready for the rental: what's left" testId="booking-readiness" aside={<span className="small" data-testid="booking-readiness-summary">{readinessSummary(lines)}</span>}>
-            {/* r38 (owner, Nov 11): each thing left jumps straight to where it is done; ticked once done */}
-            <ul className="ready-list">{lines.map((l) => (
-              <li key={l.key} className={l.done ? 'is-done' : ''} data-testid={`ready-${l.key}`}>
-                <span className="ready-list__mark" aria-hidden="true">{l.done ? '✓' : ''}</span>
-                <span>{l.done ? <b>{l.label}</b> : <JumpLink href={readinessHref(l.key, base)} testId={`ready-go-${l.key}`}><b>{l.label}</b></JumpLink>}
-                  <span className="vh">{l.done ? ', done' : ', not yet'}</span>{!l.done && <small className="muted"> {l.hint}</small>}</span>
-              </li>))}</ul>
-            {readyNext(lines) && <div className="ready-next" data-testid="ready-next"><JumpLink href={readinessHref(readyNext(lines)!.key, base)} testId="ready-next-go">Next: {readyNext(lines)!.label}</JumpLink></div>}
+          <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
+            <Milestones steps={saleSteps(facts, base)}
+              storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" />
           </Card></div>);
       })()}
       <ClaimBanner />
       <ReplacedNote chain={chain} portal={portal} />
       {/* r35a (1300): the coverage the renter chose and its proof, at the top */}
-      {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
-      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card"><ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
+      {/* REQ-685: ONE protection card: the coverage strip (its proof and its last change) sits inside it; alone only where the card is not shown */}
+      {near && hist && !(protection && (on('overview') || on('money'))) && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} />}
+      {protection && (on('overview') || on('money')) && <Card title="Protection" testId="protection-card">
+        {near && hist && <CoverageStrip c={hist.coverage} ownerTrip={hist.owner_trip} last={[...protection.history].sort((a, b) => b.at.localeCompare(a.at))[0] ?? null} />}<ProtectionChange x={protection} cards={protectionCards} proofUrl={protectionProof} admin={!!can.admin} /></Card>}
       {near && !notOwner && <p className="alert alert--info" role="note" data-testid="owner-trip-note"><span className="alert__title">Owner&apos;s own trip ($0)</span><span>The owner booked their own car for their own use: no charge, nothing to price or send. Get the car ready for the dates.</span></p>}
       {noShift.length > 0 && <p className="alert alert--warn" role="status" data-testid="no-shift-warning">{noShift.map((w) => `${w.leg === 'handover' ? 'The handover' : 'The return'} is on ${w.day}, a day with no field shifts${w.work_day ? `: its job is planned for ${w.work_day}` : ''}.`).join(' ')} Someone must cover it, or the booking time must move.</p>}
 
@@ -465,10 +471,19 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         booking: b.booking_number, bill_to: b.bill_to, insurer_id: b.insurer_id, claim_number: b.insurer_claim_number, adjuster_name: b.insurer_adjuster_name,
         adjuster_email: b.insurer_adjuster_email, adjuster_phone: b.insurer_adjuster_phone, policy_number: (b.insurer_policy_number as string | null) ?? null,
         policy_province: (b.insurer_policy_province as string | null) ?? null, authorized_days: b.insurer_authorized_days, authorized_until: b.insurer_authorized_until,
-        authorized_daily_rate_cents: b.insurer_authorized_daily_rate_cents, adjuster_id: (b.insurer_adjuster_id as string | null) ?? null }} />}
-      {pay && <PayPlanCard booking={b.id} pay={pay} refresh={[base]} admin={viewer.role === 'admin'} />}
-      {rolling && (rolling.on || (rolling.may_turn_on && rolling.may_change)) && <RollingCard booking={b.booking_number} x={rolling} refresh={[base]} />}
-      {checkins && (checkins.on || checkins.may_switch) && <BookingCheckins d={checkins} base={base.startsWith('/admin') ? '/admin' : '/staff'} refresh={[base]} />}
+        authorized_daily_rate_cents: b.insurer_authorized_daily_rate_cents, adjuster_id: (b.insurer_adjuster_id as string | null) ?? null, days: Number(b.billable_days) || 0 }} />}
+      {/* REQ-686: the payment plan, the long-term weekly choice and the check-in visits are one thing: one Billing schedule card */}
+      {(pay || showRolling || showCheckins) && (
+        <Card title="Billing schedule" testId="billing-schedule">
+          <div className="stack">
+            {pay && <PayPlanCard bare booking={b.id} pay={pay} refresh={[base]} admin={viewer.role === 'admin'} />}
+            {showRolling && rolling && <RollingCard bare booking={b.booking_number} x={rolling} refresh={[base]} />}
+            <BillingChange booking={b.booking_number} bookingId={b.id} refresh={[base]}
+              now={{ plan: pay?.set ? pay.plan : 'auto', rolling: !!rolling?.on, checkins: !!checkins?.on, fixed: pay?.fixed_cents ?? null }}
+              may={{ plan: !!pay?.may_change && !['insurer', 'owner'].includes(pay?.plan ?? ''), rolling: showRolling && !!rolling?.may_change, checkins: showCheckins && !!checkins?.may_switch, fixed: viewer.role === 'admin' }} />
+            {showCheckins && checkins && <BookingCheckins bare d={checkins} base={base.startsWith('/admin') ? '/admin' : '/staff'} refresh={[base]} />}
+          </div>
+        </Card>)}
       {periods && <BookingPeriods booking={b.booking_number} rows={periods} />}
       {(on('overview') || on('review')) && renterForm && <RenterEdit x={renterForm} />}
       {duplicates && renterForm && <RenterMerge renterId={renterForm.renter_id} name={renterForm.now.full_name ?? 'this renter'} rows={duplicates} />}
@@ -494,9 +509,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               <div><dt><b>Total at booking</b></dt><dd><b>{$(b.total_due_at_booking_cents)}</b></dd></div></dl>
           </Card>}
           <Card title="Add-ons" testId="booking-addons-card"><BookingAddons items={b.addons ?? []} status={b.status} refresh={[base]} canRemove={can.addonRemove} /></Card>
-          {/* R50 hotfix 2 (5142): the winter tire fee of this rental, insurer rentals too (Admins, Finance; customer service and Sales while Program settings let them change fees) */}
-          {notOwner && (can.admin || fn === 'finance' || fn === 'cs' || fn === 'sales') && !['cancelled', 'declined', 'expired', 'no_show', 'closed'].includes(String(b.status)) &&
-            <Card title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}
+          {/* REQ-686/queue note: the winter tire fee form lives on the Money tab with the other fees; the overview shows one line */}
+          {winterLine && <p className="small" data-testid="booking-winter-line">{winterLine}</p>}
           <Card title="Open tasks"><Table rows={b.tasks} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap' }, { key: 'queue', label: 'Queue' }, { key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }]} /></Card>
         </div>
       )}
@@ -505,12 +519,17 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {on('money') && (
         <div className="stack" id="bk-money">
           {etransfer && <EtransferReports v={etransfer} docBase={can.admin ? '/admin/documents' : '/staff/documents'} />}
+          {/* R50 hotfix 2 (5142): the winter tire fee of this rental, insurer rentals too (Admins, Finance; customer service and Sales while Program
+              settings let them change fees). REQ-609: on the Money tab with the other fees, not the overview */}
+          {notOwner && (can.admin || fn === 'finance' || fn === 'cs' || fn === 'sales') && !['cancelled', 'declined', 'expired', 'no_show', 'closed'].includes(String(b.status)) &&
+            <Card title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}
           {/* r29 C0: Rental charges and Security deposit, two panels; every money tool sits in the panel it belongs to, and the
               database decides who may do each */}
           {moneyByPart && <BookingMoney m={moneyByPart} reasons={reasons} lines={(b.lines as PanelLine[] | undefined) ?? []} totalCents={(b.total_due_at_booking_cents as number | null | undefined) ?? null}
             waived={!!(b as unknown as R).deposit_waived_at} lineAdmin={can.admin} expiredSettle={can.admin || can.settleDeposit || (viewer.role === 'staff' && viewer.fn === 'fleet')}
             rentalExtras={<>
               {fees && <BookingFees key="bm-fees" x={fees} withBalance={false} />}
+              {mayWinter && <Card key="bm-winter" title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}
               {payments?.some((r) => r.status === 'failed') && <Card key="bm-failed" title="Card payments that failed"><Table rows={payments.filter((r) => r.status === 'failed')} empty="No payments."
                 cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'purpose', label: 'Purpose' }, ...(can.admin ? [{ key: 'method', label: 'Method' }] : []), { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'card_last4', label: 'Card' },
                   // r44: what became of the attempt, from real money only: settled by a payment recorded another way, nothing
@@ -532,7 +551,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   ...(can.refundApprove ? [{ key: 'act', label: '', render: (r: R) => r.status === 'pending_approval' ? <Act action="refund_approve" payload={{ id: r.id }} label="Approve (within my limit)" refresh={[base]} /> : null }] : [])]} />}</div>}
             </>}
             depositExtras={can.admin ? <div className="ad-actions" data-testid="booking-debit-override">
-              {['confirmed', 'pending_payment'].includes(b.status) && !b.deposit && !(b as unknown as R).deposit_waived_at && <Act key="dep-waive" action="waive_deposit" payload={P} label="Waive the deposit" fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={[base]} testId="bm-waive" />}
+              {/* 5575 (REQ-575): all or part of the deposit, at any time, with a note; the database works out what is owed */}
+              {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && Number(b.deposit_cents ?? 0) > 0 && !(b as unknown as R).deposit_waived_at && <Act key="dep-waive" action="waive_deposit" payload={P} label="Waive the deposit" refresh={[base]} testId="bm-waive"
+                done="Waived. It is in the booking history. Nothing is sent to the renter."
+                fields={[{ name: 'amount_cents', label: 'Amount to waive (empty: all that is still owed)', type: 'money' }, { name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} />}
               <MoreActions key="deposit-more" start label="More" testId="deposit-more">
               {/* 0262: the deposit with a debit or prepaid card, for this booking */}
               {moneyByPart.debit_deposit?.takes && <Act key="dep-debitdep" action="booking_debit_deposit" payload={{ booking: b.booking_number }} label="Change the debit deposit" refresh={refresh} testId="booking-debit-deposit"
@@ -547,6 +569,20 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               </MoreActions>
             </div> : undefined}
             depositSettle={can.settleDeposit ? <DepositSettle bookingId={b.id} bookingNumber={b.booking_number} refresh={[base]} /> : undefined} />}
+          {/* 5576 (REQ-575): a deposit waiver staff asked for, and the ask; an Admin approves or declines it */}
+          {(waiveOpen || waiveLast || (!can.admin && waiveCan)) && <div className="stack" data-testid="deposit-waive-requests">
+            {waiveOpen && <p className="alert alert--warn" role="status" data-testid="deposit-waive-open"><span>{waiveOpen.requested_by ?? 'A staff member'} asks to waive {waiveOpen.amount_cents ? money(waiveOpen.amount_cents, { cents: true }) : 'all that is still owed'} of the deposit: {waiveOpen.reason}. {can.admin ? '' : 'Waiting for an Admin.'}</span></p>}
+            {waiveOpen && can.admin && <div className="ad-actions">
+              <Act action="deposit_waive_decide" payload={{ request: waiveOpen.id, approve: true }} label="Approve the waiver" variant="primary" refresh={[base]} testId="deposit-waive-approve"
+                confirm="The deposit is waived as asked. The staff member is told. Nothing is sent to the renter." done="Approved. The deposit is waived." />
+              <Act action="deposit_waive_decide" payload={{ request: waiveOpen.id, approve: false }} label="Decline" refresh={[base]} testId="deposit-waive-decline"
+                fields={[{ name: 'reason', label: 'Why it is declined', type: 'text', required: true }]} done="Declined. The staff member is told." />
+            </div>}
+            {!waiveOpen && waiveLast && <p className="small" data-testid="deposit-waive-last">Deposit waiver asked by {waiveLast.requested_by ?? 'a staff member'}: {waiveLast.status === 'approved' ? `approved by ${waiveLast.decided_by ?? 'an Admin'}, ${money(waiveLast.waived_cents ?? 0, { cents: true })} waived` : `declined by ${waiveLast.decided_by ?? 'an Admin'}: ${waiveLast.decision_note ?? ''}`}.</p>}
+            {!can.admin && !waiveOpen && waiveCan && <div className="ad-actions"><Act ops action="deposit_waive_request" payload={P} label="Ask an Admin to waive the deposit" refresh={[base]} testId="deposit-waive-ask"
+              done="Sent to the Admins. You get an alert when they decide. Nothing is sent to the renter."
+              fields={[{ name: 'amount_cents', label: 'Amount to waive (empty: all that is still owed)', type: 'money' }, { name: 'reason', label: 'Why it should be waived', type: 'text', required: true }]} /></div>}
+          </div>}
           {/* r48 MR (3101): Sales turns on the debit deposit for a booking too (logged); an Admin has it under More above */}
           {moneyByPart && !can.admin && fn === 'sales' && moneyByPart.debit && !moneyByPart.debit.coverage && <div className="ad-actions" data-testid="booking-debit-sales">
             {moneyByPart.debit.allowed_at
@@ -632,7 +668,7 @@ function SalesCreditLine({ c, booking, refresh }: { c: SalesCredit; booking: str
         <Act action="sales_claim_decide" payload={{ booking, accept: false }} label="Not theirs" testId="claim-decline" refresh={refresh} done="Claim closed." fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} /></span>}
       {c.price && <span className="ad-sub" data-testid="booking-custom-price">Price typed by hand: {c.price.tax === 'included' ? `${$(c.price.with_tax_cents ?? 0)} tax included (${$(c.price.rental_cents)} before tax)` : `${$(c.price.rental_cents)} plus tax`}, rate sheet {$(c.price.rate_sheet_cents ?? 0)}{c.price.by ? `, by ${c.price.by}` : ''}. {c.price.reason}
         {c.price.flags.length ? <b className="ad-late"> Flagged: {c.price.flags.map((f) => (f === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</b> : null}
-        {c.price.reviewed_at ? ` Reviewed ${t(c.price.reviewed_at)}.` : <> <Act action="price_review" payload={{ booking }} label="Mark reviewed" testId="price-review" refresh={refresh} done="Reviewed." fields={[{ name: 'note', label: 'Note', type: 'text' }]} /></>}</span>}
+        {c.price.reviewed_at ? ` Reviewed ${t(c.price.reviewed_at)}.` : ' Clears by itself after 7 days.'}</span>}
       {c.commissions && c.commissions.length > 0 && <span className="ad-sub" data-testid="booking-commissions">Commission: {c.commissions.map((x) => `${x.name} ${$(x.amount_cents)} (${x.kind === 'commission' ? `${x.rate_bps / 100}%, ${x.status.replace(/_/g, ' ')}` : x.kind})`).join('; ')}
         {c.supply_type === 'program_owner' ? '. Deducted with the kickbacks before Owner Revenue.' : c.supply_type === 'partner' ? '. Paid from CarmaCars\' commission.' : '. A CarmaCars expense.'}</span>}
     </span>

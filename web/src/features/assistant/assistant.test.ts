@@ -2,14 +2,14 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkArgs, jsonSchemas, shortDate, summary, toolsFor, TOOLS, type ToolName } from './tools.ts';
 import { ask, systemPrompt, tidyArgs, type AssistantModel, type Deps, type Step } from './agent.ts';
-import { fakeStep, claudeModel } from './models.ts';
+import { fakeStep } from './models.ts';
 import { beforeTax, hstOf } from '../sales/taxIncluded.ts';
 import { PAUSE, pauseMessage, paidCost, capProblem, usedUpTitle } from '../usage/model.ts';
 
 // The staff assistant and the usage guard (migration 0080): the tools each portal sees, argument checks, the card text
 // of each change, the read-then-answer flow with one model call, the paused states and their words.
 
-function stub(step: Step | ((text: string) => Step), service: 'workers_ai' | 'claude' = 'workers_ai'): AssistantModel & { calls: number; prompts: string[] } {
+function stub(step: Step | ((text: string) => Step), service: 'local' = 'local'): AssistantModel & { calls: number; prompts: string[] } {
   const m = {
     name: 'fake' as const, service, calls: 0, prompts: [] as string[],
     async step(system: string, turns: Array<{ role: string; text: string }>) {
@@ -180,8 +180,8 @@ describe('paused states (the usage guard)', () => {
     assert.deepEqual(r.out, [{ type: 'paused', text: PAUSE.assistant }]);
     assert.equal(m.calls, 0);
   });
-  it('Workers AI refusing for its allowance reads the same, never an error', async () => {
-    const m: AssistantModel = { name: 'workers-ai', service: 'workers_ai', step: async () => ({ ok: false, reason: 'quota', message: '4006' }) };
+  it('a model answering quota reads the same, never an error', async () => {
+    const m: AssistantModel = { name: 'local', service: 'local', step: async () => ({ ok: false, reason: 'quota', message: '4006' }) };
     const r = await ask(deps(m).d, { text: 'hello' });
     assert.deepEqual(r.out, [{ type: 'paused', text: PAUSE.assistant }]);
   });
@@ -215,20 +215,6 @@ describe('the models', () => {
     assert.deepEqual([p.tool, p.args?.amount, p.args?.invoice, p.args?.reference], ['record_payment', 900, 'INV-1053', 'CA12345']);
     assert.equal(fakeStep('Is the Corolla free from 2026-11-02 to 2026-11-04?', all).args?.car, 'Corolla');
     assert.equal(fakeStep('who has the Tesla?', all).tool, 'who_has_car');
-  });
-  it('Claude: a tool call becomes a step and its cost is counted in micro-dollars', async () => {
-    let body = '';
-    const m = claudeModel({ key: 'k', model: 'claude-haiku-4-5', inUsdPerM: 1, outUsdPerM: 5, fetch: async (_u, i) => { body = i.body; return { ok: true, status: 200, json: async () => ({ content: [{ type: 'tool_use', name: 'find', input: { kind: 'car', q: 'Corolla' } }], usage: { input_tokens: 1000, output_tokens: 100 } }) }; } });
-    const r = await m.step('sys', [{ role: 'user', text: 'find the corolla' }], ['find']);
-    assert.ok(r.ok);
-    if (r.ok) { assert.deepEqual(r.step, { action: 'tool', tool: 'find', args: { kind: 'car', q: 'Corolla' } }); assert.deepEqual(r.usage, { units: 1500, unit: 'microusd' }); }
-    const sent = JSON.parse(body) as { tools: Array<{ name: string }>; model: string };
-    assert.deepEqual(sent.tools.map((t) => t.name), ['find', 'ask']); assert.equal(sent.model, 'claude-haiku-4-5');
-  });
-  it('Claude answering 429 is a quota refusal (the assistant pauses)', async () => {
-    const m = claudeModel({ key: 'k', model: 'm', inUsdPerM: 1, outUsdPerM: 5, fetch: async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'rate limited' } }) }) });
-    const r = await m.step('s', [{ role: 'user', text: 'x' }], []);
-    assert.equal(r.ok ? 'ok' : r.reason, 'quota');
   });
 });
 

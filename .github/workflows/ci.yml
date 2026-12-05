@@ -118,6 +118,9 @@ jobs:
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .
         run: node scripts/check-change-guides.mjs
+      - name: No new reference to a service we do not use (docs/owner/services.md)
+        working-directory: .
+        run: node scripts/check-services.mjs
       - name: Applied migrations are never edited (names, numbers, history; docs/engineering-rules.md)
         working-directory: .
         run: node scripts/check-migrations.mjs
@@ -470,6 +473,10 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # the Quo phone line (0085): the CarmaCars workspace's key; kept in the vault too (deploy_quo_api_key)
       QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+      # REQ-776: Google Wallet passes (the issuer id, the service account email and key; kept in the vault as deploy_google_wallet_*)
+      GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
+      GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
+      GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
       # r35 (0970): the site's Call button; r44 (2790): calls made and taken in the browser. TWILIO_AUTH_TOKEN is required
       # (every Twilio webhook is signed); TWILIO_TWIML_APP_SID is optional (the site finds or makes its TwiML App); unset: Quo
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
@@ -478,8 +485,6 @@ jobs:
       TWILIO_CALLER_ID: ${{ secrets.TWILIO_CALLER_ID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
-      # r35 (0990): the image model of the showroom listing photos (Google AI Studio); optional, without it the free showroom
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # r36 (2110): AI auto-replies on Messenger, Instagram and WhatsApp (the Meta app's secret checks the webhook; the WhatsApp
       # Cloud API token answers); optional, without them the Meta webhook answers nothing (or put them in the SOPS file)
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
@@ -567,6 +572,10 @@ jobs:
         if: inputs.environment == 'production'
         continue-on-error: true
         run: $RUN "Quo" scripts/deploy/supabase.sh quo
+      - name: Google Wallet settings into the vault (REQ-776)
+        if: inputs.environment == 'production'
+        continue-on-error: true
+        run: $RUN "Google Wallet" scripts/deploy/supabase.sh wallet
       - name: Seed (content rows and the user guides, only where missing; the sample cars while the site has none)
         continue-on-error: ${{ inputs.emergency == true }}
         working-directory: web
@@ -610,7 +619,7 @@ jobs:
             echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
             echo "TURNSTILE_PROVIDER=$TURNSTILE_PROVIDER"
             echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY"
-            echo "PAYMENTS_PROVIDER=helcim"
+            echo "PAYMENTS_PROVIDER=airwallex"
             echo "STORAGE_PROVIDER=$STORAGE_PROVIDER"
             echo "R2_BUCKET_PREFIX=carmacars-$([ "$DEPLOY_ENV" = staging ] && echo staging || echo prod)-"
             echo "MAPS_PROVIDER=${MAPS_PROVIDER:-fake}"
@@ -618,7 +627,7 @@ jobs:
             if [ -n "${{ vars.APP_APPLE_TEAM_ID }}" ]; then echo "APP_APPLE_TEAM_ID=${{ vars.APP_APPLE_TEAM_ID }}"; fi
             if [ -n "${{ vars.APP_ANDROID_CERT_SHA256 }}" ]; then echo "APP_ANDROID_CERT_SHA256=${{ vars.APP_ANDROID_CERT_SHA256 }}"; fi
             echo "VIN_DECODER=vpic"
-            echo "LLM_PROVIDER=workers-ai"
+            echo "LLM_PROVIDER=local"
             echo "PHOTO_PROVIDER=cloudflare"
             echo "QUO_PROVIDER=quo"
             if [ -n "${{ vars.RENTALCOVER_API_BASE }}" ]; then echo "RENTALCOVER_API_BASE=${{ vars.RENTALCOVER_API_BASE }}"; fi
@@ -643,7 +652,6 @@ jobs:
                  + (if env.GOOGLE_MAPS_API_KEY then {GOOGLE_MAPS_API_KEY: env.GOOGLE_MAPS_API_KEY} else {} end)
                  + (if env.GOOGLE_REVIEWS_CLIENT_SECRET then {GOOGLE_REVIEWS_CLIENT_ID: env.GOOGLE_REVIEWS_CLIENT_ID, GOOGLE_REVIEWS_CLIENT_SECRET: env.GOOGLE_REVIEWS_CLIENT_SECRET} else {} end)
                  + (if env.QUO_API_KEY then {QUO_API_KEY: env.QUO_API_KEY} else {} end)
-                 + (if env.GEMINI_API_KEY then {GEMINI_API_KEY: env.GEMINI_API_KEY} else {} end)
                  + (if env.META_APP_SECRET then {META_APP_SECRET: env.META_APP_SECRET} else {} end)
                  + (if env.WHATSAPP_TOKEN then {WHATSAPP_TOKEN: env.WHATSAPP_TOKEN} else {} end)
                  + (if env.RENTALCOVER_API_KEY then {RENTALCOVER_API_KEY: env.RENTALCOVER_API_KEY} else {} end)

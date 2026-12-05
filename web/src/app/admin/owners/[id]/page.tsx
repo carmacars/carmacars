@@ -60,6 +60,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   const d = await adminOwner(user, id);
   // 0204: how the owner's fees are paid (bank debit, or taken from the revenue statement)
   const fees = await door<{ fees_paid_from: 'debit' | 'statement' } | null>(user.id, 'ops_read', 'owner_fees_paid_from', { owner: id }).catch(() => null);
+  // REQ-479 (5614): the first fees are requested from the owner unless this owner's terms say payout deduction
+  const first = await door<{ first_fees_from: 'request' | 'payout' } | null>(user.id, 'ops_read', 'owner_first_fees_from', { owner: id }).catch(() => null);
   // 0205: the agreement set picked by the pay model (the flat-rate set flagged while it awaits the lawyer's OK)
   const set = await door<{ pay_model: string; variant: string | null; status: string | null; awaiting_lawyer: boolean } | null>(user.id, 'ops_read', 'owner_agreement_set', { owner: id }).catch(() => null);
   // 0340: who sourced the owner (only an Admin changes it, with a reason)
@@ -85,6 +87,9 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             submitLabel="Save" done="Saved." fields={[{ name: 'fees_paid_from', label: 'How fees are paid', type: 'select', required: true, value: fees.fees_paid_from,
               options: [['debit', 'Bank debit'], ['statement', 'Take from revenue statement']],
               hint: 'Take from revenue statement: no debit; each invoice is paid from the next owner statement as far as the payout goes, the rest on the next one. Still owing 2 months after billing, it goes back to the bank debit and you get a task.' }]} />}
+          {first && <Act ops action="owner_first_fees_from" payload={{ owner: id }} label={`First fees: ${first.first_fees_from === 'payout' ? 'deducted from payouts' : 'owner is asked to pay'}`} title="How the first fees are collected" testId="owner-first-fees-from"
+            submitLabel="Save" done="Saved." refresh={[`/admin/owners/${id}`]} fields={[{ name: 'first_fees_from', label: 'First and last month fees', type: 'select', required: true, value: first.first_fees_from,
+              options: [['request', 'Ask the owner to pay (default)'], ['payout', 'Deduct from payouts']], hint: 'Only choose Deduct from payouts when this owner\'s terms say so. Fees after the first month are charged on the 15th; a missed one comes out of the next month\'s revenue.' }]} />}
           {src && <Act action="owner_sourced_set" payload={{ owner_id: id }} label={`Sourced by: ${src.name ?? 'nobody'}`} title="Who sourced this owner" testId="owner-sourced-by" submitLabel="Save"
             done="Saved." refresh={[`/admin/owners/${id}`, '/admin/money/commissions']} fields={[{ name: 'staff_id', label: 'Sourced by', type: 'select', value: src.staff_id ?? '',
               options: [['', 'Nobody (CarmaCars)'], ...src.options.map((o): [string, string] => [o.id, o.name])], hint: 'Only an Admin changes this. A pending commission request of the person before is withdrawn; an approved one, with what it has not paid yet, goes to the new person.' },

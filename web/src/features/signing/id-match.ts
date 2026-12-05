@@ -5,8 +5,22 @@
 
 export type IdMatch = 'match' | 'unsure' | 'mismatch' | 'no_id' | 'not_checked';
 
-export const ID_MATCH_SYSTEM = 'You compare two handwritten signatures placed side by side and answer in JSON. Never name or describe the person. Answer "mismatch" only when the two signatures are clearly different (different letters, shape and style). A signature drawn with a finger on a screen is rougher than one written with a pen: that alone is not a mismatch. When the signature on the ID is small, blurred, missing or you cannot tell, answer "unsure".';
-export const ID_MATCH_PROMPT = 'The left image is an identity document (a driver\'s licence) with a signature printed on it. The right image is a signature drawn on a screen. Do the two signatures look like the same signature? Return {"result": "match" | "unsure" | "mismatch", "reason": "one short sentence about the shapes, never a name"}.';
+// REQ-723 (owner Dec 4: "make sure that the free model has extremely clear instructions and very good workflow of steps"):
+// our own server's small model, so the task is spelled out step by step and the answer is one word from a fixed list.
+export const ID_MATCH_SYSTEM = 'You check signatures. You get ONE picture made of two parts side by side. You answer with JSON only, no other text. '
+  + 'Never write a name, a number or any other text you can read in the picture.';
+export const ID_MATCH_PROMPT = [
+  'Follow these steps in order.',
+  'Step 1. Look at the LEFT part of the picture. It is a driver\'s licence. Find the handwritten signature printed on it (a short line of handwriting, usually near the bottom or beside the photo).',
+  'Step 2. If you cannot find a signature on the licence, or it is too small or blurred to see its shape, stop and answer {"result": "unsure", "reason": "The signature on the ID is not clear"}.',
+  'Step 3. Look at the RIGHT part of the picture. It is a signature drawn on a screen with a finger. Finger signatures are shakier and simpler than pen signatures: that is normal and is not a difference.',
+  'Step 4. Compare only the overall shape: the first letter, how many main strokes or loops there are, whether it slopes up, down or flat, and whether it is long or short.',
+  'Step 5. Choose ONE answer:',
+  '"match" if the overall shape is similar.',
+  '"mismatch" only if they are clearly different, for example different first letters or a completely different shape.',
+  '"unsure" if you cannot tell.',
+  'Step 6. Reply with exactly this JSON and nothing else: {"result": "match" or "mismatch" or "unsure", "reason": "one short sentence about the shapes, with no names"}.',
+].join('\n');
 export const ID_MATCH_SCHEMA = { type: 'object', properties: { result: { type: 'string' }, reason: { type: 'string' } } };
 
 /** The model's answer as a stored result; anything unexpected is "unsure" (it then asks a person to look). */

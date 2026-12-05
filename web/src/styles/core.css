@@ -583,6 +583,11 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 
 /* ---------- footer ---------- */
 .site-footer { background: var(--black); color: var(--white); padding-top: var(--s-8); overflow: hidden; }
+.accident-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-5) 0; margin-bottom: var(--s-5); border-bottom: 1px solid var(--grey-700, rgba(255, 255, 255, 0.16)); }
+.accident-band__t { max-width: 44rem; margin: 0; }
+.accident-band__t strong { display: block; font-size: var(--fs-lg); color: var(--white); }
+.accident-band__t span { color: var(--grey-400); font-size: var(--fs-sm); }
+.accident-band__a { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: 0; }
 .footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6) var(--s-5); }
 .footer-grid h2 { font-size: var(--fs-xs); font-weight: 500; color: var(--grey-400); margin-bottom: var(--s-3); }
 .footer-grid li + li { margin-top: 0.55rem; }
@@ -843,3 +848,11 @@ td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
   .site-header .wrap { min-width: 0; }
   .header-actions { min-width: 0; }
 }
+
+/* the installed app's short launch screen (features/app-shell/LaunchScreen.tsx, queue 242) */
+.launch { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 100%, var(--red-700) 0%, var(--grey-950) 45%, var(--black) 100%); color: var(--white); opacity: 1; }
+.launch__key { display: block; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) { .launch__key { animation: launch-turn 700ms 120ms var(--ease-out) both; } }
+@keyframes launch-turn { 0% { transform: rotate(-70deg) scale(.7); opacity: 0; } 40% { opacity: 1; } 100% { transform: rotate(0) scale(1); opacity: 1; } }
+.launch[data-out] { opacity: 0; transition: opacity 300ms var(--ease); pointer-events: none; }
+dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index: 60; box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25); } /* REQ-598: the gallery's box sits at the bottom, not modal */

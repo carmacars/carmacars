@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BACKOFF_MAX_MS, COALESCE_MS, createLiveHub, nextDelay, POLL_MS, SAFETY_MS, validTopic, type SocketFactory, type Timers } from './hub.ts';
+import { BACKOFF_MAX_MS, COALESCE_MS, createLiveHub, HIDDEN_CLOSE_MS, nextDelay, POLL_MS, SAFETY_MS, validTopic, type SocketFactory, type Timers } from './hub.ts';
 
 // Live updates (release 41, migration 2500): the hub behind useLive, on a fake clock.
 function clock() {
@@ -155,4 +155,39 @@ describe('live hub', () => {
     s.hub.subscribe(['bad topic'], () => {});
     assert.equal(s.hub.mode(), 'idle');
   });
+  // REQ-763: 50 or more staff tabs. A hidden tab re-rendered the page on every broadcast; now it waits until shown.
+  it('a hidden tab tells no broadcast, and tells the change once when shown', async () => {
+    let bump: (t: string) => void = () => {};
+    let joined: (j: boolean) => void = () => {};
+    const s = setup({ socket: (b, j) => { bump = b; joined = j; return { set: () => {}, close: () => {} }; } });
+    let n = 0;
+    s.hub.subscribe([A], () => n++);
+    await s.c.advance(0);
+    joined(true);
+    s.setVisible(false);
+    s.versions[A] = '3:3';
+    bump(A);
+    await s.c.advance(COALESCE_MS * 4);
+    assert.equal(n, 0, 'nothing told while hidden');
+    s.setVisible(true);
+    await s.c.advance(COALESCE_MS * 2);
+    assert.equal(n, 1, 'the change is told once on show');
+  });
+
+  it('a tab hidden for a minute closes its Realtime connection and opens it again when shown', async () => {
+    let opened = 0, closed = 0;
+    const s = setup({ socket: () => { opened++; return { set: () => {}, close: () => { closed++; } }; } });
+    s.hub.subscribe([A], () => {});
+    await s.c.advance(0);
+    assert.equal(opened, 1);
+    s.setVisible(false);
+    await s.c.advance(HIDDEN_CLOSE_MS - 1);
+    assert.equal(closed, 0, 'a short look away keeps it');
+    s.setVisible(true); s.setVisible(false);
+    await s.c.advance(HIDDEN_CLOSE_MS);
+    assert.equal(closed, 1, 'closed after a minute hidden');
+    s.setVisible(true);
+    assert.equal(opened, 2, 'opened again when shown');
+  });
 });
+

@@ -1,5 +1,5 @@
 import type { SlotPhoto, Photo } from '@/lib/types';
-import { photoUrl } from '@/lib/photo';
+import { photoUrl, photoSrcSet } from '@/lib/photo';
 import { CARD_FADE, CARD_STEP, cardKeyframes } from '@/lib/studio-covers';
 import { carFitOf } from '@/lib/car-fit';
 
@@ -18,7 +18,7 @@ export function SlotPicture({ p, eager = false, sizes = '100vw', alt }: { p: Slo
 
 export function CarImage({ p, eager = false, sizes = '(min-width: 64rem) 33vw, 100vw', alt, width = 1800, height = 1200, fit = false }: { p: Photo | null; eager?: boolean; sizes?: string; alt?: string; width?: number; height?: number; fit?: boolean }) {
   if (!p) return <div className="skeleton sk-img" aria-hidden="true" />;
-  const srcSet = p.variants?.length ? p.variants.map((v) => `${photoUrl(v.path)} ${v.width}w`).join(', ') : undefined;
+  const srcSet = photoSrcSet(p);
   // REQ-144: a public card's car at the sample car's size and facing (the image only, never the text over it)
   const f = fit ? carFitOf(p) : null;
   return (
@@ -43,7 +43,7 @@ export function StudioTurn({ photos, sizes = '(min-width: 64rem) 33vw, 100vw' }:
       {n > 1 && <style>{`${cardKeyframes(n)}.car-card__studio[data-count="${n}"] img{animation:card-studio-${n} ${n * CARD_STEP}s linear infinite}`}</style>}
       {photos.map((p, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={p.path} src={photoUrl(p.path)} srcSet={p.variants?.length ? p.variants.map((v) => `${photoUrl(v.path)} ${v.width}w`).join(', ') : undefined}
+        <img key={p.path} src={photoUrl(p.path)} srcSet={photoSrcSet(p)}
           sizes={sizes} width={p.width ?? 1800} height={p.height ?? 1200} alt="" loading="lazy" decoding="async"
           style={{ ...(n > 1 ? { animationDelay: `${i === 0 ? -CARD_FADE : i * CARD_STEP - CARD_FADE}s` } : { opacity: 1 }), transform: carFitOf(p)?.css }} />))}
     </span>

@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { VisitorPulse } from '@/features/pulse/VisitorPulse';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage, FN_LABEL } from '@/server/va';
@@ -22,6 +23,7 @@ import { RemoteDuties, type SalesDuties } from '@/features/sales/RemoteDuties';
 import { opensToYou, type ClaimInfo } from '@/features/offers/claim';
 import { StaffDataHealthCard } from '@/features/admin/data-health/DataHealthCard';
 import { SalesDashboard } from '@/features/sales-leads/SalesDashboard';
+import { SalesSteps } from '@/features/sales-leads/SalesSteps';
 import type { Dashboard } from '@/features/sales-leads/model';
 import { ClockCard } from '@/features/staff-clock/ClockCard';
 import { TeamGroupCard } from '@/features/staff-clock/TeamGroupCard';
@@ -142,9 +144,12 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       {/* r27 consolidation: Admin's Data health, this role's problem lines (fleet: car gaps; customer service: licences;
           Sales: stalled leads; finance: unmatched payments and deposits held). Shown only when something is open. */}
       <StaffDataHealthCard read={read} />
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous, for every staff function */}
+      <VisitorPulse />
 
       {duties?.mode === 'remote' && <RemoteDuties d={duties} own />}
       {leadDash && <SalesDashboard d={leadDash} base="/staff/sales-leads" />}
+      {leadDash && <SalesSteps />}
 
       <div className="va-cols">
         {talk && <ReplyBoard items={replies.slice(0, 8)} now={now} target={tm} more={replies.length > 8 ? <p className="small"><Link prefetch={false} className="link" href="/staff/requests">See all {replies.length}</Link></p> : null} />}

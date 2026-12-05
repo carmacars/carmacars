@@ -25,7 +25,7 @@ export default async function Toll({ params }: { params: Promise<{ id: string }>
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/tolls">Tolls and tickets</Link>} title={<>{label(n.kind)} {String(n.notice_number ?? '')} <Badge s={status} /></>}>
       <Act action="toll_rematch" payload={P} label="Match again" refresh={R} />
-      {n.matched_to === 'renter' && !!n.booking_id && !n.charged_at && <Act action="toll_charge" payload={{ ids: [id] }} label="Charge the renter" variant="primary" testId="toll-charge" confirm="Charge this notice and its administration fee on a later-charge statement." refresh={R} />}
+      {n.matched_to === 'renter' && !!n.booking_id && !n.charged_at && <Act action="toll_charge" payload={{ ids: [id] }} label="Charge the renter" variant="primary" testId="toll-charge" confirm="Charge this notice and its administration fee on a later-charge statement. When the deposit is settled, it is taken from the deposit first; anything above the deposit is billed to the renter." refresh={R} />}
       {n.matched_to === 'owner' && !n.owner_deduction_id ? ( <Act action="toll_bill_owner" payload={P} label="Bill to the owner" refresh={R} />) : null}
       {n.matched_to === 'staff' && !n.paid_by_company_at && <Act action="toll_company_paid" payload={P} label="CarmaCars pays" fields={[{ name: 'reference', label: 'Payment reference', required: true }]} refresh={R} />}
       <Act action="toll_authority_paid" payload={P} label="Paid the authority" fields={[{ name: 'reference', label: 'Reference', required: true }]} refresh={R} />

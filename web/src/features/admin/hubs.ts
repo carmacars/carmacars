@@ -36,13 +36,13 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
     { href: '/admin/logs?tab=emails', label: 'Emails' }, { href: '/admin/logs?tab=blocked', label: 'Blocked addresses' },
-    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }] },
+    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' }] },
   // r35 (0950): every lead in one place (renters, owners, partners), with the Sales team's numbers
   // REQ-152: the renters and their unanswered conversations; every lead and the Sales team's work is the Leads group
   { key: 'renters', label: 'Renters', tabs: [{ href: '/admin/renters?tab=renters', label: 'Renters' }, { href: '/admin/unanswered', label: 'Unanswered' }] },
   // REQ-152: every lead in one group (All leads with its Lead type chips, the renter leads of the offers, forms and the game),
   // with the people who work them: the Sales team's numbers, the lead generators (5134), the flagged calls and texts (5137)
-  { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
+  { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/inbox', label: 'Inbox' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
     { href: '/admin/sales-leads?tab=team', label: 'Sales team' }, { href: '/admin/lead-generators', label: 'Lead generators' }, { href: '/admin/call-flags', label: 'Call flags' }] },
   { key: 'vehicles', label: 'Vehicles', tabs: [
     { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' },
@@ -52,7 +52,9 @@ export const ADMIN_HUBS: Hub[] = [
   // R50 hotfix 2 (5185): Add old photos beside Check-in visits (Cars keeps five items)
   { key: 'visits', label: 'Check-in visits', tabs: [{ href: '/admin/check-ins', label: 'Check-in visits' }, { href: '/admin/old-photos', label: 'Add old photos' }] },
   // REQ-152: Calendar sync is a listing tool (the Turo and other calendars of a listing), as in the staff portal
-  { key: 'listings', label: 'Listings', tabs: [{ href: '/admin/listings', label: 'Listings' }, { href: '/admin/similar-cars', label: 'Similar cars' }, { href: '/admin/calendar-sync', label: 'Calendar sync' }] },
+  { key: 'listings', label: 'Listings', tabs: [{ href: '/admin/listings', label: 'Listings' }, { href: '/admin/similar-cars', label: 'Similar cars' }, { href: '/admin/calendar-sync', label: 'Calendar sync' },
+    // REQ-743 (5740): the car views made in the Gemini app on the owner's subscription
+    { href: '/admin/gemini-studio', label: 'Gemini studio' }] },
   // the owner: "People -> Owners (tabs: Applications, Owners, Owner forms, Paid and signed; Add a car for an owner as a button)"
   { key: 'owners', label: 'Owners', tabs: [
     { href: '/admin/applications', label: 'Applications' }, { href: '/admin/owners', label: 'Owners' }, { href: '/admin/owner-forms', label: 'Owner forms' },
@@ -86,7 +88,7 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/marketing/calendar', label: 'Content calendar' }] },
   { key: 'channels', label: 'Channels', tabs: [{ href: '/admin/marketing/channels', label: 'Listing channels' }, { href: '/admin/marketing/report', label: 'Bookings by channel' },
     // release 36: the events with a "Rent a car for" page
-    { href: '/admin/marketing/events', label: 'Event pages' },
+    { href: '/admin/marketing/events', label: 'Event pages' }, { href: '/admin/marketing/costs', label: 'Page costs' },
     // 1860: Search Console clicks against the goal, queries, pages and indexing
     { href: '/admin/marketing/seo', label: 'SEO' },
     // r41 (2520): the weekly email and the new car emails to everyone who gave us their email
@@ -217,14 +219,14 @@ export const ADMIN_SECTIONS: Section[] = [
   // REQ-152: Insurers is the Insurance link of Bookings (REQ-145); it was in this row a second time
   { key: 'money', label: 'Money', items: ['payments', 'deposits', 'owner-money', { href: '/admin/tolls', label: 'Tolls and tickets' }, 'company'] },
   // REQ-152: settings and the tools used rarely, in one place
-  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', 'portals', { href: '/admin/company-documents', label: 'Company documents' }] }
+  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', 'portals', { href: '/admin/company-documents', label: 'Documents' }] }
 ];
 
 // The staff portal's sections: what each role does less often ("More ..."), Bookings and Me. Single pages name their
 // functions like tabs do; a person sees only their items. At most five items a role (r27 consolidation).
 const OFFICE = 'cs fleet finance sales';
 export const STAFF_SECTIONS: Section[] = [
-  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }] },
+  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: OFFICE }, { href: '/staff/inbox', label: 'Inbox', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }] },
   // REQ-152 (Nov 28): a role's section is its menu group (staff/nav.ts): every page of the role in at most seven links, by
   // the day's work, no "More" link and no page listed twice
   { key: 'cs', label: 'Customer service', items: ['requests', { href: '/staff/visitors', label: 'Visitors', fns: 'cs' }, 'renters', 'leads', 'owners', 'listings', 'visits'] },
@@ -233,7 +235,7 @@ export const STAFF_SECTIONS: Section[] = [
   // REQ-152: Owners (Owners, Owner pipeline, Government forms) were Fleet's tabs with no link to them
   { key: 'fleet', label: 'Fleet', items: ['field-jobs', 'checks', 'visits', 'car-costs', 'listings', 'owners'] },
   { key: 'finance', label: 'Finance', items: ['money', 'deposits', 'owner-money', { href: '/staff/tolls', label: 'Tolls and tickets', fns: 'finance' }, { href: '/staff/turo', label: 'Turo trips', fns: 'finance' }, 'car-costs'] },
-  { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
+  { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/handovers', label: 'Check-ins and check-outs', fns: 'cs fleet sales' }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
     { href: '/staff/renters', label: 'Find a renter', fns: 'cs fleet finance' }, { href: '/staff/card-coverage', label: 'Card coverage', fns: OFFICE }] },
   { key: 'me', label: 'Me', items: ['numbers', 'hours', { href: '/staff/townhall', label: 'Townhall', fns: `${OFFICE} field` }, 'learn', { href: '/staff/field/sales', label: 'My sales', fns: 'field' }, { href: '/staff/field/referrals', label: 'Referrals', fns: 'field' }, { href: '/staff/field/profile', label: 'Profile', fns: 'field' }, { href: '/staff/bug-reports', label: 'My bug reports', fns: OFFICE }] }
 ];

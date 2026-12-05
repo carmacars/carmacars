@@ -76,12 +76,12 @@ export function noCarmaCars(v: unknown): string {
 }
 const scrubRow = (r: Row): Row => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? noCarmaCars(v) : v]));
 
-/** r44: how to pay by cheque: payable to the company's legal entity, mailed to its address, quoting the invoice and the claim. */
+/** r44: how to pay by cheque: payable to the company's legal entity, mailed to its address, quoting the invoice and the claim.
+ *  REQ-647: "Issue cheque to" the legal entity (the numbered company, from the settings) is always on it, the address too when set. */
 export function chequeBlock(c: InvoiceCompany, invoiceNumber: string, claim: string): Block | null {
   const payee = noCarmaCars(c.legal_name) || noCarmaCars(c.brand);
-  const address = noCarmaCars(c.address);
-  if (!payee || !address) return null;
-  return kv('Cheque', [['Payable to', payee], ['Mail to', address], ['Quote', `Invoice ${invoiceNumber}${claim ? `, claim ${claim}` : ''}`]]);
+  if (!payee) return null;
+  return kv('Cheque', [['Issue cheque to', payee], ['Mail to', noCarmaCars(c.address)], ['Quote', `Invoice ${invoiceNumber}${claim ? `, claim ${claim}` : ''}`]]);
 }
 
 /** The insurer invoice: issued as Blind Spot Car Rental (the company block the database gives it), the fees by name. */

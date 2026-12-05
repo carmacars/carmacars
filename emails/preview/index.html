@@ -21,10 +21,10 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 .tags .m{background:#D0111B;border-color:#D0111B;color:#fff}.tags .d{background:#000;color:#fff}
 .ln a{font-size:13px;font-weight:700;color:#111;margin-right:12px}
 </style></head><body>
-<header><div class="wm">Carma<b>Cars</b></div><p>314 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
-<nav><a href="#renter">Renter <span>116</span></a><a href="#owner">Owner <span>70</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>30</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>20</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
+<header><div class="wm">Carma<b>Cars</b></div><p>317 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
+<nav><a href="#renter">Renter <span>119</span></a><a href="#owner">Owner <span>70</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>30</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>20</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
 <main>
-<h2 id="renter">Renter (116)</h2>
+<h2 id="renter">Renter (119)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/account_password_reset.html"><img loading="lazy" src="../shots/account_password_reset.desktop.png" alt="Screenshot of account_password_reset"></a><div class="b">
 <div class="code">account_password_reset</div><div class="sub">Reset your CarmaCars password</div>
@@ -109,6 +109,12 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A new version of the booking's two rental agreements (CarmaCars' and Blind Spot's) is made after the agreement was signed (migration 0154): the car checked in (the &quot;as picked up&quot; copy), checked out (the closing copy), a correction, or a material change (dates, price, car, drivers, coverage option) that the renter and the affected drivers sign again with their own link. Also sent with the signed copies once every signature of a changed version is in. Both PDFs are attached.</div>
 <div class="ln"><a href="../dist/renter_agreement_version.html">HTML</a><a href="../dist/renter_agreement_version.txt">Text</a><a href="../shots/renter_agreement_version.desktop.png">Desktop</a><a href="../shots/renter_agreement_version.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/renter_auto_reply_email.html"><img loading="lazy" src="../shots/renter_auto_reply_email.desktop.png" alt="Screenshot of renter_auto_reply_email"></a><div class="b">
+<div class="code">renter_auto_reply_email</div><div class="sub">Re: Do you rent to drivers under 21?</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-732 (5587): someone emailed one of the auto-reply inboxes (help@ by default) with a basic question the FAQ answers, or a person will answer it. The site accepts the email at once, the server's own AI takes the time it needs, and this email carries its answer to the sender. One email per question. It is the answer to what they asked, so it is transactional.</div>
+<div class="ln"><a href="../dist/renter_auto_reply_email.html">HTML</a><a href="../dist/renter_auto_reply_email.txt">Text</a><a href="../shots/renter_auto_reply_email.desktop.png">Desktop</a><a href="../shots/renter_auto_reply_email.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_balance_overdue.html"><img loading="lazy" src="../shots/renter_balance_overdue.desktop.png" alt="Screenshot of renter_balance_overdue"></a><div class="b">
 <div class="code">renter_balance_overdue</div><div class="sub">Overdue: $80.57 on booking CC-10482</div>
@@ -650,11 +656,23 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tr">CarmaCars Rewards notices (migration 3000): points were earned (a completed rental, a damage-free rental, the first rental, booking again, a review, a review photo, a Google review, a referral, the birthday). One email per renter for everything earned at once (the dedupe key is the renter and the transaction), never for a follow on social media or an Admin's adjustment, never for a booking marked Do not email. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
 <div class="ln"><a href="../dist/renter_rewards_points.html">HTML</a><a href="../dist/renter_rewards_points.txt">Text</a><a href="../shots/renter_rewards_points.desktop.png">Desktop</a><a href="../shots/renter_rewards_points.phone.png">Phone</a></div>
 </div></div>
+<div class="c"><a class="th" href="../dist/renter_rewards_post_trip.html"><img loading="lazy" src="../shots/renter_rewards_post_trip.desktop.png" alt="Screenshot of renter_rewards_post_trip"></a><div class="b">
+<div class="code">renter_rewards_post_trip</div><div class="sub">Thank you for renting with us, Sam</div>
+<div class="tags"><span class="m">Marketing</span></div>
+<div class="tr">CarmaCars Rewards notices (migration 5980): one day after a rental closes and earns points (a trigger on reward_ledger, the rental line), for a renter who has not unsubscribed and whose booking is not marked Do not email. Once per booking (the dedupe key is the renter and the booking). Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
+<div class="ln"><a href="../dist/renter_rewards_post_trip.html">HTML</a><a href="../dist/renter_rewards_post_trip.txt">Text</a><a href="../shots/renter_rewards_post_trip.desktop.png">Desktop</a><a href="../shots/renter_rewards_post_trip.phone.png">Phone</a></div>
+</div></div>
 <div class="c"><a class="th" href="../dist/renter_rewards_statement.html"><img loading="lazy" src="../shots/renter_rewards_statement.desktop.png" alt="Screenshot of renter_rewards_statement"></a><div class="b">
 <div class="code">renter_rewards_statement</div><div class="sub">Your CarmaCars points for October 2026</div>
 <div class="tags"><span class="m">Marketing</span></div>
 <div class="tr">CarmaCars Rewards notices (migration 3000, hourly job): on the 1st of each month from 9:00 Toronto time, the last month's points for each renter with a balance above 0 or points earned or used that month. Once per renter and month. Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
 <div class="ln"><a href="../dist/renter_rewards_statement.html">HTML</a><a href="../dist/renter_rewards_statement.txt">Text</a><a href="../shots/renter_rewards_statement.desktop.png">Desktop</a><a href="../shots/renter_rewards_statement.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/renter_rewards_summer.html"><img loading="lazy" src="../shots/renter_rewards_summer.desktop.png" alt="Screenshot of renter_rewards_summer"></a><div class="b">
+<div class="code">renter_rewards_summer</div><div class="sub">Book direct for summer: your points and your upgrade are on us</div>
+<div class="tags"><span class="m">Marketing</span></div>
+<div class="tr">CarmaCars Rewards notices (migration 5980, hourly job): once a year, 3 weeks before summer begins (from May 31 to June 20), to every renter with a Rewards account who has finished a rental and has not unsubscribed. The link opens the cars page with the direct-booking points. Once per renter and year (the dedupe key is the renter and the year). Marketing: only while the renter has not unsubscribed. Switch: Admin &gt; Settings &gt; Rewards, Emails and notices (on by default).</div>
+<div class="ln"><a href="../dist/renter_rewards_summer.html">HTML</a><a href="../dist/renter_rewards_summer.txt">Text</a><a href="../shots/renter_rewards_summer.desktop.png">Desktop</a><a href="../shots/renter_rewards_summer.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/renter_rewards_tier_up.html"><img loading="lazy" src="../shots/renter_rewards_tier_up.desktop.png" alt="Screenshot of renter_rewards_tier_up"></a><div class="b">
 <div class="code">renter_rewards_tier_up</div><div class="sub">You are Gold now</div>
@@ -1571,7 +1589,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="c"><a class="th" href="../dist/staff_booking_request_new.html"><img loading="lazy" src="../shots/staff_booking_request_new.desktop.png" alt="Screenshot of staff_booking_request_new"></a><div class="b">
 <div class="code">staff_booking_request_new</div><div class="sub">New request CC-10482: 2024 Honda Civic Sport, Fri, Oct 23, 2026</div>
 <div class="tags"><span>Transactional</span></div>
-<div class="tr">A booking row is created with status requested (booking event requested). Sent to every active customer service staff member. Immediate, never batched.</div>
+<div class="tr">A booking row is created with status requested (booking event requested). Sent at once to every active customer service, fleet and finance staff member (salaried staff); Sales are told after the wait set in Program settings (15 minutes). Immediate, never batched.</div>
 <div class="ln"><a href="../dist/staff_booking_request_new.html">HTML</a><a href="../dist/staff_booking_request_new.txt">Text</a><a href="../shots/staff_booking_request_new.desktop.png">Desktop</a><a href="../shots/staff_booking_request_new.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/staff_change_proposal_answered.html"><img loading="lazy" src="../shots/staff_change_proposal_answered.desktop.png" alt="Screenshot of staff_change_proposal_answered"></a><div class="b">

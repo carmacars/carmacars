@@ -8,7 +8,8 @@ import { PartnerInvoices } from '@/features/partner-invoices/PartnerInvoices';
 
 type R = Record<string, unknown>;
 type Partner = { id: string; kind: string; status: string; business_name: string; contact_name: string | null; phone: string | null; email: string | null; referral_code: string; rate_text: string; source: string;
-  referrals: number; completed: number; accruing_cents: number; pending_cents: number; approved_cents: number; paid_cents: number };
+  referrals: number; completed: number; accruing_cents: number; pending_cents: number; approved_cents: number; paid_cents: number;
+  /** 2361, 5674 */ sourced_by_name: string | null; sourced_by_text: string | null; insurer_name: string | null };
 type Ledger = { id: string; kind: string; status: string; partner_id: string; partner: string; booking_number: string; first_name: string; month: string; base_cents: number; amount_cents: number; reason: string | null; note: string | null; approvable: boolean; paid_from: string };
 const FROM: Record<string, string> = { owner_revenue: 'Owner\'s car: a kickback before Owner Revenue', carmacars_commission: 'Partner\'s car: from CarmaCars\' commission', carmacars: 'CarmaCars-owned car: a CarmaCars expense' };
 
@@ -19,7 +20,7 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
   const user = { id: userId };
   const tab = sp.tab ?? 'partners';
   const root = `${base}/referral-partners`;
-  const list = await read<{ today: string; settings: { flat_cents: number; percent_bps: number; sales_staff?: Array<[string, string]> }; partners: Partner[]; waiting: number }>('referral_partners');
+  const list = await read<{ today: string; settings: { flat_cents: number; percent_bps: number; sales_staff?: Array<[string, string]>; insurers?: Array<[string, string]> }; partners: Partner[]; waiting: number }>('referral_partners');
   const tabs = <Tabs current={`${root}?tab=${tab}`} items={[[`${root}?tab=partners`, 'Partners', list.waiting], [`${root}?tab=ledger`, 'Kickbacks'], [`${root}?tab=payments`, 'Payments made'], [`${root}?tab=invoices`, 'Invoices']]} />;
   const head = <PageHead title="Referral partners" kicker={`${list.partners.filter((p) => p.status === 'active').length} active`} purpose="Body shops and tow trucks that send renters. A partner earns when the rental is completed and paid in full; you approve it and record the payment.">
     <Act action="referral_partner_save" label="Add a partner" variant="primary" testId="rp-add" go={`${root}/{id}`} fields={PARTNER_FIELDS({}, list.settings)} /></PageHead>;
@@ -56,7 +57,8 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
         { key: 'business_name', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${x.id}`} data-testid={`rp-${x.referral_code}`}>{x.business_name}</Link> },
         { key: 'kind', label: 'Kind', render: (x) => kindLabel(x.kind) },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'active' ? 'published' : x.status === 'pending' ? 'draft' : 'closed'}>{STATUS_WORDS[x.status] ?? x.status}</Badge> },
-        { key: 'referral_code', label: 'Code' }, { key: 'rate_text', label: 'Kickback', className: 'wrap' },
+        { key: 'referral_code', label: 'Code' }, { key: 'rate_text', label: 'Kickback', className: 'wrap', render: (x) => <span>{x.rate_text}{x.insurer_name ? <span className="ad-sub">Rentals billed to {x.insurer_name}</span> : null}</span> },
+        { key: 'sourced_by_name', label: 'Sourced by', className: 'wrap', render: (x) => (x.sourced_by_name ? <span>{x.sourced_by_name}<span className="ad-sub">{x.sourced_by_text ?? 'no percentage set'}</span></span> : '') },
         { key: 'referrals', label: 'Referred', num: true }, { key: 'pending_cents', label: 'To approve', num: true, render: (x) => $(x.pending_cents) },
         { key: 'approved_cents', label: 'Approved, to pay', num: true, render: (x) => $(x.approved_cents) }, { key: 'paid_cents', label: 'Paid', num: true, render: (x) => $(x.paid_cents) },
         { key: 'act', label: '', render: (x) => <span className="ad-actions">

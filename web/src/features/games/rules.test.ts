@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { claimMemory, claimWait, CLAIM_RECHECK_DAYS, NEVER_RECHECK_MS, coinFlip, dieFace, isReplay, keptWords, mayPlayAgain, visitCap, nextGame, requestInProgress, reshowDue, savedPrize, savedWords, shortScale, slotStops, slotStrip, SAVED_DAYS, waitingWords, wonWords } from './rules.ts';
+import { pumpCents, pumpEnd, pumpMoney, PUMP_SAMPLE, PUMP_TARGET } from './rules.ts';
 import { addPage, addSeen, countShown, gameDay, shownToday, expectedCost, packCards, prizeCost, tearProgress, TORN, type PrizeRow, bookingIneligible, bookingPath, carSlug, claimProblems, closed, cupSwaps, deck, excludedPath, GAMES, handValue, ineligible, isSearchReferrer, nextCheck, plinkoPath, plinkoSlots,
   SEARCH_LANDING_DELAY, settle, shown, trigger, unseen, wheelSlices, wheelStop, type GameCfg, type GameKind, type PrizeWord, type Visit } from './rules.ts';
 
@@ -303,7 +304,8 @@ describe('the rotation (0100: eleven games, never the same twice in a row)', () 
   });
   it('a full round starts again, never with the last one shown', () => {
     const all = GAMES.slice(0, -1);
-    assert.deepEqual(addSeen(all, 'mystery'), ['mystery']);
+    const lastGame = GAMES[GAMES.length - 1]!;
+    assert.deepEqual(addSeen(all, lastGame), [lastGame]);
     assert.deepEqual(unseen(['mystery'], GAMES), GAMES.filter((g) => g !== 'mystery'));
     // the browser lost its round: still not the last game
     assert.ok(!unseen([], GAMES, 'coin').includes('coin'));
@@ -478,7 +480,7 @@ describe('the card pack (0081)', () => {
     assert.equal(tearProgress(0, 50, 0), 0);
     assert.ok(tearProgress(0, 130, 200) >= TORN);
   });
-  it('the pack is in the round of games', () => assert.ok(GAMES.includes('pack') && GAMES.length === 11));
+  it('the pack is in the round of games (5600: twelve with the gas pump)', () => assert.ok(GAMES.includes('pack') && GAMES.includes('pump') && GAMES.length === 12));
 });
 
 describe('the claim form', () => {
@@ -507,5 +509,26 @@ describe('the five games of 0100 land on the drawn prize', () => {
     assert.equal(faces.size, 6);
     assert.deepEqual([...sides].sort(), ['heads', 'tails']);
     assert.equal(dieFace(() => 0.9999999), 6);
+  });
+});
+
+// 5600 (REQ-730): the gas pump's meter. The same knots and readings are checked against app.game_pump_cents in
+// supabase/tests/99_req730_gas_pump.sql, so the meter the browser draws is the one the database reads.
+describe('the gas pump meter (5600)', () => {
+  it('reads straight lines between the points, rounded down, and stays at the last reading', () => {
+    const at = [-5, 0, 700, 1400, 4799, 4800, 4814, 4815, 5399, 5400, 9000].map((ms) => pumpCents(PUMP_SAMPLE, ms));
+    assert.deepEqual(at, [0, 0, 1700, 3400, 9999, 10000, 10000, 10001, 10039, 10040, 10040]);
+  });
+  it('shows $100.00 for one short window only (15 ms on the sample) and the run ends past it', () => {
+    let win = 0;
+    for (let ms = 0; ms <= pumpEnd(PUMP_SAMPLE); ms++) if (pumpCents(PUMP_SAMPLE, ms) === PUMP_TARGET) win++;
+    assert.equal(win, 15);
+    assert.ok(pumpCents(PUMP_SAMPLE, pumpEnd(PUMP_SAMPLE)) > PUMP_TARGET);
+  });
+  it('never runs backwards and shows money with two decimals', () => {
+    let last = 0;
+    for (let ms = 0; ms <= 6000; ms += 7) { const c = pumpCents(PUMP_SAMPLE, ms); assert.ok(c >= last); last = c; }
+    assert.equal(pumpMoney(9987), '$99.87');
+    assert.equal(pumpMoney(10000), '$100.00');
   });
 });

@@ -22,6 +22,10 @@ name: vps-backup
 on:
   schedule:
     - cron: '23 7 * * *'   # nightly logical backup and its restore test
+    # REQ-725: GitHub delays a scheduled run by up to 11 hours and sometimes drops it (Dec 1 and Dec 4 2026: no run,
+    # "No good backup for more than 30 hours"). Three catch-up times; each backs up only when the last good backup is
+    # 18 hours old or more (the gate's due step), so backups land 18 to 24 hours apart.
+    - cron: '23 1,13,19 * * *'
     - cron: '17 9 * * 1'   # Monday: the point-in-time restore test on the server
   workflow_dispatch:
     inputs:
@@ -64,12 +68,14 @@ jobs:
     outputs:
       backend: ${{ steps.b.outputs.backend }}
       health: ${{ steps.b.outputs.health }}
+      due: ${{ steps.due.outputs.due }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
             .github
             infra/vps
+            scripts/deploy
       - id: b
         env:
           DB_BACKEND: ${{ vars.DB_BACKEND }}
@@ -77,6 +83,17 @@ jobs:
         run: |
           echo "backend=$(infra/vps/scripts/backend.sh)" >> "$GITHUB_OUTPUT"
           echo "health=$(infra/vps/scripts/backend.sh health)" >> "$GITHUB_OUTPUT"
+      # REQ-725: a scheduled backup is due when the last good one is 18 hours old or more. When the age cannot be read,
+      # it is due (an extra backup is better than none).
+      - id: due
+        if: github.event_name == 'schedule' && github.event.schedule != '17 9 * * 1' && steps.b.outputs.backend == 'vps'
+        run: |
+          h=$(scripts/deploy/sb.sh sql "select coalesce(floor(extract(epoch from now() - max(coalesce(finished_at, started_at))) / 3600), 9999)::int as h
+                                        from public.job_runs where job_name = 'backup-nightly' and status = 'succeeded'" | jq -r '.[0].h') || h=''
+          [[ "$h" =~ ^[0-9]+$ ]] || h=9999
+          if [ "$h" -ge 18 ]; then due=true; else due=false; fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+          echo "::notice title=backup due::last good backup ${h} h ago; due=$due"
 
   configure:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'configure'
@@ -95,7 +112,7 @@ jobs:
 
   backup:
     needs: gate
-    if: (github.event_name == 'schedule' && github.event.schedule == '23 7 * * *' && needs.gate.outputs.backend == 'vps') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'backup')
+    if: (github.event_name == 'schedule' && github.event.schedule != '17 9 * * 1' && needs.gate.outputs.backend == 'vps' && needs.gate.outputs.due == 'true') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'backup')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

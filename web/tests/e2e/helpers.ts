@@ -259,6 +259,14 @@ export async function strongSign(page: Page, scope: Page | Locator = page, chann
   await flow.getByTestId('esign-viewed').click();
   await expect(flow.getByTestId('esign-viewed')).toBeChecked({ timeout: 10_000 });
   for (let n = 0; n < 6; n++) {
+    // REQ-722: after the first initials, each next box takes the same initials with one tap
+    const reuse = flow.locator('[data-testid^="esign-reuse-initials-"]').first();
+    if (await reuse.count()) {
+      const rid = await reuse.getAttribute('data-testid');
+      await reuse.click();
+      await expect(flow.getByTestId(rid!)).toHaveCount(0, { timeout: 15_000 });
+      continue;
+    }
     const pad = flow.locator('canvas[data-testid^="initials-"]').first();
     if (!(await pad.count())) break;
     const id = await pad.getAttribute('data-testid');

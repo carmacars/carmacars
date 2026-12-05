@@ -11,6 +11,7 @@ import { isPdf } from '@/lib/file-sniff';
 import { signDocument } from '@/server/sign-requests';
 import { fileSignedCopy, sendForSigning } from '@/server/company-documents';
 import { COMPANY_DOC_MAX_BYTES, COMPANY_SIGN_STATEMENT } from '@/features/company-documents/model';
+import { layoutProblems, parseLayout, PDF_LAYOUT_KEY, PDF_READY_KEY, PDF_SOURCE_KEY, PDF_STUB_BODY, serializeLayout } from '@/features/company-documents/pdf-layout';
 
 // Admin > Company documents (r50, migration 5060). Admins only: every call checks the Admin here and again in the database.
 //   save     a new document or a new version: a PDF (its first bytes checked, under 20 MB, stored privately under
@@ -45,7 +46,27 @@ export async function companyDocumentSave(form: FormData): Promise<R<Saved & { s
       if (notes) p.notes = notes;
     }
     if (note) p.note = note;
-    if (String(form.get('mode') ?? 'pdf') === 'text') {
+    const mode = String(form.get('mode') ?? 'pdf');
+    if (mode === 'pdfsign') {
+      // REQ-738: a PDF to sign. It is kept as uploaded; the page then finds the places to sign and the Admin places the boxes
+      let signers: unknown;
+      try { signers = JSON.parse(String(form.get('signers') ?? '[]')); } catch { return fail('Choose who signs it.'); }
+      if (!Array.isArray(signers) || !signers.length) return fail('Choose who signs it: at least one Admin.');
+      const file = form.get('file');
+      if (!(file instanceof Blob) || file.size === 0) return fail('Choose the PDF.');
+      if (file.size > COMPANY_DOC_MAX_BYTES) return fail('The PDF must be under 20 MB.');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!isPdf(bytes)) return fail('Upload a PDF.');
+      const key = `company-documents/sources/${crypto.randomUUID()}.pdf`;
+      const s = await storage();
+      await s.put('agreements', key, bytes, 'application/pdf');
+      try {
+        const r = await door<Saved>(user.id, 'admin_do', 'company_document_save', { ...p, body_md: PDF_STUB_BODY, signers, fields: { [PDF_SOURCE_KEY]: key } }, aal);
+        done(r.document);
+        return { ok: true, data: { ...r, sent: false } };
+      } catch (e) { await s.remove('agreements', key).catch(() => undefined); throw e; }
+    }
+    if (mode === 'text') {
       const body = String(form.get('body_md') ?? '');
       if (!body.trim()) return fail('Paste the text of the document.');
       let signers: unknown;
@@ -85,6 +106,27 @@ export async function companyDocumentFields(documentId: string, versionId: strin
     if (r.ready) { await sendForSigning(user.id, aal, versionId); sent = true; }
     done(documentId);
     return { ok: true, data: { ready: r.ready, missing: r.missing, sent } };
+  } catch (e) { return fail(e); }
+}
+
+/** REQ-738: keep the boxes of a PDF to sign; with `send`, mark them ready and send it for signing. */
+export async function companyDocumentLayout(documentId: string, versionId: string, layout: string, send: boolean): Promise<R<{ sent: boolean }>> {
+  try {
+    if (!UUID.test(versionId) || !UUID.test(documentId)) return fail('Unknown document.');
+    const user = await assertAdmin();
+    const aal = await sessionAal();
+    const boxes = parseLayout(layout);
+    const text = serializeLayout(boxes);
+    if (send) {
+      const f = await door<{ signers: unknown[] }>(user.id, 'admin_read', 'company_document_sign_facts', { version: versionId }, aal);
+      const problems = layoutProblems(boxes, f.signers.length);
+      if (problems.length) return fail(problems.join(' '));
+    } else if (text.length > 2000) return fail('Too many boxes to keep: remove some.');
+    const r = await door<{ ready: boolean }>(user.id, 'admin_do', 'company_document_fields', { version: versionId, fields: { [PDF_LAYOUT_KEY]: text, ...(send ? { [PDF_READY_KEY]: 'yes' } : {}) } }, aal);
+    let sent = false;
+    if (send && r.ready) { await sendForSigning(user.id, aal, versionId); sent = true; }
+    done(documentId);
+    return { ok: true, data: { sent } };
   } catch (e) { return fail(e); }
 }
 

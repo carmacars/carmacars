@@ -19,8 +19,8 @@ type Read = <T = Record<string, unknown>>(what: string, p?: Record<string, unkno
 export async function ReferralPartnerView({ base, id, read }: { base: '/admin' | '/staff'; id: string; read: Read }) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [r, list] = await Promise.all([
-    read<{ partner: Partner; today: string; earnings: Earning[]; payouts: R[] } | null>('referral_partner', { id }).catch(() => null),
-    read<{ settings: { flat_cents: number; percent_bps: number; sales_staff?: Array<[string, string]> } }>('referral_partners')]);
+    read<{ partner: Partner; today: string; earnings: Earning[]; payouts: R[]; past_count?: number } | null>('referral_partner', { id }).catch(() => null),
+    read<{ settings: { flat_cents: number; percent_bps: number; sales_staff?: Array<[string, string]>; insurers?: Array<[string, string]> } }>('referral_partners')]);
   if (!r) notFound();
   const p = r.partner;
   const refresh = [`${base}/referral-partners/${id}`, `${base}/referral-partners`];
@@ -39,7 +39,7 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
       {live && <Act action="referral_partner_decide" payload={{ id, action: 'end' }} label="End" refresh={refresh} done="Ended." confirm="End this partnership? Their code stops working; what they already earned is still paid." />}
     </PageHead>
     <Card title="Partner" testId="rp-summary">
-      <Kv rows={[['Status', STATUS_WORDS[p.status] ?? p.status], ['Kickback', `${p.rate_text} (${(p as { hst_text?: string }).hst_text ?? 'No HST on the commission'})`], ['Sourced by', (p as { sourced_by_name?: string | null; sourced_by_text?: string | null }).sourced_by_name ? `${(p as { sourced_by_name?: string }).sourced_by_name}: ${(p as { sourced_by_text?: string | null }).sourced_by_text ?? 'no percentage set'} (earned so far ${$((p as { sourced_by_cents?: number }).sourced_by_cents ?? 0)})` : null], ['Contact', [p.contact_name, p.phone, p.email].filter(Boolean).join(', ')],
+      <Kv rows={[['Status', STATUS_WORDS[p.status] ?? p.status], ['Kickback', `${p.rate_text} (${(p as { hst_text?: string }).hst_text ?? 'No HST on the commission'})`], ['Sourced by', (p as { sourced_by_name?: string | null; sourced_by_text?: string | null }).sourced_by_name ? `${(p as { sourced_by_name?: string }).sourced_by_name}: ${(p as { sourced_by_text?: string | null }).sourced_by_text ?? 'no percentage set'} (earned so far ${$((p as { sourced_by_cents?: number }).sourced_by_cents ?? 0)})` : null], ['Insurer rentals from', (p as { insurer_name?: string | null }).insurer_name ?? null], ['Contact', [p.contact_name, p.phone, p.email].filter(Boolean).join(', ')],
         ['Address', [p.address_line1, p.city, p.province, p.postal_code].filter(Boolean).join(', ')], ['Paid by', `${PAYOUT_METHODS.find((m) => m[0] === p.payout_method)?.[1] ?? p.payout_method}${p.payout_email ? ` (${p.payout_email})` : ''}`],
         ['Joined', `${d(p.created_at)} (${p.source === 'signup' ? 'signed up on the site' : 'added by an Admin'})`], ['Their note', p.signup_note], ['Notes', p.notes as string | null | undefined]]} />
       <p className="small muted">Referred rentals {p.referrals}, completed {p.completed}. Not earned yet {$(p.accruing_cents)}; pending approval {$(p.pending_cents)}; approved, to pay {$(p.approved_cents)}; paid {$(p.paid_cents)}.</p>
@@ -69,6 +69,11 @@ export async function ReferralPartnerView({ base, id, read }: { base: '/admin' |
       <Act action="referral_partner_credit" payload={{ partner: id }} label="Tie a booking" testId="rp-credit-open" refresh={refresh} done="Booking tied to the partner."
         fields={[{ name: 'booking', label: 'Booking number', type: 'text', required: true }, { name: 'reason', label: 'Why', type: 'text', required: true }]} />
     </Card>
+    {base === '/admin' && p.insurer_id && (r.past_count ?? 0) > 0 && <Card title="Past rentals of the insurer" testId="rp-past">
+      <p className="small muted">{r.past_count} past {r.past_count === 1 ? 'rental' : 'rentals'} billed to {(p as { insurer_name?: string | null }).insurer_name} {r.past_count === 1 ? 'has' : 'have'} no partner. Tie them to this partner: the kickback and the sourcer&apos;s commission follow, each earned once the rental is paid in full.</p>
+      <Act action="referral_partner_attribute_past" payload={{ id, confirm: true }} label="Attribute past rentals" testId="rp-attribute-past" refresh={refresh} done="Past rentals tied to the partner."
+        confirm={`Tie ${r.past_count} past ${r.past_count === 1 ? 'rental' : 'rentals'} of ${(p as { insurer_name?: string | null }).insurer_name} to ${p.business_name}?`} />
+    </Card>}
     <Card title="Kickbacks" testId="rp-earnings">
       <Table<Earning & R> rows={r.earnings as Array<Earning & R>} rowKey={(x) => x.id} empty="No referred booking yet." cols={[
         { key: 'booking_number', label: 'Booking', render: (x) => <BookingLink n={x.booking_number} /> }, { key: 'first_name', label: 'Renter' }, { key: 'month', label: 'Month' },

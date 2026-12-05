@@ -5,8 +5,12 @@ select test.mk_owner('dlt_o');
 select test.mk_vehicle('DLTA', 'dlt_o');
 select test.mk_vehicle('DLTB', 'dlt_o');
 select test.mk_vehicle('DLTC', 'dlt_o');
+select test.mk_vehicle('DLTD', 'dlt_o');
 select test.mk_renter('dlt_r');
 select test.mk_renter('dlt_n', false);
+select test.mk_renter('dlt_e');
+update renters set email = null, user_id = null where id = test.id('renter:dlt_r');  -- 5642: with an email the link goes by email first; dlt_r has none, so these tests keep the text path
+
 update renters set mobile = null, email = null where id = test.id('renter:dlt_n');  -- 0261: no mobile and no email (with an email the link goes by email)
 create temp table dlt_phone as select (app.settings()).phone_enabled v;
 update program_settings set phone_enabled = true where id = (app.settings()).id;
@@ -15,6 +19,7 @@ create or replace function test.dlt_at(p_hours int) returns text language sql as
 $$;
 select test.mk_booking('CC-DLT1', 'DLTA', 'dlt_r', test.dlt_at(10), test.dlt_at(58), 'confirmed');
 select test.mk_booking('CC-DLT2', 'DLTB', 'dlt_r', test.dlt_at(24 * 5), test.dlt_at(24 * 7), 'confirmed');
+select test.mk_booking('CC-DLT4', 'DLTD', 'dlt_e', test.dlt_at(24 * 9), test.dlt_at(24 * 11), 'confirmed');
 select test.mk_booking('CC-DLT3', 'DLTC', 'dlt_n', test.dlt_at(20), test.dlt_at(68), 'confirmed');
 update bookings set deposit_pay_method = 'card', deposit_cents = 50000 where booking_number like 'CC-DLT%';
 create or replace function test.dlt_due(p_number text) returns boolean language sql as $$
@@ -82,3 +87,10 @@ select test.ok('saving a card is not concerned', public.server_payreq_card_ok((s
 update program_settings set phone_enabled = (select v from dlt_phone) where id = (app.settings()).id;
 update payment_requests set status = 'cancelled' where booking_id in (select id from bookings where booking_number like 'CC-DLT%') and status = 'open';
 update bookings set deposit_pay_method = 'cash' where booking_number like 'CC-DLT%';
+
+-- 5642 (REQ-390): a renter with an email gets the link by email first, once, and no text
+update bookings set pickup_at = now() + interval '10 hours', return_at = now() + interval '58 hours', deposit_pay_method = 'card', deposit_cents = 50000 where booking_number = 'CC-DLT4';
+create temp table dlt_e as select public.server_deposit_link_payreq((select id from bookings where booking_number = 'CC-DLT4'), encode(sha256('dltemailabcdefghijklmnopqrstu'::bytea), 'hex')) v;
+select test.ok('email first: sent by email', (public.server_deposit_link_send((select (v ->> 'id')::uuid from dlt_e), 'https://carmacars.ca/pay/dltemailabcdefghijklmnopqrstu') ->> 'by') = 'email');
+select test.ok('email first: emailed, not texted', exists (select 1 from payment_requests q where q.id = (select (v ->> 'id')::uuid from dlt_e) and q.emailed_at is not null and q.texted_at is null));
+select test.ok('email first: once', (public.server_deposit_link_send((select (v ->> 'id')::uuid from dlt_e), 'https://carmacars.ca/pay/dltemailabcdefghijklmnopqrstu') ->> 'already')::boolean);

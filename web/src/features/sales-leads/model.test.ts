@@ -13,7 +13,7 @@ const claim = (mine: boolean, min = 10): LeadClaim => ({ by: 'u', name: 'Val Sal
 test('claim line: mine says until when and that contacts add time; another person\'s locks the buttons', () => {
   const m = claimWords(claim(true), now);
   assert.equal(m.mine, true); assert.equal(m.locked, false);
-  assert.match(m.text ?? '', /^Yours until 10:10 am \(10 min\)\. Each call, text, email or note adds time, up to 10:55 am\.$/);
+  assert.match(m.text ?? '', /^Yours until 10:10 am \(10 min\)\. Each call, text, email, note or visit to this page adds time\.$/);
   const o = claimWords(claim(false), now);
   assert.deepEqual([o.mine, o.locked, o.text], [false, true, 'Val Sales is on it until 10:10 am']);
 });
@@ -168,4 +168,20 @@ test('REQ-152: the merged lead pages open All leads, the type chip set and the o
   const t = { id: 't', task_type: 'owner_intake' } as unknown as Task;
   assert.equal(taskHref(t), '/staff/owner-pipeline');
   assert.equal(taskHref({ ...t, task_type: 'lost_property' }), '/staff/sales-leads');
+});
+
+import { isBusy } from './busy.ts';
+test('BR-460: a busy database is not a missing lead', () => {
+  assert.equal(isBusy(new Error('The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-02AGOT.')), true);
+  assert.equal(isBusy(new Error('Timed out acquiring connection from connection pool.')), true);
+  assert.equal(isBusy(new Error('Lead not found')), false);
+  assert.equal(isBusy('x'), false);
+});
+
+test('BR-460: the lead page starts its three reads together, and only a missing lead is a 404', () => {
+  const src = readFileSync(join(import.meta.dirname, 'pages.tsx'), 'utf8');
+  const lead = src.slice(src.indexOf('export async function SalesLeadPage'));
+  const all = lead.slice(lead.indexOf('Promise.all(['), lead.indexOf(']);'));
+  for (const read of ["'sales_lead'", "'intent'", "'lead_context'"]) assert.ok(all.includes(read), `${read} is read inside the one Promise.all`);
+  assert.ok(lead.includes('isBusy(e)'), 'a busy database is rethrown, not turned into notFound');
 });

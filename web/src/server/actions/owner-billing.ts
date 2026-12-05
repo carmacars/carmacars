@@ -218,6 +218,9 @@ export async function staffAddOwnerCar(form: FormData): Promise<R<{ application_
   if (v.vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(String(v.vin).trim())) fe.vin = 'The VIN has 17 letters and digits, never I, O or Q.';
   // 0264: neither yet: the year, make and model (an onboarding draft until the VIN or plate is added)
   if (!v.vin && !String(v.plate ?? '').trim() && !(v.year && String(v.make ?? '').trim() && String(v.model ?? '').trim())) fe.vin = 'Enter the 17-character VIN, or the plate, or the year, make and model when neither is known yet.';
+  // REQ-551 (Dec 2): with a VIN or a plate, the odometer and the next oil change are required
+  if ((v.vin || String(v.plate ?? '').trim()) && !(Number(String(v.odometer_km ?? '').replace(/[\s,]/g, '')) >= 1)) fe.odometer_km = 'Enter the kilometres on the odometer.';
+  if ((v.vin || String(v.plate ?? '').trim()) && !(Number(String(v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) >= 1)) fe.next_oil_change_km = 'Enter the km at which the next oil change is due.';
   if (!v.title_status) fe.title_status = 'Choose owned, financed or leased.';
   if (v.title_status && v.title_status !== 'owned_outright' && !String(v.finance_party_name ?? '').trim()) fe.finance_party_name = 'Enter the lender or lease company.';
   const files: Array<[string, { bytes: Uint8Array; type: string; ext: string }]> = [];

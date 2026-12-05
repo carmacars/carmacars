@@ -10952,6 +10952,11 @@ export type Database = {
           replay_of: string | null;
           again_of: string | null;
           dropped_at: string | null;
+          pump: Json | null;
+          pump_at: string | null;
+          pump_ms: number | null;
+          pump_cents: number | null;
+          points_awarded: number | null;
         };
         Insert: {
           id?: string;
@@ -10972,6 +10977,11 @@ export type Database = {
           replay_of?: string | null;
           again_of?: string | null;
           dropped_at?: string | null;
+          pump?: Json | null;
+          pump_at?: string | null;
+          pump_ms?: number | null;
+          pump_cents?: number | null;
+          points_awarded?: number | null;
         };
         Update: {
           id?: string;
@@ -10992,6 +11002,11 @@ export type Database = {
           replay_of?: string | null;
           again_of?: string | null;
           dropped_at?: string | null;
+          pump?: Json | null;
+          pump_at?: string | null;
+          pump_ms?: number | null;
+          pump_cents?: number | null;
+          points_awarded?: number | null;
         };
         Relationships: [];
       };
@@ -13735,6 +13750,7 @@ export type Database = {
           decision: string | null;
           interviewer: string | null;
           updated_at: string;
+          checks: Json;
         };
         Insert: {
           application_id: string;
@@ -13745,6 +13761,7 @@ export type Database = {
           decision?: string | null;
           interviewer?: string | null;
           updated_at?: string;
+          checks?: Json;
         };
         Update: {
           application_id?: string;
@@ -13755,6 +13772,7 @@ export type Database = {
           decision?: string | null;
           interviewer?: string | null;
           updated_at?: string;
+          checks?: Json;
         };
         Relationships: [];
       };
@@ -14360,6 +14378,7 @@ export type Database = {
           meet_sync_since: string | null;
           meet_error: string | null;
           recruited_by: string | null;
+          answer_fixes: number;
         };
         Insert: {
           id?: string;
@@ -14416,6 +14435,7 @@ export type Database = {
           meet_sync_since?: string | null;
           meet_error?: string | null;
           recruited_by?: string | null;
+          answer_fixes?: number;
         };
         Update: {
           id?: string;
@@ -14472,6 +14492,7 @@ export type Database = {
           meet_sync_since?: string | null;
           meet_error?: string | null;
           recruited_by?: string | null;
+          answer_fixes?: number;
         };
         Relationships: [];
       };
@@ -23239,6 +23260,7 @@ export type Database = {
           hiring_ai_reminder_last_hours: number;
           hiring_ai_self_renewals: number;
           academy_hold_hours: boolean;
+          handover_autofill_hours: number;
           old_photos_days: number;
           old_photos_match_hours: number;
           old_photos_group_minutes: number;
@@ -23252,6 +23274,11 @@ export type Database = {
           lead_gen_wait_days: number;
           townhall_attend_share_bps: number;
           exit_notice_months: number;
+          hiring_ai_short: boolean;
+          phone_ext_key: string | null;
+          phone_ext_prompt: string;
+          phone_ext_greeting: string;
+          game_points_max_per_day: number;
         };
         Insert: {
           id?: string;
@@ -24267,6 +24294,7 @@ export type Database = {
           hiring_ai_reminder_last_hours?: number;
           hiring_ai_self_renewals?: number;
           academy_hold_hours?: boolean;
+          handover_autofill_hours?: number;
           old_photos_days?: number;
           old_photos_match_hours?: number;
           old_photos_group_minutes?: number;
@@ -24280,6 +24308,11 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          hiring_ai_short?: boolean;
+          phone_ext_key?: string | null;
+          phone_ext_prompt?: string;
+          phone_ext_greeting?: string;
+          game_points_max_per_day?: number;
         };
         Update: {
           id?: string;
@@ -25295,6 +25328,7 @@ export type Database = {
           hiring_ai_reminder_last_hours?: number;
           hiring_ai_self_renewals?: number;
           academy_hold_hours?: boolean;
+          handover_autofill_hours?: number;
           old_photos_days?: number;
           old_photos_match_hours?: number;
           old_photos_group_minutes?: number;
@@ -25308,6 +25342,11 @@ export type Database = {
           lead_gen_wait_days?: number;
           townhall_attend_share_bps?: number;
           exit_notice_months?: number;
+          hiring_ai_short?: boolean;
+          phone_ext_key?: string | null;
+          phone_ext_prompt?: string;
+          phone_ext_greeting?: string;
+          game_points_max_per_day?: number;
         };
         Relationships: [];
       };
@@ -31146,6 +31185,48 @@ export type Database = {
         Update: {
           user_id?: string;
           last_seen_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_voicemails: {
+        Row: {
+          id: string;
+          user_id: string;
+          extension: string;
+          from_number: string | null;
+          call_sid: string;
+          recording_sid: string | null;
+          storage_key: string | null;
+          seconds: number | null;
+          error: string | null;
+          created_at: string;
+          saved_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          extension: string;
+          from_number?: string | null;
+          call_sid: string;
+          recording_sid?: string | null;
+          storage_key?: string | null;
+          seconds?: number | null;
+          error?: string | null;
+          created_at?: string;
+          saved_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          extension?: string;
+          from_number?: string | null;
+          call_sid?: string;
+          recording_sid?: string | null;
+          storage_key?: string | null;
+          seconds?: number | null;
+          error?: string | null;
+          created_at?: string;
+          saved_at?: string | null;
         };
         Relationships: [];
       };
@@ -38684,6 +38765,7 @@ export type Database = {
       admin_do: { Args: { p_admin: string; p_action: string; p?: Json }; Returns: Json };
       admin_gate: { Args: { p_user: string }; Returns: Json };
       admin_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
+      manager_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
       admin_issue_tracker_install_invoices: { Args: { p_admin: string; p_owner?: string; p_vehicles?: string[] }; Returns: Json };
       admin_issue_upfront_invoices: { Args: { p_owner: string; p_admin: string; p_vehicles?: string[] }; Returns: Json };
       admin_list: { Args: { p_admin: string; p_rel: string; p?: Json }; Returns: Json };
@@ -38728,7 +38810,7 @@ export type Database = {
       calc_payment_retry_at: { Args: { p_first_declined_at: string; p_retries_done: number }; Returns: string };
       calc_prorated_fee: { Args: { p_monthly_cents: number; p_days_active: number; p_days_in_month: number }; Returns: number };
       calc_refund_bps: { Args: { p_booked_at: string; p_received_at: string; p_start_at: string; p_non_refundable?: boolean; p_by_carmacars?: boolean }; Returns: number };
-      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
+      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_rental_charge_tiers: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_retransfer_payer: { Args: { p_months_on_fleet_policy: number; p_owner_default?: boolean; p_insurer_declined?: boolean; p_owner_failed_to_disclose?: boolean; p_free_after_months?: number }; Returns: string };
       calc_round: { Args: { n: number }; Returns: number };
@@ -38839,6 +38921,8 @@ export type Database = {
       photo_render_backfill: { Args: never; Returns: Json };
       place_directory_index: { Args: never; Returns: Json };
       place_directory_page: { Args: { p_page: number }; Returns: Json };
+      place_alt_name_index: { Args: Record<PropertyKey, never>; Returns: Json };
+      place_alt_names: { Args: { p_slug: string }; Returns: string[] };
       place_hub: { Args: { p_vertical: string; p_term: string; p_place: string }; Returns: Json };
       place_pois_near: { Args: { p_lat: number; p_lng: number; p_km?: number; p_each?: number }; Returns: Json };
       place_roots: { Args: never; Returns: Json };
@@ -38977,6 +39061,7 @@ export type Database = {
       server_ai_interview_scored: { Args: { p: Json }; Returns: Json };
       server_ai_interview_scored_pre2590: { Args: { p: Json }; Returns: Json };
       server_ai_interview_scored_pre2680: { Args: { p: Json }; Returns: Json };
+      server_ai_interview_scored_pre5500: { Args: { p: Json }; Returns: Json };
       server_ai_interview_start: { Args: { p_token: string; p?: Json }; Returns: Json };
       server_ai_interview_transcript: { Args: { p: Json }; Returns: Json };
       server_ai_interviews_due: { Args: { p_limit?: number }; Returns: Json };
@@ -39021,6 +39106,7 @@ export type Database = {
       server_auto_reply_chat_on: { Args: never; Returns: boolean };
       server_auto_reply_gate: { Args: { p: Json }; Returns: Json };
       server_auto_reply_inboxes: { Args: never; Returns: Json };
+      server_auto_reply_email_send: { Args: { p: Json }; Returns: Json };
       server_auto_reply_record: { Args: { p: Json }; Returns: Json };
       server_balance_next: { Args: { p_booking: string }; Returns: Json };
       server_balance_payreq: { Args: { p_booking: string; p_token_sha256: string; p_amount: number }; Returns: Json };
@@ -39077,7 +39163,7 @@ export type Database = {
       server_chat_contact: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_end: { Args: { p_token: string }; Returns: Json };
       server_chat_facts: { Args: never; Returns: Json };
-      server_chat_handoff: { Args: { p_token: string; p_reason: string; p_message?: string }; Returns: Json };
+      server_chat_handoff: { Args: { p_token: string; p_reason: string; p_message?: string; p_escalate?: boolean }; Returns: Json };
       server_chat_lead: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_open: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_chat_staff_note: { Args: { p_token: string; p_note: string }; Returns: Json };
@@ -39182,12 +39268,20 @@ export type Database = {
       server_esign_use_saved: { Args: { p_session: string; p_part: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_view: { Args: { p_session: string }; Returns: Json };
       server_etransfer_receive: { Args: { p: Json }; Returns: Json };
+      server_ext_menu: { Args: never; Returns: Json };
+      server_ext_ring: { Args: { p: Json }; Returns: Json };
+      server_ext_script: { Args: { p_user: string }; Returns: string };
+      server_ext_voicemail_id: { Args: { p_call_sid: string }; Returns: string };
+      server_ext_voicemail_saved: { Args: { p: Json }; Returns: Json };
+      server_ext_voicemail_start: { Args: { p: Json }; Returns: Json };
       server_extension_payment_facts: { Args: { p_extension: string; p_by: string }; Returns: Json };
       server_file_access: { Args: { p_user: string; p_kind: string; p_key: string }; Returns: boolean };
       server_file_record: { Args: { p_kind: string; p_key: string; p_bucket: string; p_path: string; p_sha256: string; p_title: string }; Returns: string };
       server_file_stored: { Args: { p_kind: string; p_key: string }; Returns: Json };
       server_form_d_signers: { Args: { p_request: string }; Returns: Json };
       server_game_claim: { Args: { p: Json; p_user?: string }; Returns: Json };
+      server_game_claim_points: { Args: { p: Json; p_user?: string }; Returns: Json };
+      server_game_pump: { Args: { p: Json }; Returns: Json };
       server_game_start: { Args: { p: Json; p_user?: string }; Returns: Json };
       server_gift_card_claim: { Args: { p_user: string; p_code: string }; Returns: Json };
       server_gift_card_view: { Args: { p_token: string }; Returns: Json };
@@ -39223,6 +39317,7 @@ export type Database = {
       server_hiring_apply_pre1063: { Args: { p: Json; p_ip?: string }; Returns: Json };
       server_hiring_apply_pre1067: { Args: { p: Json; p_ip?: string }; Returns: Json };
       server_hiring_apply_pre5135: { Args: { p: Json; p_ip?: string }; Returns: Json };
+      server_hiring_apply_pre5500: { Args: { p: Json; p_ip?: string }; Returns: Json };
       server_hiring_book: { Args: { p_token: string; p_slot: string }; Returns: Json };
       server_hiring_booking: { Args: { p_token: string }; Returns: Json };
       server_hiring_booking_pre0211: { Args: { p_token: string }; Returns: Json };
@@ -39235,6 +39330,8 @@ export type Database = {
       server_hiring_sales_offer: { Args: { p_token: string }; Returns: Json };
       server_hiring_sales_yes: { Args: { p_token: string }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
+      server_contact_blocks: { Args: { p_user: string }; Returns: Json };
+      server_inbox: { Args: { p_user: string }; Returns: Json };
       server_incident_digital: { Args: { p_by: string; p?: Json }; Returns: Json };
       server_incident_document: { Args: { p_by: string; p_document: string }; Returns: Json };
       server_incorporation_click: { Args: { p_by: string; p: Json }; Returns: Json };
@@ -39244,6 +39341,9 @@ export type Database = {
       server_instant_book: { Args: { p_number: string; p_user: string }; Returns: Json };
       server_instant_book_available: { Args: { p_user: string }; Returns: boolean };
       server_instant_book_pre5113: { Args: { p_number: string; p_user: string }; Returns: Json };
+      server_insurer_fax_prepare: { Args: { p_booking: string; p_by: string; p_version?: number }; Returns: Json };
+      server_insurer_fax_record: { Args: { p_booking: string; p_by: string; p_error?: string; p_invoice: string; p_provider: string; p_provider_id: string; p_status: string; p_to: string; p_version: number }; Returns: Json };
+      server_insurer_fax_update: { Args: { p_error?: string; p_provider_id: string; p_status: string }; Returns: Json };
       server_intent_ai_due: { Args: { p_limit?: number }; Returns: Json };
       server_intent_ai_result: { Args: { p: Json }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };
@@ -39259,6 +39359,7 @@ export type Database = {
       server_listing_image_mode: { Args: never; Returns: Json };
       server_listing_result: { Args: { p_job: string; p: Json }; Returns: Json };
       server_live_topics: { Args: { p_user: string; p_scopes: string[] }; Returns: Json };
+      server_log_contact_block: { Args: { p_by: string; p_channel: string; p_detail: string }; Returns: undefined };
       server_manual_rental_sign_charge: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_manual_rental_sign_charged: { Args: { p_booking: string; p_by: string; p: Json }; Returns: Json };
       server_maps_take: { Args: { p_sku: string }; Returns: boolean };
@@ -39313,6 +39414,7 @@ export type Database = {
       server_owner_program_facts: { Args: never; Returns: Json };
       server_owner_program_facts_pre0710: { Args: never; Returns: Json };
       server_owner_record_debit_setup: { Args: { p_by: string; p: Json }; Returns: Json };
+      server_owner_referral_link: { Args: { p_application: string; p_code: string }; Returns: Json };
       server_owner_referred_cars: { Args: { p_by: string }; Returns: Json };
       server_owner_review: { Args: { p_by: string }; Returns: Json };
       server_owner_review_correct: { Args: { p_by: string; p: Json }; Returns: Json };
@@ -39331,6 +39433,11 @@ export type Database = {
       server_partner_invoice_by_token: { Args: { p_token: string }; Returns: Json };
       server_partner_invoices_of: { Args: { p_partner: string }; Returns: Json };
       server_partner_missing: { Args: { p_booking: string }; Returns: Json };
+      server_partner_photo_todo: { Args: { p: Json }; Returns: Json };
+      server_partner_site_add: { Args: { p: Json }; Returns: Json };
+      server_partner_site_done: { Args: { p_partner: string }; Returns: undefined };
+      server_partner_site_vehicles: { Args: { p_partner: string }; Returns: Json };
+      server_partner_sites_due: { Args: never; Returns: Json };
       server_partner_notify_prefs: { Args: { p_partner: string }; Returns: Json };
       server_partner_notify_prefs_save: { Args: { p_partner: string; p: Json }; Returns: Json };
       server_partner_open_failed: { Args: { p_booking: string; p_error: string }; Returns: string };
@@ -39413,10 +39520,13 @@ export type Database = {
       server_push_test: { Args: { p_user: string }; Returns: Json };
       server_push_unsubscribe: { Args: { p_user: string; p: Json }; Returns: Json };
       server_push_waiting: { Args: { p_kinds?: string[] }; Returns: boolean };
+      server_auto_clear_reviews: { Args: Record<string, never>; Returns: Json };
+      server_staff_without_alerts: { Args: Record<string, never>; Returns: Json };
       server_quo_contact_done: { Args: { p: Json }; Returns: Json };
       server_quo_contacts_due: { Args: { p_limit?: number }; Returns: Json };
       server_quo_contacts_found: { Args: { p: Json }; Returns: Json };
       server_quo_contacts_run: { Args: { p: Json }; Returns: Json };
+      server_quo_webhook_state: { Args: { p: Json }; Returns: Json };
       server_record_booking_payment: { Args: { p_booking: string; p_processor: Json; p_amount_cents: number; p_offer_version: number; p_card: Json; p_event_id: string; p_by: string }; Returns: Json };
       server_record_owner_invoice_payment: { Args: { p_invoice: string; p: Json; p_by?: string }; Returns: Json };
       server_record_vin_decode: { Args: { p_vin: string; p_provider: string; p_output: Json }; Returns: Json };
@@ -39502,6 +39612,7 @@ export type Database = {
       server_social_queue_claim_pre3263: { Args: never; Returns: Json };
       server_social_queue_result: { Args: { p: Json }; Returns: Json };
       server_social_stats_put: { Args: { p: Json }; Returns: Json };
+      server_sound_marks: { Args: { p_user: string; p_scope: string }; Returns: Json };
       server_staff_agreement_auto_done: { Args: { p_user: string; p: Json }; Returns: Json };
       server_staff_agreements_due: { Args: { p_limit?: number }; Returns: Json };
       server_staff_line_bought: { Args: { p: Json }; Returns: Json };
@@ -39527,12 +39638,19 @@ export type Database = {
       server_stripe_unlinked_due: { Args: never; Returns: boolean };
       server_stripe_unlinked_save: { Args: { p: Json }; Returns: Json };
       server_stripe_untied_plan: { Args: { p_booking: string; p_amount: number; p_currency: string; p_intent: string; p_charge: string }; Returns: Json };
+      server_studio_fill: { Args: { p_admin: string; p_cars?: number }; Returns: Json };
+      server_studio_list: { Args: { p_admin: string; p_limit?: number }; Returns: Json };
+      server_studio_marketing_list: { Args: { p_admin: string; p_limit?: number }; Returns: Json };
+      server_studio_marketing_ready: { Args: { p_admin: string; p_copy: string; p_dry?: boolean }; Returns: Json };
+      server_studio_ready: { Args: { p_admin: string; p_photo: string; p_dry?: boolean }; Returns: Json };
       server_submit_owner_application: { Args: { p: Json; p_by?: string }; Returns: Json };
       server_terms_accept: { Args: { p_by: string; p: Json }; Returns: Json };
       server_terms_decline: { Args: { p_by: string; p: Json }; Returns: Json };
       server_terms_pending: { Args: { p_by: string }; Returns: Json };
+      renter_sign_stop: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_tip_options: { Args: { p_booking: string }; Returns: Json };
       server_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
+      server_today_board: { Args: { p_user: string }; Returns: Json };
       server_tracker_ingest: { Args: { p: Json }; Returns: Json };
       server_tracker_ingest_key: { Args: never; Returns: string };
       server_tracker_ingest_signed: { Args: { p: Json; p_sig: string; p_ts: number }; Returns: Json };
@@ -39571,6 +39689,14 @@ export type Database = {
       server_voice_presence: { Args: { p_user: string; p: Json }; Returns: Json };
       server_voice_ring: { Args: { p: Json }; Returns: Json };
       server_voice_settings: { Args: never; Returns: Json };
+      server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
+      server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
+      server_wallet_pending: { Args: Record<string, never>; Returns: Json };
+      server_wallet_pushed: { Args: { p_serials: string[] }; Returns: undefined };
+      server_wallet_register: { Args: { p_device: string; p_type: string; p_serial: string; p_push: string | null }; Returns: undefined };
+      server_wallet_serials: { Args: { p_device: string; p_type: string; p_since: number }; Returns: Json };
+      server_wallet_trips: { Args: { p_user: string }; Returns: number };
+      server_wallet_unregister: { Args: { p_device: string; p_type: string; p_serial: string }; Returns: undefined };
       server_webhook_event_claim: { Args: { p_provider: string; p_event_id: string; p_event_type?: string; p_booking?: string; p_summary?: Json }; Returns: Json };
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };

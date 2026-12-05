@@ -64,7 +64,7 @@ function SlipFields({ p }: { p: NonNullable<CardData['policy']> }) {
 /** One Letter sheet of the generic card (print as many copies as there are cars). */
 export function IncidentCards({ data, site, docBase }: { data: CardData; site: string; docBase: string }) {
   return (
-    <div className="ic-sheets" data-testid="incident-sheets">
+    <div className="ic-sheets" data-testid="incident-sheets" tabIndex={0} role="region" aria-label="Printable incident cards">
       <div className="ic-sheet">{Array.from({ length: CARDS_PER_SHEET }, (_, i) => <Card key={i} d={data} site={site} docBase={docBase} />)}</div>
     </div>
   );
