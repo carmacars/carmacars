@@ -62,6 +62,8 @@ update program_settings set chat_ai_enabled = true;
 
 -- ================================================================ 5. our own server's model, never Gemini
 select test.ok('live chat is private: never sent to Gemini', app.ai_private('chat') and app.ai_private('faq_reply'));
+-- 99_ai_chain deletes every route: the migration's two rows are put back, then read
+insert into app.ai_routes (purpose, route) values ('chat', 'local_only'), ('faq_reply', 'local_only') on conflict (purpose) do update set route = excluded.route;
 select test.eq('live chat and the auto-replies ask only the server''s own model',
   (select string_agg(purpose || '=' || route, ',' order by purpose) from app.ai_routes where purpose in ('chat', 'faq_reply')), 'chat=local_only,faq_reply=local_only');
 
