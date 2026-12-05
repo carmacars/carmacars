@@ -6,7 +6,7 @@ import { FPS, BITRATE, MAX_BYTES, VIDEO_H, VIDEO_W, drawFrame, pickMime, videoSe
 // Release 36b (2210): "Make a short video" for a car: a 9:16 slideshow of its real approved photos with the price, the call
 // to action and the brand (Program settings), drawn and recorded in this browser, then saved for download and for the post
 // scheduler. On the listing page and in the Marketplace kit (Admin, Fleet, customer service, Sales).
-type Video = { id: string; path: string; mime: string; seconds: number; bytes: number; at: string };
+type Video = { id: string; path: string; mime: string; seconds: number; bytes: number; at: string; kind?: 'slideshow' | 'filmed' };
 type Kit = VideoKit & { vehicle: string; photos: string[]; videos: Video[] };
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
 
@@ -72,6 +72,24 @@ export function ShortVideo({ vehicle }: { vehicle: string }) {
       if (alive.current) setState({ busy: false, progress: 0, msg: { ok: false, text: e instanceof Error ? e.message : 'The video could not be made.' } });
     }
   }, [kit, vehicle]);
+  /** Real footage filmed by staff: the only video a reel may use (REQ-615). Its length is read from the file itself. */
+  const upload = useCallback(async (file: File) => {
+    setState({ busy: true, progress: 0, msg: { ok: true, text: 'Uploading the clip…' } });
+    try {
+      if (file.size > MAX_BYTES) throw new Error(`The clip is ${mb(file.size)}: it must be under 14 MB.`);
+      const url = URL.createObjectURL(file);
+      const seconds = await new Promise<number>((res, rej) => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => res(Math.round(v.duration * 10) / 10); v.onerror = () => rej(new Error('The file is not a video this browser can read.')); v.src = url; }).finally(() => URL.revokeObjectURL(url));
+      if (!(seconds >= 3 && seconds <= 90)) throw new Error('A clip is 3 to 90 seconds long.');
+      const fd = new FormData();
+      fd.set('vehicle', vehicle); fd.set('seconds', String(seconds)); fd.set('kind', 'filmed'); fd.set('file', file);
+      const r = await fetch('/api/social/video', { method: 'POST', body: fd });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      if (!r.ok || !j.ok) throw new Error(j.message ?? 'The clip was not saved.');
+      if (alive.current) { setState({ busy: false, progress: 1, msg: { ok: true, text: `Filmed clip saved (${seconds} s). A reel can use it now.` } }); setTick((n) => n + 1); }
+    } catch (e) {
+      if (alive.current) setState({ busy: false, progress: 0, msg: { ok: false, text: e instanceof Error ? e.message : 'The clip could not be saved.' } });
+    }
+  }, [vehicle]);
   if (!kit) return null;
   const remove = (id: string) => { void staffDo<Kit>('social_video_remove', { id }).then((r) => { if (r.ok) setKit(r.data); else setState((s) => ({ ...s, msg: { ok: false, text: r.message } })); }); };
   return (
@@ -83,11 +101,16 @@ export function ShortVideo({ vehicle }: { vehicle: string }) {
           <button className="btn btn--primary btn--sm" type="button" disabled={state.busy} onClick={() => void make()} data-testid="short-video-make">{state.busy ? `Recording… ${Math.round(state.progress * 100)}%` : 'Make a short video'}</button>
           <span className="small muted">About {videoSeconds(kit.photos.length, Number(kit.seconds_per_photo) || 2.5)} seconds.</span>
         </p>)}
+      <p className="row" style={{ gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <label className="btn btn--ghost btn--sm" data-testid="short-video-upload">Upload a filmed clip (a reel needs real footage)
+          <input type="file" accept="video/mp4,video/webm" hidden disabled={state.busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
+        </label>
+      </p>
       {state.msg && <p className={`alert ${state.msg.ok ? 'alert--ok' : 'alert--error'}`} role={state.msg.ok ? 'status' : 'alert'}><span>{state.msg.text}</span></p>}
       {kit.videos.length > 0 && <ul className="stack" data-testid="short-video-list">{kit.videos.map((v) => (
         <li key={v.id} className="row" style={{ gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <video src={`/api/social/video?vehicle=${vehicle}&video=${v.id}`} width={108} height={192} controls preload="none" muted playsInline style={{ background: 'var(--black)', borderRadius: 'var(--r-1)' }} />
-          <span className="small">{new Date(v.at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })} · {v.seconds} s · {mb(v.bytes)} · {v.mime === 'video/mp4' ? 'MP4' : 'WebM'}</span>
+          <span className="small">{new Date(v.at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })} · {v.seconds} s · {mb(v.bytes)} · {v.mime === 'video/mp4' ? 'MP4' : 'WebM'} · {v.kind === 'filmed' ? 'Filmed (can be a reel)' : 'Slideshow (not a reel)'}</span>
           <a className="btn btn--ghost btn--sm" href={`/api/social/video?vehicle=${vehicle}&video=${v.id}`} download data-testid="short-video-download">Download</a>
           <button className="btn btn--ghost btn--sm" type="button" onClick={() => remove(v.id)}>Remove</button>
         </li>))}</ul>}
