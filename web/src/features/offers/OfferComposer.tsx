@@ -37,7 +37,7 @@ import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Chec
 // (sticky on a desktop, a bottom sheet on a phone); the rate card folded away; and the choices drive the charges: a fee
 // set by hand is kept only while the choice that makes its line is chosen (model.ts liveFees, and the database again,
 // migration 0250), shown as "Set by hand" with Reset to automatic.
-type Car = { id: string; name: string; plate: string | null; car_code: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null; class?: string | null; body_type?: string | null; /** 5700 (REQ-666, 705) */ supply_group?: string; partner_check?: Check;
+type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null; class?: string | null; body_type?: string | null; /** 5700 (REQ-666, 705) */ supply_group?: string; partner_check?: Check;
   /** 1202: whether the Protection Plan (RentalCover) may be offered for the car, with the reason when not */
   rentalcover?: { allowed: boolean; reason: string | null; value_cents: number | null } };
 type Form = { role: Role; offer_hours: number; min_notice_minutes: number; km_choices: number[]; text_enabled: boolean; cars: Car[]; may_edit_fees?: boolean; period_days?: number; cycle?: string };
@@ -450,7 +450,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           <details className="oc-disclose oc-more" open={!!carType || freeOnly || undefined} data-testid="oc-rate-card"><summary>More options: rate card and filters</summary>
             <div className="stack">
               {car && <dl className="pt-dl pt-dl--money small">
-                <div><dt>Daily rate</dt><dd>{car.daily_rate_cents ? fmt(car.daily_rate_cents) : 'none'}</dd></div>
+                <div><dt>Daily rate</dt><dd>{car.price_on_request ? `Price on request${car.price_note ? ` (${car.price_note})` : ''}: set the price on this offer` : car.daily_rate_cents ? fmt(car.daily_rate_cents) : 'none'}</dd></div>
                 <div><dt>Weekly rate (a day)</dt><dd>{car.weekly_rate_cents ? fmt(car.weekly_rate_cents) : 'none'}</dd></div>
                 <div><dt>Deposit</dt><dd>{car.deposit_cents ? fmt(car.deposit_cents) : 'none'}</dd></div>
                 {b?.rate_sheet_rental_cents != null && <div><dt>Rate sheet for these dates</dt><dd>{fmt(b.rate_sheet_rental_cents)}</dd></div>}
