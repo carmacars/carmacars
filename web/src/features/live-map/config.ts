@@ -20,6 +20,7 @@ export const REGIONS = '/live-map/regions.geojson';
  * Our own copy first: Ontario as one PMTiles file built on the company's server (infra/vps/bin/live-map-tiles, Caddy serves it with
  * range requests, so no tile service is involved). Until that file exists the map falls back to OpenFreeMap's free tiles. */
 export const OWN_TILES = '/live-map/tiles/ontario.pmtiles';
+export const OWN_TILES_STATUS = '/live-map/tiles/status';
 export const OSM_TILES = 'https://tiles.openfreemap.org/planet';
 /** PMTiles reader (BSD-3-Clause), from /vendor. */
 export const PMTILES_VERSION = '4.5.0';

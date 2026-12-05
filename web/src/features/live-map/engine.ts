@@ -8,7 +8,7 @@
 // pins that would cover each other fan out with a fine line back to their spot. Everything comes from this site
 // (config.ts), so it draws the same offline.
 import { CAR_SILHOUETTE, arc, clusterPins, separate, spiderOffsets, splitZoom, type Box, type Cluster, type ClusterIn } from './model';
-import { FRAME_MAX_ZOOM, GLYPHS, HOME_BOUNDS, OSM_TILES, OWN_TILES, PMTILES_JS, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, type Bounds } from './config';
+import { FRAME_MAX_ZOOM, GLYPHS, HOME_BOUNDS, OSM_TILES, OWN_TILES, OWN_TILES_STATUS, PMTILES_JS, MAPLIBRE_CSS, MAPLIBRE_JS, MAPLIBRE_WORKER, MAP_ATTRIBUTION, MAX_BOUNDS, REGIONS, type Bounds } from './config';
 
 export interface PinSpec { id: string; lng: number; lat: number; colour: string; stage: string; hot: boolean; live: boolean; fresh: boolean; label: string;
   /** Release 26: the name on the pin (first name and last initial, or "Visitor in Toronto"); `known` puts real names first */
@@ -72,8 +72,9 @@ async function reachable(url: string): Promise<boolean> {
 export function tileSource(ml: Ml): Promise<string> {
   tiles ??= (async () => {
     try {
-      const head = await fetch(OWN_TILES, { method: 'HEAD', cache: 'no-store' });
-      if (!head.ok) return await reachable(OSM_TILES) ? OSM_TILES : '';
+      const st = await fetch(OWN_TILES_STATUS, { cache: 'no-store' });
+      const ready = st.ok && ((await st.json()) as { ready?: boolean }).ready === true;
+      if (!ready) return await reachable(OSM_TILES) ? OSM_TILES : '';
       const w = window as unknown as { pmtiles?: { Protocol: new () => { tile: unknown } } };
       if (!w.pmtiles) await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = PMTILES_JS; s.onload = () => ok(); s.onerror = () => no(new Error('pmtiles')); document.head.appendChild(s); });
       ml.addProtocol('pmtiles', new w.pmtiles!.Protocol().tile);
