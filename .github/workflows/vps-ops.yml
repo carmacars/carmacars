@@ -326,6 +326,7 @@ jobs:
           node --experimental-strip-types --no-warnings scripts/seo/ai-text-report.mjs --out /tmp/after.md
           echo "::notice title=ai-rewrite::$(tail -n 2 /tmp/rewrite.txt | tr '\n' ' '); reused sentences left: $(sed -n '/^## Sentences reused/,$p' /tmp/after.md | grep -c '^- (')"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ai-rewrite
           path: |

@@ -32,6 +32,7 @@ const slots = (it) => { // every rewritable string: [holder, key] pairs in the c
 const textOf = (it) => slots(it).map(([h, k]) => h[k]).join(' ');
 const reused = new Map(reusedSentences(live.map(textOf)).map((r) => [r.sentence, r.count]));
 const taken = new Set(live.flatMap((it) => slots(it).flatMap(([h, k]) => splitSentences(h[k]).map(sentenceKey))));
+let stopped = false;
 const changed = new Map(); let asked = 0, done = 0, kept = 0;
 for (const it of live) {
   if (asked >= limit) break;
@@ -45,8 +46,13 @@ for (const it of live) {
       let got = null;
       for (let t = 0; t < tries && !got; t++) {
         const p = rewritePrompt(parts[i], h[k]);
-        const r = await ollamaChat(base, model, { ...p, format: 'json', maxTokens: 120, temperature: 0.8 + t * 0.1 }, 300_000);
-        if (!r.ok) { console.error(`stop: ${r.message}`); asked = limit; break; }
+        let r = await ollamaChat(base, model, { ...p, format: 'json', maxTokens: 120, temperature: 0.8 + t * 0.1 }, 300_000);
+        // the site's own work shares the model: when its queue is full (503) wait and ask again, up to 40 minutes in a row
+        for (let w = 0; !r.ok && /answered 503/.test(r.message) && w < 40; w++) {
+          await new Promise((ok) => setTimeout(ok, 60_000));
+          r = await ollamaChat(base, model, { ...p, format: 'json', maxTokens: 120, temperature: 0.8 + t * 0.1 }, 300_000);
+        }
+        if (!r.ok) { console.error(`stop: ${r.message}`); stopped = true; asked = limit; break; }
         let text = r.content; try { const j = JSON.parse(text); text = typeof j === 'string' ? j : Object.values(j)[0] ?? ''; } catch { /* plain text */ }
         got = acceptRewrite(parts[i], String(text), taken);
       }
@@ -61,3 +67,4 @@ if (!dry && changed.size) {
   fs.writeFileSync(f, `${JSON.stringify({ batch: 'ai-rewrite', items: [...changed.values()] }, null, 2)}\n`);
   console.log(`wrote ${f}`);
 }
+if (stopped) process.exitCode = 1; // the batch written above is partial: the workflow reports it, a re-run continues
