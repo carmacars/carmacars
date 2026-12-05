@@ -15,7 +15,7 @@ const limit = Number(arg('--limit', 200)), tries = Number(arg('--tries', 3)), dr
 const base = process.env.LOCAL_LLM_URL, model = process.env.LOCAL_LLM_MODEL || 'qwen2.5:3b';
 if (!base && !dry) { console.error('Set LOCAL_LLM_URL to the server model (Ollama). No other AI is used.'); process.exit(1); }
 
-const files = fs.readdirSync(dir).filter((x) => x.endsWith('.json') && !x.endsWith('-ai-rewrite.json')).sort();
+const files = fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort();
 const items = files.flatMap((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).items ?? []);
 // the newest write-up of an item wins (a later batch replaces an earlier one)
 const latest = new Map(); for (const it of items) latest.set(`${it.kind}:${it.id ?? it.url}`, it);
