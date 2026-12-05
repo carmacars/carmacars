@@ -61,7 +61,7 @@ export function CardPicker({ number, cards, pick, vehicleClass, rentalDays }: {
         <p className={`alert ${check.result === 'covered' ? 'alert--ok' : check.result === 'review' ? 'alert--warn' : 'alert--error'}`} role={refused ? 'alert' : 'status'} data-testid="card-picker-result" data-result={check.result}>
           <span className="alert__title">{check.result === 'covered' ? 'This card covers this car' : check.result === 'review' ? 'Our team checks this card' : 'This card does not cover this car'}</span>
           <span>{check.message}</span>
-          {coverageLimitLines(check).map((l) => <span key={l} className="small" data-testid="card-picker-limit">{l}</span>)}
+          {coverageLimitLines(check).map((l) => <span key={l} className="small" style={{ display: 'block' }} data-testid="card-picker-limit">{l}</span>)}
           {check.source_url && <span className="small"> <a className="link" href={check.source_url} target="_blank" rel="noopener">The card&apos;s guide</a></span>}
         </p>)}
       {(refused || check?.result === 'review') && (
