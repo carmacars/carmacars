@@ -58,25 +58,35 @@ update partner_crm_connections c set location_id = l.location_id from r666_loc l
 -- 706: Sauga City Rentals
 select test.ok('Sauga City Rentals is on file as a partner', exists (select 1 from partners where business_name = 'Sauga City Rentals' and status = 'active'));
 
--- 706 (5701): the 25 Sauga City cars (the owner: every car of both companies)
+-- 706, 737 (5701): the 29 cars of Sauga City's site are matched to the inventory first; a match is edited, only a car with no match is added
 create function pg_temp.sauga() returns uuid language sql as $$ select id from partners where business_name = 'Sauga City Rentals' $$;
-select test.eq('Sauga City: 29 cars on file (25 priced, 4 price on request)', (select count(*) from vehicles v join partners p on p.id = v.partner_id where p.business_name = 'Sauga City Rentals'), 29::bigint);
-select test.eq('Sauga City: the BMW X4 is a 2022 with a confirmed year',
-  (select v.year::text || '/' || v.year_approximate::text from vehicles v where v.partner_sheet_name = 'BMW X4' and v.partner_id = pg_temp.sauga()), '2022/false');
-select test.eq('Sauga City: the Audi R8 year stays approximate (the site gives none)',
-  (select v.year_approximate::text from vehicles v where v.partner_sheet_name = 'Audi R8' and v.partner_id = pg_temp.sauga()), 'true');
-select test.eq('Sauga City: the Urus daily rate is its published $1,700 (no markup)',
-  (select rc.daily_rate_cents from rate_cards rc join vehicles v on v.id = rc.vehicle_id where v.partner_sheet_name = 'Lamborghini Urus' and v.partner_id = pg_temp.sauga() and rc.effective_to is null order by rc.effective_from desc limit 1), 170000::bigint);
--- 737 (5703): the four Sauga vehicles with no daily price are on file as "price on request", never on the public site
-select test.eq('price on request: the four cars are on file', (select count(*) from vehicles where partner_id = pg_temp.sauga() and price_on_request), 4::bigint);
+create function pg_temp.site(p_sheet text) returns uuid language sql as $$ select vehicle_id from partner_site_cars where partner_id = pg_temp.sauga() and sheet = p_sheet $$;
+select test.eq('Sauga City: all 29 cars of its site are mapped to a car on file', (select count(*) from partner_site_cars where partner_id = pg_temp.sauga()), 29::bigint);
+select test.eq('Sauga City: 9 were already in the inventory and were edited, not added again', (select count(*) from partner_site_cars where partner_id = pg_temp.sauga() and matched), 9::bigint);
+select test.eq('Sauga City: only the 20 others were added', (select count(*) from vehicles where partner_id = pg_temp.sauga()), 20::bigint);
+select test.eq('Sauga City: no two site cars are one car on file', (select count(*) - count(distinct vehicle_id) from partner_site_cars), 0::bigint);
+select test.eq('Sauga City: its Urus is the 01 Motors Urus already on file',
+  (select p.business_name || ':' || m.matched from partner_site_cars m join vehicles v on v.id = m.vehicle_id join partners p on p.id = v.partner_id where m.partner_id = pg_temp.sauga() and m.sheet = 'Lamborghini Urus'), '01 Motors:true');
+select test.ok('Sauga City: the matched Urus keeps its own rate (the site price does not overwrite it)',
+  (select rc.daily_rate_cents from rate_cards rc where rc.vehicle_id = pg_temp.site('Lamborghini Urus') and rc.effective_to is null order by rc.effective_from desc limit 1) <> 170000);
+select test.eq('Sauga City: a second Urus of another colour is its own car',
+  (select v.colour || ':' || m.matched from partner_site_cars m join vehicles v on v.id = m.vehicle_id where m.partner_id = pg_temp.sauga() and m.sheet = 'Lamborghini Urus (Grey)'), 'Grey:false');
+select test.eq('Sauga City: the BMW X4 on file gets the 2022 the site states',
+  (select v.year::text || '/' || v.year_approximate::text from vehicles v where v.id = pg_temp.site('BMW X4')), '2022/false');
+select test.eq('Sauga City: the Audi R8 coupe is not the 01 Motors R8 Spyder',
+  (select p.business_name from vehicles v join partners p on p.id = v.partner_id where v.id = pg_temp.site('Audi R8')), 'Sauga City Rentals');
+select test.eq('Sauga City: the Z06 daily rate is its published $600 (no markup)',
+  (select rc.daily_rate_cents from rate_cards rc where rc.vehicle_id = pg_temp.site('Chevrolet Corvette Z06') and rc.effective_to is null order by rc.effective_from desc limit 1), 60000::bigint);
+-- 737: a vehicle with no daily price on its site is "price on request", never on the public site
+select test.eq('price on request: the sprinter, the S63 and the Maybach', (select count(*) from vehicles where price_on_request), 3::bigint);
 select test.eq('price on request: none is on the public site', (select count(*) from vehicles v join vehicle_listings l on l.vehicle_id = v.id where v.price_on_request and l.status = 'published'), 0::bigint);
 select test.eq('price on request: Sales sees the flag and the Maybach''s hourly price',
   (select string_agg((c ->> 'price_on_request') || ':' || coalesce(c ->> 'price_note', ''), ';')
      from jsonb_array_elements(app.staff_offer_form(test.id('r666_admin'), '{}'::jsonb) -> 'cars') c
-    where (c ->> 'id')::uuid = (select id from vehicles where partner_id = pg_temp.sauga() and partner_sheet_name = 'maybach')), 'true:$300 an hour (chauffeur).');
+    where (c ->> 'id')::uuid = pg_temp.site('maybach')), 'true:$300 an hour (chauffeur).');
 select test.eq('price on request: our own cars are not flagged',
   (select count(*) from jsonb_array_elements(app.staff_offer_form(test.id('r666_admin'), '{}'::jsonb) -> 'cars') c where (c ->> 'price_on_request')::boolean and (c ->> 'supply_group') = 'ours'), 0::bigint);
-select test.eq('Sauga City: its cars are in the Other partners group', app.vehicle_supply_group((select id from vehicles where partner_sheet_name = 'Audi R8' and partner_id = pg_temp.sauga())), 'partner');
+select test.eq('Sauga City: its cars are in the Other partners group', app.vehicle_supply_group(pg_temp.site('Audi R8')), 'partner');
 
 -- 737 (5702): partner websites, cars and photos
 update partners set site_synced_at = null where business_name in ('01 Motors', 'Sauga City Rentals');   -- whatever the base files left
@@ -99,12 +109,12 @@ select test.eq('site car: a second run adds nothing', (select count(*) from vehi
 select test.throws('site add: only a partner with a site', format('select public.server_partner_site_add(%L::jsonb)', jsonb_build_object('partner', (select id from partners where business_name = 'R666 Other Rentals'), 'cars', '[]'::jsonb)), 'Not a partner with a website');
 
 -- the photos still to copy: the staff-listed addresses of Sauga City, then the site's own
-select test.eq('photo todo: Sauga City''s 29 cars, 216 listed photos, at most 8 a car', (select sum(jsonb_array_length(e -> 'urls')) from jsonb_array_elements(public.server_partner_photo_todo('[]'::jsonb)) e
-  join vehicles v on v.id = (e ->> 'vehicle_id')::uuid where v.partner_id = pg_temp.sauga()), 190::bigint);
+select test.eq('photo todo: the site''s 29 cars, 217 listed photos, at most 8 a car', (select sum(jsonb_array_length(e -> 'urls')) from jsonb_array_elements(public.server_partner_photo_todo('[]'::jsonb)) e
+  join partner_site_cars m on m.vehicle_id = (e ->> 'vehicle_id')::uuid where m.partner_id = pg_temp.sauga()), 190::bigint);
 select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', v.id, 'url', s.url, 'path', 'partners/r666/' || md5(s.url) || '.jpg', 'mime', 'image/jpeg', 'bytes', 1000))
-  from partner_photo_sources s join vehicles v on v.id = s.vehicle_id where v.partner_sheet_name = 'GLE 63' and v.partner_id = pg_temp.sauga() limit 1;
+  from partner_photo_sources s join vehicles v on v.id = s.vehicle_id where v.id = pg_temp.site('GLE 63') limit 1;
 select test.eq('photo todo: a copied address is not asked for again', (select count(*) from jsonb_array_elements(public.server_partner_photo_todo('[]'::jsonb)) e
-  join vehicles v on v.id = (e ->> 'vehicle_id')::uuid where v.partner_id = pg_temp.sauga()), 29::bigint);
+  join partner_site_cars m on m.vehicle_id = (e ->> 'vehicle_id')::uuid where m.partner_id = pg_temp.sauga()), 29::bigint);
 select test.eq('photo todo: the site''s addresses for a car, in order, at most 8',
   (select jsonb_array_length(e -> 'urls') from jsonb_array_elements(public.server_partner_photo_todo(jsonb_build_array(jsonb_build_object('vehicle_id',
      (select id from vehicles where partner_sheet_name = 'R666 Site Coupe'), 'urls', (select jsonb_agg('https://cdn.example.test/p' || n || '.jpg') from generate_series(1, 12) n))))) e
