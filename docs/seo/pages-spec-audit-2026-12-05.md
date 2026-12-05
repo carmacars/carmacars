@@ -60,3 +60,12 @@ EPA class of other makes (5970). Events: /events rows with their sources. Honest
 list holds one maintenance row (a safety and tire job), so most pages show none of these until jobs are recorded in the
 maintenance tracker or prices are entered. The fleet's purchase price is not stored in the database (only Black Book value,
 replacement value and asking price), so depreciation is Black Book against MSRP, not against purchase price.
+
+## Dec 5 latest: generation, 0 to 60 mph, oil (migration 5973)
+
+Fields generation, zero_60_mph, oil_grade, oil_capacity_l are accepted in vehicle_specs and shown in the figures table.
+Generation is loaded from Wikidata by the seo-data workflow (a car model named for the model plus a code in brackets or the
+word generation, in production that model year); value and source link are stored. 0 to 60 mph, oil grade and oil capacity
+have no free structured feed the workflow can reach: they load through the workflow's csv part from a cited file
+(source oem or open_dataset, https source_url per row). Until a file is loaded the pages show none of the three.
+Test of the Wikidata part: the next seo-data run (the sandbox cannot reach Wikidata).

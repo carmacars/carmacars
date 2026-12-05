@@ -11,13 +11,13 @@ export const KIT_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ['Fuel economy, city', 'fuel_city_l100', ' L/100 km'], ['Fuel economy, highway', 'fuel_highway_l100', ' L/100 km'], ['Fuel economy, combined', 'fuel_combined_l100', ' L/100 km'],
   ['Fuel type', 'fuel_type', ''], ['Tank', 'tank_l', ' L'], ['Electric use, combined', 'kwh100_combined', ' kWh/100 km'], ['Range', 'range_km', ' km'],
   ['Battery', 'battery_kwh', ' kWh'], ['Fast charging (DC)', 'charge_dc_kw', ' kW'], ['Home charging (AC)', 'charge_ac_kw', ' kW'], ['Charging connector', 'charge_connector', ''],
-  ['Engine', 'engine', ''], ['Power', 'hp', ' hp'], ['Torque', 'torque_nm', ' Nm'], ['0 to 100 km/h', 'zero_100_s', ' s'], ['Top speed', 'top_speed_kmh', ' km/h'],
+  ['Engine', 'engine', ''], ['Oil grade', 'oil_grade', ''], ['Oil capacity', 'oil_capacity_l', ' L'], ['Power', 'hp', ' hp'], ['Torque', 'torque_nm', ' Nm'], ['0 to 100 km/h', 'zero_100_s', ' s'], ['0 to 60 mph', 'zero_60_mph', ' s'], ['Top speed', 'top_speed_kmh', ' km/h'],
   ['Drivetrain', 'drivetrain', ''], ['Transmission', 'transmission', ''], ['Body', 'body_style', ''], ['Doors', 'doors', ''],
   ['Seats', 'seats', ''], ['Passengers', 'passengers', ''], ['Suitcases', 'suitcases', ''], ['Cargo', 'cargo_l', ' L'],
   ['Length', 'length_mm', ' mm'], ['Width', 'width_mm', ' mm'], ['Height', 'height_mm', ' mm'], ['Wheelbase', 'wheelbase_mm', ' mm'], ['Ground clearance', 'ground_clearance_mm', ' mm'],
   ['Turning circle', 'turning_circle_m', ' m'], ['Curb weight', 'curb_kg', ' kg'], ['Towing', 'towing_kg', ' kg'],
   ['Tire size', 'tire_size', ''], ['Rim size', 'rim_size', ''], ['Headlights', 'headlights', ''], ['Sunroof', 'sunroof', ''], ['Apple CarPlay', 'carplay', ''], ['Android Auto', 'android_auto', ''],
-  ['Production', 'production_start', ''], ['Units built', 'production_total', ''], ['North American sales', 'na_sales', ''], ['Warranty', 'warranty', ''],
+  ['Generation', 'generation', ''], ['Production', 'production_start', ''], ['Units built', 'production_total', ''], ['North American sales', 'na_sales', ''], ['Warranty', 'warranty', ''],
   ['NHTSA overall rating', 'safety_overall', ' stars'], ['Recalls (NHTSA)', 'recalls', ''], ['Recalls (Transport Canada)', 'tc_recalls', '']
 ];
 
