@@ -38,12 +38,11 @@ test('a car stands as long as the sample car, on its ground line', () => {
   assert.deepEqual(carPlace({ left: 51.04, top: 50.67, width: 41.92, height: 25.75 }), { left: 51.04, width: 41.92, bottom: 23.58 });
 });
 
-test('REQ-144: every section stands a real car in at the sample car\'s angle (a side profile), never another angle', () => {
-  for (const slot of Object.keys(SLOT_CARS)) assert.equal(slotShot(slot), SAMPLE_SLOT_SHOT, slot);
-  assert.equal(slotShot('no.such.slot'), null);
-  for (const slot of Object.keys(SLOT_CARS)) {
-    assert.equal(slotScene(slot, photo(slot.replace('.', '-')), [cut('a', 'left', 'front_left'), cut('b', 'left', 'rear_left'), cut('c', 'left', 'front')]), null, `${slot}: no side profile, the sample stays`);
-    const s = slotScene(slot, photo(slot.replace('.', '-')), [cut('a', 'left', 'front_left'), cut('b', 'left', 'left')], { rotate: true })!;
-    assert.deepEqual(s.cars.flat().map((c) => c.path), ['site/cutouts/b/left-1.webp'], `${slot}: only the side profile`);
-  }
+test('a cutout at another angle (another length-to-height) does not stand in the sample car\'s spot', () => {
+  // home.hero: the sample car is about 3.3 times as long as it is high on the wide frame
+  const side = cut('side'), tall = { ...cut('front'), width: 900, height: 700 };
+  const s = slotScene('home.hero', photo('home-hero'), [tall, side], { rotate: true })!;
+  assert.deepEqual(s.cars[0]!.map((c) => c.alt), ['Car side']);
+  // when none is close, the nearest still show (the section never goes bare)
+  assert.equal(slotScene('home.hero', photo('home-hero'), [tall])!.cars[0]!.length, 1);
 });

@@ -90,6 +90,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         {reals > 0 && <> <button type="button" className="link" onClick={() => go(firstReal)} data-testid="see-real-photos">See its real photos ({reals})</button></>}
       </p>
     )}
+      <span className="gallery__mark" aria-hidden="true"><i /></span>
       <ul className="gallery__track" tabIndex={0} aria-label="Photos. Use the arrow keys to move between them." ref={track}
         onPointerMove={zoomAt}
         onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } }}>

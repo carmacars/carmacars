@@ -125,3 +125,7 @@
 .compare-table th, .compare-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grey-200); }
 .compare-table thead th { display: grid; gap: 2px; }
 .compare-scroll { overflow-x: auto; }
+/* REQ-454: the CarmaCars mark sits small in the corner of every car photo (cards here, the car page's gallery below) */
+.car-card__media::before { content: ""; position: absolute; z-index: 2; right: 8px; bottom: 8px; width: 22px; height: 22px; background: url('/brand/carma-mark-white.svg') center / contain no-repeat; opacity: 0.8; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); pointer-events: none; }
+.gallery__mark { position: relative; display: block; height: 0; z-index: 2; pointer-events: none; }
+.gallery__mark i { position: absolute; right: var(--s-3); top: var(--s-3); width: 28px; height: 28px; background: url('/brand/carma-mark-white.svg') center / contain no-repeat; opacity: 0.8; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); }

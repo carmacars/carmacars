@@ -118,3 +118,21 @@ The owner: "the UI across all the portals isn't the exact same ... it should loo
   the games' art, the dark live map and tracker screens, the portable kit shared with other brands, Google's sign-in
   button, the colour swatch, the crash screens (they draw without the site's sheets), chart series colours and the card
   form's appearance object (Stripe reads plain values).
+
+## Layers and polish (Dec 4, REQ-589, 590, 235, 238, 243)
+
+- Shadow scale in `tokens.css`: `--shadow-1` resting card (also `--ui-shadow`), `--shadow-2` raised (hover, sticky),
+  `--shadow-3` floating (menus, toasts), `--shadow-4` sheets and dialogs. Each is a tight contact shadow plus a soft wide
+  one. Use these; never a one-off `box-shadow`.
+- The menu button (and any button with `aria-expanded` or `aria-haspopup`) never shows the "Done" tick; "Menu", "Close",
+  "Open" and "More" are not finishing actions (`portable/motion/feedback.ts`).
+- Pay buttons carry `pay-thumb`: on a phone they stay pinned at the bottom of the form, clear of the home bar.
+- Search filters on a phone are a bottom sheet over a dimmed page (`.filters` in `pages.css`).
+- Keyboard: text fields in a form get the Next key, the last one Done (`portable/motion/runtime.ts`); a field's own
+  `enterKeyHint` wins.
+
+## Moments (Dec 4)
+
+The scenes over the page (sent, confirmed, offer, signed, review, tier: `features/motion/moment.ts`, `styles/motion.css`)
+play 1 to 2 seconds on a dim scrim: a 300 ms pop for the mark, then the rest, a hold, a fade. At 300 ms in total they could
+not be seen (the owner: they "look like shit"). Check them with a screenshot strip, not by reading the CSS.
