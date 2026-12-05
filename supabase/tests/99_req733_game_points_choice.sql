@@ -50,8 +50,10 @@ insert into gpt values ('f', test.gptplay('f', test.id('gpt_ben'), '{"key": "pct
 update program_settings set game_points_max_per_day = 2500;
 select test.eq('a prize over what is left in the day is a code only (10% is 4000 points here, the limit 2500)',
   public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'e'), 'dry', true), test.id('gpt_ben')) ->> 'error', 'daily_limit');
-select test.eq('a smaller prize inside the limit is still offered (5% is 2000)',
-  public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'f'), 'dry', true), test.id('gpt_ben')) ->> 'points', '2000');
+-- (the average rental is the rate cards of the day, so 5% is about 2000 points, not exactly)
+select test.eq('a smaller prize inside the limit is still offered (5% is about 2000)',
+  public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'f'), 'dry', true), test.id('gpt_ben')) ->> 'points',
+  floor(app.game_prize_value('{"key": "pct5", "percent_bps": 500}') / (select point_value_cents from rewards_settings))::int::text);
 insert into gpt values ('f.take', public.server_game_claim_points(jsonb_build_object('token', (select v from gpt where n = 'f')), test.id('gpt_ben'))::text);
 insert into gpt values ('g', test.gptplay('g', test.id('gpt_ben'), '{"key": "pct5", "percent_bps": 500, "weight": 54}'));
 select test.eq('after 2000 points taken, another 2000 the same day is over the limit of 2500; 0 turns points off',

@@ -50,7 +50,9 @@ begin
   elsif s[1] = 'events' and n = 2 then return case when public.seo_event(s[2]) is null then '404' end;
   elsif s[1] = 'airport-car-rental' and n = 2 then
     return case when exists (select 1 from jsonb_array_elements(public.airport_pages()) a where lower(a ->> 'code') = s[2]) then null else '404' end;
-  elsif n = 1 and s[1] in ('events', 'airport-car-rental', 'rent-vs-own', 'trackers') then return null;   -- fixed pages
+  elsif s[1] = 'deals' and n = 2 then   -- REQ-669 (5823): a live promo page
+    return case when public.promo_deal(s[2]) is null then '404' end;
+  elsif n = 1 and s[1] in ('events', 'airport-car-rental', 'rent-vs-own', 'trackers', 'deals') then return null;   -- fixed pages
   end if;
   return 'no rule for this address';
 end $$;
