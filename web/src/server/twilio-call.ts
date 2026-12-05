@@ -406,8 +406,7 @@ type ExtRing = { found?: boolean; extension?: string; enabled?: boolean; ring?: 
   caller_id?: string | null; greeting?: string };
 const extOf = (req: Request) => (new URL(req.url).searchParams.get('ext') ?? '').replace(/\D/g, '').slice(0, 4);
 
-/** The blanket greeting and a voicemail for the person; they are alerted at once. REQ-769: used only when there is no
- *  Quo main line to send the call back to. */
+/** The blanket greeting and a voicemail for the person; they are alerted at once. Never forwarded anywhere (REQ-544). */
 async function extVoicemail(c: ReturnType<typeof cfg>, params: Record<string, string>, ext: string, greeting: string): Promise<Response> {
   await rpc('server_ext_voicemail_start', { p: { ext, from: params.From ?? null, call_sid: params.CallSid ?? null } as unknown as Json }, SR).catch(() => null);
   return xmlResponse(extVoicemailTwiml({ greeting, recordingUrl: `${c.base}/api/webhooks/twilio/ext-vm?ext=${ext}`, doneUrl: `${c.base}/api/webhooks/twilio/ext-vm-done` }));
@@ -426,7 +425,8 @@ export async function extWebhook(req: Request): Promise<Response> {
     if (again) return xmlResponse(extGatherTwiml({ prompt: 'That extension is not in use. Connecting you to our main line.', actionUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
     return xmlResponse(extGatherTwiml({ prompt: 'That extension is not in use. Enter the extension again, or stay on the line.', actionUrl: `${c.base}/api/webhooks/twilio/ext?again=1`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
   }
-  if (!r.enabled || !r.ring?.length) return toMainOrVoicemail(c, params, ext, r);
+  const greeting = r.greeting ?? 'Please leave a message after the tone.';
+  if (!r.enabled || !r.ring?.length) return extVoicemail(c, params, ext, greeting);
   return xmlResponse(ringBrowsersTwiml({ ring: r.ring, callerId: ourCallerId(c, r.caller_id), actionUrl: `${c.base}/api/webhooks/twilio/ext-end?ext=${ext}`, timeoutSeconds: r.seconds,
     answeredUrl: `${c.base}/api/webhooks/twilio/ring-answer`, recordingUrl: r.record === false ? null : `${c.base}/api/webhooks/twilio/in-recording` }));
 }
@@ -444,15 +444,7 @@ export async function extEndWebhook(req: Request): Promise<Response> {
   const ext = extOf(req);
   const r = (await rpc('server_ext_ring', { p: { ext, from: params.From ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as ExtRing | null;
   if (!r?.found) return xmlResponse(hangupTwiml('Sorry, that person cannot take your call. Please call again later. Goodbye.'));
-  return toMainOrVoicemail(cfg(), params, ext, r);
-}
-
-/** REQ-769 (Abbas Dec 4 19:21): the person did not pick up (or is not online): the call goes back to the Quo main line.
- *  The person's voicemail only when there is no main line to send it to. */
-function toMainOrVoicemail(c: ReturnType<typeof cfg>, params: Record<string, string>, ext: string, r: ExtRing): Promise<Response> | Response {
-  const t = mainLineTwiml({ mainLine: toE164(r.caller_id), callerId: params.From ?? null, ours: toE164(params.To ?? params.Called ?? null), actionUrl: `${c.base}/api/webhooks/twilio/ring-end` });
-  if (t) return xmlResponse(t);
-  return extVoicemail(c, params, ext, r.greeting ?? 'Please leave a message after the tone.');
+  return extVoicemail(cfg(), params, ext, r.greeting ?? 'Please leave a message after the tone.');
 }
 
 /** The voicemail's recording is ready: copied to our storage and kept on the voicemail (500 asks Twilio to try again). */

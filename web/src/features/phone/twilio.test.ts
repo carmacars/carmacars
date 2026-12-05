@@ -226,13 +226,13 @@ test('r48 CM: a Voice SDK error is named with its code', async () => {
 });
 
 // 5521 (REQ-543, REQ-544, REQ-729): staff extensions
-test('the business number asks for an extension; none entered goes on to the Quo main line (REQ-766)', () => {
+test('the business number asks for an extension, and rings as before when none is entered', () => {
   const x = extGatherTwiml({ prompt: 'Enter the extension & wait', actionUrl: 'https://carmacars.ca/api/webhooks/twilio/ext', noInputUrl: 'https://carmacars.ca/api/webhooks/twilio/incoming?ext=none' });
   assert.match(x, /<Gather input="dtmf" timeout="5" finishOnKey="#" action="https:\/\/carmacars\.ca\/api\/webhooks\/twilio\/ext" method="POST"><Say[^>]*>Enter the extension &amp; wait<\/Say><\/Gather>/);
   assert.match(x, /<Redirect method="POST">https:\/\/carmacars\.ca\/api\/webhooks\/twilio\/incoming\?ext=none<\/Redirect><\/Response>$/);
 });
 
-test('the voicemail, used only when there is no main line to send an unanswered extension to (REQ-769): the greeting and a recording, no call leg', () => {
+test('an unanswered extension: the greeting and a voicemail, never another call leg (REQ-544)', () => {
   const x = extVoicemailTwiml({ greeting: 'Hello, thank you for calling my extension. My name is Sam Test, Sales at CarmaCars.', recordingUrl: 'https://carmacars.ca/api/webhooks/twilio/ext-vm?ext=12', doneUrl: 'https://carmacars.ca/api/webhooks/twilio/ext-vm-done' });
   assert.match(x, /^<\?xml[^>]*><Response><Say[^>]*>Hello, thank you for calling my extension\. My name is Sam Test, Sales at CarmaCars\.<\/Say><Record maxLength="120"/);
   assert.match(x, /recordingStatusCallback="https:\/\/carmacars\.ca\/api\/webhooks\/twilio\/ext-vm\?ext=12"/);

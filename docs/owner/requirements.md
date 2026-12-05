@@ -5252,7 +5252,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line"
 - Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
 - Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
-- Changed: REQ-769 (Dec 4 19:21) sends an unanswered extension back to the Quo main line; voicemail only when there is no main line. Owner asked to confirm which rule stands.
+- Confirmed: Dec 4 20:10, the owner chose voicemail again over sending an unanswered extension back to Quo (REQ-769 declined).
 
 ### REQ-545 Reuse an extension number when staff leave
 - Status: in progress
@@ -6982,13 +6982,3 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "just the extension number that belongs to the staff member rings, not all staff." | "When nobody puts in an extension line on the Twilio lines, then it should call the QUO line."
 - Rule: On the Twilio extension line, a caller who enters no extension (or a wrong one twice) is forwarded to the Quo main line (the site's phone number). No staff browser rings for that call. An entered extension rings only its owner (REQ-729); unanswered, voicemail only (REQ-544).
 - Done when: A test call to the Twilio line with no digits rings the Quo main line and no staff browser.
-
-### REQ-769 An unanswered extension goes back to the Quo main line
-- Status: in progress
-- Proof: branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts toMainOrVoicemail); not live until deployed; owner asked to confirm against REQ-544
-- Test: web/src/features/phone/twilio.test.ts (mainLineTwiml)
-- Asked: Dec 4 19:21
-- Owner: "Does this mean that if you press, for example, 9 on the QOO line, then it takes you to Twilio number, and then depending on what number gets put into Twilio, it goes to that person's extension, and extensions are free to set for each employee, and they get rang, and only them. And if they don't pick up, then it gets sent back to QOO, right?"
-- Rule: An extension that is not picked up, or whose owner is not online, sends the call to the Quo main line (the site's phone number). The person's voicemail is used only when there is no main line. Only the extension's owner rings first.
-- Done when: A test call to an extension nobody answers rings the Quo main line after the ring time.
-
