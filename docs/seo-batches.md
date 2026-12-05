@@ -129,3 +129,7 @@ Apart from the written copy, every programmatic page has depth sections built at
 (`web/src/features/seo/depth.ts`, docs/changes/2026-11-08-r35-seo-depth.md): cars and prices, local logistics,
 requirements, the car's figures, questions and related links. A batch never writes them and need not repeat their facts;
 a written section is shown next to them, not instead of them.
+
+## AI-text pass (REQ-675, REQ-732)
+
+`web/scripts/seo/ai-text-report.mjs` lists texts that score 35 or more and sentences reused across 3 or more write-ups. `web/scripts/seo/ai-text-rewrite.mjs` rewrites those sentences with the server's own model only (`LOCAL_LLM_URL`, Ollama; no paid AI): one request at a time, up to 3 tries per sentence. A rewrite is kept only if it keeps every number, differs from the old words, is not itself reused, and scores clean (`acceptRewrite` in `web/src/features/seo/ai-text.ts`). It writes `seo/batches/<date>-ai-rewrite.json`, which the normal `seo-import` checks and publishes. Run it on the server (the model is not reachable from CI), then re-run the report: the reused list should be empty.

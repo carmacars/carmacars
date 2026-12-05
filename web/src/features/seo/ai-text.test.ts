@@ -16,3 +16,16 @@ test('REQ-675: a sentence reused across three texts is reported once with its co
   assert.equal(r.length, 1);
   assert.equal(r[0]!.count, 3);
 });
+
+import { acceptRewrite, rewritePrompt } from './ai-text.ts';
+
+test('REQ-675: a rewrite is accepted only if it keeps the numbers, changes the words and stays clean', () => {
+  const old = 'It has 5 seats and 4 doors.';
+  assert.equal(acceptRewrite(old, 'Five people fit, and there are 5 seats with 4 doors.', new Set()), 'Five people fit, and there are 5 seats with 4 doors.');
+  assert.equal(acceptRewrite(old, 'It has 6 seats and 4 doors.', new Set()), null);
+  assert.equal(acceptRewrite(old, 'It has 5 seats and 4 doors.', new Set()), null);
+  assert.equal(acceptRewrite(old, 'Seamless seating for 5 with 4 doors.', new Set()), null);
+  assert.equal(acceptRewrite(old, 'Seats 5 behind 4 doors.', new Set(['seats 5 behind 4 doors'])), null);
+  assert.equal(acceptRewrite(old, 'One. Two 5 4.', new Set()), null);
+  assert.match(rewritePrompt(old, 'ctx').user, /Sentence to reword: It has 5 seats/);
+});

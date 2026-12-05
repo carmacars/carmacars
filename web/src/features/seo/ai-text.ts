@@ -34,3 +34,31 @@ export function reusedSentences(texts: readonly string[], min = 3): Array<{ sent
   for (const t of texts) for (const s of new Set(sentences(t).filter((x) => words(x).length >= 6).map((x) => words(x).join(' ')))) c.set(s, (c.get(s) ?? 0) + 1);
   return [...c].filter(([, n]) => n >= min).map(([sentence, count]) => ({ sentence, count })).sort((a, b) => b.count - a.count);
 }
+
+/** Normalised form of a sentence, the key reusedSentences counts by. */
+export const sentenceKey = (s: string) => words(s).join(' ');
+export const splitSentences = (t: string) => t.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+
+/** The prompt that asks the server's own model to reword ONE reused sentence (REQ-675, REQ-732: local model only). */
+export function rewritePrompt(sentence: string, context: string): { system: string; user: string } {
+  return {
+    system: 'You edit short sentences on a car rental website. Reword the sentence so it reads like a person wrote it. Keep every fact, number, name and unit exactly. Do not add facts. Use plain words and one sentence. Do not use dashes, the words seamless, unlock, elevate, hassle-free or peace of mind. Answer with the new sentence only.',
+    user: `Text around it (for tone, do not copy): ${context.slice(0, 400)}\n\nSentence to reword: ${sentence}`
+  };
+}
+
+const digits = (s: string) => (s.match(/\d+(?:\.\d+)?/g) ?? []).sort().join(',');
+
+/** Accept a rewrite only if it keeps every number, differs from the old text, is not itself a reused sentence, is one sentence of
+ *  similar length and scores clean. Returns the cleaned sentence or null. */
+export function acceptRewrite(old: string, raw: string, taken: ReadonlySet<string>): string | null {
+  const s = raw.trim().replace(/^["'`]+|["'`]+$/g, '').replace(/\s+/g, ' ');
+  if (!s || s.includes('\n') || splitSentences(s).length !== 1) return null;
+  if (digits(s) !== digits(old)) return null;
+  const n = words(s).length, o = words(old).length;
+  if (n < Math.max(3, o * 0.6) || n > o * 1.8 + 3) return null;
+  const k = sentenceKey(s);
+  if (k === sentenceKey(old) || taken.has(k)) return null;
+  if (scoreText(s).score > 0) return null;
+  return s;
+}
