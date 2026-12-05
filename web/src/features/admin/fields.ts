@@ -209,7 +209,8 @@ const LABELS: Record<string, string> = {
   deposit_release_reminder_days: 'Deposits: with no check-out recorded, due back this many business days after the return',
   // the deposit review (1010)
   deposit_review_required: 'Deposit review: Fleet then Finance check every returned booking before its deposit is released',
-  deposit_review_sweep_days: 'Deposit review: the Finance sweep days (mon,wed,fri)', deposit_review_toll_url: 'Deposit review: where Finance checks the highway tolls of a plate',
+  deposit_review_sweep_days: 'Deposit review: the Finance sweep days (mon,wed,fri)', deposit_review_toll_url: 'Deposit review: the 407 ETR account sign-in (Finance checks a plate and downloads statements)',
+  company_rin: 'Company RIN (Finance copies it on the tolls and tickets check)',
   deposit_review_ticket_places: 'Deposit review: the places Finance checks for tickets, each with its name and official lookup link',
   investor_sheet_daily_rate_cents: 'Investor sheets: the default daily rate of the Fund a car sheet (cents)',
   accident_plan_claim_url: 'Accident card: the claim page of the plan sold with a rental',

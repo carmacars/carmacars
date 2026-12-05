@@ -28,6 +28,37 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
   const [busy, setBusy] = useState(false);
   const [csv, setCsv] = useState<{ rows: string[][]; header: number; map: Record<string, string>; profile: Profile | null; operator: string; kind: Kind; order: Rules['date_order'] } | null>(null);
   useEffect(() => { void staffRead<Ctx>('toll_read_context').then((r) => (r.ok ? setCtx(r.data) : setErr(r.message))); }, []);
+  // REQ-617: a screenshot is a file too: pasted (Ctrl+V or Cmd+V anywhere on the page) or taken of another tab or window
+  const pick = (f: File) => { setFile(f); setCsv(null); setSteps([`Screenshot ready: ${f.name}`]); setErr(null); };
+  const shotName = () => `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type === 'image/png' || i.type === 'image/jpeg');
+      const f = item?.getAsFile();
+      if (f) { e.preventDefault(); pick(new File([f], shotName(), { type: f.type })); }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+  async function screenshot() {
+    setErr(null);
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const video = document.createElement('video');
+      video.srcObject = stream; video.muted = true;
+      await video.play();
+      await new Promise((r) => setTimeout(r, 300));
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d')!.drawImage(video, 0, 0);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+      if (!blob) throw new Error('The screenshot could not be made.');
+      pick(new File([blob], shotName(), { type: 'image/png' }));
+    } catch (e) {
+      setErr(e instanceof Error && e.name === 'NotAllowedError' ? 'The screenshot was cancelled.' : 'This browser cannot take a screenshot here: take one with your computer and paste it (Ctrl+V or Cmd+V), or choose the file.');
+    } finally { stream?.getTracks().forEach((t) => t.stop()); }
+  }
   const say = (s: string) => setSteps((x) => [...x, s]);
   const textProfiles = (ctx?.profiles ?? []).filter((p) => p.source === 'pdf_text');
 
@@ -137,6 +168,10 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
           <div className="field ad-field"><label className="label" htmlFor="tr-prof">Reading profile</label>
             <select className="select" id="tr-prof" value={profileId} onChange={(e) => setProfileId(e.target.value)} disabled={busy}>
               <option value="auto">Find it from the text</option>{textProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        </div>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
+          <button className="btn btn--ghost btn--sm" type="button" disabled={busy} onClick={screenshot} data-testid="toll-read-shot">Take a screenshot</button>
+          <span className="small muted">or paste one here (Ctrl+V or Cmd+V){file ? `: ${file.name}` : ''}</span>
         </div>
         <div className="row"><><button className="btn btn--primary btn--sm" type="button" disabled={!file || !ctx || busy} onClick={read} data-testid="toll-read-run" aria-describedby="why-tollreader-139">{busy ? 'Reading' : 'Read it'}</button><WhyDisabled id="why-tollreader-139" why={((!file) || (!ctx)) ? (!file) ? 'Choose the file first' : 'Wait for the page to finish loading' : null} /></></div>
       </section>
