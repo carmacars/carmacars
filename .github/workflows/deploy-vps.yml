@@ -142,9 +142,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
-      GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
-      GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
-      GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
       # REQ-741: Airwallex, the card processor (docs/ops/airwallex-setup.md). Without both keys cards stay off (e-Transfer)
       AIRWALLEX_CLIENT_ID: ${{ secrets.AIRWALLEX_CLIENT_ID }}
       AIRWALLEX_API_KEY: ${{ secrets.AIRWALLEX_API_KEY }}
