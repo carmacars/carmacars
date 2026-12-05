@@ -32,7 +32,9 @@ for (const p of PORTALS) {
     test.setTimeout(120_000);
     const sql = db();
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, baseURL: test.info().project.use.baseURL });
-    await ctx.addInitScript(() => { const set = () => { if (document.documentElement) document.documentElement.dataset.shell = 'app'; }; set(); document.addEventListener('readystatechange', set); });
+    // the app shell marks <html> before any script runs (SHELL_MARK_SCRIPT): the test does the same the moment <html> exists. It used to set it on
+    // readystatechange, which a fast streamed page's hydration beat (Dec 5): PullToRefresh read the mark once, found none and stayed off.
+    await ctx.addInitScript(() => { const set = () => { if (document.documentElement) document.documentElement.dataset.shell = 'app'; }; set(); new MutationObserver(set).observe(document, { childList: true, subtree: false }); document.addEventListener('readystatechange', set); });
     const page = await ctx.newPage();
     if (p.who) await signInAs(page, await mkPerson(sql, p.who, 'ptr'));
     await sql.end();
@@ -54,7 +56,9 @@ for (const p of PORTALS) {
 test('pull to refresh: a short drag does nothing, and a dialog keeps its touch', async ({ browser }) => {
   test.skip(!test.info().project.name.startsWith('phone'), 'a touch gesture, phone only');
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, baseURL: test.info().project.use.baseURL });
-  await ctx.addInitScript(() => { const set = () => { if (document.documentElement) document.documentElement.dataset.shell = 'app'; }; set(); document.addEventListener('readystatechange', set); });
+  // the app shell marks <html> before any script runs (SHELL_MARK_SCRIPT): the test does the same the moment <html> exists. It used to set it on
+    // readystatechange, which a fast streamed page's hydration beat (Dec 5): PullToRefresh read the mark once, found none and stayed off.
+    await ctx.addInitScript(() => { const set = () => { if (document.documentElement) document.documentElement.dataset.shell = 'app'; }; set(); new MutationObserver(set).observe(document, { childList: true, subtree: false }); document.addEventListener('readystatechange', set); });
   const page = await ctx.newPage();
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.locator('html')).toHaveAttribute('data-ptr', 'on', { timeout: 15_000 });
