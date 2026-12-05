@@ -240,12 +240,12 @@ Standard amounts. Section 1.3 applies.
 | Deposit | Every rental, taken on the day of pickup | $500 economy and standard; $1,000 premium and SUV; $2,500 luxury and exotic |
 | Deposit method | Section 5.2 | Card hold, renewed on the Card on File before it lapses on longer rentals |
 | Delivery fee and pickup fee | Each way | $75 to $200, depending on the vehicle |
-| Young driver fee, ages 18 to 20 | Each such driver | $35 per day, up to $350 per rental |
-| Young driver fee, ages 21 to 25 | Each such driver | $20 per day, up to $200 per rental |
-| Additional driver fee | Each Additional Driver | $10 per day, up to $70 per rental |
+| Young driver fee, ages 18 to 20 | Each such driver | $30 per day |
+| Young driver fee, ages 21 to 25 | Each such driver | $15 per day |
+| Additional driver fee | Each Additional Driver | 25% of the daily rate per day |
 | Winter tire fee | On request | $15 per day, up to $150 per rental |
-| Baby seat fee | Each seat. You install it and check that it suits the child | $12 per day, up to $70 per rental |
-| Mileage overage | Each kilometre over the allowance | $0.35 per km; $0.75 to $1.50 for luxury and exotic vehicles |
+| Baby seat fee | Each seat. You install it and check that it suits the child | $15 per day, up to $75 per rental |
+| Mileage overage | Each kilometre over the allowance | 0.75% of the daily rate in the Summary, for each kilometre |
 | Late return fee | Return more than 30 minutes late, counted from the return time. Added to the rental charge for the extra time (section 3.2) | 17.5% of the booking's daily rate per started hour, at least $25 an hour, up to 1.5 times the daily rate for each 24 hours. A booking made before November 7, 2026 keeps $25 per hour |
 | Fuel or recharging fee | Less fuel or charge at return than at pickup | Pump price plus 25%, or $10 per 10% of battery, plus a $25 service fee |
 | Cleaning fee | More than standard cleaning needed | $75; $300 for an excessively dirty vehicle (heavy soiling or odour removal) |

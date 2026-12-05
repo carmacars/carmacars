@@ -80,7 +80,7 @@ insert into test.rw_mark values ('b', clock_timestamp());
 create temp table rw_b as select test.rw_do('rw_fleet', 'car_change', jsonb_build_object('booking', test.b('rwB'), 'vehicle', test.id('vehicle:RWB'), 'price', 'adjust', 'reason', 'Car A has a warning light')) r;
 select test.eq('confirmed: Fleet moves it: still confirmed, on the new car, its rates and km terms',
   (select status::text || ':' || (vehicle_id = test.id('vehicle:RWB')) || ':' || daily_rate_cents || ':' || overage_cents_per_km || ':' || km_allowance_total from bookings where id = test.b('rwB')),
-  'confirmed:true:15000:50:300');
+  'confirmed:true:15000:113:300');
 select test.ok('confirmed: the difference is open for the renter to pay (the balance)',
   (select (r ->> 'difference_cents')::bigint > 0 and (r ->> 'open_cents')::bigint = (r ->> 'difference_cents')::bigint from rw_b), (select r::text from rw_b));
 select test.eq('confirmed: no refund, a change request applied at once (staff car change)',
@@ -208,8 +208,8 @@ select test.eq('readings: returned with the km and fuel', (select status::text |
 select test.eq('readings: the reading is kept: read and confirmed, the dashboard photo and the live selfie, no note',
   (select source || ':' || ai_odometer_km || ':' || ai_fuel_eighths || ':' || (dash_photo_path is not null) || ':' || selfie_live || ':' || coalesce(staff_note, '-')
      from handover_readings where booking_id = test.b('rwK') and kind = 'return'), 'read_confirmed:20700:6:true:true:-');
--- 700 km driven, 300 included (150 a day for 2 days): 400 km over at 50 cents; 1/4 tank short: 2 eighths at $10 plus the markup
-select test.eq('readings: the extra km charge from the rate per km', (select amount_cents from booking_line_items where booking_id = test.b('rwK') and assessment_key = 'mileage_overage' and voided_at is null), 20000::bigint);
+-- 700 km driven, 300 included (150 a day for 2 days): 400 km over at 113 cents (0.75% of the $150.00 daily rate, 5720); 1/4 tank short: 2 eighths at $10 plus the markup
+select test.eq('readings: the extra km charge from the rate per km', (select amount_cents from booking_line_items where booking_id = test.b('rwK') and assessment_key = 'mileage_overage' and voided_at is null), 45200::bigint);
 select test.ok('readings: the fuel charge for 2 eighths', (select amount_cents >= 2000 from booking_line_items where booking_id = test.b('rwK') and assessment_key = 'fuel' and voided_at is null));
 select test.eq('readings: staff see both readings, km over and the eighths short',
   (select (v ->> 'km_driven') || ':' || (v ->> 'km_over') || ':' || (v ->> 'fuel_eighths_short') || ':' || (jsonb_array_length(v -> 'charges') >= 2)

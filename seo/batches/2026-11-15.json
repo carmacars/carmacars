@@ -37,7 +37,7 @@
           },
           {
             "question": "Is there a daily kilometre limit?",
-            "answer": "200 km a day are included. Extra kilometres are $0.75 each."
+            "answer": "200 km a day are included. Each extra kilometre is charged at the rate shown in your quote."
           }
         ],
         "alt_texts": {}
@@ -119,7 +119,7 @@
           },
           {
             "question": "How many kilometres are included?",
-            "answer": "200 km a day. Extra kilometres are $0.75 each."
+            "answer": "200 km a day. Each extra kilometre is charged at the rate shown in your quote."
           },
           {
             "question": "What is the deposit?",
