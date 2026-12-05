@@ -8,11 +8,11 @@ The owner: "we need to make it easier for sales staff to see what cars are avail
 - **Available cars for Sales and customer service.** Staff > Find a car, with no search typed, lists the cars (free for the chosen dates when dates are given) with the filter All cars, Our own, 01 Motors, Other partners, and a Send an offer button per car.
 - **Offers on cars with a partial profile.** 0093 refused an offer while a partner car's year was not confirmed. That refusal is gone. The offer, the renter's request view and the agreement name the car without a year until staff confirm it (the year in their JSON is null, the pages print make and model).
 - **01 Motors steps.** A partner car's request or offer shows "Check with 01 Motors first" (four steps) on the booking page and on the offer screen while the partner has no partner ID (the CRM location id on its connection). Once the id is saved the steps stop.
-- **Sauga City Rentals** is on file as a partner with no cars. Commission and markup are empty until its terms are set.
+- **Sauga City Rentals** is on file as a partner. Commission and markup are empty until its terms are set.
 
 ## Sauga City Rentals cars (migration 5701)
 
-Its public fleet page lists five cars (Lamborghini Urus 2024, Huracan STO 2021, GMC Yukon 2024, Audi A6 2024, Porsche Boxster 2019) with daily and weekly rates. They are added through `app.partner_fleet_import_0093`, published as requests with the studio stand-ins. Renters pay its published rate: markup and discount are 0 (no markup or REQ-423 discount was agreed for this partner). Commission stays empty. Seats, doors, drive and gearbox are empty because the page does not give them. Deposits and mileage are in the partner's notes.
+Read on Dec 5 in the owner's Chrome from saugacityrentals.com: the site lists 29 vehicles. Six are daily rentals a renter books from us: GLE 63 ($650), Porsche Turbo S ($1,450), Audi R8 ($1,300), BMW X4 2022 ($300), G-Wagon ($900) and the Urus ($1,700, deposit 30%). Deposit is 20% on the rest, minimum 1 day. The other 23 are Media or Chauffeur bookings (a shoot or a driver, priced for that) and the C8 Corvette is booked on Turo, so they are not loaded as rental cars. They are added through `app.partner_fleet_import_0093`, published as requests. Only the BMW has a year on its page, so the others keep an approximate year until staff confirm it. Renters pay its published rate: markup and discount are 0. Commission stays empty. Seats, doors, drive and gearbox are empty because the pages do not give them. Deposit, age and licence rules are in the partner's notes.
 
 ## Partner websites: all collections and their photos (REQ-737, migration 5702)
 
@@ -21,12 +21,14 @@ The owner: "Include all of their collections. and use their photos."
 - A partner row can name its website (`site_url`) and how to read it (`site_kind`): `shopify` for 01 Motors, `static` for Sauga City Rentals.
 - Once a day the server job (the CRM job's tick) reads every collection of the 01 Motors store except its chauffeur service. A product matches a car already on file when the words of one contain the other's (colours and filler ignored). Two cars as alike as each other (one model in two colours) get no photos, so a blue car's photos never go on the grey one. A product with no match is added as a new partner car through the same path as the price sheet, at the site's price (the site has one price, so the 3+ day and 7+ day rates equal it), with an approximate year.
 - Photos are copied into the public bucket, 24 a run, only for a car with no photo of its own and only addresses not copied before. The store keeps some originals as HEIC, so the address asks the store for a JPEG.
-- Sauga City's five photo addresses (its `/images/<car>.jpg` files) are listed in `partner_photo_sources`.
+- Sauga City's 36 photos (every photo on the six rental cars' pages, 217 across all 29 vehicles were read and checksummed) are listed in `partner_photo_sources` as links in its public car-images storage. The 01 Motors store lists every photo of a product in its feed (439 across 108 products), so no click into each card is needed.
+- The photos are copied as they are. Editing them to our angles and backdrop (Gemini subscription) is the studio of REQ-743 and REQ-768, which ships with 5740 and waits on the deploy hold.
 
 ## Still open
 
 - 01 Motors' site pictures are partly ChatGPT-made or taken from other sites (its A220 AMG page shows a "2021 Mercedes A-Class" stock photo). The owner chose to use them. Real photos replace them one car at a time in Admin.
-- Sauga City's fleet page may list more than the five cars read on Dec 4; its page needs a script to load, so only five were read.
+- The 23 Sauga City Media and Chauffeur vehicles, and three with no price (sprinter, Suburban, S63), are not loaded. Load them as Media if the media desk wants them.
+- Mahad's already-uploaded 01 Motors years and synced availability stay: a product that matches a car on file keeps that car's year and photos; the sync only adds photos to a car with none.
 - After the deploy the job runs on the server (the sandbox that built this cannot reach either site): check that the 01 Motors cars and photos arrive and that the HEIC-to-JPEG address works.
 
 ## Guides

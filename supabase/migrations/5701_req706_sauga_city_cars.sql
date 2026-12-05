@@ -1,27 +1,29 @@
--- 5701: Sauga City Rentals' five cars (REQ-706), from the daily and weekly rates on its public fleet page (read Dec 4, 2026).
--- Same path as 01 Motors' sheet (app.partner_fleet_import_0093): each car is added once (a second run adds nothing), published
--- as requests with the studio stand-ins until real photos are added. The page shows year, make, model, body type and rates; it
--- gives no seats, doors, drive or gearbox, so those stay empty (nothing is invented). The weekly rate is a 7 day price: the 7+ day
--- rate a day is a seventh of it. There is no 3+ day tier, so that rate equals the daily rate.
--- The renter pays the partner's published rate (markup 0 and discount 0, REQ-423's 10% discount is not assumed): no markup or discount was agreed for this partner. Commission stays empty
--- until its referral terms are set. Deposits ($2,000 to $10,000), mileage (150 to 250 km a day) and overage fees are on its page
--- and go in the partner's notes for staff; they are not loaded into the cars' rate cards.
+-- 5701: Sauga City Rentals' cars for rent (REQ-706, REQ-737), read from saugacityrentals.com in Abbas's Chrome on Dec 5, 2026.
+-- The site lists 29 vehicles. Only 6 are daily rentals a renter can book from us: GLE 63, Porsche Turbo S, Audi R8, BMW X4, G-Wagon and
+-- the Urus at $1,700 a day. The other 23 are Media or Chauffeur bookings (a photo shoot or a driver), priced on that basis, and the
+-- C8 Corvette is booked on Turo, so none of those are loaded as rental cars. Same path as 01 Motors' sheet (app.partner_fleet_import_0093):
+-- each car is added once, published as a request. The year is on the site only for the BMW (2022): the others keep an approximate year
+-- (their name leaves it out) until staff confirm it. The page shows no seats, doors, drive or gearbox: those stay empty.
+-- Price is the site's "From $X a day". No 7 day or 3 day discount is published, so the multi-day and long rates equal the daily rate.
+-- No markup or discount was agreed with this partner: the renter pays its published rate. Commission stays empty until its terms are set.
+-- The old five-car import that an earlier draft held (Yukon, A6 and others) came from a different page and is gone.
 update partners set markup_bps = 0, discount_bps = 0, payout_basis = 'partner_rate',
-       notes = 'Referral agreement (REQ-706). Published rates, deposits and mileage (its fleet page, Dec 4 2026): Urus $5,000 deposit, 200 km/day, $1.00/km over; Huracan STO $10,000, 150 km/day, $2.00/km; Yukon $2,500, 250 km/day, $0.50/km; A6 $2,000, 200 km/day, $0.45/km; Boxster $3,000, 200 km/day, $0.75/km. Delivery in the GTA is $50. Commission is empty until its terms are set. Markup and discount are 0: renters pay its published rate.'
+       notes = 'Referral agreement (REQ-706). Rates are the daily prices on saugacityrentals.com (read Dec 5 2026). Deposit 20% (30% on the Urus), minimum 1 day, renter must be 21 or older with a G2 or full licence and their own insurance (BMW X4 page). 23 of its 29 vehicles are Media or Chauffeur only and are not loaded. Commission is empty until its terms are set. Markup and discount are 0: renters pay its published rate.'
  where lower(business_name) = 'sauga city rentals' and markup_bps is null;
 
 select app.partner_fleet_import_0093('{"partner":{"business_name":"Sauga City Rentals"},"cars":[
- {"sheet":"Lamborghini Urus","make":"Lamborghini","model":"Urus","trim":null,"colour":null,"body":"SUV","seats":null,"doors":null,"drive":null,"transmission":null,"class":"luxury","year":2024,"included":false,"base":80000,"multi":80000,"long":71429},
- {"sheet":"Lamborghini Huracan STO","make":"Lamborghini","model":"Huracan","trim":"STO","colour":null,"body":"Coupe","seats":null,"doors":null,"drive":null,"transmission":null,"class":"exotic","year":2021,"included":false,"base":120000,"multi":120000,"long":107143},
- {"sheet":"GMC Yukon","make":"GMC","model":"Yukon","trim":null,"colour":null,"body":"SUV","seats":null,"doors":null,"drive":null,"transmission":null,"class":"suv","year":2024,"included":false,"base":35000,"multi":35000,"long":30000},
- {"sheet":"Audi A6","make":"Audi","model":"A6","trim":null,"colour":null,"body":"Sedan","seats":null,"doors":null,"drive":null,"transmission":null,"class":"premium","year":2024,"included":false,"base":25000,"multi":25000,"long":21429},
- {"sheet":"Porsche Boxster","make":"Porsche","model":"Boxster","trim":null,"colour":null,"body":"Convertible","seats":null,"doors":null,"drive":null,"transmission":null,"class":"luxury","year":2019,"included":false,"base":40000,"multi":40000,"long":35714}
+ {"sheet":"GLE 63","make":"Mercedes-Benz","model":"GLE","trim":"63 AMG","colour":null,"body":"SUV","seats":null,"doors":null,"drive":null,"transmission":null,"class":"luxury","year":2024,"included":false,"base":65000,"multi":65000,"long":65000},
+ {"sheet":"Porsche turbo s","make":"Porsche","model":"Turbo S","trim":null,"colour":null,"body":null,"seats":null,"doors":null,"drive":null,"transmission":null,"class":"exotic","year":2024,"included":false,"base":145000,"multi":145000,"long":145000},
+ {"sheet":"Audi R8","make":"Audi","model":"R8","trim":null,"colour":null,"body":"Coupe","seats":null,"doors":null,"drive":null,"transmission":null,"class":"exotic","year":2024,"included":false,"base":130000,"multi":130000,"long":130000},
+ {"sheet":"BMW X4","make":"BMW","model":"X4","trim":null,"colour":null,"body":"SUV","seats":null,"doors":null,"drive":null,"transmission":null,"class":"premium","year":2022,"included":false,"base":30000,"multi":30000,"long":30000},
+ {"sheet":"Gwagon","make":"Mercedes-Benz","model":"G-Class","trim":null,"colour":null,"body":"SUV","seats":null,"doors":null,"drive":null,"transmission":null,"class":"luxury","year":2024,"included":false,"base":90000,"multi":90000,"long":90000},
+ {"sheet":"Lamborghini Urus","make":"Lamborghini","model":"Urus","trim":null,"colour":null,"body":"SUV","seats":null,"doors":null,"drive":null,"transmission":null,"class":"exotic","year":2024,"included":false,"base":170000,"multi":170000,"long":170000}
 ],"rentals":[]}'::jsonb);
 
-update partner_rates set source = 'Sauga City Rentals public fleet page, December 4, 2026 (migration 5701)'
+update partner_rates set source = 'Sauga City Rentals public site, December 5, 2026 (migration 5701)'
  where vehicle_id in (select v.id from vehicles v join partners p on p.id = v.partner_id where lower(p.business_name) = 'sauga city rentals')
    and source like '%migration 0093%';
 
--- the page states the years, so they are real (the import marks a sheet's year approximate)
+-- the BMW page states 2022, so that year is real
 update vehicles set year_approximate = false
- where partner_id = (select id from partners where lower(business_name) = 'sauga city rentals') and year_approximate;
+ where partner_id = (select id from partners where lower(business_name) = 'sauga city rentals') and partner_sheet_name = 'BMW X4' and year_approximate;

@@ -120,13 +120,48 @@ select pg_temp.copy_grants('app.server_jobs_due()'::regprocedure, 'app.server_jo
 
 -- ---------------------------------------------------------------- the two partners
 update partners set site_url = 'https://01motorsgta.ca', site_kind = 'shopify' where lower(business_name) = '01 motors' and site_kind is null;
-update partners set site_url = 'https://www.saugacityrentals.ca', site_kind = 'static' where lower(business_name) = 'sauga city rentals' and site_kind is null;
+update partners set site_url = 'https://saugacityrentals.com', site_kind = 'static' where lower(business_name) = 'sauga city rentals' and site_kind is null;
 
--- Sauga City's photos: the file of each car on its fleet page (the page names /images/<car>.jpg)
+-- Sauga City's photos: every photo on each rental car's page (36 files in its public car-images storage, read Dec 5 2026)
 insert into partner_photo_sources (vehicle_id, url)
-select v.id, 'https://www.saugacityrentals.ca/images/' || m.file
-  from (values ('Lamborghini Urus', 'urus.jpg'), ('Lamborghini Huracan STO', 'huracan-sto.jpg'), ('GMC Yukon', 'yukon.jpg'),
-               ('Audi A6', 'a6.jpg'), ('Porsche Boxster', 'boxster.jpg')) m(sheet, file)
+select v.id, 'https://uvjvaayrunjybgrvixss.supabase.co/storage/v1/object/public/car-images/' || m.file
+  from (values
+('GLE 63', '403a2999-8534-451f-92ca-dae928a3f6c7.jpeg'),
+('GLE 63', 'f36e2fac-5fad-4be1-81eb-6c2b1aaf42f7.jpeg'),
+('GLE 63', 'df9b59b2-3632-42a1-a82a-87310d70e08d.jpeg'),
+('Porsche turbo s', '56d04266-ddce-402a-9628-9b26ab3fec09.jpeg'),
+('Porsche turbo s', 'cae2ff7d-fbb7-4f6d-a05e-6355d55e46eb.jpeg'),
+('Porsche turbo s', '86cf8436-b0de-4cdb-90da-a7092b941909.jpeg'),
+('Audi R8', '810b6747-a50d-4155-b8ee-a454c1f2e4e2.jpeg'),
+('Audi R8', '927c7f80-a4e0-4cad-8068-87703cba74aa.jpeg'),
+('Audi R8', '7ff7bd11-b243-40aa-9686-2a0f05ed4217.jpeg'),
+('Audi R8', '9fba1d3e-4a42-477d-ab2d-c16ecb26c591.jpeg'),
+('Audi R8', '16012243-1b8d-4bcf-be67-c9c393e11d5b.jpeg'),
+('Audi R8', 'ebc3df1a-1857-47de-8aea-35f28dd8ccf3.jpeg'),
+('Audi R8', '689f79ac-bd64-45c4-997f-a993b96772c5.jpeg'),
+('Audi R8', 'a343e637-d7fb-4ba5-8354-1784a95620dd.jpeg'),
+('BMW X4', 'f80921d9-d56f-444e-bf16-b6d4343a8f41.jpeg'),
+('BMW X4', '83e56b9d-5218-4860-901c-78aa1f6a7f51.jpeg'),
+('BMW X4', 'c5dc9355-1214-43e0-980d-8d2d316f40a5.jpeg'),
+('BMW X4', 'eacad801-42e7-47c2-93d6-d51d5b96b063.jpeg'),
+('BMW X4', '6a7cbae7-86ee-4a16-8aba-18c4091df938.jpeg'),
+('BMW X4', '2f0ca7d5-e217-4a00-bc6d-b7df0d185447.jpeg'),
+('BMW X4', 'cb66e12b-c645-4a9a-929d-5314372e8db6.jpeg'),
+('Gwagon', '955fe8b3-3b66-4747-9c85-9f37f4ee0586.jpg'),
+('Gwagon', 'b94999e6-278f-4d27-8008-88569f87116e.jpg'),
+('Gwagon', 'ecc121ee-3ac6-4c0b-a474-53339bd785e7.jpg'),
+('Gwagon', '66226f7e-ce14-44d9-a53d-6f4ca843ed62.jpg'),
+('Gwagon', '2f0b8e2b-80ca-4d21-847b-b4de095bbd96.jpg'),
+('Gwagon', 'eb5baa2a-723a-4424-9cd3-e1a0e6a2b84a.jpg'),
+('Gwagon', '94baa360-5c27-484c-b4af-18d709780022.jpg'),
+('Gwagon', 'cc428689-ab95-44c7-b712-27fa3dee7c86.jpg'),
+('Lamborghini Urus', 'f55c3305-093b-485f-bf17-67a76836b347.jpeg'),
+('Lamborghini Urus', '28963fd7-352d-42b5-86c1-9d290a2bf254.jpeg'),
+('Lamborghini Urus', '8362819a-c9b2-4b9e-855a-f75e3b5fb4a0.jpeg'),
+('Lamborghini Urus', 'b11b5afd-7c0b-4ed4-86fa-6d5102c0e019.jpeg'),
+('Lamborghini Urus', '52284193-98ff-4ae3-839f-14ce864eef2f.jpeg'),
+('Lamborghini Urus', '8f6a31ef-44d5-46ed-b69f-16854d17f379.jpeg'),
+('Lamborghini Urus', '7a799736-220d-4355-8398-c7fcd5dee54c.jpeg')) m(sheet, file)
   join vehicles v on lower(v.partner_sheet_name) = lower(m.sheet)
   join partners p on p.id = v.partner_id and lower(p.business_name) = 'sauga city rentals'
 on conflict do nothing;
