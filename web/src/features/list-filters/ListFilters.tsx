@@ -1,5 +1,7 @@
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
+import { QuickRange } from '@/components/QuickRange';
+import { torontoToday } from '@/lib/nav/range';
 import { activeCount, chipHref, MAX_CHIPS, type Group, type Opt } from './model';
 import { RememberFilters } from './RememberFilters';
 
@@ -32,6 +34,7 @@ export function ListFilters({ id, base, sp, search, chips, dates, sort, kept = [
           {names.filter((n) => sp[n] && n !== dates?.from && n !== dates?.to).map((n) => <input key={n} type="hidden" name={n} value={sp[n]} />)}
           {search && <><label className="vh" htmlFor={`${id}-q`}>{search.placeholder}</label>
             <input className="input" id={`${id}-q`} name="q" type="search" defaultValue={sp.q} placeholder={search.placeholder} data-shortcut="/" /></>}
+          {dates && <QuickRange base={action} keep={{ ...Object.fromEntries(new URLSearchParams(base.split('?')[1] ?? '')), ...sp }} from={sp[dates.from]} to={sp[dates.to]} today={torontoToday()} customId={`${id}-from`} label={dates.label} keys={{ from: dates.from, to: dates.to }} />}
           {dates && <span className="lf__dates"><span className="small">{dates.label}</span>
             <label className="vh" htmlFor={`${id}-from`}>From</label><DateInput className="input" id={`${id}-from`} name={dates.from} type="date" defaultValue={sp[dates.from]} />
             <label className="vh" htmlFor={`${id}-to`}>To</label><DateInput className="input" id={`${id}-to`} name={dates.to} type="date" defaultValue={sp[dates.to]} /></span>}

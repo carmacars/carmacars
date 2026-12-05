@@ -76,13 +76,19 @@
   --ui-r-tile: 12px;        /* tables, tiles, choices, photos in cards, empty states */
   --ui-line: var(--grey-200);
   --ui-track: var(--grey-100);
-  --ui-shadow: 0 1px 0 rgb(0 0 0 / 0.03), 0 10px 28px -22px rgb(0 0 0 / 0.35);
+  /* the layer scale (REQ-589): each step is a tight contact shadow plus a soft, wider one, so cards read as sitting on
+     the page and sheets as above it. 1 resting card, 2 raised (hover, sticky bar), 3 floating (menu, popover), 4 sheet/dialog. */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 6px -1px rgb(0 0 0 / 0.06), 0 10px 24px -14px rgb(0 0 0 / 0.22);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 10px -2px rgb(0 0 0 / 0.08), 0 16px 32px -14px rgb(0 0 0 / 0.28);
+  --shadow-3: 0 2px 4px rgb(0 0 0 / 0.1), 0 8px 18px -4px rgb(0 0 0 / 0.14), 0 28px 48px -16px rgb(0 0 0 / 0.34);
+  --shadow-4: 0 4px 8px rgb(0 0 0 / 0.12), 0 16px 32px -6px rgb(0 0 0 / 0.2), 0 44px 80px -20px rgb(0 0 0 / 0.42);
+  --ui-shadow: var(--shadow-1);
   --ui-ok: #1F7A3A;
   --ui-ok-on-ink: #5BD08A;   /* success on black (10:1) */
   --ui-warn-on-ink: #F5B94A; /* warning on black */
 
   /* elevation: used only for things that float */
-  --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.45);
+  --shadow-float: var(--shadow-3);
   --shadow-bar: 0 -1px 0 var(--grey-200), 0 -12px 30px -18px rgb(0 0 0 / 0.35);
 
   /* motion */

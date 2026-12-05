@@ -186,6 +186,11 @@
 .fleet-layout { display: grid; gap: var(--s-6); }
 .filters { position: fixed; inset: 0; z-index: 70; background: var(--white); overflow-y: auto; padding: 0 var(--gutter); transform: translateY(100%); visibility: hidden; transition: transform var(--t-3) var(--ease), visibility 0s var(--t-3); }
 .filters.is-open { transform: none; visibility: visible; transition-delay: 0s; }
+/* a phone: the filters are a bottom sheet over a dimmed page (REQ-238), not a full screen; the foot stays under the thumb */
+@media (max-width: 63.99rem) {
+  .filters { inset: auto 0 0 0; max-height: 88dvh; border-radius: var(--r-3) var(--r-3) 0 0; box-shadow: var(--shadow-4); overscroll-behavior: contain; }
+  .filters.is-open { box-shadow: var(--shadow-4), 0 0 0 100vmax rgb(0 0 0 / 0.45); }
+}
 .filters__head { position: sticky; top: 0; z-index: 1; background: var(--white); display: flex; justify-content: space-between; align-items: center; padding-block: var(--s-4); border-bottom: var(--bw) solid var(--black); }
 .filters__group { display: grid; gap: var(--s-3); padding-block: var(--s-5); border-bottom: 1px solid var(--grey-200); }
 .filters__group legend, .filters__legend { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s-3); padding: 0; }
