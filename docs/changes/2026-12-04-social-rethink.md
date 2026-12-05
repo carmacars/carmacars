@@ -49,3 +49,6 @@ Owner: "Social media should not be posted by hand. It should be posted automatic
 - Done when: an approved story and carousel are queued with by_hand false and go out through Meta (unit tests of the Graph calls,
   database test of the queue); the townhall page lists posts to approve.
 - Code: `web/src/integrations/meta.ts` (story, carousel, multi-photo), `server/ads.ts`, migration 5780 (`social_queue.extra_paths`), `admin/townhall/live`.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

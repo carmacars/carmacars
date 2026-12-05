@@ -7,3 +7,6 @@ Owner (Dec 5, 2026): "mahad and i share an admin account" and "just make us both
 - Signing a named slot asks for a personal email first. The database refuses a missing or malformed email, the login's own address, and the email the other signer used. It is saved on the sign request (`signer_email`) and printed with the name on the signature page, the certificate and the signer list.
 - Not built: a code sent to that email. The email is recorded as the signer typed it; the signature record keeps the time, IP address and device as for every signature.
 - Tests: `supabase/tests/99_company_doc_cosign.sql`, `pdf-fields.test.ts` (email on the certificate).
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

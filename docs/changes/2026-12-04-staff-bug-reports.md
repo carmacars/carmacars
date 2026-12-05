@@ -33,3 +33,6 @@ The REQ text is on docs-reqs-dec4; the deploy thread sets the statuses when it m
 ## Tests
 `search.test.ts` (openable rows), `sales-leads/model.test.ts` (busy), `auth/transient.test.ts`, `live-map/stale.test.ts`,
 `blindspot/fill.test.ts` (winter tire boxes). Each fails without its change.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

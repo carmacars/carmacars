@@ -46,3 +46,6 @@ A person who leaves frees their extension at once, even when they hold a bought 
 (extension empty) so the monthly charge stays visible, and the next hire gets the freed extension. If they return they get
 a new free extension. Admin > Settings > Staff has a card "Voicemails and phone lines": the last 50 voicemails left on
 extensions (play in the page) and the lines of people who left, each with Release.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

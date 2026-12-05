@@ -10,3 +10,6 @@ Migration 5670. The REQ texts live on docs-reqs-dec4; the deploy thread sets the
 - REQ-554: the staff invitation keeps phone, city (Canada) and start date; no application or interview.
 - REQ-555: a manager adds a salesperson on My team (sales only, joins their team). Stats were already on My team (5201, 5206).
 - Not done here: REQ-552 (Boshi partner at 60%, Darren 10% sourcer: no sourcer model exists, a money design is needed), REQ-710 (birthday step: shares the onboarding files with the hiring thread), REQ-597 (data: Kevin T is at the agreement step; Darren must be marked a manager and Kevin assigned on Settings > Staff).
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

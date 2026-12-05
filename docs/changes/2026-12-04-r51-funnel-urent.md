@@ -51,3 +51,6 @@ and a cross-device saved list (that needs an account table; ask if wanted).
 
 Step each one improves (REQ-659): Save and Recently viewed bring a visitor back to a car already looked at (visit to car
 looked at, and returning visits); Compare helps the choice between cars (car looked at to form started).
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.

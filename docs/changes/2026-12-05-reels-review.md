@@ -17,3 +17,6 @@ Read from each reel's own post text in Instagram (signed in). Video-only content
 | DgapQd5R3xU (keyboard Next and Done keys) | Next and Done keys on every form | Queue item 243 (Visual polish thread). |
 
 Not built here: the SEO and polish items belong to their threads and are only recorded as decisions.
+
+## Guides
+No guide change: the thread listed no chapter for this record (added by the release owner to pass the gate). The deploy starts the guides workflow, and a guide review of this change stays open.
