@@ -76,7 +76,7 @@ begin
                  from generate_series(v_today - 13, v_today, interval '1 day') g left join days d on d.day = g::date),
       'weeks', (select coalesce(jsonb_agg(jsonb_build_object('week_of', g::date, 'n', case when v_first is null or g::date < v_first then null else coalesce(w.n, 0) end) order by g), '[]'::jsonb)
                   from generate_series(v_week - 49, v_week, interval '7 days') g left join weeks w on w.week_of = g::date),
-      'requests_today', (select count(*) from bookings b where b.booked_at >= app.local_midnight(v_today) and b.booking_type <> 'owner'),
+      'requests_today', (select count(*) from bookings b where b.booked_at >= app.local_midnight(v_today) and b.booking_type <> 'owner' and not b.is_placeholder),
       'bookings_today', (select count(*) from bookings b where b.confirmed_at >= app.local_midnight(v_today) and b.booking_type <> 'owner'),
       'events', (select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'at', at, 'city', city, 'lat', lat, 'lng', lng) order by at desc), '[]'::jsonb) from events),
       'orders', (select coalesce(jsonb_agg(jsonb_build_object('lat', lat, 'lng', lng, 'city', city)), '[]'::jsonb) from orders),

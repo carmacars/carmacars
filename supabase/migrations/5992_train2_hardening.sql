@@ -68,6 +68,8 @@ language sql stable set search_path = public, app, pg_temp as $$
     when p_code = 'staff_resignation_withdrawn' then '/admin/staff'
     when p_code = 'staff_townhall_invite' then '/staff/townhall'
     when p_code = 'notify_summary' then '/staff/today'
+    when p_code = 'account_sign_in_link' then '/account/bookings'
+    when p_code = 'owner_payment_received' then '/owner/invoices'
     else null end
 $$;
 
