@@ -3664,9 +3664,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a unit test round-trips before and after tax to the cent; an e2e test sends an offer with no price change.
 
 ### REQ-390 Deposit and payment link sent by email; email is the default
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: 5642 sends the deposit hold link by email first (a text only with no email, a task when both fail); 5731 shows "Deposit link emailed" on the Money tab and the field checklist. Offers and payment links defaulting to email are not yet checked.
+- Test: web/tests/e2e/release-21b.spec.ts "deposit link before pickup" (emailed, no text, Money tab, opened)
 - Asked: Oct 30 (chat turns 2421, 2423, 2425; date inferred)
 - Owner: "Shouldn't the deposit and the rental charge be both charged right now?" | "There should be a way to charge deposits on the spot because this renter wants to pick it up like very shortly and it will be a remote pick up and they want to pay the deposit right now online" | "For every single booking, send out a text with the payment link for automatically right before the booking. Also make the default a text messages instead of email"
 - Rule: Every confirmed booking with a card deposit hold gets the deposit link by email 24 hours before pickup (at once if sooner), once, with a task if it cannot be sent. Offers, payment links and sign codes default to email when an email exists; texts only for the short text-only list in REQ-124. Supersedes the Oct 30 text default.
