@@ -15,6 +15,8 @@ const NAMES: Record<string, string> = {
   renter_recovery_request: 'We are sorry: an offer to make it right',
   marketing_weekly: 'Weekly cars and offers',
   marketing_new_vehicle: 'New cars',
+  marketing_new_vehicles: 'New cars',
+  marketing_promo: 'Holiday, sale and event offers',
   renter_rewards_near_tier: 'Rewards: close to your next tier',
   renter_rewards_waiting: 'Rewards: your points are waiting',
   renter_rewards_statement: 'Rewards: your monthly points',

@@ -14,7 +14,9 @@ export type R45Car = { id: string; name: string; fleet_number: string | null; to
 /** r48 (3030): the fleet's studio set: views made of all, the days left at Gemini's daily limit, the cars whose cover is made. */
 export type R48Fleet = { cars: number; views: number; done: number; flagged: number; left: number; per_day: number; days: number; studio_covers: number };
 export type R45Fleet = { spec: string; auto: boolean; daily: number; reserve: number; left_today: number; waiting: number; cars: R45Car[]; r48_spec?: string; r48_auto?: boolean; plates?: number;
-  r48_fleet?: R48Fleet; scene?: string; r48_cost?: R48Cost };
+  r48_fleet?: R48Fleet; scene?: string; r48_cost?: R48Cost;
+  /** REQ-001 (5812): the photos still carrying an old Cloudflare edit, made again from their originals by the queue */
+  cf_redo?: { on: boolean; left: number; queued: number; flagged: number } };
 /** 5080: the studio's last 24 hours: image calls paid, views passed, the spend, and the cost guard's pause. */
 export type R48Cost = { calls: number; passed: number; spend_microusd: number; max_per_pass: number; daily_tries: number; paused_at: string | null; why: string | null };
 export function costLine(c: R48Cost | undefined): string {
@@ -22,6 +24,12 @@ export function costLine(c: R48Cost | undefined): string {
   const usd = (c.spend_microusd / 1_000_000).toFixed(2);
   const per = c.passed ? (c.calls / c.passed).toFixed(1) : null;
   return `Last 24 hours: ${c.calls} Gemini image call${c.calls === 1 ? '' : 's'} (${usd} USD), ${c.passed} view${c.passed === 1 ? '' : 's'} passed${per ? `, ${per} calls a view` : ''}. At most ${c.daily_tries} calls a view a day; the studio pauses above ${c.max_per_pass} calls a passed view.`;
+}
+
+/** REQ-001 (5812): the old Cloudflare edits left, in one line. */
+export function cfLine(c: NonNullable<R45Fleet['cf_redo']>): string {
+  if (!c.left) return 'Old automatic edits: none left. Every photo is made from its original.';
+  return `Old automatic edits: ${c.left} photo${c.left === 1 ? '' : 's'} left to make again from the original${c.queued ? `, ${c.queued} being made` : ''}${c.flagged ? `, ${c.flagged} refused three times (off the site)` : ''}.${c.on ? ' A few go every 10 minutes within the daily limit.' : ' Paused: switch on "listing photo cf redo" in Program settings, Listings.'}`;
 }
 
 /** r48 (3030): the fleet's progress and how long the rest takes at the daily limit. */
@@ -85,13 +93,14 @@ export function PhotoStandard() {
   });
   return (
     <div className="stack" data-testid="photo-standard">
-      <p className="small">Every car gets the nine standard views in the order of the sample photos (front three-quarter, the cover, then side profile, rear three-quarter, front, rear, dashboard, front seats, rear seats, trunk), then up to six of its real outside photos. Gemini makes each car alone on a flat key colour from the car&apos;s listing photos (its check-in and check-out photos when it has none); the site cuts the car out and puts it on the same dealership background with the CarmaCars sign and the car&apos;s name, at the same size and place for every car. The site checks the cut-out first, then Gemini checks the car, the view and the plates against the real photos. A view refused three times is flagged with the reasons. A car with no passed view shows its photos as before. {f.r48_auto ? 'Runs by itself every 5 minutes, the cover of every car first.' : 'The automatic run is off in Program settings.'}</p>
+      <p className="small">Every car gets the nine standard views in the order of the sample photos (front three-quarter, the cover, then side profile, rear three-quarter, front, rear, dashboard, front seats, rear seats, trunk), then every real outside photo cut out on the same room, then its inside and detail photos (up to 30 photos a car). Gemini makes each car alone on a flat key colour from the car&apos;s listing photos (its check-in and check-out photos when it has none); the site cuts the car out and puts it on the same dealership background with the CarmaCars sign and the car&apos;s name, at the same size and place for every car. The site checks the cut-out first, then Gemini checks the car, the view and the plates against the real photos. A view refused three times is flagged with the reasons. A car with no passed view shows its photos as before. {f.r48_auto ? 'Runs by itself every 5 minutes, the cover of every car first.' : 'The automatic run is off in Program settings.'}</p>
       {f.r48_cost?.paused_at ? <p className="alert alert--error" role="alert" data-testid="photo-standard-paused"><span>Paused by the cost guard: {f.r48_cost.why}. It starts again 24 hours after the pause, or when an Admin clears the pause in Program settings.</span></p> : null}
       {f.r48_cost ? <p className="small" data-testid="photo-standard-cost">{costLine(f.r48_cost)}</p> : null}
       {f.r48_fleet ? <p className="small" data-testid="photo-standard-progress"><b>{progressLine(f.r48_fleet)}</b></p> : null}
       {f.r48_fleet ? <progress max={Math.max(1, f.r48_fleet.views)} value={f.r48_fleet.done} aria-label="Studio views made" style={{ width: '100%' }} /> : null}
       <p className="small" data-testid="photo-standard-r48-line">{r48Line(f)}</p>
       <p className="small muted" data-testid="photo-standard-line">{fleetLine(f)}</p>
+      {f.cf_redo ? <p className="small" data-testid="photo-standard-cf">{cfLine(f.cf_redo)}</p> : null}
       <p className="row">
         {!sure ? <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid="r45-all" onClick={() => setSure(true)}>Redo every car</button>
           : <><span className="small">Generate every view of every car again, also those done already? The versions on the site stay until the new ones pass.</span>

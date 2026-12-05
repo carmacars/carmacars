@@ -319,10 +319,19 @@ test('r50: site_errors, site_health and search_console_issues are read only (adm
 const SQL5211 = readFileSync(new URL('../../../../supabase/migrations/5211_r51_visitor_weeks.sql', import.meta.url), 'utf8');
 test('R51: visitor_weeks is read only (admin:read) and runs in the database', async () => {
   const { VISITOR_TOOLS } = await import('./tools.ts');
-  assert.deepEqual(VISITOR_TOOLS.map((t) => t.name), ['visitor_weeks']);
+  assert.deepEqual(VISITOR_TOOLS.map((t) => t.name), ['visitor_weeks', 'visitor_active_users']);
   for (const t of VISITOR_TOOLS) { assert.ok(t.readOnly && t.scope === 'admin:read', t.name); assert.ok(TOOLS.includes(t), t.name); assert.ok(toolsFor(['admin:read']).includes(t), t.name); }
   assert.match(SQL5211, /app\.api_call_pre5211\(p_hash, p_tool, p_args, p_client\); end if;/);
   assert.match(SQL5211, /exclude_reason is null/);
+});
+
+// REQ-162 (5830): monthly active users, read only, in the database
+const SQL5830 = readFileSync(new URL('../../../../supabase/migrations/5830_req162_active_users.sql', import.meta.url), 'utf8');
+test('REQ-162: visitor_active_users is Admin only through the connector and counts one set of browsers', () => {
+  assert.match(SQL5830, /app\.api_call_pre5830\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5830, /count\(distinct s\.visitor_id\)/);
+  assert.match(SQL5830, /if not app\.user_is_admin\(k\.user_id\)/);
+  assert.ok(!/sum\(/.test(SQL5830), 'not a sum of weeks');
 });
 
 // r50 (4800): self-healing, read only
