@@ -145,7 +145,7 @@ export function CompanyDocFill({ document, version, keys, values, slots }: {
             </>}
             <p className="ad-actions">
               <button type="button" className="btn btn--primary btn--sm" disabled={pending} aria-busy={pending || undefined} onClick={() => submit(s, false)} data-testid="cdoc-fill-save">{first ? 'Save my part' : own.length ? 'Save my part' : 'Save'}</button>
-              {!first && shared.length > 0 && <button type="button" className="btn btn--ghost btn--sm" disabled={pending || s.confirmed || shared.some((k) => !(values[k] ?? '').trim())} onClick={() => submit(s, true)} data-testid="cdoc-fill-confirm">{s.confirmed ? 'Confirmed' : 'Confirm the shared details'}</button>}
+              {!first && shared.length > 0 && <button type="button" className="btn btn--ghost btn--sm" disabled={pending || s.confirmed || shared.some((k) => !(values[k] ?? '').trim())} title={shared.some((k) => !(values[k] ?? '').trim()) ? 'Fill in every shared blank first' : undefined} onClick={() => submit(s, true)} data-testid="cdoc-fill-confirm">{s.confirmed ? 'Confirmed' : 'Confirm the shared details'}</button>}
             </p>
             {msg?.slot === s.slot_id && <p className={msg.ok ? 'small' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
           </section>
