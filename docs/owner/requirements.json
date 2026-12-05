@@ -7479,12 +7479,12 @@
     "id": "REQ-626",
     "title": "In-person salespeople are marked in person",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 8, Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"Remove customer service for shubham. Keep him as in person  sales only. / He’s in Toronto and he’s an in person sales guy / Make sure all in person sales people are marked as in person and not remote\"",
     "rule": "Every in-person salesperson has the in-person Sales mode, never remote. Shubham is in-person Sales only, with no Customer service access. Darren is in-person Sales.",
     "done_when": "The staff list shows no in-person salesperson as remote; Shubham has no Customer service function.",
-    "proof": "Dec 4 live staff list (Admin connector list_staff): every in-person salesperson is in_person except Shubham, who shows remote with Sales only (no Customer service). Setting him to in person needs the owner's yes (asked Dec 4).",
+    "proof": "Dec 5 live Admin (connector set_staff_functions, the owner said yes on Dec 5): Shubham set from remote to in person, Sales only, no Customer service. The live staff list shows every in-person salesperson as in_person.",
     "test": "supabase/tests/99_sales_work_modes.sql"
   },
   {

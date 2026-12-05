@@ -6007,8 +6007,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin > Staff shows Canada for those four; a new agreement for them says Canada and CAD; a test checks the shown country follows the saved one.
 
 ### REQ-626 In-person salespeople are marked in person
-- Status: in progress
-- Proof: Dec 4 live staff list (Admin connector list_staff): every in-person salesperson is in_person except Shubham, who shows remote with Sales only (no Customer service). Setting him to in person needs the owner's yes (asked Dec 4).
+- Status: done
+- Proof: Dec 5 live Admin (connector set_staff_functions, the owner said yes on Dec 5): Shubham set from remote to in person, Sales only, no Customer service. The live staff list shows every in-person salesperson as in_person.
 - Test: supabase/tests/99_sales_work_modes.sql
 - Asked: Nov 8, Nov 12 and Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Remove customer service for shubham. Keep him as in person  sales only. / He’s in Toronto and he’s an in person sales guy / Make sure all in person sales people are marked as in person and not remote"
