@@ -7083,3 +7083,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 4 (queue doc section 0, D)
 - Owner: queue doc D: "The connector cannot mark a rental agreement signed; the Admin page can only override at pickup. Needed for renters who sent their signature by screenshot (REQ-671, REQ-579)."
 - Done when: an Admin records the pickup or return of a renter who signed by screenshot from the portal or the connector, with the reason logged.
+### REQ-770 Sales calls work with hidden numbers; Claude sets up Quo, Twilio and Admin settings for the extensions
+- Status: in progress
+- Proof: branch claude/project-thread-2v4rw0, migration 5960 (a lead the Sales person holds gives its number to the server even when the masked text sent no longer matches); the Quo, Twilio and Admin steps wait for the deploy (hold) and are listed in docs/changes/2026-12-04-staff-extensions.md
+- Test: supabase/tests/99_sales_call_by_record.sql
+- Asked: Dec 4 19:21 Toronto (Dec 5 00:21 UTC)
+- Owner: "I believe that the phone calls for salespeople weren't working because the numbers were hidden. So make sure there's a workaround for that. You can do the stuff for me for QUO and Twilio. I shouldn't have to do it myself. And an admin settings program, also do that for me as well. Like, there's no way I'm doing all this shit myself. You can do it all for me."
+- Rule: A Sales rep's Call and Text on a lead they hold never fails because of the hidden number. Claude does the Quo, Twilio and Program settings steps for the extensions; Abbas only clicks a final confirm where a platform requires his own click (project rule: account and settings changes end with his click).
+- Done when: A Sales rep calls a lead they hold with a stale or cached masked number and the call starts; the Quo menu option, the Twilio number and the Program setting phone_ext_key are set and a test call to an extension rings that person.
