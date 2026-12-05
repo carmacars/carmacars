@@ -316,10 +316,10 @@ jobs:
           ssh "${VPS_SSH_OPTS[@]}" -O forward -L "127.0.0.1:11434:$ip:11434" "$VPS_USER@$(vps_host)"
           curl -sf --max-time 10 http://127.0.0.1:11434/api/tags | grep -q "$(grep ^LOCAL_LLM_MODEL= infra/vps/ai/models.env | cut -d= -f2)" || _vps_die "The text model is not loaded on the server yet"
       - name: Report, rewrite, report again
-        working-directory: web
         env:
           LOCAL_LLM_URL: http://127.0.0.1:11434
         run: |
+          cd web   # not working-directory: the default shell wrapper is .github/ci-run.sh, a path from the repository root
           set -a; . ../infra/vps/ai/models.env; set +a
           node --experimental-strip-types --no-warnings scripts/seo/ai-text-report.mjs --out /tmp/before.md
           node --experimental-strip-types --no-warnings scripts/seo/ai-text-rewrite.mjs --limit 1000 | tee /tmp/rewrite.txt
