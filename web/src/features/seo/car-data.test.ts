@@ -108,3 +108,19 @@ test('rivals and events sections name only what the inputs hold, with their sour
   assert.match(text, /Add-ons you can book with the 2023 Toyota RAV4: winter tire \$15 a day/);
   assert.match(text, /You can pay by Interac e-Transfer/);
 });
+
+test('costs and value sections print only recorded or dated entries (REQ-678)', () => {
+  const facts = { brand: 'CarmaCars', minAge: 21, youngBands: [], licenceClasses: ['G'], otherLicenceReview: false, depositTiersCents: [50000], tollFeeCents: null, additionalDriverBps: null,
+    deductibleCents: null, hstBps: 1300, maxDays: 30, weekFrom: 7, coverOptions: [], airports: [] };
+  const base = { path: '/x', facts, cars: [], vehicle: { name: '2023 Toyota RAV4', specs: [S('length_mm', '4600')] } };
+  assert.ok(!buildDepth({ ...base, costFacts: { costs: [], value: null } }).sections.some((x) => x.id === 'costs' || x.id === 'value'));
+  const d = buildDepth({ ...base, costFacts: { costs: [
+    { kind: 'oil', basis: 'recorded', n: 3, amount_cents: 14000, low_cents: 10000, high_cents: 18000, dated_on: '2026-11-02', label: null, source_name: null, source_url: null },
+    { kind: 'tires', basis: 'entered', n: 1, amount_cents: 80000, low_cents: null, high_cents: null, dated_on: '2026-12-01', label: 'Four all-season tires', source_name: 'Example Shop', source_url: 'https://example.test/t' }],
+    value: { black_book_cents: 3000000, n: 2, msrp_cad: 4000000, ask_min_cents: null, ask_max_cents: null } } });
+  const c = d.sections.find((x) => x.id === 'costs')!;
+  assert.deepEqual(c.table!.rows[0], ['Oil change', '$140 ($100 to $180)', 'What it cost CarmaCars, 3 jobs, latest 2026-11-02']);
+  assert.deepEqual(c.table!.rows[1]!.slice(0, 1).concat(c.table!.rows[1]!.slice(2)), ['Four all-season tires', 'Example Shop, 2026-12-01']);
+  assert.match(d.sections.find((x) => x.id === 'value')!.paras[0]!, /\$30,000.*25% below its \$40,000 CAD list price/);
+  assert.ok(d.attributions.includes('Price: https://example.test/t'));
+});

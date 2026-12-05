@@ -10,7 +10,7 @@ import { cityFacts, ETR407 } from './local-data.ts';
 import { drivingScore, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
+export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'costs' | 'value' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -50,6 +50,10 @@ export interface DepthVehicle {
   safety?: { year: number | null; recalls: Array<{ campaign: string; date: string | null; component: string | null; summary: string | null }> | null; complaints: { total: number; components: Array<{ component: string; n: number }> } | null } | null;
   maintenance?: { per_year_cents: number; per_10k_km_cents: number; assumptions: string; source: string; source_url: string } | null;
 }
+export interface CostFacts {
+  costs: Array<{ kind: 'oil' | 'tires' | 'rims'; basis: 'recorded' | 'entered'; n: number; amount_cents: number; low_cents: number | null; high_cents: number | null; dated_on: string; label: string | null; source_name: string | null; source_url: string | null }>;
+  value: { black_book_cents: number | null; n: number; msrp_cad: number | null; ask_min_cents: number | null; ask_max_cents: number | null } | null;
+}
 export interface DepthInput {
   path: string; facts: DepthFacts;
   /** the page's own cars (sample cars are left out of prices); fallback: the nearest similar cars when the page has none */
@@ -59,6 +63,8 @@ export interface DepthInput {
   compare?: { company: string; versus: boolean } | null;
   /** same-year, same-class models of other makes from the catalog (public.vehicle_rivals), and the events of /events with their sources */
   rivals?: Array<{ name: string; path: string; l100: number | null; vclass: string | null }>;
+  /** public.vehicle_cost_facts: what the model's oil, tires and rims cost us (recorded) or an Admin entered (dated source), and its value (Black Book, asking prices) */
+  costFacts?: CostFacts | null;
   events?: Array<{ name: string; city: string; when: string; path: string; sourceName: string; sourceUrl: string }>;
   related?: { cars?: Array<{ href: string; label: string }>; places?: Array<{ href: string; label: string }>; guides?: Array<{ href: string; label: string }> };
   topic?: string;
@@ -300,6 +306,21 @@ export function buildDepth(x: DepthInput): DepthText {
       if (ds) { sections.push({ id: 'driving-score', heading: `${v.name}: driving score`, paras: [T(`The ${v.name} scores ${ds.score} out of 10 as a rental to drive, ${ds.basis}.`)] }); faq.push({ question: `What is the driving score of the ${v.name}?`, answer: `${ds.score} out of 10, ${ds.basis}.` }); }
       const pk = ratings.find((r) => r.label === 'Parkability');
       if (pk) faq.push({ question: `Is the ${v.name} easy to park?`, answer: `It scores ${pk.score} out of 10 for parkability (${pk.basis}).` });
+    }
+    const cf = x.costFacts;
+    if (cf?.costs.length) {
+      const KIND = { oil: 'Oil change', tires: 'Tires', rims: 'Rims' } as const;
+      const rows = cf.costs.map((c) => [c.label ?? KIND[c.kind], c.basis === 'entered' ? money(c.amount_cents) : `${money(c.amount_cents)}${c.n > 1 && c.low_cents !== null && c.high_cents !== null ? ` (${money(c.low_cents)} to ${money(c.high_cents)})` : ''}`,
+        c.basis === 'entered' ? `${c.source_name}, ${c.dated_on}` : `What it cost CarmaCars, ${c.n} ${c.n === 1 ? 'job' : 'jobs'}, latest ${c.dated_on}`]);
+      sections.push({ id: 'costs', heading: `${v.name}: oil, tire and rim costs`, paras: [T('Prices before HST. "What it cost CarmaCars" is the middle price of our own recorded jobs on this make and model; the others are a shop\'s price with its source and date. A price today can differ.')], table: { head: ['Item', 'Cost', 'From'], rows } });
+      for (const c of cf.costs) if (c.source_url) attributions.push(`Price: ${c.source_url}`);
+    }
+    const cv = cf?.value;
+    if (cv && (cv.black_book_cents || cv.ask_min_cents)) {
+      const paras: string[] = [];
+      if (cv.black_book_cents) paras.push(T(`The Canadian Black Book average trade-in value of our ${v.name}${cv.n > 1 ? ` (${cv.n} cars)` : ''} is ${money(cv.black_book_cents)}${cv.msrp_cad ? `, ${Math.round((1 - cv.black_book_cents / cv.msrp_cad) * 100)}% ${cv.black_book_cents <= cv.msrp_cad ? 'below' : 'above'} its ${money(cv.msrp_cad)} CAD list price` : ''}.`));
+      if (cv.ask_min_cents) paras.push(T(`${cv.ask_max_cents && cv.ask_max_cents !== cv.ask_min_cents ? `Our cars of this model for sale are asking ${money(cv.ask_min_cents)} to ${money(cv.ask_max_cents)}` : `A car of this model for sale from us is asking ${money(cv.ask_min_cents)}`}.`));
+      sections.push({ id: 'value', heading: `${v.name}: value`, paras });
     }
     const rv = x.rivals ?? [];
     if (rv.length) {

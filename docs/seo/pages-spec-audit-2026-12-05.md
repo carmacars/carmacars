@@ -50,8 +50,13 @@ vehicle_specs, not the template, is the main gap. NHTSA recall reads returned 40
 3. Luggage fit tool from cargo_l, suitcases and seats.
 4. Widen the spec load to every model of the matrix, then the sections above fill on their own.
 
-## Still open after Dec 5 (each needs a source, none is invented)
+## Dec 5 later: built from our own data (migration 5971)
 
-Oil (grade and capacity), tire and rim prices, value and depreciation, competitors and events on vehicle pages have no
-free, structured, citable source in the repo or the feeds loaded. Each needs the owner's pick of a source or a licensed
-dataset before a page may state a number. Events: event pages exist; linking them from vehicle pages needs a place match.
+Oil, tire and rim costs: the median of CarmaCars' recorded maintenance jobs (company_expenses: maint_oil, maint_tires, rims by
+their text) on the same make and model, with the job count, range and latest date, labelled "what it cost CarmaCars". Prices
+an Admin types (Admin > Marketing > Page costs, with source and date) show beside them. Value: Canadian Black Book average of
+our cars of the model year against the MSRP in vehicle_specs, and asking prices of our cars for sale. Competitors: same year and
+EPA class of other makes (5970). Events: /events rows with their sources. Honest state of the data on Dec 5: the live expense
+list holds one maintenance row (a safety and tire job), so most pages show none of these until jobs are recorded in the
+maintenance tracker or prices are entered. The fleet's purchase price is not stored in the database (only Black Book value,
+replacement value and asking price), so depreciation is Black Book against MSRP, not against purchase price.

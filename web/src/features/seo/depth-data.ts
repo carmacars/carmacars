@@ -49,6 +49,10 @@ export const getMaintenance = cache(async (make: string, segment: string | null)
   try { return ((await rpc('maintenance_cost_for', { p_make: make, p_segment: segment }, SR)) ?? null) as unknown as DepthVehicle['maintenance']; } catch { return null; }
 });
 
+export const getCostFacts = cache(async (make: string, model: string, year: number | null): Promise<DepthInput['costFacts']> => {
+  try { return ((await rpc('vehicle_cost_facts' as never, { p_make: make, p_model: model, p_year: year } as never, SR)) ?? null) as unknown as DepthInput['costFacts']; } catch { return null; }
+});
+
 export const getRivals = cache(async (make: string, model: string, year: number | null): Promise<NonNullable<DepthInput['rivals']>> => {
   if (!year) return [];
   try { return (((await rpc('vehicle_rivals' as never, { p_make: make, p_model: model, p_year: year } as never, SR)) ?? []) as unknown as NonNullable<DepthInput['rivals']>); } catch { return []; }
@@ -72,10 +76,10 @@ export function depthCar(c: CarRow): DepthCar {
  *  (and trim), our matching cars (else the nearest similar ones), the requirements and related links. */
 export async function vehicleDepth(o: { path: string; name: string; make: string; model: string; year: number | null; trim?: string | null; segment: string | null;
   inv: { exact: CarRow[]; same_model: CarRow[]; similar: CarRow[] }; l100?: number | null; kwh100?: number | null; safety?: DepthVehicle['safety']; related?: Array<{ href: string; label: string }>; compare?: { company: string; versus: boolean } | null }) {
-  const [facts, specs, maint, rivals, events] = await Promise.all([getDepthFacts(), getSpecs(o.make, o.model, o.year), getMaintenance(o.make, o.segment), getRivals(o.make, o.model, o.year), getEvents()]);
+  const [facts, specs, maint, rivals, events, costFacts] = await Promise.all([getDepthFacts(), getSpecs(o.make, o.model, o.year), getMaintenance(o.make, o.segment), getRivals(o.make, o.model, o.year), getEvents(), getCostFacts(o.make, o.model, o.year)]);
   const mine = specs.filter((r) => !r.trim || !o.trim || r.trim.toLowerCase() === o.trim.toLowerCase());
   return buildDepth({ path: o.path, facts, cars: o.inv.exact.map(depthCar), fallbackCars: [...o.inv.same_model, ...o.inv.similar].map(depthCar),
-    vehicle: { name: o.name, specs: mine, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint, safety: o.safety ?? null }, compare: o.compare ?? null, rivals, events: upcomingEvents(events),
+    vehicle: { name: o.name, specs: mine, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint, safety: o.safety ?? null }, compare: o.compare ?? null, rivals, events: upcomingEvents(events), costFacts,
     related: { cars: [...o.inv.exact, ...o.inv.same_model, ...o.inv.similar].slice(0, 8).map((c) => ({ href: c.path, label: `${depthCar(c).name} for rent` })),
       places: o.related ?? [] } });
 }

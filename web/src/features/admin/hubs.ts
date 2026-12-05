@@ -86,7 +86,7 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/marketing/calendar', label: 'Content calendar' }] },
   { key: 'channels', label: 'Channels', tabs: [{ href: '/admin/marketing/channels', label: 'Listing channels' }, { href: '/admin/marketing/report', label: 'Bookings by channel' },
     // release 36: the events with a "Rent a car for" page
-    { href: '/admin/marketing/events', label: 'Event pages' },
+    { href: '/admin/marketing/events', label: 'Event pages' }, { href: '/admin/marketing/costs', label: 'Page costs' },
     // 1860: Search Console clicks against the goal, queries, pages and indexing
     { href: '/admin/marketing/seo', label: 'SEO' },
     // r41 (2520): the weekly email and the new car emails to everyone who gave us their email
