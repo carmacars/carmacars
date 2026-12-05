@@ -92,3 +92,19 @@ test('driving score, luggage fit and renter types come only from the car\'s own 
   assert.deepEqual(types, ['Families', 'Airport trips with luggage', 'Daily commuting and rideshare drivers', 'City driving and tight parking']);
   assert.deepEqual(renterTypes([S('length_mm', '5000')]), []);
 });
+
+test('rivals and events sections name only what the inputs hold, with their sources (REQ-678)', () => {
+  const facts = { brand: 'CarmaCars', minAge: 21, youngBands: [], licenceClasses: ['G'], otherLicenceReview: false, depositTiersCents: [50000], tollFeeCents: null, additionalDriverBps: null,
+    deductibleCents: null, hstBps: 1300, maxDays: 30, weekFrom: 7, coverOptions: [], airports: [], payments: ['Interac e-Transfer'], addOns: [{ label: 'Winter tire', unit: 'per_day', amountCents: 1500, capCents: 15000 }] };
+  const base = { path: '/x', facts, cars: [], vehicle: { name: '2023 Toyota RAV4', specs: [S('length_mm', '4600')] } };
+  const none = buildDepth(base);
+  assert.ok(!none.sections.some((x) => x.id === 'rivals' || x.id === 'events'));
+  const d = buildDepth({ ...base, rivals: [{ name: 'Honda CR-V', path: '/rent/honda/cr-v/2023', l100: 7.6, vclass: 'Small Sport Utility Vehicle' }],
+    events: [{ name: 'CNE', city: 'Toronto', when: '2026-08-14 to 2026-09-07', path: '/events/cne', sourceName: 'CNE', sourceUrl: 'https://example.test/cne' }] });
+  assert.match(d.sections.find((x) => x.id === 'rivals')!.paras[0]!, /Honda CR-V \(7\.6 L\/100 km combined\)/);
+  assert.match(d.sections.find((x) => x.id === 'events')!.paras[0]!, /CNE, Toronto/);
+  assert.ok(d.attributions.includes('Events: https://example.test/cne'));
+  const text = d.sections.find((x) => x.id === 'car')!.paras.join(' ');
+  assert.match(text, /Add-ons you can book with the 2023 Toyota RAV4: winter tire \$15 a day/);
+  assert.match(text, /You can pay by Interac e-Transfer/);
+});

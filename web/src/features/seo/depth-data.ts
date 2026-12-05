@@ -2,9 +2,10 @@ import 'server-only';
 import { cache } from 'react';
 import { rpc } from '@/lib/db/repo';
 import { getFacts, getSettings, listItems } from '@/lib/site';
+import { getEvents, type SeoEvent } from '@/features/events/data';
 import { cardPaymentsOn } from '@/server/card-provider';
 import type { CarRow } from '@/lib/types';
-import { buildDepth, type DepthCar, type DepthFacts, type DepthPoi, type DepthSpec, type DepthVehicle } from './depth';
+import { buildDepth, type DepthCar, type DepthFacts, type DepthInput, type DepthPoi, type DepthSpec, type DepthVehicle } from './depth';
 
 // The reads behind the depth sections (release 35, part M): the site's facts once per request, and the sourced page
 // data (vehicle_specs, vehicle_maintenance_costs, place_pois, migration 1100) as the server. A read that fails or is
@@ -48,6 +49,18 @@ export const getMaintenance = cache(async (make: string, segment: string | null)
   try { return ((await rpc('maintenance_cost_for', { p_make: make, p_segment: segment }, SR)) ?? null) as unknown as DepthVehicle['maintenance']; } catch { return null; }
 });
 
+export const getRivals = cache(async (make: string, model: string, year: number | null): Promise<NonNullable<DepthInput['rivals']>> => {
+  if (!year) return [];
+  try { return (((await rpc('vehicle_rivals' as never, { p_make: make, p_model: model, p_year: year } as never, SR)) ?? []) as unknown as NonNullable<DepthInput['rivals']>); } catch { return []; }
+});
+
+/** The events of /events that are still ahead (a dated event not yet over, or one with usual months), six at most, with their sources. */
+export function upcomingEvents(all: SeoEvent[], now = new Date()): NonNullable<DepthInput['events']> {
+  const today = now.toISOString().slice(0, 10);
+  return all.filter((e) => (e.ends_on ?? e.starts_on ?? '9999-12-31') >= today).sort((a, b) => (a.starts_on ?? '9999').localeCompare(b.starts_on ?? '9999') || a.sort_order - b.sort_order).slice(0, 6)
+    .map((e) => ({ name: e.name, city: e.city, when: e.starts_on ? `${e.starts_on}${e.ends_on && e.ends_on !== e.starts_on ? ` to ${e.ends_on}` : ''}` : `usually ${e.usual_months}`, path: `/events/${e.slug}`, sourceName: e.source_name, sourceUrl: e.source_url }));
+}
+
 /** A fleet car as the depth sections read it. */
 export function depthCar(c: CarRow): DepthCar {
   return { name: [c.year, c.make, c.model, c.trim].filter(Boolean).join(' '), path: c.path, dailyCents: c.daily_rate_cents, weeklyCents: c.weekly_rate_cents,
@@ -59,10 +72,10 @@ export function depthCar(c: CarRow): DepthCar {
  *  (and trim), our matching cars (else the nearest similar ones), the requirements and related links. */
 export async function vehicleDepth(o: { path: string; name: string; make: string; model: string; year: number | null; trim?: string | null; segment: string | null;
   inv: { exact: CarRow[]; same_model: CarRow[]; similar: CarRow[] }; l100?: number | null; kwh100?: number | null; safety?: DepthVehicle['safety']; related?: Array<{ href: string; label: string }>; compare?: { company: string; versus: boolean } | null }) {
-  const [facts, specs, maint] = await Promise.all([getDepthFacts(), getSpecs(o.make, o.model, o.year), getMaintenance(o.make, o.segment)]);
+  const [facts, specs, maint, rivals, events] = await Promise.all([getDepthFacts(), getSpecs(o.make, o.model, o.year), getMaintenance(o.make, o.segment), getRivals(o.make, o.model, o.year), getEvents()]);
   const mine = specs.filter((r) => !r.trim || !o.trim || r.trim.toLowerCase() === o.trim.toLowerCase());
   return buildDepth({ path: o.path, facts, cars: o.inv.exact.map(depthCar), fallbackCars: [...o.inv.same_model, ...o.inv.similar].map(depthCar),
-    vehicle: { name: o.name, specs: mine, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint, safety: o.safety ?? null }, compare: o.compare ?? null,
+    vehicle: { name: o.name, specs: mine, l100: o.l100 ?? null, kwh100: o.kwh100 ?? null, maintenance: maint, safety: o.safety ?? null }, compare: o.compare ?? null, rivals, events: upcomingEvents(events),
     related: { cars: [...o.inv.exact, ...o.inv.same_model, ...o.inv.similar].slice(0, 8).map((c) => ({ href: c.path, label: `${depthCar(c).name} for rent` })),
       places: o.related ?? [] } });
 }

@@ -10,7 +10,7 @@ import { cityFacts, ETR407 } from './local-data.ts';
 import { drivingScore, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
+export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }> }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -57,6 +57,9 @@ export interface DepthInput {
   place?: DepthPlace | null; pois?: DepthPoi[]; vehicle?: DepthVehicle | null;
   /** a comparison page: the company the searcher compared (named only as that) and whether it is a versus page */
   compare?: { company: string; versus: boolean } | null;
+  /** same-year, same-class models of other makes from the catalog (public.vehicle_rivals), and the events of /events with their sources */
+  rivals?: Array<{ name: string; path: string; l100: number | null; vclass: string | null }>;
+  events?: Array<{ name: string; city: string; when: string; path: string; sourceName: string; sourceUrl: string }>;
   related?: { cars?: Array<{ href: string; label: string }>; places?: Array<{ href: string; label: string }>; guides?: Array<{ href: string; label: string }> };
   topic?: string;
   /** sections the page already has in its own form (the car page's requirements) */
@@ -297,6 +300,17 @@ export function buildDepth(x: DepthInput): DepthText {
       if (ds) { sections.push({ id: 'driving-score', heading: `${v.name}: driving score`, paras: [T(`The ${v.name} scores ${ds.score} out of 10 as a rental to drive, ${ds.basis}.`)] }); faq.push({ question: `What is the driving score of the ${v.name}?`, answer: `${ds.score} out of 10, ${ds.basis}.` }); }
       const pk = ratings.find((r) => r.label === 'Parkability');
       if (pk) faq.push({ question: `Is the ${v.name} easy to park?`, answer: `It scores ${pk.score} out of 10 for parkability (${pk.basis}).` });
+    }
+    const rv = x.rivals ?? [];
+    if (rv.length) {
+      const cls = rv[0]!.vclass;
+      sections.push({ id: 'rivals', heading: `Cars that compete with the ${v.name}`, paras: [T(`Other makes' models of the same model year in the same EPA class${cls ? ` (${cls.toLowerCase()})` : ''}, from the vehicle catalogue: ${list(rv.map((r) => `${r.name}${r.l100 ? ` (${r.l100} L/100 km combined)` : ''}`))}.`)], links: rv.map((r) => ({ href: r.path, label: r.name })) });
+      faq.push({ question: `What cars compete with the ${v.name}?`, answer: T(`${list(rv.map((r) => r.name))}, the other makes of its class and model year.`) });
+    }
+    const ev = x.events ?? [];
+    if (ev.length) {
+      sections.push({ id: 'events', heading: `Events to drive to in a ${v.name}`, paras: [T(`Events on our events page: ${list(ev.map((e) => `${e.name}, ${e.city} (${e.when})`))}.`), `Sources: ${list([...new Set(ev.map((e) => e.sourceName))])}.`], links: ev.map((e) => ({ href: e.path, label: e.name })) });
+      for (const e of ev) attributions.push(`Events: ${e.sourceUrl}`);
     }
     const lf = luggageFit(v.specs);
     if (lf) sections.push({ id: 'luggage-fit', heading: `${v.name}: how much luggage fits`, paras: [T(lf.basis)], table: { head: ['Bag', 'Fits'], rows: lf.rows } });

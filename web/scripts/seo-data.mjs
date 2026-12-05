@@ -72,7 +72,7 @@ const FEEDS = [
   { agency: 'TTC', url: 'ckan:ttc-routes-and-schedules', licence: 'Open Government Licence - Toronto', page: 'https://open.toronto.ca/dataset/ttc-routes-and-schedules/' },
   { agency: 'MiWay', url: 'https://www.miapp.ca/GTFS/google_transit.zip', licence: 'City of Mississauga Open Data Licence', page: 'https://www.mississauga.ca/miway-transit/developer-download/' },
   { agency: 'YRT', url: 'https://www.yrt.ca/google/google_transit.zip', licence: 'York Region Open Data Licence', page: 'https://www.yrt.ca/en/about-us/open-data.aspx' },
-  { agency: 'Brampton Transit', url: 'https://www.brampton.ca/EN/City-Hall/OpenGov/Open-Data-Catalogue/Documents/Google_Transit.zip', licence: 'City of Brampton Open Data Licence', page: 'https://geohub.brampton.ca/' },
+  { agency: 'Brampton Transit', url: 'https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data', licence: 'City of Brampton Open Data Licence', page: 'https://geohub.brampton.ca/' },
   { agency: 'DRT', url: 'https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip', licence: 'Region of Durham Open Data Licence', page: 'https://opendata.durham.ca/' }
 ];
 
