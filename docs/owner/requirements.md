@@ -5638,7 +5638,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-586 Finance hub with on-the-fly invoices
 - Status: done
 - Proof: web/src/features/finance/InvoicesHub.tsx: Finance > Invoices (Admin and Finance role) lists booking (open by booking number), owner and insurer invoices and links to the existing pages; Admin gets New owner invoice
-- Test: web/tests/e2e/finance-invoices-record.spec.ts (written, not yet run: needs the app and database)
+- Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Dec 3 19:00
 - Owner: "live in a finance hub of some sort so that they can be generated on the fly for anything"
 - Rule: Generated invoices live in a finance hub, creatable for anything that needs one, synced to everything.
@@ -5647,7 +5647,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-587 Finance dashboard for cash, e-Transfers and manual card payments
 - Status: in progress
 - Proof: web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; RBC API check (Dec 4): RBC offers a Balance and Transactions API (real-time) and Move Money/Pay APIs at rbcroyalbank.com/business/api, access only through the RBC Advisor, so it waits on Abbas asking his advisor; the bank file import and feed stay until then
-- Test: web/tests/e2e/finance-invoices-record.spec.ts (written, not yet run: needs the app and database)
+- Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Dec 3 19:00
 - Owner: "easily document cash that has been received and to quickly input what its for"
 - Rule: Staff record cash, e-Transfers and manual card payments quickly with what each is for, and initial manual card payments.
@@ -6262,7 +6262,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-654 Every booking shows whether a deposit hold is taken
 - Status: in progress
 - Proof: web/src/features/money/deposit-words.ts depositChip (release 47) beside the status on every booking page for every role (web/src/features/booking-page/BookingPage.tsx)
-- Test: web/tests/e2e/finance-invoices-record.spec.ts (written, not yet run: needs the app and database) checks the deposit chip on a booking title
+- Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Sales can’t easily tell if a hold is taken on a credit card"
 - Rule: Every booking page shows a deposit status chip (held, not held, waived) next to the booking status, for every role.
