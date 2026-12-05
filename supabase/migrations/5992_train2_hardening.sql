@@ -35,8 +35,11 @@ create index if not exists contact_blocks_sender_id_idx on contact_blocks (sende
 
 -- 5. Every in-app alert opens a page (REQ-653, test 99_req653): the default page of the codes the train added
 create or replace function app.alert_default_path(p_code text, p_entity text, p_entity_id uuid) returns text
-language sql immutable set search_path = public, app, pg_temp as $$
+language sql stable set search_path = public, app, pg_temp as $$
   select case p_code
+    when 'renter_booking_reminder' then '/account/bookings' || coalesce((select '/' || b.booking_number from bookings b where b.id = p_entity_id and p_entity = 'booking'), '')
+    when 'staff_agreement_reminder' then '/staff/sign'
+    when 'staff_calendar_invite' then '/staff/calendar'
     when 'admin_call_invite' then '/admin/admin-call'
     when 'investor_notice_received' then '/investor/updates'
     when 'investor_return_paid' then '/investor/statements'

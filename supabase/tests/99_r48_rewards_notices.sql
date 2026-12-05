@@ -242,6 +242,9 @@ select test.rn48_process();
 select test.eq('the birthday and holiday emails are marketing, with nothing missing',
   (select string_agg(category || ':' || cardinality(missing_variables), ',' order by code) from notification_outbox where renter_id = test.id('renter:rn48_m') and code in ('renter_rewards_birthday', 'renter_rewards_holiday')),
   'marketing:0,marketing:0');
+-- the summer email goes only from May 31 to June 20 (5980): run the job on a June day so that email is in the check, whatever day this runs
+select app.job_rewards_notices(timestamptz '2027-06-10 15:00-04');
+select test.rn48_process();
 -- no Rewards email or notice is left with a tag: every merge value the subject, the preheader and the template read is filled
 select test.eq('no leftover {{tag}}: every Rewards email has every value, and no notice shows a tag',
   (select count(*) from notification_outbox o join notification_catalogue c on c.code = o.code
