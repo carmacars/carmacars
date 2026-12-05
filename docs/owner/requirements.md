@@ -7091,3 +7091,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I believe that the phone calls for salespeople weren't working because the numbers were hidden. So make sure there's a workaround for that. You can do the stuff for me for QUO and Twilio. I shouldn't have to do it myself. And an admin settings program, also do that for me as well. Like, there's no way I'm doing all this shit myself. You can do it all for me."
 - Rule: A Sales rep's Call and Text on a lead they hold never fails because of the hidden number. Claude does the Quo, Twilio and Program settings steps for the extensions; Abbas only clicks a final confirm where a platform requires his own click (project rule: account and settings changes end with his click).
 - Done when: A Sales rep calls a lead they hold with a stale or cached masked number and the call starts; the Quo menu option, the Twilio number and the Program setting phone_ext_key are set and a test call to an extension rings that person.
+
+### REQ-775 An Admin records a pickup or past trip on a car with no plate on file
+- Status: in progress
+- Proof: supabase/migrations/5621_req775_admin_passes_missing_plate.sql (check "plate" listed on a pickup and a past trip; only an Admin's override passes it; the plate is still asked)
+- Test: supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql (staff are still refused)
+- Asked: Dec 5 02:49 UTC (Dec 4 9:49 PM Toronto)
+- Owner: "just leave the plate blank then or something, just figure it out." (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: "im gonna figure out the samantha shit the same way that u will idk".
+- Rule: REQ-141 stays (a car is not published without its plate, and the plate is still asked), but an Admin can record a handover on a car with no plate, with a logged reason, when the trip already happened.
+- Done when: CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.

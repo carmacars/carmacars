@@ -8890,5 +8890,17 @@
     "done_when": "A Sales rep calls a lead they hold with a stale or cached masked number and the call starts; the Quo menu option, the Twilio number and the Program setting phone_ext_key are set and a test call to an extension rings that person.",
     "proof": "branch claude/project-thread-2v4rw0, migration 5960 (a lead the Sales person holds gives its number to the server even when the masked text sent no longer matches); the Quo, Twilio and Admin steps wait for the deploy (hold) and are listed in docs/changes/2026-12-04-staff-extensions.md",
     "test": "supabase/tests/99_sales_call_by_record.sql"
+  },
+  {
+    "id": "REQ-775",
+    "title": "An Admin records a pickup or past trip on a car with no plate on file",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 5 02:49 UTC (Dec 4 9:49 PM Toronto)",
+    "owner_quote": "\"just leave the plate blank then or something, just figure it out.\" (CC-10474, the CLA250, no plate on file; the trip already happened.) Same message on Samantha CC-10132: \"im gonna figure out the samantha shit the same way that u will idk\".",
+    "rule": "REQ-141 stays (a car is not published without its plate, and the plate is still asked), but an Admin can record a handover on a car with no plate, with a logged reason, when the trip already happened.",
+    "done_when": "CC-10474 is recorded with no plate; a test covers it; staff other than an Admin are still refused.",
+    "proof": "supabase/migrations/5621_req775_admin_passes_missing_plate.sql (check \"plate\" listed on a pickup and a past trip; only an Admin's override passes it; the plate is still asked)",
+    "test": "supabase/tests/99_req775_missing_plate.sql; supabase/tests/99_r51_plate_later.sql (staff are still refused)"
   }
 ]

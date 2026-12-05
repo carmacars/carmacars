@@ -60,8 +60,8 @@ select test.throws('a listing cannot go published', $$insert into vehicle_listin
 select test.mk_booking('CC-PL1', 'PL1', 'plt_rita', '2031-03-02 10:00', '2031-03-05 10:00', 'confirmed');
 select test.ok('the pickup checklist names the missing plate',
   app.handover_blockers(test.id('plt_admin'), test.id('booking:CC-PL1'), 'pickup') @> '[{"code": "plate"}]');
-select test.throws('an override cannot skip it', format($$select app.handover_override(%L, '{"booking": "CC-PL1", "kind": "pickup", "reason": "Renter is waiting"}')$$, test.id('plt_admin')),
-  '%cannot be overridden%');
+select test.throws('staff cannot override it (5621: only an Admin passes a missing plate)', format($$select app.handover_override(%L, '{"booking": "CC-PL1", "kind": "pickup", "reason": "Renter is waiting"}')$$, test.id('plt_fleet')),
+  '%Only an Admin records a car without its plate%');
 select test.throws('the car is not handed over, and says why', $$update bookings set status = 'on_rent', handed_over_at = now() where id = test.id('booking:CC-PL1')$$, 'Plate needed: add the plate%handed over%');
 
 -- ================================================================ 5. adding the plate clears the step
