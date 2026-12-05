@@ -48,6 +48,7 @@ language sql stable set search_path = public, app, pg_temp as $$
     when 'owner_master_agreement_ready' then '/owner/sign'
     when 'owner_plate_needed' then '/owner/vehicles'
     when 'owner_toll_ticket' then '/owner/vehicles'
+    when p_code like 'owner_stage_%' then '/owner/vehicles'
     when 'renter_continue_request' then '/account/bookings'
     when 'renter_named_to_authority' then '/account/bookings'
     when 'renter_offer_ready' then '/account/bookings'
