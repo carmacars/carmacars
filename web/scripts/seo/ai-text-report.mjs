@@ -15,6 +15,9 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
   const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   for (const it of j.items ?? []) items.push({ file: f, id: it.id ?? it.url ?? '?', kind: it.kind, text: flat(it.copy ?? it).filter((s) => s.length > 20).join(' ') });
 }
+// the newest write-up of an item wins (a later batch file replaces an earlier one), as in seo-import
+const seen = new Map(); for (const it of items) seen.set(`${it.kind}:${it.id}`, it);
+items.splice(0, items.length, ...seen.values());
 const scored = items.map((x) => ({ ...x, s: scoreText(x.text) }));
 const fails = scored.filter((x) => x.s.score >= 35).sort((a, b) => b.s.score - a.s.score);
 const reused = reusedSentences(items.map((x) => x.text));
