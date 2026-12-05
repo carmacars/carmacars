@@ -5,6 +5,8 @@
 -- owner signs and their first insurance invoice is collected (5250), Admin approval); recruit invite links; Admin approval of a salesperson's shift claim; texts with a phone
 -- number blocked and calls flagged with the line. Fixtures start with "rss".
 select test.suite('99 r50 hotfix 2 sales');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 
 select test.mk_user('rss_admin', 'admin');
 select test.mk_user('rss_cs', 'va', 'cs');

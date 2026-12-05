@@ -45,7 +45,7 @@ const FNS: Array<[string, string]> = [['cs', 'Customer service'], ['sales', 'Sal
 export function InviteForm({ owners = [], investors = [], roles = ['staff', 'owner', 'investor'], testId = 'invite-form' }: { owners?: Rec[]; investors?: Rec[]; roles?: string[]; testId?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [f, setF] = useState({ email: '', full_name: '', role: roles[0] ?? 'staff', functions: ['cs'] as string[], sales_work_mode: 'in_person', field_function: 'driver_detailer', owner_id: '', investor_id: '' });
+  const [f, setF] = useState({ email: '', full_name: '', role: roles[0] ?? 'staff', functions: ['cs'] as string[], sales_work_mode: 'in_person', field_function: 'driver_detailer', owner_id: '', investor_id: '', phone: '', city: '', started_on: '' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [agr, setAgr] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -56,13 +56,14 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
   const submit = () => start(async () => {
     const staff = f.role === 'staff';
     const r = await inviteAccount({ email: f.email, full_name: f.full_name, role: f.role, functions: staff ? f.functions : undefined,
-      work_mode: staff && f.functions.includes('sales') ? f.sales_work_mode as 'in_person' | 'remote' : undefined, field_function: staff && f.functions.includes('field') ? f.field_function : undefined,
+      work_mode: staff && f.functions.includes('sales') ? f.sales_work_mode as 'in_person' | 'remote' : undefined,
+      basic: staff ? { phone: f.phone.trim() || undefined, city: f.city.trim() || undefined, country: f.city.trim() ? 'CA' : undefined, started_on: f.started_on || undefined } : undefined, field_function: staff && f.functions.includes('field') ? f.field_function : undefined,
       owner_id: f.role === 'owner' ? f.owner_id : undefined, investor_id: f.role === 'investor' ? f.investor_id : undefined });
     if (r.ok) {
       setErrs({});
       setAgr(f.role === 'staff' ? r.data.user_id : null);
       setMsg({ ok: true, text: r.data.existed ? `${r.data.email} already signs in to CarmaCars: the role is added and no email was sent. Use Send password link if they need one.` : `Invitation sent to ${r.data.email}. The link works for 24 hours; send a new one from the list if it runs out.` });
-      setF({ ...f, email: '', full_name: '', owner_id: '', investor_id: '' });
+      setF({ ...f, email: '', full_name: '', owner_id: '', investor_id: '', phone: '', city: '', started_on: '' });
       router.refresh();
     } else { setErrs((r as { fieldErrors?: Record<string, string> }).fieldErrors ?? {}); setMsg({ ok: false, text: r.message }); }
   });
@@ -88,6 +89,9 @@ export function InviteForm({ owners = [], investors = [], roles = ['staff', 'own
           </select>{err('investor_id')}</div>}
         <div className="field ad-field"><label className="label" htmlFor="inv-n">Name</label><input className="input" id="inv-n" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} aria-invalid={!!errs.full_name || undefined} />{err('full_name')}</div>
         <div className="field ad-field"><label className="label" htmlFor="inv-e">Email</label><input className="input" id="inv-e" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={!!errs.email || undefined} />{err('email')}</div>
+        {f.role === 'staff' && <><div className="field ad-field"><label className="label" htmlFor="inv-ph">Phone (optional)</label><input className="input" id="inv-ph" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
+          <div className="field ad-field"><label className="label" htmlFor="inv-ci">City in Canada (optional)</label><input className="input" id="inv-ci" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
+          <div className="field ad-field"><label className="label" htmlFor="inv-sd">Start date (optional)</label><input className="input" id="inv-sd" type="date" value={f.started_on} onChange={(e) => setF({ ...f, started_on: e.target.value })} /></div></>}
         {f.role === 'staff' && <fieldset className="field ad-field" data-testid="inv-functions"><legend className="label">Staff work</legend>
           {FNS.map(([k, l]) => <label key={k} className="check"><input type="checkbox" value={k} checked={f.functions.includes(k)} onChange={(e) => setF({ ...f, functions: e.target.checked ? [...f.functions, k] : f.functions.filter((c) => c !== k) })} /><span className="small">{l}</span></label>)}{err('functions')}</fieldset>}
         {f.role === 'staff' && f.functions.includes('sales') && <div className="field ad-field"><label className="label" htmlFor="inv-m">Sales work</label>

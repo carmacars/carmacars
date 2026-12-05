@@ -2,6 +2,8 @@
 -- (an onboarding step), standing weekly shifts, the minimum and its nag, unclaimed slot alerts with suggestions, the board's
 -- counts, and the role checks. Fixtures "r35sp"; example.test only.
 select test.suite('99 r35sp shift picker');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 update program_settings set field_jobs_auto = false, field_jobs_auto_assign = 'none', academy_gate = true,

@@ -38690,6 +38690,7 @@ export type Database = {
       admin_do: { Args: { p_admin: string; p_action: string; p?: Json }; Returns: Json };
       admin_gate: { Args: { p_user: string }; Returns: Json };
       admin_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
+      manager_invite_account: { Args: { p_admin: string; p: Json }; Returns: Json };
       admin_issue_tracker_install_invoices: { Args: { p_admin: string; p_owner?: string; p_vehicles?: string[] }; Returns: Json };
       admin_issue_upfront_invoices: { Args: { p_owner: string; p_admin: string; p_vehicles?: string[] }; Returns: Json };
       admin_list: { Args: { p_admin: string; p_rel: string; p?: Json }; Returns: Json };

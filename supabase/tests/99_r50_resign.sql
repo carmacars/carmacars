@@ -3,6 +3,8 @@
 -- the emails, the Admin's last day change and End access, the job that ends the access after the last day, the immediate
 -- end for someone in onboarding, the connector's list_staff. Fixtures "rs50".
 select test.suite('99 r50 resign: resign, withdraw, who may act, shifts back to the queue, one To do, the job, onboarding');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 -- process_events() takes the oldest notify_event_batch (500) events: the events earlier files left unprocessed (in a slice, a
 -- backlog of some thousands) would hold this file's emails back. They are not this file's: mark them done first.
 update app_events set processed_at = now(), process_note = 'test: left by an earlier file' where processed_at is null;
@@ -55,14 +57,14 @@ select test.ok('audited', exists (select 1 from audit_log where action = 'staff_
 select test.eq('they keep their access until the last day', (select status from users where id = test.id('rs50_field')), 'active');
 select test.throws('one pending resignation a person', format($$select app.staff_resign(%L, '{}'::jsonb)$$, test.id('rs50_field')), 'already in');
 
--- the shifts and jobs after the last day go back to the queue; before it they stay
+-- 5671 (REQ-525): the shifts and jobs after the day of the request go back to the queue, not only those after the last day
 select test.ok('the shift after the last day is cancelled', (select cancelled_at is not null from field_shift_plans where id = test.id('rs50_plan12')));
-select test.ok('the shift before the last day stays theirs', (select cancelled_at is null from field_shift_plans where id = test.id('rs50_plan3')));
+select test.ok('the shift before the last day but after the request is cancelled too', (select cancelled_at is not null from field_shift_plans where id = test.id('rs50_plan3')));
 select test.eq('the job after the last day is unassigned', (select assigned_to from field_jobs where id = test.id('rs50_job12')), null::uuid);
-select test.eq('the job before the last day stays theirs', (select assigned_to from field_jobs where id = test.id('rs50_job3')), test.id('rs50_field'));
-select test.eq('what went back is on the record', (test.rs50_r('rs50_field')).released ->> 'shifts', '1');
-select test.throws('no new shift after their last day', format($$select app.field_shift_book(%L, %L, %L)$$, test.id('rs50_field'), test.id('rs50_slot13'), test.id('rs50_field')), 'after your last day');
-select test.throws('no job after their last day', format($$select app.assign_field_job(%L, %L, %L)$$, test.id('rs50_job12'), test.id('rs50_field'), test.id('rs50_admin')), 'after their last day');
+select test.eq('the job after the request day is unassigned too', (select assigned_to from field_jobs where id = test.id('rs50_job3')), null::uuid);
+select test.eq('what went back is on the record', (test.rs50_r('rs50_field')).released ->> 'shifts', '2');
+select test.throws('no new shift after the request day', format($$select app.field_shift_book(%L, %L, %L)$$, test.id('rs50_field'), test.id('rs50_slot13'), test.id('rs50_field')), 'after the day of the resignation');
+select test.throws('no job after the request day', format($$select app.assign_field_job(%L, %L, %L)$$, test.id('rs50_job12'), test.id('rs50_field'), test.id('rs50_admin')), 'after the day they resigned');
 
 -- one To do
 select test.eq('one offboarding To do', (select count(*) from tasks where task_type = 'staff_offboarding' and related_id = (test.rs50_r('rs50_field')).id), 1::bigint);

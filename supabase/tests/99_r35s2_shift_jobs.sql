@@ -2,6 +2,8 @@
 -- shifts (who does them, claiming, sharing, giving up, swapping, Fleet's moves, the alert), the showroom v2 and the image model's
 -- limit, failed photos made again, and marketing scenes. Fixtures start with "s2"; every address is example.test.
 select test.suite('99 r35s2 shift jobs, showroom v2, photos, marketing scenes');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 delete from field_shift_offers; delete from field_shift_plans;

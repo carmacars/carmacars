@@ -64,11 +64,11 @@ select app.job_admin_call((select at from r5ac_at) - interval '20 hours');
 update admin_call_decks set built_at = least(built_at, (select at from r5ac_at) - interval '3 hours 1 minute') where week_of = app.admin_call_week((select at from r5ac_at));
 select test.eq('the job built this week''s deck', (select count(*) from admin_call_decks where week_of = app.admin_call_week((select at from r5ac_at))), 1::bigint);
 select test.eq('with the 14 sections', (select array_agg(x ->> 'key' order by o) from admin_call_decks d, jsonb_array_elements(d.slides) with ordinality t(x, o) where d.week_of = app.admin_call_week((select at from r5ac_at))),
-  array['shifts', 'hours', 'academy', 'hiring', 'social', 'numbers', 'owners', 'deposits', 'insurance', 'claims', 'money', 'tolls', 'fleet', 'todos']);
+  array['plan_week', 'hours', 'academy', 'hiring', 'social', 'numbers', 'owners', 'deposits', 'insurance', 'claims', 'money', 'tolls', 'fleet', 'todos']);
 create temp table r5ac_deck as select * from admin_call_decks where week_of = app.admin_call_week((select at from r5ac_at));
 create function test.r5ac_items(p_kind text) returns setof jsonb language sql as $$
   select i from r5ac_deck d, jsonb_array_elements(d.slides) x, jsonb_array_elements(coalesce(x -> 'items', '[]'::jsonb)) i where i ->> 'kind' = p_kind $$;
-select test.ok('the shift claim is on it, with its person', exists (select 1 from test.r5ac_items('shift') i where i ->> 'key' = 'shift:' || test.id('r5ac_plan') and i ->> 'label' = 'R5ac Field'));
+select test.ok('the shift step is Plan next week''s shifts: it links to the planner and holds no claim to approve (5675)', exists (select 1 from r5ac_deck d, jsonb_array_elements(d.slides) x where x ->> 'key' = 'plan_week' and x ->> 'href' = '/admin/field-jobs/plan' and not (x ? 'items')) and not exists (select 1 from test.r5ac_items('shift')));
 select test.ok('the To do needing a decision', exists (select 1 from test.r5ac_items('todo') i where i ->> 'label' = 'R5ac: choose the new insurer'));
 select test.ok('the prepared money action, not in the To dos', exists (select 1 from test.r5ac_items('money') i where i ->> 'label' = 'R5ac: refund of $40.00')
   and not exists (select 1 from test.r5ac_items('todo') i where i ->> 'label' = 'R5ac: refund of $40.00'));
@@ -88,15 +88,13 @@ select test.ok('with the reason', (select completion_note from tasks where dedup
 select test.r5ac('r5ac_boss', 'admin_do', 'admin_call_decide', jsonb_build_object('deck', (select id from r5ac_deck), 'key', 'money:' || (select id from tasks where dedupe_key = 'r5ac:money'), 'decision', 'approve'));
 select test.eq('a money action approved stays open: no money moves here', (select status from tasks where dedupe_key = 'r5ac:money'), 'open');
 select test.ok('marked approved and urgent', (select priority = 'urgent' and detail like '%Approved in the Admin call%no money moved yet%' from tasks where dedupe_key = 'r5ac:money'));
-select test.r5ac('r5ac_admin', 'admin_do', 'admin_call_decide', jsonb_build_object('deck', (select id from r5ac_deck), 'key', 'shift:' || test.id('r5ac_plan'), 'decision', 'deny'));
-select test.ok('a shift claim denied is taken off the shift', (select cancelled_at is not null and cancel_reason = 'Taken off in the Admin call' from field_shift_plans where id = test.id('r5ac_plan')));
-select test.throws('each item is decided once', format($$select test.r5ac('r5ac_boss', 'admin_do', 'admin_call_decide', '{"deck":"%s","key":"shift:%s","decision":"approve"}')$$,
-  (select id from r5ac_deck), test.id('r5ac_plan')), '%Already decided%');
+select test.throws('each item is decided once', format($$select test.r5ac('r5ac_boss', 'admin_do', 'admin_call_decide', '{"deck":"%s","key":"money:%s","decision":"approve"}')$$,
+  (select id from r5ac_deck), (select id from tasks where dedupe_key = 'r5ac:money')), '%Already decided%');
 select test.throws('only an item of the deck', format($$select test.r5ac('r5ac_admin', 'admin_do', 'admin_call_decide', '{"deck":"%s","key":"todo:%s","decision":"approve"}')$$,
   (select id from r5ac_deck), gen_random_uuid()), '%not on this deck%');
 select test.ok('the page shows each decision with who took it',
-  (select i ->> 'decision' = 'deny' and i ->> 'decided_by' = 'R5ac Admin' from jsonb_array_elements(test.r5ac('r5ac_admin', 'admin_read', 'admin_call', '{}') #> '{deck,slides}') x,
-     jsonb_array_elements(x -> 'items') i where i ->> 'key' = 'shift:' || test.id('r5ac_plan')));
+  (select i ->> 'decision' = 'approve' and i ->> 'decided_by' is not null from jsonb_array_elements(test.r5ac('r5ac_admin', 'admin_read', 'admin_call', '{}') #> '{deck,slides}') x,
+     jsonb_array_elements(x -> 'items') i where i ->> 'key' = 'money:' || (select id from tasks where dedupe_key = 'r5ac:money')));
 select test.r5ac('r5ac_admin', 'admin_do', 'admin_call_note', jsonb_build_object('deck', (select id from r5ac_deck), 'key', 'numbers', 'note', 'Push the airport page'));
 select test.eq('a note on a slide', (select x ->> 'note' from jsonb_array_elements(test.r5ac('r5ac_admin', 'admin_read', 'admin_call', '{}') #> '{deck,slides}') x where x ->> 'key' = 'numbers'), 'Push the airport page');
 
