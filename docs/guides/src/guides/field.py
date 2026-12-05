@@ -192,8 +192,8 @@ def build():
     g.task('Shoot the listing photos')
     g.steps([
         f'Open the photo shoot job and read the tips: daylight, a plain background, the phone held landscape. Press {B("I have read this")}.',
-        'The shot list: each photo with a short description. The bar shows how many required photos you have.',
-        f'Press {B("Take photo")} for each shot (or {B("From photos")} to pick one you took). {B("Retake")} to redo one.',
+        f'Press {B("Add photos")} and choose up to 30 photos at once, in any order (on a computer, drop them on the box). The count shows how many the car has, for example 12 of 30. No position is required: each photo is sorted to its angle.',
+        f'Want a checklist? Open {B("Shot guide")} and press {B("Take photo")} for each angle (or {B("From photos")}). {B("Retake")} redoes one. A photo that is not right: {B("Remove")}.',
         f'An upload failed? Press {B("Send again")}. Then press {B("Submit for listing")}.',
     ], shot=S('field/06-photo-shoot-capture-phone', 0, 1000, 390, 1730, hdr=False, pins=[(1, 350, 1250), (2, 350, 1495), (3, 113, 1710)]))
     g.tip('Keep other cars\' plates out of the frame. The reviewer covers this car\'s plate before the listing goes live.')

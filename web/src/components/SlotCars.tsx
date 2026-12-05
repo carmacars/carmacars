@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { SlotPicture } from '@/components/Picture';
+import { SlotCredit, SlotPicture } from '@/components/Picture';
 import { photoUrl } from '@/lib/photo';
 import { carPlace, slotScene, type SiteCutout } from '@/lib/slot-cars';
 import type { SlotPhoto } from '@/lib/types';
@@ -44,6 +44,7 @@ export function SlotCars({ slot, photo, cutouts, rotate = false, eager = false, 
           );
         })}
       </span>
+      <SlotCredit p={photo} />
     </span>
   );
 }

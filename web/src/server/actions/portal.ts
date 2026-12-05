@@ -419,7 +419,7 @@ export async function extensionPayLink(number: string, extensionId: string): Pro
  *  approved, but the card was declined (pay with another card or call). */
 export interface ExtendOutcome { state: 'paid' | 'approved' | 'requested' | 'link'; newReturnAt: string; totalCents: number; extensionId?: string; url?: string; message?: string }
 export async function extendWithOption(number: string, option: string): Promise<R<ExtendOutcome>> {
-  if (!['1h', '3h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
+  if (!['1h', '3h', '6h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
   try {
     const { userId, b } = await mine(number);
     const r = (await rpc('renter_extend_option', { p_booking: b.id, p_by: userId, p_option: option }, SR)) as unknown as { extension_id: string; status: string; new_return_at: string; total_cents: number };

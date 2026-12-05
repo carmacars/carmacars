@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, db, noOverflow } from './helpers';
 
-// REQ-483 (5675): an Admin plans next week's field shifts on one screen and publishes the week. A shift made there is a draft
+// REQ-483 (5675, 5852): an Admin plans next week's field shifts on one screen and publishes the week. A shift made there is a draft
 // (staff do not see it); Publish makes it live; the Admin call deck has the step "Plan next week's shifts".
 type Sql = ReturnType<typeof db>;
 const PW = 'correct horse battery';
