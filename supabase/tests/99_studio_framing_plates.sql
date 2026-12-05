@@ -38,6 +38,8 @@ select test.ok('still none', (select plate_suggestion is null from vehicle_photo
 -- the new photo lands: framed studio_v4; a suggestion stored by then (any way) is dropped
 -- the worker claims a few jobs at a time and other files may have left jobs ahead of this one: claim until ours comes
 create temp table s60c (id uuid);
+-- another file may leave the day's photo budget at 0, and the claim then passes photo steps over
+update program_settings set photo_daily_budget_microusd = 10000000 where id = (app.settings()).id;
 do $$
 declare j record; v_n integer; v_i integer := 0;
 begin
