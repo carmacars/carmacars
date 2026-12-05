@@ -473,10 +473,6 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # the Quo phone line (0085): the CarmaCars workspace's key; kept in the vault too (deploy_quo_api_key)
       QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
-      # REQ-776: Google Wallet passes (the issuer id, the service account email and key; kept in the vault as deploy_google_wallet_*)
-      GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
-      GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
-      GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
       # r35 (0970): the site's Call button; r44 (2790): calls made and taken in the browser. TWILIO_AUTH_TOKEN is required
       # (every Twilio webhook is signed); TWILIO_TWIML_APP_SID is optional (the site finds or makes its TwiML App); unset: Quo
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
@@ -572,10 +568,6 @@ jobs:
         if: inputs.environment == 'production'
         continue-on-error: true
         run: $RUN "Quo" scripts/deploy/supabase.sh quo
-      - name: Google Wallet settings into the vault (REQ-776)
-        if: inputs.environment == 'production'
-        continue-on-error: true
-        run: $RUN "Google Wallet" scripts/deploy/supabase.sh wallet
       - name: Seed (content rows and the user guides, only where missing; the sample cars while the site has none)
         continue-on-error: ${{ inputs.emergency == true }}
         working-directory: web
