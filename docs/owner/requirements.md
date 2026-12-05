@@ -7109,3 +7109,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I'm pretty sure there isn't enough space on resend to send all the marketing emails through only resend. I'm pretty sure Karma Cars is going to need to send marketing stuff through SES as well."
 - Rule: CarmaCars marketing email may use Amazon SES; Resend only as the outage fallback within its free daily budget. A separate SES configuration set for marketing (bounces and complaints tracked apart from booking mail) and SES production access for marketing are follow-ups.
 - Done when: a marketing email in the outbox is sent by SES (Sent by column), a refused one falls back to Resend, and the marketing allowance of the day counts SES's capacity.
+
+### REQ-777 The CarmaCars app is ready for the App Store and Google Play
+- Status: in progress
+- Proof: apps/carmacars-native (the submitted app: Expo, React Native, TypeScript; the Capacitor shell apps/carmacars is superseded and only holds the store texts and graphics); Apple Wallet button (trip.wallet, web/src/app/api/wallet/trip/[token]/route.ts), staff Inbox tab (staff.inbox), store screenshots (apps/carmacars/scripts/gen-screenshots.mjs), docs/apps/store-listing.md review notes
+- Test: apps/carmacars-native unit tests and typecheck (staff.test.ts tab order); GAP for the wallet route and staff.inbox handlers (need the pass certificate and a staff database)
+- Asked: Dec 5 03:17 UTC (Dec 4 10:17 PM Toronto)
+- Owner: "Just a reminder that we're going to be able to apply to the App Store tomorrow by the end of the day. So please make sure that the app is fully built, and let me know what design or what coding language you've chosen to build that app." and "Which is more functional? I want to make sure that functionality is prioritized and all the features are working to the best of their ability."
+- Rule: The app clears Apple guideline 4.2 with real native features (push, camera, Face ID, passkeys, Apple Wallet, offline bar, location for staff). The submission pack has build config, icons, privacy manifest, permission texts, listing text, screenshots for the required sizes, privacy URL, review notes and a demo reviewer sign-in. No Stripe wording in the listing.
+- Done when: Abbas finishes the App Store Connect list in one sitting after the Apple account is approved, and the build reaches review.
+
+### REQ-778 Staff calls and inbox are first class in the app
+- Status: in progress
+- Proof: v1 is the staff Inbox tab and Sales call-me-first; v1.1 native calling (Twilio Voice SDK, CallKit, PushKit, ConnectionService) and reply from the notification are not built yet
+- Test: GAP
+- Asked: Dec 5 03:20 UTC (Dec 4 10:20 PM Toronto)
+- Owner: "No, our product is car rentals, and I want the experience to be as amazing as possible for our staff and for customers. And I care a lot about the calls and the inboxes on the staff stuff as well, by the way."
+- Rule: Staff calls ring natively when the app is closed or the phone is locked (Twilio Voice with CallKit and PushKit on iPhone, ConnectionService on Android, native audio routing). Inbox messages arrive as rich push with reply from the notification. Needs Apple's VoIP push certificate (after the developer account is approved) and a real phone to test.
+- Done when: a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.
