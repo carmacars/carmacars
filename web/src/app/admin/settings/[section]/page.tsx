@@ -80,7 +80,7 @@ const SITE_GROUPS: Array<[string, string[]]> = [
   ['Social, reviews and search', ['social_links', 'google_place_id', 'review_source', 'reply_wording', 'seo_default_title', 'seo_title_suffix', 'seo_default_description', 'listing_time_promise', 'featured_mode']],
   ['Search engines', ['google_site_verification', 'google_verification_file', 'bing_site_verification']],
   ['Email limit', ['email_limit_texts', 'email_limit_text_codes']],
-  ['Deposit link by text', ['deposit_link_auto', 'deposit_link_hours']],
+  ['Deposit link before pickup', ['deposit_link_auto', 'deposit_link_hours']],
   ['Business name, address and phone', ['business_name', 'business_street', 'business_city', 'business_region', 'business_postal_code', 'business_latitude', 'business_longitude', 'business_categories', 'business_description']]
 ];
 // Settings of providers the site no longer uses (Dec 4 2026): Workers AI budgets (the site's AI runs on the server's own model),

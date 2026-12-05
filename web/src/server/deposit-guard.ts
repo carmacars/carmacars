@@ -204,9 +204,10 @@ export async function placeDepositHolds(limit = 10): Promise<{ held: number; fai
   return out;
 }
 
-/** 0213: the deposit hold link texted before pickup (Site settings, Deposit link by text): the same payment request as
- *  Money > Collect a card > The deposit hold, its Stripe hold intent, then the text from the CarmaCars number. The database
- *  decides which bookings are due and keeps one live request per booking and deposit; a text not sent makes a task. */
+/** 0213, 5642: the deposit hold link before pickup (Site settings, Deposit link before pickup): the same payment request as
+ *  Money > Collect a card > The deposit hold, its hold intent, then the link by email (REQ-390), or a text from the CarmaCars
+ *  number when there is no email. The database decides which bookings are due and keeps one live request per booking and
+ *  deposit; a link not sent makes a task. */
 export async function sendDepositLinks(limit = 20): Promise<{ sent: number; not_sent: number; errors: string[] }> {
   const due = ((await call('server_deposit_links_due', {})) as Array<{ booking_id: string; booking_number: string }> | null) ?? [];
   const out = { sent: 0, not_sent: 0, errors: [] as string[] };
