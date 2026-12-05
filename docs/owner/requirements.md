@@ -7305,3 +7305,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why is the car's model name no longer behind the first photo? That's something that we've gone back and forth with a lot and built in a lot of things regarding it, like making sure it fits within the picture and it stays behind the car and under the logo. The first photo of every car should have that, and it should be the photo of the car facing sideways." / "And it shouldn't say AMGGT for my 2019 AMGGTC it should say GTC"
 - Rule: the first photo (the side view) of every car shows the model's name behind the car, under the logo, inside the picture (REQ-446); the r48.4 studio composite (5080) had drawn it on a plain room. An AMG GT with a trim letter reads GTC; an Admin can set the word per car. Existing covers are redrawn by a job.
 - Done when: every live car's first photo shows its name at 375 and 1440 on the home rail, /cars, car pages, SEO pages and the offer screen; the AMG GT C reads GTC; a test fails when the cover has no name layer or is not the side view.
+
+- Asked: Dec 4 11:54
+- Owner: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb."
+- Rule: every AI feature (text, vision) asks the server's own model (Ollama, carmacars-llm) and nothing else; no short timeouts and no skipping it after timeouts. Requests a person waits for go before background work (photo sorting, car values, intent): background work uses at most one of the model's two slots. Each feature's prompt is short, explicit and step by step for a small model. Related: REQ-561, REQ-723.
+- Done when: the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.
+
+### REQ-784 Team WhatsApp group and staff portal access must match both ways
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 5 09:23
+- Owner: "Make sure that staff that aren't in the group get kicked out of their admin portal." and "Also make sure that any members of the chat that are not in the portal get kicked out of the group."
+- Rule: extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.
+- Done when: one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.
