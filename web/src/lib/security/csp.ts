@@ -51,6 +51,8 @@ export function mediaOrigins(url: string | undefined | null): string[] {
 
 // Twilio's Voice SDK: signalling on wss://*.twilio.com (voice-js and the regional chunderw hosts), call insights on
 // eventgw, the ringing and dial tones on sdk.twilio.com. The audio itself is WebRTC media, which the policy does not cover.
+/** 5680 (REQ-676): the Live map's street tiles (OpenFreeMap, OpenStreetMap data). */
+const OSM_TILES = 'https://tiles.openfreemap.org';
 // 5521: the SDK posts its call reports to the region's gateway (eventgw.us1.twilio.com); blocked, every call filled the bug
 // reports with "Failed to fetch" (BR-446)
 const TWILIO_VOICE_CONNECT = ['wss://*.twilio.com', 'https://eventgw.twilio.com', 'https://eventgw.us1.twilio.com', 'https://sdk.twilio.com'];
@@ -69,7 +71,7 @@ export function embeddable(path: string): boolean {
 export function cspHeader(nonce: string, o: CspOptions = {}): string {
   const turnstile = o.turnstile ? ' https://challenges.cloudflare.com' : '';
   const img = ['\'self\'', 'data:', 'blob:', ...(o.imgOrigins ?? [])].join(' ');
-  const connect = ['\'self\'', ...(o.connectOrigins ?? []), 'https://*.supabase.co', 'wss://*.supabase.co', AIRWALLEX, R2_UPLOADS, ...(o.voice ? TWILIO_VOICE_CONNECT : []), ...(o.calls ?? [])].join(' ');
+  const connect = ['\'self\'', ...(o.connectOrigins ?? []), 'https://*.supabase.co', 'wss://*.supabase.co', AIRWALLEX, R2_UPLOADS, OSM_TILES, ...(o.voice ? TWILIO_VOICE_CONNECT : []), ...(o.calls ?? [])].join(' ');
   return [
     `default-src 'self'`,
     // 'wasm-unsafe-eval': WebAssembly only (release 28: the VIN barcode reader, self-hosted zxing-wasm), never eval of strings

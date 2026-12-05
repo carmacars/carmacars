@@ -11,6 +11,8 @@ test('the policy lets the Airwallex Drop-in load, and no longer Stripe or Helcim
   }
   assert.doesNotMatch(cspHeader('n'), /stripe\.com|helcim|link\.com/);
   assert.ok(!cspHeader('n').includes('api.airwallex.com'));
+  // 5680 (REQ-676): the Live map's street tiles
+  assert.ok(p['connect-src']!.includes('https://tiles.openfreemap.org'));
 });
 
 test('wallets (Apple Pay, Google Pay) may run in the Airwallex frame only', () => {

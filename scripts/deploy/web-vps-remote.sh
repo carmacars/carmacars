@@ -286,9 +286,23 @@ heal_agent_up() {
   else say "WARNING: the heal agent's timer did not start"; fi
 }
 
+# REQ-676: the Live map's own street tiles: the build script and its monthly timer are installed, but a build never starts from
+# a deploy (it needs about 4 GB and an hour: the production server is busy). An ops person starts the first one (workflow vps-ops,
+# action map-tiles); the timer only refreshes a file that exists. Until then the map uses OpenFreeMap's tiles. Never fails the deploy.
+tiles_up() {
+  [ -f "$T/live-map-tiles" ] || return 0
+  install -d -m 755 /opt/carmacars/bin /opt/carmacars/tiles
+  install -m 755 "$T/live-map-tiles" /opt/carmacars/bin/live-map-tiles
+  install -m 644 "$T/carmacars-live-map-tiles.service" /etc/systemd/system/carmacars-live-map-tiles.service
+  install -m 644 "$T/carmacars-live-map-tiles.timer" /etc/systemd/system/carmacars-live-map-tiles.timer
+  if systemctl daemon-reload && systemctl enable --now carmacars-live-map-tiles.timer > /dev/null 2>&1; then say "map tiles: monthly refresh on; the first build is started by hand (vps-ops, action map-tiles)"
+  else say "WARNING: the map tiles timer did not start"; fi
+}
+
 case "${1:-}" in
   deploy)
     install -d -m 750 "$W"
+    install -d -m 755 /opt/carmacars/tiles
     gunzip -c "$T/image.tgz" | docker load
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
@@ -312,6 +326,7 @@ case "${1:-}" in
     date -u +%Y-%m-%dT%H:%M:%SZ > /opt/carmacars/state/web-deployed-at
     rm -f "$W/rolled-back-from"
     heal_agent_up
+    tiles_up
     caddy_site
     ai_local || say "AI models: the warm-up could not be started (AI calls wait until it is ready)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"

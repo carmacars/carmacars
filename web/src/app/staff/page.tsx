@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { VisitorPulse } from '@/features/pulse/VisitorPulse';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage, FN_LABEL } from '@/server/va';
@@ -143,6 +144,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       {/* r27 consolidation: Admin's Data health, this role's problem lines (fleet: car gaps; customer service: licences;
           Sales: stalled leads; finance: unmatched payments and deposits held). Shown only when something is open. */}
       <StaffDataHealthCard read={read} />
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous, for every staff function */}
+      <VisitorPulse />
 
       {duties?.mode === 'remote' && <RemoteDuties d={duties} own />}
       {leadDash && <SalesDashboard d={leadDash} base="/staff/sales-leads" />}

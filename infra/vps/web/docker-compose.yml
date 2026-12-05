@@ -27,6 +27,8 @@ services:
     volumes:
       # the last good copies of the public pages (web/src/lib/platform/node-edge.ts): kept across deploys
       - web-copies:/data/copies
+      # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles), served read only by /live-map/tiles/ontario.pmtiles
+      - /opt/carmacars/tiles:/data/tiles:ro
     networks:
       - supabase
     stop_grace_period: 20s

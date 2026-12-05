@@ -21,6 +21,9 @@ name: vps-ops
 #   load-test            (REQ-561, REQ-247; confirm: LOAD) 90 s of load on the live database API from inside the website's
 #                        container: 20 staff gate readers alone, then with 60 crawler-style readers; counts and milliseconds
 #                        only; PASS when no staff call is refused and the staff p95 is under 3 s. Reads only.
+#   map-tiles            REQ-676: the bin/ and systemd units installed, then the Live map's own street tiles built now,
+#                        by hand and off peak (Planetiler, about an hour, 4 GB, lowest priority; the script refuses to start
+#                        on a busy server). Not part of a deploy. The map uses OpenFreeMap's tiles until the file exists.
 #   reboot               a clean reboot of the server (confirm: REBOOT), refused while a ci deploy or a backup runs:
 #                        docker-compose.yml and bin/ installed from this commit, the stack back by itself, the db
 #                        container recreated (log_min_messages=error), the public API and health-local checked, the
@@ -35,7 +38,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, load-test, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, load-test, map-tiles, reboot, ai-rewrite]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -358,6 +361,23 @@ jobs:
           rc=${PIPESTATUS[0]}
           echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
           exit $rc
+  map-tiles:
+    if: inputs.action == 'map-tiles'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the script and units, start the build in the background, report the state
+        run: |
+          source scripts/deploy/vps.sh
+          tar -C infra/vps -czf "$RUNNER_TEMP/bin.tgz" bin systemd
+          vps_scp "$RUNNER_TEMP/bin.tgz" /tmp/carmacars-bin.tgz
+          vps_ssh 'set -e; t=$(mktemp -d); tar -C "$t" -xzf /tmp/carmacars-bin.tgz; sudo install -m 755 "$t/bin/live-map-tiles" /opt/carmacars/bin/live-map-tiles; for u in "$t"/systemd/carmacars-live-map-tiles.*; do sudo install -m 644 "$u" "/etc/systemd/system/$(basename "$u")"; done; sudo systemctl daemon-reload; sudo systemctl enable --now carmacars-live-map-tiles.timer; rm -rf "$t" /tmp/carmacars-bin.tgz' < /dev/null
+          # the service has no first-build argument: the script is run by systemd-run with it, under the same low priority
+          vps_ssh 'sudo systemd-run --unit carmacars-live-map-tiles-first --collect --nice 19 -p IOSchedulingClass=idle -p CPUWeight=10 /opt/carmacars/bin/live-map-tiles first' < /dev/null
+          sleep 20
+          vps_ssh 'sudo systemctl is-active carmacars-live-map-tiles-first || true; sudo journalctl -u carmacars-live-map-tiles-first -n 15 --no-pager -o cat; uptime; free -m | head -2' < /dev/null
+          echo "::notice title=map-tiles::the first build runs in the background (about an hour). Watch: journalctl -u carmacars-live-map-tiles-first; done when /opt/carmacars/tiles/ontario.pmtiles exists and state/live-map-tiles.json is written"
 
   reboot:
     if: inputs.action == 'reboot'
