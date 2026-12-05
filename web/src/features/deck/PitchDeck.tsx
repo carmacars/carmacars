@@ -90,6 +90,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
           <div className="dk-cols" style={{ ['--dk-cols' as string]: 2 }} data-testid="deck-seo">
             {PLATFORM.search.map((x) => <div key={x.text} className="dk-card"><p className="dk-stat__big">{x.big}</p><p>{x.text}</p></div>)}
           </div>
+          <p className="dk-lead" data-testid="deck-programmatic">{PLATFORM.programmatic}</p>
           <ul className="dk-grid" data-testid="deck-ai">{PLATFORM.ai.map((x) => <li key={x} className="dk-card dk-card--accent"><p>{x}</p></li>)}</ul>
           <p className="dk-note">Google clicks and impressions, week by week, follow the slides.</p>
         </div>

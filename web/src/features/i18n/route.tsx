@@ -49,7 +49,7 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
     const h1 = p.kind === 'location' ? t('landing.h1_location', { place }) : t('landing.h1', { name: p.name, brand });
     const lead = [t('landing.lead', { brand }), ...(p.min_daily_cents !== null ? [t('landing.prices', { count: p.car_count, price: money(p.min_daily_cents), week: money(p.min_weekly_cents ?? p.min_daily_cents * 7) })] : []), ...req];
     out = { ...base, english: `/car-rental/${slug}`, title: `${h1} | ${brand}`, description: lead[0]!, h1, lead, cars: p.cars.length ? p.cars : fleet, want: place,
-      facts: [[t('facts.cars'), String(p.car_count)], ...(p.min_daily_cents !== null ? [[t('facts.from'), money(p.min_daily_cents)] as [string, string]] : []), ...(p.min_delivery_cents ? [[t('facts.delivery'), money(p.min_delivery_cents)] as [string, string]] : [])],
+      facts: [...(p.min_daily_cents !== null ? [[t('facts.from'), money(p.min_daily_cents)] as [string, string]] : []), ...(p.min_delivery_cents ? [[t('facts.delivery'), money(p.min_delivery_cents)] as [string, string]] : [])],
       links: [], linksTitle: '', missing: 0 };
   } else if (kind === 'event') {
     const e = await getEvent(slug);
@@ -82,7 +82,7 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
     const from = own.length ? Math.min(...own.map((c) => c.daily_rate_cents).filter((x) => x > 0)) : null;
     const lead = [service ? t('vehicle.lead_service', { service: service.name, car, brand }) : t('vehicle.lead', { brand, car }), ...(col ? [t('vehicle.colour_note', { colour: col })] : []), ...(service ? [] : req)];
     out = { ...base, english: slug, title: `${h1} | ${brand}`.slice(0, 90), description: lead[0]!, h1, lead, cars: own.length ? own : fleet, want: car,
-      facts: [[t('facts.cars'), String(own.length)], ...(from && Number.isFinite(from) ? [[t('facts.from'), money(from)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
+      facts: [...(from && Number.isFinite(from) ? [[t('facts.from'), money(from)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
   } else {
     const [pages, events, airports] = await Promise.all([getSeoPages().catch(() => []), getEvents(), getAirports()]);
     const h1 = t('hub.h1', { language: lang.native_name });

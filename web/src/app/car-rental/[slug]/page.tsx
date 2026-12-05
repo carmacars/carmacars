@@ -105,7 +105,7 @@ export default async function LandingPage({ params }: Params) {
   const faq = [...own, ...depth.faq.filter((q) => !seen.has(q.question.toLowerCase()))];
   // r48: the price cards (the lowest live rate of the cars on the page, by length) and the add-ons this page is about
   const prices: PriceCard[] = [
-    ...(p.min_daily_cents !== null ? [{ forWhom: 'By the day', amount: money(p.min_daily_cents), per: 'a day, from', points: [`${p.car_count} ${p.car_count === 1 ? 'car' : 'cars'} to choose from`, `Deposit ${t.depMin} to ${t.depMax}, held on your card`] }] : []),
+    ...(p.min_daily_cents !== null ? [{ forWhom: 'By the day', amount: money(p.min_daily_cents), per: 'a day, from', points: ['Cars to choose from, each with its own calendar', `Deposit ${t.depMin} to ${t.depMax}, held on your card`] }] : []),
     ...(p.min_weekly_cents !== null ? [{ forWhom: `By the week (${t.weekFrom} days or more)`, amount: money(p.min_weekly_cents), per: 'a week, from', best: true, tag: 'Most booked', points: ['The weekly rate applies by itself', 'Extend from your account'] }] : []),
     ...(p.min_monthly_cents !== null ? [{ forWhom: `${t.monthDays} days`, amount: money(p.min_monthly_cents), per: 'from', points: ['The monthly rate applies by itself', ...(p.min_delivery_cents !== null ? [`Delivery from ${money(p.min_delivery_cents)}`] : [])] }] : [])];
   const addonCodes = Array.isArray(p.facts?.addons) ? (p.facts.addons as unknown[]).filter((x): x is string => typeof x === 'string') : [];
@@ -113,7 +113,7 @@ export default async function LandingPage({ params }: Params) {
     { '@type': 'ItemList', name: F(p.copy.h1), numberOfItems: p.cars.length,
       itemListElement: p.cars.slice(0, 12).map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + c.path, name: `${c.year ? `${c.year} ` : ''}${c.make} ${c.model}`, ...(c.cover ? { image: absUrl(c.cover.path) } : {}) })) }];
   // REQ-168: the service this page sells, its provider (#business), where and from what live price
-  graph.push(landingServiceLd({ base: siteUrl(), path: p.path, name: F(p.copy.h1), areas: p.kind === 'location' ? [town] : bf.areas, carCount: p.car_count, minDailyCents: p.min_daily_cents }));
+  graph.push(landingServiceLd({ base: siteUrl(), path: p.path, name: F(p.copy.h1), areas: p.kind === 'location' ? [town] : bf.areas, carCount: p.car_count > 0 ? 1 : 0, minDailyCents: p.min_daily_cents }));
   if (p.kind === 'location') graph.push({ ...businessLd(s, siteUrl(), { areas: p.slug === 'toronto' ? bf.areas : [p.name.replace(/ \(.*\)$/, '')], price: bf.price }), '@id': `${siteUrl()}/#business` });
   return (
     <div className="p-landing" data-page="landing" data-indexable={p.indexable ? 'yes' : 'no'}>
@@ -131,14 +131,13 @@ export default async function LandingPage({ params }: Params) {
       </section>
       <section className="facts on-dark" aria-label="Prices here">
         <div className="wrap"><dl className="facts__list">
-          <div><dt>Cars</dt><dd className="num" data-count>{p.car_count}</dd></div>
           {p.min_daily_cents !== null && <div><dt>From</dt><dd><span className="num">{money(p.min_daily_cents)}</span> a day</dd></div>}
           {p.min_weekly_cents !== null && <div><dt>Weekly from</dt><dd className="num">{money(p.min_weekly_cents)}</dd></div>}
           {p.min_monthly_cents !== null && <div><dt>{F('{{monthDays}} days from')}</dt><dd className="num">{money(p.min_monthly_cents)}</dd></div>}
           {p.min_delivery_cents !== null && <div><dt>{p.airport ? 'Airport delivery from' : 'Delivery from'}</dt><dd><span className="num">{money(p.min_delivery_cents)}</span>{p.delivery_per_km_cents > 0 ? ' plus distance' : ''}{p.airport?.surcharge_cents ? ` plus ${money(p.airport.surcharge_cents)}` : ''}</dd></div>}
         </dl></div>
       </section>
-      <AnswerBlock lead={`${F(p.copy.h1)}: ${p.car_count} ${p.car_count === 1 ? 'car' : 'cars'}${p.min_daily_cents !== null ? ` from ${money(p.min_daily_cents)} a day` : ''} with ${s.brand_name}, picked up at ${napAddress(s).line} or delivered${p.kind === 'location' ? ` to ${p.name.replace(/ \(.*\)$/, '')}` : ' across the area'}. Send a request online with no payment${s.phone_display ? `, or call ${s.phone_display}` : ''}.`}
+      <AnswerBlock lead={`${F(p.copy.h1)}: cars${p.min_daily_cents !== null ? ` from ${money(p.min_daily_cents)} a day` : ''} with ${s.brand_name}, picked up at ${napAddress(s).line} or delivered${p.kind === 'location' ? ` to ${p.name.replace(/ \(.*\)$/, '')}` : ' across the area'}. Send a request online with no payment${s.phone_display ? `, or call ${s.phone_display}` : ''}.`}
         rows={[['How to book', 'Choose a car below and send a request. You pay only once we confirm the car and the price.'], ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]}
         updated={p.lastmod} />
 
@@ -149,7 +148,7 @@ export default async function LandingPage({ params }: Params) {
           {p.cars.length
             ? <ul className="fleet-grid fleet-grid--3">{p.cars.slice(0, 12).map((c) => <li key={c.slug}><CarCard c={c} labels={labels} /></li>)}</ul>
             : <ReadyCars cars={fleet} labels={labels} want={`a car for ${p.name.replace(/ \(.*\)$/, '').toLowerCase()}`} pageKey={`/car-rental/${p.slug}`} />}
-          <p className="small"><Link prefetch={false} className="link link--go" href="/cars">{p.car_count > 12 ? `See all ${p.car_count} cars` : 'See every car'} <Icon name="arrow" /></Link></p>
+          <p className="small"><Link prefetch={false} className="link link--go" href="/cars">See every car <Icon name="arrow" /></Link></p>
         </div>
       </section>
 
