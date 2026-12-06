@@ -166,7 +166,7 @@ select test.eq('today: the staff Today list reads the check-outs and check-ins; 
 select test.throws('check-out: Finance does not check cars out',
   format($$select public.door(%L, null, 'ops_do', 'handover_open', jsonb_build_object('booking', %L, 'kind', 'pickup'))$$, test.id('ho_fin'), test.b('hoA')), 'check a car out or in');
 select test.throws('check-out: a confirmed booking is not checked in',
-  format($$select public.door(%L, null, 'ops_do', 'handover_open', jsonb_build_object('booking', %L, 'kind', 'return'))$$, test.id('ho_sales'), test.b('hoA')), 'checked in while it is on rent');
+  format($$select public.door(%L, null, 'ops_do', 'handover_open', jsonb_build_object('booking', %L, 'kind', 'return'))$$, test.id('ho_sales'), test.b('hoA')), 'checked out while it is on rent');
 create temp table ho_job as select (public.door(test.id('ho_sales'), null, 'ops_do', 'handover_open', jsonb_build_object('booking', test.b('hoA'), 'kind', 'pickup')) ->> 'job')::uuid as id;
 select test.eq('check-out: Sales takes the field job of the booking, started now, and the history says so',
   (select (j.id = (select id from ho_fj))::text || '/' || (j.assigned_to = test.id('ho_sales'))::text || '/' || j.status from field_jobs j where j.id = (select id from ho_job))

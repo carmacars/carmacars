@@ -9154,5 +9154,17 @@
     "done_when": "after the deploy, vps-ops db-load shows far fewer photo_sort local timeouts per day and the model's CPU use is low outside people's requests.",
     "proof": "web/src/integrations/ai/queue.ts (background calls of one kind, model and text or image, that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped), web/src/integrations/ai/ollama.ts passes the kind",
     "test": "web/src/integrations/ai/queue.test.ts"
+  },
+  {
+    "id": "REQ-800",
+    "title": "An Admin can allow two live bookings on the same car at the same time",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6",
+    "owner_quote": "\"Bookings overlapped on the car. You're supposed to allow an override for this to actually happen. You actually can't be inputting incorrect information. That's wrong.\"",
+    "rule": "when two bookings really had the same car at the same time, an Admin allows the overlap with a reason instead of moving a booking to a car it never used. Staff are refused. The override is logged in both bookings' histories and shown at the top of both bookings; every other booking still sees the car as taken.",
+    "done_when": "an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.",
+    "proof": "supabase/migrations/5732_req800_overlap_override.sql, web/src/features/booking-page/OverlapNotice.tsx, web/src/features/offers/ReviveBooking.tsx (overlap_reason), web/src/features/api-access/tools.ts (allow_booking_overlap, revive_booking overlap_reason)",
+    "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
   }
 ]

@@ -7628,5 +7628,15 @@
   "done_when": "after the deploy, vps-ops db-load shows far fewer photo_sort local timeouts per day and the model's CPU use is low outside people's requests.",
   "reason": "",
   "test": "web/src/integrations/ai/queue.test.ts"
+ },
+ {
+  "id": "REQ-800",
+  "title": "An Admin can allow two live bookings on the same car at the same time",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.",
+  "reason": "migrations/5732_req800_overlap_override.sql, web/src/features/booking-page/OverlapNotice.tsx, web/src/features/offers/ReviveBooking.tsx (overlap_reason), web/src/features/api-access/tools.ts (allow_booking_overlap, revive_booking overlap_reason)",
+  "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
  }
 ]
