@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { toStandardImage } from '@/features/uploads/standard-image';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import type { PhotoScope } from './angles';
 import { FUEL_EIGHTHS, confirmQuestion, selfieLive, type ReadingState } from './reading';
 
@@ -28,11 +29,13 @@ const where = () => new Promise<{ latitude: number; longitude: number } | null>(
   navigator.geolocation.getCurrentPosition((p) => ok({ latitude: Number(p.coords.latitude.toFixed(6)), longitude: Number(p.coords.longitude.toFixed(6)) }), () => ok(null), { timeout: 5000, maximumAge: 60_000 });
 });
 
-export function DashReading({ scope, id, read, value, onChange, onBusy, upload, testId = 'reading' }: {
+export function DashReading({ scope, id, read, value, onChange, onBusy, upload, testId = 'reading', onBehalf = false }: {
   scope: PhotoScope; id: string; value: ReadingState; onChange: (s: ReadingState) => void;
   /** who asks the reader: the booking (signed in) or the return link's token */
   read: { booking: string } | { token: string };
   onBusy?: (busy: boolean) => void; upload?: Up; testId?: string;
+  /** a fleet role enters a field person's check-in or check-out: the selfie is the one the field person sent (any photo), not taken live now */
+  onBehalf?: boolean;
 }) {
   const send = upload ?? defaultUpload(scope, id);
   const [state, setState] = useState<'idle' | 'reading' | 'read' | 'unread'>(value.ai ? 'read' : value.dash ? 'unread' : 'idle');
@@ -97,9 +100,9 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
         </div>
       )}
       <div className="field">
-        <label className="label" htmlFor={`${testId}-selfie`}>2. Selfie in front of the car (taken now with the camera)</label>
-        <input className="input" id={`${testId}-selfie`} type="file" accept="image/*" capture="user" onChange={(e) => { void pickSelfie(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-selfie`} />
-        <p className="small muted">{selfieBusy ? 'Uploading the selfie' : value.selfie ? 'Selfie added.' : 'Stand in front of the car so it shows behind you.'}</p>
+        <label className="label" htmlFor={`${testId}-selfie`}>{onBehalf ? '2. The selfie the field person sent, in front of the car' : '2. Selfie in front of the car (taken now with the camera)'}</label>
+        <input className="input" id={`${testId}-selfie`} type="file" accept={onBehalf ? PHOTO_ACCEPT : 'image/*'} capture={onBehalf ? undefined : 'user'} onChange={(e) => { void pickSelfie(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-selfie`} />
+        <p className="small muted">{selfieBusy ? 'Uploading the selfie' : value.selfie ? 'Selfie added.' : onBehalf ? 'Upload the selfie they sent you (it is marked as sent by them).' : 'Stand in front of the car so it shows behind you.'}</p>
       </div>
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
     </fieldset>
