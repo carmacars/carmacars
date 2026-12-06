@@ -59,7 +59,7 @@ export function RenterEdit({ x, startOpen = false }: { x: RenterForm; startOpen?
             <textarea className="input ad-textarea" id="re-staff_note" value={f.staff_note} onChange={(e) => setF((s) => ({ ...s, staff_note: e.target.value }))} data-testid="re-staff_note" /></div>
           <div className="field ad-field ad-field--wide"><label className="label" htmlFor="re-reason">Why (optional)</label><input className="input" id="re-reason" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="re-reason" /></div>
         </div>
-        {f.email.trim() !== (init.email ?? '') && <label className="check" htmlFor="re-link"><input id="re-link" type="checkbox" checked={sendLink} onChange={(e) => setSendLink(e.target.checked)} data-testid="re-link" /> <span>Email the renter a link to set a password at the new address</span></label>}
+        {f.email.trim() !== (init.email ?? '') && <label className="check" htmlFor="re-link"><input id="re-link" type="checkbox" role="switch" className="switch" checked={sendLink} onChange={(e) => setSendLink(e.target.checked)} data-testid="re-link" /> <span>Email the renter a link to set a password at the new address</span></label>}
         <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="re-save">{pending ? 'Saving' : 'Save the renter'}</button>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setOpen(false); setF(init); }}>Cancel</button></div>
       </div>}

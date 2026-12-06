@@ -80,7 +80,7 @@ export function CardTools(x: CardToolsProps) {
               {linkSeen && <span className="small" data-testid="ct-link-found">{linkSeen}</span>}</div>
             <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`ct-link-note-${linkAs}`}>Note (optional)</label><input className="input" id={`ct-link-note-${linkAs}`} value={link.note} onChange={(e) => setLink({ ...link, note: e.target.value })} /></div>
           </div>
-          {linkAs === 'rental' && ruleApplies('both') && <label className="check" htmlFor="ct-link-same"><input type="checkbox" id="ct-link-same" checked={link.same_card} onChange={(e) => setLink({ ...link, same_card: e.target.checked })} /> <span>This is the same card as the coverage card ({cardWords(rule)})</span></label>}
+          {linkAs === 'rental' && ruleApplies('both') && <label className="check" htmlFor="ct-link-same"><input type="checkbox" role="switch" className="switch" id="ct-link-same" checked={link.same_card} onChange={(e) => setLink({ ...link, same_card: e.target.checked })} /> <span>This is the same card as the coverage card ({cardWords(rule)})</span></label>}
           <><button className="btn btn--primary btn--sm" type="submit" disabled={pending || !link.id} data-testid="ct-link-save" aria-describedby="why-cardtools-100">{pending ? 'Linking' : linkAs === 'deposit' ? 'Link as the deposit' : 'Link as a rental payment'}</button><WhyDisabled id="why-cardtools-100" why={((!link.id)) ? 'Paste the payment id first' : null} /></>
         </form>)}
 
@@ -114,7 +114,7 @@ export function CardTools(x: CardToolsProps) {
             {rec.covers !== 'deposit' && <div className="field ad-field"><label className="label" htmlFor="ct-on">Paid on</label><DateInput className="input" id="ct-on" type="date" value={rec.received_on} max={today()} onChange={(e) => setRec({ ...rec, received_on: e.target.value })} /></div>}
             <div className="field ad-field ad-field--wide"><label className="label" htmlFor="ct-note">Note (optional)</label><input className="input" id="ct-note" value={rec.note} onChange={(e) => setRec({ ...rec, note: e.target.value })} /></div>
           </div>
-          {ruleApplies(rec.covers) && <label className="check" htmlFor="ct-same"><input type="checkbox" id="ct-same" checked={rec.same_card} onChange={(e) => setRec({ ...rec, same_card: e.target.checked })} data-testid="ct-same" /> <span>This is the same card as the coverage card ({cardWords(rule)})</span></label>}
+          {ruleApplies(rec.covers) && <label className="check" htmlFor="ct-same"><input type="checkbox" role="switch" className="switch" id="ct-same" checked={rec.same_card} onChange={(e) => setRec({ ...rec, same_card: e.target.checked })} data-testid="ct-same" /> <span>This is the same card as the coverage card ({cardWords(rule)})</span></label>}
           <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="ct-record-save">{pending ? 'Saving' : 'Record it'}</button>
         </form>)}
 

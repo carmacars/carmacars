@@ -5,7 +5,7 @@ import { when } from '@/features/agreement/model';
 import type { Photo, SiteSettings } from '@/lib/types';
 import { CarPhoto, LiveCountdown, PhotoHero, PortalIcon, StatCard, StatGrid } from '@/components/portal-ui';
 import { StatusBadge, placeText } from './Blocks';
-import { awaitingSignature, bookingPath, carName, type NextStep } from './status';
+import { awaitingSignature, bookingPath, carName } from './status';
 import { mapLink, shortWhen, tripClock } from './trip-model';
 import type { BookingSummary, MyBooking } from './types';
 import { StockFigure, stockAlt, stockNote, stockPhoto } from '@/features/vehicles/photo';
@@ -35,18 +35,6 @@ export const ourAddress = (s: SiteSettings | null) => {
 function Place({ label, at, place, method, pickup, address, testId }: { label: string; at: string; place: string | null; method: string; pickup: boolean; address: string | null; testId: string }) {
   const map = mapLink(place ?? address);
   return <StatCard variant="tile" icon="pin" label={label} value={shortWhen(at)} sub={placeText(place, method, pickup)} href={map ?? undefined} testId={testId} />;
-}
-
-export function NextStepBox({ step, kicker = 'Next step', testId, ctaTestId, extra, calm }: { step: NextStep; kicker?: string; testId?: string; ctaTestId?: string; extra?: ReactNode; calm?: boolean }) {
-  return (
-    <section className={`pu-next${calm ? ' pu-next--calm' : ''}`} aria-labelledby={`${testId ?? 'pu-next'}-h`} data-testid={testId}>
-      <p className="pu-next__kicker">{kicker}</p>
-      <h2 className="pu-next__title" id={`${testId ?? 'pu-next'}-h`}>{step.title}</h2>
-      <p className="pu-next__note">{step.note}</p>
-      {step.href && step.cta && <Link prefetch={false} className={`btn ${calm ? 'btn--ghost' : step.urgent ? 'btn--primary' : 'btn--light'}`} href={step.href} data-testid={ctaTestId}>{step.cta}<PortalIcon name="arrow" size={18} /></Link>}
-      {extra}
-    </section>
-  );
 }
 
 /** The trip hero: the photo with the name and the status on glass, the clock, then pickup, return and the key numbers. */

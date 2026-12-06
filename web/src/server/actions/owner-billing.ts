@@ -1,9 +1,9 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
-import { door, rolesOf, sessionAal } from '@/server/door';
+import { door, rolesOf } from '@/server/door';
 import { setupEmail } from '@/server/owner-setup-email';
 import { sha256Hex } from '@/server/links';
 import { requestMeta } from '@/server/request';
@@ -11,6 +11,7 @@ import { fileScheduleChangeCopy } from '@/server/signing/certified';
 import type { EsignReady } from '@/features/signing/types';
 import { outsidePayment } from '@/features/owner-billing/paid-outside';
 import { imageSniff } from '@/lib/file-sniff';
+import { fail, me } from './common';
 
 // Negotiated terms, owner invoices, the Approve step and cars staff add for an owner (migration 0067). Every call goes
 // through the staff door; the database decides who may do what (Admins; customer service and fleet add cars) and
@@ -18,13 +19,7 @@ import { imageSniff } from '@/lib/file-sniff';
 type R<T = unknown> = ActionResult<T>;
 type J = Record<string, unknown>;
 const SR = { role: 'service_role' as const };
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const invalid = (fieldErrors: Record<string, string>, message = 'Check the highlighted fields.'): R<never> => ({ ok: false, code: 'invalid', message, fieldErrors });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const again = (paths: string[]) => { for (const p of paths) if (p.startsWith('/')) revalidatePath(p); };
 
 async function act<T = J>(name: string, p: J, paths: string[] = []): Promise<R<T>> {
@@ -43,10 +38,6 @@ export interface TermsInput { owner_id?: string; vehicle_id?: string; effective_
 export async function saveTerms(t: TermsInput, paths: string[] = []) {
   if (t.revenue_share_bps !== undefined && t.revenue_share_bps !== null && (t.revenue_share_bps < 0 || t.revenue_share_bps > 10000)) return invalid({ share: 'Between 0% and 100%.' });
   return act<{ saved: string | null; needs_resign: boolean; message?: string; note?: string; change_id?: string }>('owner_terms_save', t as J, paths);
-}
-/** Withdraw an updated Vehicle Schedule waiting for the owner's signature (0720: it is never recorded as signed on paper). */
-export async function scheduleChange(p: { change_id: string; do: 'cancel'; reason?: string }, paths: string[] = []) {
-  return act('schedule_change_admin', p, paths);
 }
 
 // ---------------------------------------------------------------- one car's terms (0135): the table on the owner page and the car page
@@ -315,16 +306,5 @@ export async function addOwner(p: AddOwnerInput): Promise<R<{ owner_id: string; 
     }
     again(['/admin/owners', `/admin/owners/${r.owner_id}`]);
     return { ok: true, data: { owner_id: r.owner_id, invited, note } };
-  } catch (e) { return fail(e); }
-}
-
-/** The car page: its notes, and the VIN or plate of a car added before either was known. */
-export async function vehicleNotesOrId(p: { vehicle_id: string; notes?: string; vin?: string; plate?: string }, what: 'notes' | 'id'): Promise<R<J>> {
-  try {
-    const { user, aal } = await me();
-    const roles = await rolesOf(user.id);
-    const r = await door<J>(user.id, roles.admin ? 'ops_do' : 'va_do', what === 'notes' ? 'vehicle_notes_set' : 'vehicle_id_set', p as J, aal);
-    again([`/admin/vehicles/${p.vehicle_id}`, '/admin/vehicles', '/admin']);
-    return { ok: true, data: r };
   } catch (e) { return fail(e); }
 }

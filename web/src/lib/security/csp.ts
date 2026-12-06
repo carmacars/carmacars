@@ -38,9 +38,10 @@ export interface CspOptions {
   calls?: string[];
 }
 
-/** The pages with a call in the site (r50, 5010): the staff and Admin portals, and a candidate's interview call. */
+/** The pages with a call in the site (r50, 5010): the staff and Admin portals, a candidate's interview call, and an
+ *  owner lead's call page (REQ-787, 6040: /meet/<token>). */
 export function callPage(path: string): boolean {
-  return /^\/(staff|admin)(\/|$)/.test(path) || /^\/call\//.test(path);
+  return /^\/(staff|admin)(\/|$)/.test(path) || /^\/call\//.test(path) || /^\/meet\//.test(path);
 }
 
 /** The origins of the media server's URL (wss://meet.example.ca -> wss and https of that host); none when unset or not secure. */

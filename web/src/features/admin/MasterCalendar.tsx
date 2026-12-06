@@ -294,14 +294,14 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
         <div className="row mcal__find">
           <label className="vh" htmlFor="cal-q">Find a plate, fleet number, booking or surname</label>
           <input className="input" id="cal-q" type="search" placeholder="Car, plate, booking, surname" value={q} onChange={(e) => setQ(e.target.value)} data-shortcut="/" enterKeyHint="search" />
-          <label className="check small"><input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="cal-only-free" /> <span>Only cars free for these dates</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="cal-only-free" /> <span>Only cars free for these dates</span></label>
           <button className="btn btn--primary btn--sm" type="button" onClick={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} data-testid="cal-new-block">New block</button>
         </div>
         {!vehicleId && <CalendarFleetBar cars={data.vehicles} filter={filter} onFilter={setFilter} groupBy={groupBy} onGroupBy={setGroupBy} shown={vehicles.length} freeToday={freeToday} groups={named.length}
           allFolded={named.length > 0 && named.every((g) => folded.has(g.key))} onFoldAll={(f) => { const n = new Set(f ? named.map((g) => g.key) : []); setFolded(n); keep(groupBy, n); }} onClear={clear} dirty={dirty} />}
         {!vehicleId && <div className="row mcal__more" data-testid="cal-more-filters">
-          <label className="check small"><input type="checkbox" checked={onlyNonBlocking} onChange={(e) => setOnlyNonBlocking(e.target.checked)} /> <span>Not blocking ({nbCount})</span></label>
-          <label className="check small"><input type="checkbox" checked={onlyInsurer} onChange={(e) => setOnlyInsurer(e.target.checked)} /> <span>Insurer ({insCount})</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyNonBlocking} onChange={(e) => setOnlyNonBlocking(e.target.checked)} /> <span>Not blocking ({nbCount})</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyInsurer} onChange={(e) => setOnlyInsurer(e.target.checked)} /> <span>Insurer ({insCount})</span></label>
           <label className="vh" htmlFor="cal-supply">Who supplies the car</label>
           <select className="select" id="cal-supply" value={supply} onChange={(e) => setSupply(e.target.value)} data-testid="cal-supply">
             <option value="">Every car ({data.vehicles.length})</option>

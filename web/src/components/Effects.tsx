@@ -242,7 +242,21 @@ export function Effects() {
       window.setTimeout(() => b.classList.remove('is-ripple'), 600);
     };
     document.addEventListener('pointerdown', on, { passive: true });
-    return () => document.removeEventListener('pointerdown', on);
+    // spotlight under the pointer on every button, and a small magnetic pull on the primary one (mouse only)
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let held: HTMLElement | null = null;
+    const move = (e: PointerEvent) => {
+      const b = (e.target as Element | null)?.closest?.('.btn') as HTMLElement | null;
+      if (held && held !== b) { held.style.removeProperty('--mag-x'); held.style.removeProperty('--mag-y'); held = null; }
+      if (!b || b.matches('[disabled], [aria-disabled="true"]')) return;
+      const r = b.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      b.style.setProperty('--mx', `${dx}px`); b.style.setProperty('--my', `${dy}px`);
+      if (b.classList.contains('btn--primary')) {
+        b.style.setProperty('--mag-x', `${((dx / r.width - 0.5) * 6).toFixed(1)}px`); b.style.setProperty('--mag-y', `${((dy / r.height - 0.5) * 4).toFixed(1)}px`); held = b;
+      }
+    };
+    if (fine) document.addEventListener('pointermove', move, { passive: true });
+    return () => { document.removeEventListener('pointerdown', on); document.removeEventListener('pointermove', move); };
   }, []);
 
   return null;

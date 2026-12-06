@@ -317,7 +317,7 @@ function ContactForm({ token, onDone, onSkip }: { token: string; onDone: () => v
       <label className="ccw-field"><span>Name</span><input className="input" autoComplete="name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
       <label className="ccw-field"><span>Email</span><input className="input" type="email" autoComplete="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
       <label className="ccw-field"><span>Phone</span><input className="input" type="tel" autoComplete="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></label>
-      <label className="check"><input type="checkbox" checked={v.transcript} onChange={(e) => setV({ ...v, transcript: e.target.checked })} /><span>Email me a copy of this chat</span></label>
+      <label className="check"><input type="checkbox" role="switch" className="switch" checked={v.transcript} onChange={(e) => setV({ ...v, transcript: e.target.checked })} /><span>Email me a copy of this chat</span></label>
       {err && <p className="ccw-error" role="alert">{err}</p>}
       <div className="ccw-contact__btns">
         <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>Send my details</button>

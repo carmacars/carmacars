@@ -606,7 +606,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       })()}
       <GetForm className="row ad-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
         <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
-        <label className="check"><input type="checkbox" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
+        <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(tq || tall) && <Link prefetch={false} className="link small" href="/admin/settings/staff">Clear</Link>}
       </GetForm>
 

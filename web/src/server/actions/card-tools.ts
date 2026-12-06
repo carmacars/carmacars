@@ -1,18 +1,17 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
 import { airwallexOnly, fakeOnly, type Intent } from '@/integrations/payments';
+import { fail } from './common';
 
 // Cards taken outside the pay page (Release 21): a card payment recorded by hand from the Airwallex dashboard or a payment
 // link (0201), and the same-card rule of a card-coverage rental (0203). REQ-689: the Stripe Terminal S700 reader and the
 // unlinked-Stripe list are removed; past Stripe payments stay on their bookings. The database decides who may do what and
 // refuses with the reason, shown as written. No card number reaches this code.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 async function me() {
   const user = await currentUser();

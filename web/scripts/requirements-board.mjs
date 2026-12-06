@@ -61,6 +61,9 @@ export function render() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // the server image builds from web/ alone (deploy-vps: docker build ... web), where docs/ is not in the context: the
+  // committed board is used as it is (Dec 6: the image build failed with ENOENT on docs/owner/requirements.json)
+  if (!existsSync(SRC) && existsSync(OUT) && !process.argv.includes('--check')) { console.log('requirements board: docs/ not here, the committed board is used'); process.exit(0); }
   const json = render();
   if (process.argv.includes('--check')) {
     if (!existsSync(OUT) || readFileSync(OUT, 'utf8') !== json) { console.error('REQUIREMENTS BOARD OUT OF DATE: run node web/scripts/requirements-board.mjs'); process.exit(1); }

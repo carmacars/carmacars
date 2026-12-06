@@ -17,7 +17,6 @@ export interface CalcResult {
 }
 
 export const INVESTMENT_MIN = 20_000;
-export const CALC_DEFAULTS = { amount: 50_000, rate: 0.3, lockupMonths: 6, reinvest: false } as const;
 
 /** The "Investment calculator" sheet: the results block (rows 13 to 23) and the 36-month schedule (rows 28 to 63). */
 export function investmentCalc(i: CalcInputs, min = INVESTMENT_MIN): CalcResult {
@@ -59,7 +58,6 @@ export function howItWorksRow(amount: number, rate: number, lockupMonths = 6) {
   const monthly = (amount * rate) / 12;
   return { amount, monthly, yearly: monthly * 12, by24: monthly * Math.max(0, 24 - lockupMonths), by36: monthly * Math.max(0, 36 - lockupMonths) };
 }
-export const HOW_IT_WORKS_AMOUNTS = [20_000, 50_000, 100_000, 250_000];
 
 // ---------------------------------------------------------------- Fund a car (owner program)
 export interface CarInputs { name: string; price: number; dailyRate: number; daysPerMonth: number; ownerShare: number; commissions: number; insuranceFee: number; trackerFee: number; depreciation: number }

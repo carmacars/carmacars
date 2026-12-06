@@ -5,11 +5,9 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { storage } from '@/integrations/storage';
 import type { ActionResult } from '@/features/forms/schemas';
-import type { PacketKey } from '@/features/owner-agreement/model';
 import { readToken, sha256Hex, signToken } from '@/server/links';
 import { encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import { ownerHome, requireOwnerUser } from '@/server/owner/data';
-import { openOwnerPacket } from '@/server/owner/agreements';
 import { plateProblem } from '@/features/vehicles/plate';
 import { door } from '@/server/door';
 import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
@@ -77,15 +75,6 @@ export async function finalizeInvoicePayment(number: string, intentId: string): 
     const r = await settleInvoiceIntent(intentId, user.id);
     revalidatePath(`/owner/invoices/${number}`); revalidatePath('/owner/money'); revalidatePath('/owner');
     return { ok: true, data: r };
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
-// ---------------------------------------------------------------- agreements
-export async function prepareOwnerAgreements(): Promise<R<{ docs: Array<{ key: PacketKey; sha: string }> }>> {
-  try {
-    const { user, home } = await owner();
-    const { docs } = await openOwnerPacket(home.owner.id, user.id);
-    return { ok: true, data: { docs: docs.map((d) => ({ key: d.key, sha: d.sha })) } };
   } catch (e) { return fail(dbMessage(e)); }
 }
 
@@ -165,16 +154,6 @@ export async function addOwnerPlate(vehicleId: string, plate: string): Promise<R
     const r = await door<{ plate: string }>(user.id, 'ops_do', 'vehicle_plate_set', { vehicle_id: vehicleId, plate });
     revalidatePath('/owner'); revalidatePath(`/owner/vehicles/${vehicleId}`);
     return { ok: true, data: r };
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
-export async function withdrawExitNotice(exitId: string): Promise<R> {
-  try {
-    const { user, home } = await owner();
-    if (!home.exits.some((x) => x.id === exitId)) return fail('Notice not found');
-    await rpc('owner_withdraw_exit_notice', { p_by: user.id, p_exit: exitId }, SR);
-    revalidatePath('/owner');
-    return { ok: true, data: null };
   } catch (e) { return fail(dbMessage(e)); }
 }
 
