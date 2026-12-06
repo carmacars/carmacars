@@ -1,14 +1,6 @@
 {
   "_note": "REQ-790: near-duplicate pairs that existed on Dec 6 2026. Only shrinks: merge a pair into one shared module, then run node scripts/check-duplicates.mjs --update.",
   "pairs": [
-    "app/admin/bookings/[number]/rideshare/page.tsx#StaffRideshare = app/staff/bookings/[number]/rideshare/page.tsx#StaffRideshare",
-    "app/admin/visitors/page.tsx#Visitors = app/staff/visitors/page.tsx#StaffVisitors",
-    "app/api/google/calendar/callback/route.ts#GET = app/api/google/reviews/callback/route.ts#GET",
-    "app/api/google/calendar/callback/route.ts#GET = app/api/google/search-console/callback/route.ts#GET",
-    "app/api/google/reviews/callback/route.ts#GET = app/api/google/search-console/callback/route.ts#GET",
-    "components/loader/BrandLoader.tsx#LOADER_CSS = components/loader/skeletons.tsx#SKELETON_CSS",
-    "components/loader/BrandLoader.tsx#LOADER_CSS = features/partner/agreement.ts#PARTNER_AGREEMENT_MD",
-    "components/loader/skeletons.tsx#SKELETON_CSS = features/partner/agreement.ts#PARTNER_AGREEMENT_MD",
     "components/portal-ui/icons.tsx#P24 = features/seo/kit/icons.tsx#P"
   ]
 }

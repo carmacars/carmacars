@@ -34,8 +34,8 @@ for (const f of files) {
   for (const st of sf.statements) {
     const body = text.slice(st.getStart(), st.getEnd());
     if (body.split('\n').length < MIN_LINES) continue;
-    // a table of data (an array or object of literals) is content, not a rebuilt feature
-    if (ts.isVariableStatement(st) && st.declarationList.declarations.every((d) => d.initializer && (ts.isArrayLiteralExpression(d.initializer) || ts.isObjectLiteralExpression(d.initializer)))) continue;
+    // a table of data (an array or object of literals) or a block of text (CSS, Markdown) is content, not a rebuilt feature
+    if (ts.isVariableStatement(st) && st.declarationList.declarations.every((d) => d.initializer && (ts.isArrayLiteralExpression(d.initializer) || ts.isObjectLiteralExpression(d.initializer) || ts.isTemplateExpression(d.initializer) || ts.isNoSubstitutionTemplateLiteral(d.initializer) || ts.isStringLiteral(d.initializer)))) continue;
     const name = st.name?.text ?? (ts.isVariableStatement(st) ? st.declarationList.declarations[0].name.getText() : null);
     if (!name) continue;
     const toks = [];
