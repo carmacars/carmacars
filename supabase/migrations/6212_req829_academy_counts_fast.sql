@@ -30,3 +30,13 @@ select pg_temp.patch_fn('app.academy_counts(uuid)'::regprocedure,
 select pg_temp.patch_fn('app.academy_counts(uuid)'::regprocedure,
   $o$'passed', count(*) filter (where app.academy_passed(p_user, s.section_id))$o$,
   $n$'passed', count(*) filter (where s.ok)$n$);
+
+-- The production timing showed the real cost: app.academy_counts for all 38 staff took 0.75 s on its own, but app.staff_academy_count (which
+-- wraps it) took 3.1 s, and app.sales_academy_counts took 2.1 s against 0.37 s for its progress function. The planner flattened the
+-- inner select and ran the function once for every field read from it (4 times and 5 times). "offset 0" keeps one call per person.
+select pg_temp.patch_fn('app.staff_academy_count(uuid)'::regprocedure,
+  $o$from (select app.academy_counts(p_user) as c) x$o$,
+  $n$from (select app.academy_counts(p_user) as c offset 0) x$n$);
+select pg_temp.patch_fn('app.sales_academy_counts()'::regprocedure,
+  $o$and not app.staff_is_test(sp.user_id)) x$o$,
+  $n$and not app.staff_is_test(sp.user_id) offset 0) x$n$);
