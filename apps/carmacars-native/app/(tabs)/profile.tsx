@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { APP_VERSION, openSite } from '@/native';
@@ -17,6 +17,13 @@ export default function Profile() {
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => { void pushIsOn().then(setPush); }, [session]);
   const site = (path: string) => void openSite(path, config?.site_url);
+  // REQ-780: the Rewards stamp card in Apple Wallet (iPhone, once the server has its pass certificate)
+  const rewardsCard = async () => {
+    setBusy('wallet'); setMsg(null);
+    const r = await api.call('me.rewardsWallet');
+    setBusy(null);
+    if (r.ok) await openSite(r.data.url); else setMsg({ tone: 'bad', text: r.code === 'not_found' ? 'You have no Rewards card yet. It starts with your first finished trip.' : r.message });
+  };
 
   if (!session) {
     return (
@@ -55,6 +62,8 @@ export default function Profile() {
         {me?.user.phone ? <Pair k="Mobile" v={me.user.phone} /> : null}
         <Button label="Edit my details on carmacars.ca" variant="ghost" onPress={() => site('/account/profile')} />
       </Card>
+
+      {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <Button label="Add my Rewards card to Apple Wallet" variant="dark" onPress={() => void rewardsCard()} busy={busy === 'wallet'} testID="rewards-wallet" /> : null}
 
       <H2>Notifications</H2>
       <Card>

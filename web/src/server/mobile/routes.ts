@@ -355,6 +355,23 @@ export const HANDLERS: Handlers = {
     const t = await signToken('wallet-trip', { n: b.booking_number, u: u.id, e: u.email }, 300);
     return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/trip/${t}` });
   },
+  'me.rewardsWallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    const { loyaltyFacts } = await import('@/server/wallet-card');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    if (!(await loyaltyFacts(me(c).id))) return fail('not_found', 'You have no Rewards card yet.', 404);
+    const { signToken } = await import('@/server/links');
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/rewards/${await signToken('wallet-rewards', { u: me(c).id }, 300)}` });
+  },
+  'owner.wallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    const { ownerPassFacts } = await import('@/server/wallet-card');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    const u = me(c);
+    if (!(await ownerPassFacts({ id: u.id, email: u.email }))) return fail('not_owner', 'This account is not an owner account.', 403);
+    const { signToken } = await import('@/server/links');
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/owner/${await signToken('wallet-owner', { u: u.id, e: u.email }, 300)}` });
+  },
   'trip.cancelPreview': async (c) => {
     const u = me(c);
     const d = await import('@/server/portal/data');

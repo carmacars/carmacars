@@ -351,7 +351,7 @@ export async function openAccountMenu(page: Page) {
  *  inherited from a dark section) fails. Controls that sit off-screen in a rail are checked too (axe skips them). */
 export async function controlsLegible(page: Page, root = 'body') {
   const bad = await page.evaluate((sel) => {
-    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = (m[1] ?? '').split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0] ?? 0, g: p[1] ?? 0, b: p[2] ?? 0, a: p.length > 3 ? (p[3] ?? 1) : 1 }; };
     const lum = (c: { r: number; g: number; b: number }) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
     const bgOf = (el: Element) => { let base = { r: 255, g: 255, b: 255 }; const stack: Element[] = []; for (let e: Element | null = el; e; e = e.parentElement) stack.push(e);
       for (const e of stack.reverse()) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a) }; } return base; };
@@ -375,3 +375,6 @@ export async function controlsLegible(page: Page, root = 'body') {
   }, root);
   expect(bad, 'buttons whose text cannot be read').toEqual([]);
 }
+
+/** Public pages whose buttons must read clearly (legible-controls.spec.ts). */
+export const PUBLIC_PAGES = ['/', '/cars', '/about', '/contact', '/faq'];

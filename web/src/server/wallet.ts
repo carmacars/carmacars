@@ -3,7 +3,7 @@ import { env } from '@/lib/env';
 import { zip } from '@/lib/zip';
 import { rpc } from '@/lib/db/repo';
 import { getSettings } from '@/lib/site';
-import { bytes, cmsSignedData, loyaltyPassJson, passJson, pemToDer, signedAttrs, type LoyaltyFacts, type PassFacts } from '@/features/wallet/pkpass';
+import { bytes, cmsSignedData, loyaltyPassJson, ownerPassJson, passJson, pemToDer, signedAttrs, type LoyaltyFacts, type OwnerPassFacts, type PassFacts } from '@/features/wallet/pkpass';
 import { WALLET_IMAGES } from '@/features/wallet/brand-images';
 import { b64url, googleObject, googleObjectId, jwtSigningInput, saveClaims } from '@/features/wallet/google-booking';
 import { googleAccessToken, googleWalletReady } from '@/server/google-wallet';
@@ -33,6 +33,13 @@ export async function buildLoyaltyPass(f: LoyaltyFacts, ws?: { url: string; toke
   const e = env();
   if (!walletReady()) throw new Error('Apple Wallet is not set up');
   return signPass(loyaltyPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }, ws));
+}
+
+/** The owner's earnings pass (REQ-780). Same signing; off until the five WALLET_* values are set. */
+export async function buildOwnerPass(f: OwnerPassFacts): Promise<Uint8Array> {
+  const e = env();
+  if (!walletReady()) throw new Error('Apple Wallet is not set up');
+  return signPass(ownerPassJson(f, { passTypeId: e.WALLET_PASS_TYPE_ID!, teamId: e.WALLET_TEAM_ID! }));
 }
 
 async function signPass(json: Record<string, unknown>): Promise<Uint8Array> {
