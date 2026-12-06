@@ -4,7 +4,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
 import { fill, getClasses, getTokens, siteUrl } from '@/lib/site';
 import { descriptionOptions, dimsFor, fit, fuelWord, list, ptName, rentalFaq, specs, titleOptions, ratingRange, ratingText, yearChanges, priceBasis, dollars } from './content';
-import { type MakePage, type ModelPage, type YearPage, tiers as getTiers, vehicleMeta } from './data';
+import { type MakePage, type ModelPage, type YearPage, tiers as getTiers, yearPage, vehicleMeta } from './data';
 import { CostBlock, InventoryBlock, productLd, Questions, SimilarModels, SpecsTable, standIn, VehicleHead, YearsTable, fromPrice } from './parts';
 import { chooseText, writeKit } from '@/features/kit';
 import { KitText } from '@/features/kit/KitText';
@@ -109,7 +109,12 @@ export async function ModelView({ p }: { p: ModelPage }) {
     basis: latest ? priceBasis({ fuel: latest.kwh100_min !== null ? 'electric' : 'gasoline' }, p.settings) : undefined });
   const depth = await vehicleDepth({ path: p.path, name: ys.length ? `${Math.max(...ys)} ${name}` : name, make: p.make.name, model: p.model.name, year: ys.length ? Math.max(...ys) : null,
     segment: p.model.vclass, inv: p.inventory, related: p.years.slice(0, 10).map((y) => ({ href: y.path, label: `${y.year} ${name}` })) });
-  faq.push(...depth.faq);
+  // Dec 6 (the owner: pages were thin): the model page carries the same sourced sections as its newest model year's page
+  // (performance, ratings, range, luggage, production, parking, recalls); a failed read keeps the short depth above
+  const newest = ys.length ? await Promise.all([yearPage(p.make.slug, p.model.slug, String(Math.max(...ys))), extras(p.make.slug, p.model.slug, Math.max(...ys), null).catch(() => null), getTiers()])
+    .then(([yp, nh, tiers]) => fullDepth({ p: yp, tree: CARS_TREE, tiers, photo, safety: nh ? { year: yp.year, recalls: nh.recalls, complaints: nh.complaints } : null })).catch(() => null) : null;
+  const shown = newest ?? depth;
+  faq.push(...shown.faq);
   const F = (x: string) => fill(x, t);
   return (
     <div className="p-vehicle" data-page="vehicle-model">
@@ -124,7 +129,7 @@ export async function ModelView({ p }: { p: ModelPage }) {
           <p className="xs muted">{EPA_NOTE}</p>
         </section>}
         <Kit p={p} sp={[]} t={t} />
-        <DepthSections d={depth} look="vehicle" />
+        <DepthSections d={shown} look="vehicle" />
         <SiteReviews look="vehicle" />
         <SimilarModels items={p.similar_models} title={`Similar to the ${name}`} />
       </div>
