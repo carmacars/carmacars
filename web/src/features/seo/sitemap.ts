@@ -6,7 +6,6 @@ import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
-import { noteSitemapRows } from '@/server/notes';
 import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
 import { PARTNER_PLACES_PER_FILE, partnerFileCount, partnerFileUrls } from '@/features/partner-pages/content';
@@ -27,7 +26,7 @@ type Row = { path: string; kind: string; lastmod: string | null; images: Array<{
 // 0128: without the cars and landing pages, which are in their own files (each address in one sitemap file).
 // release 36 (2004): 'families', the new page families (events, airports, the GPS tracker, renting vs owning), and
 // 'languages', each ready language's versions with their hreflang alternates (xhtml:link), both with their own dates.
-export const SITEMAPS = ['priority', 'pages', 'cars', 'landing', 'guides', 'notes', 'hubs', 'families', 'languages'] as const;
+export const SITEMAPS = ['priority', 'pages', 'cars', 'landing', 'guides', 'hubs', 'families', 'languages'] as const;
 export type SitemapName = (typeof SITEMAPS)[number];
 
 // 1100: the content epoch, when every programmatic page's content last changed together (the facts all pages show, the
@@ -68,9 +67,7 @@ async function rows(): Promise<Row[]> {
   // 0173: the careers page and each open role, only while a role is open (in the pages file)
   const roles = ((await memo('hiring_roles_public', () => rpc('hiring_roles_public', {}, SR)).catch(() => [])) ?? []) as unknown as Array<{ slug: string; posted_on: string | null }>;
   const careers: Row[] = roles.length ? [{ path: '/careers', kind: 'careers', lastmod: null, images: null }, ...roles.map((r) => ({ path: `/careers/${r.slug}`, kind: 'careers', lastmod: r.posted_on, images: null }))] : [];
-  // REQ-824: the quiet blog's posts (kind 'note'; they are in their own file, sitemap-notes.xml)
-  const notes = await memo('notes_rows', () => noteSitemapRows()).catch(() => []) as unknown as Row[];
-  return [...all, ...careers, ...notes];
+  return [...all, ...careers];
 }
 
 /** R23: the search scope (program_settings.search_scope, the owner's switch): full, every page as before; core, the crawl
@@ -149,7 +146,6 @@ function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = []
     case 'cars': return all.filter((r) => r.kind === 'car').map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod), images: (r.images ?? []).map((i) => absUrl(i.loc)) }));
     case 'landing': return all.filter((r) => r.kind === 'landing').map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     case 'guides': return all.filter((r) => r.kind === 'article').map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
-    case 'notes': return all.filter((r) => r.kind === 'note').map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
     case 'hubs': return hubs.filter((r) => !core || inCrawlScope(r.path, new Set())).map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     case 'families': return fam.map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
     case 'languages': return languageEntries(langs, base, own);
