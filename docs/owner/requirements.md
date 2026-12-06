@@ -7521,3 +7521,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: all site AI uses only the server's own free model; slow is fine; chat must answer
 - Rule: a person's AI call goes before background work (it waits through busy answers and aborts a running background call, which starts again after it); busy background work backs off; the heal agent restarts the model when it refuses 3 requests in 5 minutes (migration 6240)
 - Done when: one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.
+
+## REQ-832 Send sales follow-up texts without hand typing (Dec 6 2026)
+- Asked: Dec 6 2026 14:01 UTC (coordinator, after Abbas tapped "Yes, send short texts" on the sales follow-up card; texts had to be typed one by one in Quo web)
+- Owner: "I don't have to do any of them" (clear every Admin To do)
+- Rule: workflow quo-send (workflow_dispatch only, dry run by default) sends a JSON batch through the Quo API with QUO_API_KEY; skips US numbers, any text with an email address or phone number (REQ-613) and booking CC-10597; logs show the last 4 digits only.
+- Done when: a dry run lists the batch, and a real batch from the CarmaCars line shows as delivered in Quo.
