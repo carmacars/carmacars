@@ -183,12 +183,13 @@ export default async function Section({ params, searchParams }: { params: Promis
   const meta = SECTIONS.find(([k]) => k === section);
   if (!meta) notFound();
   const { read, user } = await page(`/admin/settings/${section}`);
+  // Admin > Staff: each person's academy progress (Release 21b, item 9), asked at the same time as the settings (REQ-806: two reads one after the other)
+  const academyRead = section === 'staff' ? door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
   const s = await read<S>('settings');
   const back = <Link prefetch={false} className="link" href="/admin/settings">Settings</Link>;
   const head = <PageHead kicker={back} title={meta[1]} />;
   const classOpts = (s.classes as Array<{ code: string; label: string; is_active?: boolean }>).filter((c) => c.is_active !== false).map((c) => [c.code, c.label] as [string, string]);
-  // Admin > Staff: each person's academy progress (Release 21b, item 9)
-  const academy = section === 'staff' ? new Map(((await door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null))?.staff ?? []).map((x) => [x.id, x])) : null;
+  const academy = academyRead ? new Map(((await academyRead)?.staff ?? []).map((x) => [x.id, x])) : null;
 
   switch (section) {
   // release 28: API access (Claude connector and keys)
