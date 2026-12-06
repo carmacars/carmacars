@@ -4,7 +4,7 @@
 -- the Ontario places of app.vpage_matrix_places, in each tree, so the number the owner reads is the number of pages. Column names are kept for the Admin screen:
 -- "trims" counts model years, "colours" is 0. SCHEMA_MARKER 6200.
 create or replace function app.vpage_tier_counts(p_counts jsonb) returns jsonb
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   with s as (select app.settings() s),
        sh as (select * from app.vpage_tier_shape()),
               t as (select count(*) total from vehicle_catalog_years y where y.year >= greatest((app.settings()).vpage_min_year, 2005)),
