@@ -8,3 +8,5 @@ added to a path must say how it treats staff who already finished (CLAUDE.md own
 
 ## Guides
 No guide change: no screen changes; the academy sections stay open for everyone.
+
+Practice runs (6231): a run added after someone finished is skipped by them (academy_practice_skipped, filled by a trigger on academy_practice_runs for everyone who is done without it). People partway through and new hires still do it.
