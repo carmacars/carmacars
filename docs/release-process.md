@@ -86,7 +86,12 @@ review, the before and after counts and the rules.
 release first merges every ready branch head (affected tests, a CI-order database run and a webpack e2e of the touched
 screens green locally). Heads that arrive later wait for the next train. Test and CI speed improvements ship in the first
 release after they are ready. The release owner names a cut-off time to the threads and merges heads as they arrive, one
-integrator only. A build-script fix that only changes how the image builds (docker build context is `web/` alone) is the one
+integrator only. Continuous small trains (Abbas Dec 6, 04:59): everything built deploys right away. Train 3 takes every ready head at its
+cut-off and deploys itself when green. After that, a new train starts within 30 minutes of any head arriving, with the
+fast CI (about 20 minutes), and is never held to batch with later heads. Each thread that sent a head is told what is live
+the moment its train deploys.
+
+A build-script fix that only changes how the image builds (docker build context is `web/` alone) is the one
 change that may go out on its own.
 
 ## After-live checklist (REQ-801, Abbas Dec 6)
