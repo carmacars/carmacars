@@ -1,4 +1,4 @@
-// REQ-NNN (Googlebot never meets a server error): what the website answered verified Google and Bing crawlers, counted per
+// REQ-785 (Googlebot never meets a server error): what the website answered verified Google and Bing crawlers, counted per
 // minute in the server process (web/scripts/vps-server.mjs). Each minute with crawler traffic is logged as one line
 // "[web] crawl {json}"; the heal agent (infra/vps/bin/heal-agent) reads the last minutes from the container log and hands
 // them to the database (app.heal_agent_crawl), which keeps 35 days, raises the incidents and feeds Admin > Self-healing.
@@ -38,6 +38,12 @@ export function crawlEngine(ua: string | null | undefined): CrawlEngine | null {
 
 export interface CrawlAnswer { engine: CrawlEngine; status: number; ms: number; path: string; aborted: boolean; cause: CrawlCause; copy: boolean }
 
+/** A path as logged: only URL-safe characters (anything else, such as $ or a quote, becomes _), at most 200. The heal agent
+ *  passes the line to the database inside a dollar-quoted string, so a crafted link a crawler follows can never end it. */
+export function safePath(p: string): string {
+  return (p.replace(/[^A-Za-z0-9/._~%-]/g, '_') || '/').slice(0, 200);
+}
+
 export class CrawlWatch {
   private rows = new Map<string, CrawlMinute & { failed: Map<string, number> }>();
 
@@ -58,7 +64,7 @@ export class CrawlWatch {
     if (a.aborted) r.aborted += 1;
     else if (a.ms >= SLOW_MS) r.slow += 1;
     if (failed) {
-      const fk = `${a.aborted ? 0 : a.status} ${a.path.slice(0, 200)}`;
+      const fk = `${a.aborted ? 0 : a.status} ${safePath(a.path)}`;
       r.failed.set(fk, (r.failed.get(fk) ?? 0) + 1);
     }
   }

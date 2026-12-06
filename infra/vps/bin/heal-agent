@@ -132,6 +132,18 @@ if [ "$bad" -ge 5 ]; then
 fi
 [ "$db_up" = true ] || { log "the database does not answer: reported later"; exit 0; }
 
+# ---------------------------------------------------------------- 3a. REQ-785: what Google and Bing met
+# The website logs one "[web] crawl {json}" line a minute with crawler traffic (web/src/lib/platform/crawl-watch.ts). The last
+# 3 minutes are read (a minute read twice replaces itself); the database keeps them and answers the problems of the last 10
+# minutes (app.heal_agent_crawl), added to this report so the engine opens incidents and runs the fixes.
+crawl=$(docker logs --since 3m carmacars-web 2>/dev/null | sed -n 's/^\[web\] crawl \({.*}\)$/\1/p' | tail -n 20 | paste -sd, -)
+cproblems=$(dbq <<SQL
+set role heal_agent;
+select coalesce((select string_agg(x::text, ',') from jsonb_array_elements(app.heal_agent_crawl(\$heal\$[${crawl}]\$heal\$::jsonb) -> 'problems') x), '');
+SQL
+) || { log "the crawler minutes were refused"; cproblems=""; }
+[ -n "$cproblems" ] && problems+=("$cproblems")
+
 # ---------------------------------------------------------------- 3. report, claim, run, answer
 pending=$(cat "$ST/local-actions" 2>/dev/null || true)
 local_json="[$(paste -sd, <<<"$pending")]"; [ -n "$pending" ] || local_json="[]"

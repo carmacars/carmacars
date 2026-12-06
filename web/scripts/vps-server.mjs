@@ -155,7 +155,7 @@ const TAIL_WAIT_MS = 3_000;
 const crawlGate = new RenderGate(Number(env.CRAWLER_RENDERS) || 2, 100);
 const CRAWL_WAIT_MS = 20_000;
 const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), lookup: (h, o) => dns.lookup(h, o) });
-// REQ-NNN: every answer to a verified Google or Bing crawler counted per minute and logged as "[web] crawl {json}" for the heal
+// REQ-785: every answer to a verified Google or Bing crawler counted per minute and logged as "[web] crawl {json}" for the heal
 // agent (src/lib/platform/crawl-watch.ts). A public page that failed a crawler is rendered again 2 minutes later, as a
 // visitor, so the crawler's retry gets its kept copy instead of the same error.
 const crawlWatch = new CrawlWatch();
@@ -457,7 +457,7 @@ async function handle(req, res) {
   req.pipe(up);
 }
 
-/** REQ-NNN: what a verified crawler got, counted when the answer ends or the crawler hangs up. */
+/** REQ-785: what a verified crawler got, counted when the answer ends or the crawler hangs up. */
 function watchCrawler(req, res) {
   const ua = String(req.headers['user-agent'] || '');
   const engine = crawlEngine(ua);

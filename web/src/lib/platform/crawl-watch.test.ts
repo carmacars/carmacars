@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CrawlWatch, Rewarm, SLOW_MS, crawlEngine } from './crawl-watch.ts';
+import { CrawlWatch, Rewarm, SLOW_MS, crawlEngine, safePath } from './crawl-watch.ts';
 
 const T = Date.parse('2026-12-06T01:00:10Z');
 const ok = { engine: 'google' as const, status: 200, ms: 300, path: '/cars', aborted: false, cause: null, copy: false };
@@ -39,7 +39,7 @@ test('a minute counts hits, each failure by cause, slow answers, hang-ups and co
 test('a minute lists at most 10 failed paths', () => {
   const w = new CrawlWatch();
   for (let i = 0; i < 25; i++) w.record({ ...ok, status: 500, cause: 'app', path: `/p/${i}` }, T);
-  assert.equal(w.flush(T, true)[0].paths.length, 10);
+  assert.equal(w.flush(T, true)[0]?.paths.length, 10);
 });
 
 test('Rewarm gives a path out once, after its delay, a few at a time, and keeps a bound', () => {
@@ -49,4 +49,10 @@ test('Rewarm gives a path out once, after its delay, a few at a time, and keeps 
   assert.deepEqual(r.take(5, T), []);
   assert.deepEqual(r.take(2, T + 1000), ['carmacars.ca/a', 'carmacars.ca/b']);
   assert.deepEqual(r.take(2, T + 1000), ['carmacars.ca/c']);
+});
+
+test('safePath keeps URL-safe characters only, so a logged path can never close the agent\'s dollar quote', () => {
+  assert.equal(safePath('/rent/toronto/honda-civic'), '/rent/toronto/honda-civic');
+  assert.equal(safePath("/x$heal$'; drop table users;--"), '/x_heal____drop_table_users_--');
+  assert.equal(safePath('/a'.repeat(300)).length, 200);
 });
