@@ -15,6 +15,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select c.slug, c.name, c.km from c where c.km <= c.reach order by c.km, c.slug limit greatest(coalesce(p_limit, 20), 0)
 $$;
 revoke all on function app.near_cities(integer) from public, anon, authenticated;
+grant execute on function app.near_cities(integer) to service_role;
 
 -- from the live definition (2402 wrapper calls this one); only 'cities' changed
 create or replace function public.rent_vs_own_page_pre2402(p_make text, p_model text, p_year integer, p_city text default null) returns jsonb
