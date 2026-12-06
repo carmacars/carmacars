@@ -29,6 +29,15 @@ select pg_temp.patch_fn('app.promo_go(promo_calendar, timestamptz)'::regprocedur
   $o$, 'draft', 'auto')$o$,
   $n$, 'draft', 'staff')$n$);
 
+-- 3. Three promos are live now (Toronto Maple Leafs, Raptors and Christmas Market games; their email days were Sep 19, Oct 11 and
+--    Nov 2) and none has an email campaign, because the job failed before it could make one. Once the job passes it would email
+--    every contact three promos at once, weeks late. A promo whose email day is more than 2 days past is not sent late: no code,
+--    reward, post or email. The promos still show on /deals; an Admin can run one by hand by moving its dates.
+select pg_temp.patch_fn('app.promo_go(promo_calendar, timestamptz)'::regprocedure,
+  $o$if st ->> 'status' <> 'live' then return null; end if;$o$,
+  $n$if st ->> 'status' <> 'live' then return null; end if;
+  if (st ->> 'email_on')::date < app.local_date(p_now) - 2 then return null; end if;$n$);
+
 update heal_actions set description = 'The heal agent ends database connections idle in a transaction over 10 minutes, and cancels (never ends) a database API query that has run over 60 seconds. A cancelled query is undone whole.'
  where key = 'reset_db_connections';
 
