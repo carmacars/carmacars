@@ -16,6 +16,9 @@ select test.mk_user('bas_fleet', 'va', 'fleet');
 select test.mk_user('bas_sales', 'va', 'sales');      -- a salesperson: Sales opens on the basics
 select test.mk_user('bas_field', 'field');           -- the field person on today's shift (the production case)
 select test.mk_user('bas_field2', 'field');
+-- REQ-786 (6030): the portal also waits for the practice runs; this file tests the sections, so the runs are done here
+insert into academy_practice_done (user_id, run_code, mode, mistakes, seconds)
+select u, r.code, 'own', 0, 60 from unnest(array[test.id('bas_cs'), test.id('bas_fleet'), test.id('bas_sales'), test.id('bas_field'), test.id('bas_field2')]) u cross join academy_practice_runs r on conflict do nothing;
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = now(), agreement_waived_by = test.id('bas_admin'), agreement_waived_reason = 'Signed on paper',
        whatsapp_joined = array['team'], onboarding_approved_at = now(), onboarding_approved_by = test.id('bas_admin')
  where user_id in (test.id('bas_cs'), test.id('bas_fleet'), test.id('bas_sales'));

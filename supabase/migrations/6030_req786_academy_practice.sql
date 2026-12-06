@@ -62,6 +62,10 @@ comment on table academy_practice_done is 'REQ-786 (6030): a practice run finish
 alter table academy_practice_runs enable row level security;
 alter table academy_practice_done enable row level security;
 revoke all on academy_practice_runs, academy_practice_done from anon, authenticated;
+create policy admin_all on academy_practice_runs for select to authenticated using (app.is_admin());
+create policy admin_all on academy_practice_done for select to authenticated using (app.is_admin());
+create trigger audit_academy_practice_runs after insert or update or delete on academy_practice_runs for each row execute function app.audit_row();
+create trigger audit_academy_practice_done after insert or update or delete on academy_practice_done for each row execute function app.audit_row();
 
 alter table staff_profiles add column if not exists practice_exempt boolean not null default false;
 comment on column staff_profiles.practice_exempt is 'REQ-786 (6030): passed the academy before the practice runs existed, so the runs do not hold their portal (they can still do them).';
@@ -121,6 +125,8 @@ begin
   select * into r from academy_practice_runs where code = p ->> 'run';
   if r.code is null then raise exception 'No such practice run' using errcode = 'P0002'; end if;
   if v_mode not in ('show', 'own') then raise exception 'mode must be show or own' using errcode = '22023'; end if;
+  -- the run is played on the page, so the database cannot see it; a run finished faster than anyone can read it is refused
+  if v_sec < 15 then raise exception 'Play the practice run first: it was finished too fast' using errcode = '22023'; end if;
   if not coalesce(app.user_is_admin(p_user), false) and not (r.paths && app.practice_paths(p_user)) then
     raise exception 'This practice run is not one of yours' using errcode = '42501';
   end if;
@@ -128,7 +134,9 @@ begin
   on conflict (user_id, run_code) do update set done_at = now(), mode = excluded.mode, mistakes = excluded.mistakes, seconds = excluded.seconds,
     times = academy_practice_done.times + 1;
   select * into u from users where id = p_user;
-  if u.id is not null and not app.staff_is_test(u.id) and not coalesce(app.user_is_admin(p_user), false) then
+  -- Admin hears of the first time a run is done (a repeat is practice, not news)
+  if u.id is not null and not app.staff_is_test(u.id) and not coalesce(app.user_is_admin(p_user), false)
+     and (select times from academy_practice_done where user_id = p_user and run_code = r.code) = 1 then
     begin
       perform app.staff_alert('academy_progress', 'user', u.id, 'practice:' || r.code, 'Practice done: ' || coalesce(u.full_name, 'a staff member'),
         format('%s, %s mistake%s, %s.', r.title, v_mis, case when v_mis = 1 then '' else 's' end, case when v_mode = 'own' then 'on their own' else 'shown each step' end),
@@ -172,10 +180,10 @@ declare
 begin
   if jsonb_typeof(v -> 'steps') <> 'array' then return v; end if;
   pr := app.academy_practice(p_user);
-  return v || jsonb_build_object('steps', (select jsonb_agg(case when s ->> 'key' = 'academy'
+  return v || jsonb_build_object('steps', coalesce((select jsonb_agg(case when s ->> 'key' = 'academy'
       then s || jsonb_build_object('practice_left', (pr ->> 'left')::int,
                                    'practice_total', (select count(*) from jsonb_array_elements(pr -> 'runs') x where (x ->> 'required')::boolean))
-      else s end order by n) from jsonb_array_elements(v -> 'steps') with ordinality t(s, n)));
+      else s end order by n) from jsonb_array_elements(v -> 'steps') with ordinality t(s, n)), '[]'::jsonb));
 end $$;
 select pg_temp.copy_grants('app.staff_welcome(uuid)', 'app.staff_welcome_pre6030(uuid)');
 
@@ -186,7 +194,8 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if (p_call = 'ops_read' and p_name = 'academy_practice') or (p_call = 'ops_do' and p_name = 'academy_practice_done') then
     perform app.door_begin(p_user, p_aal);
-    if not (coalesce(app.user_is_admin(p_user), false) or exists (select 1 from user_roles r where r.user_id = p_user and r.role in ('va', 'field'))) then
+    -- an Admin, or an active staff member (an ended or inactive account neither reads nor writes)
+    if not (coalesce(app.user_is_admin(p_user), false) or app.staff_is_member(p_user)) then
       raise exception 'Not allowed' using errcode = '42501';
     end if;
     return case p_name when 'academy_practice' then app.academy_practice(p_user) else app.academy_practice_finish(p_user, coalesce(p, '{}'::jsonb) - '_va') end;

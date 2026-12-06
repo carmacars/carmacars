@@ -8,6 +8,9 @@ select test.mk_user('r48a_hire', 'va', 'cs');
 select test.mk_user('r48a_field', 'field', null, 'driver');
 select test.mk_user('r48a_admin', 'admin');
 select test.mk_user('r48a_renter', 'renter');
+-- REQ-786 (6030): the portal also waits for the practice runs; this file tests the sections, so the runs are done here
+insert into academy_practice_done (user_id, run_code, mode, mistakes, seconds)
+select u, r.code, 'own', 0, 60 from unnest(array[test.id('r48a_cs'), test.id('r48a_hire'), test.id('r48a_field')]) u cross join academy_practice_runs r on conflict do nothing;
 
 -- ================================================================ 1. the content
 select test.eq('the renter''s side: its nine steps, in order', (select string_agg(s.slug, ' ' order by ps.sort) from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'renter_side'),

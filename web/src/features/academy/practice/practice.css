@@ -7,6 +7,7 @@
 .pr-coach__say { margin: 0; font-size: var(--fs-body); line-height: 1.45; text-wrap: pretty; }
 .pr-msg { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-2); border-inline-start: 4px solid; font-size: var(--fs-sm); }
 .pr-msg--warn { border-color: var(--ui-warn-on-ink); background: rgb(255 255 255 / .08); }
+.pr-msg--next { border-color: var(--red-400); background: rgb(255 255 255 / .08); }
 .pr-msg--ok { border-color: var(--ui-ok-on-ink); background: rgb(255 255 255 / .08); }
 .pr-bar { block-size: .3rem; background: rgb(255 255 255 / .15); border-radius: var(--ui-r-pill); overflow: hidden; }
 .pr-bar > span { display: block; block-size: 100%; background: var(--red-600); transition: inline-size .25s var(--ease-out); }

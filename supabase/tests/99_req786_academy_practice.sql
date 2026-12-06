@@ -48,9 +48,11 @@ select test.eq('Admin''s gate state carries the runs', jsonb_array_length(app.ac
 select test.throws('a run of another role is refused', $$ select pg_temp.finish('rp786_cs', 'pickup') $$, 'not one of yours');
 select test.throws('an unknown run is refused', $$ select pg_temp.finish('rp786_cs', 'nope') $$, 'No such practice run');
 select test.throws('the mode is show or own', $$ select pg_temp.finish('rp786_cs', 'offer', 'fast') $$, 'mode must be');
+select test.throws('a run finished faster than anyone can play it is refused', $$ select pg_temp.dr('rp786_cs', 'ops_do', 'academy_practice_done', '{"run": "offer", "mode": "own", "mistakes": 0, "seconds": 2}') $$, 'too fast');
 
+select app.process_events(1000);
 create temp table rp786_before as select (select count(*) from bookings) b, (select count(*) from payments) p, (select count(*) from messages) m, (select count(*) from phone_outbox) t,
-  (select count(*) from notification_outbox o where o.recipient_user_id is distinct from test.id('rp786_admin') and not exists (select 1 from user_roles r where r.user_id = o.recipient_user_id and r.role = 'admin')) o;
+  (select count(*) from notification_outbox o where o.recipient_user_id is distinct from test.id('rp786_admin') and o.recipient_user_id is distinct from test.id('rp786_cs') and not exists (select 1 from user_roles r where r.user_id = o.recipient_user_id and r.role = 'admin')) o;
 select test.eq('a run done: three left', (pg_temp.finish('rp786_cs', 'offer', 'show', 3) ->> 'left'), '3');
 select pg_temp.finish('rp786_cs', 'offer', 'own', 0);
 select test.eq('stored: twice, the last time on their own with no mistakes', (select times || '/' || mode || '/' || mistakes from academy_practice_done where user_id = test.id('rp786_cs') and run_code = 'offer'), '2/own/0');
@@ -59,10 +61,12 @@ select pg_temp.finish('rp786_cs', 'rental');
 select test.eq('the last run opens the academy', (select (r ->> 'left') || '/' || (r ->> 'academy_done') || '/' || (r ->> 'opened') from (select pg_temp.finish('rp786_cs', 'lead') r) x), '0/true/true');
 select test.eq('the run moved onboarding on (as a passed quiz does): the portal is open', app.academy_locked(test.id('rp786_cs')) || '/' || app.staff_fully_onboarded(test.id('rp786_cs'))
   || '/' || (app.my_roles(test.id('rp786_cs')) ->> 'onboarding_locked'), 'false/true/false');
-select test.eq('nothing else was written: no booking, payment, message, text or notice to anyone but Admins', (select (b = (select count(*) from bookings)) and (p = (select count(*) from payments))
-  and (m = (select count(*) from messages)) and (t = (select count(*) from phone_outbox))
-  and (o = (select count(*) from notification_outbox x where x.recipient_user_id is distinct from test.id('rp786_admin') and not exists (select 1 from user_roles r where r.user_id = x.recipient_user_id and r.role = 'admin'))) from rp786_before), true);
-select test.ok('Admin is told a run was done', exists (select 1 from notifications n where n.user_id = test.id('rp786_admin') and n.title like 'Practice done:%'));
+select app.process_events(1000);
+select test.eq('nothing else was written: no booking, payment, message, text, or notice to anyone but Admins and the trainee (whose portal opening sends the usual staff notice)', (select (b - (select count(*) from bookings)) || '/' || (p - (select count(*) from payments))
+  || '/' || (m - (select count(*) from messages)) || '/' || (t - (select count(*) from phone_outbox))
+  || '/' || (o - (select count(*) from notification_outbox x where x.recipient_user_id is distinct from test.id('rp786_admin') and x.recipient_user_id is distinct from test.id('rp786_cs') and not exists (select 1 from user_roles r where r.user_id = x.recipient_user_id and r.role = 'admin'))) from rp786_before), '0/0/0/0/0');
+select test.eq('Admin is told once a run (a line of the Admin digest, as a passed quiz), not again for a repeat',
+  (select count(*)::int from staff_digest_items where line like 'Practice done: %' and entity_id = test.id('rp786_cs')), 4);
 
 -- ================================================================ 3. who is not held
 update staff_profiles set practice_exempt = true where user_id = test.id('rp786_fin');

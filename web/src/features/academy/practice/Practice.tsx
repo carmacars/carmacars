@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
@@ -26,6 +26,11 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
   const step = run.steps[i]!;
   const left = mode ? blocker(step, v) : null;
   const showTarget = mode === 'show';
+  const heading = useRef<HTMLHeadingElement>(null);
+  // a new step: focus its heading, so a keyboard or screen reader user starts there (not at the top of the page)
+  useEffect(() => { if (mode && i > 0) heading.current?.focus(); }, [i, mode]);
+  const right = step.buttons.find((b) => b.right)?.label;
+  const next = !showTarget ? '' : left ? left.hint : right ? `Press ${right}.` : 'Press Continue.';
 
   const start = (m: Mode) => { setMode(m); setI(0); setV({}); setMistakes(0); setMsg(null); setWrongPicks({}); setFinished(null); started.current = Date.now(); };
   const set = (id: string, value: Values[string]) => { setV((x) => ({ ...x, [id]: value })); setMsg(null); };
@@ -81,16 +86,17 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
   return (
     <div className="stack" data-testid={`practice-${run.code}`}>
       <p className="alert alert--warn pr-banner" role="note"><span className="alert__title">Practice</span><span>Sample customer and car. Nothing here is saved or sent.</span></p>
-      <section className="pr-coach" aria-live="polite" data-testid="practice-coach">
+      <section className="pr-coach" data-testid="practice-coach">
         <p className="pr-coach__n">Step {i + 1} of {run.steps.length} · {mistakes} mistake{mistakes === 1 ? '' : 's'}</p>
         <p className="pr-coach__say">{step.say}</p>
+        {next && !msg && <p className="pr-msg pr-msg--next" data-testid="practice-next">Next: {next}</p>}
         {msg && <p className={`pr-msg pr-msg--${msg.tone}`} role="status" data-testid="practice-msg">{msg.text}</p>}
         <div className="pr-bar" aria-hidden="true"><span style={{ inlineSize: `${(i / run.steps.length) * 100}%` }} /></div>
       </section>
       <div className="pr-screen">
         <div className="pr-screen__bar"><span className="pr-dot" /><span className="pr-dot" /><span className="pr-dot" /><span className="pr-url">{step.at}</span><span className="pr-role">{run.role}</span></div>
         <div className="pr-screen__body stack">
-          <h3 className="pr-h">{step.heading}</h3>
+          <h3 className="pr-h" ref={heading} tabIndex={-1}>{step.heading}</h3>
           {step.widgets.map((w, k) => <WidgetView key={`${step.id}-${k}`} w={w} v={v} set={set} pick={pick} cls={'id' in w ? target(w.id) : ''} hint={hint(w)} wrong={'id' in w ? wrongPicks[w.id] : undefined} />)}
           <div className="pr-row pr-actions">
             {step.buttons.length === 0
@@ -105,14 +111,16 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
 
 function WidgetView({ w, v, set, pick, cls, hint, wrong }: { w: Widget; v: Values; set: (id: string, x: Values[string]) => void; pick: (w: Extract<Widget, { kind: 'choice' }>, n: number) => void; cls: string; hint: string; wrong?: string }) {
   const id = 'id' in w ? `pr-${w.id}` : '';
-  const hintEl = hint ? <p className="small pr-hint">{hint}</p> : null;
+  const hintId = `${id}-hint`;
+  const hintEl = hint ? <p className="small pr-hint" id={hintId}>{hint}</p> : null;
+  const described = hint ? hintId : undefined;
   switch (w.kind) {
     case 'info': return (
       <div className="pr-info"><p className="pr-info__h">{w.heading}</p><dl>{w.rows.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></div>);
     case 'text': return (
       <div className={`field${cls}`}><label className="label" htmlFor={id}>{w.label}{w.optional ? ' (optional)' : ''}</label>
-        {w.multiline ? <textarea id={id} className="input" rows={3} value={String(v[w.id] ?? '')} onChange={(e) => set(w.id, e.target.value)} />
-          : <input id={id} className="input" type={w.type === 'date' ? 'date' : 'text'} inputMode={w.type === 'number' ? 'numeric' : undefined} value={String(v[w.id] ?? '')} onChange={(e) => set(w.id, e.target.value)} />}
+        {w.multiline ? <textarea id={id} aria-describedby={described} className="input" rows={3} value={String(v[w.id] ?? '')} onChange={(e) => set(w.id, e.target.value)} />
+          : <input id={id} aria-describedby={described} className="input" type={w.type === 'date' ? 'date' : 'text'} inputMode={w.type === 'number' ? 'numeric' : undefined} value={String(v[w.id] ?? '')} onChange={(e) => set(w.id, e.target.value)} />}
         {hintEl}</div>);
     case 'dates': return (
       <div className={`pr-row2${cls}`}>
@@ -135,7 +143,7 @@ function WidgetView({ w, v, set, pick, cls, hint, wrong }: { w: Widget; v: Value
           <ul className="pr-shots">{w.shots.map((s) => {
             const taken = got.includes(s);
             return <li key={s}><button type="button" className={`pr-shot${taken ? ' is-taken' : ''}`} aria-pressed={taken} onClick={() => set(w.id, taken ? got.filter((x) => x !== s) : [...got, s])}>
-              <span className="pr-shot__img" aria-hidden="true">{taken ? '✓' : '+'}</span><span>{s}</span><span className="small muted">{taken ? 'Retake' : 'Take photo'}</span></button></li>;
+              <span className="pr-shot__img" aria-hidden="true">{taken ? '✓' : '+'}</span><span>{s}</span><span className="small muted">{taken ? 'Taken' : 'Take photo'}</span></button></li>;
           })}</ul>{hintEl}</div>);
     }
   }
