@@ -36,6 +36,7 @@ language sql stable security definer set search_path = public, app as $$
     else '[]'::jsonb end
 $$;
 revoke all on function app.handover_field_people(uuid) from public, anon, authenticated;
+grant execute on function app.handover_field_people(uuid) to service_role;
 
 create or replace function public.server_handover_field_people(p_user uuid) returns jsonb
 language sql security definer set search_path = public, app as $$ select app.handover_field_people(p_user) $$;
