@@ -7256,7 +7256,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
 - Done when: an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.
 
-### REQ-802 An event page's venue can be corrected in Admin
+### REQ-809 An event page's venue can be corrected in Admin
 - Status: done
 - Proof: web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003)
 - Test: GAP

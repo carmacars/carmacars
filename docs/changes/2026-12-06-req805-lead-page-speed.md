@@ -15,3 +15,7 @@ Same machine, same data: `lead_context` 4.8 s to 0.3 s; `sales_lead` 0.63 s to 0
 
 ## Not changed
 `intent_compute` still takes about 1.5 s the first time a lead is scored (the score is kept 10 minutes). It is a separate follow-up. To re-time on production after the deploy: /admin/sales-leads/<id> cold.
+
+## Guides
+
+No guide change: the lead page looks and works the same, only its database reads are faster.

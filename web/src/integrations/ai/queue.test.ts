@@ -4,7 +4,7 @@ import { createLane } from './queue.ts';
 
 const down = (message: string) => ({ ok: false as const, reason: 'unavailable', message });
 const timeout = async () => ({ ok: false as const, reason: 'timeout' });
-const fine = async () => ({ ok: true as const });
+const fine = async () => ({ ok: true } as { ok: boolean; reason?: string; message?: string });
 
 test('background calls of one kind that keep timing out are skipped, then tried again after the wait', async () => {
   let t = 0; let calls = 0;

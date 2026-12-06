@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import type { PhotoScope } from './angles';
-import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { FUEL_EIGHTHS, confirmQuestion, selfieLive, type ReadingState } from './reading';
 
 // The odometer and fuel of a check-out or check-in (release 35, migration 0910). Two required photos beside the others:
