@@ -7515,3 +7515,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "this looks like shit and that pop up shouldnt show up right away, and u cant close that popup and its slightly hidden. fix that shit"
 - Rule: no contact form right after the first message. After the assistant or a person answers, a one-line bar offers "Leave details" with a dismiss button; the form opens only on tap and has "Not now". It shows at once only when the team is away or nobody answered for 5 minutes. It sits above the composer, scrolls inside itself, and its buttons stay visible. Asking for the visitor's details is fine; we never send our own email or phone (REQ-613).
 - Done when: a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.
+
+## REQ-831 Live chat answers again (Dec 6 2026)
+- Asked: Dec 6 2026 12:04 UTC (Admin shows "The local model answered 503: server busy, maximum pending requests exceeded"; chats LC-1648, LC-1650 got "Our team is away")
+- Owner: all site AI uses only the server's own free model; slow is fine; chat must answer
+- Rule: a person's AI call goes before background work (it waits through busy answers and aborts a running background call, which starts again after it); busy background work backs off; the heal agent restarts the model when it refuses 3 requests in 5 minutes (migration 6240)
+- Done when: one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.
