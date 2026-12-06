@@ -32,15 +32,15 @@ free_gb=$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo)
 load=$(awk '{printf "%d", $1}' /proc/loadavg); cpus=$(nproc)
 [ "$load" -le "$cpus" ] || { echo "live-map-tiles: the server load is $load on $cpus CPUs; not starting" >&2; exit 1; }
 t0=$(date +%s)
-rm -f "$T"/ontario.pmtiles.new "$T"/ontario.pmtiles.new.*
+rm -f "$T"/ontario-build.pmtiles "$T"/ontario-build.pmtiles.*
 docker run --rm --name carmacars-live-map-tiles --memory=4g --memory-swap=4g --cpus=2 --cpu-shares=64 --blkio-weight=10 -e JAVA_TOOL_OPTIONS="-Xmx3g" -v "$T:/data" "$IMAGE" \
-  --download --area=ontario --bounds="$BOUNDS" --maxzoom=14 --output=/data/ontario.pmtiles.new --force \
+  --download --area=ontario --bounds="$BOUNDS" --maxzoom=14 --output=/data/ontario-build.pmtiles --force \
   --download_dir=/data/sources --threads=2
 # the file must be a PMTiles archive of a real size before it replaces the good one
-size=$(stat -c %s "$T/ontario.pmtiles.new")
-[ "$size" -gt 5000000 ] && [ "$(head -c 7 "$T/ontario.pmtiles.new")" = "PMTiles" ] || { echo "live-map-tiles: the new file is not a PMTiles archive ($size bytes); keeping the old one" >&2; rm -f "$T/ontario.pmtiles.new"; exit 1; }
-chmod 644 "$T/ontario.pmtiles.new"
-mv -f "$T/ontario.pmtiles.new" "$T/ontario.pmtiles"
+size=$(stat -c %s "$T/ontario-build.pmtiles")
+[ "$size" -gt 5000000 ] && [ "$(head -c 7 "$T/ontario-build.pmtiles")" = "PMTiles" ] || { echo "live-map-tiles: the new file is not a PMTiles archive ($size bytes); keeping the old one" >&2; rm -f "$T/ontario-build.pmtiles"; exit 1; }
+chmod 644 "$T/ontario-build.pmtiles"
+mv -f "$T/ontario-build.pmtiles" "$T/ontario.pmtiles"
 digest=$(docker image inspect -f '{{index .RepoDigests 0}}' "$IMAGE" 2>/dev/null || echo "$IMAGE")
 printf '{"at":"%s","seconds":%d,"bytes":%d,"image":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(( $(date +%s) - t0 ))" "$size" "$digest" > "$D/state/live-map-tiles.json"
 echo "live-map-tiles: ontario.pmtiles $size bytes in $(( $(date +%s) - t0 )) s"
