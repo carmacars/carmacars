@@ -8,7 +8,8 @@
 //   - on a phone, a box in the page's data parts that scrolls sideways (a wide table) unless it is a scroll-snap carousel,
 //   - any of these once a 90-character unbroken word is added to the page's text (the long web address case).
 // The same script is the kit's bin/seo-overflow.mjs (almashdev/almash); keep the two in step.
-//   BASE_URL=http://localhost:3000 node tests/lint/seo-overflow.mjs [--per-shape 3] [--max-pages 120] [--urls a,b] [--scope '.css, .list']
+// Parts marked aria-hidden="true" (decorations such as a moving ticker) are not checked.
+//   BASE_URL=http://localhost:3000 node tests/lint/seo-overflow.mjs [--per-shape 3] [--max-pages 80] [--max-files 16] [--urls a,b] [--scope '.css, .list']
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 
@@ -16,8 +17,8 @@ if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const PER_SHAPE = Number(arg('--per-shape', '3'));
-const MAX_PAGES = Number(arg('--max-pages', '120'));
-const MAX_FILES = Number(arg('--max-files', '40'));
+const MAX_PAGES = Number(arg('--max-pages', '80'));
+const MAX_FILES = Number(arg('--max-files', '16'));
 const EXTRA = (arg('--urls', '') ?? '').split(',').filter(Boolean);
 const WIDTHS = [375, 1440];
 // the page parts whose text comes from data (the SEO and car page bodies): the long-word pass adds its word only here
@@ -28,15 +29,34 @@ const locs = (xml) => [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) 
 // the site's own path for a sitemap URL (sitemaps name the live origin; the check runs against BASE)
 const local = (u) => { try { const x = new URL(u); return BASE + x.pathname + x.search; } catch { return null; } };
 
+// The sitemap files are sampled, not all read: round robin over their families (files of one family hold the same page
+// shapes), at most --max-files, 4 at a time, 60 s each. A brand with
+// millions of URLs is sampled in about a minute instead of reading every file (Dec 6: 106 files took 28 minutes).
 async function sitemapUrls() {
   const robots = await get(`${BASE}/robots.txt`).catch(() => '');
-  const queue = [...robots.matchAll(/^sitemap:\s*(\S+)/gim)].map((m) => local(m[1])).filter(Boolean);
-  if (!queue.length) queue.push(`${BASE}/sitemap.xml`);
+  let level = [...robots.matchAll(/^sitemap:\s*(\S+)/gim)].map((m) => local(m[1])).filter(Boolean);
+  if (!level.length) level = [`${BASE}/sitemap.xml`];
+  const read = (f) => Promise.race([get(f), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 60000))]).catch(() => '');
+  // a family is the file's folder and the first two words of its name, digits dropped: sitemap-places-bodyshop.brake.1.xml and
+  // sitemap-places-detailing.wash.2.xml are "sitemap-places", sitemaps/core-7.xml is "sitemaps/core"
+  const family = (f) => { const p = new URL(f).pathname; const dir = p.slice(0, p.lastIndexOf('/') + 1); return dir + p.slice(dir.length).replace(/\d+/g, '').split(/[-._]+/).filter(Boolean).slice(0, 2).join('-'); };
   const seen = new Set(); const pages = []; let files = 0;
-  while (queue.length && files < MAX_FILES) {
-    const f = queue.shift(); if (seen.has(f)) continue; seen.add(f); files++;
-    const xml = await get(f).catch(() => '');
-    for (const u of locs(xml)) { const l = local(u); if (!l) continue; (/<sitemapindex/.test(xml) ? queue : pages).push(l); }
+  // level by level: an index found among the files read adds its own files to the next round
+  for (let depth = 0; level.length && depth < 4 && files < MAX_FILES; depth++) {
+    // round robin over the families (the first file of each, then the second of each, ...), so a small budget still sees
+    // every family and a large one sees more of each
+    const by = new Map(); for (const f of level) if (!seen.has(f)) (by.get(family(f)) ?? by.set(family(f), []).get(family(f))).push(f);
+    const lists = [...by.values()]; const pick = [];
+    for (let r = 0; pick.length < MAX_FILES - files && lists.some((l) => l.length > r); r++) for (const l of lists) if (l[r] && pick.length < MAX_FILES - files) pick.push(l[r]);
+    files += pick.length; pick.forEach((f) => seen.add(f));
+    const next = [];
+    for (let i = 0; i < pick.length; i += 4) {
+      for (const xml of await Promise.all(pick.slice(i, i + 4).map(read))) {
+        const to = /<sitemapindex/.test(xml) ? next : pages;
+        for (const u of locs(xml)) { const l = local(u); if (l) to.push(l); }
+      }
+    }
+    level = next;
   }
   return pages;
 }
@@ -70,7 +90,7 @@ async function measure(page) {
           if (cs.position === 'fixed' || scroller(cs)) return true;
           if (cs.overflowX !== 'visible' && a !== document.body && a.getBoundingClientRect().right <= w + 0.5) return true;
         }
-        return getComputedStyle(e).position === 'fixed';
+        return getComputedStyle(e).position === 'fixed' || !!e.closest('[aria-hidden="true"]'); // a decoration hidden from readers (a ticker) may run on
       };
       if (document.documentElement.scrollWidth > w) {
         const wide = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > w + 0.5 && getComputedStyle(e).visibility !== 'hidden' && !inside(e); })
@@ -85,7 +105,7 @@ async function measure(page) {
       const seen = new Set();
       for (const e of document.querySelectorAll('body *')) {
         if (bad.length > 8) break;
-        if (!own(e)) continue;
+        if (!own(e) || e.closest('[aria-hidden="true"]')) continue;
         const cs = getComputedStyle(e);
         if (cs.display === 'none' || cs.visibility === 'hidden' || cs.textOverflow === 'ellipsis' || e.getBoundingClientRect().width <= 2) continue;
         if ((cs.overflowX === 'hidden' || cs.overflowX === 'clip') && e.scrollWidth > e.clientWidth + 1) { bad.push(`text cut off: ${name(e)} ${e.scrollWidth}px in ${e.clientWidth}px "${text(e)}"`); continue; }
@@ -97,7 +117,7 @@ async function measure(page) {
       // off, Dec 6); carousels (scroll-snap) are meant to scroll
       if (w < 768) for (const e of document.querySelectorAll(`:is(${scope}) *`)) {
         const cs = getComputedStyle(e);
-        if (!scroller(cs) || cs.scrollSnapType !== 'none' || e.clientWidth <= 2 || e.closest('nav')) continue; // a strip of page links scrolls by design
+        if (!scroller(cs) || cs.scrollSnapType !== 'none' || e.clientWidth <= 2 || e.closest('nav, [aria-hidden="true"]')) continue; // a strip of page links scrolls by design
         if (e.scrollWidth > e.clientWidth + 1) bad.push(`scrolls sideways: ${name(e)} ${e.scrollWidth}px in ${e.clientWidth}px "${text(e)}"`);
         if (bad.length > 8) break;
       }
