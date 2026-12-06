@@ -7255,3 +7255,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
 - Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
 - Done when: an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.
+
+### REQ-802 An event page's venue can be corrected in Admin
+- Status: done
+- Proof: web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003)
+- Test: GAP
+- Asked: Dec 6 2026 05:00 UTC (coordinator, after the owner approved the event promos)
+- Owner: approved the GTA event promos at 5% (REQ-669, Dec 5) and the 8 announced event dates (decision card Dec 6 04:58 UTC). The 2027 Honda Indy moved to Markham (Aug 13 to 15) and the page still named Exhibition Place.
+- Rule: when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.
+- Done when: Admin > Event pages > Edit saves a new venue, address and coordinates, and the Honda Indy page shows Markham.
