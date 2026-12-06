@@ -74,19 +74,21 @@
     background: linear-gradient(90deg, transparent, currentColor, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: mo-progress-bar 1s linear infinite; } /* design-allow: a progress bar loops until the work ends */
 }
 @keyframes mo-progress-bar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
-/* ---------------------------------------------------------------- the toggle reel (UI LAB 007): a real on/off switch.
-   <input type="checkbox" role="switch" className="switch">: the knob springs across and stretches while pressed (elastic). */
-input.switch.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 2.75rem; height: 1.6rem; margin: 0; border-radius: var(--ui-r-pill); background: var(--grey-300); border: 0; display: inline-block; cursor: pointer; vertical-align: middle; }
-input.switch.switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: calc(1.6rem - 6px); height: calc(1.6rem - 6px); border-radius: var(--ui-r-pill); background: var(--white); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
-input.switch.switch:checked { background: var(--mo-ok, var(--ui-ok)); }
-input.switch.switch:checked::before { translate: calc(2.75rem - 1.6rem) 0; }
+/* ---------------------------------------------------------------- the toggle reel (UI LAB 007): one on/off switch everywhere.
+   <input type="checkbox" role="switch" className="switch"> looks like core.css's label.switch (44 x 26, red when on); the knob
+   springs across and stretches while pressed (elastic), for both. */
+input.switch.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; display: inline-block; width: 44px; height: 26px; margin: 0; border: 0; border-radius: var(--ui-r-tile); background: var(--grey-400); cursor: pointer; vertical-align: middle; }
+input.switch.switch::before { content: none; }
+input.switch.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--white); transform: none; }
+input.switch.switch:checked { background: var(--red-600); }
+input.switch.switch:checked::after { translate: 18px 0; }
 input.switch.switch:disabled { opacity: 0.55; cursor: not-allowed; }
 input.switch.switch:focus-visible { outline: 2px solid var(--mo-focus, var(--red-600)); outline-offset: 2px; }
-input.switch.switch::after { content: none; }
-@media (hover: none) { input.switch.switch { min-height: 1.6rem; } }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="reduced"]) input.switch.switch { transition: background-color var(--mo-base) var(--mo-ease); animation: none; }
-  html:not([data-motion="reduced"]) input.switch.switch::before { transition: translate var(--mo-base) var(--mo-spring), width var(--mo-fast) var(--mo-ease); }
-  html:not([data-motion="reduced"]) input.switch.switch:active:not(:disabled)::before { width: calc(1.6rem + 2px); }
-  html:not([data-motion="reduced"]) input.switch.switch:checked:active:not(:disabled)::before { translate: calc(2.75rem - 1.6rem - 8px) 0; }
+  html:not([data-motion="reduced"]) input.switch.switch::after { transition: translate var(--mo-base) var(--mo-spring), width var(--mo-fast) var(--mo-ease); }
+  html:not([data-motion="reduced"]) :is(input.switch.switch, label.switch input):active:not(:disabled)::after { width: 26px; }
+  html:not([data-motion="reduced"]) input.switch.switch:checked:active:not(:disabled)::after { translate: 12px 0; }
+  html:not([data-motion="reduced"]) label.switch input:checked:active:not(:disabled)::after { transform: translateX(12px); }
+  html:not([data-motion="reduced"]) label.switch input::after { transition: transform var(--mo-base) var(--mo-spring), width var(--mo-fast) var(--mo-ease); }
 }

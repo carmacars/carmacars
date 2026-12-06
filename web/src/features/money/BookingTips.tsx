@@ -70,7 +70,7 @@ export function BookingTips({ booking, tips, mayRecord, isAdmin, status, pledged
             <div className="field ad-field"><label className="label" htmlFor="bm-tref">Reference{f.method === 'e_transfer' ? '' : ' (optional)'}</label><input className="input" id="bm-tref" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} data-testid="bm-tref" /></div>
             <div className="field ad-field"><label className="label" htmlFor="bm-ton">Received on</label><DateInput className="input" id="bm-ton" type="date" value={f.received_on} max={today()} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></div>
           </div>
-          <label className="check" htmlFor="bm-tsecond"><input type="checkbox" id="bm-tsecond" checked={f.second} onChange={(e) => setF({ ...f, second: e.target.checked })} data-testid="bm-tsecond" /> <span>A second tip (the renter tipped again)</span></label>
+          <label className="check" htmlFor="bm-tsecond"><input type="checkbox" role="switch" className="switch" id="bm-tsecond" checked={f.second} onChange={(e) => setF({ ...f, second: e.target.checked })} data-testid="bm-tsecond" /> <span>A second tip (the renter tipped again)</span></label>
           <button className="btn btn--primary btn--sm" type="submit" disabled={pending || !!why} aria-describedby={why ? 'bm-tip-why' : undefined} data-testid="bm-tip-go">{pending ? 'Working' : 'Record the tip'}</button>
           {why && <p className="hint" id="bm-tip-why" data-testid="bm-tip-why">{why}</p>}
         </form>)}

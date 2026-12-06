@@ -131,8 +131,8 @@ export function CallRoom({ join, title, slides, side, sideTitle = 'Details', liv
       <h2 className="d3">{title}</h2>
       <p className="small">Your camera and microphone open when you join. You can turn either off at any time.</p>
       <div className="call-lobby__opts">
-        <label className="call-check"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} data-testid="call-lobby-mic" /> <span>Microphone on</span></label>
-        <label className="call-check"><input type="checkbox" checked={cam} onChange={(e) => setCam(e.target.checked)} data-testid="call-lobby-cam" /> <span>Camera on</span></label>
+        <label className="call-check"><input type="checkbox" role="switch" className="switch" checked={mic} onChange={(e) => setMic(e.target.checked)} data-testid="call-lobby-mic" /> <span>Microphone on</span></label>
+        <label className="call-check"><input type="checkbox" role="switch" className="switch" checked={cam} onChange={(e) => setCam(e.target.checked)} data-testid="call-lobby-cam" /> <span>Camera on</span></label>
       </div>
       {error && <p className="alert alert--error" role="alert" data-testid="call-error"><span>{error}</span></p>}
       <div className="row">

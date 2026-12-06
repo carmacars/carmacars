@@ -21,7 +21,7 @@ export function MakeAgain({ vehicleId, name, refresh }: { vehicleId: string; nam
             router.refresh();
           } else setMsg({ ok: false, text: r.message });
         })}>{pending ? 'Making' : 'Make again'}</button>
-      <label className="check small" htmlFor={`ma-d-${vehicleId}`}><input type="checkbox" id={`ma-d-${vehicleId}`} checked={discard} onChange={(e) => setDiscard(e.target.checked)} data-testid="government-forms-discard" /><span>Discard the values changed by hand</span></label>
+      <label className="check small" htmlFor={`ma-d-${vehicleId}`}><input type="checkbox" role="switch" className="switch" id={`ma-d-${vehicleId}`} checked={discard} onChange={(e) => setDiscard(e.target.checked)} data-testid="government-forms-discard" /><span>Discard the values changed by hand</span></label>
       {msg && <span className={`small ${msg.ok ? '' : 'ad-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="government-forms-make-again-msg">{msg.text}</span>}
     </div>
   );
