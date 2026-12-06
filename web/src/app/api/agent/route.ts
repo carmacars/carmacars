@@ -1,7 +1,7 @@
 import { agentOp } from '@/server/agents';
 import { bearer, sha256Hex } from '@/features/api-access/tools';
 
-// REQ-781 (6130): the office PC's three steps (alive, next, finish), each behind the agent's own API key (Admin > Settings > API
+// REQ-781 (6150): the office PC's three steps (alive, next, finish), each behind the agent's own API key (Admin > Settings > API
 // access, an Admin account that is the agent of a role on Admin > Agents). The database checks the key, the role and the cap.
 export const dynamic = 'force-dynamic';
 const H = { 'content-type': 'application/json', 'cache-control': 'no-store' };

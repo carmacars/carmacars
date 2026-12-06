@@ -7356,7 +7356,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-781 Role agents for escalations: build them now
 - Status: in progress
-- Proof: supabase/migrations/6130_req781_role_agents.sql (queue, roles, log, hand-back To do), web/src/app/api/agent/route.ts (the office PC's steps), web/src/app/admin/agents and web/src/app/staff/agents (setup, queue, Ask an agent), office-agent/ (runner on Claude Code, role briefs, setup guide, --academy)
+- Proof: supabase/migrations/6150_req781_role_agents.sql (queue, roles, log, hand-back To do), web/src/app/api/agent/route.ts (the office PC's steps), web/src/app/admin/agents and web/src/app/staff/agents (setup, queue, Ask an agent), office-agent/ (runner on Claude Code, role briefs, setup guide, --academy)
 - Test: supabase/tests/99_req781_role_agents.sql, web/src/features/agents/model.test.ts, office-agent/agent.test.mjs; GAP for a live run on the office PC (needs the PC, the subscription sign-in and each agent's key)
 - Asked: Dec 5 05:04 UTC (Dec 5 12:04 AM Toronto)
 - Owner: "have u built the agents? u could be working on that rn couldnt u?"
