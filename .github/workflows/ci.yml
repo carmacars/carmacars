@@ -127,7 +127,7 @@ jobs:
           base=origin/main; [ "$GITHUB_REF_NAME" = release/train3 ] && base=origin/release/train2
           node scripts/check-date-safe.mjs --base "$base"
       - name: A release train stays small (REQ-783; scripts/check-train-size.mjs)
-        if: ${{ startsWith(github.ref_name, 'release/') && github.ref_name != 'release/train2' }}
+        if: ${{ startsWith(github.ref_name, 'release/') && github.ref_name != 'release/train2' && github.ref_name != 'release/train3' }}
         working-directory: .
         run: |
           git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true

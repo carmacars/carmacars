@@ -1,7 +1,7 @@
 // A release train stays small (REQ-783). Counts the branches merged into HEAD since main and fails over the cap.
 //   node scripts/check-train-size.mjs [--cap 12] [--base origin/main]
 // Train 2 merged 41 branches into one run and then spent hours on 108 database and about 100 browser failures. The cap
-// keeps a train to what one person can read and one run can explain. release/train2 is the only exception (ci.yml).
+// keeps a train to what one person can read and one run can explain. release/train2 and release/train3 are exceptions (ci.yml: Abbas wanted one deploy, REQ-798).
 import { execFileSync } from 'node:child_process';
 const a = process.argv.slice(2);
 const opt = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);

@@ -6923,11 +6923,11 @@
   "id": "REQ-689",
   "title": "Remove services we no longer use: card processor, second card processor and other remnants; no card buttons while cards are off",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)",
   "done_when": "A sweep finds no card processor, second card processor or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
  },
  {
   "id": "REQ-690",
@@ -7558,5 +7558,35 @@
   "done_when": "a trainee of each role finishes runs that cover every major action of their portal, sees the renter's side after their own steps, and types every code from the sample phone, with nothing saved or sent.",
   "reason": "branch claude/project-thread-8p3h3f: web/src/features/academy/practice/runs-job.ts (10 job runs), Practice.tsx (renter phone, staff portal, fake inbox and code pop-ups; the real PriceBreakdown and LateReturnChoice with sample data), seed rows in 6030_req786_academy_practice.sql",
   "test": "web/src/features/academy/practice/practice.test.ts (labels still in the real files, every code reaches the phone that types it, each role has its major actions, every run solvable, one server call); supabase/tests/99_req786_academy_practice.sql"
+ },
+ {
+  "id": "REQ-802",
+  "title": "Car card buttons must never be blank white pills",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6 2026 04:44",
+  "done_when": "the Save and Compare buttons on the homepage \"Pick your car\" rail show their words on an iPhone, and CI fails if any button's text cannot be read on its background.",
+  "reason": "",
+  "test": "web/tests/e2e/legible-controls.spec.ts"
+ },
+ {
+  "id": "REQ-793",
+  "title": "All payouts go out through the payment account provider: staff, partners and owners, approved at the Sunday Admin call",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 (03:55, 03:57, 03:57 UTC)",
+  "done_when": "a payout run is built before the call, approving it in the call sends it through the payment account provider, the payee gets the paid email and the Admin sees the status; approving outside the call is refused; a second send of the same payout or pay line is refused by the database.",
+  "reason": "migrations/6060_req793_airwallex_payouts.sql, web/src/server/payment-account-provider-payouts.ts, web/src/server/payout-steps.ts",
+  "test": "supabase/tests/99_airwallex_payouts.sql, web/src/server/payout-steps.test.ts"
+ },
+ {
+  "id": "REQ-792",
+  "title": "Rebuild the owner pre-authorized bank debit on the payment account provider",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "not started",
+  "asked": "Dec 6",
+  "done_when": "an owner can set up a pre-authorized debit on the payment account provider from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.",
+  "reason": "not started",
+  "test": "to be added with the work"
  }
 ]

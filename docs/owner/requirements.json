@@ -8307,13 +8307,13 @@
     "id": "REQ-689",
     "title": "Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification\"",
     "rule": "Stripe, Helcim and every other service no longer used are removed from the site, portals, settings, guides and connector. Past Stripe records stay readable. While card payments are off, no card charge buttons (Collect, Record card payment) show.",
     "done_when": "A sweep finds no Stripe, Helcim or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "Dec 6 branch claude/project-thread-4vmu7x: Stripe, Helcim, S700 reader and Telnyx fax adapters, webhooks, card scripts, connector tools, Finance tiles, Unlinked Stripe, dispute staging, deploy steps and the native Stripe sheet removed; Airwallex is the only card processor. Owner bank debit (Stripe only) falls back to the next payout until it is rebuilt on Airwallex (migration 6050). scripts/services-allow.json shrunk (Stripe 128 to 64 files, mostly kept DB function names; Helcim 33 to 1; Telnyx 7 to 0).",
+    "test": "supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
   },
   {
     "id": "REQ-690",
@@ -9070,5 +9070,41 @@
     "done_when": "a trainee of each role finishes runs that cover every major action of their portal, sees the renter's side after their own steps, and types every code from the sample phone, with nothing saved or sent.",
     "proof": "branch claude/project-thread-8p3h3f: web/src/features/academy/practice/runs-job.ts (10 job runs), Practice.tsx (renter phone, staff portal, fake inbox and code pop-ups; the real PriceBreakdown and LateReturnChoice with sample data), seed rows in 6030_req786_academy_practice.sql",
     "test": "web/src/features/academy/practice/practice.test.ts (labels still in the real files, every code reaches the phone that types it, each role has its major actions, every run solvable, one server call); supabase/tests/99_req786_academy_practice.sql"
+  },
+  {
+    "id": "REQ-802",
+    "title": "Car card buttons must never be blank white pills",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 2026 04:44",
+    "owner_quote": "\"What are these white buttons. We shouldn't have bugs like this\"",
+    "rule": "a button never has a background it shares with its text. Seeded cars are samples, so the card buttons were never drawn in tests, and axe skips controls scrolled off-screen in a rail.",
+    "done_when": "the Save and Compare buttons on the homepage \"Pick your car\" rail show their words on an iPhone, and CI fails if any button's text cannot be read on its background.",
+    "proof": "web/src/styles/car-card.css (.car-actions__btn has its own text colour, dark variant); chips in pages.css, deck.css, supply/unfinished.css given a text colour",
+    "test": "web/tests/e2e/legible-controls.spec.ts"
+  },
+  {
+    "id": "REQ-793",
+    "title": "All payouts go out through Airwallex: staff, partners and owners, approved at the Sunday Admin call",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 (03:55, 03:57, 03:57 UTC)",
+    "owner_quote": "\"You can keep them switched on. It's okay. I trust that you're going to be able to build the payouts through Airwallex properly, and that you're not going to overpay anybody. But make sure that payments have to be approved during the Sunday admin calls first.\"",
+    "rule": "every payout (owner statements, staff pay runs with their commissions, referral partner commissions such as Boshi's hand-set split) is prepared each week as a payout run and shown on the Sunday Admin call deck. An Admin approves each payout during the call; only then the server sends it through Airwallex to the payee's verified Canadian bank account and follows it to paid or failed. The switch is on. Nothing is paid twice: each pay line, statement or commission belongs to one live payout, the amount is checked against it just before sending, and Airwallex's request id makes a retry safe. A failed transfer goes back into the next run for approval again. Owners keep paying invoices by bank debit; a debit that fails goes to arrears and comes out of the owner's next statement payout (existing statement rule).",
+    "done_when": "a payout run is built before the call, approving it in the call sends it through Airwallex, the payee gets the paid email and the Admin sees the status; approving outside the call is refused; a second send of the same payout or pay line is refused by the database.",
+    "proof": "supabase/migrations/6060_req793_airwallex_payouts.sql, web/src/server/airwallex-payouts.ts, web/src/server/payout-steps.ts",
+    "test": "supabase/tests/99_airwallex_payouts.sql, web/src/server/payout-steps.test.ts"
+  },
+  {
+    "id": "REQ-792",
+    "title": "Rebuild the owner pre-authorized bank debit on Airwallex",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "not started",
+    "asked": "Dec 6",
+    "owner_quote": "\"have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex.\"",
+    "rule": "owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).",
+    "done_when": "an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.",
+    "proof": "not started",
+    "test": "to be added with the work"
   }
 ]
