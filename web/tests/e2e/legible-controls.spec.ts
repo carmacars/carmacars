@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { acceptCookies, controlsLegible, PUBLIC_PAGES } from './helpers';
+import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
+import { acceptCookies, controlsLegible, db, PUBLIC_PAGES } from './helpers';
 // Hotfix: car-card Save and Compare buttons were white pills with white text on the dark "Pick your car" rail. The old
 // checks missed it twice: seeded cars are samples (the buttons are not drawn for samples), and axe skips controls that
 // sit off-screen in a horizontal rail. This spec (1) checks every button on the public pages for readable text and
@@ -24,3 +25,36 @@ test('car-card actions read on dark and light sections', async ({ page }) => {
   await controlsLegible(page, '#probe-on-dark');
   await controlsLegible(page, '#probe-light');
 });
+
+// Portals: each role signs in, then the page its menu starts on and the first 12 pages it links to are checked at this width.
+// The user is an example.test fixture on a throwaway test database, so nothing is cleaned up afterwards.
+const PW = 'correct horse battery';
+const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
+for (const [role, home] of [['admin', '/admin'], ['cs', '/admin'], ['va', '/admin'], ['field', '/field'], ['owner', '/owner'], ['renter', '/account']] as const) {
+  test(`portal ${role}: every button on its menu pages shows readable text`, async ({ page }) => {
+    test.setTimeout(300_000);
+    const sql = db();
+    const id = randomUUID(), email = `legible.${role}.${Date.now()}.${randomBytes(2).toString('hex')}@example.test`;
+    try {
+      await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
+      await sql`insert into users (id, email, full_name) values (${id}, ${email}, 'Lee Legible')`;
+      await sql`insert into user_roles (user_id, role) values (${id}, ${role})`;
+      await page.goto('/sign-in', { waitUntil: 'networkidle' });
+      await acceptCookies(page);
+      await page.locator('input[type="email"]').fill(email);
+      await page.locator('input[type="password"]').fill(PW);
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 60_000 });
+      await page.goto(home, { waitUntil: 'domcontentloaded' });
+      const base = new URL(page.url()).pathname.split('/')[1];
+      const links = await page.evaluate((b) => [...new Set([...document.querySelectorAll('a[href]')].map((a) => (a as HTMLAnchorElement).pathname).filter((h) => h.startsWith(`/${b}`) && !/sign-out|logout/.test(h)))].slice(0, 12), base);
+      for (const path of [new URL(page.url()).pathname, ...links]) {
+        await page.goto(path, { waitUntil: 'domcontentloaded' });
+        await page.waitForTimeout(500);
+        await test.step(path, () => controlsLegible(page));
+      }
+    } finally {
+      await sql.end();
+    }
+  });
+}
