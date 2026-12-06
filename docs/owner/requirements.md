@@ -6327,7 +6327,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An e2e test shows the chip for Sales, Fleet and Admin.
 
 ### REQ-655 A disabled button always says what is needed
-- Status: done (crawled Admin, owner and renter; staff roles by the nightly crawl)
+- Status: done
 - Proof: web/src/components/WhyDisabled.tsx now beside 15 buttons that had only a hover title; crawl-roles.mjs fails on a greyed-out primary button with no reason
 - Test: web/tests/lint/crawl-roles.mjs (disabledWithoutReason)
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
