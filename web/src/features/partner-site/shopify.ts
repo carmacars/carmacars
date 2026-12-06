@@ -62,7 +62,8 @@ const COLOURS = new Set(['black', 'white', 'grey', 'gray', 'blue', 'red', 'silve
 const DROP = new Set(['series', 'class', 'benz', 'rental', 'rentals', 'toronto', 'gta', 'luxury', 'the', 'and']);
 const SAME: Record<string, string> = { comp: 'competition', conv: 'convertible', cabriolet: 'convertible', coupe: 'coupe' };
 export function nameTokens(name: string): string[] {
-  const t = String(name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map((w) => SAME[w] ?? w);
+  // letters and digits split ("GLE53" and "GLE 53", "X4M40" and "X4 M40i" name the same car)
+  const t = String(name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').trim().split(' ').filter(Boolean).map((w) => SAME[w] ?? w);
   return [...new Set(t.filter((w) => !DROP.has(w) && !COLOURS.has(w)))];
 }
 
