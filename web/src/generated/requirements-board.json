@@ -7828,5 +7828,15 @@
   "done_when": "CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.",
   "reason": "",
   "test": ""
+ },
+ {
+  "id": "REQ-829",
+  "title": "Pages and jobs that fail with \"busy\" or on a duplicate heal themselves, and the lead page stops filling the pool",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6 2026 09:15 (self-heal alert \"Error spike on /staff/sales-leads/[id]\": \"The system was busy and nothing was changed\"; \"also review this and any other error that may be there\")",
+  "done_when": "after the deploy the lead page opens fast, no \"busy\" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.",
+  "reason": "",
+  "test": "supabase/tests/99_req829_busy_errors.sql"
  }
 ]
