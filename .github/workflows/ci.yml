@@ -152,6 +152,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
+      - name: No new near-duplicate code (REQ-790, build a feature once; scripts/duplicates-allow.json only shrinks)
+        run: node ../scripts/check-duplicates.mjs
       - name: Poppler for the rasterized agreement test (blindspot/raster.test.ts)
         # Nov 11: apt-get update failed (exit 100) on the runners because of a broken third-party package list; only the
         # Ubuntu archive is used for this install, and it is retried

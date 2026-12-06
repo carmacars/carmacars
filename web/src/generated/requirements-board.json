@@ -7458,5 +7458,25 @@
   "done_when": "both partners can sign one document from the shared login and the document shows both names.",
   "reason": "migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to the payment account provider), web/src/features/company-documents",
   "test": "supabase/tests/99_company_doc_cosign.sql"
+ },
+ {
+  "id": "REQ-789",
+  "title": "Single-owner codebase: one owner per concern, remove junk, cut the code",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 2026 03:23 to 03:43",
+  "done_when": "the audit's heads are merged and live with the full suite green, the migration baseline and the flattened database functions are live, and the measured line counts before and after are in the audit.",
+  "reason": "branch claude/project-thread-g8uxes (dead code, one generator script per kind, email build output not committed, old HTML prototype removed); audit /mnt/project-files/single-owner/carmacars-audit.md",
+  "test": "web/src/lib/deploy-scripts.test.ts"
+ },
+ {
+  "id": "REQ-790",
+  "title": "Build a feature once and reuse it everywhere",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6 2026 03:52",
+  "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-789.",
+  "reason": "",
+  "test": "scripts/check-duplicates.mjs"
  }
 ]

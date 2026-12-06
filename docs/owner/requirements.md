@@ -7136,3 +7136,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-789 Single-owner codebase: one owner per concern, remove junk, cut the code
+- Status: in progress
+- Proof: branch claude/project-thread-g8uxes (dead code, one generator script per kind, email build output not committed, old HTML prototype removed); audit /mnt/project-files/single-owner/carmacars-audit.md
+- Test: web/src/lib/deploy-scripts.test.ts
+- Asked: Dec 6 2026 03:23 to 03:43
+- Owner: "R we doing single owner architecture? Look through our code base and look for examples of that and try to cut down the code base in like half. Make sure we don't have split architecture for the same things" / "I want to cut my code base back and refactor, have the least amount of code, and not have anything break whatsoever. All the functionality has to stay working, but I want to cut my code back by 50%." / "Get rid of any junk."
+- Rule: each concern (payments, email, AI, phone, pricing, booking state, auth and roles, settings, SEO rendering) has one owner module; dead code, retired providers, committed build output and copied scripts are removed; refactors keep every feature and every test green, with before and after screenshots on changed pages. The real reduction is reported honestly (audit sections 7 and 8).
+- Done when: the audit's heads are merged and live with the full suite green, the migration baseline and the flattened database functions are live, and the measured line counts before and after are in the audit.
+
+### REQ-790 Build a feature once and reuse it everywhere
+- Status: done
+- Proof: CLAUDE.md working rule 14; scripts/check-duplicates.mjs in the CI fast job; scripts/duplicates-allow.json (the pairs that existed on Dec 6, only shrinks)
+- Test: scripts/check-duplicates.mjs
+- Asked: Dec 6 2026 03:52
+- Owner: "Don't rebuild a feature everywhere it has to be used."
+- Rule: a feature is built once in one module and reused by every portal and role that needs it, never rebuilt per portal or role. New near-duplicate code (a block of 15 lines or more, 80% alike) fails CI.
+- Done when: CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-789.
+

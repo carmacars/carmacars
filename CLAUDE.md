@@ -36,3 +36,4 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 11. **Every helper uses its own scratch directory and database name prefix.**
 12. **Never write account, card or ID numbers in the repo.**
 13. **DB tests always run on a database built fresh from migrations.**
+14. **Build a feature once, use it everywhere (REQ-790).** A feature, screen part, action or rule is built in one module and reused by every portal and role that needs it, never rebuilt per portal or role. Before adding code, search for the owner of that concern and extend it. CI (`scripts/check-duplicates.mjs`) fails on a new near-duplicate block.
