@@ -7718,5 +7718,15 @@
   "done_when": "on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.",
   "reason": "",
   "test": ""
+ },
+ {
+  "id": "REQ-828",
+  "title": "No business has more than 5 billion SEO pages (CarmaCars vehicle pages)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)",
+  "done_when": "Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.",
+  "reason": "",
+  "test": ""
  }
 ]
