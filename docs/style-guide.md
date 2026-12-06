@@ -155,3 +155,5 @@ Kept from before: ripple, band of light, pressed scale, success tick morph, erro
 press squashes on large primary buttons, a sweeping bar on a working button (`aria-busy`), and the quiet button's underline
 drawing in. Mouse and full motion only; reduced motion and phones keep the plain button. Skipped on purpose: liquid fill,
 border chase, split reveal (they fight the one-colour pill rule and the hover colours in `core.css`).
+
+Toggle reel (UI LAB 007): an on/off setting uses `<input type="checkbox" role="switch" className="switch">` (motion-kit.css): the knob springs across and stretches while pressed; reduced motion keeps the plain switch. A checkbox that picks items from a list stays a checkbox.

@@ -67,10 +67,26 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   /* 3D press: a solid ledge under the primary button that the press squashes */
-  html:not([data-motion="reduced"]) .btn--primary:not([disabled]):not([aria-disabled="true"]):not(.btn--sm) { box-shadow: 0 3px 0 var(--red-800, #8f0d14); }
-  html:not([data-motion="reduced"]) .btn--primary:active:not([disabled]):not([aria-disabled="true"]):not(.btn--sm) { box-shadow: 0 0 0 var(--red-800, #8f0d14); translate: 0 3px; }
+  html:not([data-motion="reduced"]) .btn--primary:not([disabled]):not([aria-disabled="true"]):not(.btn--sm) { box-shadow: 0 3px 0 color-mix(in srgb, var(--red-700) 75%, black); }
+  html:not([data-motion="reduced"]) .btn--primary:active:not([disabled]):not([aria-disabled="true"]):not(.btn--sm) { box-shadow: 0 0 0 color-mix(in srgb, var(--red-700) 75%, black); translate: 0 3px; }
   /* a working button: a thin bar sweeps along its foot (the spinner stays) */
   html:not([data-motion="reduced"]) .btn[aria-busy="true"]::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 3px; opacity: 1; pointer-events: none;
     background: linear-gradient(90deg, transparent, currentColor, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: mo-progress-bar 1s linear infinite; } /* design-allow: a progress bar loops until the work ends */
 }
 @keyframes mo-progress-bar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+/* ---------------------------------------------------------------- the toggle reel (UI LAB 007): a real on/off switch.
+   <input type="checkbox" role="switch" className="switch">: the knob springs across and stretches while pressed (elastic). */
+input.switch.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 2.75rem; height: 1.6rem; margin: 0; border-radius: var(--ui-r-pill); background: var(--grey-300); border: 0; display: inline-block; cursor: pointer; vertical-align: middle; }
+input.switch.switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: calc(1.6rem - 6px); height: calc(1.6rem - 6px); border-radius: var(--ui-r-pill); background: var(--white); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+input.switch.switch:checked { background: var(--mo-ok, var(--ui-ok)); }
+input.switch.switch:checked::before { translate: calc(2.75rem - 1.6rem) 0; }
+input.switch.switch:disabled { opacity: 0.55; cursor: not-allowed; }
+input.switch.switch:focus-visible { outline: 2px solid var(--mo-focus, var(--red-600)); outline-offset: 2px; }
+input.switch.switch::after { content: none; }
+@media (hover: none) { input.switch.switch { min-height: 1.6rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) input.switch.switch { transition: background-color var(--mo-base) var(--mo-ease); animation: none; }
+  html:not([data-motion="reduced"]) input.switch.switch::before { transition: translate var(--mo-base) var(--mo-spring), width var(--mo-fast) var(--mo-ease); }
+  html:not([data-motion="reduced"]) input.switch.switch:active:not(:disabled)::before { width: calc(1.6rem + 2px); }
+  html:not([data-motion="reduced"]) input.switch.switch:checked:active:not(:disabled)::before { translate: calc(2.75rem - 1.6rem - 8px) 0; }
+}
