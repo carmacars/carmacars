@@ -88,3 +88,12 @@ screens green locally). Heads that arrive later wait for the next train. Test an
 release after they are ready. The release owner names a cut-off time to the threads and merges heads as they arrive, one
 integrator only. A build-script fix that only changes how the image builds (docker build context is `web/` alone) is the one
 change that may go out on its own.
+
+## After-live checklist (REQ-801, Abbas Dec 6)
+
+"I shouldn't be reminding you of everything that you've said will wait until the deployment is live. You should just be doing it."
+
+1. Every "after deploy / once live" promise is added to the release's after-live checklist (/mnt/project-files/after-live-<release>.md) the moment it is made, with an owner and the exact action.
+2. The release owner runs the whole checklist the moment a deploy is live. Items owned by a live thread get a message to that thread; items with no owner are done by the release owner.
+3. Only items that need Abbas's hands (passwords, codes, payments, final account clicks) go to him, in one short numbered list.
+4. Standing items: tell every waiting thread it is live; post the team update in the CarmaCars Team WhatsApp (web.whatsapp.com in the CarmaCars Chrome only); run the live smoke test and report it; apply data steps (resends, revives, settings, imports) through the Admin connector (preview, then confirm); dispatch post-deploy workflows (seo-data, map tiles, imports).
