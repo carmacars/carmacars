@@ -55,9 +55,9 @@ export async function RentVsOwn({ make, model, year, city }: { make: string; mod
           <h2 className="d2" id="h-own">The monthly cost of owning</h2>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="The monthly cost of owning">
             <table className="data data--min"><thead><tr><th scope="col">Cost</th><th scope="col">A month</th><th scope="col">How</th><th scope="col">Source</th></tr></thead>
-              <tbody>{lines.map((l) => <tr key={l.key}><th scope="row">{l.label}</th><td>{money(l.monthly_cents)}</td><td>{l.basis}</td><td>{l.source_url ? <a className="link" href={l.source_url} rel="nofollow noopener">{l.source}</a> : l.source}</td></tr>)}
-                <tr><th scope="row">Total, before insurance</th><td><b>{money(total)}</b></td><td /><td /></tr>
-                {rent && <tr><th scope="row">Renting from {s.brand_name}</th><td><b>from {money(rent)}</b></td><td>The monthly rate on this site, before HST</td><td>{s.brand_name}</td></tr>}</tbody></table>
+              <tbody>{lines.map((l) => <tr key={l.key}><th scope="row">{l.label}</th><td data-label="A month">{money(l.monthly_cents)}</td><td data-label="How">{l.basis}</td><td data-label="Source">{l.source_url ? <a className="link" href={l.source_url} rel="nofollow noopener">{l.source}</a> : l.source}</td></tr>)}
+                <tr><th scope="row">Total, before insurance</th><td data-label="A month"><b>{money(total)}</b></td></tr>
+                {rent && <tr><th scope="row">Renting from {s.brand_name}</th><td data-label="A month"><b>from {money(rent)}</b></td><td data-label="How">The monthly rate on this site, before HST</td><td data-label="Source">{s.brand_name}</td></tr>}</tbody></table>
           </div>
         </section>
       )}
