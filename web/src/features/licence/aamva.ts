@@ -21,11 +21,6 @@ export interface LicenceFields {
   address: string | null;
 }
 
-export const EMPTY_FIELDS: LicenceFields = {
-  first_name: null, last_name: null, full_name: null, date_of_birth: null, licence_number: null, licence_class: null,
-  issued_on: null, expires_on: null, issuer: null, country: null, address: null
-};
-
 /** Canadian provinces and territories, by their two-letter code. */
 export const PROVINCES = ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'];
 /** The issuer IIN of a few jurisdictions, for a barcode without DAJ. */

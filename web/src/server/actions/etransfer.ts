@@ -5,8 +5,8 @@ import type { ActionResult } from '@/features/forms/schemas';
 import { refusalMessage } from '@/lib/db/refusal';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
-import { sha256Hex } from '@/server/links';
-import { COVERS, MAX_ETRANSFER_CENTS, MAX_PROOF_BYTES, cents, proofKind } from '@/features/money/etransfer';
+import { withEtransferProof } from '@/server/etransfer-proof';
+import { COVERS, MAX_ETRANSFER_CENTS, MAX_PROOF_BYTES, cents } from '@/features/money/etransfer';
 
 // Release 49 (3610): Sales reports an e-Transfer a renter sent (with the screenshot), Finance or an Admin confirms it or
 // sends it back. Through the staff door (ops calls); the database decides who may do each and records nothing for Sales:
@@ -45,19 +45,11 @@ export async function reportEtransfer(form: FormData): Promise<R<{ report_number
   if (Object.keys(fe).length) return invalid(fe);
   try {
     const { user, aal, va } = await me();
-    const bytes = new Uint8Array(await (file as File).arrayBuffer());
-    const kind = proofKind(bytes);
-    if (!kind) return invalid({ proof: 'Add a screenshot (JPG or PNG) or a PDF.' });
-    const key = `etransfer/${booking}/${crypto.randomUUID()}.${kind.ext}`;
-    const { storage } = await import('@/integrations/storage');
-    const s = await storage();
-    await s.put('documents', key, bytes, kind.mime);
-    try {
-      const r = await door<{ report_number: string }>(user.id, 'ops_do', 'etransfer_report', withFn({ booking, amount_cents: amount, covers,
-        sender_name: sender || null, proof: { path: key, sha256: await sha256Hex(bytes), mime: kind.mime } }, va), aal);
-      if (number) refresh(number);
-      return { ok: true, data: { report_number: r.report_number } };
-    } catch (e) { await s.remove('documents', key).catch(() => undefined); throw e; }
+    const r = await withEtransferProof(booking, file as File, (proof) => door<{ report_number: string }>(user.id, 'ops_do', 'etransfer_report',
+      withFn({ booking, amount_cents: amount, covers, sender_name: sender || null, proof }, va), aal));
+    if (!r) return invalid({ proof: 'Add a screenshot (JPG or PNG) or a PDF.' });
+    if (number) refresh(number);
+    return { ok: true, data: { report_number: r.report_number } };
   } catch (e) { return fail(e); }
 }
 

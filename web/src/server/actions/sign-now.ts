@@ -110,35 +110,6 @@ export async function staffLicenceUpload(form: FormData): Promise<R<{ retake: st
   } catch (e) { return fail(e); }
 }
 
-/** A renter's document uploaded by staff from the booking (migration 0183): the insurance policy or pink card, an
- *  insurer's letter, or another document (a photo or a PDF). The licence goes through staffLicenceUpload. */
-export async function staffDocumentUpload(form: FormData): Promise<R> {
-  try {
-    const { user, aal } = await staff();
-    const booking = String(form.get('booking') ?? ''); const kind = String(form.get('kind') ?? '');
-    const file = form.get('file');
-    if (!/^[0-9a-f-]{36}$/.test(booking) || !['coverage_proof', 'insurer_document', 'other'].includes(kind)) return fail('Unknown upload.');
-    if (!(file instanceof Blob) || file.size === 0 || file.size > 15 * 1024 * 1024) return fail('The file must be under 15 MB.');
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const { jpg, png } = imageSniff(bytes);
-    const pdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
-    if (!jpg && !png && !pdf) return fail('Upload a photo (JPG or PNG) or a PDF.');
-    const [ext, mime] = pdf ? ['pdf', 'application/pdf'] : jpg ? ['jpg', 'image/jpeg'] : ['png', 'image/png'];
-    const key = `staff/${booking}/${kind}-${crypto.randomUUID()}.${ext}`;
-    const s = await storage();
-    await s.put('documents', key, bytes, mime);
-    const opt = (k: string) => { const v = String(form.get(k) ?? '').trim(); return v || undefined; };
-    if (opt('policy_expiry') && !realDay(opt('policy_expiry'))) { await s.remove('documents', key).catch(() => undefined); return fail('Enter the policy expiry as a date, for example 2027-03-31.'); }
-    try {
-      await door(user.id, 'ops_do', 'staff_document_register', { booking, kind, path: key, sha256: await sha256Hex(bytes), mime,
-        title: opt('title'), insurer_name: opt('insurer_name'), policy_number: opt('policy_number'), policy_expiry: opt('policy_expiry'),
-        page_kind: ['pink_slip', 'endorsement', 'card_benefit'].includes(opt('page_kind') ?? '') ? opt('page_kind') : undefined }, aal);
-    } catch (e) { await s.remove('documents', key).catch(() => undefined); throw e; }
-    revalidatePath('/admin/bookings'); revalidatePath('/staff/bookings');
-    return { ok: true, data: null };
-  } catch (e) { return fail(e); }
-}
-
 // Hotfix 2026-11-23 (BR-3): a policy PDF sent through the server action itself could fail on the Worker before the
 // action ran ("An unexpected response was received from the server"). The file now goes straight from the browser to
 // private storage by a five-minute signed link, and the action only checks and registers what arrived.

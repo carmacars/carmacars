@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
@@ -8,12 +8,12 @@ import { door, rolesOf, sessionAal, type Call } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { cleanVin, VIN_RE } from '@/features/vin/vin';
 import { VIN_LIST_MAX } from '@/features/onboarding/vin-list';
+import { fail } from './common';
 
 // Release 34, part P (migrations 0821 to 0825): onboarding photos replaced, removed and reviewed; the government forms
 // made again; cars from a VIN list. The owner, staff and an Admin use the same calls; the database decides who may.
 type R<T = unknown> = ActionResult<T>;
 const SR = { role: 'service_role' as const };
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const again = (paths: string[]) => { for (const p of paths) if (typeof p === 'string' && p.startsWith('/')) revalidatePath(p); };
 
 async function me(): Promise<{ id: string; aal: 'aal1' | 'aal2' | null; doCall: Call; readCall: Call }> {

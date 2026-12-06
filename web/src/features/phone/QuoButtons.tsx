@@ -317,7 +317,7 @@ function CallSheet({ n, who, why, onClose, testId }: { n: string; who: string; w
         <a className="btn btn--primary btn--sm" href={QUO_WEB} target="carmacars-quo" rel="noopener">Open the Quo web app</a>
         <a className="btn btn--ghost btn--sm" href={telHref(n)}>{handheld ? 'Use this phone' : 'Use this computer’s phone app'}</a>
       </p>
-      {!handheld && <label className="qb-pref small"><input type="checkbox" checked={app} onChange={(e) => { setApp(e.target.checked); writeDesktop(e.target.checked ? 'app' : 'web'); }} data-testid="quo-desktop-pref" />
+      {!handheld && <label className="qb-pref small"><input type="checkbox" role="switch" className="switch" checked={app} onChange={(e) => { setApp(e.target.checked); writeDesktop(e.target.checked ? 'app' : 'web'); }} data-testid="quo-desktop-pref" />
         <span>On this computer, call with the Quo desktop app<span className="muted"> (when it is the computer&apos;s calling app)</span></span></label>}
     </Sheet>
   );

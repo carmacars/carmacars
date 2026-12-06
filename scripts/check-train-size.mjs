@@ -1,0 +1,11 @@
+// A release train stays small (REQ-783). Counts the branches merged into HEAD since main and fails over the cap.
+//   node scripts/check-train-size.mjs [--cap 12] [--base origin/main]
+// Train 2 merged 41 branches into one run and then spent hours on 108 database and about 100 browser failures. The cap
+// keeps a train to what one person can read and one run can explain. release/train2 is the only exception (ci.yml).
+import { execFileSync } from 'node:child_process';
+const a = process.argv.slice(2);
+const opt = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
+const cap = Number(opt('--cap', 12)), base = opt('--base', 'origin/main');
+const n = Number(execFileSync('git', ['rev-list', '--count', '--merges', '--first-parent', `${base}..HEAD`], { encoding: 'utf8' }).trim());
+if (n > cap) { console.error(`train size: ${n} merges since main, the cap is ${cap}. Ship what is green now and start the next train.`); process.exit(1); }
+console.log(`train size: ${n} merges since main (cap ${cap})`);

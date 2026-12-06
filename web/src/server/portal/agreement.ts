@@ -22,10 +22,6 @@ const SR = { role: 'service_role' as const };
 
 export { privacyUrl };
 
-export async function agreementFacts(bookingId: string, by: string): Promise<AgreementFacts> {
-  return (await rpc('server_agreement_facts', { p_booking: bookingId, p_by: by }, SR)) as unknown as AgreementFacts;
-}
-
 /** The agreement's blocks for the screen and the PDF. With the bundle, the same as the PDF prints. */
 export function blocksFor(f: AgreementFacts, signatures?: SignatureRow[], b?: Bundle | null) {
   return agreementBlocks(f, { privacyUrl: privacyUrl(), signatures, extra: b?.x ?? null, insurer: b?.bs.insurer ?? null, multiDayRateCents: b?.x.multi_day_rate_cents ?? b?.bs.multi_day_rate_cents ?? null, wording: b?.w ?? null });

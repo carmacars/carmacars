@@ -26,6 +26,8 @@ test('r50 (5010): the media server is allowed on the call pages only', async () 
   assert.deepEqual(mediaOrigins(undefined), []);
   assert.equal(callPage('/staff/townhall/live'), true);
   assert.equal(callPage('/call/i/abc'), true);
+  assert.equal(callPage('/meet/' + 'a'.repeat(64)), true);
+  assert.equal(callPage('/meetings'), false);
   assert.equal(callPage('/cars/sonata'), false);
   assert.match(cspHeader('n', { calls: mediaOrigins('wss://meet.carmacars.ca') }), /connect-src [^;]*wss:\/\/meet\.carmacars\.ca/);
   assert.doesNotMatch(cspHeader('n', {}), /meet\.carmacars\.ca/);

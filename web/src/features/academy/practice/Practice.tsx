@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from '@/components/Link';
+import { DateInput } from '@/components/DateInput';
 import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
 import { PriceBreakdown } from '@/features/portal/Blocks';
@@ -197,8 +198,8 @@ function WidgetView({ w, v, set, pick, cls, hint, wrong }: { w: Widget; v: Value
         {hintEl}</div>);
     case 'dates': return (
       <div className={`pr-row2${cls}`}>
-        <div className="field"><label className="label" htmlFor={`${id}-from`}>{w.from}</label><input id={`${id}-from`} className="input" type="datetime-local" value={String(v[`${w.id}.from`] ?? '')} onChange={(e) => set(`${w.id}.from`, e.target.value)} /></div>
-        <div className="field"><label className="label" htmlFor={`${id}-to`}>{w.to}</label><input id={`${id}-to`} className="input" type="datetime-local" value={String(v[`${w.id}.to`] ?? '')} onChange={(e) => set(`${w.id}.to`, e.target.value)} /></div>
+        <div className="field"><label className="label" htmlFor={`${id}-from`}>{w.from}</label><DateInput id={`${id}-from`} className="input" type="datetime-local" value={String(v[`${w.id}.from`] ?? '')} onChange={(e) => set(`${w.id}.from`, e.target.value)} /></div>
+        <div className="field"><label className="label" htmlFor={`${id}-to`}>{w.to}</label><DateInput id={`${id}-to`} className="input" type="datetime-local" value={String(v[`${w.id}.to`] ?? '')} onChange={(e) => set(`${w.id}.to`, e.target.value)} /></div>
         {hintEl}</div>);
     case 'choice': return (
       <fieldset className={`ui-group${cls}`}><legend>{w.label}</legend>

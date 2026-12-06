@@ -49,7 +49,8 @@ export interface Person { id: string; name: string }
 export interface LeadList { rows: LeadRow[]; count: number; sources: Array<{ source: string; n: number }>; mine_active: number; max_active: number; admin: boolean; people: Person[];
   /** 2411: who an Admin can assign leads to (active, onboarded Sales) */ assignees?: Person[];
   /** 1152: the pacing and the person's cap */ next_claim_at?: string | null; claim_cooldown_minutes?: number; paced?: boolean; cap?: LeadCap }
-export interface OwnerStep { asked_at?: string; at?: string; place?: string; method?: string; entered_at?: string }
+export interface OwnerStep { asked_at?: string; at?: string; place?: string; method?: string; entered_at?: string;
+  /** REQ-787 (6040): the meeting booked in Meetings, its call type, its cancel, the booking page emailed */ meeting_id?: string; mode?: 'video' | 'phone'; cancelled_at?: string; link_sent_at?: string }
 export type OwnerSteps = Partial<Record<'meeting' | 'dropoff' | 'transfer', OwnerStep>>;
 export const TRANSFER_METHODS: Array<[string, string]> = [['transfer', 'Transfer to us'], ['co_registrant', 'Co-registrant'], ['lease_existing_corporation', 'Lease through their corporation'], ['lease_new_owner_corporation', 'Lease through a new corporation']];
 export interface LeadDetail extends LeadRow {

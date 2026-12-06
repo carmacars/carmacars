@@ -40,8 +40,8 @@ export function BillingChange({ booking, bookingId, now, may, refresh }: Billing
               {(['whole', 'weekly', 'biweekly', 'monthly'] as const).map((k) => <option key={k} value={k}>{PLAN[k]}</option>)}</select></div>}
           {may.plan && may.fixed && <div className="field"><label className="label" htmlFor="bc-fixed">Fixed amount per payment in dollars (Admin; empty: split by the days)</label>
             <input className="input" id="bc-fixed" inputMode="decimal" value={want.fixed === null ? '' : String(want.fixed / 100)} onChange={(e) => { const v = e.target.value.trim(); setWant({ ...want, fixed: v === '' ? null : Math.round(Number(v) * 100) }); }} data-testid="billing-fixed" /></div>}
-          {may.rolling && <label className="check"><input type="checkbox" checked={want.rolling} onChange={(e) => setWant({ ...want, rolling: e.target.checked })} data-testid="billing-rolling" /> <span>Long-term, paid weekly: the car stays out on the calendar until the renter gives notice</span></label>}
-          {may.checkins && <label className="check"><input type="checkbox" checked={want.checkins} onChange={(e) => setWant({ ...want, checkins: e.target.checked })} data-testid="billing-checkins" /> <span>Monthly check-in visits</span></label>}
+          {may.rolling && <label className="check"><input type="checkbox" role="switch" className="switch" checked={want.rolling} onChange={(e) => setWant({ ...want, rolling: e.target.checked })} data-testid="billing-rolling" /> <span>Long-term, paid weekly: the car stays out on the calendar until the renter gives notice</span></label>}
+          {may.checkins && <label className="check"><input type="checkbox" role="switch" className="switch" checked={want.checkins} onChange={(e) => setWant({ ...want, checkins: e.target.checked })} data-testid="billing-checkins" /> <span>Monthly check-in visits</span></label>}
           <div data-testid="billing-preview" className="small">
             {changes.length ? <><b>What will change</b><ul>{changes.map((c) => <li key={c.part}>{c.text}</li>)}</ul></> : <span className="muted">Nothing changed yet.</span>}
           </div>
