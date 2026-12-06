@@ -27,7 +27,7 @@ export function ConfRows({ number, depLead }: { number: string; depLead: string 
   const rows: [string, string][] = [
     ['Car', r.car], ['Pickup', `${longDate(r.from)}, ${clock(r.tf)}${r.deliver ? ', delivered' : ''}`], ['Return', `${longDate(r.to)}, ${clock(r.tt)}`],
     ...(r.days ? [['Length', `${r.days} ${r.days === 1 ? 'day' : 'days'}`] as [string, string]] : []),
-    ...(r.total !== null ? [['Estimated total', `${money(r.total, { cents: true })} with HST. Not charged.`] as [string, string]] : []),
+    ...(r.total !== null ? [['Estimated total', `${money(r.total, { cents: true })} with HST. An estimate that may go up or down. Not charged.`] as [string, string]] : []),
     ...(r.deposit !== null ? [[`Deposit, about ${depLead} before pickup`, money(r.deposit)] as [string, string]] : [])
   ];
   return <div className="stack"><h2 className="d4">What you asked for</h2><table className="spec"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table></div>;
