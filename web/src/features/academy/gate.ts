@@ -139,5 +139,7 @@ export function stepAction(s: WelcomeStep, portal: 'va' | 'field'): StepAction {
     case 'team': return s.open === false ? { kind: 'wait', label: 'Opens after the agreement and the academy' } : { kind: 'here', label: 'Join the group and confirm' };
     case 'pay': return { kind: 'link', label: 'Add my pay details', href: `${portal === 'field' ? '/staff/field/pay' : '/staff/profile'}#pay` };
     case 'approval': return s.reject_reason ? { kind: 'here', label: 'Ask again' } : { kind: 'wait', label: 'Waiting for an Admin or Fleet to approve' };
+    // REQ-829: a step the page does not know yet (a deploy in progress) shows no button; it must not break the page ("reading 'kind'")
+    default: return { kind: 'none' };
   }
 }

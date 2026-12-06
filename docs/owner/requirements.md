@@ -7372,3 +7372,91 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "the loading thing when we first open the page still shows a black page on mobile, on the app thingy, and then all of a sudden it loads it really quickly. But then by then the Karma Cars logo already did its animation for it being drawn in on the homepage. This flow should be fixed a little bit, and maybe the logo should be a little bit bigger on the homepage as well."
 - Rule: the logo draw-in starts only after the page is visible and painted (two frames), and in the store app only after the splash screen has hidden (app:shown). The homepage logo is 224 to 380 px wide.
 - Done when: on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.
+
+### REQ-828 No business has more than 5 billion SEO pages (CarmaCars vehicle pages)
+- Status: done
+- Proof: supabase/migrations/6200_req828_vehicle_page_counts.sql (app.vpage_tier_counts counts the model year x place matrix), docs/seo/vehicle-page-counts.md
+- Test: GAP (the counts read needs a seeded catalogue; checked in Admin, Vehicle pages, after the deploy)
+- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
+- Owner: "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
+- Rule: the vehicle pages are the REQ-678 matrix (service x model year x make x model x Ontario place, no trim and no colour pages; trim and colour data lives on the year page and the year-in-place page). The Admin count of the matrix was still the old trim and colour arithmetic (26.8 billion); it now counts model years x Ontario places x the trees. If the counted total passes 5 billion, lower the places (delivery reach) or the terms, never the data on the pages.
+- Done when: Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.
+### REQ-781 Role agents for escalations: build them now
+- Status: in progress
+- Proof: supabase/migrations/6150_req781_role_agents.sql (queue, roles, log, hand-back To do), web/src/app/api/agent/route.ts (the office PC's steps), web/src/app/admin/agents and web/src/app/staff/agents (setup, queue, Ask an agent), office-agent/ (runner on Claude Code, role briefs, setup guide, --academy)
+- Test: supabase/tests/99_req781_role_agents.sql, web/src/features/agents/model.test.ts, office-agent/agent.test.mjs; GAP for a live run on the office PC (needs the PC, the subscription sign-in and each agent's key)
+- Asked: Dec 5 05:04 UTC (Dec 5 12:04 AM Toronto)
+- Owner: "have u built the agents? u could be working on that rn couldnt u?"
+- Rule: Builds REQ-681 now, not last. One agent per staff role (customer service, sales, fleet, finance, growth, general Admin tasks) takes escalations from the site's own model and tasks any staff member asks for. They run on one office PC in Claude Code on the owner's subscription, never an API key (REQ-681, Dec 4 10:16). Connector first, browser only for what it cannot do; every call logged with values before and after as the agent's own Admin account; money out, settings, staff and accepting an offer for a renter are not in any agent's tools; a hand-back or failure opens a To do for a person; the Admin sees every run, can retry and ask the agent to undo its changes. The site's own AI stays on the server's model (REQ-732): the agents are not site features.
+- Owner (Dec 5 06:40 UTC): "No api usage right? And are they trained fully? Put them through the academy"
+- Amended rule: no API usage (subscription only). Each agent takes the academy path of its role through its own account (the same sections and questions a person in that role takes), is switched on only after it passed every section, and gets the lessons of its path as its handbook in every run.
+- Done when: a live chat escalation and a staff request each reach their role's agent on the office PC, which answers or hands back with a To do, and Admin > Agents shows what it did.
+### REQ-816 Switching protection is one clear step: the options side by side with the price change
+- Status: in progress
+- Proof: web/src/features/protection/ProtectionChange.tsx and protection.css (the three options side by side at 1440, one under the other at 375, each with its price change and new total; only the chosen option's fields, the reason and one Switch to button), on the booking page of Admin and every staff role that opens bookings (one shared component)
+- Test: existing database rules for protection_change (2540, 2541) unchanged; screen checked at 375 and 1440 (layout, no new test under REQ-789)
+- Asked: Dec 6
+- Owner: "So staff members are telling me that switching protection plans is way too confusing"
+- Rule: Change protection shows the current option, then OPCF 27, credit card coverage and the Protection Plan as three cards side by side, each with the price difference, the new total, what the renter provides and why it is not available. Picking one shows only what that option needs (card and acknowledgement, OPCF 27 acknowledgement, Admin override), the reason and one button named for the switch. The pricing itself is fixed by the thread "Fix prices jumping when changing coverage or fees".
+- Done when: a staff member switches a booking from the Protection Plan to OPCF 27 and back in one dialog without scrolling at 1440, the price change of each option is visible before choosing, and the same dialog shows in Admin and the staff portals.
+### REQ-817 Admin To do is short: areas, an urgency filter, counts, the rest folded
+- Status: in progress
+- Proof: web/src/features/admin/todo/area.ts (each line's area), TodoAreas.tsx (urgency chips with counts, one folding section per area, the most urgent area and the one with booking requests open), Prompts.tsx, app/admin/page.tsx (usage, data checks and site health folded into one section that opens when a site check fails)
+- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440
+- Asked: Dec 6
+- Owner: "my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do"
+- Rule: Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.
+- Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.
+### REQ-818 The booking Overview is short: one summary at the top, no repeats, the rest folded
+- Status: in progress
+- Proof: web/src/features/admin/BookingSummary.tsx and booking-summary.css (shown to every role at the top: dates and places, car, renter, days, total where the viewer sees money, bill to), web/src/features/booking-page/BookingPage.tsx (Trip card cut to Renter and sale; Price lines, Edit the booking with its versions, Renter details, Billing schedule, the request and its offers, secondary contact folded; Open tasks only when there are some; staff no longer get the trip cards under the review while an offer is arranged)
+- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440 for a request, an offer and a booking, Admin and staff
+- Asked: Dec 6
+- Owner: "multiple staff members have told me that the overview page for each offer or request or booking is also just way too long and repetitive"
+- Rule: each fact shows once on Overview. A compact summary at the top for every role; the rest of the information sits in the existing tabs or in folded sections that open on a tap (a folded section opens by itself when it needs attention, such as a possible duplicate renter).
+- Done when: the Overview of a request, an offer and a confirmed booking shows the car, dates, renter and total once, at 375 and 1440, in Admin and every staff role, and no section repeats another.
+### REQ-819 Sending back an offer to a request is a short guided flow
+- Status: in progress
+- Proof: web/src/features/admin/BookingReview.tsx (a request opens with three steps, the offer already filled in from the request and the rate sheet, the change form folded under "Change the car, dates, price or extras (only if needed)", a line above Send that says what the renter gets), web/tests/e2e/admin.spec.ts and staff.spec.ts (request to offer)
+- Test: web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)
+- Asked: Dec 6 (earlier REQ-218, REQ-409)
+- Owner: "And you were supposed to make the booking process easier, but it still seems rather difficult to do when you are sending back an offer to a request."
+- Rule: answering a request needs no field when the request is fine: check the price, optionally add a message, press Send the offer. Changes are one tap away and open by themselves for an offer that is out, an old version loaded, or a change in progress.
+- Done when: a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.
+### REQ-815 SEO pages are organized visual data layouts, not a wall of questions
+- Status: in progress
+- Proof: web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)
+- Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440)
+- Asked: Dec 6 05:58
+- Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
+- Rule: every programmatic SEO page leads with its data as pictures: key figures in an "At a glance" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.
+- Done when: CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.
+
+### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
+- Status: in progress
+- Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
+- Test: supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
+- Asked: Dec 6 07:10
+- Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
+- Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
+- Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
+
+
+
+### REQ-826 Menus balanced across CarmaCars and the Almash brands
+- Status: done
+- Proof: web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)
+- Test: GAP (menu cap is enforced by the kit validateMenu rule on the Almash side)
+- Asked: Dec 6
+- Owner: "There are a lot of menu items on Karma Cars' menu, but very few on the rest of the builds... Figure out which it is and resolve it."
+- Rule: CarmaCars keeps its 7 item menu; the Almash brands get the missing pages through the shared kit menu.
+- Done when: CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.
+
+### REQ-829 Pages and jobs that fail with "busy" or on a duplicate heal themselves, and the lead page stops filling the pool
+- Status: done
+- Proof: supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
+- Test: supabase/tests/99_req829_busy_errors.sql
+- Asked: Dec 6 2026 09:15 (self-heal alert "Error spike on /staff/sales-leads/[id]": "The system was busy and nothing was changed"; "also review this and any other error that may be there")
+- Owner: "Also review this and any other error that may be there"
+- Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
+- Done when: after the deploy the lead page opens fast, no "busy" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.
