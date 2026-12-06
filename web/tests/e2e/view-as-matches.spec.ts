@@ -21,7 +21,11 @@ const NOT_WHILE_VIEWING = new Set(['Sign-in', 'Delete my account', 'Messages', '
 
 // what a screen shows, without the parts that tick or carry a per-request value or the banner itself
 async function snapshot(page: Page, url: string) {
-  await page.goto(url, { waitUntil: 'networkidle' });
+  // 'load' then the main landmark: a page that keeps one request open (live pulse, beacon) never reaches 'networkidle', and
+  // with no navigation timeout the test then waited its whole 600 s (Dec 6: 8/8 shards ran 90 minutes).
+  await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('main').first().waitFor({ timeout: 30_000 });
+  await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
   return page.evaluate((skip) => {
     const norm = (t: string) => t.replace(/\s+/g, ' ').replace(/\d+/g, '#').trim();
     for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .ad-wait, time, [data-testid^="view-as"], [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor, [data-testid="ptr"]'))) t.remove();
@@ -40,7 +44,7 @@ async function snapshot(page: Page, url: string) {
 
 for (const c of CASES) {
   test(`view as matches the person's own portal: ${c.key}`, async ({ browser }, info) => {
-    test.setTimeout(600_000);
+    test.setTimeout(240_000);
     const phone = info.project.name.startsWith('phone');
     const vp = phone ? { width: 375, height: 812 } : { width: 1440, height: 900 };
     const sql = db();
@@ -48,12 +52,14 @@ for (const c of CASES) {
     const admin = await mkPerson(sql, 'admin', 'viewas');
     await sql.end();
     const own = await (await browser.newContext({ viewport: vp, baseURL: info.project.use.baseURL })).newPage();
+    own.setDefaultTimeout(30_000);
     await signInAs(own, person as Person);
     const mine = [];
     for (const u of c.urls) mine.push(await snapshot(own, u));
     await own.context().close();
 
     const page = await (await browser.newContext({ viewport: vp, baseURL: info.project.use.baseURL })).newPage();
+    page.setDefaultTimeout(30_000);
     await signInAs(page, admin);
     await page.goto(`/admin/portals?q=${encodeURIComponent(person.email)}`);
     const form = page.getByTestId(`open-as-${c.key}`);
