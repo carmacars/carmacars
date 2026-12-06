@@ -7353,6 +7353,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Don't put automatic codes that come in as leads. That doesn't even make sense."
 - Rule: a text or email from a machine (login or verification codes, short codes, alphanumeric sender ids, no-reply addresses, code-only texts) from someone we do not know never becomes a lead, an unread inbox item or an AI auto-reply. The text stays readable in the phone inbox. A renter, owner, staff member or booking number is never treated as automated.
 - Done when: a code text to the Quo line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.
+### REQ-824 A quiet blog on every business except PiggyBank, human in voice, linking the other businesses
+- Status: in progress
+- Proof: supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)
+- Test: web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts
+- Asked: Dec 6 07:05
+- Owner: "I also need you to build a blog section for each of the businesses, including Caramel Bars, except for Piggy Bank, that references a bunch of stuff about how the businesses work, but it's not like easily accessible to the public person that looks at the website. These are just for SEO purposes, and it's also for backlink purposes, because I want these blogs to reference the other businesses as well several times, so that there are blog posts that seem like they're written by humans, not by AI, and it generates backlinks for the other businesses."
+- Rule: the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.
+- Done when: /notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.
+
 
 ### REQ-820 Changing fees or coverage on a booking never makes the price jump
 - Status: in progress
