@@ -5792,9 +5792,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A written app store plan exists before launch.
 
 ### REQ-597 Kevin gets Academy access under Darren
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Live Admin > Settings > Staff (Dec 6 05:55 UTC): Darren P is a manager with a team of 1; Kevin T shows "Managed by Darren P" and has passed the academy (onboarding at the agreement step). The owner confirmed Kevin T is the one (Dec 6 05:48 UTC). Uses 5201 managers.
+- Test: GAP (5201 manager and team assignment has no database test on this tree)
 - Asked: Dec 4 01:17
 - Owner: "kevin, the guy that darren referred as a salesperson gets let in to the academy and he gets assigned to darren under his management"
 - Rule: Kevin (referred by Darren) gets into the Academy and is assigned under Darren.
