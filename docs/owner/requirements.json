@@ -9154,5 +9154,53 @@
     "done_when": "after the deploy, vps-ops db-load shows far fewer photo_sort local timeouts per day and the model's CPU use is low outside people's requests.",
     "proof": "web/src/integrations/ai/queue.ts (background calls of one kind, model and text or image, that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped), web/src/integrations/ai/ollama.ts passes the kind",
     "test": "web/src/integrations/ai/queue.test.ts"
+  },
+  {
+    "id": "REQ-800",
+    "title": "An Admin can allow two live bookings on the same car at the same time",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6",
+    "owner_quote": "\"Bookings overlapped on the car. You're supposed to allow an override for this to actually happen. You actually can't be inputting incorrect information. That's wrong.\"",
+    "rule": "when two bookings really had the same car at the same time, an Admin allows the overlap with a reason instead of moving a booking to a car it never used. Staff are refused. The override is logged in both bookings' histories and shown at the top of both bookings; every other booking still sees the car as taken.",
+    "done_when": "an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.",
+    "proof": "supabase/migrations/5732_req800_overlap_override.sql, web/src/features/booking-page/OverlapNotice.tsx, web/src/features/offers/ReviveBooking.tsx (overlap_reason), web/src/features/api-access/tools.ts (allow_booking_overlap, revive_booking overlap_reason)",
+    "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
+  },
+  {
+    "id": "REQ-810",
+    "title": "Klarna and Afterpay at checkout once Airwallex activates them",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "not started",
+    "asked": "Dec 6",
+    "owner_quote": "\"make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech, or as much of the tech as possible that they have.\" and \"try to turn on Klarna or Afterpay and American Express and stuff like that.\"",
+    "rule": "every payment method Airwallex activates for CarmaCars is offered where it fits: buy now, pay later for the rental payment only, never the deposit hold.",
+    "done_when": "each method shows on, unavailable or pending in Airwallex, and every active one is offered at checkout for the rental payment.",
+    "proof": "GAP (waits for Airwallex to activate the methods for a Canadian business; /mnt/project-files/airwallex/gap-list-2026-12-06.md)",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-811",
+    "title": "Dispute evidence goes to Airwallex through the API",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "not started",
+    "asked": "Dec 6",
+    "owner_quote": "\"make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech\"",
+    "rule": "the dispute pack (agreement, photos, messages, payments) is submitted to Airwallex on the dispute itself, not only kept in Admin.",
+    "done_when": "an Admin submits a dispute pack and Airwallex shows the evidence on that dispute.",
+    "proof": "GAP",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-812",
+    "title": "Each Airwallex payment carries the booking's facts for fraud checks and disputes",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6",
+    "owner_quote": "\"make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech\"",
+    "rule": "every Airwallex payment intent for a booking sends Airwallex's order, customer and car rental details (agreement number, driver, dates, vehicle); a refused field or a failed read never stops the payment.",
+    "done_when": "an intent created for a booking holds order.type car_rental and the car rental block, and a payment still goes through when the details cannot be read or are refused.",
+    "proof": "supabase/migrations/6120_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts",
+    "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
   }
 ]

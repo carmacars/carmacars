@@ -7297,3 +7297,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Bookings overlapped on the car. You're supposed to allow an override for this to actually happen. You actually can't be inputting incorrect information. That's wrong."
 - Rule: when two bookings really had the same car at the same time, an Admin allows the overlap with a reason instead of moving a booking to a car it never used. Staff are refused. The override is logged in both bookings' histories and shown at the top of both bookings; every other booking still sees the car as taken.
 - Done when: an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.
+
+### REQ-810 Klarna and Afterpay at checkout once Airwallex activates them
+- Status: not started
+- Proof: GAP (waits for Airwallex to activate the methods for a Canadian business; /mnt/project-files/airwallex/gap-list-2026-12-06.md)
+- Test: GAP
+- Asked: Dec 6
+- Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech, or as much of the tech as possible that they have." and "try to turn on Klarna or Afterpay and American Express and stuff like that."
+- Rule: every payment method Airwallex activates for CarmaCars is offered where it fits: buy now, pay later for the rental payment only, never the deposit hold.
+- Done when: each method shows on, unavailable or pending in Airwallex, and every active one is offered at checkout for the rental payment.
+
+### REQ-811 Dispute evidence goes to Airwallex through the API
+- Status: not started
+- Proof: GAP
+- Test: GAP
+- Asked: Dec 6
+- Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
+- Rule: the dispute pack (agreement, photos, messages, payments) is submitted to Airwallex on the dispute itself, not only kept in Admin.
+- Done when: an Admin submits a dispute pack and Airwallex shows the evidence on that dispute.
+
+### REQ-812 Each Airwallex payment carries the booking's facts for fraud checks and disputes
+- Status: done
+- Proof: supabase/migrations/6120_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts
+- Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
+- Asked: Dec 6
+- Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
+- Rule: every Airwallex payment intent for a booking sends Airwallex's order, customer and car rental details (agreement number, driver, dates, vehicle); a refused field or a failed read never stops the payment.
+- Done when: an intent created for a booking holds order.type car_rental and the car rental block, and a payment still goes through when the details cannot be read or are refused.

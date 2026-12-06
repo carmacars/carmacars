@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
-import { airwallexAdapter, cardOf, readDropInToken, refundOf, statusOf, toIntent } from './airwallex.ts';
+import { airwallexAdapter, cardOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
 import { cardProvider, holdWindowDays } from './provider.ts';
 import { airwallexStep, disputeStatus } from '../../server/airwallex-events.ts';
 import { findAirwallexPayments, payoutOf, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
@@ -240,4 +240,30 @@ test('REQ-580 sweep: known payments are left alone, the site\'s own are settled,
   ], { int_known1: { booking_number: 'CC-1' } });
   assert.deepEqual(p.settle.map((i) => i.id), ['int_site01']);
   assert.deepEqual(p.untied.map((i) => i.id), ['int_link01', 'int_dash01']);
+});
+
+test('REQ-812: the booking facts go with the intent (no customer object with a saved customer); a refused field never stops the payment', async () => {
+  const risk = { order: { type: 'car_rental' }, customer: { email: 'maya@example.com' }, additional_info: { customer_activity_data: { account_type: 'PRIVATE' } } };
+  const now = T0;
+  const fake = fakeAirwallex(() => now);
+  const asked: string[] = [];
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, fake.f, () => now), { env: 'demo', now: () => now, riskOf: async (id) => { asked.push(id); return risk; } });
+  await a.createBookingIntent({ bookingId: 'b9', bookingNumber: 'CC-9', offerVersion: 1, amountCents: 1000, customerId: 'cus_saved', description: 'x', idempotencyKey: 'booking:b9:total:1' });
+  const sent = fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!;
+  assert.deepEqual([asked, sent.order, sent.additional_info, sent.customer], [['b9'], risk.order, risk.additional_info, undefined]);
+  assert.deepEqual(riskParts(risk, null).customer, risk.customer);
+  assert.deepEqual(riskParts(null, null), {});
+
+  // Airwallex refuses a risk field (400): the same payment again without the risk data
+  const refusing = (async (url: string | URL, init?: RequestInit) => {
+    const b = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : null;
+    if (String(url).endsWith('/payment_intents/create') && b?.order) return new Response(JSON.stringify({ code: 'validation_error', message: 'order.type is invalid' }), { status: 400, headers: { 'content-type': 'application/json' } });
+    return fake.f(url, init);
+  }) as typeof fetch;
+  const b = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, refusing, () => now), { env: 'demo', now: () => now, riskOf: async () => risk });
+  const i = await b.createBookingIntent({ bookingId: 'b8', bookingNumber: 'CC-8', offerVersion: 1, amountCents: 1000, customerId: '', description: 'x', idempotencyKey: 'booking:b8:total:1' });
+  assert.equal(i.status, 'requires_payment_method');
+  // reading the facts fails: the payment still goes
+  const c = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, fake.f, () => now), { env: 'demo', now: () => now, riskOf: async () => { throw new Error('db down'); } });
+  assert.equal((await c.createBookingIntent({ bookingId: 'b7', bookingNumber: 'CC-7', offerVersion: 1, amountCents: 1000, customerId: '', description: 'x', idempotencyKey: 'booking:b7:total:1' })).status, 'requires_payment_method');
 });
