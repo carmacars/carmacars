@@ -33,12 +33,12 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz C Class C43 AMG Grey, exterior view",
-     "front": "Mercedes-Benz C Class C43 AMG Grey, front view",
-     "other": "Mercedes-Benz C Class C43 AMG Grey, detail view",
-     "rear": "Mercedes-Benz C Class C43 AMG Grey, rear view",
-     "rear_left": "Mercedes-Benz C Class C43 AMG Grey, rear left view",
-     "rear_right": "Mercedes-Benz C Class C43 AMG Grey, rear right view"
+     "exterior_more": "Mercedes-Benz C-Class C43 AMG, exterior view",
+     "front": "Mercedes-Benz C-Class C43 AMG, front view",
+     "other": "Mercedes-Benz C-Class C43 AMG, detail view",
+     "rear": "Mercedes-Benz C-Class C43 AMG, rear view",
+     "rear_left": "Mercedes-Benz C-Class C43 AMG, rear left view",
+     "rear_right": "Mercedes-Benz C-Class C43 AMG, rear right view"
     }
    }
   },
@@ -174,7 +174,6 @@
     "intro": "A Rolls-Royce for the occasion that deserves one: a wedding, an anniversary or a proper night out. Five seats and all-wheel drive.",
     "highlights": [
      "All-wheel drive",
-     "Backup camera",
      "Bluetooth",
      "Air conditioning",
      "Cruise control",
@@ -192,10 +191,6 @@
      {
       "question": "Where do I pick it up?",
       "answer": "Pick it up from us for free, or have it brought to your address for $75."
-     },
-     {
-      "question": "Is parking easier with a camera?",
-      "answer": "A backup camera shows you what is behind when you reverse."
      },
      {
       "question": "Do I need to drive stick?",
@@ -286,8 +281,8 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz S Class S580, exterior view",
-     "front_left": "Mercedes-Benz S Class S580, front left view"
+     "exterior_more": "Mercedes-Benz S-Class S580, exterior view",
+     "front_left": "Mercedes-Benz S-Class S580, front left view"
     }
    }
   },
@@ -323,12 +318,12 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz G Class G63 AMG, exterior view",
-     "front": "Mercedes-Benz G Class G63 AMG, front view",
-     "front_right": "Mercedes-Benz G Class G63 AMG, front right view",
-     "other": "Mercedes-Benz G Class G63 AMG, detail view",
-     "rear": "Mercedes-Benz G Class G63 AMG, rear view",
-     "rear_left": "Mercedes-Benz G Class G63 AMG, rear left view"
+     "exterior_more": "Mercedes-Benz G-Class G63 AMG, exterior view",
+     "front": "Mercedes-Benz G-Class G63 AMG, front view",
+     "front_right": "Mercedes-Benz G-Class G63 AMG, front right view",
+     "other": "Mercedes-Benz G-Class G63 AMG, detail view",
+     "rear": "Mercedes-Benz G-Class G63 AMG, rear view",
+     "rear_left": "Mercedes-Benz G-Class G63 AMG, rear left view"
     }
    }
   },
@@ -411,11 +406,11 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz GLA Class Gla250 4m, exterior view",
-     "front_left": "Mercedes-Benz GLA Class Gla250 4m, front left view",
-     "rear": "Mercedes-Benz GLA Class Gla250 4m, rear view",
-     "rear_left": "Mercedes-Benz GLA Class Gla250 4m, rear left view",
-     "right": "Mercedes-Benz GLA Class Gla250 4m, right side view"
+     "exterior_more": "Mercedes-Benz GLA-Class GLA250 4MATIC, exterior view",
+     "front_left": "Mercedes-Benz GLA-Class GLA250 4MATIC, front left view",
+     "rear": "Mercedes-Benz GLA-Class GLA250 4MATIC, rear view",
+     "rear_left": "Mercedes-Benz GLA-Class GLA250 4MATIC, rear left view",
+     "right": "Mercedes-Benz GLA-Class GLA250 4MATIC, right side view"
     }
    }
   },
@@ -584,7 +579,7 @@
    "kind": "car",
    "id": "507f7aec-04d0-4943-bdfa-c85207f55f81",
    "copy": {
-    "intro": "A Range Rover with all-wheel drive and five seats, for arriving in style. Weddings, hotels and the long drive to the lake.",
+    "intro": "A Range Rover with all-wheel drive and five seats, for arriving in comfort. Weddings, hotels and the long drive to the lake.",
     "highlights": [
      "All-wheel drive",
      "Backup camera",
@@ -691,7 +686,7 @@
      }
     ],
     "alt_texts": {
-     "front": "Mercedes-Benz S Class S500, front view"
+     "front": "Mercedes-Benz S-Class S500, front view"
     }
    }
   },
@@ -775,8 +770,8 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz GLS Maybach Gls600, exterior view",
-     "rear_right": "Mercedes-Benz GLS Maybach Gls600, rear right view"
+     "exterior_more": "Mercedes-Benz GLS Maybach GLS600, exterior view",
+     "rear_right": "Mercedes-Benz GLS Maybach GLS600, rear right view"
     }
    }
   },
@@ -1095,7 +1090,7 @@
      }
     ],
     "alt_texts": {
-     "rear": "Mercedes-Benz C Class C63 S AMG, rear view"
+     "rear": "Mercedes-Benz C-Class C63 S AMG, rear view"
     }
    }
   },
@@ -1198,12 +1193,12 @@
       "answer": "5 seats and 4 doors."
      },
      {
-      "question": "Is there a rear camera on the Bentley?",
-      "answer": "Yes, a backup camera is fitted."
-     },
-     {
       "question": "Is the Bentley Bentayga manual or automatic?",
       "answer": "It is an automatic."
+     },
+     {
+      "question": "Is there a kilometre limit?",
+      "answer": "Each day includes 200 km. Extra kilometres are charged per kilometre."
      }
     ],
     "alt_texts": {}
@@ -1245,13 +1240,13 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz C Class C300, exterior view",
-     "front": "Mercedes-Benz C Class C300, front view",
-     "front_right": "Mercedes-Benz C Class C300, front right view",
-     "left": "Mercedes-Benz C Class C300, left side view",
-     "other": "Mercedes-Benz C Class C300, detail view",
-     "rear": "Mercedes-Benz C Class C300, rear view",
-     "rear_left": "Mercedes-Benz C Class C300, rear left view"
+     "exterior_more": "Mercedes-Benz C-Class C300, exterior view",
+     "front": "Mercedes-Benz C-Class C300, front view",
+     "front_right": "Mercedes-Benz C-Class C300, front right view",
+     "left": "Mercedes-Benz C-Class C300, left side view",
+     "other": "Mercedes-Benz C-Class C300, detail view",
+     "rear": "Mercedes-Benz C-Class C300, rear view",
+     "rear_left": "Mercedes-Benz C-Class C300, rear left view"
     }
    }
   },
@@ -1479,7 +1474,7 @@
      }
     ],
     "alt_texts": {
-     "rear": "Mercedes-Benz C Class C300 Grey, rear view"
+     "rear": "Mercedes-Benz C-Class C300, rear view"
     }
    }
   },
@@ -1749,10 +1744,10 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz C Class C43 AMG, exterior view",
-     "front": "Mercedes-Benz C Class C43 AMG, front view",
-     "other": "Mercedes-Benz C Class C43 AMG, detail view",
-     "rear_right": "Mercedes-Benz C Class C43 AMG, rear right view"
+     "exterior_more": "Mercedes-Benz C-Class C43 AMG, exterior view",
+     "front": "Mercedes-Benz C-Class C43 AMG, front view",
+     "other": "Mercedes-Benz C-Class C43 AMG, detail view",
+     "rear_right": "Mercedes-Benz C-Class C43 AMG, rear right view"
     }
    }
   },
@@ -1826,11 +1821,11 @@
      }
     ],
     "alt_texts": {
-     "exterior_more": "Mercedes-Benz S Class S63 AMG, exterior view",
-     "front": "Mercedes-Benz S Class S63 AMG, front view",
-     "other": "Mercedes-Benz S Class S63 AMG, detail view",
-     "rear_left": "Mercedes-Benz S Class S63 AMG, rear left view",
-     "rear_right": "Mercedes-Benz S Class S63 AMG, rear right view"
+     "exterior_more": "Mercedes-Benz S-Class S63 AMG, exterior view",
+     "front": "Mercedes-Benz S-Class S63 AMG, front view",
+     "other": "Mercedes-Benz S-Class S63 AMG, detail view",
+     "rear_left": "Mercedes-Benz S-Class S63 AMG, rear left view",
+     "rear_right": "Mercedes-Benz S-Class S63 AMG, rear right view"
     }
    }
   },
@@ -2019,16 +2014,16 @@
      }
     ],
     "alt_texts": {
-     "front": "Mercedes-Benz A-Class A220 4m, front view",
-     "rear": "Mercedes-Benz A-Class A220 4m, rear view",
+     "front": "Mercedes-Benz A-Class A220 4MATIC, front view",
+     "rear": "Mercedes-Benz A-Class A220 4MATIC, rear view",
      "dashboard": "Dashboard of the Mercedes-Benz A-Class A220 4m",
      "trunk": "Trunk of the Mercedes-Benz A-Class A220 4m",
      "front_seats": "Front seats of the Mercedes-Benz A-Class A220 4m",
      "rear_seats": "Rear seats of the Mercedes-Benz A-Class A220 4m",
-     "front_left": "Mercedes-Benz A-Class A220 4m, front left view",
-     "left": "Mercedes-Benz A-Class A220 4m, left side view",
-     "rear_left": "Mercedes-Benz A-Class A220 4m, rear left view",
-     "other": "Mercedes-Benz A-Class A220 4m, detail view"
+     "front_left": "Mercedes-Benz A-Class A220 4MATIC, front left view",
+     "left": "Mercedes-Benz A-Class A220 4MATIC, left side view",
+     "rear_left": "Mercedes-Benz A-Class A220 4MATIC, rear left view",
+     "other": "Mercedes-Benz A-Class A220 4MATIC, detail view"
     }
    }
   },
@@ -2069,14 +2064,14 @@
      }
     ],
     "alt_texts": {
-     "front": "Mercedes-Benz Cla Class Cla250 4m, front view",
-     "front_left": "Mercedes-Benz Cla Class Cla250 4m, front left view",
-     "front_right": "Mercedes-Benz Cla Class Cla250 4m, front right view",
-     "dashboard": "Dashboard of the Mercedes-Benz Cla Class Cla250 4m",
-     "front_seats": "Front seats of the Mercedes-Benz Cla Class Cla250 4m",
-     "rear_seats": "Rear seats of the Mercedes-Benz Cla Class Cla250 4m",
-     "wheel": "Wheel of the Mercedes-Benz Cla Class Cla250 4m",
-     "other": "Mercedes-Benz Cla Class Cla250 4m, detail view"
+     "front": "Mercedes-Benz CLA-Class CLA250 4MATIC, front view",
+     "front_left": "Mercedes-Benz CLA-Class CLA250 4MATIC, front left view",
+     "front_right": "Mercedes-Benz CLA-Class CLA250 4MATIC, front right view",
+     "dashboard": "Dashboard of the Mercedes-Benz CLA-Class CLA250 4m",
+     "front_seats": "Front seats of the Mercedes-Benz CLA-Class CLA250 4m",
+     "rear_seats": "Rear seats of the Mercedes-Benz CLA-Class CLA250 4m",
+     "wheel": "Wheel of the Mercedes-Benz CLA-Class CLA250 4m",
+     "other": "Mercedes-Benz CLA-Class CLA250 4MATIC, detail view"
     }
    }
   },
@@ -2117,13 +2112,13 @@
      }
     ],
     "alt_texts": {
-     "front": "Mercedes-Benz C Class C300 4m, front view",
-     "dashboard": "Dashboard of the Mercedes-Benz C Class C300 4m",
-     "front_seats": "Front seats of the Mercedes-Benz C Class C300 4m",
-     "rear_seats": "Rear seats of the Mercedes-Benz C Class C300 4m",
-     "left": "Mercedes-Benz C Class C300 4m, left side view",
-     "rear_left": "Mercedes-Benz C Class C300 4m, rear left view",
-     "trunk": "Trunk of the Mercedes-Benz C Class C300 4m"
+     "front": "Mercedes-Benz C-Class C300 4MATIC, front view",
+     "dashboard": "Dashboard of the Mercedes-Benz C-Class C300 4m",
+     "front_seats": "Front seats of the Mercedes-Benz C-Class C300 4m",
+     "rear_seats": "Rear seats of the Mercedes-Benz C-Class C300 4m",
+     "left": "Mercedes-Benz C-Class C300 4MATIC, left side view",
+     "rear_left": "Mercedes-Benz C-Class C300 4MATIC, rear left view",
+     "trunk": "Trunk of the Mercedes-Benz C-Class C300 4m"
     }
    }
   },
