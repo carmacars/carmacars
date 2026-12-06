@@ -7456,7 +7456,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-830 The live chat contact prompt waits, can be dismissed, and is never hidden
 - Status: done
 - Proof: supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
-- Test: supabase/tests/99_req829_busy_errors.sql
+- Test: supabase/tests/99_r50_heal.sql
+- Asked: Dec 6 2026 09:15 (self-heal alert "Error spike on /staff/sales-leads/[id]": "The system was busy and nothing was changed"; "also review this and any other error that may be there")
+- Owner: "Also review this and any other error that may be there"
+- Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
+- Done when: after the deploy the lead page opens fast, no "busy" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.
+
+### REQ-829 Pages and jobs that fail with "busy" or on a duplicate heal themselves, and the lead page stops filling the pool
+- Status: done
+- Proof: supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
+- Test: supabase/tests/99_r50_heal.sql
 - Asked: Dec 6 2026 09:15 (self-heal alert "Error spike on /staff/sales-leads/[id]": "The system was busy and nothing was changed"; "also review this and any other error that may be there")
 - Owner: "Also review this and any other error that may be there"
 - Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
