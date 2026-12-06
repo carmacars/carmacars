@@ -126,7 +126,10 @@ test('Fleet checks a car out for a field person from the photos they sent', asyn
   await selfie.setInputFiles(jpg('selfie.jpg'));
   await expect(page.getByText('Selfie added.')).toBeVisible({ timeout: 60_000 });
   await page.getByTestId('os-return-go').click();
-  await expect(page.getByText(/Entered for Finn Field, who gets the credit/)).toBeVisible({ timeout: 60_000 });
+  // show the database's refusal in the failure when there is one, instead of a bare timeout (CI run 47624168215 failed once with no message)
+  const done = page.getByText(/Entered for Finn Field, who gets the credit/).or(page.locator('form[data-testid="one-screen-return"] .alert--error'));
+  await expect(done.first()).toBeVisible({ timeout: 60_000 });
+  expect(await page.locator('form[data-testid="one-screen-return"] .alert--error').allInnerTexts(), 'the check-out was refused').toEqual([]);
   const [r] = await sql`select c.performed_by::text pb, c.entered_by::text eb, b.status::text st,
       (select on_behalf_of::text from handover_readings h where h.booking_id = b.id and h.kind = 'return') ob,
       (select selfie_live from handover_readings h where h.booking_id = b.id and h.kind = 'return') live,
