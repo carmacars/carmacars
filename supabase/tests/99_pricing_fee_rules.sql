@@ -61,3 +61,86 @@ update vehicles set lead_time_mode = 'program' where id = ((select v from prf_ca
 select test.eq('the words', app.lead_time_text(1500, 1500) || ' / ' || app.lead_time_text(2500, 1500) || ' / ' || app.lead_time_text(500, 0), 'Holiday pricing +15% / Short-notice and holiday pricing +25% / Short-notice pricing +5%');
 update reward_holidays set uplift_bps = 0;
 update program_settings p set lead_time_enabled = o.lead_time_enabled from prf_prog o where o.id = p.id;
+
+-- ================================================================ REQ-820 (6170): changing coverage or fees never makes the price jump
+-- Owner Dec 6: switching or adding fees, or Change coverage on the Money tab, made prices skyrocket. A daily, a weekly and
+-- a monthly booking (rates $100 a day, $600 a week, $2,000 a month; the renter is 19) go between card, OPCF 27 and the
+-- Protection Plan and get fees changed and reset: totals are always the sum of the lines, the same choice always gives the
+-- same price, and per-day fees are the daily price every day (the owner kept it, Dec 6). Fixed dates in 2031 at 10:00 Toronto.
+select set_config('app.paper_fixture', 'on', false);   -- the agreement is on paper: payment confirms the booking
+select test.mk_user('prf_cs', 'va', 'cs');
+update staff_profiles set single_limit_cents = 9900000 where user_id = test.id('prf_cs');
+create temp table prf_prog2 as select id, weekend_premium_bps, staff_may_edit_fees from program_settings;
+update program_settings set weekend_premium_bps = 0, staff_may_edit_fees = true;
+create table test.pf8 (k text primary key, v jsonb);
+grant select on test.pf8 to authenticated, service_role;
+insert into test.pf8 select 'car' || i, app.vehicle_add(test.id('prf_admin'), jsonb_build_object('supply_type', 'company', 'vin', '1PFCXPD000000000' || i,
+  'plate', 'PF8C0' || i, 'year', 2024, 'make', 'Kia', 'model', 'K5', 'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 60000, 'monthly', 200000, 'deposit', 30000)))
+  from generate_series(1, 3) i;
+update vehicles set estimated_value_cents = 3000000 where id in (select (v ->> 'vehicle_id')::uuid from test.pf8 where k like 'car%');
+create function test.pf8b(p text) returns bookings language sql stable security definer as $$
+  select * from public.bookings where id = (select (v ->> 'booking_id')::uuid from test.pf8 where k = p) $$;
+create function test.pf8line(p text, p_type text) returns bigint language sql stable security definer as $$
+  select coalesce(sum(amount_cents), 0) from public.booking_line_items where booking_id = (test.pf8b(p)).id and stage = 'booking' and voided_at is null and charge_type = p_type $$;
+-- the booking's total is the sum of its lines, and what is open is the total less what was paid
+create function test.pf8ok(p text) returns boolean language sql stable security definer as $$
+  select b.total_due_at_booking_cents = (select sum(l.amount_cents + l.hst_cents) from public.booking_line_items l where l.booking_id = b.id and l.stage = 'booking' and l.voided_at is null and l.charged_to_renter)
+     and app.booking_part_open(b.id, 'balance') = b.total_due_at_booking_cents - 30000
+    from public.bookings b where b.id = (test.pf8b(p)).id $$;
+create function test.pf8do(p_name text, p text, p_args jsonb) returns jsonb language sql as $$
+  select app.door(test.id('prf_admin'), 'aal2', 'ops_do', p_name, jsonb_build_object('booking', (test.pf8b(p)).booking_number) || p_args) $$;
+do $$
+declare k text; i integer := 0; v_back date; u uuid; v jsonb;
+begin
+  foreach k in array array['day', 'week', 'month'] loop
+    i := i + 1;
+    v_back := date '2031-06-10' + case k when 'day' then 3 when 'week' then 7 else 30 end;
+    v := app.door(test.id('prf_cs'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object(
+      'vehicle_id', (select (x.v ->> 'vehicle_id')::uuid from test.pf8 x where x.k = 'car' || i),
+      'pickup_at', (date '2031-06-10' + time '10:00') at time zone 'America/Toronto', 'return_at', (v_back + time '10:00') at time zone 'America/Toronto',
+      'renter', jsonb_build_object('full_name', 'Pat Fee' || i, 'email', 'pat.fee' || i || '@example.test', 'mobile', '(289) 555-081' || i, 'date_of_birth', '2012-01-15'),
+      'coverage_option', 2, 'sales_choice', 'sourced', 'channels', jsonb_build_object('email', true, 'text', false),
+      'rental_pay_method', 'e_transfer', 'deposit_pay_method', 'cash'));
+    insert into test.pf8 values (k, v);
+    -- the renter (19) approves and pays $300 of it
+    u := (select r.user_id from renters r where r.id = (test.pf8b(k)).renter_id);
+    perform public.renter_approve_offer((test.pf8b(k)).id, (test.pf8b(k)).current_offer_version, u);
+    perform app.door(test.id('prf_cs'), 'aal2', 'ops_do', 'record_booking_payment', jsonb_build_object('booking', (test.pf8b(k)).booking_number, 'covers', 'rental',
+      'method', 'e_transfer', 'reference', 'PF8-' || k, 'amount_cents', 30000));
+    perform set_config('app.confirm_offline', (test.pf8b(k)).id::text, true);
+    update bookings set status = 'confirmed' where id = (test.pf8b(k)).id and status <> 'confirmed';
+  end loop;
+end $$;
+select test.eq('rental at the daily, weekly and monthly rate; the young driver fee $30 every day',
+  (select string_agg(k || ' ' || (test.pf8b(k)).status || ' ' || test.pf8line(k, 'rental_charge') || ' ' || test.pf8line(k, 'young_driver_18_20'), ', ' order by k) from test.pf8 where k not like 'car%'),
+  'day confirmed 30000 9000, month confirmed 200000 90000, week confirmed 60000 21000');
+create function test.pf8all(p_type text) returns text language sql stable as $$
+  select string_agg(k || ' ' || test.pf8line(k, p_type) || ' ' || test.pf8ok(k), ', ' order by k) from test.pf8 where k not like 'car%' $$;
+create function test.pf8plan() returns text language sql stable as $$
+  select string_agg(k || ' ' || (r -> 'options' -> 2 ->> 'change_cents'), ', ' order by k)
+    from (select k, app.door(test.id('prf_admin'), 'aal2', 'ops_read', 'protection_options', jsonb_build_object('booking', (test.pf8b(k)).booking_number)) r from test.pf8 where k not like 'car%') x $$;
+select test.eq('Change protection shows the plan''s price with HST before the change', test.pf8plan(), 'day 20442, month 204417, week 47697');
+select test.pf8do('protection_change', k, '{"to": 3, "reason": "Renter wants the plan"}') from test.pf8 where k not like 'car%';
+select test.eq('to the Protection Plan ($60.30 a day at 19, every day); totals are the lines',
+  test.pf8all('coverage_sold'), 'day 18090 true, month 180900 true, week 42210 true');
+select test.pf8do('protection_change', k, '{"to": 1, "reason": "Own policy", "opcf27_ack": true}') from test.pf8 where k not like 'car%';
+select test.eq('to OPCF 27: the plan goes, the totals are back',
+  (select string_agg(k || ' ' || test.pf8line(k, 'coverage_sold') || ' ' || (test.pf8b(k)).total_due_at_booking_cents || ' ' || test.pf8ok(k), ', ' order by k) from test.pf8 where k not like 'car%'),
+  'day 0 44070 true, month 0 327700 true, week 0 91530 true');
+select test.pf8do('protection_change', k, '{"to": 3, "reason": "Back to the plan"}') from test.pf8 where k not like 'car%';
+select test.pf8do('protection_change', k, '{"to": 2, "reason": "Card covers it", "override": true}') from test.pf8 where k not like 'car%';
+select test.pf8do('protection_change', k, '{"to": 3, "reason": "Plan once more"}') from test.pf8 where k not like 'car%';
+select test.eq('switching back and forth never adds up: the same plan each time', test.pf8all('coverage_sold'), 'day 18090 true, month 180900 true, week 42210 true');
+select test.eq('the young driver fee offered is $30 every day',
+  (select string_agg(k || ' ' || app.booking_fee_suggestion((test.pf8b(k)).id, 'young_driver_18_20'), ', ' order by k) from test.pf8 where k not like 'car%'),
+  'day 9000, month 90000, week 21000');
+select test.pf8do('booking_fees_change', k, '{"lines": {"young_driver_18_20": 8000, "coverage_sold": 5000}, "reason": "Agreed"}') from test.pf8 where k not like 'car%';
+select test.eq('fees changed: typed amounts stay as typed, the total moves by them and their HST only',
+  test.pf8all('young_driver_18_20') || ' / ' || test.pf8all('coverage_sold'),
+  'day 8000 true, month 8000 true, week 8000 true / day 5000 true, month 5000 true, week 5000 true');
+select test.pf8do('booking_fees_change', k, '{"lines": {"young_driver_18_20": null}, "reason": "Back to the computed amount"}') from test.pf8 where k not like 'car%';
+select test.eq('back to computed: the rate amount again', test.pf8all('young_driver_18_20'), 'day 9000 true, month 90000 true, week 21000 true');
+select test.throws('a fee the booking cannot carry is refused, not ignored',
+  $$select test.pf8do('booking_fees_change', 'week', '{"lines": {"delivery": 7500}, "reason": "Delivered"}')$$, 'cannot be added to this booking');
+update program_settings p set weekend_premium_bps = o.weekend_premium_bps, staff_may_edit_fees = o.staff_may_edit_fees from prf_prog2 o where o.id = p.id;
+select set_config('app.paper_fixture', '', false);
