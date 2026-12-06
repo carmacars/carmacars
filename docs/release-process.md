@@ -80,7 +80,7 @@ review, the before and after counts and the rules.
   1/8 of the browser tests at 2 widths plus an audit. Cutting that further needs cutting tests or runners, which Abbas has not
   asked for. Next measure: the slowest shard is "crawl admin" in 6 parts, each 38 to 46 minutes.
 
-## Standing rule: fold in every ready head (REQ-796, Abbas Dec 6)
+## Standing rule: fold in every ready head (REQ-798, Abbas Dec 6)
 
 "If you're redeploying right now, then you may as well merge the other stuff in and then deploy." Any redeploy or rerun of a
 release first merges every ready branch head (affected tests, a CI-order database run and a webpack e2e of the touched

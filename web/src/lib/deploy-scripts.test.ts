@@ -120,5 +120,7 @@ test('the deploy builds the emails from emails/src before it loads them (the bui
   const build = sh.indexOf('node build.mjs'), load = sh.indexOf('email-templates-sql.mjs" "$off"');
   assert.ok(build > 0 && load > build, 'templates() runs emails/build.mjs, then loads');
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-  assert.equal(ci.split('uses: actions/checkout@v4').length - 1, ci.split('run: node emails/build.mjs').length - 1, 'every CI job builds the emails after checkout');
+  // the AI review jobs (REQ-789) only read the diff and never load an email
+  const jobs = ci.replace(/^  ai-[a-z-]+:\n(?:(?:    .*|)\n)*/gm, '');
+  assert.equal(jobs.split('uses: actions/checkout@v4').length - 1, jobs.split('run: node emails/build.mjs').length - 1, 'every CI job builds the emails after checkout');
 });
