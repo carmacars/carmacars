@@ -7366,7 +7366,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
 - Status: in progress
 - Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
-- Test: supabase/tests/99_req825_partner_signups.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
+- Test: supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
 - Asked: Dec 6 07:10
 - Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
 - Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
