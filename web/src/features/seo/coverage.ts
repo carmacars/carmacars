@@ -1,6 +1,8 @@
 // The index coverage report (release 28, B7; web/scripts/gsc-coverage.mjs, migration 0564): which bucket a Search
 // Console coverage state falls in, what kind of page an address is, and the sample of addresses a run inspects. Pure.
 
+import { CA_CODES, MX_CODES, US_CODES, deletedPlace, oldModelYear } from '../../lib/edge/scraper-guard.ts';
+
 export type Bucket = 'indexed' | 'crawled' | 'discovered' | 'unknown' | 'other';
 /** Search Console's coverageState words, in five buckets (1103: "URL is unknown to Google" is its own bucket, not "not
  *  indexed"; an indexed state is any state that says indexed and not "not indexed"). The verdict PASS is indexed too. */
@@ -60,9 +62,17 @@ export function knownPages(rows: Array<{ kind: string; key: string; impressions?
   return rows.filter((r) => r.kind === 'page' && /^\/[a-z0-9/._-]*$/.test(r.key) && !r.key.startsWith('/api/'))
     .sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0)).slice(0, Math.max(0, n)).map((r) => r.key);
 }
-/** The stored state of a known page from its answer (null: fine, a redirect included). */
-export function knownPageState(status: number): { state: string; bucket: 'other' } | null {
-  if (status === 404 || status === 410) return { state: `Not found (${status}), seen by the site check`, bucket: 'other' };
+const FOREIGN_END = new RegExp(`-(${CA_CODES.filter((c) => c !== 'on').join('|')}|${US_CODES}|${MX_CODES})(?:-\\d+)?/?$`);
+/** REQ-785 (Dec 6): a page gone on purpose: a place outside Ontario (REQ-680 deleted them; a term-and-place page answers 410,
+ *  a bare place hub 404) or a model year below 2005 (REQ-678). Not an error for the self-healing. */
+export function goneOnPurpose(path: string): boolean {
+  return deletedPlace(path) || oldModelYear(path, 2005) || FOREIGN_END.test(path.split('/').pop() ?? '');
+}
+/** The stored state of a known page from its answer (null: fine, a redirect included). A 410 is always the site's own
+ *  "Gone" (outOfMarket, oldYearGone), so it is never stored; a 404 of a page gone on purpose neither (REQ-785). */
+export function knownPageState(status: number, path = ''): { state: string; bucket: 'other' } | null {
+  if (status === 410 || (status === 404 && goneOnPurpose(path))) return null;
+  if (status === 404) return { state: `Not found (${status}), seen by the site check`, bucket: 'other' };
   if (status >= 500) return { state: `Server error (5xx), seen by the site check`, bucket: 'other' };
   return null;
 }

@@ -67,7 +67,8 @@ for (const url of sample) {
   } catch { errors++; }
 }
 // r50 hotfix 2: the pages Google shows in search (PAGES: the gsc-pages.mjs file of this run), checked on the live site
-// (no inspection quota). A 404 or 410, or a 5xx twice, is stored as an error: the self-healing finds it (4800).
+// (no inspection quota). A 404, or a 5xx twice, is stored as an error: the self-healing finds it (4800). REQ-785: a 410 and
+// a 404 of a page gone on purpose (a place outside Ontario, a model year before 2005) are not errors.
 let known = 0, gone = 0;
 if (process.env.PAGES && fs.existsSync(process.env.PAGES)) {
   const paths = knownPages(JSON.parse(fs.readFileSync(process.env.PAGES, 'utf8')).rows ?? [], Number(process.env.KNOWN ?? 400));
@@ -79,7 +80,7 @@ if (process.env.PAGES && fs.existsSync(process.env.PAGES)) {
       let s = await status(p);
       if (s >= 500 || s === 0) s = await status(p);
       known++;
-      const k = knownPageState(s);
+      const k = knownPageState(s, p);
       if (k) { gone++; urls.push({ path: p, state: k.state, bucket: k.bucket, sitemap: null, last_crawl: null }); }
     }
   }));
