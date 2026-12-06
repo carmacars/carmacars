@@ -1195,7 +1195,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   if (keyed) {
     // a plate left on the car (a late try) blurred on the car itself, then the car put on the dealership
     blurPlates(keyed.cut, v.plates);
-    const c = recomposeStudio(keyed.cut, shot, { adjust: null, enhance: !!p.enhance });
+    const c = recomposeStudio(keyed.cut, shot, { adjust: null, enhance: !!p.enhance, model: p.is_cover && shot === COVER_SHOT ? (p.model ?? null) : null });
     if (!c) { await drop(); return no('the car could not be framed from its key', { ...base, reasons: [...base.reasons, 'gate_key_no_car'] }, byEye ? 'no_key' : null); }
     img = c.img; backdrop = c.backdrop; layer = c.layer; carBox = c.car; enhance = c.values;
     const kp = `vehicles/${j.vehicle_id}/work/${p.file_base}-r48${tag}-key.png`;
@@ -1230,8 +1230,10 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let cutout: { path: string; width: number; height: number; kind: 'matte' | 'cutout'; box?: FBox } | null = null;
   let crop: { path: string; width: number; height: number; kind: 'cutout' } | null = null;
   if (backdrop && layer && carBox) {
-    background = R48_ROOM_PATH;
-    if (!(await d.files.hasPublic?.(R48_ROOM_PATH))) await d.files.putPublic(R48_ROOM_PATH, encodeJpeg(backdrop, 88), 'image/jpeg');
+    // the cover's room carries its model's name (REQ-446), so it is the car's own file; every other room is the one shared file
+    const named = !!(p.is_cover && shot === COVER_SHOT && p.model);
+    background = named ? R48_ROOM_PATH.replace(/\.jpg$/, `-${j.vehicle_id}.jpg`) : R48_ROOM_PATH;
+    if (named || !(await d.files.hasPublic?.(background))) await d.files.putPublic(background, encodeJpeg(backdrop, 88), 'image/jpeg');
     // REQ-003, REQ-144 (5270): the cover is the side profile: its full-frame matte (the cards and their drive-off) and the
     // same car cropped to its edges (the home sections and the hero, whose sample cars are side profiles: lib/slot-cars.ts SAMPLE_SLOT_SHOT)
     if (shot === COVER_SHOT) {

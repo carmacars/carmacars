@@ -320,6 +320,9 @@ export function letteringName(model: string): string {
   const kept = out.filter((t, i) => !(/^[A-Z]+$/.test(t) && t !== 'AMG' && out.slice(i + 1).some((x) => x.length > t.length && x.startsWith(t) && /^\d/.test(x.slice(t.length)))));
   // AMG GT53 -> AMG GT 53 (the maker writes GT 53)
   let words = kept.flatMap((t, i) => { const m = /^GT(\d{2,3})$/.exec(t); return m && kept[i - 1] === 'AMG' ? ['GT', m[1]!] : [t]; });
+  // AMG GT C, GT S, GT R: the maker's trim letter joins the model (GTC), as the badge reads
+  const gt = words.join(' ').match(/^(?:AMG )?GT ([CSRE])$/);
+  if (gt) words = [`GT${gt[1]}`];
   if (!words.length) words = toks.length ? [toks[0]!] : [];
   while (words.length > 1 && words.join(' ').length > LETTER_NAME_MAX) words = words.slice(0, -1); // trailing words go first
   return words.join(' ').slice(0, LETTER_NAME_MAX).trim();
