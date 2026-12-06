@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import { applyGiftCard, claimGiftCard, payWithGiftCards, removeGiftCard } from '@/server/actions/gift-cards';
@@ -85,7 +86,7 @@ export function GiftPay({ number, state, depositCents, coverageOption, debitOk }
               <form className="gc-pay__add" onSubmit={add} noValidate>
                 <div className="field"><label className="label" htmlFor="gc-code">Gift card code</label>
                   <input className="input gc-code-input" id="gc-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="CCGC-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go" data-testid="gift-code" /></div>
-                <button className="btn btn--primary btn--sm" type="submit" disabled={!code.trim() || !!busy} aria-busy={busy === 'add'} title="Type your gift card code first" data-testid="gift-code-add">{busy === 'add' ? 'Adding' : 'Add and use'}</button>
+                <button className="btn btn--primary btn--sm" type="submit" aria-describedby="gc-pay-why" disabled={!code.trim() || !!busy} aria-busy={busy === 'add'} data-testid="gift-code-add">{busy === 'add' ? 'Adding' : 'Add and use'}</button><WhyDisabled id="gc-pay-why" why={!busy && !code.trim() && 'Type your gift card code first.'} />
               </form>
             ) : <button type="button" className="link gc-pay__more" onClick={() => setAdding(true)} data-testid="gift-code-open">Have a gift card code?</button>}
             <p className="small" data-testid="gift-line">{giftLine(s, fmt) || 'The balance of a gift card is used before your card. It never pays the deposit.'}</p>
