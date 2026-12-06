@@ -292,7 +292,7 @@ const SCREEN_RUNS: Run[] = [
   }
 ];
 
-/** REQ-789: the screen runs, then the job runs (both sides) */
+/** REQ-794: the screen runs, then the job runs (both sides) */
 export const RUNS: Run[] = [...SCREEN_RUNS, ...JOB_RUNS];
 
 export const runByCode = (code: string): Run | undefined => RUNS.find((r) => r.code === code);

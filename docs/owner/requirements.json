@@ -8964,7 +8964,7 @@
     "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/academy/practice/practice.test.ts"
   },
   {
-    "id": "REQ-789",
+    "id": "REQ-794",
     "title": "Practice runs show both sides (renter and staff), each coverage type and every major action of each role",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "in progress",

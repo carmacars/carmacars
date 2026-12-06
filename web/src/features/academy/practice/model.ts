@@ -23,16 +23,16 @@ export type Widget =
   | { kind: 'check'; id: string; label: string; hint: string }
   /** photos to take (a tap takes a sample photo) */
   | { kind: 'photos'; id: string; label: string; shots: string[]; hint: string }
-  /** REQ-789: the real price box of the renter portal (PriceBreakdown), with sample lines: only to read */
+  /** REQ-794: the real price box of the renter portal (PriceBreakdown), with sample lines: only to read */
   | { kind: 'price'; heading: string; lines: Array<{ charge_type: string; description: string; amount_cents: number }>; hst: number; total: number; totalLabel?: string; deposit?: number }
-  /** REQ-789: the real late return choice of the return screen and the booking (LateReturnChoice), with a sample late return */
+  /** REQ-794: the real late return choice of the return screen and the booking (LateReturnChoice), with a sample late return */
   | { kind: 'late'; id: string; late: LateReturn; answer: LateKey; hint: string }
-  /** REQ-789: before and after, as the renter's offer page shows what changed */
+  /** REQ-794: before and after, as the renter's offer page shows what changed */
   | { kind: 'changes'; heading: string; rows: Array<[string, string, string]> };
 
-/** REQ-789: a text or an email that reaches a phone in the run (a code pops up as the real phone shows it). */
+/** REQ-794: a text or an email that reaches a phone in the run (a code pops up as the real phone shows it). */
 export interface Inbox { to: 'renter' | 'staff'; via: 'text' | 'email' | 'call'; from: string; subject?: string; body: string; code?: string }
-/** REQ-789: whose screen a step is on: the renter's phone or the staff portal. */
+/** REQ-794: whose screen a step is on: the renter's phone or the staff portal. */
 export type Side = 'renter' | 'staff';
 
 /** A button of the screen. right: the one to press now; why: what pressing a wrong one would have done. */
@@ -49,9 +49,9 @@ export interface Step {
   buttons: Button[];
   /** what the real portal would have done now (said after the step, never done) */
   result?: string;
-  /** REQ-789: the renter's phone or the staff portal (default: the staff portal) */
+  /** REQ-794: the renter's phone or the staff portal (default: the staff portal) */
   side?: Side;
-  /** REQ-789: texts and emails that arrive when the step opens */
+  /** REQ-794: texts and emails that arrive when the step opens */
   inbox?: Inbox[];
 }
 export interface Run {
@@ -67,9 +67,9 @@ export interface Run {
   /** [file under web/src, label]: every label the run copies (practice.test.ts checks every one is still in that file) */
   labels: Array<[string, string]>;
   steps: Step[];
-  /** REQ-789: the renter of the run as the phone shows them (a run with renter steps) */
+  /** REQ-794: the renter of the run as the phone shows them (a run with renter steps) */
   renter?: string;
-  /** REQ-789: the group on the academy list */
+  /** REQ-794: the group on the academy list */
   group?: string;
 }
 
@@ -106,18 +106,18 @@ export function widgetProblem(w: Widget, v: Values): string | null {
   }
 }
 
-/** REQ-789: the late return choice as a step keeps it (a JSON string in the values). */
+/** REQ-794: the late return choice as a step keeps it (a JSON string in the values). */
 export function lateValue(x: Values[string]): { option: LateKey | ''; days: string; amount: string; reason: string } {
   const empty = { option: '' as const, days: '', amount: '', reason: '' };
   if (typeof x !== 'string' || !x) return empty;
   try { return { ...empty, ...(JSON.parse(x) as object) }; } catch { return empty; }
 }
 
-/** REQ-789: whose phone or screen each step is on, and which steps change it (the coach says so). */
+/** REQ-794: whose phone or screen each step is on, and which steps change it (the coach says so). */
 export const sideOf = (s: Step): Side => s.side ?? 'staff';
 export function switched(steps: readonly Step[], i: number): boolean { return i > 0 && sideOf(steps[i]!) !== sideOf(steps[i - 1]!); }
 
-/** REQ-789: the messages on a phone up to and including step i, newest first. */
+/** REQ-794: the messages on a phone up to and including step i, newest first. */
 export function inboxAt(steps: readonly Step[], i: number, to: Side): Inbox[] {
   return steps.slice(0, i + 1).flatMap((s) => s.inbox ?? []).filter((m) => m.to === to).reverse();
 }

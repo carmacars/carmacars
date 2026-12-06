@@ -14,7 +14,7 @@ const secondsSince = (t: number) => Math.round((Date.now() - t) / 1000);
 // REQ-786: one practice run, played on a copy of the real screen. Every button here changes only this page's state; the one
 // call to the server is "done" at the end (academy_practice_done: how, mistakes, seconds), so no offer, booking, payment,
 // email, text or notice is ever made. "Show me" points at what to do next; "On my own" gives the hint only after a mistake.
-// REQ-789: a run goes back and forth between the renter's phone and the staff portal, and the texts, emails and codes the
+// REQ-794: a run goes back and forth between the renter's phone and the staff portal, and the texts, emails and codes the
 // real system would send pop up on the phone that gets them (a fake inbox). The price box and the late return choice are
 // the real components, fed sample data.
 export function Practice({ run, base, done }: { run: Run; base: string; done: boolean }) {

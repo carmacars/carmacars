@@ -14,7 +14,7 @@ export function PracticeList({ p, base }: { p: PracticeState | undefined; base: 
   const mine = p.runs.filter((r) => r.required || !p.all);
   const total = p.exempt || p.all ? 0 : mine.filter((r) => r.required).length;
   const done = mine.filter((r) => r.required && r.done).length;
-  // REQ-789: grouped as the job goes (the screens of the role first, then bookings with both sides, then after the trip)
+  // REQ-794: grouped as the job goes (the screens of the role first, then bookings with both sides, then after the trip)
   const groups: Array<[string, PracticeState['runs']]> = [];
   for (const r of p.runs) {
     const g = runByCode(r.code)?.group ?? 'Your screens';

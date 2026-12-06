@@ -83,7 +83,7 @@ test('the checks: typed values, dates, choices, photos and no contact details in
   assert.deepEqual(press(s, { p: ['a'] }, null), { ok: false, mistake: false, message: 'Not yet: all photos' }, 'Continue too early is not');
 });
 
-test('REQ-789: the job runs go back and forth, every code arrives on the phone that types it, every role has its job', () => {
+test('REQ-794: the job runs go back and forth, every code arrives on the phone that types it, every role has its job', () => {
   for (const r of RUNS) {
     const renter = r.steps.some((s) => sideOf(s) === 'renter');
     if (renter) assert.ok(r.renter, `${r.code}: a run with renter steps names the renter`);

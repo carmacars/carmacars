@@ -6,7 +6,7 @@ import { CLEAN_CHOICES, CLEAN_SHOTS } from '../../fee-evidence/model.ts';
 import { OUTCOME_LABEL } from '../../sales-leads/model.ts';
 import { COVERAGE } from '../../offers/model.ts';
 
-// REQ-789 (Dec 6): the job as it really goes, both sides. A run goes back and forth between the renter's phone (the website
+// REQ-794 (Dec 6): the job as it really goes, both sides. A run goes back and forth between the renter's phone (the website
 // and the renter portal) and the staff portal, so the person sees what the renter sees after each of their own steps. The
 // codes and messages the real system sends pop up on the sample phone. One booking run per coverage type, then the work
 // that follows a booking (a changed offer, an extension, a late return, a lead called through the site, a live chat), and

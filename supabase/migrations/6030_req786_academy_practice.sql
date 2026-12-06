@@ -46,7 +46,7 @@ insert into academy_practice_runs (code, title, paths, sort) values
   ('deposit', 'Review a deposit',            array['finance', 'fleet'], 9),
   ('approve', 'Approve field expenses',      array['finance'], 10),
   ('service', 'Car maintenance',             array['fleet'], 11),
-  -- REQ-789 (Dec 6): the job, both sides (renter phone and staff portal): a booking per coverage type, then the work after it
+  -- REQ-794 (Dec 6): the job, both sides (renter phone and staff portal): a booking per coverage type, then the work after it
   ('book_card',     'A booking with credit card coverage', array['cs', 'sales_in_person', 'sales_remote'], 12),
   ('book_opcf',     'A booking with OPCF 27',              array['cs', 'sales_in_person', 'sales_remote'], 13),
   ('book_plan',     'A booking with the Protection Plan',  array['cs', 'sales_in_person', 'sales_remote'], 14),

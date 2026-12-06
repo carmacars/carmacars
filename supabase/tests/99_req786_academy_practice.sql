@@ -29,7 +29,7 @@ create function pg_temp.codes(p jsonb, p_required boolean default null) returns 
 $$ select string_agg(x ->> 'code', ',' order by ord) from jsonb_array_elements(p -> 'runs') with ordinality t(x, ord) where p_required is null or (x ->> 'required')::boolean = p_required $$;
 
 -- ================================================================ 1. each role's runs
-select test.eq('21 runs (REQ-786 screens, REQ-789 the job on both sides)', (select count(*)::int from academy_practice_runs), 21);
+select test.eq('21 runs (REQ-786 screens, REQ-794 the job on both sides)', (select count(*)::int from academy_practice_runs), 21);
 select test.eq('customer service: the screens, a booking per coverage, a changed offer, an extension, a late return, a lead call, a chat', pg_temp.codes(pg_temp.dr('rp786_cs', 'ops_read', 'academy_practice'), true), 'offer,request,rental,lead,book_card,book_opcf,book_plan,edit_offer,extension,late_return,lead_call,chat_reply');
 select test.eq('finance: payment, deposit, expense approval, late return, tolls and tickets, return fees', pg_temp.codes(pg_temp.dr('rp786_fin', 'ops_read', 'academy_practice'), true), 'payment,deposit,approve,late_return,tolls_tickets,return_fees');
 select test.eq('field: add a rental, pickup, return, expense, late return', pg_temp.codes(pg_temp.dr('rp786_field', 'ops_read', 'academy_practice'), true), 'rental,pickup,return,expense,late_return');
