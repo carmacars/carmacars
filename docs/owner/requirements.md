@@ -7471,3 +7471,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
 - Done when: after the deploy the lead page opens fast, no "busy" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.
 
+
+## REQ-831 Live chat answers again (Dec 6 2026)
+- Asked: Dec 6 2026 12:04 UTC (Admin shows "The local model answered 503: server busy, maximum pending requests exceeded"; chats LC-1648, LC-1650 got "Our team is away")
+- Owner: all site AI uses only the server's own free model; slow is fine; chat must answer
+- Rule: a person's AI call goes before background work (it waits through busy answers and aborts a running background call, which starts again after it); busy background work backs off; the heal agent restarts the model when it refuses 3 requests in 5 minutes (migration 6240)
+- Done when: one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.

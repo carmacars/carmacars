@@ -42,7 +42,7 @@ do_action() { # name -> prints the result, returns 0 when it worked
       docker inspect carmacars-livekit > /dev/null 2>&1 || { echo "no media server on this server"; return 1; }
       docker restart carmacars-livekit > /dev/null 2>&1 && echo "restarted" || { echo "restart failed"; return 1; } ;;
     restart_llm)
-      # REQ-NNN: the server's own model clogged (its line is full: "503 server busy"). Restarting it drops every queued request;
+      # REQ-831: the server's own model clogged (its line is full: "503 server busy"). Restarting it drops every queued request;
       # the website asks again (a person's call waits through busy answers, background work starts again later)
       docker inspect carmacars-llm > /dev/null 2>&1 || { echo "no local model on this server"; return 1; }
       docker restart carmacars-llm > /dev/null 2>&1 || { echo "restart failed"; return 1; }
@@ -112,7 +112,7 @@ if docker inspect carmacars-livekit > /dev/null 2>&1; then
 fi
 conns=$(dbq -c "select round(100.0 * count(*) / current_setting('max_connections')::integer) from pg_stat_activity" || true)
 [ -n "$conns" ] && [ "$conns" -ge 85 ] && problems+=("{\"key\":\"db_connections\",\"title\":\"Database connections at ${conns}% of the limit\",\"detail\":\"${conns}% of max_connections\",\"state\":\"high\"}")
-# REQ-NNN (Dec 6): the server's own model refused 3 or more requests in 5 minutes with 503 (its line is full): chat and every
+# REQ-831 (Dec 6): the server's own model refused 3 or more requests in 5 minutes with 503 (its line is full): chat and every
 # other AI feature fail until it is restarted. Known fix: restart_llm.
 if docker inspect carmacars-llm > /dev/null 2>&1; then
   llm503=$(docker logs --since 5m carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | grep -cE '\| +503 \|' || true)

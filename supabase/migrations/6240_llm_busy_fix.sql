@@ -1,4 +1,4 @@
--- REQ-NNN (Dec 6): the live chat answered nobody. The server's own model (Ollama, carmacars-llm) refused requests with
+-- REQ-831 (Dec 6): the live chat answered nobody. The server's own model (Ollama, carmacars-llm) refused requests with
 -- "503 server busy, maximum pending requests exceeded": its line was full of slow photo and copy jobs (96 h: 3,373 answers of
 -- 500, 215 of 503, photo_sort calls waiting up to 41 minutes), so every visitor got "Our team is away".
 -- Code (web/src/integrations/ai): a person's call now waits through busy answers and aborts the running background call (which
@@ -10,5 +10,5 @@ on conflict (key) do nothing;
 
 insert into heal_playbooks (key, title, source, match_key, match_pattern, match_state, action, params, priority, max_attempts, cooldown_minutes, verify_minutes, builtin, learned_from) values
   ('server.llm-busy', 'Restart the AI model when it refuses requests as busy', 'server', '^llm_busy$', null, null, 'restart_llm', '{}', 10, 2, 20, 10, true,
-   'REQ-NNN: the live chat got "503 server busy" from the model and no visitor was answered')
+   'REQ-831: the live chat got "503 server busy" from the model and no visitor was answered')
 on conflict (key) do nothing;
