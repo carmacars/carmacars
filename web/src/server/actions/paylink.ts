@@ -1,6 +1,5 @@
 'use server';
 import type { ActionResult } from '@/features/forms/schemas';
-import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { extendedRefusedText } from '@/server/pay-card';
@@ -12,7 +11,7 @@ import { CARD_OFF_RENTER, cardPaymentsOn } from '@/server/card-provider';
 type R<T = unknown> = ActionResult<T>;
 const fail = (m: string): R<never> => ({ ok: false, code: 'refused', message: m });
 
-export interface PayLinkStart { provider: 'airwallex' | 'stripe' | 'fake' | 'helcim' | 'off'; clientSecret: string; publishableKey: string | null; kind: PayLinkFacts['kind']; amountCents: number; legalName: string }
+export interface PayLinkStart { provider: 'airwallex' | 'fake' | 'off'; clientSecret: string; kind: PayLinkFacts['kind']; amountCents: number; legalName: string }
 export async function payLinkStart(token: string): Promise<R<PayLinkStart>> {
   const f = await payLinkFacts(token);
   if (!f || f.status !== 'open' || !f.intent_id) return fail('This link is no longer open. Ask us for a new one.');
@@ -31,10 +30,10 @@ export async function payLinkStart(token: string): Promise<R<PayLinkStart>> {
     await rpc('server_payreq_attach', { p_id: f.id, p_intent: fresh.id }, { role: 'service_role' });
     i = fresh;
   }
-  return { ok: true, data: { provider: p.name, clientSecret: i.clientSecret ?? '', publishableKey: env().NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null, kind: f.kind, amountCents: f.amount_cents, legalName: f.renter_name } };
+  return { ok: true, data: { provider: p.name, clientSecret: i.clientSecret ?? '', kind: f.kind, amountCents: f.amount_cents, legalName: f.renter_name } };
 }
 
-/** The local stand-in for Stripe's frame (tests): a Stripe test card number confirms the intent. */
+/** The local stand-in for the processor's frame (tests): a test card number confirms the intent. */
 export async function payLinkFakeConfirm(token: string, card: { number: string; name: string; exp: string }): Promise<R<{ status: string; error: string | null }>> {
   const fake = await fakeOnly();
   const f = await payLinkFacts(token);

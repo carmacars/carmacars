@@ -4,8 +4,8 @@ import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, db, noOverflow, watch } from './helpers';
 
 // Release 21a end to end, at both widths: the bookings search (a CC-style number, a name, a plate; Admin and the staff
-// portal), and the card tools of a booking's Money tab: pairing the S700 (the simulated reader of the fake adapter),
-// Hold deposit on reader, Record card payment with a Stripe id looked up, and the same-card rule of a card-coverage rental.
+// portal), and the card tools of a booking's Money tab: Record card payment with an Airwallex id looked up, and the
+// same-card rule of a card-coverage rental (REQ-689: the card reader is removed).
 const PW = 'correct horse battery';
 type Sql = ReturnType<typeof db>;
 const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
@@ -121,10 +121,10 @@ test('a Dashboard card payment is recorded, another card is refused on a card-co
   await page.goto(`/admin/bookings/${b.number}?tab=money`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('card-rule')).toContainText('Visa ending 4242');
 
-  // Record card payment: a later charge taken in the Dashboard, its Stripe id looked up
+  // Record card payment: a later charge taken in the Dashboard, its Airwallex id looked up
   await page.getByTestId('ct-record-open').click();
   await page.getByTestId('ct-covers').selectOption('later');
-  await page.getByTestId('ct-sid').fill(`pi_test_2500_4242_succeeded_${tag()}`);
+  await page.getByTestId('ct-sid').fill(`int_test_2500_4242_succeeded_${tag()}`);
   await page.getByTestId('ct-lookup').click();
   await expect(page.getByTestId('ct-found')).toContainText('$25.00 paid on visa ending 4242');
   await page.getByTestId('ct-record-save').click();

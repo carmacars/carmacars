@@ -58,8 +58,8 @@ export interface Money {
   tip_pledged?: { id: string; amount_cents: number; method: 'e_transfer' | 'cash'; created_at: string } | null;
   /** r48 RW (3272): an Owner Booking's charges, billed to the owner (3270) */
   owner_use?: OwnerUse | null;
-  /** Release 21 (0203): the same-card rule of a card-coverage rental, the paired card readers, an Admin. */
-  card_rule?: CardRule | null; readers?: Array<{ id: string; label: string }>; is_admin?: boolean;
+  /** Release 21 (0203): the same-card rule of a card-coverage rental, an Admin. */
+  card_rule?: CardRule | null; is_admin?: boolean;
   /** hotfix 3650: card payments on or off (the setting and the processor): off hides every card tool */
   card_payments?: CardPayments | null;
 }
@@ -342,7 +342,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-later-go">{pending ? 'Working' : 'Save the later charge'}</button>
             </form>)}
           <CardTools only="rental" booking={m.booking_number} parts={m.parts} deposit_cents={m.deposit_cents} depositTaken={!!dep && !['pending', 'failed'].includes(dep.status)}
-            rule={m.card_rule ?? null} readers={m.readers ?? []} isAdmin={!!m.is_admin} mayRecord={may.record} mayCollect={may.collect} />
+            rule={m.card_rule ?? null} isAdmin={!!m.is_admin} mayRecord={may.record} mayCollect={may.collect} />
           {note('rental')}
           {m.requests.filter((q) => q.status === 'open' && q.covers !== 'deposit' && q.kind !== 'hold').map((q) => (
             <p key={q.id} className="small" data-testid="bm-request">Card {q.kind === 'setup' ? 'save' : 'payment'} of {fmt(q.amount_cents)} waiting ({q.channel === 'device' ? 'on a device' : `sent by ${q.channel}`}, until {when(q.expires_at)}).{' '}
@@ -425,7 +425,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-release-go">Release</button>
             </form>)}
           <CardTools only="deposit" booking={m.booking_number} parts={m.parts} deposit_cents={m.deposit_cents} depositTaken={!!dep && !['pending', 'failed'].includes(dep.status)}
-            rule={m.card_rule ?? null} readers={m.readers ?? []} isAdmin={!!m.is_admin} mayRecord={may.record} mayCollect={may.collect} />
+            rule={m.card_rule ?? null} isAdmin={!!m.is_admin} mayRecord={may.record} mayCollect={may.collect} />
           {offlineReturns.length > 0 && may.return_deposit && <div className="stack" data-testid="bm-returns">
             {offlineReturns.map((p) => (
               <form key={p.id} className="row" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await offersDo('deposit_return_offline', { payment: p.id, reference: ret[p.id] ?? '' }); done('deposit', r.ok, r.ok ? 'Recorded as given back.' : r.message); }); }}>

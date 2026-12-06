@@ -2,16 +2,13 @@ import Link from '@/components/Link';
 import { LineChart } from '@/components/portal-ui/charts';
 import { $, Card, Table, Tiles, d, t } from '@/features/admin/ui';
 import { freeCash, monthName, monthStep, type Dashboard } from './model';
-import type { StripeCash } from './stripe-cash';
 
-type Stripe = StripeCash | { error: string } | null;
 const compact = (c: number) => { const v = c / 100; const a = Math.abs(v); return `${v < 0 ? '-' : ''}$${a >= 1e6 ? `${+(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${Math.round(a / 1e3)}k` : Math.round(a)}`; };
 
 // Release 49 (3480): Admin > Company > Finance and Finance > Money > Finance. Read only: each figure links to the page
 // where it is worked (payouts, refunds, insurer invoices, bank lines). The database decides who sees it.
-export function FinanceOverview({ d: x, stripe, base, bookingBase }: { d: Dashboard; stripe: Stripe; base: '/admin' | '/staff'; bookingBase: string }) {
-  const s = stripe && !('error' in stripe) ? stripe : null;
-  const free = freeCash(x, s);
+export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; base: '/admin' | '/staff'; bookingBase: string }) {
+  const free = freeCash(x);
   const page = `${base}/finance`;
   const admin = base === '/admin';
   const links = {
@@ -20,8 +17,7 @@ export function FinanceOverview({ d: x, stripe, base, bookingBase }: { d: Dashbo
     deposits: `${base}/money?tab=deposits`,
     insurers: admin ? '/admin/insurers?tab=invoices' : '/staff/money',
     commissions: admin ? '/admin/money/commissions' : '/staff/money',
-    expenses: admin ? '/admin/expenses' : '/staff/money',
-    stripe: `${base}/money?tab=reconciliation`
+    expenses: admin ? '/admin/expenses' : '/staff/money'
   };
   const stale = x.bank.accounts.filter((a) => a.days_old === null || a.days_old > 7);
   const pnl = x.pnl;
@@ -38,8 +34,6 @@ export function FinanceOverview({ d: x, stripe, base, bookingBase }: { d: Dashbo
       <Card title="Cash position" testId="finance-cash" aside={<span className="small muted">as at {t(x.as_of)}</span>}>
         <Tiles items={[
           { k: 'In the bank', v: x.bank.accounts.length ? $(x.bank.total_cad_cents) : 'No balance yet', sub: x.bank.accounts.length ? `${x.bank.accounts.length} account(s), from the latest import` : 'Import the RBC download below', href: `${page}?tab=bank`, warn: stale.length > 0 },
-          { k: 'Stripe balance', v: s ? $(s.available_cents + s.pending_cents) : stripe ? 'Not read' : 'Not connected', sub: s ? `${$(s.available_cents)} available, ${$(s.pending_cents)} pending` : stripe && 'error' in stripe ? stripe.error : 'Stripe keys are not set here', href: links.stripe },
-          { k: 'Stripe payouts on the way', v: s ? $(s.in_transit_cents) : '', sub: s ? (s.in_transit_count ? `${s.in_transit_count} payout(s), next ${d(s.next_arrival)}` : 'None') : '' },
           { k: 'Free cash', v: $(free), sub: 'after deposits held, payouts due, refunds owed and HST owed', warn: free < 0 }
         ]} />
         {stale.length ? <p className="small ad-late" data-testid="finance-stale">{stale.map((a) => `${a.nickname} (ending ${a.last4})`).join(', ')}: the balance is {stale.some((a) => a.days_old === null) ? 'missing' : 'more than a week old'}. Import this week&apos;s download.</p> : null}
@@ -128,7 +122,7 @@ export function FinanceOverview({ d: x, stripe, base, bookingBase }: { d: Dashbo
           { k: 'Matched', v: `${x.reconciliation.matched} of ${x.reconciliation.total}`, sub: `${x.reconciliation.auto} by themselves` },
           { k: 'No match', v: String(x.reconciliation.unmatched), sub: x.reconciliation.unmatched ? `in ${$(x.reconciliation.unmatched_in_cents)}, out ${$(x.reconciliation.unmatched_out_cents)}; oldest ${d(x.reconciliation.oldest_unmatched)}` : 'All lines accounted for', href: `${page}?tab=bank`, warn: x.reconciliation.unmatched > 0 },
           { k: 'Set aside', v: String(x.reconciliation.ignored), sub: 'bank fees, transfers between accounts' },
-          { k: 'Stripe payouts not yet in the bank', v: String(x.bank.stripe_payouts_open.length), sub: x.bank.stripe_payouts_open.length ? $(x.bank.stripe_payouts_open.reduce((a, p) => a + p.amount_cents, 0)) : 'last 14 days' }
+          { k: 'Card payouts not yet in the bank', v: String(x.bank.stripe_payouts_open.length), sub: x.bank.stripe_payouts_open.length ? $(x.bank.stripe_payouts_open.reduce((a, p) => a + p.amount_cents, 0)) : 'last 14 days' }
         ]} />
         <p className="small muted">A line with no match after {x.unmatched_days} day(s) becomes a To do for Finance.</p>
       </Card>

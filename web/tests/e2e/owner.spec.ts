@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { createHmac, randomBytes, randomUUID, scryptSync } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, applyStart, db, fillYmm, noOverflow, strongSign, tapColour, watch } from './helpers';
 
 // The owner billing path end to end, at 375 and 1440: an owner applies with three vehicles (the
@@ -25,8 +24,6 @@ async function check(page: Page, where: string) {
   for (const [re, what] of COPY_RULES) expect(text.match(re)?.[0], `${where}: ${what}`).toBeUndefined();
 }
 
-// the server's webhook secret: the environment, else .env.local, else the local fallback of the webhook route
-const WHSEC = process.env.STRIPE_WEBHOOK_SECRET || (() => { try { return /^STRIPE_WEBHOOK_SECRET=(whsec_\S+)/m.exec(readFileSync('.env.local', 'utf8'))?.[1]; } catch { return undefined; } })() || 'whsec_local_fake';
 const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
 const vin = (prefix: string) => { const ok = 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789'; let s = prefix; while (s.length < 17) s += ok[Math.floor(Math.random() * ok.length)]; return s; };
 
@@ -46,7 +43,7 @@ async function adminPage(browser: Browser, viewport: { width: number; height: nu
   return page;
 }
 
-test('owner billing: apply with three vehicles, terms and upfront invoices, sign, pay by card and by debit, offline payment', async ({ page, browser }, info) => {
+test('owner billing: apply with three vehicles, terms and upfront invoices, sign, pay by card, offline payment', async ({ page, browser }, info) => {
   test.setTimeout(Number(process.env.OWNER_TIMEOUT ?? 480_000));
   const phone = info.project.name.startsWith('phone');
   const viewport = phone ? { width: 375, height: 812 } : { width: 1440, height: 900 };
@@ -201,7 +198,6 @@ test('owner billing: apply with three vehicles, terms and upfront invoices, sign
   // ---------------------------------------------------------------- 4. pay the first invoice by card
   await page.goto(`/owner/invoices/${invoices[0]!.invoice_number}`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('invoice-total')).toHaveText('$800.00');
-  await page.locator('label:has-text("Card")').first().click();
   await expect(page.getByTestId('fake-card')).toBeVisible();
   await check(page, 'invoice pay card');
   await page.screenshot({ path: `${SHOTS}/invoice-pay-${info.project.name}.png`, fullPage: true });
@@ -216,40 +212,16 @@ test('owner billing: apply with three vehicles, terms and upfront invoices, sign
   await expect(page.getByTestId('invoice-paid')).toContainText('Payment received', { timeout: 20_000 });
   await check(page, 'invoice paid');
 
-  // ---------------------------------------------------------------- 5. the second by pre-authorized debit
+  // ---------------------------------------------------------------- 5. the second by card too (REQ-689: the Stripe bank
+  // debit is gone; owner debit is being rebuilt on Airwallex, and a debit that cannot run comes out of the next payout)
   await page.goto(`/owner/invoices/${invoices[1]!.invoice_number}`, { waitUntil: 'networkidle' });
-  await page.locator('label:has-text("Pre-authorized debit")').click();
-  await expect(page.getByTestId('fake-bank')).toBeVisible();
-  await check(page, 'invoice pay debit');
-  await page.screenshot({ path: `${SHOTS}/invoice-debit-${info.project.name}.png`, fullPage: true });
-  await page.locator('#ow-bname').fill('Olivia ' + last);
-  await page.locator('#ow-binst').fill('004');
-  await page.locator('#ow-btransit').fill('12345');
-  await page.locator('#ow-bacct').fill('1234567');
-  await page.getByRole('button', { name: /Authorize debit/ }).click();
-  // two boxes (the legal review, 0053): the one-time debit is required; the recurring debit is ticked and can be unticked
-  await expect(page.locator('#ow-agree-err')).toContainText('Tick the first box to authorize this one-time debit.');
-  await expect(page.getByTestId('pad-one-time')).toContainText('I waive pre-notification and any waiting period for this one-time debit.');
-  await expect(page.getByTestId('pad-recurring').locator('input')).toBeChecked();
-  await page.getByTestId('pad-one-time').locator('input').check();
-  await page.getByRole('button', { name: /Authorize debit/ }).click();
-  await expect(page.getByTestId('invoice-pending')).toContainText('processing', { timeout: 20_000 });
-  const [pend] = await sql`select d.processor_payment_id pid, p.status from payments p join payment_processor_details d on d.payment_id = p.id where p.owner_invoice_id = ${invoices[1]!.id}`;
-  expect(pend!.status).toBe('pending');
-  // days later: the bank clears it, and Stripe sends payment_intent.succeeded
-  const settle = await page.request.post('/api/dev/fake-payments', { data: { intentId: pend!.pid, ok: true } });
-  expect((await settle.json()).status).toBe('succeeded');
-  const body = JSON.stringify({ id: `evt_${randomUUID()}`, type: 'payment_intent.succeeded', created: Math.floor(Date.now() / 1000), data: { object: { id: pend!.pid, object: 'payment_intent', metadata: { purpose: 'owner_invoice', owner_invoice_id: invoices[1]!.id } } } });
-  const t = Math.floor(Date.now() / 1000);
-  const sig = `t=${t},v1=${createHmac('sha256', WHSEC).update(`${t}.${body}`).digest('hex')}`;
-  const hook = await page.request.post('/api/webhooks/stripe', { data: body, headers: { 'stripe-signature': sig, 'content-type': 'application/json' } });
-  expect(hook.status(), await hook.text()).toBe(200);
-  const replay = await page.request.post('/api/webhooks/stripe', { data: body, headers: { 'stripe-signature': sig, 'content-type': 'application/json' } });
-  expect((await replay.json()).replay).toBe(true);
-  await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.getByTestId('invoice-paid')).toBeVisible();
-  const mandate = await sql`select s.processor_mandate_id m from owner_payment_methods m join owner_payment_method_secrets s on s.owner_payment_method_id = m.id where m.owner_id = ${owner!.id} and m.kind = 'pre_authorized_debit'`;
-  expect(mandate[0]?.m, 'the debit authorization is saved for the 15th').toMatch(/^mandate_/);
+  await expect(page.getByTestId('fake-card')).toBeVisible();
+  await page.locator('#ow-cname').fill('Olivia ' + last);
+  await page.locator('#ow-cnumber').fill('4242 4242 4242 4242');
+  await page.locator('#ow-cexp').fill('12 / 31');
+  await page.locator('#ow-ccvc').fill('123');
+  await page.getByRole('button', { name: /^Pay \$/ }).click();
+  await expect(page.getByTestId('invoice-paid')).toContainText('Payment received', { timeout: 20_000 });
 
   // ---------------------------------------------------------------- 6. the third by e-Transfer, recorded by the admin
   await admin.reload({ waitUntil: 'networkidle' });
