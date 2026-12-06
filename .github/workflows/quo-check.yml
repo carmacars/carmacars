@@ -70,3 +70,16 @@ jobs:
         run: |
           source scripts/deploy/vps.sh
           vps_ssh "sudo grep -oE '^[A-Z_]+=' /opt/carmacars/supabase/functions.env | tr -d = | grep -E 'SES|RESEND|TWILIO|QUO|OUTBOX' | sort | tr '\\n' ' '" < /dev/null
+
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Inbound pictures on the main line (hashes only, read only)
+        env:
+          QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+        run: node --experimental-strip-types --no-warnings scripts/diag/quo-media.mjs
