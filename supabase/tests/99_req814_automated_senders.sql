@@ -23,3 +23,10 @@ insert into leads (kind, phone, message, source) values ('contact', '+1416555039
 select test.eq('no lead for the code number', (select count(*) from leads where phone = '+14165550391'), 0::bigint);
 select test.eq('no lead for a no-reply email', (select count(*) from leads where email = 'no-reply@accounts.example.test'), 0::bigint);
 select test.eq('a person still becomes a lead', (select count(*) from leads where phone = '+14165550392'), 1::bigint);
+
+-- the Unanswered list (and so its urgent alert) leaves the code thread out and keeps the person's
+insert into phone_activity (thread_id, kind, direction, body, started_at)
+select t.id, 'text', 'in', t.last_preview, now() from phone_threads t where t.number in ('+14165550391', '+14165550392');
+update phone_threads set last_at = now() where number in ('+14165550391', '+14165550392');
+select test.ok('the person text is unanswered', exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550392'));
+select test.ok('the code text is not unanswered', not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550391'));
