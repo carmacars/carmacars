@@ -208,3 +208,12 @@ select test.eq('2 both fixes use a whitelisted action',
     where p.key in ('site-error.db-busy', 'server.db-pool') and a.key = 'reset_db_connections' and p.builtin and p.enabled), 2);
 select test.eq('2 the pool alerts of the heal agent match the server fix',
   (select 'db_pool_busy' ~ match_key and 'db_pool_timeouts' ~ match_key and 'db_connections' !~ match_key from heal_playbooks where key = 'server.db-pool'), true);
+
+-- 99: REQ-795 hotfix (6230): a section added to a path never holds a person who had finished the rest of it.
+select test.eq('a pair with no grandfather row is not passed', (select app.academy_passed(gen_random_uuid(), (select id from academy_sections where slug = 'r795-meetings'))), false);
+do $$ declare u uuid := (select id from users limit 1); s uuid := (select id from academy_sections where slug = 'r795-meetings'); begin
+  delete from academy_grandfathered where user_id = u and section_id = s;
+  perform set_config('test.g6230', u::text, false);
+  insert into academy_grandfathered (user_id, section_id) values (u, s);
+end $$;
+select test.eq('a grandfathered pair is passed', app.academy_passed(current_setting('test.g6230')::uuid, (select id from academy_sections where slug = 'r795-meetings')), true);
