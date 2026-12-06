@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
 import { insuranceFaxInfo, insuranceFaxMarked } from '@/server/actions/insurance';
 import { faxCover, FAX_SENDER, FREE_FAX_SITE } from './fax-helper';
@@ -47,7 +48,7 @@ export function FaxVersion({ booking, version, invoiceId, invoiceNumber, claim, 
             <Copy label="From (name)" value={FAX_SENDER} testId="ins-fax-copy-sender" />
             <Copy label="Cover text" value={faxCover({ kind, invoiceNumber, version, claim })} testId="ins-fax-copy-cover" />
             <a className="btn btn--ghost btn--sm" href={`/files/insurer_invoice/${invoiceId}:v${version}?download=1`} data-testid="ins-fax-pdf">Download the PDF to attach</a>
-            <button type="button" className="btn btn--primary btn--sm" disabled={pending || !to.trim()} title={!to.trim() ? 'Type the fax number first' : undefined} onClick={mark} data-testid="ins-fax-mark">{pending ? 'Saving' : 'Mark faxed'}</button>
+            <button type="button" className="btn btn--primary btn--sm" aria-describedby="fax-why" disabled={pending || !to.trim()} onClick={mark} data-testid="ins-fax-mark">{pending ? 'Saving' : 'Mark faxed'}</button><WhyDisabled id="fax-why" why={!to.trim() && 'Type the fax number first.'} />
           </span>
         </span>)}
       {msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}

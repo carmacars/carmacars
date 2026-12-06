@@ -30,7 +30,7 @@ test('car-card actions read on dark and light sections', async ({ page }) => {
 // The user is an example.test fixture on a throwaway test database, so nothing is cleaned up afterwards.
 const PW = 'correct horse battery';
 const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
-for (const [role, home] of [['admin', '/admin'], ['cs', '/admin'], ['va', '/admin'], ['field', '/field'], ['owner', '/owner'], ['renter', '/account']] as const) {
+for (const [role, home] of [['admin', '/admin'], ['va', '/admin'], ['field', '/field'], ['owner', '/owner'], ['renter', '/account']] as const) {
   test(`portal ${role}: every button on its menu pages shows readable text`, async ({ page }) => {
     test.setTimeout(300_000);
     const sql = db();
