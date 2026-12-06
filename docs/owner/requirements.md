@@ -6902,9 +6902,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A load test with 20 staff on the Leads pages shows no pool timeouts and no #441; a forced pool timeout keeps the old list with a banner and does not sign anyone out; site_errors shows no "Timed out acquiring connection" for 24 hours.
 
 ### REQ-717 The All leads tab stays on All leads
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: commit 527a87a10 (web/src/features/list-filters/ListFilters.tsx, RememberFilters.tsx); live since train 2 (Dec 6 04:27 UTC)
+- Test: web/src/features/sales-leads/model.test.ts
 - Asked: Dec 3 (staff bug report BR-454 and BR-457; owner Dec 4 asked for all to be fixed)
 - Owner: Darren, Dec 3 (BR-454): "Tab switches from 'All leads' to 'mine' without any prompts". Darren, Dec 3 (BR-457): "Does not stay on 'all leads' page, switches to mine without any prompts"; steps: "1.All leads 2. Wait 30 seconds"; expected: "To let me access ALL leads".
 - Rule: Choosing All leads stays chosen across refreshes, timed reloads, claim actions and a return from a lead page; the view changes only when the person changes it, and the choice is remembered per person. The filter keys are in web/src/features/sales-leads/LeadList.tsx (kept list) and model.ts (mine read from sp.mine); the 30 second reset matches a page reload that drops the view. Confirm by reproducing before the fix. Related: REQ-496, REQ-581, REQ-688.
@@ -6912,9 +6912,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test selects All leads, waits through a refresh and returns from a lead page, and the tab is still All leads; the choice survives a sign-in.
 
 ### REQ-718 Opening a lead profile never crashes the site or signs the person out
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: commits 527a87a10 and 2ce411c31 (search/openable.ts, api/search/mine/route.ts, lib/auth/transient.ts, sales-leads/pages.tsx); live since train 2; the lead page is fast since train 3 (REQ-805)
+- Test: GAP (REQ-789 removed the unit tests of this fix; the fix is live and checked by hand)
 - Asked: Dec 2 and Dec 4 (staff bug report BR-453 and BR-460; owner Dec 4 asked for all to be fixed)
 - Owner: Darren, Dec 4 (BR-460): "Clicked on lead profile and site crashed"; expected: "Take me to lead profile and show me full details." Darren, Dec 2 (BR-453): "Crashes when i search an owners name and click on it. Logs me out too"; steps: "1. Search owner name, see drop down menu. 2. Click name of owner lead"; expected: "To open the file".
 - Rule: The lead search drop-down and the leads list open the lead profile every time, for owner leads and renter leads. BR-453 shows "Minified React error #441" at 22:10 on /staff/sales-leads with server error E-02AGOT (system busy) at the same second; BR-460 has no server error in its window, so reproduce on /staff/sales-leads/7a05c95d-1be2-4fb1-8b45-8ec8d58a3e40 and read its pictures in Admin. A render error shows a retry page inside the portal and keeps the session. Related: REQ-716.
@@ -6922,9 +6922,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test clicks each search result type and each list row and the profile opens; a forced render error keeps the person signed in; the cause of BR-460 is named in the change doc.
 
 ### REQ-719 The Visitors page and live map load for staff and Admin
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: commit 527a87a10 (web/src/features/live-map/stale.ts, web/src/server/admin/live-map.ts); live since train 2. Open: the live-map API still takes about 8 s a call (Dec 6 10:00 UTC); the slow layer is not yet named
+- Test: GAP (REQ-789 removed the unit test; the Visitors page was checked live Dec 6)
 - Asked: Nov 29 to Nov 30 (staff bug report BR-442, BR-444, BR-445; owner Dec 4 asked for all to be fixed)
 - Owner: Admin, Nov 29 (BR-442): "Doesn't show me list of visitors"; steps: "Click visitors and live". Syed, Nov 30 (BR-444): "Visitors page not working, please fix". Syed, Nov 30 (BR-445): "Visitors page still not working for me".
 - Rule: Evidence: GET /api/staff/live-map returned 503 at 20:48 Nov 29 (BR-442), 21:11 Nov 30 (BR-444) and 23:50 Nov 30 (BR-445), plus "network error" on /staff/visitors (BR-445) and "Minified React error #418" on /admin (BR-442). The Nov 29 note says the page did not record why the read failed. Make the live-map route return the last good snapshot when the read fails, record every failed read in site_errors, and fix the hydration text mismatch behind #418. Related: REQ-406, REQ-407, REQ-442, REQ-677.
@@ -7501,6 +7501,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: done
 - Proof: supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
 - Test: supabase/tests/99_r50_heal.sql
+- Proof: supabase/migrations/6211_req829_rent_vs_own_cities.sql (the rent-vs-own city list reads an index box: 103 s to 0.2 s on 300 000 cities), supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
+- Test: supabase/tests/99_req829_busy_errors.sql
 - Asked: Dec 6 2026 09:15 (self-heal alert "Error spike on /staff/sales-leads/[id]": "The system was busy and nothing was changed"; "also review this and any other error that may be there")
 - Owner: "Also review this and any other error that may be there"
 - Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.

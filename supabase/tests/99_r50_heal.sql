@@ -212,3 +212,17 @@ select test.eq('2 the pool alerts of the heal agent match the server fix',
 -- 99: REQ-795 hotfix (6230): the train 3 academy sections never hold a person who finished their path.
 select test.eq('every r782 and r795 section is optional', (select count(*)::int from academy_sections where (slug like 'r782-%' or slug like 'r795-%') and not optional), 0);
 select test.eq('an optional section counts as passed for anyone', (select count(*)::int from academy_sections s where s.slug like 'r795-%' and not app.academy_passed(gen_random_uuid(), s.id)), 0);
+
+
+-- ================================================================ 3. the nearest-cities box of the rent-vs-own page (6211)
+-- every point within the delivery reach of the origin, in 360 directions and at 4 distances, lies inside the box the page reads
+select test.eq('3 the box around the origin holds every point within the delivery reach',
+  (select count(*)::int from app.place_box() b, app.place_origin() o,
+          lateral (select ((o ->> 'lat')::numeric + d * cos(radians(a)) / 111.2)::numeric as lat,
+                          ((o ->> 'lng')::numeric + d * sin(radians(a)) / (111.2 * cos(radians((o ->> 'lat')::numeric))))::numeric as lng
+                     from generate_series(0, 359) a, unnest(array[1, 0.5, 0.25, 0.05]) f, lateral (select f * (app.settings()).place_delivery_reach_km as d) q) pt
+    where app.distance_km((o ->> 'lat')::numeric, (o ->> 'lng')::numeric, pt.lat, pt.lng) <= (app.settings()).place_delivery_reach_km
+      and not (pt.lat between b.lat0 and b.lat1 and pt.lng between b.lng0 and b.lng1)),
+  0);
+select test.eq('3 the page reads cities through the index box',
+  position('place_box' in pg_get_functiondef('public.rent_vs_own_page_pre2402'::regproc)) > 0, true);
