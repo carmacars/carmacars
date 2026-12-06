@@ -322,6 +322,7 @@ jobs:
           set -uo pipefail
           docker logs --since 336h supabase-caddy 2>&1 | grep -F '"request"' | grep -iE 'Googlebot|Google-InspectionTool' > /tmp/gb.txt || true
           echo "lines naming Googlebot: $(wc -l < /tmp/gb.txt)"
+          echo "Caddy log kept from: $(docker logs supabase-caddy 2>&1 | grep -m1 -oE '^[0-9]{4}[/-][0-9]{2}[/-][0-9]{2}[ T][0-9:]{5}') (container started $(docker inspect -f '{{.State.StartedAt}}' supabase-caddy))"
           python3 - <<'PY'
           import json, socket, collections, datetime
           socket.setdefaulttimeout(3)
@@ -345,13 +346,17 @@ jobs:
               r = j.get('request', {}); h = r.get('headers', {})
               ip = (h.get('Cf-Connecting-Ip') or h.get('CF-Connecting-IP') or [r.get('client_ip') or r.get('remote_ip') or ''])[0]
               if not verified(ip): fake += 1; continue
-              ts = j.get('ts', 0); first = ts if first is None else min(first, ts); last = ts if last is None else max(last, ts)
-              d = datetime.datetime.utcfromtimestamp(ts).strftime('%Y-%m-%d'); st = int(j.get('status') or 0); du = float(j.get('duration') or 0)
+              ts = j.get('ts') or 0
+              if not ts:
+                  try: ts = datetime.datetime.strptime(line[:19].replace('/', '-').replace('T', ' '), '%Y-%m-%d %H:%M:%S').replace(tzinfo=datetime.timezone.utc).timestamp()
+                  except Exception: ts = 0
+              first = ts if first is None else min(first, ts); last = ts if last is None else max(last, ts)
+              d = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime('%Y-%m-%d'); st = int(j.get('status') or 0); du = float(j.get('duration') or 0)
               c = day[d]; c['hits'] += 1; ms[d] += du
               if st >= 500 or st == 0: c['5xx'] += 1; codes[st] += 1; bad[(st, r.get('host', '').split('.')[0], r.get('uri', '').split('?')[0][:90])] += 1
               if st == 429: c['429'] += 1
               if du > 5: c['over5s'] += 1
-          fmt = lambda t: datetime.datetime.utcfromtimestamp(t).strftime('%Y-%m-%d %H:%M') if t else '-'
+          fmt = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M') if t else '-'
           print(f'verified Googlebot from {fmt(first)} to {fmt(last)} UTC; unverified lines (fake Googlebot) skipped: {fake}; addresses checked: {len(seen)}')
           print('day        hits   5xx  429 over5s mean_ms')
           for d in sorted(day):

@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CrawlWatch, Rewarm, SLOW_MS, crawlEngine } from './crawl-watch.ts';
+
+const T = Date.parse('2026-12-06T01:00:10Z');
+const ok = { engine: 'google' as const, status: 200, ms: 300, path: '/cars', aborted: false, cause: null, copy: false };
+
+test('crawlEngine names Google and Bing crawlers only', () => {
+  assert.equal(crawlEngine('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'), 'google');
+  assert.equal(crawlEngine('Mozilla/5.0 (compatible; Google-InspectionTool/1.0)'), 'google');
+  assert.equal(crawlEngine('Mozilla/5.0 (compatible; bingbot/2.0)'), 'bing');
+  assert.equal(crawlEngine('Mozilla/5.0 Chrome/120'), null);
+  assert.equal(crawlEngine(null), null);
+});
+
+test('a minute counts hits, each failure by cause, slow answers, hang-ups and copies', () => {
+  const w = new CrawlWatch();
+  w.record(ok, T);
+  w.record({ ...ok, status: 503, cause: 'busy', path: '/rent/a' }, T);
+  w.record({ ...ok, status: 503, cause: 'busy', path: '/rent/a' }, T);
+  w.record({ ...ok, status: 502, cause: 'down' }, T);
+  w.record({ ...ok, status: 500, cause: 'app', path: '/rent/b' }, T);
+  w.record({ ...ok, ms: SLOW_MS + 1 }, T);
+  w.record({ ...ok, ms: 30_000, aborted: true, path: '/rent/c' }, T);
+  w.record({ ...ok, copy: true }, T);
+  w.record({ ...ok, engine: 'bing' }, T);
+  assert.deepEqual(w.flush(T), [], 'the current minute is not flushed yet');
+  const rows = w.flush(T + 60_000);
+  assert.equal(rows.length, 2);
+  const g = rows.find((r) => r.e === 'google')!;
+  assert.equal(g.m, '2026-12-06T01:00:00.000Z');
+  assert.deepEqual([g.hits, g.e5xx, g.busy, g.down, g.app, g.slow, g.aborted, g.copies], [8, 4, 2, 1, 1, 1, 1, 1]);
+  assert.equal(g.ms_max, 30_000);
+  assert.deepEqual(g.paths[0], ['/rent/a', 503, 2]);
+  assert.ok(g.paths.some(([p, s]) => p === '/rent/c' && s === 0), 'a hang-up is listed with status 0');
+  assert.deepEqual(w.flush(T + 120_000), [], 'flushed minutes are gone');
+});
+
+test('a minute lists at most 10 failed paths', () => {
+  const w = new CrawlWatch();
+  for (let i = 0; i < 25; i++) w.record({ ...ok, status: 500, cause: 'app', path: `/p/${i}` }, T);
+  assert.equal(w.flush(T, true)[0].paths.length, 10);
+});
+
+test('Rewarm gives a path out once, after its delay, a few at a time, and keeps a bound', () => {
+  const r = new Rewarm(3, 1000);
+  r.add('carmacars.ca/a', T); r.add('carmacars.ca/a', T); r.add('carmacars.ca/b', T); r.add('carmacars.ca/c', T); r.add('carmacars.ca/d', T);
+  assert.equal(r.size, 3);
+  assert.deepEqual(r.take(5, T), []);
+  assert.deepEqual(r.take(2, T + 1000), ['carmacars.ca/a', 'carmacars.ca/b']);
+  assert.deepEqual(r.take(2, T + 1000), ['carmacars.ca/c']);
+});
