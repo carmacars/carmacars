@@ -1,4 +1,4 @@
-// No SEO page ever runs off the side of the screen (REQ-815, Abbas Dec 6 08:02: "the text floods off the side of the screen, which
+// No SEO page ever runs off the side of the screen (REQ-815, the owner, Dec 6 08:02: "the text floods off the side of the screen, which
 // should never happen ... I don't want to ever see that again"). Reads the site's sitemaps, groups the URLs by shape (the
 // path with its slugs as wildcards), and opens the first page of each shape plus the ones with the longest paths (long model
 // and place names break layouts first). Each page is measured at 375 and 1440 with the stylesheet's `overflow-x: clip`
