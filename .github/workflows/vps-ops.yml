@@ -28,6 +28,9 @@ name: vps-ops
 #                        docker-compose.yml and bin/ installed from this commit, the stack back by itself, the db
 #                        container recreated (log_min_messages=error), the public API and health-local checked, the
 #                        downtime measured from outside. Nothing is made read-only.
+#   crawl-report         read only (Googlebot errors): every request that names Googlebot in Caddy's log (up to 14 days), the
+#                        address checked by reverse and forward DNS (googlebot.com or google.com); per day the requests, the 5xx,
+#                        the answers over 5 s and the mean time, and the paths that got a 5xx. Aggregates and public paths only
 #   ai-rewrite           REQ-675: the SEO write-ups' reused sentences reworded by the server's own model (scripts/seo/ai-text-rewrite.mjs),
 #                        through an SSH tunnel to carmacars-llm. Refused while the server's load is 8 or more. The report before and after
 #                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
@@ -38,7 +41,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, load-test, map-tiles, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, crawl-report, load-test, map-tiles, reboot, ai-rewrite]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -303,6 +306,61 @@ jobs:
           hours = sorted({k[0] for k in per})
           for t in hours[-96:]:
               print(t, {f'{k[1]}:{k[2]}': v for k, v in per.items() if k[0] == t})
+          PY
+          REMOTE
+
+  crawl-report:
+    if: inputs.action == 'crawl-report'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Googlebot answers from Caddy's log (read only, aggregates only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          docker logs --since 336h supabase-caddy 2>&1 | grep -F '"request"' | grep -iE 'Googlebot|Google-InspectionTool' > /tmp/gb.txt || true
+          echo "lines naming Googlebot: $(wc -l < /tmp/gb.txt)"
+          python3 - <<'PY'
+          import json, socket, collections, datetime
+          socket.setdefaulttimeout(3)
+          seen = {}
+          def verified(ip):
+              if not ip: return False
+              if ip in seen: return seen[ip]
+              ok = False
+              try:
+                  name = socket.gethostbyaddr(ip)[0]
+                  if name.endswith(('.googlebot.com', '.google.com')):
+                      ok = ip in [a[4][0] for a in socket.getaddrinfo(name, None)]
+              except Exception: ok = False
+              seen[ip] = ok
+              return ok
+          day = collections.defaultdict(lambda: collections.Counter()); ms = collections.defaultdict(float)
+          bad = collections.Counter(); codes = collections.Counter(); fake = 0; first = last = None
+          for line in open('/tmp/gb.txt', errors='ignore'):
+              try: j = json.loads(line[line.index('{'):])
+              except Exception: continue
+              r = j.get('request', {}); h = r.get('headers', {})
+              ip = (h.get('Cf-Connecting-Ip') or h.get('CF-Connecting-IP') or [r.get('client_ip') or r.get('remote_ip') or ''])[0]
+              if not verified(ip): fake += 1; continue
+              ts = j.get('ts', 0); first = ts if first is None else min(first, ts); last = ts if last is None else max(last, ts)
+              d = datetime.datetime.utcfromtimestamp(ts).strftime('%Y-%m-%d'); st = int(j.get('status') or 0); du = float(j.get('duration') or 0)
+              c = day[d]; c['hits'] += 1; ms[d] += du
+              if st >= 500 or st == 0: c['5xx'] += 1; codes[st] += 1; bad[(st, r.get('host', '').split('.')[0], r.get('uri', '').split('?')[0][:90])] += 1
+              if st == 429: c['429'] += 1
+              if du > 5: c['over5s'] += 1
+          fmt = lambda t: datetime.datetime.utcfromtimestamp(t).strftime('%Y-%m-%d %H:%M') if t else '-'
+          print(f'verified Googlebot from {fmt(first)} to {fmt(last)} UTC; unverified lines (fake Googlebot) skipped: {fake}; addresses checked: {len(seen)}')
+          print('day        hits   5xx  429 over5s mean_ms')
+          for d in sorted(day):
+              c = day[d]; print(f"{d} {c['hits']:6} {c['5xx']:5} {c['429']:4} {c['over5s']:6} {round(1000 * ms[d] / max(c['hits'], 1)):7}")
+          print('5xx by status:', dict(codes))
+          print('paths that got a 5xx (status, host, path, count):')
+          for (st, host, p), n in bad.most_common(40): print(f'  {st} {host} {p} {n}')
+          tot = sum(c['hits'] for c in day.values()); e = sum(c['5xx'] for c in day.values())
+          print(f'::notice title=crawl-report::verified Googlebot {tot} requests, {e} 5xx ({round(100 * e / max(tot, 1), 2)}%), {sum(c["over5s"] for c in day.values())} over 5 s, from {fmt(first)} to {fmt(last)} UTC')
           PY
           REMOTE
 
