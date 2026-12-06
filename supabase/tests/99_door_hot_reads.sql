@@ -1,7 +1,7 @@
--- 99: migration 5996: two reads that every Admin page pays for, with less work and the same answers. app.required_settings
+-- 99: migration 6130: two reads that every Admin page pays for, with less work and the same answers. app.required_settings
 -- (the Admin To do and Overview) reads each of its 14 settings straight from the row; app.listing_basics_missing (once a car
 -- on the To do) reads the settings row only for a car with a confirmed blocking duplicate flag. Fixtures start with "dhr_".
-select test.suite('99 door hot reads (5996)');
+select test.suite('99 door hot reads (6130)');
 
 select test.mk_user('dhr_admin', 'admin');
 select test.mk_owner('dhr_owner');
