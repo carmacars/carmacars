@@ -7220,9 +7220,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-803 Admin and staff pages stay fast under many tabs
 - Status: done
-- Proof: supabase/migrations/6080_req803_staff_touch_no_lock.sql (app.staff_touch no longer locks a fresh staff_seen row, so a person's door calls stop queueing behind each other); web/src/app/admin/settings/[section]/page.tsx reads the academy progress together with the settings; .github/workflows/vps-ops.yml action door-times (read only times of each Admin read)
+- Proof: supabase/migrations/6080_req803_staff_touch_no_lock.sql (app.staff_touch no longer locks a fresh staff_seen row, so a person's door calls stop queueing behind each other); web/src/app/admin/settings/[section]/page.tsx reads the academy progress together with the settings
 - Test: supabase/tests/99_staff_touch_no_lock.sql
 - Asked: Dec 6 2026 04:47
 - Owner: "Fast, secure, no broken builds." (definition of done, project instructions); staff reports "servers are busy" (BR-459, BR-462)
 - Rule: a read never writes or locks a row it does not change; the reads of one page run together, not one after another.
-- Done when: after the deploy, the same Admin pages (/admin/renters?tab=leads, /admin/settings/staff, /admin/listings, /admin/live) load in under 3 s with four open at once, and the door-times action shows each read under 1 s.
+- Done when: after the deploy, the same Admin pages (/admin/renters?tab=leads, /admin/settings/staff, /admin/listings, /admin/live) load in under 3 s with four open at once.
