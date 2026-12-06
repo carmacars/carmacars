@@ -174,6 +174,13 @@
    "body_md": "In the academy you also do the real jobs of your role on a copy of the real screens, with a sample customer and car. Nothing you do there is saved or sent.\n\n## Do a run\n\n1. Open **Me** > **Academy**. The card \"Practice: learn by doing\" lists the runs of your role, each marked Required, then Done or To do.\n2. Press a run. Choose **Show me each step** (it points at what to press next) or **Try it on my own** (it gives a hint only after a mistake).\n3. Read the sample customer, then press the buttons and fill the boxes as you would on the real screen. A wrong choice says what it would have done. Nothing is made: no offer, booking, payment, email or text.\n4. At the last step the page says Practice done with your mistakes. Press **Back to the academy**, or **Do it again**.\n\n> Tip: Do the runs before the lessons, between them or after: whichever way you learn best. Finishing in under 15 seconds does not count.\n\n## What it opens\n\nThe rest of the portal opens once you pass the basics of your path and finish every run marked Required. The academy home says how many are left. An Admin sees each run you finish. If you had passed the academy before practice began, you are not held.\n\nRuns by role: Customer service, Sales, Fleet, Finance and Growth each have their own. The offer, request, rental and lead runs are for customer service and Sales; pickup, return and expense for Field work; payment, deposit and approve for Finance; maintenance for Fleet.\n"
   },
   {
+   "kind": "chapter",
+   "slug": "partner-sign-ups-from-the-website",
+   "title": "Partner sign-ups from the website",
+   "blurb": "Read an application, reply, then approve or decline it.",
+   "body_md": "Rental companies apply on the partner pages of the website. Each application is a task for Sales and a row in Admin; an Admin approves or declines it.\n\n## A partner sign-up task\n\n1. A rental company that applies on the website puts the task \"New partner sign-up\" in the Sales queue, due in 4 hours of opening time.\n2. Take it, read the application and reply to the company. Do not send an email address or phone number of staff.\n3. An Admin approves or declines it under Partners and investors, Rental partners. The task closes when they decide: tell the Admin in a note on the task that you replied.\n"
+  },
+  {
    "kind": "reference",
    "slug": "quick-reference",
    "title": "Quick reference",

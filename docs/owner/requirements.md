@@ -7529,3 +7529,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I don't have to do any of them" (clear every Admin To do)
 - Rule: workflow quo-send (workflow_dispatch only, dry run by default) sends a JSON batch through the Quo API with QUO_API_KEY; skips US numbers, any text with an email address or phone number (REQ-613) and booking CC-10597; logs show the last 4 digits only.
 - Done when: a dry run lists the batch, and a real batch from the CarmaCars line shows as delivered in Quo.
+## REQ-833 Guide and academy for partner sign-ups (Dec 6 2026)
+- Asked: Dec 6 2026 13:56 UTC (coordinator: "REQ-825 partner signup ... is live in train 4b but its guide JSON wasn't regenerated and it has no academy section"); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
+- Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
+- Rule: guide chapter "Partner sign-ups from the website" for Admin and Sales (admin.json, va.json); academy section r833-partner-signups on the admin, sales_in_person and sales_remote paths; staff who finished their path are grandfathered, never held (6230)
+- Done when: migrations 6252 (academy) and 6253 (guides) are live and a finished Admin or Sales person is still open.

@@ -272,6 +272,13 @@
    "body_md": "A setting that is only on or off is now a sliding switch, not a tick box.\n\n## Switches\n\n1. Click or tap the switch to flip it. With the keyboard, press Space on it. The knob slides and the colour changes.\n2. It does exactly what the tick box did: the same setting, saved the same way.\n3. A list where you choose several things (people for a meeting, days of the week, items to include) keeps its tick boxes.\n"
   },
   {
+   "kind": "chapter",
+   "slug": "partner-sign-ups-from-the-website",
+   "title": "Partner sign-ups from the website",
+   "blurb": "Read an application, reply, then approve or decline it.",
+   "body_md": "Rental companies apply on the partner pages of the website. Each application is a task for Sales and a row in Admin; an Admin approves or declines it.\n\n## Decide an application\n\n1. Open **Partners and investors** > **Rental partners**. The list **Sign-ups from the website** is at the top, with how many are open.\n2. Read the row: company, where, cars, fleet system, what they want and their message. Reply to them (never send a staff email address or phone number).\n3. Press **Mark contacted** once you replied. You can add a note.\n4. Press **Approve** to make them a partner: they get the welcome email and appear under Rental partners, where you set up the rate sheet, feed or CRM link. Press **Decline** for a polite no, or **Spam** for junk.\n\n> Tip: Approve, Decline and Spam close the Sales task by themselves. A decided application cannot be decided again.\n"
+  },
+  {
    "kind": "reference",
    "slug": "quick-reference",
    "title": "Quick reference",

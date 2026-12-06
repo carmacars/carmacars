@@ -46,8 +46,31 @@ def _meetings(g, admin):
     g.tip('Meetings are Toronto time everywhere. A booking page, an invite and an alert all show the same time.', label='Good to know')
 
 
+def _partners(g, admin):
+    g.chapter('Partner sign-ups from the website',
+              'Rental companies apply on the partner pages of the website. Each application is a task for Sales and a row in Admin; an Admin approves or declines it.',
+              blurb='Read an application, reply, then approve or decline it.')
+    if admin:
+        g.task('Decide an application')
+        g.steps([
+            f'Open {P("Partners and investors", "Rental partners")}. The list {B("Sign-ups from the website")} is at the top, with how many are open.',
+            'Read the row: company, where, cars, fleet system, what they want and their message. Reply to them (never send a staff email address or phone number).',
+            f'Press {B("Mark contacted")} once you replied. You can add a note.',
+            f'Press {B("Approve")} to make them a partner: they get the welcome email and appear under Rental partners, where you set up the rate sheet, feed or CRM link. Press {B("Decline")} for a polite no, or {B("Spam")} for junk.',
+        ])
+        g.tip('Approve, Decline and Spam close the Sales task by themselves. A decided application cannot be decided again.')
+    else:
+        g.task('A partner sign-up task')
+        g.steps([
+            'A rental company that applies on the website puts the task "New partner sign-up" in the Sales queue, due in 4 hours of opening time.',
+            'Take it, read the application and reply to the company. Do not send an email address or phone number of staff.',
+            'An Admin approves or declines it under Partners and investors, Rental partners. The task closes when they decide: tell the Admin in a note on the task that you replied.',
+        ])
+
+
 def admin(g):
     _meetings(g, True)
+    _partners(g, True)
     _payouts(g, True)
 
     g.chapter('Practice runs in the academy',
@@ -128,6 +151,7 @@ def owner(g):
 
 def va(g):
     _meetings(g, False)
+    _partners(g, False)
     _payouts(g, False)
     _practice(g, 'Customer service, Sales, Fleet, Finance and Growth')
 
