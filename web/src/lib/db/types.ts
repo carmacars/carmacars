@@ -24019,6 +24019,7 @@ export type Database = {
           phone_ext_prompt: string;
           phone_ext_greeting: string;
           handover_autofill_hours: number;
+          owner_trip_email_max_age_hours: number;
           game_points_max_per_day: number;
           lead_first_touch_enabled: boolean;
           townhall_min_attendees: number;
@@ -25075,6 +25076,7 @@ export type Database = {
           phone_ext_prompt?: string;
           phone_ext_greeting?: string;
           handover_autofill_hours?: number;
+          owner_trip_email_max_age_hours?: number;
           game_points_max_per_day?: number;
           lead_first_touch_enabled?: boolean;
           townhall_min_attendees?: number;
@@ -26131,6 +26133,7 @@ export type Database = {
           phone_ext_prompt?: string;
           phone_ext_greeting?: string;
           handover_autofill_hours?: number;
+          owner_trip_email_max_age_hours?: number;
           game_points_max_per_day?: number;
           lead_first_touch_enabled?: boolean;
           townhall_min_attendees?: number;

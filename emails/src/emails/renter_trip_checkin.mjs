@@ -13,7 +13,7 @@ export default {
   preheader: 'If anything is off, reply or call. We fix it.',
   ref: 'Booking {{booking_number}}',
   body: [
-    hero('Checking in', 'How is the car, {{first_name}}?', 'You have had the {{vehicle_name}} for a day now. We want the rest of your trip to go smoothly.'),
+    hero('A quick hello', 'How is the car, {{first_name}}?', 'You have had the {{vehicle_name}} for a day now. We want the rest of your trip to go smoothly.'),
     p('If anything is off, big or small (a warning light, a noise, something missing, something not clean), reply to this email or call us at {{support_phone}}. A person answers and we sort it out.'),
     button('Open my booking', '@booking'),
     small('Nothing to report? No need to reply. Enjoy the rest of your trip.'),

@@ -40,7 +40,7 @@ def build():
         f'The tabs at the bottom: {B("Today")}, {B("My shifts")}, {B("My pay")} and {B("Training")} ({B("Sales")} too once you opt in to sales). {B("Sign out")} is top right.',
         f'Switch between {B("Today")} and {B("Tomorrow")}. Jobs are in time order.',
         f'The next job is the big card at the top: its time and how long until it, the car and its plate, the place with {B("Open in maps")} and a button to call the renter, and what to put in the car. The rest of the day follows in time order.',
-        f'A handover or a return has its own button: {B("Check out (pickup)")} or {B("Check in (return)")}. One tap acknowledges and starts the job and opens its photo checklist. Other jobs: press {B("Open the job")}.',
+        f'A handover or a return has its own button: {B("Check in (pickup)")} or {B("Check out (return)")}. One tap acknowledges and starts the job and opens its photo checklist. Other jobs: press {B("Open the job")}.',
         'Moving a car that has no job? Use Vehicle moves (see below).',
     ], shot=S('field/01-today-phone', 0, 640, 390, 2110, pins=[(1, 355, 810), (2, 350, 1395), (3, 350, 1520), (4, 350, 1930)]))
     g.tip('Need help on a job? Call CarmaCars at 289-312-5991. The link is at the bottom of My jobs.')
@@ -130,7 +130,7 @@ def build():
         (H('32-handover-12-summary-phone', 1460), 'Renter reviews: the renter reads the summary of odometer, fuel, keys, photos and damage.'),
         (H('33-handover-13-signatures-phone', 1500), f'Signatures: the renter signs, then you. {B("Use this signature")} for each.'),
     ])
-    g.steps([f'Press {B("Hand over the keys")}. You see "Checked out. The rental has started." The renter gets the photo report by email and in their Documents.'])
+    g.steps([f'Press {B("Hand over the keys")}. You see "Checked in. The rental has started." The renter gets the photo report by email and in their Documents.'])
     g.tip('Photos wait on the phone without a connection and upload by themselves when it returns; the count shows what is still uploading. '
           'Each photo keeps its time, and the place when your phone allows location. No signal on a step? It says "Answers kept on this phone" and you can go on: '
           'press Try again, or they are sent when the signal returns.')
@@ -142,12 +142,12 @@ def build():
         f'Press {B("Hand the device to")} and their name. They read the agreements (CarmaCars\' and Blind Spot\'s), tick the statements and sign with their name or their finger.',
         f'They hand the phone back: press {B("Back to the staff view")}. The signature record says it was signed in person, collected by you, on your phone.',
     ])
-    g.task('The agreements at check-out', 'Both rental agreements follow the check-out.')
+    g.task('The agreements at check-in', 'Both rental agreements follow the check-in.')
     g.steps([
-        'Signing at pickup? Record the odometer and the fuel on the check-out first, then hand over the device: the agreement then shows the time, kilometres and fuel out, and the signed copy holds them.',
+        'Signing at pickup? Record the odometer and the fuel on the check-in first, then hand over the device: the agreement then shows the time, kilometres and fuel out, and the signed copy holds them.',
         'The signer gets a code on their phone, initials the key terms, ticks the consents and draws their signature.',
-        'Already signed online? When you complete the check-out, the "as picked up" copy of both agreements is made with your readings and your countersignature, and emailed to the renter.',
-        'The check-out stops if the agreement is missing something a claim needs (a licence expiry, a VIN). Ask the office to fill it on the booking, or an Admin to override.',
+        'Already signed online? When you complete the check-in, the "as picked up" copy of both agreements is made with your readings and your countersignature, and emailed to the renter.',
+        'The check-in stops if the agreement is missing something a claim needs (a licence expiry, a VIN). Ask the office to fill it on the booking, or an Admin to override.',
     ])
     g.task('The deposit on your phone', 'Deposit not taken yet? The ready check shows how to take it under the Deposit line. You never type a card number.')
     g.steps([
@@ -181,7 +181,7 @@ def build():
         f'Compare with pickup: for new damage, tap the diagram, fill in Where and What it is, press {B("Add the damage")} and take a close-up photo.',
         'Belongings: check the seats, the trunk, the glovebox and the door pockets.',
         'Renter reviews and signs. Then you sign.',
-        f'Press {B("Complete the return")}. The check-in time is the moment you press it: a late return, the kilometres over the allowance and the fuel or charge used are charged from it automatically. The deposit is not given back at the return: Finance settles it once tolls and tickets have had time to come in (about 7 days), and new damage you mark keeps it held.',
+        f'Press {B("Complete the return")}. The check-out time is the moment you press it: a late return, the kilometres over the allowance and the fuel or charge used are charged from it automatically. The deposit is not given back at the return: Finance settles it once tolls and tickets have had time to come in (about 7 days), and new damage you mark keeps it held.',
         'The closing copy of both rental agreements follows by itself: time and date in, kilometres in, driven and charged, fuel in, the hours late, the new damage, the return charges and the totals, countersigned with your name, emailed to the renter.',
     ])
     g.warn('New damage needs a close-up photo and a clear note. Finance uses your photos and notes to bill the renter, so take your time.')

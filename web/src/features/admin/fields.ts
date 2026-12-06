@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   close_returned_enabled: 'Close returned bookings by itself (the nightly job)', close_returned_pattern: 'Words that say the car was returned (a regular expression, any case)',
   close_returned_exclude: 'Words that make a message NOT count (a plan, a question, a denial)', close_returned_actor: 'Closed returns are recorded as this staff member (empty: the signing officer, else the first Admin)',
   old_photos_days: 'Add old photos: past bookings from the last this many days', old_photos_match_hours: 'Add old photos: a photo is suggested for a pickup or return within this many hours of it',
+  owner_trip_email_max_age_hours: 'Owner Trip complete email: sent only when the car was checked out (returned) within this many hours (a past trip recorded later sends none; 0 is no limit)',
   handover_autofill_hours: 'A check-in or check-out left with no photos fills itself from the other side after this many hours (0 is off)',
   old_photos_group_minutes: 'Add old photos: photos taken within this many minutes of each other are one group',
   // hotfix 3650: card payments on or off, the processor
