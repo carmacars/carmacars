@@ -53,7 +53,10 @@ export default function AppShell() {
 
   useEffect(() => {
     const stops: Array<() => void> = [];
-    void call('SplashScreen', 'hide', { fadeOutDuration: 200 }).catch(() => undefined);
+    // the page has painted under the splash: hide it, then tell the page (the home logo draws only now, not under the splash)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      void call('SplashScreen', 'hide', { fadeOutDuration: 200 }).catch(() => undefined).then(() => setTimeout(() => window.dispatchEvent(new Event('app:shown')), 220));
+    }));
     void call('StatusBar', 'setStyle', { style: 'DARK' }).catch(() => undefined);
 
     (async () => {

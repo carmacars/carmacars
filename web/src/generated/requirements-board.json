@@ -6583,11 +6583,11 @@
   "id": "REQ-655",
   "title": "A disabled button always says what is needed",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 15 (recorded Dec 4 from the chat audit)",
   "done_when": "An e2e crawl finds no disabled primary button without its reason text.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "web/tests/lint/crawl-roles.mjs"
  },
  {
   "id": "REQ-656",
@@ -7707,6 +7707,16 @@
   "asked": "Dec 6 05:58",
   "done_when": "CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.",
   "reason": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections....",
+  "test": ""
+ },
+ {
+  "id": "REQ-821",
+  "title": "No black screen before the homepage logo animation",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6",
+  "done_when": "on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.",
+  "reason": "",
   "test": ""
  }
 ]
