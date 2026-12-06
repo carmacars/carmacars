@@ -7255,3 +7255,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
 - Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
 - Done when: an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.
+
+### REQ-806 Admin and staff pages stay fast under many tabs
+- Status: done
+- Proof: supabase/migrations/6110_req806_staff_touch_no_lock.sql (app.staff_touch no longer locks a fresh staff_seen row, so a person's door calls stop queueing behind each other); web/src/app/admin/settings/[section]/page.tsx reads the academy progress together with the settings
+- Test: supabase/tests/99_staff_touch_no_lock.sql
+- Asked: Dec 6 2026 04:47
+- Owner: "Fast, secure, no broken builds." (definition of done, project instructions); staff reports "servers are busy" (BR-459, BR-462)
+- Rule: a read never writes or locks a row it does not change; the reads of one page run together, not one after another.
+- Done when: after the deploy, the same Admin pages (/admin/renters?tab=leads, /admin/settings/staff, /admin/listings, /admin/live) load in under 3 s with four open at once.
