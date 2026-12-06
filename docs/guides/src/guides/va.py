@@ -406,6 +406,15 @@ def build():
         f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason.',
     ])
 
+    g.task('Check in or out for a field person', 'A field person sends you the photos and the selfie (for example on WhatsApp). You enter the check-in (pickup) or check-out (return) for them, and they keep the credit.')
+    g.steps([
+        f'Open the booking. Under {B("Check-in, check-out and signing")} open {B("Check in with photos already taken")} (pickup) or {B("Check out with photos already taken")} (return).',
+        f'Under {B("Entering this for a field person")} pick their name. The list shows active field staff only.',
+        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned.',
+        f'Press {B("Check in on one screen")} or {B("Check out on one screen")}. The report shows the field person as the one who did it and you as the one who entered it; they get a notice.',
+        'The usual gates still apply: the deposit, the renter\'s signature on the check-in report and the tracker. Only an Admin can go past the deposit or the signature, with a reason. A job assigned to another field person cannot be entered for someone else: reassign it first.',
+    ])
+
     g.task('Photo reviews after a return')
     g.para(f'After each return, the field photo set waits under {B("Photo reviews")}. Compare it with the pickup set. '
            f'Press {B("Review done")}, or {B("Ask for a re-shoot")} if a photo is missing or unclear.')

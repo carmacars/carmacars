@@ -1,5 +1,5 @@
 'use client';
-import { useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { DateInput } from '@/components/DateInput';
 import { instantOfTorontoInput, shortDate, torontoInputOf, torontoParts } from '@/lib/dates';
@@ -7,7 +7,7 @@ import { PhotoPicker } from './PhotoPicker';
 import { DashReading } from './DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from './reading';
 import type { PickedPhoto } from './angles';
-import { oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
+import { handoverFieldPeople, oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
 import { reuseFuel, reuseNote } from './reuse';
 import { ReusePreview, type PreviewItem } from './ReusePreview';
@@ -43,6 +43,10 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   const [dep, setDep] = useState('');
   const [owed, setOwed] = useState('');
   const [sig, setSig] = useState('');
+  // 6090: a fleet role enters the check-in or check-out for the field person who sent the photos (the list is empty for anyone else)
+  const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
+  const [onBehalf, setOnBehalf] = useState('');
+  useEffect(() => { if (who === 'staff') void handoverFieldPeople().then(setPeople); }, [who]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const pickup = kind === 'pickup';
@@ -90,12 +94,16 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       if (r.ok) router.refresh();
       return;
     }
-    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, refresh, reused: !!reusedFrom });
-    setMsg(r.ok ? { ok: true, text: pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.' } : { ok: false, text: r.message });
+    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, refresh, reused: !!reusedFrom });
+    setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
     if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); router.refresh(); }
   });
   return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
+      {who === 'staff' && people.length > 0 && <div className="field"><label className="label" htmlFor={`os-${kind}-behalf`}>Entering this for a field person (optional)</label>
+        <select className="input" id={`os-${kind}-behalf`} value={onBehalf} onChange={(e) => setOnBehalf(e.target.value)} data-testid={`os-${kind}-behalf`}>
+          <option value="">No: I did it myself</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <p className="small muted">Upload the photos and the selfie they sent you (for example on WhatsApp). They get the credit; the report shows you entered it. The deposit, the renter&apos;s signature and the Admin reason are asked as usual.</p></div>}
       {who === 'staff' && <div className="stack">
         <button className="btn btn--ghost btn--sm" type="button" onClick={showPreview} disabled={reusing || pending || !!reusedFrom || !!prev} title={reusedFrom ? "Already added below" : reusing || pending ? "Wait for the save to finish" : undefined} data-testid={`os-${kind}-reuse`}>
           {reusing ? 'Working' : pickup ? 'Car not driven since the last check-out: use those photos' : 'Car came back as it left: use the check-in photos'}</button>
@@ -110,7 +118,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
         <div className="field"><label className="label" htmlFor={`os-${kind}-at`}>{pickup ? 'Picked up at' : 'Returned at'}</label>
           <DateInput className="input" id={`os-${kind}-at`} type="datetime-local" value={at} max={hydrated ? localNow() : undefined} onChange={(e) => setAt(e.target.value)} /></div>
       </div>
-      <DashReading scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} read={{ booking }} value={reading} onChange={setReading} onBusy={setReadingBusy} testId={`os-${kind}-reading`} />
+      <DashReading scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} read={{ booking }} value={reading} onChange={setReading} onBusy={setReadingBusy} onBehalf={!!onBehalf} testId={`os-${kind}-reading`} />
       <div className="field"><label className="label" htmlFor={`os-${kind}-note`}>Note (optional)</label>
         <textarea className="textarea" id={`os-${kind}-note`} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
       {/* r48 (2970): the deposit still owed, for anyone who checks a car out: it is asked for each morning */}
