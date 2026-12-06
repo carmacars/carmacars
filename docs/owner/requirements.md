@@ -7353,6 +7353,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Don't put automatic codes that come in as leads. That doesn't even make sense."
 - Rule: a text or email from a machine (login or verification codes, short codes, alphanumeric sender ids, no-reply addresses, code-only texts) from someone we do not know never becomes a lead, an unread inbox item or an AI auto-reply. The text stays readable in the phone inbox. A renter, owner, staff member or booking number is never treated as automated.
 - Done when: a code text to the Quo line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.
+### REQ-824 A quiet blog on every business except PiggyBank, human in voice, linking the other businesses
+- Status: in progress
+- Proof: supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)
+- Test: web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts
+- Asked: Dec 6 07:05
+- Owner: "I also need you to build a blog section for each of the businesses, including Caramel Bars, except for Piggy Bank, that references a bunch of stuff about how the businesses work, but it's not like easily accessible to the public person that looks at the website. These are just for SEO purposes, and it's also for backlink purposes, because I want these blogs to reference the other businesses as well several times, so that there are blog posts that seem like they're written by humans, not by AI, and it generates backlinks for the other businesses."
+- Rule: the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.
+- Done when: /notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.
+
 
 ### REQ-815 SEO pages are organized visual data layouts, not a wall of questions
 - Status: in progress
@@ -7371,6 +7380,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
 - Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
 - Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
+
+
+
 ### REQ-820 Changing fees or coverage on a booking never makes the price jump
 - Status: in progress
 - Proof: supabase/migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)
@@ -7440,26 +7452,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "And you were supposed to make the booking process easier, but it still seems rather difficult to do when you are sending back an offer to a request."
 - Rule: answering a request needs no field when the request is fine: check the price, optionally add a message, press Send the offer. Changes are one tap away and open by themselves for an offer that is out, an old version loaded, or a change in progress.
 - Done when: a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.
-### REQ-815 SEO pages are organized visual data layouts, not a wall of questions
-- Status: in progress
-- Proof: web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)
-- Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440)
-- Asked: Dec 6 05:58
-- Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
-- Rule: every programmatic SEO page leads with its data as pictures: key figures in an "At a glance" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.
-- Done when: CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.
-
-### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
-- Status: in progress
-- Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
-- Test: supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
-- Asked: Dec 6 07:10
-- Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
-- Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
-- Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
-
-
-
 ### REQ-826 Menus balanced across CarmaCars and the Almash brands
 - Status: done
 - Proof: web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)
