@@ -1,0 +1,20 @@
+name: twilio-ext-line
+on:
+  push:
+    branches: [claude/project-thread-2v4rw0]
+    paths: [scripts/diag/twilio-ext-line.mjs, .github/workflows/twilio-ext-line.yml]
+permissions:
+  contents: read
+jobs:
+  buy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/diag/twilio-ext-line.mjs
+        env:
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
