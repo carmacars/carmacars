@@ -1,4 +1,3 @@
-
 import { money } from '@/lib/format';
 import { readableDetail } from '@/features/onboarding/missing';
 import { ManualPaymentForm, PaperSignatureForm, type PaperDoc } from './ManualRecords';

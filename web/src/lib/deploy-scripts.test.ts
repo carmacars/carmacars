@@ -106,3 +106,11 @@ test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site 
     assert.doesNotMatch(text, /GEMINI_API_KEY/, `${f} still passes GEMINI_API_KEY`);
   }
 });
+
+test('every file the deploy copies beside an Edge Function exists (a dead-code sweep once deleted one: email-combine.ts)', () => {
+  const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
+  const copied = [...sh.matchAll(/cp "\$ROOT\/([^"]+)"/g)].map((m) => m[1]!);
+  assert.ok(copied.length >= 5, 'the deploy copies the function files with cp "$ROOT/..."');
+  const missing = copied.filter((p) => { try { readFileSync(join(ROOT, p)); return false; } catch { return true; } });
+  assert.deepEqual(missing, []);
+});

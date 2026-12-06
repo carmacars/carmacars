@@ -1,3 +1,4 @@
+// The car card's photo and drive-off rules (release 50, 5030; src/lib/card-photos.ts). Pure, unit tested.
 
 /** How long the mouse rests on a card before its photo list is read (a pass across the page reads nothing). */
 export const INTENT_MS = 60;
