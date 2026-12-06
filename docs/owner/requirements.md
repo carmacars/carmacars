@@ -7353,6 +7353,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Don't put automatic codes that come in as leads. That doesn't even make sense."
 - Rule: a text or email from a machine (login or verification codes, short codes, alphanumeric sender ids, no-reply addresses, code-only texts) from someone we do not know never becomes a lead, an unread inbox item or an AI auto-reply. The text stays readable in the phone inbox. A renter, owner, staff member or booking number is never treated as automated.
 - Done when: a code text to the Quo line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.
+
+### REQ-815 SEO pages are organized visual data layouts, not a wall of questions
+- Status: in progress
+- Proof: web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)
+- Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440). Overflow: see REQ-827.
+- Asked: Dec 6 05:58
+- Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
+- Rule: every programmatic SEO page leads with its data as pictures: key figures in an "At a glance" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.
+- Done when: CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.
+
+### REQ-827 SEO pages never put text past the side of the screen
+- Status: in progress
+- Proof: web/src/styles/core.css (on the SEO and car pages long words and web addresses wrap; phone tables share the width, labelled tables of 3+ columns stack as one card per row), web/src/features/seo/viz/Viz.tsx VizSources (site names, not raw addresses), web/src/features/seo/kit/Kit.tsx and web/src/features/rent-vs-own/route.tsx (cells labelled); kit 0.14.0 for the Almash brands (almashdev/almash REQ-081)
+- Test: web/tests/lint/seo-overflow.mjs (every SEO page shape from the sitemaps at 375 and 1440, again with a 90-letter word added, and no table scrolling sideways on a phone), in the ci.yml e2e job and in verify.yml against carmacars.ca after each deploy
+- Asked: Dec 6 08:02
+- Owner: "Make sure you're using reusable components, because in sections like the SEO page for Chevrolet rental near me, the text floods off the side of the screen, which should never happen. That's a layout issue. That is awful, and I don't want to ever see that again, and I want to ever repeat that to you again."
+- Rule: the shared styles keep every word inside its box on every SEO page at every width; a long address or code breaks, a wide table stacks on a phone; the overflow check gates CI and runs on the live site after each deploy.
+- Done when: seo-overflow.mjs prints 0 problems in CI and against the live site, and every Almash brand runs almash-seo-overflow the same way.
 ### REQ-824 A quiet blog on every business except PiggyBank, human in voice, linking the other businesses
 - Status: in progress
 - Proof: supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)
@@ -7362,15 +7380,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.
 - Done when: /notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.
 
-
-### REQ-815 SEO pages are organized visual data layouts, not a wall of questions
-- Status: in progress
-- Proof: web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)
-- Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440)
-- Asked: Dec 6 05:58
-- Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
-- Rule: every programmatic SEO page leads with its data as pictures: key figures in an "At a glance" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.
-- Done when: CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.
 
 ### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
 - Status: in progress
@@ -7462,15 +7471,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.
 
 
-### REQ-830 The live chat contact prompt waits, can be dismissed, and is never hidden
-- Status: done
-- Proof: supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
-- Test: supabase/tests/99_r50_heal.sql
-- Asked: Dec 6 2026 09:15 (self-heal alert "Error spike on /staff/sales-leads/[id]": "The system was busy and nothing was changed"; "also review this and any other error that may be there")
-- Owner: "Also review this and any other error that may be there"
-- Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
-- Done when: after the deploy the lead page opens fast, no "busy" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.
-
 ### REQ-829 Pages and jobs that fail with "busy" or on a duplicate heal themselves, and the lead page stops filling the pool
 - Status: done
 - Proof: supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
@@ -7480,3 +7480,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
 - Done when: after the deploy the lead page opens fast, no "busy" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.
 
+### REQ-830 The live chat contact prompt waits, can be dismissed, and is never hidden
+- Status: done
+- Proof: web/src/features/live/ChatWidget.tsx (offer bar after the first answer, form on tap, mustContact for away/no-reply), web/src/features/live/chat.css
+- Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440, /mnt/project-files/chat-popup/)
+- Asked: Dec 6 04:29
+- Owner: "this looks like shit and that pop up shouldnt show up right away, and u cant close that popup and its slightly hidden. fix that shit"
+- Rule: no contact form right after the first message. After the assistant or a person answers, a one-line bar offers "Leave details" with a dismiss button; the form opens only on tap and has "Not now". It shows at once only when the team is away or nobody answered for 5 minutes. It sits above the composer, scrolls inside itself, and its buttons stay visible. Asking for the visitor's details is fine; we never send our own email or phone (REQ-613).
+- Done when: a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.

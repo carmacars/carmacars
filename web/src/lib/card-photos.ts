@@ -167,7 +167,7 @@ export function cardPhotos(): () => void {
   const scan = () => {
     if (!near) return;
     let waiting = false;
-    document.querySelectorAll<HTMLElement>('.car-card[data-n], .car-card[data-matte]').forEach((el) => {
+    document.querySelectorAll<HTMLElement>('.car-card[data-n], .car-card[data-matte], .car-card[data-drive-photo]').forEach((el) => {
       if (watched.has(el)) return;
       if (!owned(el)) { waiting = true; return; }
       watched.add(el); near.observe(el);
@@ -179,7 +179,8 @@ export function cardPhotos(): () => void {
 
   // ---- the drive-off
   function prepareDrive(c: Card) {
-    if (c.drive || !c.el.dataset.matte || !c.el.dataset.plate || !motionOK()) return;
+    if (c.drive || !motionOK()) return;
+    if (!c.el.dataset.matte || !c.el.dataset.plate) { if (c.el.dataset.drivePhoto) preparePhotoDrive(c); return; }
     const box = parseBox(c.el.dataset.box), cover = coverOf(c);
     if (!box || !cover) return;
     const facing = c.el.dataset.facing === 'right' ? 'right' : 'left';
@@ -204,6 +205,23 @@ export function cardPhotos(): () => void {
     const matte = new Image(); matte.src = c.el.dataset.matte;
     const dec = (img: HTMLImageElement) => (img.decode ? img.decode() : Promise.resolve());
     void Promise.all([dec(plate), dec(matte), dec(body.firstChild as HTMLImageElement)]).then(() => { c.ready = true; c.el.dataset.drive = 'ready'; }).catch(() => undefined);
+  }
+  // REQ-823: no matte yet: the whole cover photo winds up and pulls away with its motion blur (the same keyframes, no mask)
+  function preparePhotoDrive(c: Card) {
+    const cover = coverOf(c); if (!cover) return;
+    const src = cover.currentSrc || cover.src;
+    const pic = () => { const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.draggable = false; img.src = src; return img; };
+    const span = (cls: string, ...kids: Node[]) => { const s = document.createElement('span'); s.className = cls; kids.forEach((k) => s.appendChild(k)); return s; };
+    const body = span('car-drive__body', pic());
+    const car = span('car-drive__car', span('car-drive__lift', span('car-drive__ghost', pic()), span('car-drive__ghost', pic()), body));
+    const fit = cover.style.transform ? span('car-drive__fit', car) : null;
+    if (fit) fit.style.transform = cover.style.transform;
+    const d = span(`car-drive car-drive--photo${c.el.dataset.drivePhoto === 'right' ? ' car-drive--mirror' : ''}`, fit ?? car);
+    d.setAttribute('aria-hidden', 'true'); d.dataset.testid = 'card-drive';
+    c.media.appendChild(d);
+    c.drive = d;
+    const img = body.firstChild as HTMLImageElement;
+    void (img.decode ? img.decode() : Promise.resolve()).then(() => { c.ready = true; c.el.dataset.drive = 'ready'; }).catch(() => undefined);
   }
   const drive = (c: Card) => {
     window.clearTimeout(c.reset);

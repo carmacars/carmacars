@@ -40,7 +40,7 @@ export function cardCoverageMessage(problem: CardProblem | null, card: CardFacts
 export function cardCoverageHint(card: Pick<CardFacts, 'brand' | 'funding' | 'country'> | null): string | null {
   if (!card) return null;
   if (card.funding === 'debit' || card.funding === 'prepaid') return 'Debit and prepaid cards carry no rental car coverage. Option 2 is not available on this card.';
-  if (card.funding !== 'credit') return 'Stripe could not tell whether this is a credit card. Option 2 needs a credit card.';
+  if (card.funding !== 'credit') return 'The card processor could not tell whether this is a credit card. Option 2 needs a credit card.';
   const foreign = card.country && card.country !== 'CA' ? ` Issued outside Canada (${card.country}): check that the benefit covers rentals in Ontario.` : '';
   const tail = ' Check the benefit document for the most days per rental and the classes it leaves out (often luxury, exotic and large vans).';
   switch ((card.brand ?? '').toLowerCase()) {
