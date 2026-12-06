@@ -127,3 +127,20 @@ export const trackerWaitlistSchema = z.object({
   vehicle: z.string().trim().max(120).optional().default(''),
   city: z.string().trim().max(120).optional().default('')
 });
+
+// REQ-825 (6190): a rental company applying to be a partner (/partners/rental-companies/apply).
+export const rentalPartnerSignupSchema = z.object({
+  company: z.string().trim().min(2, 'Enter your company name.').max(200),
+  contact_name: z.string().trim().min(2, 'Enter the name of a person we can write to.').max(100),
+  email,
+  phone: optPhone.optional().default(''),
+  website: z.string().trim().max(200).optional().default('').refine((v) => !v || /^https?:\/\/\S{3,190}$/i.test(v), 'Enter the full address, starting with https://'),
+  country: z.enum(['CA', 'US'], { message: 'Choose Canada or the United States.' }),
+  region: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Choose the province or state.'),
+  city: z.string().trim().min(2, 'Enter the city your cars are based in.').max(120),
+  fleet_size: z.coerce.number({ message: 'Enter how many cars you have.' }).int('Enter a whole number.').min(1, 'Enter how many cars you have.').max(100000),
+  systems: z.enum(['none', 'sheet', 'feed', 'crm', 'software', 'other']).optional().default('none'),
+  wants: z.enum(['both', 'listing', 'leads']).optional().default('both'),
+  message: z.string().trim().max(2000, 'Keep it under 2,000 characters.').optional().default(''),
+  source_path: z.string().trim().max(200).optional().default('')
+});

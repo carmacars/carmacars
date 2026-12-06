@@ -170,7 +170,7 @@ export default async function LandingPage({ params }: Params) {
         {faq.length > 0 && (
           <section className="car-sec" aria-labelledby="h-faq">
             <h2 className="d2" id="h-faq">Questions</h2>
-            <Faq items={faq} />
+            <Faq items={faq} compact />
           </section>
         )}
         {placeLinks.length > 0 && (

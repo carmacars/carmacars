@@ -327,8 +327,8 @@ export async function TwinView(tw: Twin) {
         {'variants' in p && <StatsBlock sp={sp} dims={'dims' in p ? p.dims : undefined} model={o.model ?? ''} trim={o.trim} name={full} s={p.settings} />}
         {mode === 'rental' && <CostBlock sp={sp} s={p.settings} name={name} />}
         {(mode === 'sale' || mode === 'bodyshop') && <Safety x={x} name={name} />}
-        <KitText sections={text.sections} source={text.source} look="vehicle" />
         {depth && <DepthSections d={depth} look="vehicle" />}
+        <KitText sections={text.sections} source={text.source} look="vehicle" />
         <SiteReviews look="vehicle" />
         {p.level === 'year' && (p as YearPage).trims.length > 0 && <section className="vp-sec" aria-labelledby="h-trims"><h2 className="d3" id="h-trims">The {name} trims in Canada</h2>
           <ul className="chips">{(p as YearPage).trims.map((tr) => <li key={tr.slug}><Link prefetch={false} className="chip" href={at(tree, tr.path)}>{tr.name}</Link></li>)}</ul></section>}

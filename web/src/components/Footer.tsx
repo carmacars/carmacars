@@ -71,6 +71,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
             <li><Link prefetch={false} href="/gift-cards" data-testid="footer-gift-cards">Gift cards</Link></li>
             <li><Link prefetch={false} href="/partners/body-shops">Body shop partners</Link></li>
             <li><Link prefetch={false} href="/partners/tow-trucks">Tow truck partners</Link></li>
+            <li><Link prefetch={false} href="/partners/rental-companies" data-testid="footer-rental-partners">Rental company partners</Link></li>
             <li><Link prefetch={false} href="/rental-software">Rental software</Link></li>
             <li><Link prefetch={false} href="/faq">FAQ</Link></li>
             <li><Link prefetch={false} href="/about">About</Link></li>{careers && <li><Link prefetch={false} href="/careers" data-testid="footer-careers">Careers</Link></li>}<li><Link prefetch={false} href="/contact">Contact</Link></li><li><Link prefetch={false} href="/sign-in">Sign in</Link></li>
