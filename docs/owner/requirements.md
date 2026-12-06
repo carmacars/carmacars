@@ -6327,9 +6327,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An e2e test shows the chip for Sales, Fleet and Admin.
 
 ### REQ-655 A disabled button always says what is needed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/components/WhyDisabled.tsx now beside 15 buttons that had only a hover title; crawl-roles.mjs fails on a greyed-out primary button with no reason
+- Test: web/tests/lint/crawl-roles.mjs
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "there’s still a ton of pages that when you try to click a button and it’s greyed out or not available to click yet it doesn’t tell you what you have to do still like for example, I had no idea how to click Preview before sending the offer"
 - Rule: Every disabled button shows, beside it, what must be done before it works.

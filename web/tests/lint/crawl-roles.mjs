@@ -135,6 +135,26 @@ async function signIn(page, who, home) {
   await page.waitForURL((u) => u.pathname.startsWith(home), { timeout: 30_000 });
 }
 
+/** REQ-655: a greyed-out primary button says what is needed first: its aria-describedby names a visible hint (WhyDisabled), or a
+ *  hint of the same form or card sits beside it. A button that is only busy (aria-busy) or hidden is left out. */
+async function disabledWithoutReason(page) {
+  return page.evaluate(() => {
+    const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+    const out = [];
+    for (const b of document.querySelectorAll('.btn--primary:is(button, a, input)')) {
+      const off = b.disabled || b.getAttribute('aria-disabled') === 'true';
+      if (!off || !vis(b) || b.getAttribute('aria-busy') === 'true' || b.closest('[inert], [hidden]')) continue;
+      const ids = (b.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      const described = ids.some((id) => { const e = document.getElementById(id); return e && vis(e) && (e.textContent || '').trim().length > 2; });
+      const scope = b.closest('form, .card, .modal, dialog, [role="dialog"], .stack') || b.parentElement;
+      const near = scope && [...scope.querySelectorAll('.why-disabled, .hint')].some((e) => vis(e) && (e.textContent || '').trim().length > 2);
+      if (described || near) continue;
+      out.push(((b.textContent || b.getAttribute('aria-label') || b.getAttribute('value') || '').trim().slice(0, 50)) || b.outerHTML.slice(0, 60));
+    }
+    return out;
+  });
+}
+
 /** Buttons a person can press that do nothing: no React handler on it or a near ancestor, no DOM listener, not a submit. */
 async function deadButtons(page) {
   const marked = await page.evaluate(() => {
@@ -449,6 +469,7 @@ async function crawlRole(browser, role) {
     }
     const dead = await deadButtons(page);
     for (const d of dead) bad(role, href, `button without a handler: "${d}"`);
+    for (const d of await disabledWithoutReason(page)) bad(role, href, `greyed-out button with no reason beside it (REQ-655): "${d}"`);
     const tog = await pressToggles(page, errors);
     stats.toggles += tog.length;
     for (const t of tog) bad(role, href, `toggle ${t}`);

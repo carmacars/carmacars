@@ -7899,13 +7899,13 @@
     "id": "REQ-655",
     "title": "A disabled button always says what is needed",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 15 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"there’s still a ton of pages that when you try to click a button and it’s greyed out or not available to click yet it doesn’t tell you what you have to do still like for example, I had no idea how to click Preview before sending the offer\"",
     "rule": "Every disabled button shows, beside it, what must be done before it works.",
     "done_when": "An e2e crawl finds no disabled primary button without its reason text.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/components/WhyDisabled.tsx now beside 15 buttons that had only a hover title; crawl-roles.mjs fails on a greyed-out primary button with no reason",
+    "test": "web/tests/lint/crawl-roles.mjs"
   },
   {
     "id": "REQ-656",
