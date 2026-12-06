@@ -6003,11 +6003,11 @@
   "id": "REQ-597",
   "title": "Kevin gets Academy access under Darren",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 4 01:17",
   "done_when": "Kevin is in the Academy and shows under Darren.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": ""
  },
  {
   "id": "REQ-598",
@@ -6453,11 +6453,11 @@
   "id": "REQ-642",
   "title": "No proof of card coverage means the Protection Plan is charged",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 13 (recorded Dec 4 from the chat audit)",
   "done_when": "A booking with card coverage and no proof carries the Protection Plan line; a test covers it.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/50_coverage_proof.sql; supabase/tests/99_r35u_coverage_switch.sql"
  },
  {
   "id": "REQ-643",
@@ -6593,11 +6593,11 @@
   "id": "REQ-656",
   "title": "Approved IDs stay viewable",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 15 (recorded Dec 4 from the chat audit)",
   "done_when": "A test opens an approved ID as Admin and logs the view.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/99_r48ops_checkin_id.sql"
  },
  {
   "id": "REQ-657",
@@ -7678,5 +7678,15 @@
   "done_when": "one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.",
   "reason": "not started",
   "test": "to be added with the work"
+ },
+ {
+  "id": "REQ-814",
+  "title": "Automatic codes never become leads",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "a code text to the phone service line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.",
+  "reason": "migrations/6140_req814_automated_senders.sql, migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts",
+  "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
  }
 ]
