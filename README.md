@@ -13,7 +13,7 @@ The CarmaCars rental platform, Ontario: public booking site, renter portal, owne
 | `supabase/tests/` | 49 test files (4,420 assertions), shared helpers, a summary query, and a local shim for Supabase's `auth` schema (never applied to Supabase) |
 | `supabase/seed/` | The generator that turns `emails/catalogue.json` into the notification catalogue rows of 0018 |
 | `emails/` | The email catalogue, templates, samples and their checks (`node check.mjs`) |
-| `prototype/` | The design prototype of the site and portals |
+| `prototype/` | The sample car data and photos the local seed and the stand-in tools use (the old HTML mock-up was removed; the design rules are docs/style-guide.md) |
 | `scripts/test.sh` | One command: fresh database, all migrations, all tests |
 | `scripts/backup/` | The nightly encrypted database backup and its restore test (`docs/backups.md`; workflow `.github/workflows/backup.yml`) |
 | `scripts/check-text.sh` | Fails if a document or SQL file we write contains an em dash or a sentence en dash |
