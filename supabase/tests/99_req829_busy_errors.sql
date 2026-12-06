@@ -12,6 +12,12 @@ select test.eq('1 its post is a custom draft by staff, beside the daily post',
   (select count(*)::int from social_drafts where slot_date = app.local_date(now()) and kind = 'custom' and source = 'staff' and caption like 'Test 829 sale at CarmaCars%'), 1);
 select test.eq('1 the daily post is untouched', (select count(*)::int from social_drafts where slot_date = app.local_date(now()) and kind = 'seasonal' and source = 'auto'), 1);
 
+-- a promo whose email day passed weeks ago is not sent late
+insert into promo_calendar (slug, name, kind, starts_on, ends_on, discount_bps, reward_cents)
+values ('test-829-late', 'Test 829 late', 'sale', app.local_date(now()) - 30, app.local_date(now()) + 30, 1000, 0);
+select test.eq('1 a live promo whose email day was 30 days ago does not go',
+  (select app.promo_go(p, now()) is null from promo_calendar p where p.slug = 'test-829-late'), true);
+
 -- ================================================================ 2. the known fixes
 select test.eq('2 the database-busy fix matches the friendly busy text of a page',
   (select 'The system was busy and nothing was changed. Try again in a moment. If it happens again, tell the office: reference E-PROEYL.' ~* match_pattern
