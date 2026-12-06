@@ -107,7 +107,7 @@ export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], m
 /** The colour a title names ("Range Rover Velar (White)"), capitalised; null when it names none. */
 export function colourOf(title: string): string | null {
   const m = title.toLowerCase().match(/\b(black|white|grey|gray|blue|red|silver|green|yellow|orange|brown|beige|gold)\b/);
-  return m ? m[1].replace('gray', 'grey').replace(/^./, (x) => x.toUpperCase()) : null;
+  return m ? (m[1] ?? '').replace('gray', 'grey').replace(/^./, (x) => x.toUpperCase()) : null;
 }
 
 export function importRow(c: SiteCar, fallbackYear = 2025) {
