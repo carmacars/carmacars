@@ -166,7 +166,7 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
         <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} recalls and complaints by year`}>
           <table className="data"><caption className="vh">{name} NHTSA recalls and complaints by model year</caption>
             <thead><tr><th scope="col">Year</th><th scope="col" className="r">Recall campaigns</th><th scope="col" className="r">Complaints</th></tr></thead>
-            <tbody>{x.by_year.map((y) => <tr key={y.year}><th scope="row">{y.year}</th><td className="r">{y.recalls}</td><td className="r">{y.complaints.toLocaleString('en-CA')}</td></tr>)}</tbody></table></div>
+            <tbody>{x.by_year.map((y) => <tr key={y.year}><th scope="row">{y.year}</th><td className="r" data-label="Recall campaigns">{y.recalls}</td><td className="r" data-label="Complaints">{y.complaints.toLocaleString('en-CA')}</td></tr>)}</tbody></table></div>
         <p className="xs muted">Source: NHTSA (US) recalls and owner complaints by model year. A recall in the US often has a Canadian twin from Transport Canada.</p>
       </section>
     );
@@ -184,7 +184,7 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
       {r.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} recalls`}>
         <table className="data" data-testid="buy-recalls"><caption className="vh">{name} recall campaigns</caption>
           <thead><tr><th scope="col">Campaign</th><th scope="col">Date</th><th scope="col">Component</th><th scope="col">Summary</th></tr></thead>
-          <tbody>{r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td>{k.date ?? ''}</td><td>{k.component?.toLowerCase() ?? ''}</td><td className="wrap">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
+          <tbody>{r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td data-label="Date">{k.date ?? ''}</td><td data-label="Component">{k.component?.toLowerCase() ?? ''}</td><td className="wrap" data-label="Summary">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
       <p className="xs muted">Source: NHTSA (US) recall campaigns and owner complaints for this model year.</p>
     </section>
   );

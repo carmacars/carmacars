@@ -847,6 +847,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
    edge). Its columns share the width and wrap at spaces (a word breaks only when it cannot fit a line, never "$109.2 8"); the 8rem column floor below is for portal tables. */
 @media (max-width: 47.99rem) {
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) :is(td, th) { min-width: 0; overflow-wrap: break-word; padding-inline: 0.4rem; }
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
   :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
   /* a table of three or more columns whose cells carry their column name (data-label) stacks: one small card per row, its
      first cell the title, every other cell "Column: value" */
