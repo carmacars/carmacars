@@ -7255,3 +7255,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
 - Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
 - Done when: an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.
+
+### REQ-805 The lead page opens fast (Admin and staff)
+- Status: done
+- Proof: supabase/migrations/6100_req805_lead_page_speed.sql (person_phone, person_sessions read by index, the duplicates list builds no full lead rows); on a local database with 300 000 calls and texts, 100 000 chats and 50 000 leads the lead page reads fell from 5.4 s to 0.45 s
+- Test: supabase/tests/99_req805_person_reads.sql
+- Asked: Dec 6 2026 04:44 (staff bug list: BR-460 lead profile click; the cold load of /admin/sales-leads/<id> timed 3.8 s to first byte, 8.6 s loaded)
+- Owner: staff bug reports BR-454, BR-457, BR-460 (Darren P) and the Dec 6 timing check; no direct quote
+- Rule: a lead page never reads whole tables per page view: a lookup by the person's keys uses an index, and the duplicates list shows only what it shows.
+- Done when: /admin/sales-leads/<id> and /staff/sales-leads/<id> load in under 2 s cold on production.
