@@ -14,6 +14,7 @@ import { addonsPayload, type AddonChoice } from '@/features/addons/model';
 import { SampleMatch } from '@/features/booking/SampleMatch';
 import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate, useGatePassed } from '@/features/phone-gate/usePhoneGate';
+import { RequestNotice } from '@/features/booking/RequestNotice';
 import { BookChoice, useInstantOffer, type BookHow } from '@/features/booking/BookChoice';
 
 export interface CarBookingProps {
@@ -188,11 +189,12 @@ export function CarBooking(p: CarBookingProps) {
           {p.isSample && ready && <SampleMatch vehicleId={p.vehicleId} name={p.name} from={from} to={to} tf={tf} tt={tt}
             href={(slug) => `/book/${slug}?${new URLSearchParams({ from, to, tf, tt }).toString()}`} />}
           <Estimate q={q} error={error} loading={loading} from={ready ? from : ''} to={ready ? to : ''} tf={tf} tt={tt} rates={p.rates} hst={p.tokens.hst} maxDays={p.maxDays} labels={p.tokens} problem={problem} />
+          {!instant && <RequestNotice testId="car-request-notice" />}
           <BookChoice idPrefix="car" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={instantOk.canBookNow} cardsOn={instantOk.cardsOn} carOk={carInstantOk} />
           <Link className="btn btn--primary btn--lg btn--block" href={href} data-book data-testid="car-book-go"><span>{instant ? 'Book instantly' : 'Request to book'}</span></Link>
           {instant
             ? <p className="small muted booking__assure" data-testid="car-instant-assure"><b>You pay now.</b> You fill in your details, then sign and pay{instantOk.cardsOn ? '' : ' by Interac e-Transfer'}; the car is confirmed at this price. If it was taken a moment ago, it goes to us as a request with no charge.</p>
-            : <p className="small muted booking__assure"><b>No payment now.</b> We confirm the car and send the final price as an offer, open for {p.tokens.offerHours} hours. The car is booked only when you approve, sign and pay. If someone else pays for it first, we offer another car or other dates.</p>}
+            : <p className="small muted booking__assure"><b>No payment now.</b> A salesperson sends the final price as an offer, open for {p.tokens.offerHours} hours. The car is booked only when you accept it, sign and pay. If someone else pays for it first, we offer another car or other dates.</p>}
         </div>
       </div>
       {dialog}
