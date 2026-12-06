@@ -1,0 +1,66 @@
+-- 99: migration 6080 (REQ-446): the model's name behind the first photo. An Admin's own word (vehicles.lettering_name), the recompose
+-- door giving the cover's source and keeping its named room, and the cover redraw job's database side (due, save, mark).
+-- Fixtures start with "cvn"; no real names or plates.
+select test.suite('99 req446 cover name (6080)');
+
+select test.mk_user('cvn_admin', 'admin');
+select test.mk_user('cvn_cs', 'va', 'cs');
+select test.mk_user('cvn_sales', 'va', 'sales');
+select test.mk_owner('cvn_olive');
+select test.mk_vehicle('cvn_car', 'cvn_olive');
+
+create or replace function test.cvn_path(p_name text) returns text language sql as $$ select 'vehicles/' || test.id('vehicle:cvn_car') || '/' || p_name $$;
+create temp table cvn as
+with s as (insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, ai_generated, r48, is_cover, width, height, plate_status, showroom, r45)
+  values (test.id('vehicle:cvn_car'), 'left', 'left', test.cvn_path('original/l.jpg'), test.cvn_path('l-r48a.jpg'), 'approved', true, true, true, true, 1800, 1200, 'covered',
+          jsonb_build_object('key', test.cvn_path('work/l-key.png'), 'named', 'OLD', 'crop', jsonb_build_object('path', 'site/cutouts/x/left-cut-a.png')),
+          jsonb_build_object('state', 'done', 'gate', jsonb_build_object('pass', true, 'measures', jsonb_build_object('car', '{"x":0.1,"y":0.3,"w":0.8,"h":0.5}'::jsonb))))
+  returning id)
+select id from s;
+
+-- ---------------------------------------------------------------- 1. the car's own word
+select test.throws('a sales assistant does not set the name', format('select app.vehicle_lettering_set(%L, %L)', test.id('cvn_sales'),
+  jsonb_build_object('vehicle_id', test.id('vehicle:cvn_car'), 'name', 'GTC')), 'Fleet, customer service or an Admin edits listing photos');
+select test.throws('a word with odd characters is refused', format('select app.vehicle_lettering_set(%L, %L)', test.id('cvn_admin'),
+  jsonb_build_object('vehicle_id', test.id('vehicle:cvn_car'), 'name', 'GT<C>')), 'Use up to 18 letters');
+select test.throws('a word over 18 characters is refused', format('select app.vehicle_lettering_set(%L, %L)', test.id('cvn_admin'),
+  jsonb_build_object('vehicle_id', test.id('vehicle:cvn_car'), 'name', 'ABCDEFGHIJKLMNOPQRS')), 'Use up to 18 letters');
+
+-- a covered check, then the word set through the door: the check is cleared by the trigger
+update vehicle_photos set showroom = showroom || jsonb_build_object('named_checked', now()) where id = (select id from cvn);
+select test.ok('a checked cover is not due', not exists (select 1 from jsonb_array_elements(public.cover_name_due(10)) e where e ->> 'photo' = (select id::text from cvn)));
+select public.door(test.id('cvn_cs'), null, 'ops_do', 'vehicle_lettering_set', jsonb_build_object('vehicle_id', test.id('vehicle:cvn_car'), 'name', ' gtc '));
+select test.eq('the word is kept upper case', (select lettering_name from vehicles where id = test.id('vehicle:cvn_car')), 'GTC');
+select test.eq('the door reads it back', public.door(test.id('cvn_admin'), null, 'ops_read', 'vehicle_lettering_get', jsonb_build_object('vehicle_id', test.id('vehicle:cvn_car'))) ->> 'override', 'GTC');
+select test.ok('the change clears the check: the cover is due with its sources',
+  exists (select 1 from jsonb_array_elements(public.cover_name_due(10)) e where e ->> 'photo' = (select id::text from cvn) and e #>> '{lettering,override}' = 'GTC'
+          and e ->> 'key' = test.cvn_path('work/l-key.png') and e ->> 'named' = 'OLD'));
+select public.door(test.id('cvn_admin'), null, 'ops_do', 'vehicle_lettering_set', jsonb_build_object('vehicle_id', test.id('vehicle:cvn_car'), 'name', ''));
+select test.ok('an empty word goes back to the model and trim', (select lettering_name is null from vehicles where id = test.id('vehicle:cvn_car')));
+
+-- ---------------------------------------------------------------- 2. the recompose door
+select test.ok('the recompose read tells the cover and its sources',
+  (select (g ->> 'is_cover')::boolean and g #>> '{lettering,model}' is not null from (select app.photo_recompose_get(test.id('cvn_admin'), jsonb_build_object('photo', (select id from cvn))) g) x));
+select test.throws('a room file outside the cutouts folder is refused', format('select app.photo_recompose_save(%L, %L)', test.id('cvn_admin'),
+  jsonb_build_object('photo', (select id from cvn), 'processed_path', test.cvn_path('l-rc0a1b2c.jpg'), 'named', 'GTC', 'background', 'vehicles/x.jpg')), 'Unknown file');
+select app.photo_recompose_save(test.id('cvn_admin'), jsonb_build_object('photo', (select id from cvn), 'processed_path', test.cvn_path('l-rc0a1b2c.jpg'),
+  'named', 'GTC', 'background', 'site/cutouts/room-r48.4-abc.jpg', 'car', '{"x":0.2,"y":0.32,"w":0.7,"h":0.45}'::jsonb));
+select test.eq('a moved cover keeps its word and its own room', (select (showroom ->> 'named') || '/' || (showroom ->> 'background') from vehicle_photos where id = (select id from cvn)),
+  'GTC/site/cutouts/room-r48.4-abc.jpg');
+
+-- ---------------------------------------------------------------- 3. the redraw job's save and mark
+select test.throws('the job refuses a file that is not the car''s', format('select public.cover_name_save(%L)',
+  jsonb_build_object('photo', (select id from cvn), 'processed_path', 'vehicles/other/x-rcabcdef.jpg', 'background', 'site/cutouts/room-r48.4-abc.jpg')), 'Unknown file');
+select test.throws('the job refuses a room outside the cutouts folder', format('select public.cover_name_save(%L)',
+  jsonb_build_object('photo', (select id from cvn), 'processed_path', test.cvn_path('l-rc1a1b2c.jpg'), 'background', 'x.jpg')), 'Unknown room');
+select public.cover_name_save(jsonb_build_object('photo', (select id from cvn), 'processed_path', test.cvn_path('l-rc1a1b2c.jpg'), 'variants', '[]'::jsonb,
+  'width', 1800, 'height', 1200, 'named', 'GT S', 'background', 'site/cutouts/room-r48.4-' || test.id('vehicle:cvn_car') || '.jpg', 'car', '{"x":0.2,"y":0.3,"w":0.6,"h":0.4}'::jsonb));
+select test.eq('the cover has the new file, its word and its own room',
+  (select processed_path || '/' || (showroom ->> 'named') from vehicle_photos where id = (select id from cvn)), test.cvn_path('l-rc1a1b2c.jpg') || '/GT S');
+select test.eq('the version before is kept', (select count(*)::text from vehicle_photo_versions where photo_id = (select id from cvn) and reason = 'recompose'), '2');
+select test.ok('a checked cover is not due again', not exists (select 1 from jsonb_array_elements(public.cover_name_due(10)) e where e ->> 'photo' = (select id::text from cvn)));
+select public.cover_name_mark((select id from cvn), 'GTC');
+select test.eq('a mark keeps the word', (select showroom ->> 'named' from vehicle_photos where id = (select id from cvn)), 'GTC');
+update vehicles set trim = 'C' where id = test.id('vehicle:cvn_car');
+select test.ok('a trim change makes the cover due again', exists (select 1 from jsonb_array_elements(public.cover_name_due(10)) e where e ->> 'photo' = (select id::text from cvn)));
+select test.throws('a client cannot call the job''s functions', $$set local role authenticated; select public.cover_name_due(1)$$);
