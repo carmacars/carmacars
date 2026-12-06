@@ -40,7 +40,7 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
   const right = step.buttons.find((b) => b.right)?.label;
   const next = !showTarget ? '' : left ? left.hint : right ? `Press ${right}.` : 'Press Continue.';
   const arrived = (step.inbox ?? []).filter((m) => m.to === side);
-  const toast = toastGone === i ? null : arrived[0] ?? null;
+  const toasts = toastGone === i ? [] : arrived;
   const box = inboxAt(run.steps, i, side);
   const who = side === 'renter' ? `${run.renter ?? 'The renter'}'s phone` : `${run.role} portal`;
 
@@ -111,7 +111,7 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
   );
   const inbox = (
     <>
-      {toast && <InboxToast m={toast} onClose={() => setToastGone(i)} />}
+      {toasts.map((m, k) => <InboxToast key={k} m={m} onClose={() => setToastGone(i)} />)}
       {inboxOpen && <InboxList items={box} onClose={() => setInboxOpen(false)} />}
     </>
   );
@@ -129,7 +129,7 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
       {side === 'renter' ? (
         <div className="pr-phone" role="group" aria-label={who} data-testid="practice-phone">
           <div className="pr-phone__status"><span>9:41</span><span className="pr-phone__who">{who}</span>
-            <button type="button" className="pr-phone__inbox" aria-expanded={inboxOpen} onClick={() => setInboxOpen(!inboxOpen)} data-testid="practice-inbox">Messages{box.length ? ` (${box.length})` : ''}</button></div>
+            <button type="button" className="pr-phone__inbox" aria-expanded={inboxOpen} aria-controls="pr-inbox" onClick={() => setInboxOpen(!inboxOpen)} data-testid="practice-inbox">Messages{box.length ? ` (${box.length})` : ''}</button></div>
           <div className="pr-phone__url">carmacars.ca{step.at}</div>
           {inbox}
           {body}
@@ -137,7 +137,7 @@ export function Practice({ run, base, done }: { run: Run; base: string; done: bo
       ) : (
         <div className="pr-screen" role="group" aria-label={who}>
           <div className="pr-screen__bar"><span className="pr-dot" /><span className="pr-dot" /><span className="pr-dot" /><span className="pr-url">{step.at}</span>
-            <button type="button" className="pr-phone__inbox" aria-expanded={inboxOpen} onClick={() => setInboxOpen(!inboxOpen)} data-testid="practice-inbox">Your phone{box.length ? ` (${box.length})` : ''}</button>
+            <button type="button" className="pr-phone__inbox" aria-expanded={inboxOpen} aria-controls="pr-inbox" onClick={() => setInboxOpen(!inboxOpen)} data-testid="practice-inbox">Your phone{box.length ? ` (${box.length})` : ''}</button>
             <span className="pr-role">{run.role}</span></div>
           {inbox}
           {body}
@@ -162,7 +162,7 @@ function InboxToast({ m, onClose }: { m: Inbox; onClose: () => void }) {
 
 function InboxList({ items, onClose }: { items: Inbox[]; onClose: () => void }) {
   return (
-    <section className="pr-inbox" aria-label="Messages" data-testid="practice-inbox-list">
+    <section className="pr-inbox" id="pr-inbox" aria-label="Messages" data-testid="practice-inbox-list">
       <div className="pr-row"><b>Messages</b><button type="button" className="btn btn--quiet btn--sm" onClick={onClose}>Close</button></div>
       {items.length === 0 ? <p className="small muted">Nothing yet.</p> : (
         <ul className="pr-inbox__list">{items.map((m, k) => (

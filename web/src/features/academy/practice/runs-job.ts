@@ -131,8 +131,8 @@ export const JOB_RUNS: Run[] = [
     labels: [['features/portal/OfferActions.tsx', 'Ask for a change'], ['features/portal/OfferActions.tsx', 'What should we change?'], ['features/booking-page/BookingPage.tsx', 'Edit the offer'],
       ['features/offers/OfferComposer.tsx', 'Send the offer'], ['app/account/bookings/[number]/offer/page.tsx', 'What changed from your']],
     steps: [
-      { id: 'ask', side: 'renter', at: `/account/bookings/${BOOKING}/offer`, heading: `Your offer for the ${CAR}`, say: 'As Sam: the offer says return Sunday 18:00, but Sam needs the car until Monday 10:00. Ask for a change.',
-        widgets: [PRICE(false)], buttons: [{ label: 'Ask for a change', right: true, tone: 'primary' }, { label: 'Approve and continue', why: 'The dates are wrong for Sam: ask for the change first.' }, { label: 'Decline offer', why: 'Sam still wants the car, just longer: ask for a change.' }] },
+      { id: 'ask', side: 'renter', at: `/account/bookings/${BOOKING}/offer`, heading: `Your offer for the ${CAR}`, say: 'As Sam: the offer says return Sunday 10:00, but Sam needs the car until Monday 10:00. Ask for a change.',
+        widgets: [{ kind: 'price', heading: 'Price', totalLabel: 'Total due at booking', lines: [{ charge_type: 'rental_charge', description: 'Rental, 2 days', amount_cents: 13800 }], hst: 1794, total: 15594 }], buttons: [{ label: 'Ask for a change', right: true, tone: 'primary' }, { label: 'Approve and continue', why: 'The dates are wrong for Sam: ask for the change first.' }, { label: 'Decline offer', why: 'Sam still wants the car, just longer: ask for a change.' }] },
       { id: 'note', side: 'renter', at: `/account/bookings/${BOOKING}/offer`, heading: 'What should we change?', say: 'Say what to change, in 10 words or so.',
         widgets: [{ kind: 'text', id: 'note', label: 'What should we change?', expect: 'Monday', hint: 'Say the new return: Monday 10:00.', multiline: true }],
         buttons: [{ label: 'Send request', right: true, tone: 'primary' }], result: 'Sent. The team gets a To do and sends a new offer.' },
@@ -140,11 +140,12 @@ export const JOB_RUNS: Run[] = [
         inbox: [text('staff', `${NAME} asked for a change on ${BOOKING}: "Return Monday 10:00 please".`)],
         widgets: [], buttons: [{ label: 'Edit the offer', right: true, tone: 'primary' }, { label: 'Cancel booking', why: 'Sam only wants longer dates: edit the offer.' }] },
       { id: 'edit', at: `/staff/bookings/${BOOKING}?tab=review`, heading: 'Review and send the offer', say: 'Set the new return, check the car is still free, and send. The price follows the new dates.',
-        widgets: [{ kind: 'info', heading: 'The car', rows: [[CAR, 'Free until Wednesday']] }, { kind: 'dates', id: 'new', from: 'Pickup', to: 'Return', hint: 'Keep the pickup, set the return to Monday 10:00.' }],
+        widgets: [{ kind: 'info', heading: 'The car', rows: [[CAR, 'Free until Wednesday']] },
+          { kind: 'choice', id: 'ret', label: 'Return', options: ['Sunday 10:00', 'Monday 10:00', 'Monday 18:00'], answer: 1, why: { 0: 'That is the old return. Sam asked for Monday 10:00.', 2: 'Sam asked for Monday 10:00: an extra 8 hours starts another day and costs more.' }, hint: 'Set the return Sam asked for: Monday 10:00.' }],
         buttons: [{ label: 'Send the offer', right: true, tone: 'primary' }] },
       { id: 'see', side: 'renter', at: `/account/bookings/${BOOKING}/offer`, heading: 'What changed from your last offer', say: 'As Sam again: the new offer shows before and after. Approve it.',
         inbox: [email('renter', 'Your updated offer', `We changed your offer for ${BOOKING}. Review and approve it.`)],
-        widgets: [{ kind: 'changes', heading: 'What changed from your last offer', rows: [['Return', 'Sunday 18:00', 'Monday 10:00'], ['Rental', '$207.00', '$276.00']] }],
+        widgets: [{ kind: 'changes', heading: 'What changed from your last offer', rows: [['Return', 'Sunday 10:00', 'Monday 10:00'], ['Rental', '$138.00', '$207.00']] }],
         buttons: [{ label: 'Approve and continue', right: true, tone: 'primary' }], result: 'In the real portal Sam now signs and pays the new offer. The old one is closed.' }
     ]
   },
@@ -173,7 +174,7 @@ export const JOB_RUNS: Run[] = [
     ]
   },
   {
-    code: 'late_return', title: 'A late return', role: 'Customer service', real: 'the return screen and the booking', renter: NAME, group: 'After the trip',
+    code: 'late_return', title: 'A late return', role: 'Staff', real: 'the return screen and the booking', renter: NAME, group: 'After the trip',
     blurb: 'The car comes back late. Nothing is charged for a late return until someone chooses how. Choose it, and see what the renter gets.',
     paths: ['cs', 'finance', 'field', 'fleet'], guides: [],
     labels: [['features/handover/LateReturnChoice.tsx', 'How is the late return charged?'], ['features/handover/late-return.ts', LATE_LABEL.extension]],
@@ -191,7 +192,7 @@ export const JOB_RUNS: Run[] = [
     ]
   },
   {
-    code: 'lead_call', title: 'Claim a lead and call through the site', role: 'Sales', real: 'Leads and the site phone', renter: NAME, group: 'Leads and chats',
+    code: 'lead_call', title: 'Claim a lead and call through the site', role: 'Staff', real: 'Leads and the site phone', renter: NAME, group: 'Leads and chats',
     blurb: 'A new lead: claim it, call through the site (they see the CarmaCars number), then record the outcome.',
     paths: ['cs', 'sales_in_person', 'sales_remote', 'growth'], guides: [],
     labels: [['features/sales-leads/LeadActions.tsx', 'Claim'], ['features/sales-leads/LeadActions.tsx', 'Mark handled'], ['features/sales-leads/LeadActions.tsx', 'Outcome'],
@@ -277,12 +278,13 @@ export const JOB_RUNS: Run[] = [
         widgets: [{ kind: 'choice', id: 'clean', label: 'Cleanliness at the return', options: CLEAN_CHOICES.map(([, l]) => l), answer: CLEAN_CHOICES.findIndex(([k]) => k === 'smoking'),
           why: Object.fromEntries(CLEAN_CHOICES.map(([k], n) => [n, k]).filter(([, k]) => k !== 'smoking').map(([n]) => [n, 'The report shows ash and smoke: Smoking evidence.'])), hint: 'Choose Smoking evidence.' },
           { kind: 'photos', id: 'ev', label: 'Evidence photos', shots: CLEAN_SHOTS.slice(0, 3).map((s) => s.label), hint: 'Open each of the 3 evidence photos.' },
+          { kind: 'text', id: 'desc', label: 'What was found (the renter sees it)', expect: 'smok', hint: 'Describe what was found, in a sentence: ash and a smoke smell, for example.', multiline: true },
           { kind: 'choice', id: 'r3', label: 'Reason', options: REASONS, answer: reason('smoking'), why: reasonWhy('smoking', 'This charge is for smoking in the car: choose Smoking.'), hint: 'Choose Smoking.' },
           { kind: 'text', id: 'a3', label: 'Amount ($)', expect: '300', hint: 'Type 300.00: the smoking fee.' }],
         buttons: [{ label: 'Charge', right: true, tone: 'primary' }] },
       { id: 'see', side: 'renter', at: `/account/bookings/${BOOKING}`, heading: 'Your return statement', say: 'As Sam: each charge shows its reason. The evidence is attached.',
         inbox: [email('renter', 'Your return statement', `Charges after your trip on ${BOOKING}: extra km, fuel and the smoking fee, with photos.`)],
-        widgets: [{ kind: 'price', heading: 'Return statement', lines: [{ charge_type: 'mileage', description: 'Mileage overage: 189 km', amount_cents: 4725 }, { charge_type: 'fuel', description: 'Fuel: 3/4 to 1/4', amount_cents: 6840 }, { charge_type: 'smoking', description: 'Smoking', amount_cents: 30000 }], hst: 5408, total: 46973, totalLabel: 'Total' }],
+        widgets: [{ kind: 'price', heading: 'Return statement', lines: [{ charge_type: 'mileage', description: 'Mileage overage: 189 km', amount_cents: 4725 }, { charge_type: 'fuel', description: 'Fuel: 3/4 to 1/4', amount_cents: 6840 }, { charge_type: 'smoking', description: 'Smoking', amount_cents: 30000 }], hst: 5403, total: 46968, totalLabel: 'Total' }],
         buttons: [], result: 'Done. In the real portal the total is taken from the deposit first, and any rest is asked from Sam.' }
     ]
   }
