@@ -14,6 +14,7 @@ Read `docs/owner/services.md` before you add, keep or mention any provider, vend
 4. Update status, Proof and Test in the same commit as the work. "done" needs a Proof and a Test; a missing test is recorded as `Test: GAP` and counts as an open item.
 5. The not-done items feed the weekly Admin call deck through `docs/owner/requirements.json`.
 6. A chat audit (Nov 28: SEO page content was asked many times and never recorded) is a search of every claude.ai chat since Oct 1 (conversation_search, read_conversation), each owner instruction checked against this file; anything not recorded is added before the audit is reported. Never report an audit from memory of the current session alone.
+7. Any change that alters a screen (a button name, a menu path, a flow, a new page) updates its guide chapter (docs/guides/src/guides, then docs/guides/content) and its academy section (and practice run, if it has one) in the same branch, for every role that sees the screen. `web/src/features/guides/upkeep.test.ts` fails when a guide names a button or path that no screen has (Dec 6: Stripe, the crawler card and Pipeline.tsx replacing StaffOnboarding left stale names).
 
 ## CI (REQ-117, Nov 27)
 

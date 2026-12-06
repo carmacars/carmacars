@@ -8962,5 +8962,17 @@
     "done_when": "each change on release/train2 that a staff member, Admin, field worker or owner sees has a guide chapter and an academy section with a quiz, and the academy and guide checks pass.",
     "proof": "docs/guides/src/guides/train2.py, docs/guides/content/*.json, supabase/migrations/6000_req782_academy_train2.sql",
     "test": "web/src/features/academy/r50.test.ts, web/src/features/guides/markdown.test.ts, supabase/tests/99_req782_academy_train2.sql"
+  },
+  {
+    "id": "REQ-794",
+    "title": "The guides and the academy match the screens after the combined release (train 3)",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6",
+    "owner_quote": "\"Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?\" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.",
+    "rule": "any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).",
+    "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
+    "proof": "docs/guides/src/guides/train3.py, docs/guides/content/*.json, supabase/migrations/6070_req794_academy_train3.sql, supabase/migrations/6071_req794_guides.sql",
+    "test": "web/src/features/guides/upkeep.test.ts, supabase/tests/99_req794_academy_train3.sql"
   }
 ]
