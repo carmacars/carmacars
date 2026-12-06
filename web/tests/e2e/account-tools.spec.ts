@@ -43,7 +43,8 @@ async function firstRow(page: Page, selector: string) {
   const tops = await page.locator(selector).evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => Math.round(e.getBoundingClientRect().top)));
   return tops.filter((t) => t === tops[0]).length;
 }
-const TOOLS = ['assistant-open', 'whats-new-link', 'guide-link', 'guide-me-open', 'bug-report-open'];
+const TOOLS = ['assistant-open', 'guide-me-open', 'bug-report-open', 'sound-toggle'];
+async function menu(page: Page) { const b = page.getByTestId('account-menu-button'); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.tap(); return page.getByTestId('account-menu-panel'); }
 
 test('Admin on a phone: no field work switch, the account items are visible buttons and each opens with one tap', async ({ browser }) => {
   test.skip(!phone(), 'phone widths only');
@@ -59,22 +60,18 @@ test('Admin on a phone: no field work switch, the account items are visible butt
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('role-switch')).toHaveCount(0);
     await expect(page.getByTestId('role-field')).toHaveCount(0);
-    await expect(page.getByTestId('account-menu-button')).toHaveCount(0);
-    const tools = page.getByTestId('account-tools');
+    // REQ-796: one Menu button; Guide and Guide me are one item, What's new shows only when there is something unseen
+    await expect(page.getByTestId('account-menu-button')).toHaveCount(1);
+    await expect(page.getByTestId('guide-link')).toHaveCount(0);
+    const tools = await menu(page);
     for (const t of TOOLS) await expect(tools.getByTestId(t), t).toBeVisible();
+    await expect(tools.getByTestId('whats-new-link')).toHaveCount(0);
     await expect(tools.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    expect(await firstRow(page, '[data-testid="account-tools"] .hd-act'), 'account buttons a row').toBeGreaterThanOrEqual(3);
-    expect(await firstRow(page, '.ad__who .gd-frame-links > .hd-act'), 'top bar buttons a row').toBeGreaterThanOrEqual(3);
     expect(await firstRow(page, '.ad-board > li'), 'To do tiles a row').toBeGreaterThanOrEqual(3);
     expect(await firstRow(page, '.ad-today__actions > .btn'), 'board buttons a row').toBeGreaterThanOrEqual(3);
     await noOverflow(page);
     await page.screenshot({ path: `${SHOTS}/admin-375.png`, fullPage: false });
 
-    // What's new: one tap opens it
-    await tools.getByTestId('whats-new-link').tap();
-    await expect(page.getByTestId('whats-new')).toBeVisible();
-    await page.getByTestId('whats-new-dismiss').tap();
-    await expect(page.getByTestId('whats-new')).toBeHidden();
     // Report a bug: one tap opens the form
     await tools.getByTestId('bug-report-open').tap();
     await expect(page.getByTestId('bug-report-dialog')).toBeVisible();
@@ -84,12 +81,13 @@ test('Admin on a phone: no field work switch, the account items are visible butt
     await tools.getByTestId('guide-me-open').tap();
     await expect(page.getByTestId('guide-me-menu')).toBeVisible();
     await page.keyboard.press('Escape');
-    // Guide: one tap opens the Admin guide
-    await tools.getByTestId('guide-link').tap();
+    // Guide: the written guide is the first item of the Guide menu
+    await (await menu(page)).getByTestId('guide-me-open').tap();
+    await page.getByTestId('guide-me-menu').getByTestId('guide-link').tap();
     await page.waitForURL((u) => u.pathname.startsWith('/admin/guide'), { timeout: 15_000 });
     // Sign out: one tap signs out
     await page.goto('/admin', { waitUntil: 'networkidle' });
-    await page.getByTestId('account-tools').getByRole('button', { name: 'Sign out' }).tap();
+    await (await menu(page)).getByRole('button', { name: 'Sign out' }).tap();
     await page.waitForURL((u) => !u.pathname.startsWith('/admin'), { timeout: 15_000 });
     await page.goto('/admin');
     await page.waitForURL((u) => u.pathname.startsWith('/sign-in'), { timeout: 15_000 });
@@ -102,7 +100,7 @@ test('Admin on a phone: no field work switch, the account items are visible butt
   }
 });
 
-test('staff on a phone: the account items are visible buttons, What\'s new opens with one tap', async ({ browser }) => {
+test('staff on a phone: the account items are in one Menu', async ({ browser }) => {
   test.skip(!phone(), 'phone widths only');
   test.setTimeout(90_000);
   const sql = db();
@@ -111,13 +109,10 @@ test('staff on a phone: the account items are visible buttons, What\'s new opens
   try {
     await signIn(page, cs.email, '/staff');
     await page.goto('/staff', { waitUntil: 'networkidle' });
-    const tools = page.getByTestId('account-tools');
-    for (const t of ['va-profile-link', 'va-academy-link', 'whats-new-link', 'guide-link', 'bug-report-open']) await expect(tools.getByTestId(t), t).toBeVisible();
-    expect(await firstRow(page, '[data-testid="account-tools"] .hd-act'), 'account buttons a row').toBeGreaterThanOrEqual(3);
+    const tools = await menu(page);
+    for (const t of ['va-profile-link', 'va-academy-link', 'guide-me-open', 'sound-toggle', 'bug-report-open']) await expect(tools.getByTestId(t), t).toBeVisible();
     await noOverflow(page);
     await page.screenshot({ path: `${SHOTS}/staff-375.png`, fullPage: false });
-    await tools.getByTestId('whats-new-link').tap();
-    await expect(page.getByTestId('whats-new')).toBeVisible();
   } finally {
     await page.context().close();
     await sql`delete from users where id = ${cs.id}`.catch(() => undefined);

@@ -61,11 +61,10 @@ test('the shared pop-ups fit a phone in the Admin, staff and renter portals (375
   const people = await Promise.all([mkUser(sql, 'admin'), mkUser(sql, 'va'), mkUser(sql, 'renter')]);
   try {
     const [admin, staff, renter] = people;
-    const shared = [{ open: 'whats-new-link', panel: 'whats-new' }, { open: 'bug-report-open', panel: 'bug-report-dialog' }, { open: 'assistant-open', panel: 'assistant-panel' }, { open: 'guide-me-open', panel: 'guide-me-menu' }];
+    const shared = [{ open: 'bug-report-open', panel: 'bug-report-dialog' }, { open: 'assistant-open', panel: 'assistant-panel' }, { open: 'guide-me-open', panel: 'guide-me-menu' }];
     const a = await phonePage(browser); await signIn(a, admin!.email, '/admin'); await sweep(a, '/admin', shared);
-    // What's new and Report a bug must be there in the Admin portal (the others may lack a release note for the portal)
+    // Report a bug must be there in the Admin portal (What's new shows only when there is an unseen release, REQ-796)
     await openAccountMenu(a);
-    await expect(a.getByTestId('whats-new-link')).toBeVisible();
     await expect(a.getByTestId('bug-report-open')).toBeVisible();
     const s = await phonePage(browser); await signIn(s, staff!.email, '/staff'); await sweep(s, '/staff', shared);
     const r = await phonePage(browser); await signIn(r, renter!.email, '/account'); await sweep(r, '/account', shared);
@@ -96,9 +95,7 @@ test('the portal top bar keeps the essentials; the account items show as buttons
         await noOverflow(page);
         const shown = await page.locator('.ad__who .gd-frame-links > *').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length);
         expect(shown, `${home} at ${width}: items on the bar`).toBeLessThanOrEqual(6);
-        const tools = page.getByTestId('account-tools');
-        await expect(tools.getByTestId('guide-link')).toBeVisible();
-        await expect(page.getByTestId('account-menu-button')).toHaveCount(0);
+        await expect(page.getByTestId('account-menu-button')).toHaveCount(1);
         await labelsInButtons(page);
         await noOverflow(page);
         // a dialog an item opens takes a tap and typing

@@ -493,13 +493,12 @@ async function rebuild(baseURL?: string) {
 
 /** R50 hotfix: a portal's top bar keeps the bell and the account menu; Profile, Academy, the assistant, What's new, the
  *  guide, Guide me, Report a bug and Sign out are inside the menu. Opens it. REQ-158: in Admin and staff those items are
- *  visible buttons (account-tools); there it checks they show. On a portal page (Admin, staff, owner,
+ *  the Menu button. On a portal page (Admin, staff, owner,
  *  investor; not a no-access page) the menu must be there: the test fails if it is missing. A renter's page has none. */
 export async function openAccountMenu(page: Page) {
   const path = new URL(page.url()).pathname;
-  // REQ-158: Admin and staff show the account items as their own buttons (PortalTools): nothing to open, they must show
-  if (/^\/(admin|staff)(\/|$)/.test(path) && !/no-access/.test(path)) { await expect(page.getByTestId('account-tools').first(), `the account buttons on ${path}`).toBeVisible({ timeout: 10_000 }); return; }
-  const portal = /^\/(owner|investor)(\/|$)/.test(path) && !/no-access/.test(path);
+  // REQ-796: Admin, staff, owner and investor all keep the account items in one Menu button
+  const portal = /^\/(admin|staff|owner|investor)(\/|$)/.test(path) && !/no-access/.test(path);
   const btn = page.getByTestId('account-menu-button').first();
   if (portal) await expect(btn, `the account menu on ${path}`).toBeVisible({ timeout: 10_000 });
   else if (!(await btn.isVisible().catch(() => false))) return;

@@ -72,7 +72,7 @@ for (const portal of ['renter', 'owner', 'admin', 'va', 'field', 'investor'] as 
     const errors = watch(page);
     await signIn(page, u.email, '');
     await page.goto(HOME[portal], { waitUntil: 'networkidle' });
-    await openAccountMenu(page);
+    await openAccountMenu(page); await openGuideItem(page);
     await expect(page.getByTestId('guide-link').first()).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('guide-banner')).toContainText('New here? Read the');
@@ -85,14 +85,14 @@ for (const portal of ['renter', 'owner', 'admin', 'va', 'field', 'investor'] as 
     const other = await ctx(browser, phone);
     await signIn(other, u.email, '');
     await other.goto(HOME[portal], { waitUntil: 'networkidle' });
-    await openAccountMenu(other);
+    await openAccountMenu(other); await openGuideItem(other);
     await expect(other.getByTestId('guide-link').first()).toBeVisible();
     await other.keyboard.press('Escape');
     await expect(other.getByTestId('guide-banner')).toHaveCount(0);
     await other.context().close();
 
     // the guide page: chapters with numbered steps, contents (a sidebar on a desktop, collapsible on a phone), search, PDF
-    await openAccountMenu(page); await page.getByTestId('guide-link').first().click();
+    await page.keyboard.press('Escape'); await openAccountMenu(page); await openGuideItem(page); await page.getByTestId('guide-link').first().click();
     await page.waitForURL((x) => x.pathname.endsWith('/guide'), { timeout: 20_000 });
     await expect(page.getByTestId('guide')).toBeVisible();
     expect(await page.locator('[data-gd-section]').count()).toBeGreaterThan(2);
@@ -151,6 +151,9 @@ async function mkOwnerWithInvoices(sql: Sql, admin: string) {
 }
 
 // ---------------------------------------------------------------- 2. a payment received another way, in part, then voided
+// REQ-796: the guide and Guide me are one item in the Menu; with walk-throughs the written guide is its first line
+async function openGuideItem(page: Page) { const g = page.getByTestId('guide-me-open'); if (await g.count()) await g.click(); }
+
 test('manual payment: an Admin records an e-Transfer in part and a cheque for the rest, the owner sees how it was paid, then the cheque is voided', async ({ browser }, info) => {
   test.setTimeout(180_000);
   const phone = info.project.name.startsWith('phone');
