@@ -7264,3 +7264,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Fast, secure, no broken builds." (definition of done, project instructions); staff reports "servers are busy" (BR-459, BR-462)
 - Rule: a read never writes or locks a row it does not change; the reads of one page run together, not one after another.
 - Done when: after the deploy, the same Admin pages (/admin/renters?tab=leads, /admin/settings/staff, /admin/listings, /admin/live) load in under 3 s with four open at once.
+
+### REQ-807 The server's own AI does not burn the CPU on calls that keep timing out
+- Status: done
+- Proof: web/src/integrations/ai/queue.ts (background calls of one kind, model and text or image, that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped), web/src/integrations/ai/ollama.ts passes the kind
+- Test: web/src/integrations/ai/queue.test.ts
+- Asked: Dec 6 2026 05:09
+- Owner: "Fast, secure, no broken builds." (definition of done, project instructions); staff reports "servers are busy" (BR-459, BR-462)
+- Rule: on Dec 4 to 6 the local model timed out 3,353 photo_sort calls at 90 s each (about 84 hours of one core set); a kind of call that keeps timing out is backed off, not retried every cycle.
+- Done when: after the deploy, vps-ops db-load shows far fewer photo_sort local timeouts per day and the model's CPU use is low outside people's requests.

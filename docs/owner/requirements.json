@@ -9118,5 +9118,17 @@
     "done_when": "after the deploy, the same Admin pages (/admin/renters?tab=leads, /admin/settings/staff, /admin/listings, /admin/live) load in under 3 s with four open at once.",
     "proof": "supabase/migrations/6110_req806_staff_touch_no_lock.sql (app.staff_touch no longer locks a fresh staff_seen row, so a person's door calls stop queueing behind each other); web/src/app/admin/settings/[section]/page.tsx reads the academy progress together with the settings",
     "test": "supabase/tests/99_staff_touch_no_lock.sql"
+  },
+  {
+    "id": "REQ-807",
+    "title": "The server's own AI does not burn the CPU on calls that keep timing out",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 2026 05:09",
+    "owner_quote": "\"Fast, secure, no broken builds.\" (definition of done, project instructions); staff reports \"servers are busy\" (BR-459, BR-462)",
+    "rule": "on Dec 4 to 6 the local model timed out 3,353 photo_sort calls at 90 s each (about 84 hours of one core set); a kind of call that keeps timing out is backed off, not retried every cycle.",
+    "done_when": "after the deploy, vps-ops db-load shows far fewer photo_sort local timeouts per day and the model's CPU use is low outside people's requests.",
+    "proof": "web/src/integrations/ai/queue.ts (background calls of one kind, model and text or image, that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped), web/src/integrations/ai/ollama.ts passes the kind",
+    "test": "web/src/integrations/ai/queue.test.ts"
   }
 ]
