@@ -5,3 +5,6 @@ section opens the portal, so staff who had finished their path (for example a Fi
 Migration 6230 marks those sections optional (3601: an optional section counts as passed for every gate). The lessons and
 quizzes stay open for everyone. Gap: a section added to a path must say how it treats staff who already finished (grace
 `lock_from` as 1040 did, or optional): CLAUDE.md owner rule 7 now covers it.
+
+## Guides
+No guide change: no screen changes; the academy sections stay open for everyone, they only stop blocking staff who already finished.
