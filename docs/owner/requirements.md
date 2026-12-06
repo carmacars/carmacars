@@ -7521,3 +7521,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: all site AI uses only the server's own free model; slow is fine; chat must answer
 - Rule: a person's AI call goes before background work (it waits through busy answers and aborts a running background call, which starts again after it); busy background work backs off; the heal agent restarts the model when it refuses 3 requests in 5 minutes (migration 6240)
 - Done when: one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.
+
+## REQ-832 Guide and academy for partner sign-ups (Dec 6 2026)
+- Asked: Dec 6 2026 13:56 UTC (coordinator: "REQ-825 partner signup ... is live in train 4b but its guide JSON wasn't regenerated and it has no academy section"); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
+- Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
+- Rule: guide chapter "Partner sign-ups from the website" for Admin and Sales (admin.json, va.json); academy section r832-partner-signups on the admin, sales_in_person and sales_remote paths; staff who finished their path are grandfathered, never held (6230)
+- Done when: migrations 6250 (academy) and 6251 (guides) are live and a finished Admin or Sales person is still open.

@@ -552,6 +552,10 @@ function build() {
   add('r795-practice',
     S('See it: a practice run', 'Open Academy, press a run, do the steps on the copy of the screen, then back to the academy.',
       flow('A practice run', [['doc', 'Open a run'], ['check', 'Do each step'], ['star', 'Practice done']])));
+  // REQ-832 (6250): partner sign-ups from the website
+  add('r832-partner-signups',
+    S('See it: a partner sign-up', 'A rental company applies on the website, Sales replies, and an Admin approves or declines it under Rental partners.',
+      flow('A partner sign-up', [['doc', 'Application arrives'], ['phone', 'Sales replies'], ['check', 'Admin approves or declines']])));
   // REQ-804 (6091): a field person's check-in or check-out entered by Fleet or an Admin
   add('r804-on-behalf',
     S('See it: check in or out for a field person', 'Open the booking, pick the field person, upload the photos and the selfie they sent, then save. They keep the credit.',
