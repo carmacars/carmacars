@@ -1,4 +1,5 @@
 import type { Run } from './model.ts';
+import { JOB_RUNS } from './runs-job.ts';
 
 // REQ-786: the practice runs, one for each job a role does every day. Each copies its real screen: the labels and the
 // order of web/src files named in `labels`, the steps of the Guide me flow of the same job (features/guide-me/flows). The
@@ -11,7 +12,7 @@ const NOT_FREE = 'This car is not free for these dates. Each car says whether it
 const COVER = ['Option 1: their own car insurance', 'Option 2: their credit card', 'Option 3: our Protection Plan'];
 const SHOTS = ['Front, plate showing', 'Front left', 'Rear left', 'Rear, plate showing', 'Rear right', 'Front right', 'Dashboard: odometer and fuel', 'Interior, front seats'];
 
-export const RUNS: Run[] = [
+const SCREEN_RUNS: Run[] = [
   {
     code: 'offer', title: 'Send an offer', role: 'Customer service', real: '/staff/offers/new',
     blurb: 'A customer calls for a car. Find or add them, choose the dates, the car and the coverage, then send the offer.',
@@ -290,5 +291,8 @@ export const RUNS: Run[] = [
     ]
   }
 ];
+
+/** REQ-789: the screen runs, then the job runs (both sides) */
+export const RUNS: Run[] = [...SCREEN_RUNS, ...JOB_RUNS];
 
 export const runByCode = (code: string): Run | undefined => RUNS.find((r) => r.code === code);

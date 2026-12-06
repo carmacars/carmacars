@@ -45,7 +45,18 @@ insert into academy_practice_runs (code, title, paths, sort) values
   ('payment', 'Record an e-Transfer',        array['finance'], 8),
   ('deposit', 'Review a deposit',            array['finance', 'fleet'], 9),
   ('approve', 'Approve field expenses',      array['finance'], 10),
-  ('service', 'Car maintenance',             array['fleet'], 11);
+  ('service', 'Car maintenance',             array['fleet'], 11),
+  -- REQ-789 (Dec 6): the job, both sides (renter phone and staff portal): a booking per coverage type, then the work after it
+  ('book_card',     'A booking with credit card coverage', array['cs', 'sales_in_person', 'sales_remote'], 12),
+  ('book_opcf',     'A booking with OPCF 27',              array['cs', 'sales_in_person', 'sales_remote'], 13),
+  ('book_plan',     'A booking with the Protection Plan',  array['cs', 'sales_in_person', 'sales_remote'], 14),
+  ('edit_offer',    'Change an offer the renter asked about', array['cs', 'sales_in_person', 'sales_remote'], 15),
+  ('extension',     'An extension',                        array['cs'], 16),
+  ('late_return',   'A late return',                       array['cs', 'finance', 'field', 'fleet'], 17),
+  ('lead_call',     'Claim a lead and call through the site', array['cs', 'sales_in_person', 'sales_remote', 'growth'], 18),
+  ('chat_reply',    'Answer a live chat',                  array['cs'], 19),
+  ('tolls_tickets', 'Tolls and tickets',                   array['finance'], 20),
+  ('return_fees',   'Extra km, fuel, cleaning and smoking', array['finance'], 21);
 
 -- ================================================================ 2. what a run writes
 create table academy_practice_done (

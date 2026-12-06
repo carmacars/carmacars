@@ -3,6 +3,9 @@
 // academy_practice_done, written when they finish). No offer, booking, payment, text, email or notice is ever made: the
 // buttons of a run change only this page's state. Pure: the player (Practice.tsx) and the unit tests (practice.test.ts) use it.
 
+import type { LateKey, LateReturn } from '../../handover/late-return.ts';
+import { choiceProblem } from '../../handover/late-return.ts';
+
 /** The academy paths that have practice runs. The Admin path has none (Admins and the role agents are not held by them). */
 export const PRACTICE_PATHS = ['cs', 'sales_in_person', 'sales_remote', 'field', 'finance', 'fleet', 'growth'] as const;
 export type PracticePath = (typeof PRACTICE_PATHS)[number];
@@ -19,7 +22,18 @@ export type Widget =
   /** a box to tick (must: the right state) */
   | { kind: 'check'; id: string; label: string; hint: string }
   /** photos to take (a tap takes a sample photo) */
-  | { kind: 'photos'; id: string; label: string; shots: string[]; hint: string };
+  | { kind: 'photos'; id: string; label: string; shots: string[]; hint: string }
+  /** REQ-789: the real price box of the renter portal (PriceBreakdown), with sample lines: only to read */
+  | { kind: 'price'; heading: string; lines: Array<{ charge_type: string; description: string; amount_cents: number }>; hst: number; total: number; totalLabel?: string; deposit?: number }
+  /** REQ-789: the real late return choice of the return screen and the booking (LateReturnChoice), with a sample late return */
+  | { kind: 'late'; id: string; late: LateReturn; answer: LateKey; hint: string }
+  /** REQ-789: before and after, as the renter's offer page shows what changed */
+  | { kind: 'changes'; heading: string; rows: Array<[string, string, string]> };
+
+/** REQ-789: a text or an email that reaches a phone in the run (a code pops up as the real phone shows it). */
+export interface Inbox { to: 'renter' | 'staff'; via: 'text' | 'email' | 'call'; from: string; subject?: string; body: string; code?: string }
+/** REQ-789: whose screen a step is on: the renter's phone or the staff portal. */
+export type Side = 'renter' | 'staff';
 
 /** A button of the screen. right: the one to press now; why: what pressing a wrong one would have done. */
 export interface Button { label: string; right?: boolean; why?: string; tone?: 'primary' | 'ghost' }
@@ -35,6 +49,10 @@ export interface Step {
   buttons: Button[];
   /** what the real portal would have done now (said after the step, never done) */
   result?: string;
+  /** REQ-789: the renter's phone or the staff portal (default: the staff portal) */
+  side?: Side;
+  /** REQ-789: texts and emails that arrive when the step opens */
+  inbox?: Inbox[];
 }
 export interface Run {
   code: string;
@@ -49,6 +67,10 @@ export interface Run {
   /** [file under web/src, label]: every label the run copies (practice.test.ts checks every one is still in that file) */
   labels: Array<[string, string]>;
   steps: Step[];
+  /** REQ-789: the renter of the run as the phone shows them (a run with renter steps) */
+  renter?: string;
+  /** REQ-789: the group on the academy list */
+  group?: string;
 }
 
 export type Values = Record<string, string | boolean | string[] | undefined>;
@@ -61,7 +83,12 @@ export const hasContact = (s: string) => /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(s) |
 /** Why a widget is not right yet (null: it is right, or it is only to read). */
 export function widgetProblem(w: Widget, v: Values): string | null {
   switch (w.kind) {
-    case 'info': return null;
+    case 'info': case 'price': case 'changes': return null;
+    case 'late': {
+      const c = lateValue(v[w.id]);
+      if (c.option !== w.answer) return w.hint;
+      return choiceProblem(c, w.late);
+    }
     case 'text': {
       const t = String(v[w.id] ?? '').trim();
       if (!t) return w.optional ? null : w.hint;
@@ -79,11 +106,27 @@ export function widgetProblem(w: Widget, v: Values): string | null {
   }
 }
 
+/** REQ-789: the late return choice as a step keeps it (a JSON string in the values). */
+export function lateValue(x: Values[string]): { option: LateKey | ''; days: string; amount: string; reason: string } {
+  const empty = { option: '' as const, days: '', amount: '', reason: '' };
+  if (typeof x !== 'string' || !x) return empty;
+  try { return { ...empty, ...(JSON.parse(x) as object) }; } catch { return empty; }
+}
+
+/** REQ-789: whose phone or screen each step is on, and which steps change it (the coach says so). */
+export const sideOf = (s: Step): Side => s.side ?? 'staff';
+export function switched(steps: readonly Step[], i: number): boolean { return i > 0 && sideOf(steps[i]!) !== sideOf(steps[i - 1]!); }
+
+/** REQ-789: the messages on a phone up to and including step i, newest first. */
+export function inboxAt(steps: readonly Step[], i: number, to: Side): Inbox[] {
+  return steps.slice(0, i + 1).flatMap((s) => s.inbox ?? []).filter((m) => m.to === to).reverse();
+}
+
 /** The first thing left to do on the step (its widget id and the hint), or null when every widget is right. */
 export function blocker(step: Step, v: Values): { id: string; hint: string } | null {
   for (const w of step.widgets) {
     const p = widgetProblem(w, v);
-    if (p) return { id: (w as { id: string }).id, hint: p };
+    if (p && 'id' in w) return { id: w.id, hint: p };
   }
   return null;
 }
