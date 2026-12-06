@@ -1,0 +1,28 @@
+CarmaCars  |  Pay
+
+========================================
+
+[Pay waiting]
+Your pay is ready to send
+
+Hi {{first_name}}. Your {{payout_what}} of {{payout_amount}} is approved, but we do not have a bank account for you yet.
+
+Waiting for you: {{payout_amount}}
+Sent by bank transfer once your account is confirmed.
+
+Add your Canadian bank account (institution, transit and account number) in your staff profile. An Admin confirms new details with you by phone before the first transfer, then your pay goes out.
+
+Add my bank account:
+{{bank_url}}
+
+We never ask for bank details by email or text. Only enter them in your staff profile.
+
+----------------------------------------
+
+If this notice looks wrong, tell an admin.
+
+Internal CarmaCars notice. It may contain customer information. Do not forward it.
+
+CarmaCars
+{{#if company_address}}{{company_address}}
+{{/if}}https://carmacars.ca/

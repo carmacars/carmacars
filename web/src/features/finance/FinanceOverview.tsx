@@ -15,7 +15,7 @@ export function FinanceOverview({ d: x, stripe, base, bookingBase }: { d: Dashbo
   const page = `${base}/finance`;
   const admin = base === '/admin';
   const links = {
-    payouts: admin ? '/admin/owner-money?tab=payouts' : '/staff/owner-money?tab=statements',
+    payouts: admin ? '/admin/owner-money?tab=payouts' : '/staff/owner-money?tab=payouts',
     refunds: `${base}/money?tab=refunds`,
     deposits: `${base}/money?tab=deposits`,
     insurers: admin ? '/admin/insurers?tab=invoices' : '/staff/money',

@@ -1,0 +1,32 @@
+CarmaCars  |  Payout
+
+========================================
+
+[Payout waiting]
+Your payout is ready to send
+
+Hi {{first_name}}. Your {{payout_what}} payout is approved, but we do not have a bank account for you yet.
+
+Waiting for you: {{payout_amount}}
+Sent by bank transfer once your account is confirmed.
+
+Add your Canadian bank account (institution, transit and account number) in your owner portal. We confirm new details with you by phone before the first transfer, then the payout goes out.
+
+Add my bank account:
+{{bank_url}}
+
+We never ask for bank details by email or text. Only enter them in your owner portal.
+
+----------------------------------------
+
+Help: reply to this email or call {{support_phone}}. We reply {{reply_time}}, day or night.
+
+You are receiving this because you have an owner account with CarmaCars. Notices about your vehicles, fees and payouts are always sent.
+
+Questions: {{contact_email}} or {{support_phone}}. {{opening_hours}}. We reply {{reply_time}}.
+
+{{payee_name}}
+{{#if company_address}}{{company_address}}
+{{/if}}https://carmacars.ca/
+{{#if instagram_url}}Instagram: {{instagram_url}}
+{{/if}}{{#if tiktok_url}}TikTok: {{tiktok_url}}{{/if}}

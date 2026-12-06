@@ -7136,3 +7136,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-793 All payouts go out through Airwallex: staff, partners and owners, approved at the Sunday Admin call
+- Status: in progress
+- Proof: supabase/migrations/6060_req793_airwallex_payouts.sql, web/src/server/airwallex-payouts.ts, web/src/server/payout-steps.ts
+- Test: supabase/tests/99_airwallex_payouts.sql, web/src/server/payout-steps.test.ts
+- Asked: Dec 6 (03:55, 03:57, 03:57 UTC)
+- Owner: "we have to set up all the payouts through Airwallex, and also the payouts for staff have to also happen, as well as partners and as well as the owners."
+- Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
+- Owner: "You can keep them switched on. It's okay. I trust that you're going to be able to build the payouts through Airwallex properly, and that you're not going to overpay anybody. But make sure that payments have to be approved during the Sunday admin calls first."
+- Rule: every payout (owner statements, staff pay runs with their commissions, referral partner commissions such as Boshi's hand-set split) is prepared each week as a payout run and shown on the Sunday Admin call deck. An Admin approves each payout during the call; only then the server sends it through Airwallex to the payee's verified Canadian bank account and follows it to paid or failed. The switch is on. Nothing is paid twice: each pay line, statement or commission belongs to one live payout, the amount is checked against it just before sending, and Airwallex's request id makes a retry safe. A failed transfer goes back into the next run for approval again. Owners keep paying invoices by bank debit; a debit that fails goes to arrears and comes out of the owner's next statement payout (existing statement rule).
+- Done when: a payout run is built before the call, approving it in the call sends it through Airwallex, the payee gets the paid email and the Admin sees the status; approving outside the call is refused; a second send of the same payout or pay line is refused by the database.
