@@ -8307,13 +8307,13 @@
     "id": "REQ-689",
     "title": "Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification\"",
     "rule": "Stripe, Helcim and every other service no longer used are removed from the site, portals, settings, guides and connector. Past Stripe records stay readable. While card payments are off, no card charge buttons (Collect, Record card payment) show.",
     "done_when": "A sweep finds no Stripe, Helcim or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "Dec 6 branch claude/project-thread-4vmu7x: Stripe, Helcim, S700 reader and Telnyx fax adapters, webhooks, card scripts, connector tools, Finance tiles, Unlinked Stripe, dispute staging, deploy steps and the native Stripe sheet removed; Airwallex is the only card processor. Owner bank debit (Stripe only) falls back to the next payout until it is rebuilt on Airwallex (migration 6050). scripts/services-allow.json shrunk (Stripe 128 to 64 files, mostly kept DB function names; Helcim 33 to 1; Telnyx 7 to 0).",
+    "test": "supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
   },
   {
     "id": "REQ-690",

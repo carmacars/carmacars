@@ -6644,13 +6644,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A live, just-submitted lead sorts above older ones; a test covers the score.
 
 ### REQ-689 Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 6 branch claude/project-thread-4vmu7x: Stripe, Helcim, S700 reader and Telnyx fax adapters, webhooks, card scripts, connector tools, Finance tiles, Unlinked Stripe, dispute staging, deploy steps and the native Stripe sheet removed; Airwallex is the only card processor. Owner bank debit (Stripe only) falls back to the next payout until it is rebuilt on Airwallex (migration 6050). scripts/services-allow.json shrunk (Stripe 128 to 64 files, mostly kept DB function names; Helcim 33 to 1; Telnyx 7 to 0).
+- Test: supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts
 - Asked: Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification"
 - Rule: Stripe, Helcim and every other service no longer used are removed from the site, portals, settings, guides and connector. Past Stripe records stay readable. While card payments are off, no card charge buttons (Collect, Record card payment) show.
 - Done when: A sweep finds no Stripe, Helcim or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.
+- Owner (Dec 6, on owner bank debit): "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex." Until the pre-authorized debit runs on Airwallex (its own REQ), a debit that comes due cannot run, so its invoice is collected from the next payout (no Late Fee, no arrears flag).
 
 ### REQ-690 Lead routing: Admin and VAs 10 minutes, managers 5, then all Sales; call before contact; 15 minute claim; extensions are leads
 - Status: not started

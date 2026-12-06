@@ -1,4 +1,4 @@
-// REQ-741: the connector's Airwallex reads, beside what the site recorded (mirrors helcim-inspect.ts). Read only: nothing
+// REQ-741: the connector's Airwallex reads, beside what the site recorded (beside the site's own records). Read only: nothing
 // here charges, captures or refunds. Only a card's brand and last four digits are returned, never a token or a secret.
 // Pure apart from the reads given to it (unit tested with a faked Airwallex: airwallex.test.ts).
 import type { AwxIntent, AwxList, AwxSettlement, AwxSettlementRecord } from '../../integrations/payments/airwallex-api.ts';
@@ -65,4 +65,15 @@ export function payoutOf(s: AwxSettlement, records: AwxSettlementRecord[]) {
   });
   const day = String(s.settled_at ?? s.estimated_settled_at ?? s.created_at ?? '').slice(0, 10);
   return { ref: s.id, paid_on: day, amount_cents: cents(s.amount), items };
+}
+
+/** The database's plan for a payment no booking started (the database's untied plan, shared by every processor). */
+export interface PlanAnswer { ok: boolean; as?: 'rental' | 'deposit' | 'rental_deposit'; rental_cents?: number; deposit_cents?: number; reason?: string; booking_number?: string }
+const dollars = (c: number) => `$${(c / 100).toFixed(2)}`;
+/** airwallex_record_preview's words for an untied payment (a payment link or a dashboard charge). */
+export function untiedWillDo(id: string, amountCents: number, bookingNumber: string, plan: PlanAnswer): string {
+  const what = plan.as === 'rental' ? 'the rental and fees' : plan.as === 'deposit' ? 'the deposit (kept as captured)'
+    : `the rental and fees (${dollars(plan.rental_cents ?? 0)}) and the deposit (${dollars(plan.deposit_cents ?? 0)}, kept as captured)`;
+  return `${id} (${dollars(amountCents)}) is untied: Airwallex has no booking on it (a payment link or a charge in the Airwallex dashboard). It will be linked to ${bookingNumber} as ${what}, `
+    + 'recorded as a card payment taken outside the site (Link a payment taken outside the platform), audited. Nothing is charged, captured or refunded.';
 }

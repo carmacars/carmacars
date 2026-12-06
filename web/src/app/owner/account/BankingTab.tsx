@@ -1,13 +1,12 @@
 import { Dl } from '@/features/portal/Blocks';
 import { day } from '@/features/owner/Blocks';
 import { PayoutForm } from '@/features/owner/OwnerForms';
-import { DebitSetupForm } from '@/features/owner/DebitSetupForm';
-import { MandateBlock } from '@/features/owner/OwnerPayForm';
+import { MandateBlock } from '@/features/owner/MandateBlock';
 import { money } from '@/lib/format';
 import type { OwnerCtx } from '@/features/owner/ctx';
 
 // Account > Banking: where we pay you, and how your fees are paid.
-export function BankingTab({ home, cardsOn = true }: OwnerCtx & { cardsOn?: boolean }) {
+export function BankingTab({ home }: OwnerCtx) {
   const current = home.payout_accounts.find((a) => a.is_current);
   const waiting = home.payout_accounts.filter((a) => !a.verified_at);
   const d = home.auto_debit;
@@ -27,10 +26,9 @@ export function BankingTab({ home, cardsOn = true }: OwnerCtx & { cardsOn?: bool
                 ['Next debit', d.next_debit_on ? `${money(d.next_debit_cents, { cents: true })} on ${day(d.next_debit_on)}` : `None scheduled. Notices go out on ${day(d.next_notice_on)} for the ${day(d.next_cycle_on)} debit.`],
                 ...(d.processing_cents > 0 ? [['Processing', money(d.processing_cents, { cents: true })] as [string, string]] : []),
                 ...(d.paused ? [['Status', 'Paused by CarmaCars. Pay your invoices from their page.'] as [string, string]] : [])]} />
-            ) : d.pending_setup ? (
-              <p className="pt-note" data-testid="debit-pending">Your bank account is being confirmed by Stripe with two small deposits. Follow the email from Stripe to finish; until then, pay your invoices from their page.</p>
-            ) : (
-              <p className="small" data-testid="debit-missing">Your fees are paid by pre-authorized debit on the {d.terms.debit_day_text} of each month. Set it up once and we debit each invoice on that day, with a notice {d.notice_days} days before.</p>
+            ) : null}
+            {d.mandate ? <p className="small muted" data-testid="debit-moving">Automatic debit is moving to a new payment processor. Until it is ready, a debit that comes due is taken from your next payout instead.</p> : (
+              <p className="small" data-testid="debit-missing">Automatic debit is moving to a new payment processor. Until it is ready, an invoice due by debit comes off your next payout, or you pay it by card or e-Transfer from its page.</p>
             )}
             {d.mandate && (
               <details className="ow-agreement" id="agreement" data-testid="pad-in-force"><summary className="link">The pre-authorized debit agreement you accepted</summary>
@@ -38,8 +36,6 @@ export function BankingTab({ home, cardsOn = true }: OwnerCtx & { cardsOn?: bool
                 <p className="small muted">We emailed you a confirmation of it when your bank account was set up.</p>
               </details>
             )}
-            {/* r50 hotfix2: the debit is set up through the card processor: not offered while it is off */}
-            {d.enabled && cardsOn && <DebitSetupForm ownerType={home.owner.owner_type} terms={d.terms} replace={d.mandate} holderName={home.owner.owner_type === 'corporation' ? (home.owner.corporation_name ?? home.owner.legal_name) : home.owner.legal_name} />}
           </section>
           <section className="pt-card" aria-labelledby="ow-pm"><h2 className="d4" id="ow-pm">Saved payment methods</h2>
             {home.payment_methods.length ? <Dl rows={home.payment_methods.map((m) => [m.kind === 'card' ? 'Card' : 'Pre-authorized debit', `${m.brand_or_bank ?? ''} ending ${m.last4 ?? ''}${m.is_default ? ', default' : ''}${m.status === 'pending' ? ', being confirmed' : ''}`.trim()])} />

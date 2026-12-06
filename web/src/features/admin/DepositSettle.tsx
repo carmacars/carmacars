@@ -83,7 +83,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
     if (r.charged_to_card_cents > 0) parts.push(`${$(r.charged_to_card_cents)} charged to the card on file`);
     const failed = r.money.filter((m) => !m.ok);
     const bal = r.balance && r.balance.open_cents > 0 ? ` ${$(r.balance.open_cents)} is still owed: ${r.balance.action === 'pay_link' ? 'a pay link went to the renter by email and text' : r.balance.action === 'charge_card' ? 'the card on file is being charged' : 'Finance has a task to collect it'}.` : '';
-    return `Settled: ${parts.join(', ')}.${bal}${failed.length ? ' Stripe did not take one step yet: it is tried again by itself, and Finance gets a task if it keeps failing.' : ''}`;
+    return `Settled: ${parts.join(', ')}.${bal}${failed.length ? ' The card processor did not take one step yet: it is tried again by itself, and Finance gets a task if it keeps failing.' : ''}`;
   };
 
   const submit = () => start(async () => {

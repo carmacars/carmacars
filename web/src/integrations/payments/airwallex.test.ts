@@ -159,7 +159,7 @@ test('deposit hold on the saved card: a pre_auth up to 30 days; a declined card 
   assert.equal(none.lastErrorCode, 'no_saved_card');
 });
 
-test('release a hold, refund a payment (never more than was paid), Stripe ids are refused by name', async () => {
+test('release a hold, refund a payment (never more than was paid), ids of the old processor are refused', async () => {
   const { a, fake } = setup();
   const i = await a.createStaffIntent({ amountCents: 30000, customerId: 'cus_1', capture: 'manual', description: 'Deposit', metadata: { booking_id: 'b1' }, idempotencyKey: 'payreq:1' });
   renterPays(fake, i.id, true);
@@ -171,7 +171,7 @@ test('release a hold, refund a payment (never more than was paid), Stripe ids ar
   await assert.rejects(a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 20000, idempotencyKey: 'r1', metadata: {} }), /greater than the charge/);
   const r = await a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 4000, idempotencyKey: 'r2', metadata: { refund_id: 'x' } });
   assert.deepEqual([r.status, r.amountCents], ['pending', 4000]);
-  await assert.rejects(a.retrieveIntent('pi_123'), /Stripe/);
+  await assert.rejects(a.retrieveIntent('pi_123'), /old card processor/);
   await assert.rejects(a.createCardSetup({ customerId: 'c', description: 'x', metadata: {}, idempotencyKey: 'k' }), /not available with Airwallex/);
 });
 

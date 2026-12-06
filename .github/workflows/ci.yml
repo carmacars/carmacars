@@ -576,9 +576,9 @@ jobs:
           # 0321: the photos' address when set as a repository variable (a CDN or another host); else the storage's own
           NEXT_PUBLIC_VEHICLE_PHOTOS_URL: ${{ vars.NEXT_PUBLIC_VEHICLE_PHOTOS_URL }}
         run: $RUN "Cloudflare" scripts/deploy/cloudflare.sh token resources subdomain turnstile dns images
-      - name: Migrations (new ones only), Auth settings, Stripe webhook, outbox sender, owner debit, calendar sync, SMS hook secret
+      - name: Migrations (new ones only), Auth settings, outbox sender, calendar sync, SMS hook secret
         continue-on-error: ${{ inputs.emergency == true }}
-        run: $RUN "Supabase" scripts/deploy/supabase.sh migrate templates auth stripe outbox debit calsync smshook
+        run: $RUN "Supabase" scripts/deploy/supabase.sh migrate templates auth outbox calsync smshook
       - name: The Quo phone line (the key, our webhook for the CarmaCars number and its signing secret; never another account)
         if: inputs.environment == 'production'
         continue-on-error: true
@@ -623,7 +623,6 @@ jobs:
             # on the company's server: the session cookie keeps the hosted project's name (scripts/deploy/supabase.sh secrets)
             if [ -n "${NEXT_PUBLIC_SUPABASE_AUTH_COOKIE:-}" ]; then echo "NEXT_PUBLIC_SUPABASE_AUTH_COOKIE=$NEXT_PUBLIC_SUPABASE_AUTH_COOKIE"; fi
             echo "NEXT_PUBLIC_VEHICLE_PHOTOS_URL=$NEXT_PUBLIC_VEHICLE_PHOTOS_URL"
-            echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
             echo "TURNSTILE_PROVIDER=$TURNSTILE_PROVIDER"
             echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY"
             echo "PAYMENTS_PROVIDER=airwallex"
@@ -650,8 +649,7 @@ jobs:
         run: |
           umask 077
           f="$RUNNER_TEMP/worker-secrets.json"
-          jq -n '{SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY,
-                  STRIPE_WEBHOOK_SECRET: env.STRIPE_WEBHOOK_SECRET, LINK_SIGNING_KEY: env.LINK_SIGNING_KEY,
+          jq -n '{SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY, LINK_SIGNING_KEY: env.LINK_SIGNING_KEY,
                   PAYOUT_ENCRYPTION_KEY: env.PAYOUT_ENCRYPTION_KEY,
                   NEXT_PUBLIC_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY: env.NEXT_PUBLIC_SUPABASE_ANON_KEY}
                  + (if env.SUPABASE_JWT_SECRET then {SUPABASE_JWT_SECRET: env.SUPABASE_JWT_SECRET} else {} end)
