@@ -45,6 +45,7 @@ jobs:
           git fetch --no-tags origin "${{ inputs.base }}"
           scripts/check-text.sh
           node scripts/check-migrations.mjs
+          node scripts/check-test-budget.mjs
           node scripts/check-notification-map.mjs
           node scripts/check-date-safe.mjs --base "origin/${{ inputs.base }}"
       - name: Which tests this change touches

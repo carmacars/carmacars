@@ -68,7 +68,13 @@ fresh, runs the CI gates, the touched database tests and the touched browser tes
   minutes are skipped. A cache made on one branch is visible to that branch and to main, not to other branches.
 - branch-check.yml runs one to three of the 16 browser jobs' worth of tests, not all.
 
-## Not changed, with the cost
+## Dec 6: the suite cut and the AI review (REQ-789)
+
+Abbas asked for the cut on Dec 6. The browser suite is now 4 jobs of the critical flows; page crawls, links, copy and SEO
+moved to the nightly audits.yml; the AI review and AI fix jobs in ci.yml fix reds before a deploy. docs/testing.md has the
+review, the before and after counts and the rules.
+
+## Not changed on Dec 5, with the cost (superseded by REQ-789 above)
 
 - The 16 browser jobs still take 25 to 50 minutes each, because every job builds its own stack (about 4 minutes) and runs
   1/8 of the browser tests at 2 widths plus an audit. Cutting that further needs cutting tests or runners, which Abbas has not

@@ -8,9 +8,9 @@ name: ci
 #                        documentation changed (docs/**, *.md). A newer push to the same branch cancels the older run.
 #   pull_request         into those branches: the same fast gates. A pull_request run (not pull_request_target) gets a
 #                        read-only token and no secrets, so a fork's code cannot reach them; deploy runs only on Run workflow.
-#   Run workflow         deploy = true: the fast gates, then the full suite (Worker build, every end-to-end test at
-#                        375 and 1440 with axe, link check, copy lint, crawl as every role, SEO, emails with
-#                        database values), then the deploy. full = true without deploy: the same checks, no deploy.
+#   Run workflow         deploy = true: the fast gates, then the full suite (Worker build, the critical browser flows at
+#                        375 and 1440 with axe, emails with database values), the AI review, then the deploy.
+#                        full = true without deploy: the same checks, no deploy.
 #                        checks = false skips both (re-deploy of a commit that already passed).
 #   the fast gates       fast (text check, lint, types, unit tests, generated types) beside the database suite: db-base
 #                        (every migration and the base tests, once) and then the db slices (each restores db-base's
@@ -137,6 +137,9 @@ jobs:
       - name: Applied migrations are never edited (names, numbers, history; docs/engineering-rules.md)
         working-directory: .
         run: node scripts/check-migrations.mjs
+      - name: The test suite stays inside its budget (REQ-789; docs/testing.md)
+        working-directory: .
+        run: node scripts/check-test-budget.mjs
       - name: Nightly cleanup removes only test reports and guide screenshots; finished helper worktrees go and the disk floor alerts (REQ-115, REQ-275)
         working-directory: .
         run: |
@@ -184,7 +187,7 @@ jobs:
   # took 21, 32 and 34 minutes, run 45966681110 26, 31 and 55. Now:
   #   db-base   every migration and the base files once (they build on each other's data, so in order, in one job),
   #             then pg_dump of that database as an artifact. Its assertions are the base files' results.
-  #   db        6 slices (with fast, at most 7 jobs at once on a push; a deploy run adds the 16 e2e jobs): each restores that database (pg_restore, under a minute) and runs its release files 99_*.
+  #   db        6 slices (with fast, at most 7 jobs at once on a push; a deploy run adds the 4 e2e jobs): each restores that database (pg_restore, under a minute) and runs its release files 99_*.
   #             The split comes from the seconds each file took in the last run (supabase/tests/timings.json, refreshed
   #             through the Actions cache by db-suite), longest first to the lightest slice (scripts/test-slices.mjs).
   #             A 99_ file must not need the data or the settings of another 99_ file.
@@ -316,46 +319,26 @@ jobs:
           key: db-timings-${{ github.run_id }}
 
   # ---------------------------------------------------------------- the full suite (deploy, or full = true)
-  # Sixteen jobs side by side (one job used to run everything in turn: 2.5 to 3.7 hours; eight jobs: 20 to 43 minutes,
-  # the slowest an e2e quarter of 17 minutes followed by an Admin crawl part of 18). Each brings up its own local
-  # stack, Worker build and server (.github/actions/full-stack, about 4 minutes), runs an eighth of the end-to-end tests
-  # at one width (375 or 1440, with axe), and then, against the same server and the data its tests left, as the one job
-  # did: the emails with database values (every job: together they render every email the tests queued) and its share
-  # of the audits below (link check, copy lint, crawl as every role with Admin in 6 parts, SEO): one heavy audit a job.
-  # The job named full waits for all sixteen and fails when one did, so deploy still needs full (and fast, db-suite).
-  # docs/ci-minutes.md.
+  # REQ-789 (Dec 6): the browser suite is only the critical flows (book, pay, sign, staff call, sign-in and roles, the
+  # money panels, the connector's preview then confirm; docs/testing.md lists them). Four jobs: each brings up its own
+  # local stack, Worker build and server (.github/actions/full-stack, about 5 minutes), runs half of the browser tests at
+  # one width (375 or 1440, with axe), then renders the emails its tests queued with database values.
+  # The page crawls (every role), link check, copy lint and SEO audit no longer gate a deploy: they ran 5 to 30 minutes
+  # per job and found wording and SEO details, not broken money or access. They run every night in audits.yml and
+  # report there. The job named full waits for the four and fails when one did; deploy needs full.
   e2e:
-    name: e2e ${{ matrix.project }} ${{ matrix.shard }}/8${{ inputs.e2e_grep == '' && format(', {0}', matrix.label) || '' }}
-    # needs fast: run 47485059087 (Dec 5) failed the text check in 19 seconds while sixteen e2e jobs went on for 25 to 46
-    # minutes each. The cheap gates now stop the expensive ones before they start (REQ-783).
+    name: e2e ${{ matrix.project }} ${{ matrix.shard }}/2
+    # needs fast: run 47485059087 (Dec 5) failed the text check in 19 seconds while the e2e jobs went on for 25 to 46
+    # minutes each. The cheap gates stop the expensive ones before they start (REQ-783).
     needs: fast
     if: github.event_name == 'workflow_dispatch' && inputs.checks && (inputs.deploy || inputs.full)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # Timings of run 43215627781 (8 jobs): setup 2.5-4 min, e2e quarters 8-17 (so eighths about 4-9), link check 6,
-        # copy lint 9, SEO 9, crawl Admin quarters 10-18, va_cs with va_fleet 19.5, va_sales 11, va_finance 10.5, anon 8,
-        # field 3.6, renter 2.8, owner and investor 2 each. Every test still runs once at each width (shard i/8), and
-        # every audit and role is in exactly one job; the Admin crawl is in 6 parts (crawl-roles.mjs --part i/6).
-        include:
-          - { project: phone-375, shard: 1, label: 'link check, crawl owner', links: true, roles: owner, part: '1/1' }
-          - { project: phone-375, shard: 2, label: 'crawl anon, investor', roles: 'anon,investor', part: '1/1' }
-          - { project: phone-375, shard: 3, label: 'copy lint', copy: true }
-          - { project: phone-375, shard: 4, label: 'SEO', seo: true }
-          - { project: phone-375, shard: 5, label: 'crawl va_finance', roles: va_finance, part: '1/1' }
-          - { project: phone-375, shard: 6, label: 'crawl admin 1 of 6', roles: admin, part: '1/6' }
-          - { project: phone-375, shard: 7, label: 'crawl admin 2 of 6', roles: admin, part: '2/6' }
-          - { project: phone-375, shard: 8, label: 'crawl field', roles: field, part: '1/1' }
-          - { project: desktop-1440, shard: 1, label: 'crawl va_sales', roles: va_sales, part: '1/1' }
-          - { project: desktop-1440, shard: 2, label: 'crawl admin 3 of 6', roles: admin, part: '3/6' }
-          - { project: desktop-1440, shard: 3, label: 'crawl admin 4 of 6', roles: admin, part: '4/6' }
-          - { project: desktop-1440, shard: 4, label: 'crawl va_cs', roles: va_cs, part: '1/1' }
-          - { project: desktop-1440, shard: 5, label: 'crawl va_fleet', roles: va_fleet, part: '1/1' }
-          - { project: desktop-1440, shard: 6, label: 'crawl admin 5 of 6', roles: admin, part: '5/6' }
-          - { project: desktop-1440, shard: 7, label: 'crawl admin 6 of 6', roles: admin, part: '6/6' }
-          - { project: desktop-1440, shard: 8, label: 'crawl renter', roles: renter, part: '1/1' }
+        project: [phone-375, desktop-1440]
+        shard: [1, 2]
     defaults:
       run:
         working-directory: web
@@ -363,63 +346,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/full-stack
         with:
-          save-caches: ${{ matrix.project == 'phone-375' && matrix.shard == 3 }}
-      # r38: the Worker build of the full-stack step, run in workerd (wrangler dev, local mode, no secrets): health, home,
-      # sign-in and a car page answer without a 5xx or a Worker crash. The tests above run next start, never the Worker, so
-      # Nov 11's Error 1101 (Next 16.4.6: "Unexpected loadManifest(preview-props.json)") passed them all. One job is enough
-      # (every job builds the same Worker); about a minute. deploy needs full, which needs this job.
-      - name: Worker runtime smoke (workerd)
-        # Dec 5: off (owner's decision card). No Worker is deployed (REQ-164) and the bundle is over Cloudflare's 64 MiB limit
-        if: false && matrix.project == 'desktop-1440' && matrix.shard == 4
-        timeout-minutes: 6
-        run: ../.github/ci-run.sh "Worker smoke" node scripts/worker-smoke.mjs
+          save-caches: ${{ matrix.project == 'phone-375' && matrix.shard == 1 }}
       - name: End to end, accessibility
         env:
           BASE_URL: http://localhost:3000
           PW_BLOB: ${{ matrix.project }}-${{ matrix.shard }}
           E2E_GREP: ${{ inputs.e2e_grep }}
         run: |
-          set +e; ../.github/ci-run.sh "End to end" npx playwright test --project ${{ matrix.project }} --shard ${{ matrix.shard }}/8 --max-failures=40 ${E2E_GREP:+--pass-with-no-tests --grep "$E2E_GREP"} | tee /tmp/e2e.log; s=${PIPESTATUS[0]}
-          echo "::notice title=e2e ${{ matrix.project }} ${{ matrix.shard }}/8::$(sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' /tmp/e2e.log | grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run)' | sed -E 's/^ +//' | paste -sd ';' -)"; exit $s
+          set +e; ../.github/ci-run.sh "End to end" npx playwright test --project ${{ matrix.project }} --shard ${{ matrix.shard }}/2 --max-failures=20 ${E2E_GREP:+--pass-with-no-tests --grep "$E2E_GREP"} | tee /tmp/e2e.log; s=${PIPESTATUS[0]}
+          echo "::notice title=e2e ${{ matrix.project }} ${{ matrix.shard }}/2::$(sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' /tmp/e2e.log | grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run)' | sed -E 's/^ +//' | paste -sd ';' -)"; exit $s
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: blob-e2e-${{ matrix.project }}-${{ matrix.shard }}
           retention-days: 1
           path: web/blob-report
-      - name: Settle
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && true }}
-        # the local server rebuilds public pages on a 10 s tick, twice after a fleet change (the confirm pass):
-        # let the last e2e change settle before the pages are crawled
-        run: sleep 25
-      - name: Link check
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && matrix.links }}
-        run: |
-          s=0
-          npm run -s check:links > /tmp/links.log 2>&1 || s=1; tail -n 40 /tmp/links.log
-          echo "::notice title=links::$(grep -E '^linkcheck' /tmp/links.log | paste -sd ';' -)"
-          if [ $s -ne 0 ]; then echo "::error title=links failed::$(grep -vE '^linkcheck:' /tmp/links.log | head -n 25 | cut -c1-300 | paste -sd ';' -)"; fi
-          exit $s
-      - name: Copy lint
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && matrix.copy }}
-        run: |
-          s=0
-          npm run -s check:copy > /tmp/copy.log 2>&1 || s=1; tail -n 40 /tmp/copy.log
-          echo "::notice title=copy::$(grep -E '^copylint' /tmp/copy.log | paste -sd ';' -)"
-          if [ $s -ne 0 ]; then echo "::error title=copy lint failed::$(grep -vE '^copylint:' /tmp/copy.log | head -n 25 | cut -c1-300 | paste -sd ';' -)"; fi
-          exit $s
-      - name: Crawl as ${{ matrix.roles }} ${{ matrix.part }}
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && matrix.roles }}
-        run: |
-          set +e; ../.github/ci-run.sh "Crawl" node tests/lint/crawl-roles.mjs --per-shape 1 --roles ${{ matrix.roles }} --part ${{ matrix.part }} --out reports/crawl.json > /tmp/crawl.log; s=$?
-          tail -n 40 /tmp/crawl.log; echo "::notice title=crawl::$(grep -E '^crawl' /tmp/crawl.log | sed -E 's/ +/ /g' | paste -sd ';' -)"; exit $s
-      - name: SEO
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && matrix.seo }}
-        run: |
-          set +e; ../.github/ci-run.sh "SEO" node tests/lint/seo-audit.mjs > /tmp/seo.log; s=$?
-          tail -n 40 /tmp/seo.log; echo "::notice title=seo::$( (head -n 3 /tmp/seo.log; tail -n 3 /tmp/seo.log) | paste -sd ';' -)"; exit $s
       - name: Emails with database values
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && true }}
+        if: ${{ !cancelled() && inputs.e2e_grep == '' }}
         run: |
           set +e; ../.github/ci-run.sh "Emails" node tests/lint/emails-db.mjs --no-shots > /tmp/emails.log; s=$?
           tail -n 40 /tmp/emails.log; echo "::notice title=emails::$(grep -E '^emails' /tmp/emails.log | paste -sd ';' -)"; exit $s
@@ -433,7 +376,7 @@ jobs:
             web/reports
             /tmp/serve.log
 
-  # the sixteen reports as one: the same "e2e" notice as one run (passed, failed, flaky, skipped), and reports/e2e.json
+  # the four reports as one: the same "e2e" notice as one run (passed, failed, flaky, skipped), and reports/e2e.json
   e2e-report:
     needs: e2e
     if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
@@ -486,7 +429,7 @@ jobs:
           CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" node tests/lint/lighthouse.mjs
           jq -r 'to_entries[] | "::notice title=lighthouse::\(.key) performance \(.value.performance), accessibility \(.value.accessibility), best practices \(.value.bestPractices), SEO \(.value.seo); LCP \(.value.lcp), CLS \(.value.cls), TBT \(.value.tbt)"' reports/lighthouse.json
 
-  # The full suite passed: all sixteen jobs succeeded. deploy needs this job, as it needed the one full job before.
+  # The full suite passed: all four jobs succeeded. deploy needs this job, as it needed the one full job before.
   full:
     needs: e2e
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.checks && (inputs.deploy || inputs.full) }}
@@ -496,15 +439,206 @@ jobs:
       - name: Every job of the full suite passed
         run: |
           echo "full suite: ${{ needs.e2e.result }}"
-          [ "${{ needs.e2e.result }}" = success ] || { echo "::error title=full suite failed::one of the sixteen jobs failed (${{ needs.e2e.result }}); see its annotations"; exit 1; }
+          [ "${{ needs.e2e.result }}" = success ] || { echo "::error title=full suite failed::one of the e2e jobs failed (${{ needs.e2e.result }}); see its annotations"; exit 1; }
+
+  # ---------------------------------------------------------------- AI review and AI fix (REQ-789)
+  # Claude Code on the owner's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`; no
+  # API key, no per-call bill). Only on pushes and Run workflow on the integration branches of this repository, never on a
+  # pull request (a fork's code never meets the token). Without the secret both jobs pass with a notice.
+  #   ai-review  beside the tests: reviews the commits since the last reviewed one (tag ai-reviewed/<branch>) for bugs,
+  #              security, privacy, money and migration faults (.github/ai/review.md), and fixes the sure ones. A fix it
+  #              pushes ends this run (the deploy waits) and starts the same run again on the fixed head. A sure defect
+  #              it cannot fix fails the job, so deploy does not run.
+  #   ai-fix     after the tests, only when fast, the database suite or the full suite failed: reads the failures, fixes
+  #              the causes, re-runs what failed, pushes and starts the same run again (deploy too, when this was a
+  #              deploy run). At most 3 AI commits in a row on a branch; then a person is needed.
+  # Every AI commit passes scripts/ai-guard.sh before the push: no CI or rules files, no test deleted, skipped or focused,
+  # no applied migration edited. The workflow pushes, never the AI.
+  ai-review:
+    name: AI review
+    if: >-
+      github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.checks)
+      && (github.ref_name == 'main' || github.ref_name == 'r50-hotfix2' || startsWith(github.ref_name, 'release/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write   # the fix commit and the ai-reviewed tag
+      actions: write    # starts the run again after a fix
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: What to review
+        id: range
+        env:
+          HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tag="ai-reviewed/${GITHUB_REF_NAME}"
+          git fetch -q --tags origin "+refs/heads/main:refs/remotes/origin/main" || true
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null && git merge-base --is-ancestor "refs/tags/$tag" HEAD; then base="$(git rev-parse "refs/tags/$tag^{commit}")"
+          else base="$(git merge-base HEAD origin/main)"; fi
+          n="$(git diff --name-only "$base"..HEAD -- . ':!docs' ':!*.md' ':!web/src/generated' ':!emails/shots' | wc -l)"
+          ai="$(git log -3 --format=%B HEAD | grep -c '^AI-Fix:' || true)"
+          echo "base=$base" >> "$GITHUB_OUTPUT"; echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != true ]; then echo "::notice title=AI review::skipped: no CLAUDE_CODE_OAUTH_TOKEN secret"; echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$n" = 0 ]; then echo "::notice title=AI review::nothing new since $base"; echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$ai" -ge 3 ]; then echo "::warning title=AI review::the last 3 commits are AI commits; skipped"; echo "run=false" >> "$GITHUB_OUTPUT"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; echo "AI review of $n files, $base..$(git rev-parse HEAD)"; fi
+      - uses: actions/setup-node@v4
+        if: steps.range.outputs.run == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Packages and PostgreSQL 16 (so the review can run the tests it touches)
+        if: steps.range.outputs.run == 'true'
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          cd web && npm ci --no-audit --no-fund
+      - name: Claude reviews
+        if: steps.range.outputs.run == 'true'
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f   # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: '*'   # push and Run workflow need write access; github-actions starts the re-run
+          prompt: >-
+            Read .github/ai/review.md and follow it exactly. BASE=${{ steps.range.outputs.base }}
+            HEAD=${{ github.sha }} BRANCH=${{ github.ref_name }}.
+          claude_args: >-
+            --model ${{ vars.AI_REVIEW_MODEL || 'claude-sonnet-5-5' }} --max-turns 120
+            --allowedTools Bash,Read,Edit,Write,Glob,Grep --disallowedTools 'Bash(git push:*)'
+      - name: Check, push, start the run again (or record the review)
+        if: steps.range.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.range.outputs.base }}
+          TAG: ${{ steps.range.outputs.tag }}
+          IN_DEPLOY: ${{ inputs.deploy || false }}
+          IN_FULL: ${{ inputs.full || false }}
+          IN_ENV: ${{ inputs.environment || 'production' }}
+        run: |
+          r=/tmp/ai-review.json; [ -f $r ] || echo '{"fixed":[],"blocking":[],"notes":"no report written"}' > $r
+          { echo "### AI review ($BASE..${GITHUB_SHA::9})"; jq -r '"Fixed:", (.fixed[]|"- "+.), "Blocking:", (.blocking[]|"- "+.), "Notes: "+(.notes//"")' $r; } >> "$GITHUB_STEP_SUMMARY"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            scripts/ai-guard.sh "$GITHUB_SHA" || { echo "::error title=AI review::its fix broke a guard rule; nothing pushed"; exit 1; }
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME" || { echo "::warning title=AI review::the branch moved; the fix was not pushed, the next run reviews again"; exit 1; }
+            git tag -f "$TAG" HEAD && git push -f origin "refs/tags/$TAG"
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gh workflow run ci.yml --ref "$GITHUB_REF_NAME" -f deploy="$IN_DEPLOY" -f full="$IN_FULL" -f environment="$IN_ENV"
+            else gh workflow run ci.yml --ref "$GITHUB_REF_NAME"; fi
+            echo "::error title=AI review::fixes pushed ($(git rev-parse --short HEAD)); this run stops and the same run starts on the fixed head"; exit 1
+          fi
+          git tag -f "$TAG" HEAD && git push -f origin "refs/tags/$TAG"
+          b="$(jq '.blocking|length' $r)"
+          [ "$b" = 0 ] || { echo "::error title=AI review::$(jq -r '.blocking|join("; ")' $r)"; exit 1; }
+
+  ai-fix:
+    name: AI fix
+    needs: [fast, db-base, db-suite, full]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request'
+      && (needs.fast.result == 'failure' || needs.db-suite.result == 'failure' || needs.full.result == 'failure')
+      && (github.ref_name == 'main' || github.ref_name == 'r50-hotfix2' || startsWith(github.ref_name, 'release/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Attempts and the failures
+        id: pre
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ai="$(git log -3 --format=%B HEAD | grep -c '^AI-Fix:' || true)"
+          if [ "$HAS_TOKEN" != true ]; then echo "::notice title=AI fix::skipped: no CLAUDE_CODE_OAUTH_TOKEN secret"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$ai" -ge 3 ]; then echo "::error title=AI fix::3 AI commits in a row and still red: a person is needed"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 1; fi
+          mkdir -p /tmp/ci
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion=="failure") | [.id,.name] | @tsv' > /tmp/ci/jobs.tsv
+          while IFS=$'\t' read -r id name; do
+            echo "=================== $name"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" 2>/dev/null | sed -e 's/^[0-9TZ:.-]* //' | grep -vE '^\s*$' | grep -E -B2 -A8 'FAILED|✘|Error|error|failed|##\[error\]' | tail -n 400
+          done < /tmp/ci/jobs.tsv > /tmp/ci/failures.log
+          echo "failing jobs: $(cut -f2 /tmp/ci/jobs.tsv | paste -sd ',' -)"; wc -c /tmp/ci/failures.log
+          echo "run=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.pre.outputs.run == 'true' && needs.db-base.result == 'success'
+        with:
+          name: db-base
+          path: ${{ runner.temp }}/db-base
+      - uses: actions/download-artifact@v4
+        if: steps.pre.outputs.run == 'true'
+        continue-on-error: true
+        with:
+          pattern: full-suite-*
+          path: /tmp/ci/reports
+      - name: PostgreSQL 16
+        if: steps.pre.outputs.run == 'true'
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      # the browser tests need the stack and the server; brought up only when the full suite failed
+      - uses: ./.github/actions/full-stack
+        if: steps.pre.outputs.run == 'true' && needs.full.result == 'failure'
+      - uses: actions/setup-node@v4
+        if: steps.pre.outputs.run == 'true' && needs.full.result != 'failure'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Packages
+        if: steps.pre.outputs.run == 'true' && needs.full.result != 'failure'
+        run: cd web && npm ci --no-audit --no-fund
+      - name: Claude fixes
+        if: steps.pre.outputs.run == 'true'
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f   # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: '*'
+          prompt: >-
+            Read .github/ai/fix.md and follow it exactly. RUN=${{ github.run_id }} HEAD=${{ github.sha }}
+            BRANCH=${{ github.ref_name }}.
+          claude_args: >-
+            --model ${{ vars.AI_FIX_MODEL || 'claude-sonnet-5-5' }} --max-turns 250
+            --allowedTools Bash,Read,Edit,Write,Glob,Grep --disallowedTools 'Bash(git push:*)'
+      - name: Check, push, start the run again
+        if: steps.pre.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_DEPLOY: ${{ inputs.deploy || false }}
+          IN_FULL: ${{ inputs.full || false }}
+          IN_ENV: ${{ inputs.environment || 'production' }}
+        run: |
+          r=/tmp/ai-fix.json; [ -f $r ] || echo '{"fixed":[],"not_fixed":["no report written"],"rule_conflict":[]}' > $r
+          { echo "### AI fix of run $GITHUB_RUN_ID"; jq -r '"Fixed:", (.fixed[]|"- "+.), "Not fixed:", (.not_fixed[]|"- "+.), "Owner rule conflicts:", (.rule_conflict[]|"- "+.)' $r; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ] || { echo "::error title=AI fix::no fix made; see the summary"; exit 1; }
+          scripts/ai-guard.sh "$GITHUB_SHA" || { echo "::error title=AI fix::its fix broke a guard rule; nothing pushed"; exit 1; }
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME" || { echo "::warning title=AI fix::the branch moved since this run; not pushed (the newer run decides)"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gh workflow run ci.yml --ref "$GITHUB_REF_NAME" -f deploy="$IN_DEPLOY" -f full="$IN_FULL" -f environment="$IN_ENV"
+          else gh workflow run ci.yml --ref "$GITHUB_REF_NAME"; fi
+          echo "::notice title=AI fix::fixes pushed ($(git rev-parse --short HEAD)); the same run started again on it"
+          [ "$(jq '.not_fixed|length' $r)" = 0 ] || echo "::warning title=AI fix::not fixed: $(jq -r '.not_fixed|join("; ")' $r)"
 
   # ---------------------------------------------------------------- deploy
   deploy:
     if: >-
       !cancelled() && github.event_name == 'workflow_dispatch' && inputs.deploy
       && needs.fast.result != 'failure' && needs.db-suite.result != 'failure' && needs.full.result != 'failure'
+      && needs.ai-review.result != 'failure'
       && (inputs.checks == false || (needs.fast.result == 'success' && needs.db-suite.result == 'success' && needs.full.result == 'success'))
-    needs: [fast, db-suite, full]
+    needs: [fast, db-suite, full, ai-review]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: ${{ inputs.environment }}
