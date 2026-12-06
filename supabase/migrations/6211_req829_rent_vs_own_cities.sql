@@ -19,6 +19,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          (select (app.settings()).place_delivery_reach_km::numeric km) r
 $$;
 revoke all on function app.place_box() from public;
+grant execute on function app.place_box() to service_role;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
