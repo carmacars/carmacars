@@ -55,6 +55,10 @@ create table agent_escalations (
   created_at  timestamptz not null default now()
 );
 comment on table agent_escalations is '6130 (REQ-781): the escalation queue and the log of what each agent did (actions: the agent''s Admin connector calls during its run, with the values before and after).';
+create index on agent_roles (user_id);
+create index on agent_roles (updated_by);
+create index on agent_escalations (asked_by);
+create index on agent_escalations (claimed_by);
 create unique index agent_escalations_one_open on agent_escalations (role, source, source_ref) where source_ref is not null and status in ('queued', 'running');
 create index agent_escalations_next on agent_escalations (role, priority, created_at) where status = 'queued';
 create index agent_escalations_recent on agent_escalations (created_at desc);
