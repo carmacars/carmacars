@@ -20,7 +20,7 @@ language sql stable as $$ select date_trunc('hour', now()) + p_offset $$;
 -- the extension examples price days at the daily and the weekend rates: they were worked out from a Monday, so their
 -- dates start from the next Monday (today when it is one) and the amounts do not depend on the day the suite runs
 create function test.wsoon(p_offset interval) returns timestamptz
-language sql stable as $$ select date_trunc('hour', now()) + make_interval(days => (8 - extract(isodow from now() at time zone 'America/Toronto')::int) % 7) + p_offset $$;
+language sql stable as $$ select ((date_trunc('day', now() at time zone 'America/Toronto') + interval '3 hours') at time zone 'America/Toronto') + make_interval(days => (8 - extract(isodow from now() at time zone 'America/Toronto')::int) % 7) + p_offset $$;  -- 3 a.m. Toronto: the day counts do not move with the hour the suite runs (Dec 6: 8 a.m. gave 11 days, 3 a.m. gave 10)
 
 create function test.sha(p_text text) returns text
 language sql immutable as $$ select encode(sha256(convert_to(p_text, 'UTF8')), 'hex') $$;

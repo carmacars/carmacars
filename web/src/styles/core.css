@@ -396,6 +396,8 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .hd-more:not(.is-open) .hd-more__panel { width: 0; height: 0; min-width: 0; max-width: 0; padding: 0; border-width: 0; overflow: hidden; right: auto; left: 0; }
 /* closed: the items take no room at all (the Admin top bar's narrow cells put their text past a phone's right edge) */
 .hd-more:not(.is-open) .hd-more__panel .hd-act { display: none; }
+/* REQ-797: the same in the Admin and staff rail (its open-panel rule below has the same weight), and for Guide me's anchor: nothing of a closed Menu takes room or passes the screen edge */
+.hd-more:not(.is-open) .hd-more__panel .gm-anchor, .ad .ad__who .hd-more:not(.is-open) .hd-more__panel .hd-act, .ad .ad__who .hd-more:not(.is-open) .hd-more__panel .gm-anchor { display: none; }
 /* (left: its items' text starts at the button, never beyond the screen's right edge: the hidden list made the page wider at 1440) */
 /* a dialog an item opened is used after the menu closes: visible and clickable (the closed panel is hidden and inert to the pointer) */
 .hd-more__panel dialog, .hd-more__panel [role="dialog"] { visibility: visible; pointer-events: auto; }

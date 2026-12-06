@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
+import { caught } from '@/server/caught';
 import { fetchFeed, importPhotos, publicHttps } from '@/server/partner-crm';
 import { importRow, planSite, siteCars, type FleetCar, type ShopifyProduct } from '@/features/partner-site/shopify';
 
@@ -10,6 +11,7 @@ import { importRow, planSite, siteCars, type FleetCar, type ShopifyProduct } fro
 // A run that fills its 24 leaves the site due, so the next tick carries on.
 const SR = { role: 'service_role' as const };
 const PHOTOS_PER_RUN = 120;
+const ADD_CHUNK = 1;
 
 type Site = { id: string; name: string; site_url: string; kind: 'shopify' | 'static' };
 
@@ -41,10 +43,13 @@ async function runSite(site: Site): Promise<{ added: number; copied: number; fai
     const plan = planSite(cars, fleet);
     ambiguous = plan.ambiguous.length;
     given = plan.matches;
-    if (plan.create.length) {
-      const made = (await rpc('server_partner_site_add', { p: { partner: site.id, cars: plan.create.map((c) => importRow(c)) } as unknown as Json }, SR)) as unknown as Array<{ sheet: string; id: string }>;
-      added = made.length;
-      for (const c of plan.create) {
+    // a few cars a call: each car runs the whole add path, and all of them in one statement ran past the database's statement
+    // timeout (Dec 6: "canceling statement due to statement timeout" every run, no car added). A chunk that fails keeps the earlier ones.
+    for (let i = 0; i < plan.create.length; i += ADD_CHUNK) {
+      const chunk = plan.create.slice(i, i + ADD_CHUNK);
+      const made = (await rpc('server_partner_site_add', { p: { partner: site.id, cars: chunk.map((c) => importRow(c)) } as unknown as Json }, SR)) as unknown as Array<{ sheet: string; id: string }>;
+      added += made.length;
+      for (const c of chunk) {
         const id = made.find((m) => m.sheet.toLowerCase() === c.title.toLowerCase())?.id;
         if (id && c.photos.length) given.push({ vehicle_id: id, urls: c.photos });
       }
@@ -62,8 +67,15 @@ export async function runDuePartnerSites(): Promise<Array<{ name: string; ok: bo
   const due = (await rpc('server_partner_sites_due', {}, SR)) as unknown as Site[];
   const out: Awaited<ReturnType<typeof runDuePartnerSites>> = [];
   for (const s of due ?? []) {
-    try { out.push({ name: s.name, ok: true, ...(await runSite(s)) }); }
-    catch (e) { out.push({ name: s.name, ok: false, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) }); }
+    try {
+      const r = await runSite(s);
+      out.push({ name: s.name, ok: true, ...r });
+      // the result of every run is kept in the site's errors (Admin > site errors), so a site that adds nothing can be explained
+      caught('/api/jobs/partner-crm', `partner site ${s.name} ran: added ${r.added}, photos ${r.copied}, failed ${r.failed}, ambiguous ${r.ambiguous}, done ${r.done}`, null)(new Error('ok'));
+    } catch (e) {
+      out.push({ name: s.name, ok: false, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) });
+      caught('/api/jobs/partner-crm', `partner site ${s.name} failed`, null)(e);
+    }
   }
   return out;
 }

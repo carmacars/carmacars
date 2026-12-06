@@ -132,6 +132,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      academy_grandfathered: {
+        Row: {
+          user_id: string;
+          section_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          section_id: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          section_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       academy_lesson_videos: {
         Row: {
           id: string;
@@ -333,6 +351,24 @@ export type Database = {
           title?: string;
           paths?: string[];
           sort?: number;
+        };
+        Relationships: [];
+      };
+      academy_practice_skipped: {
+        Row: {
+          user_id: string;
+          run_code: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          run_code: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          run_code?: string;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -40952,6 +40988,7 @@ export type Database = {
       server_airwallex_known: { Args: { p_ids: string[] }; Returns: Json };
       server_airwallex_payout_record: { Args: { p_by: string; p: Json }; Returns: Json };
       server_airwallex_refund_event: { Args: { p: Json }; Returns: Json };
+      server_airwallex_risk: { Args: { p_booking: string }; Returns: Json };
       server_airwallex_sweep_due: { Args: never; Returns: Json };
       server_airwallex_sweep_save: { Args: { p: Json }; Returns: Json };
       server_airwallex_untied: { Args: { p: Json }; Returns: Json };

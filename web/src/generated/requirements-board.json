@@ -7536,7 +7536,7 @@
   "status": "in progress",
   "asked": "Dec 6",
   "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
-  "reason": "branch claude/project-thread-8204ig (not on main, not live): docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified search engine or Bing crawler counted per minute; a page that failed a crawler...",
+  "reason": "monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), ...",
   "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
  },
  {
@@ -7670,6 +7670,36 @@
   "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
  },
  {
+  "id": "REQ-810",
+  "title": "Klarna and Afterpay at checkout once payment account provider activates them",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "not started",
+  "asked": "Dec 6",
+  "done_when": "each method shows on, unavailable or pending in the payment account provider, and every active one is offered at checkout for the rental payment.",
+  "reason": "GAP (waits for the payment account provider to activate the methods for a Canadian business; /mnt/project-files/payment-account-provider/gap-list-2026-12-06.md)",
+  "test": ""
+ },
+ {
+  "id": "REQ-811",
+  "title": "Dispute evidence goes to the payment account provider through the API",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "not started",
+  "asked": "Dec 6",
+  "done_when": "an Admin submits a dispute pack and payment account provider shows the evidence on that dispute.",
+  "reason": "GAP",
+  "test": ""
+ },
+ {
+  "id": "REQ-812",
+  "title": "Each payment account provider payment carries the booking's facts for fraud checks and disputes",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6",
+  "done_when": "an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.",
+  "reason": "",
+  "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
+ },
+ {
   "id": "REQ-808",
   "title": "The model's name sits behind the first photo of every car, and an Admin can set the word",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -7728,6 +7758,16 @@
   "done_when": "/notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.",
   "reason": "migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)",
   "test": "web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts"
+ },
+ {
+  "id": "REQ-825",
+  "title": "Rental companies in the US and Canada find CarmaCars and sign up as partners",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 07:10",
+  "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
+  "reason": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
+  "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
  },
  {
   "id": "REQ-820",
@@ -7810,22 +7850,32 @@
   "test": "web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)"
  },
  {
-  "id": "REQ-825",
-  "title": "Rental companies in the US and Canada find CarmaCars and sign up as partners",
-  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
-  "asked": "Dec 6 07:10",
-  "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
-  "reason": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
-  "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
- },
- {
   "id": "REQ-826",
   "title": "Menus balanced across CarmaCars and the Almash brands",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "done",
   "asked": "Dec 6",
   "done_when": "CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-829",
+  "title": "Pages and jobs that fail with \"busy\" or on a duplicate heal themselves, and the lead page stops filling the pool",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6 2026 09:15 (self-heal alert \"Error spike on /staff/sales-leads/[id]\": \"The system was busy and nothing was changed\"; \"also review this and any other error that may be there\")",
+  "done_when": "after the deploy the lead page opens fast, no \"busy\" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.",
+  "reason": "",
+  "test": "supabase/tests/99_r50_heal.sql"
+ },
+ {
+  "id": "REQ-830",
+  "title": "The live chat contact prompt waits, can be dismissed, and is never hidden",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6 04:29",
+  "done_when": "a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.",
   "reason": "",
   "test": ""
  }

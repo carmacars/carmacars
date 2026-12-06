@@ -7201,7 +7201,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-785 Googlebot never meets a server error
 - Status: in progress
-- Proof: branch claude/project-thread-8204ig (not on main, not live): docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card "Search engine crawlers" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)
+- Proof: monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card "Search engine crawlers" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)
 - Test: web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh
 - Asked: Dec 6
 - Owner: "Monitoring google bigquery is very important so that u can make sure that the Google bots r never hitting server errors so that their bot traffic for our sites increases"
@@ -7323,6 +7323,33 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Bookings overlapped on the car. You're supposed to allow an override for this to actually happen. You actually can't be inputting incorrect information. That's wrong."
 - Rule: when two bookings really had the same car at the same time, an Admin allows the overlap with a reason instead of moving a booking to a car it never used. Staff are refused. The override is logged in both bookings' histories and shown at the top of both bookings; every other booking still sees the car as taken.
 - Done when: an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.
+
+### REQ-810 Klarna and Afterpay at checkout once Airwallex activates them
+- Status: not started
+- Proof: GAP (waits for Airwallex to activate the methods for a Canadian business; /mnt/project-files/airwallex/gap-list-2026-12-06.md)
+- Test: GAP
+- Asked: Dec 6
+- Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech, or as much of the tech as possible that they have." and "try to turn on Klarna or Afterpay and American Express and stuff like that."
+- Rule: every payment method Airwallex activates for CarmaCars is offered where it fits: buy now, pay later for the rental payment only, never the deposit hold.
+- Done when: each method shows on, unavailable or pending in Airwallex, and every active one is offered at checkout for the rental payment.
+
+### REQ-811 Dispute evidence goes to Airwallex through the API
+- Status: not started
+- Proof: GAP
+- Test: GAP
+- Asked: Dec 6
+- Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
+- Rule: the dispute pack (agreement, photos, messages, payments) is submitted to Airwallex on the dispute itself, not only kept in Admin.
+- Done when: an Admin submits a dispute pack and Airwallex shows the evidence on that dispute.
+
+### REQ-812 Each Airwallex payment carries the booking's facts for fraud checks and disputes
+- Status: done
+- Proof: supabase/migrations/6130_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts
+- Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
+- Asked: Dec 6
+- Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
+- Rule: every Airwallex payment intent for a booking sends Airwallex's order, customer and customer activity details; a refused field, a slow or a failed read never stops the payment. The car rental block is not sent: it requires a nationality we do not record.
+- Done when: an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.
 ### REQ-808 The model's name sits behind the first photo of every car, and an Admin can set the word
 - Status: in progress
 - Proof: web/src/features/listing/studio-composite.ts (the cover's room carries the name), web/src/server/cover-names.ts (redraws every existing cover), web/src/app/api/listing/recompose/route.ts, supabase/migrations/6120_req808_cover_name.sql (vehicles.lettering_name), web/src/features/vehicle-page/VehiclePage.tsx (Name behind the first photo card)
@@ -7379,6 +7406,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I also need you to build a blog section for each of the businesses, including Caramel Bars, except for Piggy Bank, that references a bunch of stuff about how the businesses work, but it's not like easily accessible to the public person that looks at the website. These are just for SEO purposes, and it's also for backlink purposes, because I want these blogs to reference the other businesses as well several times, so that there are blog posts that seem like they're written by humans, not by AI, and it generates backlinks for the other businesses."
 - Rule: the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.
 - Done when: /notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.
+
+
+### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
+- Status: in progress
+- Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
+- Test: supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
+- Asked: Dec 6 07:10
+- Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
+- Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
+- Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
+
 
 
 ### REQ-820 Changing fees or coverage on a booking never makes the price jump
@@ -7450,17 +7488,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "And you were supposed to make the booking process easier, but it still seems rather difficult to do when you are sending back an offer to a request."
 - Rule: answering a request needs no field when the request is fine: check the price, optionally add a message, press Send the offer. Changes are one tap away and open by themselves for an offer that is out, an old version loaded, or a change in progress.
 - Done when: a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.
-### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
-- Status: in progress
-- Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
-- Test: supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
-- Asked: Dec 6 07:10
-- Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
-- Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
-- Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
-
-
-
 ### REQ-826 Menus balanced across CarmaCars and the Almash brands
 - Status: done
 - Proof: web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)
@@ -7469,3 +7496,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "There are a lot of menu items on Karma Cars' menu, but very few on the rest of the builds... Figure out which it is and resolve it."
 - Rule: CarmaCars keeps its 7 item menu; the Almash brands get the missing pages through the shared kit menu.
 - Done when: CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.
+
+
+### REQ-829 Pages and jobs that fail with "busy" or on a duplicate heal themselves, and the lead page stops filling the pool
+- Status: done
+- Proof: supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)
+- Test: supabase/tests/99_r50_heal.sql
+- Asked: Dec 6 2026 09:15 (self-heal alert "Error spike on /staff/sales-leads/[id]": "The system was busy and nothing was changed"; "also review this and any other error that may be there")
+- Owner: "Also review this and any other error that may be there"
+- Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
+- Done when: after the deploy the lead page opens fast, no "busy" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.
+
+### REQ-830 The live chat contact prompt waits, can be dismissed, and is never hidden
+- Status: done
+- Proof: web/src/features/live/ChatWidget.tsx (offer bar after the first answer, form on tap, mustContact for away/no-reply), web/src/features/live/chat.css
+- Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440, /mnt/project-files/chat-popup/)
+- Asked: Dec 6 04:29
+- Owner: "this looks like shit and that pop up shouldnt show up right away, and u cant close that popup and its slightly hidden. fix that shit"
+- Rule: no contact form right after the first message. After the assistant or a person answers, a one-line bar offers "Leave details" with a dismiss button; the form opens only on tap and has "Not now". It shows at once only when the team is away or nobody answered for 5 minutes. It sits above the composer, scrolls inside itself, and its buttons stay visible. Asking for the visitor's details is fine; we never send our own email or phone (REQ-613).
+- Done when: a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.
+
+## REQ-831 Live chat answers again (Dec 6 2026)
+- Asked: Dec 6 2026 12:04 UTC (Admin shows "The local model answered 503: server busy, maximum pending requests exceeded"; chats LC-1648, LC-1650 got "Our team is away")
+- Owner: all site AI uses only the server's own free model; slow is fine; chat must answer
+- Rule: a person's AI call goes before background work (it waits through busy answers and aborts a running background call, which starts again after it); busy background work backs off; the heal agent restarts the model when it refuses 3 requests in 5 minutes (migration 6240)
+- Done when: one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.

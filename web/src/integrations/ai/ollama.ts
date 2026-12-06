@@ -37,13 +37,27 @@ export function formatFor(schema: Record<string, unknown> | undefined): Record<s
 /** One chat turn on Ollama (/api/chat, no streaming). A schema Ollama refuses is asked again in plain JSON mode. */
 export function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
   if (!c.priority) return ollamaNow(base, model, c, timeoutMs, f);
-  return llmLane.run(c.priority, () => ollamaNow(base, model, c, timeoutMs, f), (message): ChatOut => ({ ok: false, reason: 'unavailable', message }), `${model}|${c.images?.length ? 'image' : 'text'}`);
+  return llmLane.run(c.priority, (signal) => ollamaNow(base, model, c, timeoutMs, f, signal), (message): ChatOut => ({ ok: false, reason: 'unavailable', message }), `${model}|${c.images?.length ? 'image' : 'text'}`);
 }
 
-async function ollamaNow(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch): Promise<ChatOut> {
-  const ask = async (format: OllamaChat['format']): Promise<ChatOut | { refused: true }> => {
+/** Ollama answers 503 "server busy, maximum pending requests exceeded" when its own line is full (Dec 6: every visitor got
+ *  "Our team is away"). Busy is slow, not down: wait and ask again, a person up to 10 minutes, background work 3 times. */
+const BUSY_WAIT_MS = Number(process.env.LOCAL_AI_BUSY_WAIT_MS) || 15_000;
+const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((done) => { const t = setTimeout(done, ms); signal?.addEventListener('abort', () => { clearTimeout(t); done(); }, { once: true }); });
+
+async function ollamaNow(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut> {
+  const tries = c.priority === 'person' ? 40 : 3;
+  let r = await ollamaOnce(base, model, c, timeoutMs, f, signal);
+  for (let i = 1; i < tries && !r.ok && 'busy' in r && !signal?.aborted; i++) { await sleep(BUSY_WAIT_MS, signal); r = await ollamaOnce(base, model, c, timeoutMs, f, signal); }
+  if (r.ok || !('busy' in r)) return r;
+  return { ok: false, reason: 'timeout', message: `The local model stayed busy: ${r.message}` };
+}
+
+async function ollamaOnce(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut | (LocalFail & { busy?: true })> {
+  const ask = async (format: OllamaChat['format']): Promise<ChatOut | (LocalFail & { busy?: true }) | { refused: true }> => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeoutMs);
+    signal?.addEventListener('abort', () => ctl.abort(), { once: true });
     try {
       const r = await f(`${base.replace(/\/$/, '')}/api/chat`, {
         method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' },
@@ -55,6 +69,7 @@ async function ollamaNow(base: string, model: string, c: OllamaChat, timeoutMs: 
       });
       const j = (await r.json().catch(() => null)) as { message?: { content?: string }; prompt_eval_count?: number; eval_count?: number; error?: string } | null;
       if (r.status === 404 || /not found|pull/i.test(j?.error ?? '')) return { ok: false, reason: 'unavailable', message: WARMING };
+      if (r.status === 503) return { ok: false, reason: 'unavailable', busy: true, message: `The local model answered 503${j?.error ? `: ${j.error.slice(0, 160)}` : ''}` } as LocalFail & { busy: true };
       if (!r.ok) return format !== 'json' && r.status >= 400 && r.status < 500 ? { refused: true } : { ok: false, reason: 'unavailable', message: `The local model answered ${r.status}${j?.error ? `: ${j.error.slice(0, 160)}` : ''}` };
       const content = j?.message?.content ?? '';
       return { ok: true, content, promptTokens: j?.prompt_eval_count ?? Math.ceil((c.system.length + c.user.length) / 4), outputTokens: j?.eval_count ?? Math.ceil(content.length / 4), model: `local:${model}` };

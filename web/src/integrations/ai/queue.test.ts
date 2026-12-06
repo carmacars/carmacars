@@ -38,3 +38,22 @@ test('a person is never skipped, another kind is not affected, a success clears 
   const more = await lane.run('background', slow, down, 'm|image');
   assert.equal(more.reason, 'timeout', 'cleared by the success: asked again');
 });
+
+test('a person aborts the running background call, which starts again after the person', async () => {
+  const lane = createLane();
+  const order: string[] = [];
+  let aborted = 0;
+  const slowBg = (signal?: AbortSignal) => new Promise<{ ok: boolean; reason?: string }>((res) => {
+    order.push('bg start');
+    const t = setTimeout(() => { order.push('bg done'); res({ ok: true }); }, 60);
+    signal?.addEventListener('abort', () => { aborted++; clearTimeout(t); res({ ok: false, reason: 'timeout' }); });
+  });
+  const bg = lane.run('background', slowBg, down, 'm|image');
+  await new Promise((r) => setTimeout(r, 10));
+  const person = lane.run('person', async (): Promise<{ ok: boolean; reason?: string }> => { order.push('person'); return { ok: true }; }, down);
+  const [b, p] = await Promise.all([bg, person]);
+  assert.equal(p.ok, true);
+  assert.equal(b.ok, true, 'the background call finishes on its second start');
+  assert.equal(aborted, 1);
+  assert.deepEqual(order, ['bg start', 'person', 'bg start', 'bg done']);
+});

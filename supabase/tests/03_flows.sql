@@ -393,6 +393,8 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- the evidence log of the close-as-returned job (5831; the booking status it changes is audited),
                             -- and the wallet pass state and devices (5845; no money, pricing or status of a booking)
                             'whatsapp_call_replies', 'return_closures', 'wallet_passes', 'wallet_devices',
+                            -- the quiet blog (6180, REQ-824): public notes with a draft or published state, no money, pricing or status of a booking
+                            'blog_posts',
                             -- live visitors and chat (0060): high-volume visit and chat records, no money, pricing or status of a booking
                             'visitor_sessions', 'visitor_events', 'visitor_signals', 'vehicle_interest_daily', 'chat_conversations', 'chat_messages', 'chat_staff_prefs',
                             -- calendar sync, recovery and the site check (0062): sync state written every few minutes; adding, changing and removing a

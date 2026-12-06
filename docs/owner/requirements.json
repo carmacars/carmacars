@@ -9044,7 +9044,7 @@
     "owner_quote": "\"Monitoring google bigquery is very important so that u can make sure that the Google bots r never hitting server errors so that their bot traffic for our sites increases\"",
     "rule": "Googlebot (and Bingbot) never get a 5xx or a timeout from any CarmaCars or Almash site. Every crawler answer is counted, any server error opens a self-healing incident that runs a known fix or escalates to the Admins with the failing pages, and the Admin shows the last 24 hours and 14 days. Search Console data goes to BigQuery for each property, inside the free tier.",
     "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
-    "proof": "branch claude/project-thread-8204ig (not on main, not live): docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card \"Search engine crawlers\" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)",
+    "proof": "monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card \"Search engine crawlers\" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)",
     "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
   },
   {
@@ -9204,6 +9204,42 @@
     "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
   },
   {
+    "id": "REQ-810",
+    "title": "Klarna and Afterpay at checkout once Airwallex activates them",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "not started",
+    "asked": "Dec 6",
+    "owner_quote": "\"make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech, or as much of the tech as possible that they have.\" and \"try to turn on Klarna or Afterpay and American Express and stuff like that.\"",
+    "rule": "every payment method Airwallex activates for CarmaCars is offered where it fits: buy now, pay later for the rental payment only, never the deposit hold.",
+    "done_when": "each method shows on, unavailable or pending in Airwallex, and every active one is offered at checkout for the rental payment.",
+    "proof": "GAP (waits for Airwallex to activate the methods for a Canadian business; /mnt/project-files/airwallex/gap-list-2026-12-06.md)",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-811",
+    "title": "Dispute evidence goes to Airwallex through the API",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "not started",
+    "asked": "Dec 6",
+    "owner_quote": "\"make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech\"",
+    "rule": "the dispute pack (agreement, photos, messages, payments) is submitted to Airwallex on the dispute itself, not only kept in Admin.",
+    "done_when": "an Admin submits a dispute pack and Airwallex shows the evidence on that dispute.",
+    "proof": "GAP",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-812",
+    "title": "Each Airwallex payment carries the booking's facts for fraud checks and disputes",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6",
+    "owner_quote": "\"make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech\"",
+    "rule": "every Airwallex payment intent for a booking sends Airwallex's order, customer and customer activity details; a refused field, a slow or a failed read never stops the payment. The car rental block is not sent: it requires a nationality we do not record.",
+    "done_when": "an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.",
+    "proof": "supabase/migrations/6130_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts",
+    "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
+  },
+  {
     "id": "REQ-808",
     "title": "The model's name sits behind the first photo of every car, and an Admin can set the word",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -9274,6 +9310,18 @@
     "done_when": "/notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.",
     "proof": "supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)",
     "test": "web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts"
+  },
+  {
+    "id": "REQ-825",
+    "title": "Rental companies in the US and Canada find CarmaCars and sign up as partners",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 07:10",
+    "owner_quote": "\"I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner.\"",
+    "rule": "a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.",
+    "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
+    "proof": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
+    "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
   },
   {
     "id": "REQ-820",
@@ -9372,18 +9420,6 @@
     "test": "web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)"
   },
   {
-    "id": "REQ-825",
-    "title": "Rental companies in the US and Canada find CarmaCars and sign up as partners",
-    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
-    "asked": "Dec 6 07:10",
-    "owner_quote": "\"I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner.\"",
-    "rule": "a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.",
-    "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
-    "proof": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
-    "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
-  },
-  {
     "id": "REQ-826",
     "title": "Menus balanced across CarmaCars and the Almash brands",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -9394,5 +9430,29 @@
     "done_when": "CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.",
     "proof": "web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)",
     "test": "GAP (menu cap is enforced by the kit validateMenu rule on the Almash side)"
+  },
+  {
+    "id": "REQ-829",
+    "title": "Pages and jobs that fail with \"busy\" or on a duplicate heal themselves, and the lead page stops filling the pool",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 2026 09:15 (self-heal alert \"Error spike on /staff/sales-leads/[id]\": \"The system was busy and nothing was changed\"; \"also review this and any other error that may be there\")",
+    "owner_quote": "\"Also review this and any other error that may be there\"",
+    "rule": "a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means \"the database is busy\" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.",
+    "done_when": "after the deploy the lead page opens fast, no \"busy\" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.",
+    "proof": "supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)",
+    "test": "supabase/tests/99_r50_heal.sql"
+  },
+  {
+    "id": "REQ-830",
+    "title": "The live chat contact prompt waits, can be dismissed, and is never hidden",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 04:29",
+    "owner_quote": "\"this looks like shit and that pop up shouldnt show up right away, and u cant close that popup and its slightly hidden. fix that shit\"",
+    "rule": "no contact form right after the first message. After the assistant or a person answers, a one-line bar offers \"Leave details\" with a dismiss button; the form opens only on tap and has \"Not now\". It shows at once only when the team is away or nobody answered for 5 minutes. It sits above the composer, scrolls inside itself, and its buttons stay visible. Asking for the visitor's details is fine; we never send our own email or phone (REQ-613).",
+    "done_when": "a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.",
+    "proof": "web/src/features/live/ChatWidget.tsx (offer bar after the first answer, form on tap, mustContact for away/no-reply), web/src/features/live/chat.css",
+    "test": "GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440, /mnt/project-files/chat-popup/)"
   }
 ]

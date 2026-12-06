@@ -82,5 +82,33 @@ select test.ok('5 no visitor or signed-in user can write or read the minutes',
   and not has_table_privilege('anon', 'crawler_minutes', 'select') and not has_table_privilege('authenticated', 'crawler_minutes', 'select')
   and not has_function_privilege('authenticated', 'app.heal_status_pre_req785(uuid, jsonb)', 'execute'));
 
+-- ================================================================ 6. Search Console: pages gone on purpose, old crawls (6021)
+delete from app.gsc_url_inspection where path like '/req785/%';
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values
+  ('/req785/gone-pa', 'Not found (410), seen by the site check', 'other', null, now()),
+  ('/req785/old-5xx', 'Server error (5xx)', 'other', now() - interval '20 days', now()),
+  ('/req785/new-5xx', 'Server error (5xx)', 'other', now() - interval '1 day', now()),
+  ('/req785/seen-5xx', 'Server error (5xx), seen by the site check', 'other', null, now());
+select test.eq('6 a 410 (the site''s own "Gone") raises no Search Console incident',
+  (select count(*) from app.heal_signals(now()) x where x.source = 'gsc' and x.state ~ '410'), 0::bigint);
+select test.eq('6 a 5xx counts only from a crawl in the last 3 days or from the site check itself',
+  (select x.evidence -> 'paths' @> '["/req785/new-5xx", "/req785/seen-5xx"]'::jsonb and not x.evidence -> 'paths' @> '["/req785/old-5xx"]'::jsonb
+     from app.heal_signals(now()) x where x.source = 'gsc' and x.key = 'server_error'), true);
+delete from app.gsc_url_inspection where path like '/req785/%';
+
+-- ================================================================ 7. nearby cities in one pass (6022): same list as the old per-row rule
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng)
+select 5, 'req785-c' || g, 'Req785 ' || g, 'CA', g % 7 <> 0, case when g % 11 = 0 then null else (select min(id) from place_regions where is_enabled) end,
+       case when g % 13 = 0 then null else 43.3 + (g % 40) * 0.02 end, -79.8 + (g % 17) * 0.04
+  from generate_series(1, 120) g;
+select test.eq('7 app.near_cities gives the old per-row list (active, region on, within reach, nearest first)',
+  (select jsonb_agg(slug order by km, slug) from app.near_cities(100000)),
+  (select jsonb_agg(slug order by km, slug) from (select p.slug, app.place_km(p) km from places p
+     where p.kind = 5 and app.place_enabled(p) and app.place_km(p) <= (app.settings()).place_delivery_reach_km) x));
+select test.eq('7 an active place in an enabled region within reach is listed', exists (select 1 from app.near_cities(100000) where slug = 'req785-c1'), true);
+select test.eq('7 anon and signed-in users cannot call app.near_cities',
+  has_function_privilege('anon', 'app.near_cities(integer)', 'execute') or has_function_privilege('authenticated', 'app.near_cities(integer)', 'execute'), false);
+delete from places where slug like 'req785-c%';
+
 -- leave nothing for later files
 delete from crawler_minutes;

@@ -72,3 +72,18 @@ update staff_profiles set practice_exempt = true where user_id = test.id('rp786_
 select test.eq('passed before the runs existed: not held, runs still listed (not required)', app.academy_done(test.id('rp786_fin')) || '/' || coalesce(pg_temp.codes(app.academy_practice(test.id('rp786_fin')), true), '')
   || '/' || pg_temp.codes(app.academy_practice(test.id('rp786_fin'))), 'true//payment,deposit,approve,late_return,tolls_tickets,return_fees');
 select test.eq('an Admin may play any run, with no alert', (pg_temp.finish('rp786_admin', 'pickup') ->> 'ok') || '/' || (select count(*) from notifications n where n.title = 'Practice done: ' || (select full_name from users where id = test.id('rp786_admin'))), 'true/0');
+
+-- ================================================================ REQ-795 (6231): a run added later never holds finished staff
+select test.mk_user('rp786_done', 'va', 'cs');
+select test.mk_user('rp786_new', 'va', 'cs');
+update staff_profiles set practice_exempt = false where user_id in (test.id('rp786_done'), test.id('rp786_new'));
+insert into academy_enrollments (user_id, path_code, source, gate, lock_from)
+select u, c, 'hire', true, now() - interval '1 day' from (values (test.id('rp786_done')), (test.id('rp786_new'))) v(u), unnest(app.academy_paths_of(u)) c on conflict do nothing;
+insert into academy_attempts (user_id, section_id, correct, total, score_bps, passed)
+select test.id('rp786_done'), ps.section_id, 1, 1, 10000, true from academy_path_sections ps where ps.path_code = any (app.academy_paths_of(test.id('rp786_done')));
+insert into academy_practice_done (user_id, run_code, mode, mistakes, seconds)
+select test.id('rp786_done'), r.code, 'show', 0, 95 from academy_practice_runs r where r.paths && app.practice_paths(test.id('rp786_done'));
+insert into academy_practice_runs (code, title, paths, sort) values ('zzlater', 'A run added later', array['cs'], 99);
+select test.eq('finished staff do not need a run added later', app.academy_practice_left(test.id('rp786_done')), 0);
+select test.eq('a person who has done nothing does', app.academy_practice_left(test.id('rp786_new')) > 0, true);
+delete from academy_practice_runs where code = 'zzlater';

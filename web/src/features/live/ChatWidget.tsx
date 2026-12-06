@@ -70,6 +70,7 @@ export function ChatWidget() {
   const [banner, setBanner] = useState(true);
   // REQ-687: the optional contact prompt, once the visitor wrote; "No thanks" hides it for this conversation
   const [skipContact, setSkipContact] = useState<string | null>(() => { try { return sessionStorage.getItem(SKIP); } catch { return null; } });
+  const [contactOpen, setContactOpen] = useState(false);
   const lastId = useRef(0);
   const lastTyping = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -228,7 +229,14 @@ export function ChatWidget() {
     : conv.status === 'waiting' ? (conv.offline ? 'Our team is away. Leave your details below.' : 'A person will reply shortly')
     : conv.status === 'closed' ? 'This chat has ended' : 'The CarmaCars assistant. Ask for a person any time.';
   const needContact = conv && conv.status === 'waiting' && conv.offline && !conv.has_contact;
-  const askContact = !!conv && conv.status !== 'closed' && !conv.has_contact && (needContact || msgs.some((m) => m.sender === 'system' && m.body.startsWith(NO_REPLY_NOTICE)) || (skipContact !== conv.token && msgs.some((m) => m.sender === 'visitor')));
+  // REQ-830: the contact prompt never shows right after the first message. It waits until the visitor got an answer from the
+  // assistant or a person (a one-line bar they can dismiss); the form opens only when they tap it, or at once when we must
+  // have it (the team is away, or nobody answered for 5 minutes).
+  const mustContact = !!conv && conv.status !== 'closed' && !conv.has_contact && (needContact || msgs.some((m) => m.sender === 'system' && m.body.startsWith(NO_REPLY_NOTICE)));
+  const canOffer = !!conv && conv.status !== 'closed' && !conv.has_contact && skipContact !== conv.token && msgs.some((m) => m.sender === 'visitor') && msgs.some((m) => m.sender === 'ai' || m.sender === 'staff');
+  const askContact = mustContact || (canOffer && contactOpen);
+  const offerContact = canOffer && !askContact;
+  const dismissContact = () => { const t = conv!.token; setSkipContact(t); setContactOpen(false); try { sessionStorage.setItem(SKIP, t); } catch { /* private mode */ } };
   const writing = !typing && aiWriting(conv?.status, msgs);
 
   return (
@@ -264,8 +272,15 @@ export function ChatWidget() {
             {typing && <p className="ccw-sys" data-testid="chat-typing">{conv?.agent ?? 'CarmaCars'} is typing</p>}
             {writing && <p className="ccw-sys" data-testid="chat-ai-writing">The CarmaCars assistant is writing a reply</p>}
           </div>
-          {askContact && <ContactForm token={conv!.token} onDone={() => { void poll(conv!.token); }}
-            onSkip={needContact ? undefined : () => { const t = conv!.token; setSkipContact(t); try { sessionStorage.setItem(SKIP, t); } catch { /* private mode */ } }} />}
+          {offerContact && (
+            <div className="ccw-offer" data-testid="chat-contact-offer">
+              <p className="ccw-offer__t">Want a reply by email or text if you leave?</p>
+              <button type="button" className="btn btn--quiet btn--sm" onClick={() => setContactOpen(true)} data-testid="chat-contact-open">Leave details</button>
+              <button type="button" className="ccw-offer__x" aria-label="Dismiss" onClick={dismissContact} data-testid="chat-contact-skip">×</button>
+            </div>
+          )}
+          {askContact && <ContactForm token={conv!.token} onDone={() => { setContactOpen(false); void poll(conv!.token); }}
+            onSkip={mustContact ? undefined : () => setContactOpen(false)} />}
           {error && <p className="ccw-error" role="alert">{error}</p>}
           {conv?.status === 'closed' ? (
             <div className="ccw-foot"><button type="button" className="btn btn--primary btn--sm" onClick={() => void start()}>Start a new chat</button></div>
@@ -313,7 +328,7 @@ function ContactForm({ token, onDone, onSkip }: { token: string; onDone: () => v
       setBusy(false);
       if (!r.ok) setErr(r.error ?? 'Try again.'); else onDone();
     }}>
-      <p className="ccw-contact__t">Optional: leave your name and a phone number or email so we can get back to you about your question, even after you close this chat.</p>
+      <p className="ccw-contact__t">Leave an email or phone number and we can reply even after you close this chat.</p>
       <label className="ccw-field"><span>Name</span><input className="input" autoComplete="name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
       <label className="ccw-field"><span>Email</span><input className="input" type="email" autoComplete="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
       <label className="ccw-field"><span>Phone</span><input className="input" type="tel" autoComplete="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></label>
@@ -321,7 +336,7 @@ function ContactForm({ token, onDone, onSkip }: { token: string; onDone: () => v
       {err && <p className="ccw-error" role="alert">{err}</p>}
       <div className="ccw-contact__btns">
         <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>Send my details</button>
-        {onSkip && <button type="button" className="btn btn--quiet btn--sm" onClick={onSkip} data-testid="chat-contact-skip">No thanks</button>}
+        {onSkip && <button type="button" className="btn btn--quiet btn--sm" onClick={onSkip} data-testid="chat-contact-close">Not now</button>}
       </div>
       <SavedAsYouType />
     </form>
