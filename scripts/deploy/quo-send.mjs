@@ -5,7 +5,8 @@
 //
 // --messages: JSON array of {to, content, booking?}. Rules (each message that breaks one is skipped, with the reason):
 //   to is a Canadian number (Quo texts to US numbers fail until carrier registration); content has no email address and no
-//   phone number (REQ-613); booking CC-10597 is never texted; one text a number a batch; content is at most 320 characters.
+//   phone number (REQ-613); booking CC-10597 is never texted; one text a number a batch; content is at most 320 characters;
+//   no text if we texted that number, or it texted us, in the last 48 hours (read from Quo; if Quo cannot answer, the number is skipped).
 // Needs QUO_API_KEY. QUO_API_BASE overrides the Quo address. Logs show the last 4 digits of a number only.
 import { listNumbers, sendText, DEFAULT_QUO_BASE } from '../../web/src/features/phone/quo-api.ts';
 
@@ -27,12 +28,23 @@ const tail = (n) => `…${String(n).slice(-4)}`;
 const contactLeak = (t) => /[^\s@]+@[^\s@]+/.test(t) || /(?:\d[\s().-]*){7,}/.test(t);
 
 const o = { key, base };
+// Quo history of one number on our line: GET /v1/messages?phoneNumberId&participants&createdAfter. Throws when Quo does not answer.
+async function recentWith(phoneNumberId, to) {
+  const since = new Date(Date.now() - 48 * 3600e3).toISOString();
+  const q = new URLSearchParams({ phoneNumberId, createdAfter: since, maxResults: '10' });
+  q.append('participants', to);
+  const r = await fetch(`${base.replace(/\/$/, '')}/v1/messages?${q}`, { headers: { authorization: key, accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) throw new Error(`Quo ${r.status}`);
+  return ((await r.json())?.data ?? []).length;
+}
 let from = arg('from') ? toE164(arg('from')) : null;
+const nums = await listNumbers(o);
 if (!from) {
-  const nums = await listNumbers(o);
   if (nums.length !== 1) fail(`Pass --from: this workspace has ${nums.length} numbers`);
   from = toE164(nums[0].number);
 }
+const line = nums.find((n) => toE164(n.number) === from);
+if (!line) fail('The from number is not in this Quo workspace');
 const send = arg('send') === 'yes';
 const seen = new Set();
 let sent = 0, skipped = 0, failed = 0;
@@ -42,6 +54,8 @@ for (const m of list) {
     : !content ? 'empty text' : content.length > 320 ? 'over 320 characters' : contactLeak(content) ? 'contains an email address or phone number (REQ-613)' : null;
   if (why) { skipped++; console.log(`SKIP ${to ? tail(to) : '?'} ${m?.booking ?? ''}: ${why}`); continue; }
   seen.add(to);
+  try { if (await recentWith(line.id, to)) { skipped++; console.log(`SKIP ${tail(to)} ${m.booking ?? ''}: texted in the last 48 hours`); continue; } }
+  catch (e) { skipped++; console.log(`SKIP ${tail(to)} ${m.booking ?? ''}: Quo history could not be read (${e.message})`); continue; }
   if (!send) { console.log(`DRY ${tail(to)} ${m.booking ?? ''}: ${content}`); continue; }
   try { const r = await sendText(o, { from, to, content }); sent++; console.log(`SENT ${tail(to)} ${m.booking ?? ''} id=${r.id} status=${r.status}`); }
   catch (e) { failed++; console.log(`FAIL ${tail(to)} ${m.booking ?? ''}: ${e.message}`); }
