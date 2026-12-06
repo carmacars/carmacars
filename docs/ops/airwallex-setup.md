@@ -13,13 +13,12 @@ Each step ends at the last click, which the owner makes. Nobody types a key into
    Settlements read. Copy the Client ID and the API key.
 2. **GitHub secrets** (carmacars/carmacars > Settings > Secrets and variables > Actions): `AIRWALLEX_CLIENT_ID`,
    `AIRWALLEX_API_KEY`, `AIRWALLEX_WEBHOOK_SECRET` (step 3). deploy-vps.yml writes them to the server's web.env.
-3. **Webhook.** Settings > Developer > Webhooks > Add: URL `https://carmacars.ca/api/webhooks/airwallex`, the latest API
-   version, these events (the list in `web/src/server/airwallex-events.ts`, AIRWALLEX_EVENTS):
-   payment_intent.requires_capture, payment_intent.succeeded, payment_intent.cancelled, payment_intent.payment_failed,
-   payment_intent.requires_customer_action, payment_attempt.expired, refund.accepted, refund.settled, refund.failed,
-   payment_dispute.requires_response, payment_dispute.challenged, payment_dispute.accepted, payment_dispute.expired,
-   payment_dispute.pending_closure, payment_dispute.pending_decision, payment_dispute.won, payment_dispute.lost,
-   payment_dispute.reversed, payment_link.paid.
+3. **Webhook.** Settings > Developer > Webhooks > Add: URL `https://carmacars.ca/api/webhooks/airwallex`, the API
+   version 2021-02-28 (the default), these events (the list in `web/src/server/airwallex-events.ts`, AIRWALLEX_EVENTS):
+   payment_intent.capture_required, payment_intent.succeeded, payment_intent.cancelled, payment_intent.payment_failed,
+   payment_intent.customer_action_required, payment_attempt.expired, refund.received, refund.processing,
+   refund.succeeded, refund.failed, every Dispute event (dispute.*), payment_link.paid. These are the names the
+   dashboard offers (Dec 6 2026); the site also accepts the older payment_dispute.* and refund.accepted names.
    Copy the webhook secret into `AIRWALLEX_WEBHOOK_SECRET`.
 4. **Apple Pay domain.** Payments > Settings > Apple Pay: add `carmacars.ca` and download the domain association file.
    Send the file to a thread: it is committed as `web/public/.well-known/apple-developer-merchantid-domain-association`

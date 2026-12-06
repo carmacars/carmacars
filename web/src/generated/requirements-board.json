@@ -7670,6 +7670,36 @@
   "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
  },
  {
+  "id": "REQ-810",
+  "title": "Klarna and Afterpay at checkout once payment account provider activates them",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "not started",
+  "asked": "Dec 6",
+  "done_when": "each method shows on, unavailable or pending in the payment account provider, and every active one is offered at checkout for the rental payment.",
+  "reason": "GAP (waits for the payment account provider to activate the methods for a Canadian business; /mnt/project-files/payment-account-provider/gap-list-2026-12-06.md)",
+  "test": ""
+ },
+ {
+  "id": "REQ-811",
+  "title": "Dispute evidence goes to the payment account provider through the API",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "not started",
+  "asked": "Dec 6",
+  "done_when": "an Admin submits a dispute pack and payment account provider shows the evidence on that dispute.",
+  "reason": "GAP",
+  "test": ""
+ },
+ {
+  "id": "REQ-812",
+  "title": "Each payment account provider payment carries the booking's facts for fraud checks and disputes",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6",
+  "done_when": "an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.",
+  "reason": "",
+  "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
+ },
+ {
   "id": "REQ-808",
   "title": "The model's name sits behind the first photo of every car, and an Admin can set the word",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",

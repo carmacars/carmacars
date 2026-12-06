@@ -18,5 +18,5 @@ export default {
     facts(['Balance taken off', '{{amount_voided}}'], ['Reason', '{{void_reason}}'], ['Kind', '{{gift_type}}']),
     button('Open gift cards', '@admin_gift_cards'),
   ],
-  sample: { gift_code_last4: 'Q7XM', amount_voided: '$150.00', actor_name: 'Sam', void_reason: 'Paid with a stolen card (Stripe dispute)', gift_type: 'Gift card' },
+  sample: { gift_code_last4: 'Q7XM', amount_voided: '$150.00', actor_name: 'Sam', void_reason: 'Paid with a stolen card (card dispute)', gift_type: 'Gift card' },
 };
