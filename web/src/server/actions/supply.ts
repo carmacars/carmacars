@@ -1,22 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import type { Bucket } from '@/integrations/storage/types';
+import { fail, me } from './common';
 
 // Supply types, partners, rentals added by hand, retiring and deleting cars (migration 0046), through the staff door.
 // The database decides who may do what (Admins; customer service and Sales add rentals within their limits) and
 // checks everything again; its refusal is shown as written.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const PUBLIC = ['/cars/[slug]', '/cars', '/', '/cars/[slug]/[model]', '/cars/[slug]/[model]/[year]', '/cars/[slug]/[model]/[year]/[trim]', '/sitemap.xml'];
 function rebuild(paths: string[]) {
   for (const p of paths) {

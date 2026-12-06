@@ -1,9 +1,9 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
-import { door, rolesOf, sessionAal } from '@/server/door';
+import { door, rolesOf } from '@/server/door';
 import { setupEmail } from '@/server/owner-setup-email';
 import { sha256Hex } from '@/server/links';
 import { requestMeta } from '@/server/request';
@@ -11,6 +11,7 @@ import { fileScheduleChangeCopy } from '@/server/signing/certified';
 import type { EsignReady } from '@/features/signing/types';
 import { outsidePayment } from '@/features/owner-billing/paid-outside';
 import { imageSniff } from '@/lib/file-sniff';
+import { fail, me } from './common';
 
 // Negotiated terms, owner invoices, the Approve step and cars staff add for an owner (migration 0067). Every call goes
 // through the staff door; the database decides who may do what (Admins; customer service and fleet add cars) and
@@ -18,13 +19,7 @@ import { imageSniff } from '@/lib/file-sniff';
 type R<T = unknown> = ActionResult<T>;
 type J = Record<string, unknown>;
 const SR = { role: 'service_role' as const };
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const invalid = (fieldErrors: Record<string, string>, message = 'Check the highlighted fields.'): R<never> => ({ ok: false, code: 'invalid', message, fieldErrors });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const again = (paths: string[]) => { for (const p of paths) if (p.startsWith('/')) revalidatePath(p); };
 
 async function act<T = J>(name: string, p: J, paths: string[] = []): Promise<R<T>> {
