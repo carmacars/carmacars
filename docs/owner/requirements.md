@@ -7217,3 +7217,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a feature is built once in one module and reused by every portal and role that needs it, never rebuilt per portal or role. New near-duplicate code (a block of 15 lines or more, 80% alike) fails CI.
 - Done when: CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.
 
+
+### REQ-803 Admin and staff pages stay fast under many tabs
+- Status: done
+- Proof: supabase/migrations/6080_req803_staff_touch_no_lock.sql (app.staff_touch no longer locks a fresh staff_seen row, so a person's door calls stop queueing behind each other); web/src/app/admin/settings/[section]/page.tsx reads the academy progress together with the settings; .github/workflows/vps-ops.yml action door-times (read only times of each Admin read)
+- Test: supabase/tests/99_staff_touch_no_lock.sql
+- Asked: Dec 6 2026 04:47
+- Owner: "Fast, secure, no broken builds." (definition of done, project instructions); staff reports "servers are busy" (BR-459, BR-462)
+- Rule: a read never writes or locks a row it does not change; the reads of one page run together, not one after another.
+- Done when: after the deploy, the same Admin pages (/admin/renters?tab=leads, /admin/settings/staff, /admin/listings, /admin/live) load in under 3 s with four open at once, and the door-times action shows each read under 1 s.

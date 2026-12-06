@@ -9058,5 +9058,17 @@
     "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.",
     "proof": "CLAUDE.md working rule 14; scripts/check-duplicates.mjs in the CI fast job; scripts/duplicates-allow.json (the pairs that existed on Dec 6, only shrinks)",
     "test": "scripts/check-duplicates.mjs"
+  },
+  {
+    "id": "REQ-803",
+    "title": "Admin and staff pages stay fast under many tabs",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 2026 04:47",
+    "owner_quote": "\"Fast, secure, no broken builds.\" (definition of done, project instructions); staff reports \"servers are busy\" (BR-459, BR-462)",
+    "rule": "a read never writes or locks a row it does not change; the reads of one page run together, not one after another.",
+    "done_when": "after the deploy, the same Admin pages (/admin/renters?tab=leads, /admin/settings/staff, /admin/listings, /admin/live) load in under 3 s with four open at once, and the door-times action shows each read under 1 s.",
+    "proof": "supabase/migrations/6080_req803_staff_touch_no_lock.sql (app.staff_touch no longer locks a fresh staff_seen row, so a person's door calls stop queueing behind each other); web/src/app/admin/settings/[section]/page.tsx reads the academy progress together with the settings; .github/workflows/vps-ops.yml action door-times (read only times of each Admin read)",
+    "test": "supabase/tests/99_staff_touch_no_lock.sql"
   }
 ]
