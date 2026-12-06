@@ -11,6 +11,7 @@ import { importRow, planSite, siteCars, type FleetCar, type ShopifyProduct } fro
 // A run that fills its 24 leaves the site due, so the next tick carries on.
 const SR = { role: 'service_role' as const };
 const PHOTOS_PER_RUN = 120;
+const ADD_CHUNK = 1;
 
 type Site = { id: string; name: string; site_url: string; kind: 'shopify' | 'static' };
 
@@ -42,10 +43,13 @@ async function runSite(site: Site): Promise<{ added: number; copied: number; fai
     const plan = planSite(cars, fleet);
     ambiguous = plan.ambiguous.length;
     given = plan.matches;
-    if (plan.create.length) {
-      const made = (await rpc('server_partner_site_add', { p: { partner: site.id, cars: plan.create.map((c) => importRow(c)) } as unknown as Json }, SR)) as unknown as Array<{ sheet: string; id: string }>;
-      added = made.length;
-      for (const c of plan.create) {
+    // a few cars a call: each car runs the whole add path, and all of them in one statement ran past the database's statement
+    // timeout (Dec 6: "canceling statement due to statement timeout" every run, no car added). A chunk that fails keeps the earlier ones.
+    for (let i = 0; i < plan.create.length; i += ADD_CHUNK) {
+      const chunk = plan.create.slice(i, i + ADD_CHUNK);
+      const made = (await rpc('server_partner_site_add', { p: { partner: site.id, cars: chunk.map((c) => importRow(c)) } as unknown as Json }, SR)) as unknown as Array<{ sheet: string; id: string }>;
+      added += made.length;
+      for (const c of chunk) {
         const id = made.find((m) => m.sheet.toLowerCase() === c.title.toLowerCase())?.id;
         if (id && c.photos.length) given.push({ vehicle_id: id, urls: c.photos });
       }
