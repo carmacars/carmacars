@@ -134,9 +134,9 @@ select test.eq('back to the tier of the request (the review screen and an offer 
   (select format('%s %s', b.lead_time_bps, b.lead_time_source) from test.ltp_b() b), '1000 auto');
 select test.throws('a renter cannot set it', format('select app.booking_lead_time_set(%L, %L, 0)', test.id('ltp_rita'), (test.ltp_b()).id), 'Staff');
 select app.offer_revise(test.id('ltp_admin'), jsonb_build_object('booking', (test.ltp_b()).id, 'changes', jsonb_build_object('rental_charge_cents', 25000, 'price_tax', 'plus', 'price_reason', 'Agreed on the phone'), 'notify', false));
-select test.eq('a price typed by hand replaces it: $250, no lead-time line',
+select test.eq('a price typed by hand keeps the short-notice percentage on it (REQ-570, 5750): $250 + 10% = $275, one lead-time line',
   (select format('%s %s', b.subtotal_at_booking_cents, (select count(*) from booking_line_items li where li.booking_id = b.id and li.charge_type = 'lead_time' and li.voided_at is null))
-     from test.ltp_b() b), '25000 0');
+     from test.ltp_b() b), '27500 1');
 select test.eq('staff typing a price in a quote: no adjustment', (select (app.quote_lead_time(test.id('vehicle:ltp_car'), now() + interval '30 hours',
   '{"staff_rental_charge_cents": 20000}') ->> 'bps') from (select set_config('app.staff_pricing', 'on', true)) x), '0');
 
