@@ -41538,6 +41538,11 @@ export type Database = {
       submit_form_draft: { Args: { p_draft: string; p_result?: Json }; Returns: Json };
       submit_lead: { Args: { p: Json; p_ip?: string }; Returns: Json };
       submit_place_lead: { Args: { p: Json; p_ip?: string }; Returns: Json };
+      submit_partner_signup: { Args: { p: Json; p_ip?: string }; Returns: Json };
+      server_partner_place: { Args: { p_slug: string }; Returns: Json };
+      server_partner_roots: { Args: never; Returns: Json };
+      server_partner_place_count: { Args: never; Returns: number };
+      server_partner_places: { Args: { p_page: number; p_size: number }; Returns: Json };
       submit_tracker_waitlist: { Args: { p: Json; p_ip?: string }; Returns: Json };
       track_beat: { Args: { p: Json }; Returns: Json };
       track_ingest: { Args: { p: Json; p_geo?: Json }; Returns: Json };

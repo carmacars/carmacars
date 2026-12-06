@@ -128,8 +128,8 @@ export async function ModelView({ p }: { p: ModelPage }) {
           <YearsTable years={p.years} caption={`${name} model years`} />
           <p className="xs muted">{EPA_NOTE}</p>
         </section>}
-        <Kit p={p} sp={[]} t={t} />
         <DepthSections d={shown} look="vehicle" />
+        <Kit p={p} sp={[]} t={t} />
         <SiteReviews look="vehicle" />
         <SimilarModels items={p.similar_models} title={`Similar to the ${name}`} />
       </div>
@@ -178,13 +178,13 @@ export async function YearView({ p }: { p: YearPage }) {
       <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
         facts={[['Powertrains', String(sp.length || '')], ['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''], ['Trims', String(p.trims.length || '')], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
       <div className="wrap vp-body">
+        <DepthSections d={depth} look="vehicle" />
         <section className="vp-sec" aria-labelledby="h-specs">
           <h2 className="d3" id="h-specs">{name} specs</h2>
           <SpecsTable sp={sp} seats={seats} caption={`${name} powertrains`} />
         </section>
         <CostBlock sp={sp} s={p.settings} name={name} />
         <Kit p={p} sp={sp} t={t} />
-        <DepthSections d={depth} look="vehicle" />
         <SiteReviews look="vehicle" />
         {places.length > 0 && <section className="vp-sec" aria-labelledby="h-places" data-testid="vp-places">
           <h2 className="d3" id="h-places">The {name} in your area</h2>
