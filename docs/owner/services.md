@@ -14,6 +14,7 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - Social: Meta (Facebook and Instagram) auto-posting once a post is approved. TikTok only after its app audit.
 - Email: Amazon SES for all email, marketing included (REQ-776); Resend only as the fallback within its free daily budget.
 - CI and backups: GitHub Actions; R2 for backups.
+- Google Search Console (API, sitemaps, URL inspection) and its bulk data export to BigQuery (REQ-785): clicks and impressions only, inside BigQuery's free tier (10 GB storage, 1 TB queries a month). Crawler errors come from our own server count, not from Google.
 
 ## Not used (remove, never add)
 - Vercel, for any brand.

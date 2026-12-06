@@ -1,0 +1,86 @@
+-- 99_req785_crawler_errors: what Google and Bing met on the website (6020). The heal agent hands the server's per-minute counts
+-- to app.heal_agent_crawl; the problems it answers go into the agent's report, and the self-healing engine runs the fixes.
+-- Every minute here is relative to now() and the file clears crawler_minutes first, so no other file decides the results.
+select test.suite('99 REQ-785 crawler errors');
+select test.mk_user('crawl_admin', 'admin');
+select test.mk_user('crawl_sales', 'va', 'sales');
+delete from crawler_minutes;
+
+create or replace function test.crawl_m(p_ago integer) returns text
+language sql stable as $$ select to_char(date_trunc('minute', now()) at time zone 'UTC' - make_interval(mins => p_ago), 'YYYY-MM-DD"T"HH24:MI:00"Z"') $$;
+create or replace function test.crawl_row(p_ago integer, p_engine text, p jsonb) returns jsonb
+language sql stable as $$ select jsonb_build_object('m', test.crawl_m(p_ago), 'e', p_engine, 'hits', 10, 'e5xx', 0, 'busy', 0, 'down', 0, 'app', 0,
+  'aborted', 0, 'slow', 0, 'copies', 0, 'ms_sum', 2000, 'ms_max', 400, 'paths', '[]'::jsonb) || p $$;
+create or replace function test.crawl_keys(p jsonb) returns text
+language sql stable as $$ select coalesce(string_agg(x ->> 'key', ',' order by x ->> 'key'), '') from jsonb_array_elements(app.heal_agent_crawl(p) -> 'problems') x $$;
+
+-- ================================================================ 1. storing the minutes
+select test.eq('1 clean minutes are stored and raise no problem',
+  (select format('%s|%s', r ->> 'stored', jsonb_array_length(r -> 'problems')) from app.heal_agent_crawl(jsonb_build_array(test.crawl_row(2, 'google', '{}'), test.crawl_row(2, 'bing', '{}'))) r),
+  '2|0');
+select app.heal_agent_crawl(jsonb_build_array(test.crawl_row(2, 'google', '{"hits": 12}')));
+select test.eq('1 the same minute read again replaces itself (the agent reads 3 minutes of log)',
+  (select format('%s|%s', count(*), sum(hits)) from crawler_minutes where engine = 'google'), '1|12');
+select test.eq('1 a bad minute, an old minute, an unknown engine and a non-number are skipped',
+  (app.heal_agent_crawl(jsonb_build_array(
+     test.crawl_row(1, 'google', '{"m": "yesterday"}'), test.crawl_row(300, 'google', '{}'), test.crawl_row(1, 'yandex', '{}'),
+     test.crawl_row(1, 'google', '{"hits": "1; drop table users"}'))) ->> 'stored'), '0');
+select test.eq('1 an impossible minute (month 13, hour 25) is skipped and the rest of the batch is kept',
+  (app.heal_agent_crawl(jsonb_build_array(test.crawl_row(1, 'google', '{"m": "2026-13-01T25:00:00Z"}'), test.crawl_row(1, 'bing', '{}'))) ->> 'stored'), '1');
+select app.heal_agent_crawl(jsonb_build_array(test.crawl_row(3, 'google', '{"e5xx": 1, "app": 1, "paths": [["/rent/a", 500, 1], ["javascript:x", 500, 1], ["/rent/b", "x", 1]]}')));
+select test.eq('1 only paths that start with / and have a numeric status are kept',
+  (select paths::text from crawler_minutes where minute = test.crawl_m(3)::timestamptz and engine = 'google'), '[["/rent/a", 500, 1]]');
+insert into crawler_minutes (minute, engine, hits) values (now() - interval '40 days', 'google', 5);
+select app.heal_agent_crawl('[]'::jsonb);
+select test.eq('1 minutes older than 35 days are removed', (select count(*) from crawler_minutes where minute < now() - interval '35 days'), 0::bigint);
+
+-- ================================================================ 2. the problems of the last 10 minutes
+delete from crawler_minutes;
+select test.eq('2 one busy answer is a problem (the owner: never)', test.crawl_keys(jsonb_build_array(test.crawl_row(1, 'google', '{"e5xx": 1, "busy": 1, "paths": [["/rent/x", 503, 1]]}'))), 'crawler_busy');
+delete from crawler_minutes;
+select test.eq('2 two "app not answering" answers are not yet a problem (a deploy restart)', test.crawl_keys(jsonb_build_array(test.crawl_row(1, 'google', '{"e5xx": 2, "down": 2}'))), '');
+select test.eq('2 three are', test.crawl_keys(jsonb_build_array(test.crawl_row(1, 'google', '{"e5xx": 3, "down": 3}'))), 'crawler_down');
+delete from crawler_minutes;
+select test.eq('2 a page''s own 5xx is a problem', test.crawl_keys(jsonb_build_array(test.crawl_row(1, 'bing', '{"e5xx": 1, "app": 1}'))), 'crawler_app_error');
+delete from crawler_minutes;
+select test.eq('2 five slow answers or hang-ups are a problem', test.crawl_keys(jsonb_build_array(test.crawl_row(1, 'google', '{"slow": 3, "aborted": 2}'))), 'crawler_slow');
+delete from crawler_minutes;
+select test.eq('2 an average over 3 s on 20 pages is a problem', test.crawl_keys(jsonb_build_array(test.crawl_row(1, 'google', '{"hits": 20, "ms_sum": 70000}'))), 'crawler_slow');
+delete from crawler_minutes;
+select test.eq('2 a failure 11 minutes ago is out of the window', test.crawl_keys(jsonb_build_array(test.crawl_row(11, 'google', '{"e5xx": 1, "busy": 1}'))), '');
+select test.ok('2 the problem names the pages for the escalation',
+  (select x ->> 'detail' like '%/rent/x (503)%' and x -> 'paths' -> 0 ->> 'path' = '/rent/x'
+     from jsonb_array_elements(app.heal_agent_crawl(jsonb_build_array(test.crawl_row(1, 'google', '{"e5xx": 1, "busy": 1, "paths": [["/rent/x", 503, 1]]}'))) -> 'problems') x));
+
+-- ================================================================ 3. the engine runs the fix
+select app.heal_agent_tick(jsonb_build_object('web_tag', 'crawl01', 'web_health', 'healthy', 'disk_pct', '40',
+  'problems', app.heal_agent_crawl(jsonb_build_array(test.crawl_row(1, 'google', '{"e5xx": 1, "busy": 1, "paths": [["/rent/x", 503, 1]]}'))) -> 'problems'));
+select app.job_heal(now());
+select test.eq('3 a busy crawler answer opens one server incident and queues its fix for the heal agent',
+  (select format('%s|%s', i.status, (select p.key || ':' || a.action from heal_attempts a join heal_playbooks p on p.id = a.playbook_id where a.incident_id = i.id order by a.started_at limit 1))
+     from heal_incidents i where i.fingerprint = 'server:crawler_busy' and i.status <> 'healed'), 'healing|server.crawler-busy:reset_db_connections');
+select test.ok('3 the heal agent gets the action',
+  (select bool_or(x ->> 'action' = 'reset_db_connections') from jsonb_array_elements(app.heal_agent_tick(jsonb_build_object('web_tag', 'crawl01', 'problems', '[]'::jsonb)) -> 'actions') x));
+select test.ok('3 the fixes of the library are builtin and use whitelisted actions',
+  (select count(*) = 3 and bool_and(builtin) from heal_playbooks p join heal_actions a on a.key = p.action where p.key in ('server.crawler-busy', 'server.crawler-slow', 'server.crawler-down')));
+
+-- ================================================================ 4. Admin > Self-healing and the connector
+select test.ok('4 heal_status carries the crawlers: 24 hours by engine, the days and the failing pages',
+  (select jsonb_typeof(s -> 'crawlers' -> 'day') = 'array' and (s -> 'crawlers' -> 'day' -> 0 ->> 'engine') = 'google'
+          and (s -> 'crawlers' -> 'failing' -> 0 ->> 'path') = '/rent/x' and jsonb_array_length(s -> 'crawlers' -> 'days') >= 1
+          and s ? 'incidents' and s ? 'playbooks'
+     from app.heal_status(test.id('crawl_admin')) s));
+select test.throws('4 only an Admin reads it', $$select app.heal_status(test.id('crawl_sales'))$$, 'Only an Admin');
+
+-- ================================================================ 5. who may call what
+select test.ok('5 the heal agent may hand over minutes but not read them or anything else',
+  has_function_privilege('heal_agent', 'app.heal_agent_crawl(jsonb, timestamptz)', 'execute')
+  and not has_table_privilege('heal_agent', 'crawler_minutes', 'select'));
+select test.ok('5 no visitor or signed-in user can write or read the minutes',
+  not has_function_privilege('anon', 'app.heal_agent_crawl(jsonb, timestamptz)', 'execute')
+  and not has_function_privilege('authenticated', 'app.heal_agent_crawl(jsonb, timestamptz)', 'execute')
+  and not has_table_privilege('anon', 'crawler_minutes', 'select') and not has_table_privilege('authenticated', 'crawler_minutes', 'select')
+  and not has_function_privilege('authenticated', 'app.heal_status_pre_req785(uuid, jsonb)', 'execute'));
+
+-- leave nothing for later files
+delete from crawler_minutes;

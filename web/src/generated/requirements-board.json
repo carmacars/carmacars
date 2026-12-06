@@ -7458,5 +7458,15 @@
   "done_when": "both partners can sign one document from the shared login and the document shows both names.",
   "reason": "migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to the payment account provider), web/src/features/company-documents",
   "test": "supabase/tests/99_company_doc_cosign.sql"
+ },
+ {
+  "id": "REQ-785",
+  "title": "Googlebot never meets a server error",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
+  "reason": "branch claude/project-thread-8204ig (not on main, not live): docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified search engine or Bing crawler counted per minute; a page that failed a crawler...",
+  "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
  }
 ]
