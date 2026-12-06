@@ -69,6 +69,7 @@ create table academy_practice_done (
   times     int not null default 1 check (times >= 1),
   primary key (user_id, run_code)
 );
+create index academy_practice_done_run_idx on academy_practice_done (run_code);
 comment on table academy_practice_done is 'REQ-786 (6030): a practice run finished (the last time: how, mistakes, seconds; times = how often). The only row a run writes.';
 alter table academy_practice_runs enable row level security;
 alter table academy_practice_done enable row level security;
