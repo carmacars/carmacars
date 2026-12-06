@@ -7353,6 +7353,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Don't put automatic codes that come in as leads. That doesn't even make sense."
 - Rule: a text or email from a machine (login or verification codes, short codes, alphanumeric sender ids, no-reply addresses, code-only texts) from someone we do not know never becomes a lead, an unread inbox item or an AI auto-reply. The text stays readable in the phone inbox. A renter, owner, staff member or booking number is never treated as automated.
 - Done when: a code text to the Quo line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.
+
+### REQ-820 Changing fees or coverage on a booking never makes the price jump
+- Status: in progress
+- Proof: supabase/migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)
+- Test: supabase/tests/99_pricing_fee_rules.sql (REQ-820 section)
+- Asked: Dec 6 01:44
+- Owner: "Staff are telling me that when they're switching or adding on fees to a booking or trying to switch coverage through the money tab and pressing change coverage, the prices aren't reflecting properly and it's just skyrocketing, which is just absolutely absurd and very annoying to deal with."
+- Owner decision (Dec 6 02:22, card): "No discount, keep daily price": per-day fees (Protection Plan, young and additional driver) stay the daily price for every day, also on weekly and monthly bookings.
+- Rule: switching coverage between card, OPCF 27 and the Protection Plan, and adding, changing or resetting a fee, always gives a total equal to the sum of the lines, and the same choice always gives the same price (nothing compounds). A fee the booking cannot carry is refused with the reason, never saved and ignored. Before staff confirm, Change protection shows the plan as a price a day times the days and the total now and after; a driver fee suggestion shows a price a day times the days.
+- Done when: the database test covers daily, weekly and monthly bookings through every coverage switch and a fee change and reset, and the dialogs show the breakdown.
+
 ### REQ-821 No black screen before the homepage logo animation
 - Status: done
 - Proof: web/src/portable/motion/line-draw.tsx, web/src/portable/motion/motion.css, web/src/features/app-shell/AppShell.tsx, web/src/styles/motion-kit.css
