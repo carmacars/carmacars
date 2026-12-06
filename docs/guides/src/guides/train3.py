@@ -48,6 +48,7 @@ def _meetings(g, admin):
 
 def admin(g):
     _meetings(g, True)
+    _payouts(g, True)
 
     g.chapter('Practice runs in the academy',
               'Before their portal opens, staff do the real jobs of their role on a copy of the real screens, with a sample customer and car. Nothing is saved or sent.',
@@ -80,8 +81,54 @@ def admin(g):
     ])
 
 
+def _payouts(g, admin):
+    g.chapter('Payouts through Airwallex',
+              'Owners, staff, referral partners and investors are paid by Airwallex bank transfer. An Admin approves each payout in the Sunday Admin call; Airwallex then sends it to the payee\'s verified bank account.',
+              blurb='The Payouts board, the Sunday call approval, and what to do when a payout fails or has no bank account.')
+    g.task('The Payouts board')
+    g.steps([
+        (f'Open {P("Money", "Owner money", "Payouts")}.' if admin else f'Open {P("Money", "Owner money", "Payouts")}: you read it, an Admin approves.'),
+        'The line under the title says whether Airwallex payouts are on and when the next Admin call is. The tiles count Waiting for the call, Approved, Airwallex sending, Failed and Paid.',
+        'Each row shows the payee, what it is for (a statement opens), the amount, the bank (ending in the last 4 digits, or "none verified"), the due date, the status with the Airwallex status, who approved it in the call, and its reference.',
+        'Filter by Status: Waiting for the call, Approved, Sending, Paid, Failed or Cancelled.',
+    ])
+    if admin:
+        g.task('Approve in the Sunday call')
+        g.steps([
+            f'The run is built before each call from approved statements, pay runs and partner commissions. {B("Build the payout run now")} builds it at once.',
+            f'While the Admin call is on (30 minutes before it starts until 4 hours after it ends), press {B("Approve")} on a payout, or approve it on the slide "Payouts to approve" in the Admin call. Outside the call, Approve is refused. Read the confirmation: it names the amount and the account.',
+            f'Where both partners must approve, the first approval shows {B("Second approval")} for the other Admin.',
+            'Airwallex sends the transfer within 5 minutes. The row shows Sending, then Paid by itself.',
+        ])
+        g.task('When something is wrong')
+        g.bullets([
+            f'No bank account verified: the confirmation says so, and the payee is asked for one by email. Pay it by hand and press {B("Record paid by hand")} with the transfer reference.',
+            f'A partner\'s new bank account waits in the card "Partner bank accounts to verify": call the partner on the number on file, then press {B("Verify")} and say how you confirmed it. Only a verified account is paid.',
+            f'A payout stuck while sending shows {B("Not sent at Airwallex")}: open the Airwallex dashboard, Transfers, search the request id in the confirmation, and press it only when no transfer exists.',
+            f'{B("Cancel")} stops a payout that has not been sent. Give the reason.',
+        ])
+        g.bullets([f'{B("Turn Airwallex payouts off")} stops approved payouts going out until you turn them on again.'])
+        g.warn('Never press Record paid by hand for a payout Airwallex is sending. The page hides it while a transfer is on its way.')
+    else:
+        g.para('Approving, cancelling and recording a payout stay with the Admins, in the Sunday Admin call. Tell an Admin when a payee says they were not paid.')
+    g.tip('Referral partners add their bank account on their own page under "Where we pay you". We call them to confirm a new account before the first payment.', label='Good to know')
+
+
+def owner(g):
+    g.chapter('Payouts by Airwallex',
+              'Your payouts are sent by bank transfer after an Admin approves them in the Sunday call.',
+              blurb='How and when you are paid.')
+    g.task('How you are paid')
+    g.steps([
+        f'Add your bank account under {P("Account", "Banking")}, "Where we pay you".',
+        'Your statement is approved. Admins approve each payout in the Sunday call, and the transfer arrives by bank transfer shortly after.',
+        'No bank account yet? You get an email asking for it. We never ask for bank details by email or text, so use the page only.',
+    ])
+
+
 def va(g):
     _meetings(g, False)
+    _payouts(g, False)
     _practice(g, 'Customer service, Sales, Fleet, Finance and Growth')
 
 

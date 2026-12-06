@@ -1888,9 +1888,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.
 
 ### REQ-200 Agreement changes do not force a new signature
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 0542 (app.agreement_plan: a change after signing is an amended version, rental terms 15.4 in docs/source/v2_rental.md:231) and 5532 (an Admin wording change follows the same rule); 15.4 now also says CarmaCars may correct or reword a clause for the booking; only an Additional Driver who never signed signs; switch program_settings.amend_without_signature (default on). Commit 5d5f27522
+- Test: supabase/tests/99_agreement_wording.sql
 - Asked: early Nov (chat turn 3002)
 - Owner: "Changes to rental agreements should not force renters to sign again. Put it in the terms somewhere that we can change the agreements without needing a resignature. Because this is effecting extensions and adjustments to rentals. So to clarify, when changing something to a rental or an agreement, the agreement should just stay signed but with the new terms in place."
 - Rule: the terms say CarmaCars can change a rental's terms without a new signature; an extension or adjustment keeps the signed agreement and shows the new terms in place, with no re-sign step.
@@ -2059,7 +2059,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-218 Sending back an offer is simple
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Proof: Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
 - Test: GAP
 - Asked: early Nov (chat turn 3725)
 - Owner: "The thing to send back offers is still too complicated and cluttered for the average stupid sales person to figure out the process has to be made simpler and smoother because right now it feels very buggy"
@@ -3495,9 +3495,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a signer signs with no code step while esign_code_required is off; the certificate says no code was used; Admin can switch it on; a test covers both settings.
 
 ### REQ-372 Admin edits an agreement directly, with versions
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Wording per booking with a reason, versions and audit: 0198 (app.agreement_wording_save, booking_clause_overrides); a field changes through the booking change, which files a version (0154 plan); a signed agreement stays signed, no re-sign (0542, 5532); core clauses cannot be removed (0198). Commit 5d5f27522
+- Test: supabase/tests/99_agreement_wording.sql
 - Asked: Oct 28 (chat turns 2285, 2320, 2325; date inferred)
 - Owner (turn 2285) "Also need to be able to manually edit the rental agreement."
 - Owner (turn 2320) "Make the rental agreement editable the pdf directly" then "Go ahead" (to: edit the wording per booking as a tracked version)
@@ -5792,9 +5792,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A written app store plan exists before launch.
 
 ### REQ-597 Kevin gets Academy access under Darren
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Live Admin > Settings > Staff (Dec 6 05:55 UTC): Darren P is a manager with a team of 1; Kevin T shows "Managed by Darren P" and has passed the academy (onboarding at the agreement step). The owner confirmed Kevin T is the one (Dec 6 05:48 UTC). Uses 5201 managers.
+- Test: GAP (5201 manager and team assignment has no database test on this tree)
 - Asked: Dec 4 01:17
 - Owner: "kevin, the guy that darren referred as a salesperson gets let in to the academy and he gets assigned to darren under his management"
 - Rule: Kevin (referred by Darren) gets into the Academy and is assigned under Darren.
@@ -6210,9 +6210,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An owner's dashboard shows current km and next service for each car; a test covers the due alert.
 
 ### REQ-642 No proof of card coverage means the Protection Plan is charged
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: No car is released until a Coverage Option is confirmed (0770 handover blocker "coverage", app.booking_before_write); a card-coverage renter without confirmed proof switches to the Protection Plan through the 0890 coverage switch, which adds the charge; 5720 marks card_proof_confirmed so the booking page offers the switch at once. Checked Dec 6 sweep.
+- Test: supabase/tests/50_coverage_proof.sql; supabase/tests/99_r35u_coverage_switch.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Since he doesn't have proof for credit card coverage, then he has to be charged for a protection plan."
 - Rule: A renter who chose their own card coverage but has no proof of it is charged the Protection Plan.
@@ -6327,18 +6327,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An e2e test shows the chip for Sales, Fleet and Admin.
 
 ### REQ-655 A disabled button always says what is needed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/components/WhyDisabled.tsx now beside 15 buttons that had only a hover title; crawl-roles.mjs fails on a greyed-out primary button with no reason
+- Test: web/tests/lint/crawl-roles.mjs
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "there’s still a ton of pages that when you try to click a button and it’s greyed out or not available to click yet it doesn’t tell you what you have to do still like for example, I had no idea how to click Preview before sending the offer"
 - Rule: Every disabled button shows, beside it, what must be done before it works.
 - Done when: An e2e crawl finds no disabled primary button without its reason text.
 
 ### REQ-656 Approved IDs stay viewable
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in r48 (3071): web/src/server/actions/doc-view.ts docViewOpen and door ops_read doc_view open a reviewed licence, selfie or proof page at any status (approved or rejected), for the staff who review documents, never an owner; each view is written to audit_log (action document_view). Checked Dec 6 sweep.
+- Test: supabase/tests/99_r48ops_checkin_id.sql
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "Why can’t I view IDs after I already reviewed them and approved them?"
 - Rule: A licence or ID image stays viewable to Admin and the reviewing role after approval or rejection; each view is logged.
@@ -7129,6 +7129,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Staff calls ring natively when the app is closed or the phone is locked (Twilio Voice with CallKit and PushKit on iPhone, ConnectionService on Android, native audio routing). Inbox messages arrive as rich push with reply from the notification. Needs Apple's VoIP push certificate (after the developer account is approved) and a real phone to test.
 - Done when: a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.
 
+### REQ-780 Apple Wallet for Rewards and for owners' earnings, and home-screen widgets
+- Status: in progress
+- Proof: Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.
+- Test: web/src/features/wallet/owner-pass.test.ts
+- Asked: Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)
+- Owner: "apple wallet should also be for the rewards tho and owners should have it for their cars showing their earnings or something and widgets should be in place too"
+- Rule: A renter adds the Rewards stamp card to Apple Wallet from the app. An owner adds an earnings pass (this month's earnings and each car). Home-screen widgets on iPhone and Android show the next trip for a renter, earnings for an owner and open leads for Sales. Widgets need native extension code (WidgetKit, Android app widget) and a phone to test, so they ship in v1.1.
+- Done when: the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.
+
 ### REQ-779 Two partners sign one company document from one shared Admin login
 - Status: in progress
 - Proof: supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents
@@ -7138,6 +7147,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
 
+### REQ-797 The portal top bar has few buttons; the rest sit in one menu
+- Status: in progress
+- Proof: web/src/components/AccountMenu.tsx (one Menu button in Admin, staff, owner, investor and renter), web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/features/guide-me/GuideMe.tsx (Guide and Guide me are one button), web/src/features/whats-new/WhatsNew.tsx (shown only for an unseen release), web/src/features/sounds/SoundAlerts.tsx (Sound is a menu item)
+- Test: web/tests/e2e/account-tools.spec.ts, top-bar.spec.ts (need the e2e server); web/src/features/guides/upkeep.test.ts
+- Asked: Dec 6 04:30 UTC (Dec 5 11:30 PM Toronto)
+- Owner: "there are way too many buttons along the top. Like, sound doesn't need to be its own button. This is just excessive amount of buttons, and a lot of those buttons can be hidden under menus. For example, like, sound can be hidden. The guide and guide me can be combined. What's new shouldn't always be there. That doesn't make sense. And sign out shouldn't be there either. Sign out should be under the menu on the top right."
+- Rule: the top bar shows only the page buttons, the alerts bell and one Menu button. Sound, the assistant, Guide (the written guide and the Guide me walk-throughs as one button), Report a bug, Profile, Academy and Sign out are inside the Menu. What's new appears only while there is a release the person has not seen. Built once in the shared AccountMenu, so every portal gets it.
+- Done when: at 375 and 1440 wide, every portal's top bar has the Menu button and no Sound, What's new, Guide me or Sign out button of its own.
+
+### REQ-813 The bottom buttons stay pinned to the bottom of the screen on a phone
+- Status: in progress
+- Proof: web/src/styles/stuck.css (the Call button, the Stuck? prompt and the page's bottom room on a phone)
+- Test: GAP (browser check at 375 wide)
+- Asked: Dec 6 04:34 UTC (Dec 5 11:34 PM Toronto)
+- Owner: "all the buttons on the bottom of the screen are just fucked up. Like, they should be stationary and attached to the bottom. So, for example, like the call button on the bottom, the whatever buttons are down there, I can't even see them." (with an iPhone screenshot of Admin Alerts: the "Need a hand with Alerts?" prompt and the round green Call button on top of each other at the bottom)
+- Rule: on a phone the Call button is pinned bottom left above the safe area, the Stuck? prompt sits above it, and the page keeps room under both. Every portal that has the dock gets it from the shared styles.
+- Done when: at 375 wide in Admin, staff and field the Call button and the prompt are both fully visible and do not overlap, and the last line of a page can be scrolled clear of them.
 ### REQ-783 Releases stay fast: small trains, a gate for each branch, a nightly full run, date-safe tests
 - Status: in progress
 - Proof: docs/release-process.md; .github/workflows/branch-check.yml, nightly.yml, ci.yml (e2e needs fast, --max-failures, base database cache); scripts/affected-tests.mjs, check-date-safe.mjs, check-train-size.mjs, head-accepted.sh; CLAUDE.md rules 11 to 15
@@ -7324,3 +7350,140 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
 - Rule: every Airwallex payment intent for a booking sends Airwallex's order, customer and customer activity details; a refused field, a slow or a failed read never stops the payment. The car rental block is not sent: it requires a nationality we do not record.
 - Done when: an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.
+### REQ-808 The model's name sits behind the first photo of every car, and an Admin can set the word
+- Status: in progress
+- Proof: web/src/features/listing/studio-composite.ts (the cover's room carries the name), web/src/server/cover-names.ts (redraws every existing cover), web/src/app/api/listing/recompose/route.ts, supabase/migrations/6120_req808_cover_name.sql (vehicles.lettering_name), web/src/features/vehicle-page/VehiclePage.tsx (Name behind the first photo card)
+- Test: supabase/tests/99_req808_cover_name.sql, web/src/features/listing/recompose.test.ts, web/src/features/car/studio.test.ts
+- Asked: Dec 6
+- Owner: "Why is the car's model name no longer behind the first photo? That's something that we've gone back and forth with a lot and built in a lot of things regarding it, like making sure it fits within the picture and it stays behind the car and under the logo. The first photo of every car should have that, and it should be the photo of the car facing sideways." / "And it shouldn't say AMGGT for my 2019 AMGGTC it should say GTC"
+- Rule: the first photo (the side view) of every car shows the model's name behind the car, under the logo, inside the picture (REQ-446); the r48.4 studio composite (5080) had drawn it on a plain room. An AMG GT with a trim letter reads GTC; an Admin can set the word per car. Existing covers are redrawn by a job.
+- Done when: every live car's first photo shows its name at 375 and 1440 on the home rail, /cars, car pages, SEO pages and the offer screen; the AMG GT C reads GTC; a test fails when the cover has no name layer or is not the side view.
+
+- Asked: Dec 4 11:54
+- Owner: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb."
+- Rule: every AI feature (text, vision) asks the server's own model (Ollama, carmacars-llm) and nothing else; no short timeouts and no skipping it after timeouts. Requests a person waits for go before background work (photo sorting, car values, intent): background work uses at most one of the model's two slots. Each feature's prompt is short, explicit and step by step for a small model. Related: REQ-561, REQ-723.
+- Done when: the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.
+
+### REQ-784 Team WhatsApp group and staff portal access must match both ways
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 5 09:23
+- Owner: "Make sure that staff that aren't in the group get kicked out of their admin portal." and "Also make sure that any members of the chat that are not in the portal get kicked out of the group."
+- Rule: extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.
+- Done when: one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.
+### REQ-814 Automatic codes never become leads
+- Status: in progress
+- Proof: supabase/migrations/6140_req814_automated_senders.sql, supabase/migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts
+- Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts
+- Asked: Dec 6
+- Owner: "Don't put automatic codes that come in as leads. That doesn't even make sense."
+- Rule: a text or email from a machine (login or verification codes, short codes, alphanumeric sender ids, no-reply addresses, code-only texts) from someone we do not know never becomes a lead, an unread inbox item or an AI auto-reply. The text stays readable in the phone inbox. A renter, owner, staff member or booking number is never treated as automated.
+- Done when: a code text to the Quo line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.
+### REQ-824 A quiet blog on every business except PiggyBank, human in voice, linking the other businesses
+- Status: in progress
+- Proof: supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)
+- Test: web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts
+- Asked: Dec 6 07:05
+- Owner: "I also need you to build a blog section for each of the businesses, including Caramel Bars, except for Piggy Bank, that references a bunch of stuff about how the businesses work, but it's not like easily accessible to the public person that looks at the website. These are just for SEO purposes, and it's also for backlink purposes, because I want these blogs to reference the other businesses as well several times, so that there are blog posts that seem like they're written by humans, not by AI, and it generates backlinks for the other businesses."
+- Rule: the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.
+- Done when: /notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.
+
+
+### REQ-820 Changing fees or coverage on a booking never makes the price jump
+- Status: in progress
+- Proof: supabase/migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)
+- Test: supabase/tests/99_pricing_fee_rules.sql (REQ-820 section)
+- Asked: Dec 6 01:44
+- Owner: "Staff are telling me that when they're switching or adding on fees to a booking or trying to switch coverage through the money tab and pressing change coverage, the prices aren't reflecting properly and it's just skyrocketing, which is just absolutely absurd and very annoying to deal with."
+- Owner decision (Dec 6 02:22, card): "No discount, keep daily price": per-day fees (Protection Plan, young and additional driver) stay the daily price for every day, also on weekly and monthly bookings.
+- Rule: switching coverage between card, OPCF 27 and the Protection Plan, and adding, changing or resetting a fee, always gives a total equal to the sum of the lines, and the same choice always gives the same price (nothing compounds). A fee the booking cannot carry is refused with the reason, never saved and ignored. Before staff confirm, Change protection shows the plan as a price a day times the days and the total now and after; a driver fee suggestion shows a price a day times the days.
+- Done when: the database test covers daily, weekly and monthly bookings through every coverage switch and a fee change and reset, and the dialogs show the breakdown.
+
+### REQ-821 No black screen before the homepage logo animation
+- Status: done
+- Proof: web/src/portable/motion/line-draw.tsx, web/src/portable/motion/motion.css, web/src/features/app-shell/AppShell.tsx, web/src/styles/motion-kit.css
+- Test: GAP (visual timing, checked live at 375 and 1440)
+- Asked: Dec 6
+- Owner: "the loading thing when we first open the page still shows a black page on mobile, on the app thingy, and then all of a sudden it loads it really quickly. But then by then the Karma Cars logo already did its animation for it being drawn in on the homepage. This flow should be fixed a little bit, and maybe the logo should be a little bit bigger on the homepage as well."
+- Rule: the logo draw-in starts only after the page is visible and painted (two frames), and in the store app only after the splash screen has hidden (app:shown). The homepage logo is 224 to 380 px wide.
+- Done when: on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.
+
+### REQ-828 No business has more than 5 billion SEO pages (CarmaCars vehicle pages)
+- Status: done
+- Proof: supabase/migrations/6200_req828_vehicle_page_counts.sql (app.vpage_tier_counts counts the model year x place matrix), docs/seo/vehicle-page-counts.md
+- Test: GAP (the counts read needs a seeded catalogue; checked in Admin, Vehicle pages, after the deploy)
+- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
+- Owner: "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
+- Rule: the vehicle pages are the REQ-678 matrix (service x model year x make x model x Ontario place, no trim and no colour pages; trim and colour data lives on the year page and the year-in-place page). The Admin count of the matrix was still the old trim and colour arithmetic (26.8 billion); it now counts model years x Ontario places x the trees. If the counted total passes 5 billion, lower the places (delivery reach) or the terms, never the data on the pages.
+- Done when: Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.
+### REQ-781 Role agents for escalations: build them now
+- Status: in progress
+- Proof: supabase/migrations/6150_req781_role_agents.sql (queue, roles, log, hand-back To do), web/src/app/api/agent/route.ts (the office PC's steps), web/src/app/admin/agents and web/src/app/staff/agents (setup, queue, Ask an agent), office-agent/ (runner on Claude Code, role briefs, setup guide, --academy)
+- Test: supabase/tests/99_req781_role_agents.sql, web/src/features/agents/model.test.ts, office-agent/agent.test.mjs; GAP for a live run on the office PC (needs the PC, the subscription sign-in and each agent's key)
+- Asked: Dec 5 05:04 UTC (Dec 5 12:04 AM Toronto)
+- Owner: "have u built the agents? u could be working on that rn couldnt u?"
+- Rule: Builds REQ-681 now, not last. One agent per staff role (customer service, sales, fleet, finance, growth, general Admin tasks) takes escalations from the site's own model and tasks any staff member asks for. They run on one office PC in Claude Code on the owner's subscription, never an API key (REQ-681, Dec 4 10:16). Connector first, browser only for what it cannot do; every call logged with values before and after as the agent's own Admin account; money out, settings, staff and accepting an offer for a renter are not in any agent's tools; a hand-back or failure opens a To do for a person; the Admin sees every run, can retry and ask the agent to undo its changes. The site's own AI stays on the server's model (REQ-732): the agents are not site features.
+- Owner (Dec 5 06:40 UTC): "No api usage right? And are they trained fully? Put them through the academy"
+- Amended rule: no API usage (subscription only). Each agent takes the academy path of its role through its own account (the same sections and questions a person in that role takes), is switched on only after it passed every section, and gets the lessons of its path as its handbook in every run.
+- Done when: a live chat escalation and a staff request each reach their role's agent on the office PC, which answers or hands back with a To do, and Admin > Agents shows what it did.
+### REQ-816 Switching protection is one clear step: the options side by side with the price change
+- Status: in progress
+- Proof: web/src/features/protection/ProtectionChange.tsx and protection.css (the three options side by side at 1440, one under the other at 375, each with its price change and new total; only the chosen option's fields, the reason and one Switch to button), on the booking page of Admin and every staff role that opens bookings (one shared component)
+- Test: existing database rules for protection_change (2540, 2541) unchanged; screen checked at 375 and 1440 (layout, no new test under REQ-789)
+- Asked: Dec 6
+- Owner: "So staff members are telling me that switching protection plans is way too confusing"
+- Rule: Change protection shows the current option, then OPCF 27, credit card coverage and the Protection Plan as three cards side by side, each with the price difference, the new total, what the renter provides and why it is not available. Picking one shows only what that option needs (card and acknowledgement, OPCF 27 acknowledgement, Admin override), the reason and one button named for the switch. The pricing itself is fixed by the thread "Fix prices jumping when changing coverage or fees".
+- Done when: a staff member switches a booking from the Protection Plan to OPCF 27 and back in one dialog without scrolling at 1440, the price change of each option is visible before choosing, and the same dialog shows in Admin and the staff portals.
+### REQ-817 Admin To do is short: areas, an urgency filter, counts, the rest folded
+- Status: in progress
+- Proof: web/src/features/admin/todo/area.ts (each line's area), TodoAreas.tsx (urgency chips with counts, one folding section per area, the most urgent area and the one with booking requests open), Prompts.tsx, app/admin/page.tsx (usage, data checks and site health folded into one section that opens when a site check fails)
+- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440
+- Asked: Dec 6
+- Owner: "my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do"
+- Rule: Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.
+- Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.
+### REQ-818 The booking Overview is short: one summary at the top, no repeats, the rest folded
+- Status: in progress
+- Proof: web/src/features/admin/BookingSummary.tsx and booking-summary.css (shown to every role at the top: dates and places, car, renter, days, total where the viewer sees money, bill to), web/src/features/booking-page/BookingPage.tsx (Trip card cut to Renter and sale; Price lines, Edit the booking with its versions, Renter details, Billing schedule, the request and its offers, secondary contact folded; Open tasks only when there are some; staff no longer get the trip cards under the review while an offer is arranged)
+- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440 for a request, an offer and a booking, Admin and staff
+- Asked: Dec 6
+- Owner: "multiple staff members have told me that the overview page for each offer or request or booking is also just way too long and repetitive"
+- Rule: each fact shows once on Overview. A compact summary at the top for every role; the rest of the information sits in the existing tabs or in folded sections that open on a tap (a folded section opens by itself when it needs attention, such as a possible duplicate renter).
+- Done when: the Overview of a request, an offer and a confirmed booking shows the car, dates, renter and total once, at 375 and 1440, in Admin and every staff role, and no section repeats another.
+### REQ-819 Sending back an offer to a request is a short guided flow
+- Status: in progress
+- Proof: web/src/features/admin/BookingReview.tsx (a request opens with three steps, the offer already filled in from the request and the rate sheet, the change form folded under "Change the car, dates, price or extras (only if needed)", a line above Send that says what the renter gets), web/tests/e2e/admin.spec.ts and staff.spec.ts (request to offer)
+- Test: web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)
+- Asked: Dec 6 (earlier REQ-218, REQ-409)
+- Owner: "And you were supposed to make the booking process easier, but it still seems rather difficult to do when you are sending back an offer to a request."
+- Rule: answering a request needs no field when the request is fine: check the price, optionally add a message, press Send the offer. Changes are one tap away and open by themselves for an offer that is out, an old version loaded, or a change in progress.
+- Done when: a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.
+### REQ-815 SEO pages are organized visual data layouts, not a wall of questions
+- Status: in progress
+- Proof: web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)
+- Test: GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440)
+- Asked: Dec 6 05:58
+- Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
+- Rule: every programmatic SEO page leads with its data as pictures: key figures in an "At a glance" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.
+- Done when: CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.
+
+### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
+- Status: in progress
+- Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
+- Test: supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
+- Asked: Dec 6 07:10
+- Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
+- Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
+- Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
+
+
+
+### REQ-826 Menus balanced across CarmaCars and the Almash brands
+- Status: done
+- Proof: web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)
+- Test: GAP (menu cap is enforced by the kit validateMenu rule on the Almash side)
+- Asked: Dec 6
+- Owner: "There are a lot of menu items on Karma Cars' menu, but very few on the rest of the builds... Figure out which it is and resolve it."
+- Rule: CarmaCars keeps its 7 item menu; the Almash brands get the missing pages through the shared kit menu.
+- Done when: CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.

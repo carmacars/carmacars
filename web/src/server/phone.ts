@@ -1,4 +1,5 @@
 import 'server-only';
+import { isAutomated } from '@/features/phone/automated';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { door } from '@/server/door';
@@ -67,7 +68,8 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
   }
   // r36 (2110): a text that came in (once, not a retry) may get the FAQ's answer, after Quo has its 200; never one Quo
   // delivered late (2026-12-04: no AI answer hours or days after the question)
-  const asked = ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored && !isLate(ev.at);
+  const asked = ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored && !isLate(ev.at)
+    && !isAutomated(ev.their_number, ev.text);  // REQ-814: a code or a machine's text gets no AI answer
   const followUp = asked ? async () => {
     const { autoReply } = await import('@/server/auto-reply');
     const o = await autoReply('sms', ev.their_number!, ev.text!);

@@ -333,13 +333,12 @@ export async function chooseCardCoverage(page: import('@playwright/test').Page) 
 
 /** R50 hotfix: a portal's top bar keeps the bell and the account menu; Profile, Academy, the assistant, What's new, the
  *  guide, Guide me, Report a bug and Sign out are inside the menu. Opens it. REQ-158: in Admin and staff those items are
- *  visible buttons (account-tools); there it checks they show. On a portal page (Admin, staff, owner,
+ *  the Menu button. On a portal page (Admin, staff, owner,
  *  investor; not a no-access page) the menu must be there: the test fails if it is missing. A renter's page has none. */
 export async function openAccountMenu(page: Page) {
   const path = new URL(page.url()).pathname;
-  // REQ-158: Admin and staff show the account items as their own buttons (PortalTools): nothing to open, they must show
-  if (/^\/(admin|staff)(\/|$)/.test(path) && !/no-access/.test(path)) { await expect(page.getByTestId('account-tools').first(), `the account buttons on ${path}`).toBeVisible({ timeout: 10_000 }); return; }
-  const portal = /^\/(owner|investor)(\/|$)/.test(path) && !/no-access/.test(path);
+  // REQ-797: Admin, staff, owner and investor all keep the account items in one Menu button
+  const portal = /^\/(admin|staff|owner|investor)(\/|$)/.test(path) && !/no-access/.test(path);
   const btn = page.getByTestId('account-menu-button').first();
   if (portal) await expect(btn, `the account menu on ${path}`).toBeVisible({ timeout: 10_000 });
   else if (!(await btn.isVisible().catch(() => false))) return;
@@ -352,7 +351,7 @@ export async function openAccountMenu(page: Page) {
  *  inherited from a dark section) fails. Controls that sit off-screen in a rail are checked too (axe skips them). */
 export async function controlsLegible(page: Page, root = 'body') {
   const bad = await page.evaluate((sel) => {
-    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = (m[1] ?? '').split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0] ?? 0, g: p[1] ?? 0, b: p[2] ?? 0, a: p.length > 3 ? (p[3] ?? 1) : 1 }; };
     const lum = (c: { r: number; g: number; b: number }) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
     const bgOf = (el: Element) => { let base = { r: 255, g: 255, b: 255 }; const stack: Element[] = []; for (let e: Element | null = el; e; e = e.parentElement) stack.push(e);
       for (const e of stack.reverse()) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a) }; } return base; };
@@ -376,3 +375,6 @@ export async function controlsLegible(page: Page, root = 'body') {
   }, root);
   expect(bad, 'buttons whose text cannot be read').toEqual([]);
 }
+
+/** Public pages whose buttons must read clearly (legible-controls.spec.ts). */
+export const PUBLIC_PAGES = ['/', '/cars', '/about', '/contact', '/faq'];

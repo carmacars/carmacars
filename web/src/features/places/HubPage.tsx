@@ -176,8 +176,8 @@ export async function HubPage({ h }: { h: Hub }) {
             <PlaceLeadForm kind={leadKind} place={where} term={h.term.slug} reply={replyText(s)} services={h.service ? [h.service.name] : auto ? [h.term.title] : []} />
           </section>
         )}
-        <KitText sections={text.sections} source={text.source} look="hub" />
         {!auto && <DepthSections d={depth} />}
+        <KitText sections={text.sections} source={text.source} look="hub" />
         <SiteReviews />
         {!kitLocal && (h.landmarks.length > 0 || (h.airport && !wide)) && (
           <section className="car-sec landing__sec" aria-labelledby="h-around">
@@ -186,7 +186,7 @@ export async function HubPage({ h }: { h: Hub }) {
             {h.airport && !wide && <p className="measure">The nearest airport is {h.airport.name}{h.airport.iata ? ` (${h.airport.iata})` : ''}, about {Math.round(h.airport.km)} km away.{h.airport.iata === 'YYZ' || h.airport.iata === 'YTZ' ? ' We meet renters there with the car at the time we confirm.' : ''}</p>}
           </section>
         )}
-        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} /></section>}
+        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} compact /></section>}
         <section className="car-sec landing__links" aria-labelledby="h-more">
           <h2 className="d2" id="h-more">More for {where}</h2>
           <div className="landing__cols">

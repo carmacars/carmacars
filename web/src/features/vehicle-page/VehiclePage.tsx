@@ -10,6 +10,7 @@ import { MoreActions } from '@/features/admin/NextStep';
 import { Registration, type RegistrationData } from '@/features/vehicles/Registration';
 import { MasterCalendar, type CalData } from '@/features/admin/MasterCalendar';
 import { rangeFrom } from '@/features/admin/range';
+import { coverName } from '@/features/car/studio';
 import { PrepareProgress } from '@/features/field-portal/PrepareProgress';
 import type { PrepareProgressData } from '@/features/field-portal/prepare';
 import { $, Badge, BookingLink, Card, Kv, PageHead, Table, Tabs, t, d, label } from '@/features/admin/ui';
@@ -80,6 +81,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
   // 1400 and 1402: the value card coverage is checked against, the tank and the grade the fuel shortfall uses
   const valueFuel = tab === 'overview' ? await ops<ValueFuelData>('vehicle_value_fuel', { vehicle_id: id }).catch(() => null) : null;
   // r48 (3041): where the car is now
+  const lettering = tab === 'overview' ? await ops<{ override: string | null; model: string | null; trim: string | null }>('vehicle_lettering_get', { vehicle_id: id }).catch(() => null) : null;
   const loc = tab === 'overview' ? await ops<CarLoc>('tracker_car', { vehicle: id }).catch(() => null) : null;
   const at = new Date().getTime();
   const classes = tab === 'overview' ? (await list<{ code: string; label: string }>('vehicle_classes', { eq: { is_active: true }, order: 'sort_order', asc: true })).rows : [];
@@ -134,6 +136,13 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Act ops action="vehicle_notes_set" payload={{ vehicle_id: id }} label="Edit the notes" refresh={refresh} testId="vehicle-notes-edit"
               fields={[{ name: 'notes', label: 'Notes', type: 'textarea', value: typeof v.notes === 'string' ? v.notes : '' }]} />
           </Card>
+          {lettering && (
+            <Card title="Name behind the first photo" testId="vehicle-lettering">
+              <p className="small">The first photo shows <strong data-testid="vehicle-lettering-word">{coverName(lettering) || 'no name'}</strong> behind the car{lettering.override ? ' (set by hand)' : ', made from the model and trim'}.</p>
+              <Act ops action="vehicle_lettering_set" payload={{ vehicle_id: id }} label="Set the name" refresh={refresh} testId="vehicle-lettering-set"
+                fields={[{ name: 'name', label: 'Name (up to 18 letters; empty: from the model and trim)', value: lettering.override ?? '', hint: 'The photo is drawn again within minutes.' }]} />
+            </Card>
+          )}
           <Card title="Identity and status">
             <Kv rows={[['Fleet number', <span key="fn">{v.fleet_number ?? ''}<Auto id="fleet_number" source={autoSource(v.auto_defaults, 'fleet_number', v.fleet_number)} /></span>],
               ['VIN', v.vin], ['Plate', v.plate ?? ''], ['Class', v.class ?? ''], ['Classes on the site', v.classes.join(', ')], ['Colour', v.colour ?? ''], ['Odometer', v.odometer_km ? `${v.odometer_km.toLocaleString('en-CA')} km` : ''],

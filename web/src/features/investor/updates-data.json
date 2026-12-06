@@ -44,6 +44,8 @@
    {
     "area": "Staff tools",
     "items": [
+     "Answering a booking request is three short steps with the offer already filled in, switching a renter's protection shows the options side by side with their prices, and each booking's overview is one summary with the rest folded",
+     "The Admin to do list is grouped by area with an urgency filter and counts, so the most urgent work is first and nothing needs long scrolling",
      "Every portal uses one design kit: the same colours, corners, cards and type in Admin, every staff role, field, owner, renter and investor pages",
      "Shorter Owners menus: owner and buyer leads live in Leads, with new Renters, Owners and Partners chips, and the old pages open there",
      "407 ETR statements (PDF or CSV) are read column by column: each trip's date and time, plate, entry and exit, and the toll with its camera and trip charges, matched to whoever had the car at that minute",
@@ -100,6 +102,7 @@
      "New pages for renting with your own auto policy (OPCF 27) and for rental companies looking for software",
      "Our location is now 1940 Eglinton Ave E, Toronto, ON M1L 4R1, on the site, in search results and for delivery distances",
      "Every button, form and list answers a press on every page and portal: a tick and \"Saved\" or \"Sent\" on the button, a short shake on a field to fix, \"Copied\" on copy buttons, totals that roll when they change, rows that fold away, sheets you drag down to close on a phone, and the phone's haptics in the app",
+     "Every car card scrolls through its photos under the mouse, swipes on a phone and drives off when you open the car",
      "The earnings calculator now counts the car's year: cars of about the same year when we have them, otherwise the model's average moved for an older or newer car",
      "The earnings calculator follows our rule for an owner's month: a typical car rented 80% of the month, never under a set floor, more for a newer car or one in higher demand; an older car of a luxury make is no longer priced as a new one",
      "In the CarmaCars app and the site added to a home screen, drag down from the top of any page to refresh it",

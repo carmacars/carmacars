@@ -54,6 +54,9 @@
 .car-drive__body { transform-origin: var(--rear-x, 80%) var(--floor-y, 80%); }
 .car-drive__ghost { opacity: 0; }
 .car-drive--mirror { --dir: -1; }
+/* REQ-823: no matte yet: the whole photo drives off over the quiet surface (no plate, no floor, no mask) */
+.car-drive--photo { background: var(--grey-100); }
+.car-drive--photo .car-drive__body, .car-drive--photo .car-drive__ghost { -webkit-mask: none; mask: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="reduced"]) .car-card__slide { transition: opacity 180ms var(--ease-out); }
