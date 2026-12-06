@@ -145,7 +145,7 @@ select test.ok('5 the agent''s role may report and answer, and nothing else',
   and not has_function_privilege('heal_agent', 'app.job_heal(timestamptz)', 'execute') and not has_function_privilege('heal_agent', 'app.heal_run_action(text, jsonb, heal_incidents, timestamptz)', 'execute')
   and not has_table_privilege('heal_agent', 'heal_incidents', 'select') and not has_table_privilege('heal_agent', 'bookings', 'select'));
 select test.eq('5 an action the agent does not know is never handed out',
-  (select count(*) from heal_actions where kind = 'server' and key not in ('restart_web', 'restart_caddy', 'restart_livekit', 'renew_certs', 'free_disk', 'reset_db_connections', 'rollback_web')), 0::bigint);
+  (select count(*) from heal_actions where kind = 'server' and key not in ('restart_web', 'restart_caddy', 'restart_livekit', 'renew_certs', 'free_disk', 'reset_db_connections', 'rollback_web', 'restart_llm')), 0::bigint);
 select app.heal_agent_tick('{"problems": []}');
 
 -- ================================================================ 6. who may see and change it
