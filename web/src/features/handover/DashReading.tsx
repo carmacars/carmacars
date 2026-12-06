@@ -103,7 +103,9 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
       )}
       {value.reused ? <p className="small muted" data-testid={`${testId}-selfie-reused`}>2. Selfie: not needed, the photos and readings are reused from the earlier report.</p> : <div className="field">
         <label className="label" htmlFor={`${testId}-selfie`}>{onBehalf ? '2. The selfie the field person sent, in front of the car' : '2. Selfie in front of the car (taken now with the camera)'}</label>
-        <input className="input" id={`${testId}-selfie`} type="file" accept={onBehalf ? PHOTO_ACCEPT : 'image/*'} capture={onBehalf ? undefined : 'user'} onChange={(e) => { void pickSelfie(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-selfie`} />
+        {onBehalf
+          ? <input className="input" id={`${testId}-selfie`} type="file" accept={PHOTO_ACCEPT} onChange={(e) => { void pickSelfie(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-selfie`} />
+          : <input className="input" id={`${testId}-selfie`} type="file" accept="image/*" capture="user" onChange={(e) => { void pickSelfie(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-selfie`} />}
         <p className="small muted">{selfieBusy ? 'Uploading the selfie' : value.selfie ? 'Selfie added.' : onBehalf ? 'Upload the selfie they sent you (it is marked as sent by them).' : 'Stand in front of the car so it shows behind you.'}</p>
       </div>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}

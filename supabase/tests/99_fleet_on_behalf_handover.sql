@@ -49,6 +49,8 @@ insert into field_jobs (booking_id, vehicle_id, kind, status, scheduled_at, assi
 select test.b('fbA'), b.vehicle_id, 'return_check_in', 'scheduled', now() + interval '1 hour', test.id('fb_field2') from bookings b where b.id = test.b('fbA');
 select test.throws('a job assigned to another field person is refused', $$select test.fb_do('fb_fleet', test.fb_payload('fbA', 'fb_field'))$$, 'assigned to');
 delete from field_jobs where booking_id = test.b('fbA');
+insert into field_jobs (booking_id, vehicle_id, kind, status, scheduled_at)
+select test.b('fbA'), b.vehicle_id, 'return_check_in', 'scheduled', now() + interval '1 hour' from bookings b where b.id = test.b('fbA');
 
 create temp table fb_r as select test.fb_do('fb_fleet', test.fb_payload('fbA', 'fb_field')) r;
 select test.eq('Fleet checks the car out for the field person: returned', (select status::text from bookings where id = test.b('fbA')), 'returned');
@@ -67,3 +69,4 @@ select test.eq('the field person is told', (select count(*) from app_events e wh
 create temp table fb_s as select test.fb_do('fb_fleet', test.fb_payload('fbB', null)) r;
 select test.eq('without on_behalf_of the caller is credited and nobody entered it for another',
   (select (performed_by = test.id('fb_fleet')) || ':' || (entered_by is null) from condition_reports where booking_id = test.b('fbB') and kind = 'return'), 'true:true');
+select test.eq('an unassigned job closed for the field person is theirs', (select (assigned_to = test.id('fb_field'))::text from field_jobs where booking_id = test.b('fbA')), 'true');

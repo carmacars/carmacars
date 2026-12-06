@@ -52,7 +52,6 @@ declare
   v_b bookings;
   v_report uuid;
   v_kind text := p ->> 'kind';
-  v_job uuid;
   v_job_to uuid;
   v_actor text := (select full_name from users where id = p_by);
   v_name text;
@@ -65,10 +64,10 @@ begin
   select * into v_b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', '')));
   if v_b.id is null then raise exception 'Booking not found' using errcode = 'P0002'; end if;
   -- an open job of this booking that belongs to someone else keeps its owner: the credit never moves from one field person to another
-  select x.id, x.assigned_to into v_job, v_job_to from field_jobs x
+  select x.assigned_to into v_job_to from field_jobs x
    where x.booking_id = v_b.id and x.kind = any (case v_kind when 'pickup' then array['handover', 'delivery'] else array['return_check_in', 'pickup_from_renter'] end)
-     and x.status not in ('done', 'cancelled') order by x.scheduled_at limit 1;
-  if v_job_to is not null and v_job_to <> v_on then
+     and x.status not in ('done', 'cancelled') and x.assigned_to is not null and x.assigned_to <> v_on limit 1;
+  if v_job_to is not null then
     raise exception 'That job is assigned to %: pick them, or reassign the job first', coalesce((select full_name from users where id = v_job_to), 'someone else') using errcode = '23514';
   end if;
   v_name := (select full_name from users where id = v_on);
@@ -80,6 +79,8 @@ begin
     update condition_reports set performed_by = v_on, entered_by = p_by,
            notes = left(concat_ws(' ', notes, format('[Entered by %s for %s from the photos and readings they sent]', coalesce(v_actor, 'Fleet'), coalesce(v_name, 'the field person'))), 4000)
      where id = v_report and not coalesce((r ->> 'added')::boolean, false);
+    -- an unassigned job the report closed now counts for the field person (field pay counts done jobs by assigned_to)
+    update field_jobs set assigned_to = v_on where assigned_to is null and id = (select field_job_id from condition_reports where id = v_report) and not coalesce((r ->> 'added')::boolean, false);
     update condition_report_photos set uploaded_by = v_on
      where condition_report_id = v_report and uploaded_by = p_by
        and storage_path in (select x ->> 'path' from jsonb_array_elements(coalesce(p -> 'photos', '[]'::jsonb)) x);
@@ -93,6 +94,7 @@ begin
         update condition_reports set notes = replace(notes, '[' || v_note || ']', '') where id = v_report;
       end if;
     end if;
+    if not coalesce((r ->> 'added')::boolean, false) then
     perform app.log_booking_event(v_b.id, 'handover_taken', null, null, null,
       format('%s recorded the %s for %s (photos and readings they sent)', coalesce(v_actor, 'Fleet'), case v_kind when 'pickup' then 'check-in (pickup)' else 'check-out (return)' end, coalesce(v_name, 'a field person')),
       p_by, 'staff', jsonb_build_object('kind', v_kind, 'condition_report_id', v_report, 'on_behalf_of', v_on, 'entered_by', p_by));
@@ -100,6 +102,7 @@ begin
       format('%s recorded your %s for %s', coalesce(v_actor, 'Fleet'), case v_kind when 'pickup' then 'check-in' else 'check-out' end, v_b.booking_number),
       'The photos and readings you sent are on the report, and the job counts as yours.',
       jsonb_build_object('assigned_to', v_on, 'path_staff', '/staff/bookings/' || v_b.booking_number));
+    end if;
   end if;
   return r || jsonb_build_object('on_behalf_of', v_on);
 end $$;
