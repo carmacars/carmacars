@@ -209,6 +209,16 @@ test('webhook steps: payments settle in Stripe\'s words, refunds and disputes ar
   assert.equal(disputeStatus('CHALLENGED'), 'evidence_submitted');
   assert.equal(disputeStatus('REVERSED'), 'won');
   assert.equal(disputeStatus('ACCEPTED'), 'lost');
+  // the names the dashboard actually sends (Dec 6 2026)
+  assert.deepEqual(airwallexStep('payment_intent.capture_required', { id: 'int_2' }), { do: 'intent', intent: 'int_2', stripeType: 'payment_intent.amount_capturable_updated' });
+  assert.deepEqual(airwallexStep('payment_intent.customer_action_required', { id: 'int_2' }), { do: 'intent', intent: 'int_2', stripeType: 'payment_intent.requires_action' });
+  assert.equal(airwallexStep('refund.succeeded', { id: 'rfd_2', amount: 5, payment_intent_id: 'int_2' }).do, 'refund');
+  assert.equal(airwallexStep('refund.received', { id: 'rfd_2' }).do, 'ignore');
+  const d2 = airwallexStep('dispute.rfi_received_by_merchant', { dispute_id: 'dst_1', dispute_amount: 10, status: 'NEED_RESPONSE', stage: 'RFI', dispute_reason_type: 'FRAUDULENT', payment_intent_id: 'int_2' });
+  assert.deepEqual(d2, { do: 'dispute', p: { dispute_id: 'dst_1', status: 'open', amount_cents: 1000, reason: 'FRAUDULENT', intent_id: 'int_2', evidence_due_at: null } });
+  assert.equal((airwallexStep('dispute.dispute_responded_by_merchant', { dispute_id: 'dst_1', status: 'NEED_RESPONSE' }) as { p: { status: string } }).p.status, 'evidence_submitted');
+  assert.equal((airwallexStep('dispute.won', { dispute_id: 'dst_1', status: 'WON' }) as { p: { status: string } }).p.status, 'won');
+  assert.equal((airwallexStep('dispute.pre_chargeback_accepted', { dispute_id: 'dst_1' }) as { p: { status: string } }).p.status, 'lost');
   assert.deepEqual(airwallexStep('customer.created', { id: 'cus_1' }), { do: 'ignore' });
 });
 
