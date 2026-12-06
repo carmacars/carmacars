@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2
+from guides import train2, train3
 
 
 def build():
@@ -755,6 +755,7 @@ def build():
     ], shot=S('va-cs/07-renters-desktop', 210, 60, 1440, 300, pins=[(1, 1050, 143)]))
 
     train2.va(g)
+    train3.va(g)
     g.reference(
         nav_rows=[('To do', 'Next up, your lanes with their timers, then every open task'),
                   ('Today at a glance', 'Pickups, returns, what is due'),

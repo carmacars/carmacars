@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2
+from guides import train2, train3
 
 
 def build():
@@ -1889,6 +1889,7 @@ def build():
            'Moving to the Workers Paid plan removes it.')
 
     train2.admin(g)
+    train3.admin(g)
     g.reference(
         nav_rows=[('To do', 'What needs you now, most urgent first'),
                   ('Search', 'Any booking, plate, VIN, name or email'),
