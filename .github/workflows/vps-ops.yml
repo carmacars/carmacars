@@ -34,8 +34,8 @@ name: vps-ops
 #   ai-rewrite           REQ-675: the SEO write-ups' reused sentences reworded by the server's own model (scripts/seo/ai-text-rewrite.mjs),
 #                        through an SSH tunnel to carmacars-llm. Refused while the server's load is 8 or more. The report before and after
 #                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
-#   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page, rent_vs_own_inputs, vehicle_specs_for)
-#                        with the plan of every statement inside them, the table sizes they read, and the mean time per call. Plans and counts only.
+#   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page with and without a city, rent_vs_own_inputs,
+#                        vehicle_specs_for) with the plan of every statement inside them over 20 ms, the table sizes they read, and the mean time per call. Plans and counts only.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -390,12 +390,15 @@ jobs:
           begin read only;
           set local statement_timeout = '60s';
           load 'auto_explain';
-          set local auto_explain.log_min_duration = 0;
+          set local auto_explain.log_min_duration = 20;
           set local auto_explain.log_nested_statements = on;
           set local auto_explain.log_analyze = on;
           set local auto_explain.log_timing = on;
           set local client_min_messages = log;
           explain (analyze, summary on) select public.rent_vs_own_page('bmw', 'x3', 2024, null);
+          explain (analyze, summary on) select public.rent_vs_own_page('kia', 'sorento', 2024, 'stouffville-on');
+          explain (analyze, summary on) select public.rent_vs_own_page('hyundai', 'kona', 2024, 'thornhill-on');
+          select count(*) as city_places from public.places where kind = 5;
           explain (analyze, summary on) select public.rent_vs_own_inputs('BMW', 'X3', 2024, null);
           explain (analyze, summary on) select public.vehicle_specs_for('BMW', 'X3', 2024);
           rollback;
