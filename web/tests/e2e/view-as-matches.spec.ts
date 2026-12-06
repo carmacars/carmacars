@@ -75,6 +75,8 @@ for (const c of CASES) {
       const a = seen.pieces.split(','), b = mine[i]!.pieces.split(',');
       expect({ onlyViewing: a.filter((x) => !b.includes(x)), onlyOwn: b.filter((x) => !a.includes(x)) }, `${c.key} ${u}: the same pieces on the screen`).toEqual({ onlyViewing: [], onlyOwn: [] });
     }
+    // snapshot() removes the banner from the page it reads: open the screen again for the Exit button
+    await page.goto(c.urls[0]!, { waitUntil: 'load' });
     await page.getByTestId('view-as-exit').click();
     await page.context().close();
   });
