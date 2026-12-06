@@ -146,11 +146,11 @@ begin
                                    sum(copies) copies, round(sum(ms_sum)::numeric / greatest(sum(hits), 1)) avg_ms
                               from crawler_minutes where minute > now() - interval '24 hours' group by engine) d), '[]'::jsonb),
     'days', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'hits', hits, 'e5xx', e5xx, 'slow', slow, 'avg_ms', avg_ms) order by day desc)
-                       from (select (minute at time zone 'America/Toronto')::date day, sum(hits) hits, sum(e5xx) e5xx, sum(slow + aborted) slow,
+                       from (select (minute at time zone 'America/Toronto')::date as day, sum(hits) hits, sum(e5xx) e5xx, sum(slow + aborted) slow,
                                     round(sum(ms_sum)::numeric / greatest(sum(hits), 1)) avg_ms
                                from crawler_minutes where engine = 'google' and minute > now() - interval '14 days' group by 1) d), '[]'::jsonb),
     'failing', coalesce((select jsonb_agg(jsonb_build_object('path', path, 'status', status, 'count', cnt, 'last', last) order by cnt desc)
-                          from (select q ->> 0 path, (q ->> 1)::int status, sum((q ->> 2)::int) cnt, max(c.minute) last
+                          from (select q ->> 0 path, (q ->> 1)::int status, sum((q ->> 2)::int) cnt, max(c.minute) as last
                                   from crawler_minutes c, jsonb_array_elements(c.paths) q
                                  where c.minute > now() - interval '24 hours' group by 1, 2 order by 3 desc limit 20) f), '[]'::jsonb)));
 end $$;
