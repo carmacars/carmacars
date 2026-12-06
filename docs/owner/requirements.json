@@ -9200,7 +9200,7 @@
     "owner_quote": "\"make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech\"",
     "rule": "every Airwallex payment intent for a booking sends Airwallex's order, customer and customer activity details; a refused field, a slow or a failed read never stops the payment. The car rental block is not sent: it requires a nationality we do not record.",
     "done_when": "an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.",
-    "proof": "supabase/migrations/6120_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts",
+    "proof": "supabase/migrations/6130_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts",
     "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
   }
 ]

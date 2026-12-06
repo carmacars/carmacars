@@ -92,7 +92,7 @@ export interface AirwallexAdapter extends PaymentsAdapter {
   lookup(id: string): Promise<{ intent: Intent; raw: AwxIntent }>;
 }
 
-/** REQ-812 (6120): the booking's facts for Airwallex's fraud checks and dispute defence (order, customer, additional_info). */
+/** REQ-812 (6130): the booking's facts for Airwallex's fraud checks and dispute defence (order, customer, additional_info). */
 export interface AwxRisk { order?: Record<string, unknown>; customer?: Record<string, unknown>; additional_info?: Record<string, unknown> }
 export interface AirwallexOptions { env?: 'prod' | 'demo'; now?: () => number; riskOf?: (bookingId: string) => Promise<AwxRisk | null> }
 

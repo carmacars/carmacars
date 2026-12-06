@@ -121,7 +121,7 @@ select test.eq('not due for 6 hours; the next reads from 3 days before its end',
 select test.ok('only the server reads the runs', not has_table_privilege('authenticated', 'airwallex_sweeps', 'select')
   and not has_function_privilege('authenticated', 'public.server_airwallex_sweep_save(jsonb)', 'execute'));
 
--- ================================================================ REQ-812 (6120): the booking facts sent with each intent
+-- ================================================================ REQ-812 (6130): the booking facts sent with each intent
 select test.eq('risk data: a car rental with the booking number, the driver and the dates; only the server reads it',
   (select (r #>> '{order,type}') || '/' || (r #>> '{order,products,0,code}') || '/' || (r ? 'additional_info')::text
      from (select public.server_airwallex_risk((select id from bookings where booking_number = 'XA-1')) r) x)

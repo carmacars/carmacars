@@ -22,7 +22,7 @@ export async function payments(): Promise<PaymentsAdapter> {
     const [{ airwallexAdapter }, { airwallexApi }] = await Promise.all([import('./airwallex'), import('./airwallex-api')]);
     const e = env();
     cached = airwallexAdapter(airwallexApi({ clientId: required('AIRWALLEX_CLIENT_ID'), apiKey: required('AIRWALLEX_API_KEY'), env: e.AIRWALLEX_ENV }), { env: e.AIRWALLEX_ENV,
-      // REQ-812 (6120): the booking's facts for Airwallex's fraud checks
+      // REQ-812 (6130): the booking's facts for Airwallex's fraud checks
       riskOf: async (bookingId) => (await (await import('@/lib/db/repo')).rpc('server_airwallex_risk' as never, { p_booking: bookingId } as never, { role: 'service_role' })) as unknown as AwxRisk | null });
   } else if (p === 'off') {
     cached = offAdapter();

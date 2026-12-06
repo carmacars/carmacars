@@ -7318,7 +7318,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-812 Each Airwallex payment carries the booking's facts for fraud checks and disputes
 - Status: done
-- Proof: supabase/migrations/6120_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts
+- Proof: supabase/migrations/6130_req812_airwallex_risk_data.sql, web/src/integrations/payments/airwallex.ts, web/src/integrations/payments/index.ts
 - Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 6
 - Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"

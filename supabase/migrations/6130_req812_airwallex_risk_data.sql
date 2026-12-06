@@ -1,4 +1,4 @@
--- 6120: the booking's facts sent with each Airwallex payment for Airwallex's fraud checks and dispute defence (REQ-812, owner
+-- 6130: the booking's facts sent with each Airwallex payment for Airwallex's fraud checks and dispute defence (REQ-812, owner
 -- Dec 6 2026: "make sure everything is done completely properly and up to their documented instructions and rules, and make
 -- sure you're taking advantage of all of the tech"). SCHEMA_MARKER is set centrally. No applied migration is edited.
 -- Airwallex's create PaymentIntent takes order, customer and additional_info (customer_activity_data,
@@ -45,4 +45,4 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 revoke all on function public.server_airwallex_risk(uuid) from public, anon, authenticated;
 grant execute on function public.server_airwallex_risk(uuid) to service_role;
-comment on function public.server_airwallex_risk(uuid) is 'REQ-812 (6120): the booking facts sent with an Airwallex payment intent (order, customer, additional_info) for its fraud checks and dispute defence.';
+comment on function public.server_airwallex_risk(uuid) is 'REQ-812 (6130): the booking facts sent with an Airwallex payment intent (order, customer, additional_info) for its fraud checks and dispute defence.';
