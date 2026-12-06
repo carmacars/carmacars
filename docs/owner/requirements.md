@@ -7226,3 +7226,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Well, for like a finance employee, you should also show like tickets and tolls and like late returns and extra kilometers and gas and cleaning fees and smoking fee and handling deposits. For customer service, it should show everything relevant to their job. Like, just make sure that every action major action that has to get done by each employee has some sort of dummy stuff that corresponds with it and how to go about that."
 - Rule: extends REQ-786. Runs switch between the renter's phone (website and renter portal) and the staff portal. Every code or message the real system sends pops up on the sample phone and stays in its Messages list. One booking run per coverage type (credit card, OPCF 27, Protection Plan). Job runs: changed offer, extension, late return, claim a lead and call through the site, live chat, tolls and tickets, extra km, fuel, cleaning and smoking fees. Each role's required runs: CS (offer, request, rental, lead, 3 bookings, changed offer, extension, late return, lead call, live chat); Sales (offer, request, rental, lead, 3 bookings, changed offer, lead call); Finance (payment, deposit review, expense approval, tolls and tickets, return fees, late return); Field (rental, pickup, return, expense, late return); Fleet (pickup, return, deposit, maintenance, late return); Growth (lead, lead call). Still nothing written but the trainee's own done row.
 - Done when: a trainee of each role finishes runs that cover every major action of their portal, sees the renter's side after their own steps, and types every code from the sample phone, with nothing saved or sent.
+
+### REQ-802 Car card buttons must never be blank white pills
+- Status: done
+- Proof: web/src/styles/car-card.css (.car-actions__btn has its own text colour, dark variant); chips in pages.css, deck.css, supply/unfinished.css given a text colour
+- Test: web/tests/e2e/legible-controls.spec.ts
+- Asked: Dec 6 2026 04:44
+- Owner: "What are these white buttons. We shouldn't have bugs like this"
+- Rule: a button never has a background it shares with its text. Seeded cars are samples, so the card buttons were never drawn in tests, and axe skips controls scrolled off-screen in a rail.
+- Done when: the Save and Compare buttons on the homepage "Pick your car" rail show their words on an iPhone, and CI fails if any button's text cannot be read on its background.

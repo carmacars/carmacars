@@ -124,7 +124,7 @@
 .dk-calc__table { max-height: 22rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-2); }
 .dk-calc__table .dk-tbl th { position: sticky; top: 0; background: var(--white); }
 .dk-seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: var(--bw) solid var(--black); border-radius: var(--r-2); overflow: hidden; }
-.dk-seg button { flex: 1 1 auto; border: 0; background: var(--white); padding: 0.55em 0.9em; font-weight: 600; font-size: var(--fs-sm); min-height: 44px; }
+.dk-seg button { flex: 1 1 auto; border: 0; background: var(--white); color: var(--black); padding: 0.55em 0.9em; font-weight: 600; font-size: var(--fs-sm); min-height: 44px; }
 .dk-seg button[aria-pressed="true"] { background: var(--black); color: var(--white); }
 
 /* ---------- 16:9 from 60rem of slide width ---------- */
