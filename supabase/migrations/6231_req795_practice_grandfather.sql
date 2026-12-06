@@ -57,6 +57,7 @@ begin
   return null;
 end $$;
 revoke all on function app.practice_run_added() from public, anon, authenticated;
+grant execute on function app.practice_run_added() to service_role;
 create trigger practice_run_added after insert on academy_practice_runs for each row execute function app.practice_run_added();
 do $$ declare g text; begin
   foreach g in array array['anon', 'authenticated', 'service_role'] loop
