@@ -20,10 +20,9 @@ const schema = z.object({
   TURNSTILE_PROVIDER: z.enum(['cloudflare', 'fake', 'off']).default('fake'),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().default('1x00000000000000000000AA'),
   TURNSTILE_SECRET_KEY: z.string().default('1x0000000000000000000000000000000AA'),
-  /** r50: the card processor (src/integrations/payments/provider.ts). helcim: HelcimPay.js and the Helcim Payment API (Stripe
-   *  closed the account); stripe: kept selectable in case it is restored; off: no card payments (e-Transfer only); fake: local
-   *  and tests. helcim without HELCIM_API_TOKEN counts as off. */
-  PAYMENTS_PROVIDER: z.enum(['airwallex', 'stripe', 'helcim', 'off', 'fake']).default('fake'),
+  /** The card processor (src/integrations/payments/provider.ts). REQ-689: Airwallex only (the old processors are removed);
+   *  off: no card payments (e-Transfer only); fake: local and tests. */
+  PAYMENTS_PROVIDER: z.enum(['airwallex', 'off', 'fake']).default('fake'),
   /** REQ-741: Airwallex > Settings > Developer > API keys: the client id and the API key (docs/ops/airwallex-setup.md). Never in
    *  code. airwallex without both counts as off. */
   AIRWALLEX_CLIENT_ID: z.string().optional(),
@@ -32,15 +31,6 @@ const schema = z.object({
   AIRWALLEX_WEBHOOK_SECRET: z.string().optional(),
   /** REQ-741: prod (live) or demo (the sandbox). */
   AIRWALLEX_ENV: z.enum(['prod', 'demo']).default('prod'),
-  /** r50: Helcim > All Tools > Integrations > API Access Configuration: the API token (docs/ops/helcim-setup.md). Never in code. */
-  HELCIM_API_TOKEN: z.string().optional(),
-  /** r50: Helcim > Integrations > Webhooks: the verifier token (base64) that signs each webhook. Never in code. */
-  HELCIM_WEBHOOK_VERIFIER_TOKEN: z.string().optional(),
-  /** r50: optional, the Helcim terminal for card payments (default: the account's default terminal for CAD). */
-  HELCIM_TERMINAL_ID: z.string().regex(/^\d+$/).optional(),
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   /** Signs links that act without a session (additional drivers' signing links, upload tickets, local storage links). */
   LINK_SIGNING_KEY: z.string().min(32).optional(),
   /** r2: S3 API with R2_* keys; r2-binding: the Worker's R2 bindings (signed links through /api/storage);
@@ -50,14 +40,6 @@ const schema = z.object({
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET_PREFIX: z.string().default('carmacars-local-'),
-  /** 5562 (REQ-694): faxing an insurer estimate or invoice. telnyx needs TELNYX_API_KEY, FAX_CONNECTION_ID (a Fax Application) and
-   *  FAX_FROM_NUMBER (a fax-enabled number, +1...); off (the default) sends nothing; fake: local and tests. */
-  FAX_PROVIDER: z.enum(['telnyx', 'fake', 'off']).default('off'),
-  TELNYX_API_KEY: z.string().optional(),
-  /** the public key (base64) that signs Telnyx's webhooks: Mission Control > Keys & Credentials > Public Key */
-  TELNYX_PUBLIC_KEY: z.string().optional(),
-  FAX_CONNECTION_ID: z.string().optional(),
-  FAX_FROM_NUMBER: z.string().optional(),
   MAPS_PROVIDER: z.enum(['google', 'fake']).default('fake'),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   // r48 O (3080): the local background remover (rembg's server, `rembg s`, in a container on the company server) for the

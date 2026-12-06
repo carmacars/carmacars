@@ -144,7 +144,7 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await tracker(sql, car.id);
   const [odo] = await sql`select coalesce(odometer_km, 0)::int o from vehicles where id = ${car.id}`;
 
-  // Sales: the booking page has "Check out (pickup)"
+  // Sales: the booking page has "Check in (pickup)"
   const page = await ctx(browser, phone);
   const errors = watch(page);
   await signIn(page, sales.email, '/staff');

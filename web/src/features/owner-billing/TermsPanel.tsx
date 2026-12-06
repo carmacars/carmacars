@@ -117,7 +117,7 @@ function TermsForm({ base, scope, ownerId, vehicleId, today, paths, signed, test
           <div key={i} className="row ob-fee" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
             <label className="vh" htmlFor={`${uid}-fd${i}`}>Description</label><input className="input" id={`${uid}-fd${i}`} value={f.description} placeholder="For example: registration fee" onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
             <label className="vh" htmlFor={`${uid}-fa${i}`}>Amount ($)</label><input className="input input--sm" id={`${uid}-fa${i}`} inputMode="decimal" value={f.amount} placeholder="0.00" onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
-            <label className="check" htmlFor={`${uid}-fh${i}`}><input type="checkbox" id={`${uid}-fh${i}`} checked={f.hst} onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, hst: e.target.checked } : x)))} /><span>HST</span></label>
+            <label className="check" htmlFor={`${uid}-fh${i}`}><input type="checkbox" role="switch" className="switch" id={`${uid}-fh${i}`} checked={f.hst} onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, hst: e.target.checked } : x)))} /><span>HST</span></label>
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => setFees(fees.filter((_, j) => j !== i))}>Remove</button>
           </div>))}
         <div className="row"><button type="button" className="btn btn--ghost btn--sm" onClick={() => setFees([...fees, { description: '', amount: '', hst: true }])}>Add a one-off fee</button></div>

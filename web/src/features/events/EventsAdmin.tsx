@@ -4,7 +4,8 @@ import { Badge, Card, Table } from '@/features/admin/ui';
 
 // The event pages' list (release 36, part 5; migration 2003): Admin > Marketing > Events pages and Sales > Marketing.
 // Add an event, or set this year's dates once the organiser announces them (the page says "usually in <month>" until then).
-export type EventRow = { slug: string; name: string; category: string; venue: string; usual_months: string; starts_on: string | null; ends_on: string | null; is_active: boolean; source_url: string; updated_at: string };
+// REQ-802: Edit also changes the venue, its address and coordinates (an event that moves, like the 2027 Indy in Markham).
+export type EventRow = { slug: string; name: string; category: string; venue: string; venue_address: string | null; lat: number | null; lng: number | null; usual_months: string; starts_on: string | null; ends_on: string | null; is_active: boolean; source_url: string; updated_at: string };
 const CATS: Array<[string, string]> = [['festival', 'Festival'], ['film', 'Film'], ['parade', 'Parade'], ['concerts', 'Concerts'], ['sports_season', 'Sports season'], ['fair', 'Fair'], ['show', 'Show'], ['race', 'Race'], ['holiday_market', 'Holiday market'], ['theme_park', 'Theme park']];
 const NEW: Field[] = [
   { name: 'name', label: 'Event name', required: true }, { name: 'category', label: 'Kind', type: 'select', options: CATS, required: true }, { name: 'venue', label: 'Venue', required: true },
@@ -23,6 +24,8 @@ export function EventsAdmin({ rows, refresh }: { rows: EventRow[]; refresh: stri
           { key: 'is_active', label: 'Page', render: (r) => <Badge s={r.is_active ? 'published' : 'hidden'} /> },
           { key: 'act', label: 'Actions', render: (r) => <Act action="seo_event_save" payload={{ slug: r.slug }} label="Edit" refresh={refresh}
             fields={[{ name: 'starts_on', label: 'Starts', type: 'date', value: r.starts_on }, { name: 'ends_on', label: 'Ends', type: 'date', value: r.ends_on }, { name: 'usual_months', label: 'Usually held', value: r.usual_months },
+              { name: 'venue', label: 'Venue', value: r.venue, required: true }, { name: 'venue_address', label: 'Venue address', type: 'address', value: r.venue_address },
+              { name: 'lat', label: 'Venue latitude', type: 'number', value: r.lat }, { name: 'lng', label: 'Venue longitude', type: 'number', value: r.lng },
               { name: 'source_url', label: 'Source page (https)', value: r.source_url }, { name: 'is_active', label: 'Page on', type: 'bool', value: r.is_active }]} /> }]} />
     </Card>
   );

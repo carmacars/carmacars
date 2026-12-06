@@ -111,9 +111,11 @@ export const ADMIN_TOOLS: Tool[] = [
   write('book_offer_now', 'Book an offer now', 'Book it now for an offer that is already out (Admin > the booking > Book it now): it becomes the approved version without the renter\'s approval, the booking waits for payment and holds the car, and the renter gets the Sign and pay link. As an Admin it is done at once.', ['booking'],
     { ...booking, reason: str('Why: the renter agreed by phone, ...') }),
   // REQ-579 (5531)
-  write('revive_booking', 'Revive an expired booking', 'Revive an expired booking on the SAME booking number (Admin > the booking > Revive), for a renter who paid or already has the car but could not finish signing: the same price and dates (also when the pickup has passed), booked now (the renter gets the Sign and pay link, no offer email), and each payment given recorded as record_payment does. Admins only. Refused when the car is taken for those dates; nothing changes then.', ['booking'],
-    { ...booking, reason: str('Why'), payments: { type: 'array', items: { type: 'object', properties: { covers: str('rental, deposit, fees or balance'), method: str('cash, e_transfer, card_terminal, cheque, bank_transfer, other'),
+  write('revive_booking', 'Revive an expired booking', 'Revive an expired booking on the SAME booking number (Admin > the booking > Revive), for a renter who paid or already has the car but could not finish signing: the same price and dates (also when the pickup has passed), booked now (the renter gets the Sign and pay link, no offer email), and each payment given recorded as record_payment does. Admins only. Refused when the car is taken for those dates (nothing changes then), unless overlap_reason is given: then the Admin allows this booking to overlap the other booking on the car (REQ-800, kept and shown on both bookings), as allow_booking_overlap does.', ['booking'],
+    { ...booking, reason: str('Why'), overlap_reason: str('Only when the car is taken: why both bookings really had the car at the same time (5 characters or more)'), payments: { type: 'array', items: { type: 'object', properties: { covers: str('rental, deposit, fees or balance'), method: str('cash, e_transfer, card_terminal, cheque, bank_transfer, other'),
       amount_cents: cents('The amount received'), received_on: { type: 'string', format: 'date' }, reference: str('A reference'), note: str('A note') } }, description: 'The payments received, each recorded on the booking' } }),
+  write('allow_booking_overlap', 'Allow two bookings on one car', 'An Admin allows this booking to overlap another live booking on the same car at the same time (REQ-800: the bookings really overlapped). Needs the reason, kept and shown on both bookings with the Admin and the time, and logged in both histories. Every other booking still sees the car as taken. on false takes the override off (refused while the overlap still stands). Admins only.', ['booking'],
+    { ...booking, reason: str('Why both bookings had the car at the same time (5 characters or more)'), on: { type: 'boolean', description: 'false takes the override off' } }),
   write('revise_offer', 'Revise an offer', 'Send a revised offer for a booking already offered. vehicle_id moves the offer to another car as the car box of Admin > Edit the offer does (the car must be free for the dates and open for bookings; a refusal names the booking or block in the way): it is priced again and sent as one new version; notify false sends nothing to the renter.', ['booking'],
     { ...booking, vehicle_id: id('Another car for the offer'), message: str('A message'), expires_at: { type: 'string', format: 'date-time' }, notify: { type: 'boolean' }, internal_note: str('Kept for staff') }),
   write('withdraw_offer', 'Withdraw an offer', 'Withdraw the open offer of a booking.', ['booking'], { ...booking, note: str('Why') }, true),
@@ -294,33 +296,6 @@ export const PHOTO_TOOLS: Tool[] = [
 ];
 TOOLS.push(...PHOTO_TOOLS);
 
-// Release 47 (2896): Stripe, read live beside what the site recorded (stripe-inspect.ts). Never moves money: the reads
-// only GET; stripe_record_paid only records a payment Stripe already shows succeeded, as the webhook would.
-export const STRIPE_TOOLS: Tool[] = [
-  read('stripe_booking', 'Stripe for a booking', 'Live from Stripe for one booking: every PaymentIntent, charge and SetupIntent the booking references or that Stripe finds by its metadata, each with its status, amount, amount received and capturable, capture method, when, the last error, refunds, disputes and the card brand and last 4 only; beside what the site recorded (payments, holds, pay links), and a one-line verdict ("paid and recorded", "paid at Stripe but not recorded (pi_...)", "hold authorized until ...", "not paid"). Each with payer (receipt_email, billing_name, billing_email, billing_phone, customer_email, customer_name, card_fingerprint: Stripe\'s token for the card, never its number) and matched_renter (the renters that email, phone or card fingerprint match, and their bookings around the payment with what is open on each). Read only.',
-    { booking: str('The booking number, for example CC-10482') }, ['booking']),
-  read('stripe_account', 'Stripe account', 'Live from Stripe: the balance (available and pending per currency), whether charges and payouts are enabled, the payout schedule, the next and the last payout, and the account\'s open requirements (currently_due, past_due, eventually_due, current_deadline, disabled_reason), so a verification Stripe asks for is visible. Read only.'),
-  read('stripe_find_payments', 'Find Stripe payments', 'Live from Stripe: the PaymentIntents created in a time window (the last 24 hours by default; hours up to 720, or from and to; 30 days at most) that succeeded or hold a card (requires_capture), newest first, optionally only one amount (amount_cents). Each with its id, amount, status, when, the card brand and last 4 only, the method (card, card_present for a tap or a reader) and wallet, the booking in its Stripe metadata if any, and whether the site recorded it (and on which booking). Each with payer (receipt_email, billing name, email and phone, the Customer\'s email and name, card_fingerprint, never the number) and matched_renter (renters matched by email, phone or card fingerprint, with their bookings around the payment and the open amounts). Payments with no booking in Stripe (a card taken in the Stripe Dashboard app, Tap to Pay) and not recorded are flagged: stripe_record_paid with the booking links them. Read only.',
-    { hours: { type: 'number', minimum: 1, maximum: 720, description: 'The window, in hours back from to (24 by default, 720 at most)' }, from: { type: 'string', format: 'date-time', description: 'The start of the window (instead of hours)' },
-      to: { type: 'string', format: 'date-time', description: 'The end of the window (now by default)' }, amount_cents: { type: 'integer', minimum: 1, description: 'Only payments of exactly this amount, in cents (CA$5,000.00 is 500000)' } }),
-  write('stripe_record_paid', 'Record a Stripe payment', 'Record on its booking a PaymentIntent that Stripe shows succeeded but the site never recorded, and never charge, capture or refund. Made for the booking (stripe_booking says "paid at Stripe but not recorded"): recorded exactly as Stripe\'s webhook would. Untied, with no booking in Stripe (a card taken in the Stripe Dashboard app, Tap to Pay; stripe_find_payments flags them): linked when its amount is exactly what is open on the booking (the rental and fees, the deposit, or both), the preview says how; on confirm the booking is written into its Stripe metadata and it is recorded as Link a Stripe payment does, audited. Refused when it is not succeeded, for another booking, already recorded anywhere, or of another amount.', ['booking', 'payment_intent'],
-    { booking: str('The booking number'), payment_intent: str('The PaymentIntent id (pi_...)') })
-];
-TOOLS.push(...STRIPE_TOOLS);
-
-// r50 (3710): Helcim, the card processor since Stripe closed the account, read live beside what the site recorded
-// (helcim-inspect.ts), mirroring the stripe_* tools. Never moves money: the reads only GET; helcim_record_paid only records
-// a transaction Helcim already shows approved, as the Helcim webhook would.
-export const HELCIM_TOOLS: Tool[] = [
-  read('helcim_account', 'Helcim account', 'Live from Helcim: whether the API token works, whether the webhook verifier is set, the terminal in use, and the last 24 hours of card transactions (approved and declined, charged, held and refunded). Payouts and fees are in the Helcim dashboard. Read only.'),
-  read('helcim_find_payments', 'Find Helcim payments', 'Live from Helcim: the approved card purchases, preauths (deposit holds) and captures in a time window (the last 24 hours by default; hours up to 720, or from and to; 30 days at most), newest first, optionally only one amount (amount_cents). Each with its transaction id, amount, type, when, the card brand and last 4 only, and whether the site recorded it (and on which booking). Payments no booking knows (taken in the Helcim dashboard or on its terminal) are flagged untied: helcim_record_paid with the booking links them. Read only.',
-    { hours: { type: 'number', minimum: 1, maximum: 720, description: 'The window, in hours back from to (24 by default, 720 at most)' }, from: { type: 'string', format: 'date-time', description: 'The start of the window (instead of hours)' },
-      to: { type: 'string', format: 'date-time', description: 'The end of the window (now by default)' }, amount_cents: { type: 'integer', minimum: 1, description: 'Only payments of exactly this amount, in cents (CA$5,000.00 is 500000)' } }),
-  write('helcim_record_paid', 'Record a Helcim payment', 'Record on its booking a Helcim card transaction that Helcim shows approved but the site never recorded, and never charge, capture or refund. A payment the site started for the booking (its card window closed before it came back): recorded exactly as Helcim\'s webhook would. Untied, taken in the Helcim dashboard or on its terminal: linked when its amount is exactly what is open on the booking (the rental and fees, the deposit, or both), the preview says how. Refused when it is not approved, for another booking, already recorded, or of another amount.', ['booking', 'transaction_id'],
-    { booking: str('The booking number'), transaction_id: str('The Helcim transaction id (digits), as helcim_find_payments lists it') })
-];
-// REQ-689 (Dec 2026): Helcim rejected the account and never went live: its tools are kept off the list.
-
 // REQ-741 (5730): Airwallex, the card processor since Dec 2026, read live beside what the site recorded (airwallex-inspect.ts).
 // Never moves money: the reads only GET; airwallex_record_paid only records a payment Airwallex shows succeeded, as its
 // webhook would; airwallex_payment_link makes a link and sends nothing; airwallex_import_payouts writes reconciliation rows.
@@ -356,11 +331,11 @@ export const OWNER_CAR_TOOLS: Tool[] = [
 ];
 TOOLS.push(...OWNER_CAR_TOOLS);
 
-// Release 48 (2923): one open pay link cancelled by its PaymentIntent id, and that intent cancelled at Stripe (never
+// Release 48 (2923): one open pay link cancelled by its payment intent id, and that intent cancelled at the processor (never
 // captured: no money moves). An Admin only; a paid link is refused (giving money back is a refund).
 export const PAY_LINK_TOOLS: Tool[] = [
-  write('cancel_pay_link', 'Cancel a pay link', 'Cancel one open pay link (a link texted or emailed to a renter, for the rental, the fees, the balance, a later charge or a deposit hold) by its PaymentIntent id (pi_..., as stripe_booking lists it), and cancel that PaymentIntent at Stripe. No money moves: an open link was never paid. A paid link is refused (that is a refund), and so is one already cancelled or expired. An Admin only.',
-    ['payment_intent'], { payment_intent: str('The PaymentIntent id (pi_...) of the pay link') }, true)
+  write('cancel_pay_link', 'Cancel a pay link', 'Cancel one open pay link (a link texted or emailed to a renter, for the rental, the fees, the balance, a later charge or a deposit hold) by its payment intent id (int_..., as airwallex_find_payments lists it), and cancel that payment intent at Airwallex. No money moves: an open link was never paid. A paid link is refused (that is a refund), and so is one already cancelled or expired. An Admin only.',
+    ['payment_intent'], { payment_intent: str('The payment intent id (int_...) of the pay link') }, true)
 ];
 TOOLS.push(...PAY_LINK_TOOLS);
 
@@ -473,7 +448,7 @@ TOOLS.push(...VISITOR_TOOLS);
 // counts, the whitelisted actions and what the heal agent on the server last reported. The database (app.api_call) decides
 // and logs each call.
 export const HEAL_TOOLS: Tool[] = [
-  read('heal_status', 'Self-healing status', 'What the site fixed by itself and what it escalated: the incidents (escalated first, then healing, open, and those healed in the last 7 days), each with its source (uptime, data_health, site_error, gsc, cron, queue, server), what was tried, the result and whether the check after it found the problem gone; the fix library (each playbook\'s signature, whitelisted action, enabled, successes and failures, why it was switched off); the whitelisted actions; and the server as the heal agent last reported it (the build, the last deploy, health, disk, certificates). Money is never fixed automatically. Read only.',
+  read('heal_status', 'Self-healing status', 'What the site fixed by itself and what it escalated: the incidents (escalated first, then healing, open, and those healed in the last 7 days), each with its source (uptime, data_health, site_error, gsc, cron, queue, server), what was tried, the result and whether the check after it found the problem gone; the fix library (each playbook\'s signature, whitelisted action, enabled, successes and failures, why it was switched off); the whitelisted actions; the server as the heal agent last reported it (the build, the last deploy, health, disk, certificates); and the search engine crawlers (REQ-785: verified Google and Bing answers in 24 hours by engine with busy, app not answering, page errors, gave up and slow counts, Googlebot by day for 14 days, the pages that failed a crawler). Money is never fixed automatically. Read only.',
     { limit: { type: 'integer', minimum: 1, maximum: 200, description: 'At most this many incidents (40 by default)' } })
 ];
 TOOLS.push(...HEAL_TOOLS);
@@ -604,9 +579,9 @@ export const MONEY_5350_TOOLS: Tool[] = [
     ['receipt', 'decision'], { receipt: str('The receipt number (ER-...) or id'), decision: { type: 'string', enum: ['match', 'ignore'] }, ...booking,
       covers: { type: 'string', enum: ['rental', 'deposit', 'both'] }, reason: str('ignore: what it is (5 characters or more)') }),
   read('dispute_pack', 'Dispute pack', 'The dispute evidence pack of a booking: the latest pack (status, due_at, built_at, submitted_at, document_id), the other IDs on it (a partner, a second driver), and the checklist (the renter\'s licence front and back, the selfie, other IDs, the signed agreement, built with all of it, submitted). An Admin or Finance. Read only.', booking, ['booking']),
-  write('dispute_pack_prepare', 'Prepare a dispute pack', 'Build the dispute evidence pack of a booking (or keep the one waiting) with its evidence deadline (due_at), and give the Admins the To do "Submit the dispute pack" due then; alerts follow 5, 2 and 1 days before. The owner submits it in the Stripe Dashboard. An Admin or Finance.',
+  write('dispute_pack_prepare', 'Prepare a dispute pack', 'Build the dispute evidence pack of a booking (or keep the one waiting) with its evidence deadline (due_at), and give the Admins the To do "Submit the dispute pack" due then; alerts follow 5, 2 and 1 days before. The owner submits it in the Airwallex dashboard. An Admin or Finance.',
     ['booking', 'due_at'], { ...booking, due_at: { type: 'string', format: 'date-time', description: 'The evidence deadline' } }),
-  write('dispute_pack_mark_submitted', 'Mark a dispute pack submitted', 'After the owner submitted the built pack in the Stripe Dashboard: marks it submitted and closes the To do. Admins only.', ['booking'], { ...booking })
+  write('dispute_pack_mark_submitted', 'Mark a dispute pack submitted', 'After the owner submitted the built pack in the Airwallex dashboard: marks it submitted and closes the To do. Admins only.', ['booking'], { ...booking })
 ];
 TOOLS.push(...MONEY_5350_TOOLS);
 

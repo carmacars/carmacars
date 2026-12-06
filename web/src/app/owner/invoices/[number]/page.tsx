@@ -16,8 +16,8 @@ export const metadata = pageMeta({ title: 'Invoice', path: '/owner/invoices', no
 
 const LINE_HST = (cents: number) => (cents ? money(cents, { cents: true }) : '');
 
-// One invoice (11-statements-and-reports.md section 5) and the pay form: card or Canadian
-// pre-authorized debit. The same page serves the upfront invoice and the monthly fee invoices.
+// One invoice (11-statements-and-reports.md section 5) and the pay form: card, or e-Transfer and direct deposit (REQ-689:
+// the pre-authorized debit is paused). The same page serves the upfront invoice and the monthly fee invoices.
 export default async function OwnerInvoicePage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user, home }, p, sp] = await Promise.all([requireOwner('/owner/invoices'), params, searchParams]);
   const [i, facts, card] = await Promise.all([ownerInvoice(user, decodeURIComponent(p.number)), getFacts(), cardPayments()]);
@@ -62,7 +62,7 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
             <section className="pt-card" aria-labelledby="ow-pay">
               <h2 className="d4" id="ow-pay">Pay {money(i.balance_cents, { cents: true })}</h2>
               {failed && <p className="alert alert--error" role="alert"><span className="alert__title">The last payment did not go through</span><span>{failed.decline ?? 'Please try again or use another method.'}</span></p>}
-              <OwnerPayForm number={i.invoice_number} amountCents={i.balance_cents} ownerType={home.owner.owner_type} hasDebit={i.saved_methods.some((m) => m.kind === 'pre_authorized_debit')} terms={home.auto_debit.terms} />
+              <OwnerPayForm number={i.invoice_number} amountCents={i.balance_cents} />
             </section>
           ) : (
             <section className="pt-card"><h2 className="d4">Nothing to pay online</h2><p>This invoice is {s.label.toLowerCase()}. Questions: call or message us.</p></section>

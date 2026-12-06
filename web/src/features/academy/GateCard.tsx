@@ -15,6 +15,10 @@ export function AcademyGateCard({ g, refresh, link = false }: { g: GateState; re
           <Act action="academy_assignment_clear" payload={{ id: r.id }} label="Clear" title={`Clear "${r.title}"`} submitLabel="Clear" testId={`academy-required-clear-${r.id}`} refresh={refresh}
             done="Cleared: that part of the portal opens again." fields={[{ name: 'reason', label: 'Reason (kept in the audit log)', required: true, placeholder: 'For example: shown in person how this page works' }]} /></li>)}</ul>
       </div>}
+      {(g.practice?.runs.length ?? 0) > 0 && <div className="stack" data-testid="academy-practice-admin">
+        <p className="small"><b>Practice runs{g.practice!.exempt ? ' (not required: passed before practice existed)' : ''}:</b></p>
+        <ul className="small">{g.practice!.runs.map((r) => <li key={r.code}>{r.title}: {r.done ? `done${r.times && r.times > 1 ? ` ${r.times} times` : ''}, ${r.mistakes === 0 ? 'no mistakes' : `${r.mistakes} mistake${r.mistakes === 1 ? '' : 's'}`} last time, ${r.mode === 'own' ? 'on their own' : 'with each step shown'}` : r.required ? 'to do (required)' : 'not done'}</li>)}</ul>
+      </div>}
       {link && <p className="small"><Link prefetch={false} className="link" href={`/admin/academy/staff/${g.user_id}`}>Academy progress</Link></p>}
       {!g.waiver && !g.done && <p className="small pa-prompt__error" data-testid="academy-waive-warning"><b>Do not use this unless you must.</b> Waivers are overused. Everyone finishes the first 6 sections ({g.passed} passed so far); a waiver is refused before that and waives only the rest.</p>}
       {g.waiver

@@ -183,12 +183,13 @@ export default async function Section({ params, searchParams }: { params: Promis
   const meta = SECTIONS.find(([k]) => k === section);
   if (!meta) notFound();
   const { read, user } = await page(`/admin/settings/${section}`);
+  // Admin > Staff: each person's academy progress (Release 21b, item 9), asked at the same time as the settings (REQ-806: two reads one after the other)
+  const academyRead = section === 'staff' ? door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
   const s = await read<S>('settings');
   const back = <Link prefetch={false} className="link" href="/admin/settings">Settings</Link>;
   const head = <PageHead kicker={back} title={meta[1]} />;
   const classOpts = (s.classes as Array<{ code: string; label: string; is_active?: boolean }>).filter((c) => c.is_active !== false).map((c) => [c.code, c.label] as [string, string]);
-  // Admin > Staff: each person's academy progress (Release 21b, item 9)
-  const academy = section === 'staff' ? new Map(((await door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null))?.staff ?? []).map((x) => [x.id, x])) : null;
+  const academy = academyRead ? new Map(((await academyRead)?.staff ?? []).map((x) => [x.id, x])) : null;
 
   switch (section) {
   // release 28: API access (Claude connector and keys)
@@ -606,7 +607,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       })()}
       <GetForm className="row ad-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
         <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
-        <label className="check"><input type="checkbox" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
+        <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(tq || tall) && <Link prefetch={false} className="link small" href="/admin/settings/staff">Clear</Link>}
       </GetForm>
 
@@ -689,4 +690,4 @@ function ixLine(a: IxAnswer | undefined, t: (x: string) => string): string {
 }
 
 /** REQ-741: the card processor's name as staff read it. */
-function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p === 'helcim' ? 'Helcim' : p === 'stripe' ? 'Stripe' : p; }
+function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p; }

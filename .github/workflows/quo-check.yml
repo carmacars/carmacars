@@ -91,7 +91,7 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
           source scripts/deploy/vps.sh
-          echo "web.env names: $(vps_ssh "sudo grep -oE '^(QUO_[A-Z_]+|AUTH_SMS_HOOK_SECRET|STRIPE_WEBHOOK_SECRET|TWILIO_AUTH_TOKEN)=' /opt/carmacars/web/web.env | tr -d = | sort | tr '\\n' ' '" < /dev/null)"
+          echo "web.env names: $(vps_ssh "sudo grep -oE '^(QUO_[A-Z_]+|AUTH_SMS_HOOK_SECRET|TWILIO_AUTH_TOKEN)=' /opt/carmacars/web/web.env | tr -d = | sort | tr '\\n' ' '" < /dev/null)"
           echo "Caddy answers to Quo (7 days):"
           vps_ssh "sudo docker logs --since 168h supabase-caddy 2>&1 | grep -F '/api/webhooks/quo' | grep -oE '\"status\": ?[0-9]+' | sort | uniq -c" < /dev/null || true
           echo "last lines:"

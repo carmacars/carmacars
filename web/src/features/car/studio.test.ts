@@ -82,7 +82,9 @@ test('r40 letteringName: a short display name for the fleet\'s long models (owne
     '2024 Volkswagen Jetta Comfortline Sport': 'JETTA',
     'Chevrolet Corvette Stingray': 'CORVETTE',
     'Mercedes-Benz C-Class': 'C CLASS',
-    'Mercedes-AMG GT': 'AMG GT'
+    'Mercedes-AMG GT': 'AMG GT',
+    '2019 Mercedes-AMG GT C': 'GTC',
+    'Mercedes-AMG GT S Coupe': 'GTS'
   };
   for (const [k, v] of Object.entries(want)) {
     assert.equal(letteringName(k), v, k);
