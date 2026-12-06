@@ -8950,5 +8950,17 @@
     "done_when": "both partners can sign one document from the shared login and the document shows both names.",
     "proof": "supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents",
     "test": "supabase/tests/99_company_doc_cosign.sql"
+  },
+  {
+    "id": "REQ-786",
+    "title": "Hands-on practice runs per role in the academy, required before the portal opens",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 (02:40 and 02:41 Toronto Dec 5 evening)",
+    "owner_quote": "\"Different staff members will have to have different dummy or practice walkthroughs. So figure that out per employee, because not everybody learns by quizzes. Some people learn by actually just doing.\"",
+    "rule": "each role path (customer service, Sales in person, Sales remote, Field, Fleet, Finance, Growth) has its own practice runs of the jobs that role does (offer, booking request, add a rental, lead follow-up, pickup and return handovers, field expense, e-Transfer payment, deposit review, expense approval, maintenance). A run copies its real screen (same labels and order, sample data) and writes nothing but the trainee's own \"done\" row: no offer, booking, payment, email, text or notice. Runs open from the first academy day, as a way to learn by doing (guided \"Show me\" or \"On my own\"); every run of the person's paths is required before the portal opens (app.academy_done). Staff who had passed the academy before 6030 are not held. Admins and the role agents (Admin accounts, agent --academy takes section quizzes only) are not held.",
+    "done_when": "a new hire of each role sees their practice runs in the academy, finishes them without any database write other than their own progress, and their portal opens only after the runs and the basics are done; Admin sees each person's runs and mistakes.",
+    "proof": "branch claude/project-thread-8p3h3f: migration 6030_req786_academy_practice.sql; web/src/features/academy/practice (runs.ts, model.ts, Practice.tsx); /staff/academy/practice/[run] and /admin/academy/learn/practice/[run]",
+    "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/academy/practice/practice.test.ts"
   }
 ]

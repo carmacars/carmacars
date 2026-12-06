@@ -7458,5 +7458,15 @@
   "done_when": "both partners can sign one document from the shared login and the document shows both names.",
   "reason": "migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to the payment account provider), web/src/features/company-documents",
   "test": "supabase/tests/99_company_doc_cosign.sql"
+ },
+ {
+  "id": "REQ-786",
+  "title": "Hands-on practice runs per role in the academy, required before the portal opens",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 (02:40 and 02:41 Toronto Dec 5 evening)",
+  "done_when": "a new hire of each role sees their practice runs in the academy, finishes them without any database write other than their own progress, and their portal opens only after the runs and the basics are done; Admin sees each person's runs and mistakes.",
+  "reason": "branch claude/project-thread-8p3h3f: migration 6030_req786_academy_practice.sql; web/src/features/academy/practice (runs.ts, model.ts, Practice.tsx); /staff/academy/practice/[run] and /admin/academy/learn/practice/[run]",
+  "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/academy/practice/practice.test.ts"
  }
 ]
