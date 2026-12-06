@@ -418,6 +418,9 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'guide_reads',
                             -- the "What's new" pop-up (2730): who has seen which release, written by release_seen_mark only
                             'user_release_seen',
+                            -- meetings (6040): the owner lead booking page links hold a live token, so they are kept out of audit_log;
+                            -- each page sent is recorded on the lead (owner_steps.meeting.link_sent_at, link_by)
+                            'meeting_lead_links',
                             -- calls in the browser (2790): who has a staff page open, a beat every minute; no money, pricing or status (the calls are audited)
                             'voice_presence',
                             -- signed copies made after signing (0077): the server's work list; the signatures themselves are in signature_records

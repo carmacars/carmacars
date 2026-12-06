@@ -55,7 +55,7 @@
       "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
     }
   ],
-  "count": 319,
+  "count": 323,
   "emails": [
     {
       "code": "account_password_reset",
@@ -16563,6 +16563,341 @@
       ],
       "template_html": "templates/owner_late_return.html",
       "template_text": "templates/owner_late_return.txt"
+    },
+    {
+      "code": "owner_lead_meeting_booked",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-787 (6040): a call with an owner lead is booked (by the lead on their booking page, or by staff), and again when its time or call type changes. Carries the calendar invite (an .ics file, METHOD:REQUEST, Toronto time); an update is the same event with a higher SEQUENCE. No staff email address or phone number is in it (REQ-613). Sent by app.meeting_lead_sweep.",
+      "timing": "Immediate: on booking, and on every change of time or call type",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "{{meeting_subject}}",
+      "preheader": "{{meeting_when}}. Open the invite to add it to your calendar.",
+      "sample_subject": "Your call with CarmaCars, Tuesday, December 8, 2:00 pm",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "host_first",
+          "type": "string",
+          "sample": "Marco"
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "is_update",
+          "type": "boolean",
+          "sample": false
+        },
+        {
+          "name": "is_video",
+          "type": "boolean",
+          "sample": true
+        },
+        {
+          "name": "meeting_subject",
+          "type": "string",
+          "sample": "Your call with CarmaCars, Tuesday, December 8, 2:00 pm"
+        },
+        {
+          "name": "meeting_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/meet/3f81c2a9"
+        },
+        {
+          "name": "meeting_when",
+          "type": "string",
+          "sample": "Tuesday, December 8, 2:00 pm to 2:30 pm Toronto time"
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/owner_lead_meeting_booked.html",
+      "template_text": "templates/owner_lead_meeting_booked.txt"
+    },
+    {
+      "code": "owner_lead_meeting_cancelled",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-787 (6040): a call with an owner lead is cancelled (by the lead or by staff). Carries the calendar cancellation (an .ics file, METHOD:CANCEL) so the event comes off their calendar. Sent by app.meeting_lead_sweep.",
+      "timing": "Immediate, once, when the call is cancelled",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "{{cancel_subject}}",
+      "preheader": "{{meeting_when}} is off your calendar.",
+      "sample_subject": "Cancelled: your call with CarmaCars, Tuesday, December 8",
+      "variables": [
+        {
+          "name": "cancel_subject",
+          "type": "string",
+          "sample": "Cancelled: your call with CarmaCars, Tuesday, December 8"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "meeting_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/meet/3f81c2a9"
+        },
+        {
+          "name": "meeting_when",
+          "type": "string",
+          "sample": "Tuesday, December 8, 2:00 pm to 2:30 pm Toronto time"
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/owner_lead_meeting_cancelled.html",
+      "template_text": "templates/owner_lead_meeting_cancelled.txt"
+    },
+    {
+      "code": "owner_lead_meeting_link",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-787 (6040): Sales or an Admin presses Email the booking page on an owner lead. The page shows the free times of the person who sent it; the owner picks one, and a video call or a phone call. No staff email address or phone number is in it (REQ-613).",
+      "timing": "Immediate",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "Pick a time for your call with CarmaCars",
+      "preheader": "Choose a time that suits you, by video or by phone.",
+      "sample_subject": "Pick a time for your call with CarmaCars",
+      "variables": [
+        {
+          "name": "booking_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/meet/3f81c2a9"
+        },
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "host_first",
+          "type": "string",
+          "sample": "Marco"
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/owner_lead_meeting_link.html",
+      "template_text": "templates/owner_lead_meeting_link.txt"
+    },
+    {
+      "code": "owner_lead_meeting_reminder",
+      "audience": "owner",
+      "category": "transactional",
+      "trigger": "REQ-787 (6040): the day before a call with an owner lead (when it was booked more than a day ahead), and again an hour before. Sent by app.meeting_reminders (the townhall job, every 15 minutes).",
+      "timing": "The day before, and an hour before",
+      "digest": false,
+      "from": "CarmaCars <owners@carmacars.ca>",
+      "reply_to": "owners@carmacars.ca",
+      "subject": "{{reminder_lead}}",
+      "preheader": "{{meeting_when}}.",
+      "sample_subject": "Your call with CarmaCars is tomorrow",
+      "variables": [
+        {
+          "name": "company_address",
+          "type": "string",
+          "sample": "Mailing address to be confirmed, Toronto, Ontario, Canada",
+          "note": "Mailing address of CarmaCars. Required by the anti-spam law on marketing email. Set once in settings."
+        },
+        {
+          "name": "contact_email",
+          "type": "string",
+          "sample": "contact@carmacars.ca",
+          "note": "Public contact address shown in the footer (site_settings public email)."
+        },
+        {
+          "name": "first_name",
+          "type": "string",
+          "sample": "Daniel",
+          "note": "First name of the person the email is addressed to."
+        },
+        {
+          "name": "instagram_url",
+          "type": "url",
+          "sample": "https://instagram.com/carmacars.ca",
+          "note": "Instagram profile address (social_links)."
+        },
+        {
+          "name": "is_video",
+          "type": "boolean",
+          "sample": true
+        },
+        {
+          "name": "meeting_url",
+          "type": "url",
+          "sample": "https://carmacars.ca/meet/3f81c2a9"
+        },
+        {
+          "name": "meeting_when",
+          "type": "string",
+          "sample": "Tuesday, December 8, 2:00 pm to 2:30 pm Toronto time"
+        },
+        {
+          "name": "opening_hours",
+          "type": "string",
+          "sample": "Open 24 hours, every day",
+          "note": "Opening hours wording (site_settings.opening_hours_text)."
+        },
+        {
+          "name": "reminder_lead",
+          "type": "string",
+          "sample": "Your call with CarmaCars is tomorrow"
+        },
+        {
+          "name": "reply_time",
+          "type": "string",
+          "sample": "within 2 hours",
+          "note": "Reply-time promise, used after \"We reply\" (site_settings reply wording)."
+        },
+        {
+          "name": "support_phone",
+          "type": "string",
+          "sample": "289-312-5991",
+          "note": "CarmaCars phone, WhatsApp and 24-hour line, formatted for display (site_settings.phone_display). Set once in settings."
+        },
+        {
+          "name": "tiktok_url",
+          "type": "url",
+          "sample": "https://tiktok.com/@carmacars.ca",
+          "note": "TikTok profile address (social_links)."
+        }
+      ],
+      "template_html": "templates/owner_lead_meeting_reminder.html",
+      "template_text": "templates/owner_lead_meeting_reminder.txt"
     },
     {
       "code": "owner_master_agreement_ready",
