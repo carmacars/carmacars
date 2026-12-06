@@ -355,7 +355,7 @@ export default async function CarPage({ params }: Params) {
 
           <section id="questions" className="car-sec" aria-labelledby="h-q">
             <h2 className="d2" id="h-q">Questions about the {c.model}</h2>
-            <Faq items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} />
+            <Faq items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} compact />
           </section>
         </div>
       </div>

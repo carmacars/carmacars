@@ -10,7 +10,7 @@ import { money } from '../../lib/format.ts';
 import { driveMinutes } from '../places/copy.ts';
 import { cityFacts, ETR407 } from './local-data.ts';
 import { kitMap, luggageFit, renterTypes, type KitSpec } from './car-kit.ts';
-import { costPer100, fullTank, valueParas, type CostFacts, type DepthFacts, type DepthPlace, type DepthPoi, type DepthSection, type DepthSectionId, type DepthText } from './depth.ts';
+import { costPer100, fullTank, valueParas, type CostFacts, type DepthFacts, type DepthPlace, type DepthPoi, type DepthSection, type DepthSectionId, type DepthStat, type DepthText } from './depth.ts';
 
 /** One EPA powertrain of the model year (the catalogue's variants, as content.ts's specs() gives them). */
 export interface VsPowertrain {
@@ -151,7 +151,14 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     if (top) paras.push(T(`Its top speed is ${top.value} km/h.`));
     if (!z60 && !z100) paras.push('No free source we can cite publishes a 0 to 60 mph time for this car (the EPA and NHTSA do not test it), so we leave the figure out rather than guess.');
     for (const [label, s, unit] of [['Power', hp, ' hp'], ['Torque', tq, ' Nm'], ['0 to 60 mph', z60, ' s'], ['0 to 100 km/h', z100, ' s'], ['Top speed', top, ' km/h']] as const) if (s) rows.push([label, `${s.value}${unit}`]);
-    if (paras.length > 1 || rows.length) add({ id: 'performance', heading: `${x.name}: performance`, paras, table: rows.length ? { head: ['Figure', 'Value'], rows } : undefined });
+    const stats: DepthStat[] = [];
+    if (hp) stats.push({ value: hp.value, unit: 'hp', label: 'Power', icon: 'gauge', key: true });
+    if (tq) stats.push({ value: tq.value, unit: 'Nm', label: 'Torque', icon: 'gauge' });
+    if (z100) stats.push({ value: z100.value, unit: 's', label: '0 to 100 km/h', icon: 'clock', key: true });
+    else if (z60) stats.push({ value: z60.value, unit: 's', label: '0 to 60 mph', icon: 'clock', key: true });
+    if (top) stats.push({ value: top.value, unit: 'km/h', label: 'Top speed', icon: 'route' });
+    if (!ev && pt[0]?.displ) stats.push({ value: n1(pt[0].displ), unit: 'L', label: pt[0].cyl ? `Engine, ${pt[0].cyl} cylinders` : 'Engine', icon: 'wrench', key: !hp });
+    if (paras.length > 1 || rows.length) add({ id: 'performance', heading: `${x.name}: performance`, paras, stats, table: rows.length ? { head: ['Figure', 'Value'], rows } : undefined });
   }
 
   // ---------------------------------------------------------------- fuel economy (or electric use) with a chart
@@ -172,7 +179,12 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     }
     const cost = costPer100({ l100: ev ? null : comb, kwh100: ev ? kwh : null }, f.fuel);
     if (cost) paras.push(T(`At our fuel prices, 100 km costs about ${money(cost.cents, { cents: true })} (${cost.basis}).`));
-    if (paras.length) add({ id: 'fuel', heading: ev ? `${x.name}: electric use and range` : `${x.name}: fuel economy`, paras, chart });
+    const stats: DepthStat[] = ev
+      ? [...(kwh ? [{ value: n1(kwh), unit: 'kWh/100 km', label: 'Combined use', icon: 'plug', key: true }] : []), ...(range ? [{ value: int(range), unit: 'km', label: 'Range on a full charge', icon: 'route', key: true, meter: Math.min(1, range / 600) }] : [])]
+      : [...(comb ? [{ value: n1(comb), unit: 'L/100 km', label: 'Combined', icon: 'fuel', key: true, meter: Math.max(0.05, Math.min(1, (16 - comb) / 11.5)) }] : []), ...(city ? [{ value: n1(city), unit: 'L/100 km', label: 'City', icon: 'pin' }] : []),
+        ...(hwy ? [{ value: n1(hwy), unit: 'L/100 km', label: 'Highway', icon: 'route' }] : []), ...(best?.co2_g_km ? [{ value: int(best.co2_g_km), unit: 'g/km', label: 'CO2', icon: 'sparkle' }] : [])];
+    if (cost) stats.push({ value: money(cost.cents, { cents: true }), label: 'Per 100 km at our prices', icon: 'dollar', key: true });
+    if (paras.length) add({ id: 'fuel', heading: ev ? `${x.name}: electric use and range` : `${x.name}: fuel economy`, paras, chart, stats });
     if (comb && !ev) faq.push({ question: `What is the ${x.name}'s fuel economy?`, answer: T(`${n1(comb)} L/100 km combined${city && hwy ? ` (${n1(city)} city, ${n1(hwy)} highway)` : ''}, the ${epa ? 'US EPA' : 'NRCan'} rating.`) });
   }
 
@@ -190,7 +202,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     }
     if (paras.length) {
       const rows = sets.map((s) => [s.size, s.brand ?? '', s.season?.replace(/_/g, '-') ?? '', String(s.n)]);
-      add({ id: 'tires', heading: `${x.name}: tires and rims`, paras, table: rows.length ? { head: ['Size', 'Brand', 'Season', 'Sets'], rows } : undefined });
+      const stats: DepthStat[] = [...(size ? [{ value: size.value, label: 'Factory tire size', icon: 'wheel' }] : []), ...(rim ? [{ value: rim.value, label: 'Rims', icon: 'wheel' }] : [])];
+      add({ id: 'tires', heading: `${x.name}: tires and rims`, paras, stats, table: rows.length ? { head: ['Size', 'Brand', 'Season', 'Sets'], rows } : undefined });
     }
   }
 
@@ -207,7 +220,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     }
     if (grade || capacity) paras.push(T(`It takes ${[grade ? `${grade.value} oil` : '', capacity ? `${capacity.value} L with the filter` : ''].filter(Boolean).join(', ')} (${grade?.source_url ?? capacity!.source_url}).`));
     else paras.push('The oil capacity and grade are in the owner\'s manual; no source we can cite lists them for this model yet, so we do not repeat them here.');
-    add({ id: 'oil', heading: `${x.name}: oil changes`, paras });
+    const stats: DepthStat[] = [...(o.interval_km ? [{ value: int(o.interval_km), unit: 'km', label: 'Between oil changes', icon: 'drop' }] : []), ...(o.interval_months ? [{ value: String(o.interval_months), unit: 'months', label: 'Or at most', icon: 'calendar' }] : []),
+      ...(oilCosts[0] ? [{ value: money(oilCosts[0].amount_cents), label: 'An oil change', icon: 'dollar' }] : []), ...(grade ? [{ value: grade.value, label: 'Oil grade', icon: 'drop' }] : []), ...(capacity ? [{ value: capacity.value, unit: 'L', label: 'Oil with filter', icon: 'drop' }] : [])];
+    add({ id: 'oil', heading: `${x.name}: oil changes`, paras, stats });
   }
 
   // ---------------------------------------------------------------- the photo and its record
@@ -237,7 +252,10 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const c100 = costPer100({ l100: ev ? null : comb, kwh100: ev ? kwh : null, premium }, f.fuel);
     if (c100) paras.push(T(`A 100 km drive: about ${money(c100.cents, { cents: true })}.`));
     if (p) paras.push(T(`Return the car with the ${ev ? 'charge' : 'tank'} it left with, or ${ev ? 'we charge it' : 'we fill it'} at these prices${x.extras?.addons?.some((a) => /tank|fuel/i.test(a.name)) ? '; a prepaid full tank is an add-on' : ''}.`));
-    add({ id: 'gas', heading: ev ? `Charging the ${x.name}${where ? ` in ${where}` : ''}` : `Gas for the ${x.name}${where ? ` in ${where}` : ''}`, paras });
+    const gstats: DepthStat[] = [{ value: money(ev ? f.fuel.kwhCents : f.fuel.gasCents + (premium ? f.fuel.premiumExtraCents : 0), { cents: true }), unit: ev ? 'a kWh' : 'a litre', label: ev ? 'Charging, our price' : premium ? 'Premium, our price' : 'Regular, our price', icon: ev ? 'plug' : 'fuel' }];
+    if (full) gstats.push({ value: money(full.cents, { cents: true }), label: ev ? 'A full charge' : 'A full tank', icon: 'fuel', key: true }, ...(full.rangeKm ? [{ value: int(full.rangeKm), unit: 'km', label: ev ? 'On a full charge' : 'On a full tank', icon: 'route' }] : []));
+    if (tank && !ev) gstats.push({ value: n1(tank), unit: 'L', label: 'Tank', icon: 'drop' });
+    add({ stats: gstats, id: 'gas', heading: ev ? `Charging the ${x.name}${where ? ` in ${where}` : ''}` : `Gas for the ${x.name}${where ? ` in ${where}` : ''}`, paras });
     attr.push('Fuel prices: the pump prices CarmaCars uses, updated by staff');
   }
 
@@ -245,7 +263,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
   {
     const sc = drivingScore(x);
     if (sc) {
-      add({ id: 'score', heading: `${x.name}: driving score ${n1(sc.score)} out of 10`, paras: [T(`Our driving score for the ${x.name} is ${n1(sc.score)} out of 10, from ${list(sc.parts.map((q) => `${q.label.toLowerCase()} (${n1(q.score)}, ${q.basis})`))}.`), SCORE_METHOD],
+      add({ gauge: { value: sc.score, max: 10, label: 'Driving score' }, id: 'score', heading: `${x.name}: driving score ${n1(sc.score)} out of 10`, paras: [T(`Our driving score for the ${x.name} is ${n1(sc.score)} out of 10, from ${list(sc.parts.map((q) => `${q.label.toLowerCase()} (${n1(q.score)}, ${q.basis})`))}.`), SCORE_METHOD],
         chart: { caption: `${x.name}: driving score parts, out of 10`, bars: sc.parts.map((q) => ({ label: q.label, value: q.score, text: n1(q.score) })) } });
       faq.push({ question: `What is the ${x.name}'s driving score?`, answer: T(`${n1(sc.score)} out of 10, the average of ${list(sc.parts.map((q) => q.label.toLowerCase()))}. The method is on the page.`) });
     }
@@ -264,7 +282,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const ev2 = x.extras.events;
     const when = (e: (typeof ev2)[number]) => e.starts_on ? `${e.starts_on}${e.ends_on && e.ends_on !== e.starts_on ? ` to ${e.ends_on}` : ''}` : e.usual_months ?? '';
     add({ id: 'events', heading: `Events near ${where}`, paras: [T(`Going to an event? ${list(ev2.slice(0, 4).map((e) => `${e.name}${e.venue ? ` at ${e.venue}` : ''} (${when(e)}, ${km1(e.km)} km away)`))}. Book early for those dates: cars go fast.`)],
-      table: { head: ['Event', 'When', 'Where', 'Distance'], rows: ev2.map((e) => [e.name, when(e), e.venue ?? e.city ?? '', `${km1(e.km)} km`]) } });
+      table: { head: ['Event', 'When', 'Where', 'Distance'], rows: ev2.map((e) => [e.name, when(e), e.venue ?? e.city ?? '', `${km1(e.km)} km`]) },
+      timeline: ev2.map((e) => ({ when: when(e), title: e.name, sub: [e.venue ?? e.city ?? '', `${km1(e.km)} km away`].filter(Boolean).join(', ') })) });
     for (const e of ev2) if (e.source_name && e.source_url) attr.push(`Events: ${e.source_name}, ${e.source_url}`);
   }
 
@@ -275,7 +294,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const paras: string[] = [];
     if (paint.length) paras.push(T(`Factory colours for the ${x.year}: ${list(paint.map((c) => (c.code ? `${c.value} (${c.code})` : c.value)))}.`));
     if (ours.length) paras.push(T(`Our ${x.model} cars come in ${list(ours.map((c) => c.toLowerCase()))}.`));
-    if (paras.length) add({ id: 'colours', heading: `${x.name}: colours`, paras, table: paint.length ? { head: ['Colour', 'Paint code'], rows: paint.map((c) => [c.value, c.code ?? '']) } : undefined });
+    const swatches = [...paint.map((c) => ({ name: c.value, code: c.code ?? undefined })), ...ours.filter((c) => !paint.some((q) => q.value.toLowerCase() === c.toLowerCase())).map((c) => ({ name: c, code: 'Our cars' }))];
+    if (paras.length) add({ swatches: swatches.length ? swatches : undefined, id: 'colours', heading: `${x.name}: colours`, paras, table: paint.length ? { head: ['Colour', 'Paint code'], rows: paint.map((c) => [c.value, c.code ?? '']) } : undefined });
   }
 
   // ---------------------------------------------------------------- generations (the photo's and the specs' names; the catalogue's years)
@@ -289,7 +309,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const rated = years.filter((y) => ok(ev ? y.kwh100 : y.l100));
     const chart = rated.length > 1 ? { caption: `${x.make} ${x.model}: best combined rating by model year (${ev ? 'kWh' : 'L'}/100 km, lower uses less)`,
       bars: rated.map((y) => { const v = (ev ? y.kwh100 : y.l100)!; return { label: String(y.year), value: v, text: n1(v) }; }) } : undefined;
-    if (paras.length) add({ id: 'generations', heading: `${x.make} ${x.model}: generations and years`, paras, chart });
+    const gstats: DepthStat[] = years.length ? [{ value: String(years.length), label: years.length === 1 ? 'Model year since 2005' : 'Model years since 2005', icon: 'calendar' }, { value: `${years[0]!.year} to ${years[years.length - 1]!.year}`, label: 'Years', icon: 'clock' }] : [];
+    if (gens.length) gstats.unshift({ value: String(gens.length), label: gens.length === 1 ? 'Generation' : 'Generations', icon: 'fleet' });
+    if (paras.length) add({ id: 'generations', heading: `${x.make} ${x.model}: generations and years`, paras, chart, stats: gstats });
   }
 
   // ---------------------------------------------------------------- price new and value
@@ -299,7 +321,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     if (cad || usd) paras.push(T(`The ${x.name}'s suggested retail price new was ${[cad ? `$${int(cad)} in Canada` : '', usd ? `US$${int(usd)} in the United States` : ''].filter(Boolean).join(' and ')}.`));
     if ((cad || usd) && x.rental) paras.push(T(`Renting one costs from ${money(x.rental.dailyCents)} a day or ${money(x.rental.weeklyCents)} a week, with plates, upkeep and third-party liability coverage included.`));
     paras.push(...valueParas(x.name, x.costFacts?.value ?? null));
-    if (paras.length) add({ id: 'value', heading: `${x.name}: price new and value`, paras });
+    const vstats: DepthStat[] = [...(cad ? [{ value: `$${int(cad)}`, label: 'Price new in Canada', icon: 'dollar', key: true }] : []), ...(usd ? [{ value: `US$${int(usd)}`, label: 'Price new in the US', icon: 'dollar' }] : []),
+      ...(x.rental ? [{ value: money(x.rental.dailyCents), unit: 'a day', label: 'Rent one from', icon: 'key', key: true }, { value: money(x.rental.weeklyCents), unit: 'a week', label: 'Or weekly', icon: 'calendar' }] : [])];
+    if (paras.length) add({ id: 'value', heading: `${x.name}: price new and value`, paras, stats: vstats });
   }
 
   // ---------------------------------------------------------------- our services, with every synonym listed
@@ -316,7 +340,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const paras = [T(`${where} is about ${km1(p.km)} km in a straight line from ${p.originLabel}, roughly ${mins} minutes by road (estimated from the distance).`)];
     if (p.inReach && p.deliveryFromCents) paras.push(T(`Or we bring the car to you in ${where}: from ${money(p.deliveryFromCents)} each way. Collecting it yourself is free.`));
     else paras.push(T(`Collecting the car yourself is free; we deliver within ${p.reachKm} km and reply on any address further out.`));
-    add({ id: 'travel', heading: `Getting the ${x.name} to ${where}`, paras, table: { head: ['From', 'Distance', 'By road'], rows: [[where, `${km1(p.km)} km`, `about ${mins} minutes`]] } });
+    add({ id: 'travel', heading: `Getting the ${x.name} to ${where}`, paras, table: { head: ['From', 'Distance', 'By road'], rows: [[where, `${km1(p.km)} km`, `about ${mins} minutes`]] },
+      stats: [{ value: km1(p.km), unit: 'km', label: `From ${p.originLabel}`, icon: 'route', key: true }, { value: String(mins), unit: 'min', label: 'By road, about', icon: 'clock', key: true },
+        ...(p.inReach && p.deliveryFromCents ? [{ value: money(p.deliveryFromCents), unit: 'each way', label: `Delivery to ${where}`, icon: 'truck', key: true }] : [{ value: 'Free', label: 'Collect it yourself', icon: 'key' }])] });
     faq.push({ question: `How long does it take to get from ${where} to ${f.brand}?`, answer: `About ${mins} minutes by road (${km1(p.km)} km in a straight line).` });
   }
 
@@ -326,7 +352,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const on407 = !!cf?.highways.some((h) => /407/.test(h));
     const paras = [T(`Highway 407 ETR has no toll booths: it bills by plate after the trip. On a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice we pass on` : ''}.${on407 ? ` The 407 runs through ${p!.kind === 'neighbourhood' && p!.parentCity ? p!.parentCity : where}.` : ''}`)];
     if (cf) paras.push(T(`Highways through ${p!.kind === 'neighbourhood' && p!.parentCity ? p!.parentCity : where}: ${list(cf.highways)}.`));
-    add({ id: 'tolls', heading: `Tolls${where ? ` around ${where}` : ''}`, paras });
+    add({ id: 'tolls', heading: `Tolls${where ? ` around ${where}` : ''}`, paras, stats: [{ value: on407 ? 'Yes' : 'Nearby', label: '407 ETR, billed by plate', icon: 'receipt' },
+      ...(f.tollFeeCents ? [{ value: money(f.tollFeeCents), label: 'Per toll invoice we pass on', icon: 'dollar' }] : []), ...(cf ? [{ value: String(cf.highways.length), label: cf.highways.length === 1 ? 'Highway through it' : 'Highways through it', icon: 'route' }] : [])] });
     attr.push(`407 ETR tolls: ${ETR407.source}`);
     if (cf) attr.push(`Highways: ${cf.source}`);
   }
@@ -341,7 +368,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     if (na) paras.push(T(`About ${int(na)} were sold in North America.`));
     const years = (x.years ?? []).map((y) => y.year).filter((y) => y >= 2005);
     if (years.length) paras.push(T(`The EPA lists the ${x.model} for ${years.length} model ${years.length === 1 ? 'year' : 'years'} from 2005: ${Math.min(...years)} to ${Math.max(...years)}${Math.max(...years) >= new Date().getFullYear() ? ', and it is still in production' : ''}.`));
-    if (paras.length) add({ id: 'production', heading: `${x.make} ${x.model}: production`, paras });
+    const pstats: DepthStat[] = [...(start ? [{ value: start.value, label: 'Built from', icon: 'calendar' }] : []), ...(total ? [{ value: int(total), label: 'Built', icon: 'fleet' }] : []),
+      ...(na ? [{ value: int(na), label: 'Sold in North America', icon: 'users' }] : []), ...(plants.length ? [{ value: String(plants.length), label: plants.length === 1 ? 'Assembly plant' : 'Assembly plants', icon: 'pin' }] : [])];
+    if (paras.length) add({ id: 'production', heading: `${x.make} ${x.model}: production`, paras, stats: pstats });
   }
 
   // ---------------------------------------------------------------- competitors
@@ -365,7 +394,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
         T(`By trip length: ${list(bands.filter(([, v]) => v > 0).map(([l, v]) => `${pct(v, t.n)}% for ${l}`))}.`)];
       if (t.occasions) paras.push(T(`${t.occasions} ${t.occasions === 1 ? 'was' : 'were'} for a birthday or a holiday.`));
       if (suitsLine) paras.push(suitsLine);
-      add({ id: 'renters', heading: `Who rents the ${x.model}`, paras, chart: { caption: `Our ${x.model} trips by length (share of ${t.n})`, bars: bands.map(([label, v]) => ({ label, value: pct(v, t.n), text: `${pct(v, t.n)}%` })) } });
+      add({ stats: [{ value: String(t.n), label: 'Trips with us', icon: 'users' }, { value: n1(t.avg_days), unit: 'days', label: 'Average trip', icon: 'calendar' }, ...(t.avg_km_day ? [{ value: int(t.avg_km_day), unit: 'km', label: 'Driven a day', icon: 'route' }] : [])],
+        id: 'renters', heading: `Who rents the ${x.model}`, paras, chart: { caption: `Our ${x.model} trips by length (share of ${t.n})`, bars: bands.map(([label, v]) => ({ label, value: pct(v, t.n), text: `${pct(v, t.n)}%` })) } });
     } else if (suitsLine) {
       add({ id: 'renters', heading: `Who the ${x.name} suits`, paras: [suitsLine] });
     }
@@ -373,7 +403,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
 
   // ---------------------------------------------------------------- trims (no page of their own any more: listed here)
   if (x.trims?.length) {
-    add({ id: 'trims', heading: `${x.name} trims`, paras: [T(`In Canada the ${x.name} was sold as the ${list(x.trims.map((t) => t.name))}. Every trim is covered on this page.`)],
+    add({ stats: [{ value: String(x.trims.length), label: x.trims.length === 1 ? 'Canadian trim' : 'Canadian trims', icon: 'key', key: true }], id: 'trims', heading: `${x.name} trims`, paras: [T(`In Canada the ${x.name} was sold as the ${list(x.trims.map((t) => t.name))}. Every trim is covered on this page.`)],
       table: { head: ['Trim', 'Engine'], rows: x.trims.map((t) => [t.name, list(t.engines) || 'By trim']) } });
   }
 
@@ -395,7 +425,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     if (seats || doors) paras.push(T(`The ${x.name} has ${[seats ? `${seats.value} seats` : '', doors ? `${doors.value} doors` : ''].filter(Boolean).join(' and ')}${pax && pax.value !== seats?.value ? `, for ${pax.value} people` : ''}.`));
     if (ours && (!seats || String(ours) !== seats.value)) paras.push(T(`Our ${x.model} cars seat ${ours}.`));
     if (x.vclass) paras.push(T(`EPA size class: ${x.vclass.toLowerCase()}.`));
-    if (seats || doors || ours) add({ id: 'seats', heading: `${x.name}: seats and doors`, paras });
+    const sstats: DepthStat[] = [...(seats || ours ? [{ value: seats?.value ?? String(ours), label: 'Seats', icon: 'seat', key: true }] : []), ...(doors ? [{ value: doors.value, label: 'Doors', icon: 'car' }] : []),
+      ...(x.vclass ? [{ value: x.vclass.toLowerCase(), label: 'EPA size class', icon: 'fleet' }] : [])];
+    if (seats || doors || ours) add({ id: 'seats', heading: `${x.name}: seats and doors`, paras, stats: sstats });
   }
 
   // ---------------------------------------------------------------- luggage, with the fit tool
@@ -408,7 +440,8 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
       const paras = [T(`The ${x.name} holds ${int(litres)} L of luggage${cargo ? '' : ` (the EPA's ${epaL} cubic feet, converted)`}${bags ? `, about ${bags} suitcases` : ''}.`),
         'Check what fits: add your bags below. Sizes are the airline limits, and you can type your own.'];
       const fit = luggageFit(x.specs);
-      add({ id: 'luggage', heading: `${x.name}: luggage space`, paras: fit ? [...paras, T(fit.basis)] : paras, tool: { kind: 'luggage', litres, suitcases: bags },
+      add({ stats: [{ value: int(litres), unit: 'L', label: 'Luggage space', icon: 'bag', key: true }, ...(bags ? [{ value: String(bags), label: 'Suitcases, about', icon: 'bag' }] : [])],
+        id: 'luggage', heading: `${x.name}: luggage space`, paras: fit ? [...paras, T(fit.basis)] : paras, tool: { kind: 'luggage', litres, suitcases: bags },
         table: fit ? { head: ['Bag', 'Fits'], rows: fit.rows } : undefined });
       faq.push({ question: `How much luggage fits in the ${x.name}?`, answer: T(`${int(litres)} L of luggage space${bags ? `, about ${bags} suitcases` : ''}.`) });
     }
@@ -428,7 +461,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     if (conn) paras.push(T(`Connector: ${conn.value}.`));
     const rows = [['Battery', batt ? `${n1(batt)} kWh` : ''], ['Range', range ? `${int(range)} km` : ''], ['DC fast charging', dc ? `${dc.value} kW` : ''], ['Level 2 charging', ac ? `${ac.value} kW` : ''],
       ['Full charge at 240 V', h240 ? `${n1(h240)} h` : ''], ['Connector', conn?.value ?? '']].filter((r) => r[1]);
-    if (paras.length) add({ id: 'ev', heading: `${x.name}: battery and charging`, paras, table: { head: ['Figure', 'Value'], rows } });
+    const estats: DepthStat[] = [...(batt ? [{ value: n1(batt), unit: 'kWh', label: 'Battery', icon: 'plug', key: true }] : []), ...(dc ? [{ value: dc.value, unit: 'kW', label: 'DC fast charging', icon: 'plug' }] : []),
+      ...(h240 ? [{ value: n1(h240), unit: 'h', label: 'Full charge at 240 V', icon: 'clock' }] : [])];
+    if (paras.length) add({ id: 'ev', heading: `${x.name}: battery and charging`, paras, stats: estats, table: { head: ['Figure', 'Value'], rows } });
   }
 
   // ---------------------------------------------------------------- airport and transit (GTFS feeds and OpenStreetMap)
@@ -441,7 +476,9 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const sub = stops.filter((q) => q.kind === 'subway_station');
     if (sub[0]) paras.push(T(`Subway and LRT: ${list(sub.slice(0, 3).map((q) => `${q.name} (${km1(q.km)} km)`))}.`));
     if (paras.length || stops.length) {
-      add({ id: 'transit', heading: `Airport and transit near ${where}`, paras: paras.length ? paras : [T(`Transit stops near ${where}, from the agencies' published feeds.`)],
+      add({ stats: [...(p.airport ? [{ value: km1(p.airport.km), unit: 'km', label: `To ${p.airport.iata ?? p.airport.name}`, icon: 'plane' }] : []), ...(go[0] ? [{ value: km1(go[0].km), unit: 'km', label: `To ${go[0].name}`, icon: 'pin' }] : []),
+        ...(stops.length ? [{ value: String(stops.length), label: 'Transit stops within 5 km', icon: 'route' }] : [])],
+        id: 'transit', heading: `Airport and transit near ${where}`, paras: paras.length ? paras : [T(`Transit stops near ${where}, from the agencies' published feeds.`)],
         table: stops.length ? { head: ['Stop', 'Agency', 'Distance'], rows: stops.map((q) => [q.name, q.agency ?? '', `${km1(q.km)} km`]) } : undefined });
       for (const a of new Set(stops.map((q) => q.attribution))) attr.push(a);
     }

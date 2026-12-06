@@ -7610,7 +7610,7 @@
   "test": "to be added with the work"
  },
  {
-  "id": "REQ-809",
+  "id": "REQ-815",
   "title": "An event page's venue can be corrected in Admin",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "done",

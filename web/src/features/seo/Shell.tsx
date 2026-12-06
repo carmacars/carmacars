@@ -58,7 +58,7 @@ export function SeoShell(x: ShellProps) {
         {x.children}
         {x.depth && <DepthSections d={x.depth} />}
         <SiteReviews />
-        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} /></section>}
+        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} compact /></section>}
         {x.links && x.links.length > 0 && (
           <section className="car-sec landing__links" aria-labelledby="h-more">
             <h2 className="d2" id="h-more">{x.linksTitle ?? 'Related pages'}</h2>

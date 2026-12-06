@@ -113,13 +113,13 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
         facts={[['Combined', use ? use.split(', or')[0]! : ''], ['From us', p.city.km !== null ? `${p.city.km} km` : ''], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
       <KitToc items={depth.sections.map((s) => [s.heading.replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:? ?`), '').replace(/^./, (c) => c.toUpperCase()) || s.heading, `h-depth-${s.id}`])} />
       <div className="wrap vp-body">
+        <DepthSections d={depth} look="vehicle" />
         <section className="vp-sec" aria-labelledby="h-specs">
           <h2 className="d3" id="h-specs">{name} specs</h2>
           <SpecsTable sp={sp} seats={p.inventory.exact.find((c) => c.seats)?.seats ?? null} caption={`${name} powertrains`} />
         </section>
         <ServiceBlocks p={p} tree={tree} tiers={tiers} name={name} forSale={nhtsa?.for_sale ?? []} />
         {text && <KitText sections={text.sections} source={text.source} look="vehicle" />}
-        <DepthSections d={depth} look="vehicle" open={3} />
         <SiteReviews look="vehicle" />
         <FindForm p={p} tree={tree} tiers={tiers} name={name} where={where} />
       </div>
