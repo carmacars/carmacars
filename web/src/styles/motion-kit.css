@@ -71,6 +71,6 @@
   html:not([data-motion="reduced"]) .btn--primary:active:not([disabled]):not([aria-disabled="true"]):not(.btn--sm) { box-shadow: 0 0 0 var(--red-800, #8f0d14); translate: 0 3px; }
   /* a working button: a thin bar sweeps along its foot (the spinner stays) */
   html:not([data-motion="reduced"]) .btn[aria-busy="true"]::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 3px; opacity: 1; pointer-events: none;
-    background: linear-gradient(90deg, transparent, currentColor, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: mo-bar 1s linear infinite; }
+    background: linear-gradient(90deg, transparent, currentColor, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: mo-progress-bar 1s linear infinite; } /* design-allow: a progress bar loops until the work ends */
 }
-@keyframes mo-bar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@keyframes mo-progress-bar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
