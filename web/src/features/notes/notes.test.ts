@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anchorUse, lintPost, parseSeed, planLinks } from '@almash/kit/blog';
+import { anchorUse, lintPost, parseSeed, planLinks } from './blog/index.ts';
 import { NOTES } from './config.ts';
 import { NOTE_SEEDS } from './seeds.ts';
 

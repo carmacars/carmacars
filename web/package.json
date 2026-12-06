@@ -38,7 +38,6 @@
     "check:design": "node tests/lint/design-rules.mjs"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.13.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.3",
     "@twilio/voice-sdk": "2.18.5",

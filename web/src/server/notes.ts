@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { blogTick, type BlogStore, type Post, type PostStatus, type Ask } from '@almash/kit/blog';
+import { blogTick, type BlogStore, type Post, type PostStatus, type Ask } from '@/features/notes/blog/index.ts';
 import { rpc } from '@/lib/db/repo';
 import { NOTES } from '@/features/notes/config';
 import { NOTE_SEEDS } from '@/features/notes/seeds';

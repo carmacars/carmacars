@@ -1,6 +1,6 @@
 // REQ-824: the quiet blog at /notes (kit @almash/kit/blog). The brand's part: who writes, what about, what facts, and which
 // other businesses a post may link. The rules (voice, links, cadence) live in the kit.
-import type { BlogConfig } from '@almash/kit/blog';
+import type { BlogConfig } from './blog/index.ts';
 
 export const NOTES_PATH = '/notes';
 
