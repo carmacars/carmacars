@@ -10,6 +10,10 @@ import { readFileSync } from 'node:fs';
 const CI = String.raw`check(?:ed|ing)?[- ]?in(?!\s+visit)(?!\w)(?! person)`;   // check-in, checked in, check in
 const CO = String.raw`check(?:ed|ing)?[- ]?out(?!\w)`;
 const BAD = [
+  // a label chosen by the kind of handover: pickup is Check in, return is Check out (buttons, headings, notices)
+  [new RegExp(String.raw`'(?:pickup|handover|delivery)'\s*\?\s*['\`"][^'\`"]*\bcheck(?:ed)?[- ]out`, 'i'), 'a pickup label says check-out'],
+  [new RegExp(String.raw`'return'\s*\?\s*['\`"][^'\`"]*\bcheck(?:ed)?[- ]in(?!\\s+visit)`, 'i'), 'a return label says check-in'],
+  [new RegExp(String.raw`\bmid-trip ${CI}`, 'i'), 'the mid-trip message is a check, not a check-in'],
   [new RegExp(String.raw`${CI}\s*\(\s*return`, 'i'), 'check-in (return): the return is the check-out'],
   [new RegExp(String.raw`${CO}\s*\(\s*pick`, 'i'), 'check-out (pickup): the pickup is the check-in'],
   [new RegExp(String.raw`\breturn(?:s|ed)?\s+${CI}`, 'i'), 'return check-in: the return is the check-out'],
@@ -27,7 +31,7 @@ const OK = [/check the car in or out/gi, /pickup until [^.]*checked out/gi, /che
   /check-out[^.;|]{0,12}\((?:the )?return\)/gi, /return[^.;|]{0,12}\((?:the )?check-out\)/gi, /(?:pick-?up|handover) and check-out is the return/gi,
   /a return is never called a check-in/gi, /came back as it left: use the check-in photos/gi, /Not a check-in/gi, /so nobody reads it as the pickup/gi, /is checked out on a confirmed/gi];
 const SKIP_FILE = /^(?:scripts\/check-checkin-wording|supabase\/tests\/|web\/tests\/|docs\/owner\/|docs\/changes\/|docs\/releases\/|docs\/audit\/|docs\/source\/|docs\/blueprint\/|web\/src\/generated\/|web\/src\/lib\/db\/types\.ts|web\/src\/features\/investor\/updates-data|seo\/batches\/|web\/scripts\/content\/seo-content)/;
-const HISTORY = /^supabase\/(?:migrations\/(?!6[1-9]|608)|seed\/\d{4}_)|^supabase\/seed\/0018/;
+const HISTORY = /^supabase\/(?:migrations\/(?!6[1-9]\d\d_)|seed\/\d{4}_)|^supabase\/seed\/0018/;
 const all = process.argv.includes('--all');
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean)
   .filter((f) => /\.(?:mjs|js|ts|tsx|sql|json|md|html|txt|yml|py)$/.test(f) && !SKIP_FILE.test(f) && !/(?:^|\/)node_modules\//.test(f))

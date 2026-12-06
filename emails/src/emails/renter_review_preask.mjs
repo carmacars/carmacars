@@ -7,7 +7,7 @@ export default {
   category: 'marketing',
   from: FROM.hello,
   digest: false,
-  trigger: 'Review requests (migration 1870, app.job_review_requests every 10 minutes): booking status is on_rent and today is the last full day of the rental (review_preask_days_before, 1 by default, before the return date). It takes the place of the mid-trip check-in that day. Only from review_send_from_hour to review_send_until_hour Toronto time (9 am to 9 pm by default). Never sent when the renter already reviewed (on the site, on Google matched by name, "I already left a review", or marked by staff) or unsubscribed. Once per booking. The after-return requests (1 hour, 24 hours, 7 days) still follow unless a review exists by then.',
+  trigger: 'Review requests (migration 1870, app.job_review_requests every 10 minutes): booking status is on_rent and today is the last full day of the rental (review_preask_days_before, 1 by default, before the return date). It takes the place of the mid-trip check that day. Only from review_send_from_hour to review_send_until_hour Toronto time (9 am to 9 pm by default). Never sent when the renter already reviewed (on the site, on Google matched by name, "I already left a review", or marked by staff) or unsubscribed. Once per booking. The after-return requests (1 hour, 24 hours, 7 days) still follow unless a review exists by then.',
   timing: 'The last full day of the rental, 9 am to 9 pm',
   subject: 'Last day with the {{vehicle_name}}',
   preheader: 'If it has been good, a review takes a minute. It also earns Rewards points.',
