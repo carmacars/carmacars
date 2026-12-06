@@ -7136,3 +7136,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-787 Admin and staff book calls with each other and with owner leads, on the platform
+- Status: in progress
+- Proof: supabase/migrations/6040_req787_meetings.sql, web/src/features/meetings, /admin/meetings, /staff/meetings, /meet/<token> (owner lead booking page)
+- Test: supabase/tests/99_req787_meetings.sql, web/src/features/meetings/slots.test.ts
+- Asked: Dec 6 03:04 UTC (Dec 5 10:04 PM Toronto)
+- Owner: "You need to implement something where admin and staff can book calls with each other so that we have an platform as calendar and call tool to schedule meetings. And we should also be able to do it with owner leads." and "video calls with screen sharing, as well as regular phone calls. And there should be options. And there should be iCal links emailed to people."
+- Rule: every Admin and staff member sets weekly hours; a booking with one or more of them checks their hours and every meeting they already have, and refuses a clash. Each booking is a video call with screen sharing (the company's own LiveKit media server on the VPS, no paid provider) or a phone call. Every person in it gets an email with an .ics invite; a moved meeting sends an update of the same event and a cancelled one sends the cancellation. Reminders go out before it (bell alert for staff, email for an owner lead). An owner lead gets a branded public booking link from the lead page: they pick a free time, video or phone, and move, cancel or join from the same link. No staff email address or phone number is ever shown to the lead (REQ-613). Later: port it to the Almash builds (after CarmaCars ships).
+- Done when: an Admin books a video meeting with a staff member and an owner lead books a phone meeting from their link; both sides get the .ics, a clash is refused, a move sends the update and a cancel sends the cancellation, and the video call opens in the site with screen sharing.
