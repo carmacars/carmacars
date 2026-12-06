@@ -2367,13 +2367,13 @@
     "id": "REQ-200",
     "title": "Agreement changes do not force a new signature",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"Changes to rental agreements should not force renters to sign again. Put it in the terms somewhere that we can change the agreements without needing a resignature. Because this is effecting extensions and adjustments to rentals. So to clarify, when changing something to a rental or an agreement, the agreement should just stay signed but with the new terms in place.\"",
     "rule": "the terms say CarmaCars can change a rental's terms without a new signature; an extension or adjustment keeps the signed agreement and shows the new terms in place, with no re-sign step.",
     "done_when": "extending a signed rental leaves it signed with the new dates and price on the agreement, the terms carry the sentence, and no re-sign request is sent.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
-    "test": "GAP"
+    "proof": "0542 (app.agreement_plan: a change after signing is an amended version, rental terms 15.4 in docs/source/v2_rental.md:231) and 5532 (an Admin wording change follows the same rule); 15.4 now also says CarmaCars may correct or reword a clause for the booking; only an Additional Driver who never signed signs; switch program_settings.amend_without_signature (default on). Commit 5d5f27522",
+    "test": "supabase/tests/99_agreement_wording.sql"
   },
   {
     "id": "REQ-201",
@@ -4431,13 +4431,13 @@
     "id": "REQ-372",
     "title": "Admin edits an agreement directly, with versions",
     "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-    "status": "not started",
+    "status": "done",
     "asked": "Oct 28 (chat turns 2285, 2320, 2325; date inferred)",
     "owner_quote": null,
     "rule": "Admin can edit any agreement field, and reword, add or remove allowed clauses of one booking's CarmaCars agreement, with a reason, versions and an audit line. Before signing the agreement is regenerated; after signing the new version replaces the old one and the renter is not asked to sign again (Nov 29 13:41, \"no\"). Core clauses cannot be removed. The Blind Spot form keeps the insurer's wording.",
     "done_when": "Admin edits a field and a clause with a reason; the version and audit show; a signed agreement stays signed and no re-sign request is sent; a core clause cannot be removed; a test covers each case.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Wording per booking with a reason, versions and audit: 0198 (app.agreement_wording_save, booking_clause_overrides); a field changes through the booking change, which files a version (0154 plan); a signed agreement stays signed, no re-sign (0542, 5532); core clauses cannot be removed (0198). Commit 5d5f27522",
+    "test": "supabase/tests/99_agreement_wording.sql"
   },
   {
     "id": "REQ-373",
@@ -9172,11 +9172,23 @@
     "title": "The model's name sits behind the first photo of every car, and an Admin can set the word",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "in progress",
-    "asked": "Dec 6",
-    "owner_quote": "\"Why is the car's model name no longer behind the first photo? That's something that we've gone back and forth with a lot and built in a lot of things regarding it, like making sure it fits within the picture and it stays behind the car and under the logo. The first photo of every car should have that, and it should be the photo of the car facing sideways.\" / \"And it shouldn't say AMGGT for my 2019 AMGGTC it should say GTC\"",
-    "rule": "the first photo (the side view) of every car shows the model's name behind the car, under the logo, inside the picture (REQ-446); the r48.4 studio composite (5080) had drawn it on a plain room. An AMG GT with a trim letter reads GTC; an Admin can set the word per car. Existing covers are redrawn by a job.",
-    "done_when": "every live car's first photo shows its name at 375 and 1440 on the home rail, /cars, car pages, SEO pages and the offer screen; the AMG GT C reads GTC; a test fails when the cover has no name layer or is not the side view.",
+    "asked": "Dec 4 11:54",
+    "owner_quote": "\"across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb.\"",
+    "rule": "every AI feature (text, vision) asks the server's own model (Ollama, carmacars-llm) and nothing else; no short timeouts and no skipping it after timeouts. Requests a person waits for go before background work (photo sorting, car values, intent): background work uses at most one of the model's two slots. Each feature's prompt is short, explicit and step by step for a small model. Related: REQ-561, REQ-723.",
+    "done_when": "the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.",
     "proof": "web/src/features/listing/studio-composite.ts (the cover's room carries the name), web/src/server/cover-names.ts (redraws every existing cover), web/src/app/api/listing/recompose/route.ts, supabase/migrations/6120_req808_cover_name.sql (vehicles.lettering_name), web/src/features/vehicle-page/VehiclePage.tsx (Name behind the first photo card)",
     "test": "supabase/tests/99_req808_cover_name.sql, web/src/features/listing/recompose.test.ts, web/src/features/car/studio.test.ts"
+  },
+  {
+    "id": "REQ-784",
+    "title": "Team WhatsApp group and staff portal access must match both ways",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 5 09:23",
+    "owner_quote": "\"Make sure that staff that aren't in the group get kicked out of their admin portal.\" and \"Also make sure that any members of the chat that are not in the portal get kicked out of the group.\"",
+    "rule": "extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.",
+    "done_when": "one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.",
+    "proof": "not started",
+    "test": "to be added with the work"
   }
 ]

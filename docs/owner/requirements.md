@@ -1888,9 +1888,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.
 
 ### REQ-200 Agreement changes do not force a new signature
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 0542 (app.agreement_plan: a change after signing is an amended version, rental terms 15.4 in docs/source/v2_rental.md:231) and 5532 (an Admin wording change follows the same rule); 15.4 now also says CarmaCars may correct or reword a clause for the booking; only an Additional Driver who never signed signs; switch program_settings.amend_without_signature (default on). Commit 5d5f27522
+- Test: supabase/tests/99_agreement_wording.sql
 - Asked: early Nov (chat turn 3002)
 - Owner: "Changes to rental agreements should not force renters to sign again. Put it in the terms somewhere that we can change the agreements without needing a resignature. Because this is effecting extensions and adjustments to rentals. So to clarify, when changing something to a rental or an agreement, the agreement should just stay signed but with the new terms in place."
 - Rule: the terms say CarmaCars can change a rental's terms without a new signature; an extension or adjustment keeps the signed agreement and shows the new terms in place, with no re-sign step.
@@ -3495,9 +3495,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a signer signs with no code step while esign_code_required is off; the certificate says no code was used; Admin can switch it on; a test covers both settings.
 
 ### REQ-372 Admin edits an agreement directly, with versions
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Wording per booking with a reason, versions and audit: 0198 (app.agreement_wording_save, booking_clause_overrides); a field changes through the booking change, which files a version (0154 plan); a signed agreement stays signed, no re-sign (0542, 5532); core clauses cannot be removed (0198). Commit 5d5f27522
+- Test: supabase/tests/99_agreement_wording.sql
 - Asked: Oct 28 (chat turns 2285, 2320, 2325; date inferred)
 - Owner (turn 2285) "Also need to be able to manually edit the rental agreement."
 - Owner (turn 2320) "Make the rental agreement editable the pdf directly" then "Go ahead" (to: edit the wording per booking as a tracked version)
@@ -7322,3 +7322,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why is the car's model name no longer behind the first photo? That's something that we've gone back and forth with a lot and built in a lot of things regarding it, like making sure it fits within the picture and it stays behind the car and under the logo. The first photo of every car should have that, and it should be the photo of the car facing sideways." / "And it shouldn't say AMGGT for my 2019 AMGGTC it should say GTC"
 - Rule: the first photo (the side view) of every car shows the model's name behind the car, under the logo, inside the picture (REQ-446); the r48.4 studio composite (5080) had drawn it on a plain room. An AMG GT with a trim letter reads GTC; an Admin can set the word per car. Existing covers are redrawn by a job.
 - Done when: every live car's first photo shows its name at 375 and 1440 on the home rail, /cars, car pages, SEO pages and the offer screen; the AMG GT C reads GTC; a test fails when the cover has no name layer or is not the side view.
+
+- Asked: Dec 4 11:54
+- Owner: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb."
+- Rule: every AI feature (text, vision) asks the server's own model (Ollama, carmacars-llm) and nothing else; no short timeouts and no skipping it after timeouts. Requests a person waits for go before background work (photo sorting, car values, intent): background work uses at most one of the model's two slots. Each feature's prompt is short, explicit and step by step for a small model. Related: REQ-561, REQ-723.
+- Done when: the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.
+
+### REQ-784 Team WhatsApp group and staff portal access must match both ways
+- Status: in progress
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 5 09:23
+- Owner: "Make sure that staff that aren't in the group get kicked out of their admin portal." and "Also make sure that any members of the chat that are not in the portal get kicked out of the group."
+- Rule: extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.
+- Done when: one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.
