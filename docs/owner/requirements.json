@@ -9058,5 +9058,17 @@
     "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.",
     "proof": "CLAUDE.md working rule 14; scripts/check-duplicates.mjs in the CI fast job; scripts/duplicates-allow.json (the pairs that existed on Dec 6, only shrinks)",
     "test": "scripts/check-duplicates.mjs"
+  },
+  {
+    "id": "REQ-802",
+    "title": "An event page's venue can be corrected in Admin",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 2026 05:00 UTC (coordinator, after the owner approved the event promos)",
+    "owner_quote": "approved the GTA event promos at 5% (REQ-669, Dec 5) and the 8 announced event dates (decision card Dec 6 04:58 UTC). The 2027 Honda Indy moved to Markham (Aug 13 to 15) and the page still named Exhibition Place.",
+    "rule": "when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.",
+    "done_when": "Admin > Event pages > Edit saves a new venue, address and coordinates, and the Honda Indy page shows Markham.",
+    "proof": "web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003)",
+    "test": "GAP"
   }
 ]

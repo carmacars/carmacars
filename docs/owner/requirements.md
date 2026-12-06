@@ -7217,3 +7217,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a feature is built once in one module and reused by every portal and role that needs it, never rebuilt per portal or role. New near-duplicate code (a block of 15 lines or more, 80% alike) fails CI.
 - Done when: CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.
 
+
+### REQ-802 An event page's venue can be corrected in Admin
+- Status: done
+- Proof: web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003)
+- Test: GAP
+- Asked: Dec 6 2026 05:00 UTC (coordinator, after the owner approved the event promos)
+- Owner: approved the GTA event promos at 5% (REQ-669, Dec 5) and the 8 announced event dates (decision card Dec 6 04:58 UTC). The 2027 Honda Indy moved to Markham (Aug 13 to 15) and the page still named Exhibition Place.
+- Rule: when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.
+- Done when: Admin > Event pages > Edit saves a new venue, address and coordinates, and the Honda Indy page shows Markham.
