@@ -69,5 +69,5 @@ test('REQ-685: the booking page draws one checklist and one protection card', ()
   assert.equal((page.match(/Ready for the rental/g) ?? []).length, 0);
   assert.equal((page.match(/title="From sale to pickup"/g) ?? []).length, 1);
   assert.equal((page.match(/title="Protection"/g) ?? []).length, 1);
-  assert.equal((page.match(/(title|summary)="Billing schedule"/g) ?? []).length, 1); // REQ-817: a fold, still one block
+  assert.equal((page.match(/(title|summary)="Billing schedule"/g) ?? []).length, 1); // REQ-818: a fold, still one block
 });

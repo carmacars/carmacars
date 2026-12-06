@@ -448,7 +448,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const quiet = (el?: HTMLElement | null) => { pressed.current = el ?? null; return out ? revise(false) : act('booking_save'); };
   const primaryLabel = pending ? (out ? 'Saving' : 'Sending') : doneLabel ? `${doneLabel} ✓` : out ? (tellRenter ? 'Send the update' : 'Save the update (not sent)') : 'Send the offer';
   const sendable = editable && (out || b.status === 'requested');
-  // REQ-818: a request a staff member can send starts with the form folded
+  // REQ-819: a request a staff member can send starts with the form folded
   const quick = editable && b.status === 'requested' && !out;
   // opened by hand stays open (undoing a change must not fold the form shut under the person)
   const [userOpened, setUserOpened] = useState(false);
@@ -469,7 +469,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
         {out && editable && <p className="pt-note small" data-testid="review-edit-in-place">{b.status === 'pending_payment' ? 'The renter approved this offer and has not paid yet.' : 'This offer is out with the renter.'} Change anything below, then press Send the update. No need to withdraw it.</p>}
         {!editable && <p className="pt-note small">You cannot change this offer. Ask customer service or an Admin.</p>}
 
-        {/* REQ-818 (Abbas, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
+        {/* REQ-819 (Abbas, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
             from the rate sheet, so the form starts folded. Check the price on the right, add a message, send. Change only
             what differs from the request; an offer that is out, a loaded old version or a change in progress opens it. */}
         <details className="oc-disclose rv-change" data-testid="review-change" open={changeOpen || undefined} onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setUserOpened(true); }}>

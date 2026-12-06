@@ -1,7 +1,7 @@
 import type { Prompt } from './types.ts';
 import type { PromptLine } from './group.ts';
 
-// REQ-816 (Mahad, Dec 6: "the admin portal to-do list is just way too long and it's way too much scrolling"):
+// REQ-817 (Mahad, Dec 6: "the admin portal to-do list is just way too long and it's way too much scrolling"):
 // Admin > To do sorts its lines into a few areas, each one a section that folds, with a count of what is Now, Today and
 // When you can. The most urgent area is first and open; a filter shows only one urgency. Nothing is hidden for good.
 

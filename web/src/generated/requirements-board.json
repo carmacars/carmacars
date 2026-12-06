@@ -2156,7 +2156,7 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3725)",
   "done_when": "a new Sales user sends an offer in under one minute on a phone with no help, and the e2e test covers the flow.",
-  "reason": "Dec 6: REQ-818 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
+  "reason": "Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
   "test": ""
  },
  {
@@ -7700,7 +7700,7 @@
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
  },
  {
-  "id": "REQ-815",
+  "id": "REQ-816",
   "title": "Switching protection is one clear step: the options side by side with the price change",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "in progress",
@@ -7710,7 +7710,7 @@
   "test": "existing database rules for protection_change (2540, 2541) unchanged; screen checked at 375 and 1440 (layout, no new test under REQ-789)"
  },
  {
-  "id": "REQ-816",
+  "id": "REQ-817",
   "title": "Admin To do is short: areas, an urgency filter, counts, the rest folded",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "in progress",
@@ -7720,7 +7720,7 @@
   "test": ""
  },
  {
-  "id": "REQ-817",
+  "id": "REQ-818",
   "title": "The booking Overview is short: one summary at the top, no repeats, the rest folded",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "in progress",
@@ -7730,7 +7730,7 @@
   "test": ""
  },
  {
-  "id": "REQ-818",
+  "id": "REQ-819",
   "title": "Sending back an offer to a request is a short guided flow",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "in progress",

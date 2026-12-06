@@ -165,7 +165,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // the six sections (features/booking-sections); the old tab names open the section that holds them now
   const section = bookingSection(sp.tab);
   // staff keep the overview's tools under the review while an offer is arranged (the Protection card, the e-Transfer line);
-  // REQ-817: only the trip cards are left out there, since the summary at the top holds those facts
+  // REQ-818: only the trip cards are left out there, since the summary at the top holds those facts
   const on = (x: string) => (x === 'overview' && !can.admin ? section === 'overview' : shows(section, x, arranging));
   const P = { booking: b.id };
   const refresh = can.admin ? [base, '/admin/requests'] : [base];
@@ -373,7 +373,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {insurerBilled && b.insurer_adjuster_email && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages&to=adjuster`} data-testid="email-adjuster-link">Email the adjuster</Link>}
         </MoreActions>
       </PageHead>
-      {/* REQ-817: one compact summary at the top for every role: the car, the renter, the dates and places, the days,
+      {/* REQ-818: one compact summary at the top for every role: the car, the renter, the dates and places, the days,
           the total and who pays. The trip card below no longer repeats it. */}
       <BookingSummary status={b.status} pickupAt={b.pickup_at} returnAt={b.return_at} days={Number(b.billable_days)} totalCents={can.admin || can.money ? Number(b.total_due_at_booking_cents) : null} billTo={b.bill_to}
         car={b.vehicle ? { name: `${b.vehicle.name}${b.vehicle.plate ? ` ${b.vehicle.plate}` : ''}`, href: carHref } : null} renter={b.renter?.legal_name ?? null}
@@ -499,7 +499,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {on('overview') && !on('review') && (
         <div className="ad-cols ad-cols--2">
           {b.vehicle_id && <Card title="Where the car is" testId="booking-car-location"><CarLocation d={loc} at={locAt} mapHref={can.admin ? '/admin/vehicles/tracking' : '/staff/fleet/map'} /></Card>}
-          {/* REQ-817: the car, dates, places, days and bill-to are in the summary at the top; readiness is the
+          {/* REQ-818: the car, dates, places, days and bill-to are in the summary at the top; readiness is the
               "From sale to pickup" tracker. This card keeps only what is not shown elsewhere. */}
           <Card title="Renter and sale" testId="booking-renter-sale">
             <Kv rows={[...(b.insurer_name ? [['Insurer', `${b.insurer_name} claim ${b.insurer_claim_number ?? ''}`]] as Array<[string, React.ReactNode]> : []),

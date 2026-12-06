@@ -18,7 +18,7 @@ export const stepOf = (status: string) => STEPS.findIndex(([s]) => s === status)
 
 const BILL: Record<string, string> = { renter: 'The renter', insurer: 'The insurer', split: 'Renter and insurer' };
 
-/** REQ-817: shown to every role at the top of the booking page, with the car, the renter and the places; the
+/** REQ-818: shown to every role at the top of the booking page, with the car, the renter and the places; the
  *  total only where the viewer sees money (totalCents null hides it). */
 export function BookingSummary({ status, pickupAt, returnAt, days, totalCents, billTo, car = null, renter = null, pickupPlace = null, returnPlace = null }: { status: string; pickupAt: string; returnAt: string; days: number; totalCents: number | null; billTo: string;
   car?: { name: string; href: string | null } | null; renter?: string | null; pickupPlace?: string | null; returnPlace?: string | null }) {
