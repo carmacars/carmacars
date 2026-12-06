@@ -9392,7 +9392,7 @@
     "owner_quote": "\"Also review this and any other error that may be there\"",
     "rule": "a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means \"the database is busy\" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.",
     "done_when": "after the deploy the lead page opens fast, no \"busy\" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.",
-    "proof": "supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)",
+    "proof": "supabase/migrations/6211_req829_rent_vs_own_cities.sql (the rent-vs-own city list reads an index box: 103 s to 0.2 s on 300 000 cities), supabase/migrations/6210_req829_busy_errors.sql (promo_go writes its post as a custom staff draft; the known fixes site-error.db-busy and server.db-pool), infra/vps/bin/heal-agent (reset_db_connections also cancels database API queries over 60 s), web/src/features/academy/gate.ts (an unknown welcome step shows no button); the lead page cause is REQ-805 (6100)",
     "test": "supabase/tests/99_req829_busy_errors.sql"
   }
 ]
