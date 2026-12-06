@@ -9288,6 +9288,18 @@
     "test": "web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)"
   },
   {
+    "id": "REQ-820",
+    "title": "Changing fees or coverage on a booking never makes the price jump",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 01:44",
+    "owner_quote": "\"Staff are telling me that when they're switching or adding on fees to a booking or trying to switch coverage through the money tab and pressing change coverage, the prices aren't reflecting properly and it's just skyrocketing, which is just absolutely absurd and very annoying to deal with.\"",
+    "rule": "switching coverage between card, OPCF 27 and the Protection Plan, and adding, changing or resetting a fee, always gives a total equal to the sum of the lines, and the same choice always gives the same price (nothing compounds). A fee the booking cannot carry is refused with the reason, never saved and ignored. Before staff confirm, Change protection shows the plan as a price a day times the days and the total now and after; a driver fee suggestion shows a price a day times the days.",
+    "done_when": "the database test covers daily, weekly and monthly bookings through every coverage switch and a fee change and reset, and the dialogs show the breakdown.",
+    "proof": "supabase/migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)",
+    "test": "supabase/tests/99_pricing_fee_rules.sql (REQ-820 section)"
+  },
+  {
     "id": "REQ-821",
     "title": "No black screen before the homepage logo animation",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",

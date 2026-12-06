@@ -6,7 +6,7 @@ import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import './protection.css';
 import { offersDo } from '@/server/actions/offers';
-import { CARD_ACK, OPCF_ACK, TITLE, changeText, label, planText, resultText, whatHappens, type Opt, type ProtectionOptions, type ProtectionResult } from './model';
+import { CARD_ACK, OPCF_ACK, TITLE, changeText, label, planText, resultText, totalText, whatHappens, type Opt, type ProtectionOptions, type ProtectionResult } from './model';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Change protection (2540, 2541), on the top card of the booking page in every portal that opens bookings (Admin, staff).
@@ -85,7 +85,7 @@ export function ProtectionChange({ x, cards, proofUrl, admin }: { x: ProtectionO
                 </label>);
             })}
           </fieldset>
-          {pick && <p className="alert alert--info small" role="status" data-testid="protection-preview"><span>{whatHappens(pick, x)} New total {fmt(pick.new_total_cents)}.</span></p>}
+          {pick && <p className="alert alert--info small" role="status" data-testid="protection-preview"><span>{pick.option === 3 && x.plan_cents !== null ? `${planText(x)}. ` : ''}{whatHappens(pick, x)} {totalText(x, pick)}</span></p>}
           {to === 2 && <div className="stack">
             <div className="field"><label className="label" htmlFor="pr-card">The renter&apos;s card (from the coverage list)</label>
               <select className="input" id="pr-card" value={card} onChange={(e) => setCard(e.target.value)} data-testid="protection-card">
