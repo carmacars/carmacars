@@ -176,7 +176,7 @@ comment on function public.cover_name_save(jsonb) is 'REQ-446 (6120): a cover dr
 do $$
 declare f text;
 begin
-  foreach f in array array['public.cover_name_due(integer)', 'public.cover_name_get(uuid)', 'public.cover_name_mark(uuid, text)', 'public.cover_name_save(jsonb)', 'app.vehicle_lettering_get(uuid, jsonb)',
+  foreach f in array array['app.vehicle_cover_check_clear()', 'public.cover_name_due(integer)', 'public.cover_name_get(uuid)', 'public.cover_name_mark(uuid, text)', 'public.cover_name_save(jsonb)', 'app.vehicle_lettering_get(uuid, jsonb)',
                            'app.vehicle_lettering_set(uuid, jsonb)', 'app.photo_recompose_save_pre6120(uuid, jsonb)', 'app.door_pre6120(uuid, text, text, text, jsonb)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
