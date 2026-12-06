@@ -366,6 +366,8 @@ const worker = {
     if (due.crm) run('/api/jobs/partner-crm');
     // the deposit guard (0155): card holds captured before they lapse, money steps waiting for Stripe, balances followed up
     if (due.deposits) run('/api/jobs/deposits');
+    // REQ-793 (6060): approved payouts sent through Airwallex and followed to paid or failed
+    if (due.payouts) run('/api/jobs/payouts');
     // REQ-351 (5845): the Wallet passes of a changed booking (Apple devices told, the Google object updated)
     if (due.wallet) run('/api/jobs/wallet');
     // the retention purge of private files (0071), once an hour on the second tick

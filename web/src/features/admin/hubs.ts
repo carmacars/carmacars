@@ -117,7 +117,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/insurance-replacements', label: 'Insurance replacements', fns: 'finance' }] },
   // REQ-152: Admin's Deposits group (the money held, the release decisions, the hold countdowns)
   { key: 'deposits', label: 'Deposits', tabs: [{ href: '/staff/money?tab=deposits', label: 'Deposits', fns: 'finance' }, { href: '/staff/deposit-reviews', label: 'Deposit reviews', fns: 'finance' }, { href: '/staff/money?tab=countdowns', label: 'Countdowns', fns: 'finance' }] },
-  { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' },
+  { key: 'owner-money', label: 'Owner money', tabs: [{ href: '/staff/owner-money?tab=invoices', label: 'Invoices', fns: 'finance' }, { href: '/staff/owner-money?tab=statements', label: 'Statements', fns: 'finance' }, { href: '/staff/owner-money?tab=payouts', label: 'Payouts', fns: 'finance' },
     // r35 part K (1061): the whole Partners section, as Admin has it
     { href: '/staff/partners', label: 'Rental partners', fns: 'finance' }, { href: '/staff/referral-partners', label: 'Referral partners', fns: 'finance' }] },
   // REQ-152: Chauffeur is a tab of Requests and offers, as in Admin (it was a page of its own in two sections)

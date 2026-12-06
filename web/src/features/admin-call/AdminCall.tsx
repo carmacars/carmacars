@@ -21,7 +21,7 @@ function Decide({ deck, i }: { deck: string; i: Item }) {
   }
   return (<span className="ac-acts">
     <Act action="admin_call_decide" payload={{ deck, key: i.key, decision: 'approve' }} label={i.approve} refresh={refresh} done="Approved." testId={`ac-approve-${i.key}`}
-      confirm={i.kind === 'money' || i.kind === 'payout' || i.kind === 'deposit' ? 'This records the decision and puts a To do for it. No money moves from here: it moves only from its own screen, with its checks.' : undefined} />
+      confirm={i.kind === 'payout' ? `${i.detail}. Approving sends it through Airwallex within 5 minutes when a bank account is verified. Approve only what you checked.` : i.kind === 'money' || i.kind === 'deposit' ? 'This records the decision and puts a To do for it. No money moves from here: it moves only from its own screen, with its checks.' : undefined} />
     <Act action="admin_call_decide" payload={{ deck, key: i.key, decision: 'deny' }} label={i.deny} variant="quiet" refresh={refresh} done="Recorded." testId={`ac-deny-${i.key}`}
       fields={[{ name: 'note', label: 'Why (optional, kept with the decision)', type: 'text' }]} />
   </span>);
