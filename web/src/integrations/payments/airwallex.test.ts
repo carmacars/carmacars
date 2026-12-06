@@ -263,6 +263,8 @@ test('REQ-812: the booking facts go with the intent (no customer object with a s
   const b = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, refusing, () => now), { env: 'demo', now: () => now, riskOf: async () => risk });
   const i = await b.createBookingIntent({ bookingId: 'b8', bookingNumber: 'CC-8', offerVersion: 1, amountCents: 1000, customerId: '', description: 'x', idempotencyKey: 'booking:b8:total:1' });
   assert.equal(i.status, 'requires_payment_method');
+  const plain = fake.calls.filter((x) => x.path.endsWith('/payment_intents/create')).at(-1)!.body!;
+  assert.deepEqual([plain.order, plain.customer, plain.additional_info, String(plain.request_id) !== String(sent.request_id)], [undefined, undefined, undefined, true]);
   // reading the facts fails: the payment still goes
   const c = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, fake.f, () => now), { env: 'demo', now: () => now, riskOf: async () => { throw new Error('db down'); } });
   assert.equal((await c.createBookingIntent({ bookingId: 'b7', bookingNumber: 'CC-7', offerVersion: 1, amountCents: 1000, customerId: '', description: 'x', idempotencyKey: 'booking:b7:total:1' })).status, 'requires_payment_method');

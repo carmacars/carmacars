@@ -96,6 +96,9 @@ export interface AirwallexAdapter extends PaymentsAdapter {
 export interface AwxRisk { order?: Record<string, unknown>; customer?: Record<string, unknown>; additional_info?: Record<string, unknown> }
 export interface AirwallexOptions { env?: 'prod' | 'demo'; now?: () => number; riskOf?: (bookingId: string) => Promise<AwxRisk | null> }
 
+/** the longest a payment waits for the booking's facts (REQ-812): a slow read sends the intent without them */
+const RISK_WAIT_MS = 2000;
+
 /** The risk parts an intent may carry: with a saved Airwallex customer, Airwallex wants no customer object (the docs). */
 export function riskParts(risk: AwxRisk | null, customerId: string | null): Record<string, unknown> {
   if (!risk) return {};
@@ -112,7 +115,8 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
   async function create(key: string, amountCents: number, customerId: string | null, description: string, metadata: Record<string, string>, mode: CaptureMode, save: boolean, renew = true): Promise<Intent> {
     const md = str({ ...metadata, processor: 'airwallex', capture: mode === 'auto' ? 'automatic' : mode, ...(save ? { save_card: 'true' } : {}) });
     // REQ-812: the booking's facts go with the intent; reading them never stops a payment
-    const risk = md.booking_id && o.riskOf ? await o.riskOf(md.booking_id).catch(() => null) : null;
+    const risk = md.booking_id && o.riskOf
+      ? await Promise.race([o.riskOf(md.booking_id).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), RISK_WAIT_MS))]) : null;
     const body = (rid: string, withRisk = true) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: DESCRIPTOR, metadata: { ...md, description: description.slice(0, 500) },
       ...(customerId ? { customer_id: customerId } : {}), ...(withRisk ? riskParts(risk, customerId) : {}) });
     // a field Airwallex refuses in the risk data must not stop the payment: the same intent again without it (its own request_id)

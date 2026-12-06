@@ -7322,5 +7322,5 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 6
 - Owner: "make sure everything is done completely properly and up to their documented instructions and rules, and make sure you're taking advantage of all of the tech"
-- Rule: every Airwallex payment intent for a booking sends Airwallex's order, customer and car rental details (agreement number, driver, dates, vehicle); a refused field or a failed read never stops the payment.
-- Done when: an intent created for a booking holds order.type car_rental and the car rental block, and a payment still goes through when the details cannot be read or are refused.
+- Rule: every Airwallex payment intent for a booking sends Airwallex's order, customer and customer activity details; a refused field, a slow or a failed read never stops the payment. The car rental block is not sent: it requires a nationality we do not record.
+- Done when: an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.
