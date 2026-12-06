@@ -7638,5 +7638,15 @@
   "done_when": "an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.",
   "reason": "migrations/5732_req800_overlap_override.sql, web/src/features/booking-page/OverlapNotice.tsx, web/src/features/offers/ReviveBooking.tsx (overlap_reason), web/src/features/api-access/tools.ts (allow_booking_overlap, revive_booking overlap_reason)",
   "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
+ },
+ {
+  "id": "REQ-808",
+  "title": "The model's name sits behind the first photo of every car, and an Admin can set the word",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "every live car's first photo shows its name at 375 and 1440 on the home rail, /cars, car pages, SEO pages and the offer screen; the AMG GT C reads GTC; a test fails when the cover has no name layer or is not the side view.",
+  "reason": "web/src/features/listing/studio-composite.ts (the cover's room carries the name), web/src/server/cover-names.ts (redraws every existing cover), web/src/app/api/listing/recompose/route.ts, migrations/6120_req808_cover_name.sql (vehicles.lettering_name), web/src/feature...",
+  "test": "supabase/tests/99_req808_cover_name.sql, web/src/features/listing/recompose.test.ts, web/src/features/car/studio.test.ts"
  }
 ]
