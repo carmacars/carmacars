@@ -55,6 +55,26 @@ export function loyaltyPassJson(f: LoyaltyFacts, ids: PassIds, ws?: { url: strin
   };
 }
 
+/** The owner's earnings pass (REQ-780): this month's earnings and each car, as of the moment it was made. */
+export interface OwnerPassFacts { serial: string; name: string; month: string; earned: string; final: boolean; asOf: string; cars: Array<{ name: string; net: string }>; site: string }
+export function ownerPassJson(f: OwnerPassFacts, ids: PassIds): Record<string, unknown> {
+  return {
+    formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    organizationName: 'CarmaCars', description: 'CarmaCars owner earnings',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
+    generic: {
+      headerFields: [{ key: 'month', label: 'MONTH', value: f.month }],
+      primaryFields: [{ key: 'earned', label: f.final ? 'PAYOUT' : 'EARNED SO FAR', value: f.earned }],
+      secondaryFields: f.cars.slice(0, 3).map((c, i) => ({ key: `car${i}`, label: c.name.toUpperCase().slice(0, 24), value: c.net })),
+      backFields: [
+        ...f.cars.map((c, i) => ({ key: `all${i}`, label: c.name, value: c.net })),
+        { key: 'asof', label: 'As of', value: f.asOf },
+        { key: 'open', label: 'Your owner portal', value: `${f.site.replace(/\/$/, '')}/owner` }
+      ]
+    }
+  };
+}
+
 // ---------------------------------------------------------------------------------------------- a plain PNG (the icon)
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc(b: Uint8Array): number { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff]! ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
