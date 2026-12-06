@@ -1,5 +1,5 @@
 'use server';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import type { ActionResult } from '@/features/forms/schemas';
@@ -16,6 +16,7 @@ import { CONSENTS, type ConsentCode } from '@/features/agreement/extra';
 import { DOC_CONSENTS } from '@/features/signing/terms';
 import { TITLES, type PacketKey } from '@/features/owner-agreement/model';
 import type { EsignContext, EsignView } from '@/features/signing/types';
+import { fail } from './common';
 
 // The signing session of every signature (migration 0154): the renter's own (remote), an additional driver's (their
 // link), one collected in person on a staff member's device, an amendment, a new version; since 0193 every other
@@ -25,7 +26,6 @@ import type { EsignContext, EsignView } from '@/features/signing/types';
 // code is made here, sent by text (the CarmaCars number) or by email, and only its hash is kept.
 const SR = { role: 'service_role' as const };
 type R<T = null> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 interface Resolved {
   context: 'rental_agreement' | 'amendment' | 'agreement_version' | 'documents' | 'owner_cosigner'; signer_ref: string; booking_id: string | null; method: 'remote' | 'in_person';

@@ -3,7 +3,7 @@ import { realUser } from '@/server/portal/data';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { agentAsk, agentCancel, agentSetRole, agentUndo } from '@/server/agents';
 
-// REQ-781 (5995): the Agents pages' actions (Admin and staff). The database decides who may do what: staff ask and cancel
+// REQ-781 (6130): the Agents pages' actions (Admin and staff). The database decides who may do what: staff ask and cancel
 // their own requests; an Admin also sets up the agents, retries and undoes.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store' };

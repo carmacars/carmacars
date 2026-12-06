@@ -102,9 +102,11 @@ export function KitFacts({ rows }: { rows: Array<[string, string | null | undefi
 }
 
 /** A fold: the heading stays, the detail opens on a tap. The text is in the page either way (search engines read it). */
-export function KitFold({ id, h, open, children, level = 2, attrs }: { id: string; h: string; open?: boolean; children: React.ReactNode; level?: 2 | 3; attrs?: Record<string, string> }) {
+export function KitFold({ id, h, open, children, level = 2, attrs, icon }: { id: string; h: string; open?: boolean; children: React.ReactNode; level?: 2 | 3; attrs?: Record<string, string>;
+  /** REQ-678: the section's icon beside its heading */
+  icon?: KitIcon }) {
   const H = level === 2 ? 'h2' : 'h3';
-  return <details className="sk-fold" open={open} {...attrs}><summary><H id={id}>{h}</H></summary><div className="sk-fold__body">{children}</div></details>;
+  return <details className="sk-fold" open={open} {...attrs}><summary><H id={id} className={icon ? 'sk-fold__h' : undefined}>{icon && <Ico name={icon} />}{h}</H></summary><div className="sk-fold__body">{children}</div></details>;
 }
 
 /** The phone's sticky action at the bottom of a search page (hidden on wide screens and in the store app). */

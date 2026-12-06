@@ -350,7 +350,7 @@ select app.assess_check_in(test.b('opA'), '{"pump_cost_cents": 4000}', test.id('
 
 -- ------------------------------------------------------------------ statement and Deposit: the plain case
 -- Charges $297.50 + HST $38.68 = $403.98. Deposit $1,000: $403.98 applied, $596.02 returned, nothing on the card.
-select test.throws('D the Deposit is settled only after the statement', format('select app.settle_deposit(%L, %L)', test.b('opA'), test.id('op_fin')), 'Issue the Check-in statement');
+select test.throws('D the Deposit is settled only after the statement', format('select app.settle_deposit(%L, %L)', test.b('opA'), test.id('op_fin')), 'Issue the Check-out statement');
 insert into test.rq_ids values ('stA', app.issue_booking_statement(test.b('opA'), test.id('op_fin'), test.at('2031-05-05 11:00')));
 select test.eq('D the Check-in statement: charges $357.50, HST $46.48, interest from 7 days later; the finance task is closed',
   (select kind || '/' || charges_cents || '/' || hst_cents || '/' || interest_starts_on || '/' || (statement_number like 'RS-%') from booking_statements where id = test.b('stA'))

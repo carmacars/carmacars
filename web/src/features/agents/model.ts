@@ -1,4 +1,4 @@
-// REQ-781 (5995): what the Agents pages read, and the words they show. Pure, so the pages and the unit test share it.
+// REQ-781 (6130): what the Agents pages read, and the words they show. Pure, so the pages and the unit test share it.
 export type AgentStatus = 'queued' | 'running' | 'done' | 'handed_back' | 'failed' | 'cancelled';
 export interface AgentAction { at: string; tool: string; target: string | null; ok: boolean; error: string | null; before: unknown; after: unknown }
 export interface AgentItem {

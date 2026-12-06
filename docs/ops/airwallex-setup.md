@@ -27,6 +27,43 @@ Each step ends at the last click, which the owner makes. Nobody types a key into
 5. **Google Pay** and **cards** (Visa, Mastercard, Amex): on under Payments > Settings > Payment methods.
 6. Deploy (the release train), then `airwallex_account` in the connector shows the key working and the last webhook.
 
+## Payouts (REQ-793, migration 6060)
+
+Staff pay, partner commissions and owner statements go out as Airwallex bank transfers (Canada, Local EFT) to each payee's
+verified Canadian bank account. Each payout is approved one by one in the Sunday Admin call (deck slide "Payouts to
+approve", or Approve on Admin > Owner money > Payouts while the call is on: from 30 minutes before it starts until 4 hours
+after it ends). Outside the call, Approve is refused. The payouts job (every 5 minutes) then sends it, follows it to PAID
+or FAILED, and records it through the existing steps (statement paid, pay line paid with the staff pay statement email,
+partner commissions paid with the partner_payout_sent email). Switch: Admin > Owner money > Payouts, on by default.
+
+Guards against paying twice: one live payout per statement, pay line or commission (unique index payout_sources_live);
+just before sending, the database re-checks under a row lock that each one is still unpaid and the same amount; the
+Airwallex request id is the payout's own and never changes (Airwallex refuses a repeat within 7 days, and the job looks a
+transfer up by it before any retry); the amount is locked once approved; Record paid by hand is refused while Airwallex
+sends a payout. A failed transfer goes back into the next run and needs a new approval. A transfer that fails after it
+was paid is never re-sent by itself: the Admins get an urgent To do. More guards (fresh-eyes review, Dec 6): one job run
+claims a payout at a time (10 minutes); once claimed, no hand paid or cancel (a trigger, so a race cannot pass it); a pay
+line or commission on a call-approved payout cannot be paid by hand; Airwallex's refusal is final only on the first try
+(after that a transfer may exist, so the payout waits); the bank account shown in the call is pinned, and a change after
+approval holds the payout with an alert; the statement approval's own payout is adopted, never doubled.
+A payout stuck after five tries: search its request id in the Airwallex dashboard (Transfers). Only when no transfer
+exists, press "Not sent at Airwallex" on Payouts: it fails and goes into the next run for approval.
+
+Owner steps, at the last click (the owner makes it):
+1. **Key permissions.** The scoped key "CarmaCars site" needs the Payouts permissions too: transfers (create, read) and
+   beneficiaries (create, read), as the key form names them. If the form cannot edit the key, create a new scoped key
+   with both sets and replace `AIRWALLEX_CLIENT_ID` and `AIRWALLEX_API_KEY` in GitHub secrets (same IP whitelist).
+2. **CAD wallet.** Keep enough CAD in the Airwallex wallet for the week's approved payouts. An unfunded transfer turns
+   OVERDUE and the Admins are alerted.
+3. **Airwallex's own transfer approval.** If the account requires a dashboard approval for API transfers, each transfer
+   waits IN_APPROVAL until someone approves it in Airwallex; the Admins are alerted if it is rejected or blocked.
+4. Payees: owners and staff add their bank account in their portal (an Admin verifies it, as before); referral partners
+   add theirs on their partner page and an Admin verifies it on Payouts ("Partner bank accounts to verify").
+
+Not yet known: which address fields Airwallex requires for a Canadian personal beneficiary (the site sends the address
+only when it is complete, and shows Airwallex's refusal on the payout if it asks for more), and whether fees are taken
+from the wallet as the docs say (check the first transfer).
+
 ## How the site uses it
 
 - Server client: `web/src/integrations/payments/airwallex-api.ts` (login token reused 29 minutes; every write carries a

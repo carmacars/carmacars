@@ -1,22 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { imageSniff } from '@/lib/file-sniff';
+import { fail, me } from './common';
 
 // The staff tools of migration 0042 (toll reading, plate covering, official forms) through the staff door's ops
 // calls: the same screens for an Admin and an assistant; the database decides who may do what (Finance and
 // Admins read notices; Fleet, customer service and Admins edit listing photos; Admins map the official forms).
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 export type StaffRead = 'toll_read_context' | 'toll_read' | 'toll_read_queue' | 'toll_profiles' | 'ai_vision_gate' | 'photo_plate_context' | 'showroom_carry_pending' | 'form_templates' | 'form_template_preview' | 'rental_form_preview'
   // r35 S2 (1053): marketing photo scenes

@@ -3,9 +3,8 @@ import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
 import { fill, getClasses, getTokens, siteUrl } from '@/lib/site';
-import { descriptionOptions, dimsFor, fit, fuelWord, list, ptName, rentalFaq, specs, titleOptions, trimDiffs, ratingRange, ratingText, yearChanges, priceBasis, dollars } from './content';
-import { type MakePage, type ModelPage, type TrimPage, type YearPage, tiers as getTiers, vehicleMeta } from './data';
-import { StatsBlock, TierLinks, vehicleProps } from './deep';
+import { descriptionOptions, dimsFor, fit, fuelWord, list, ptName, rentalFaq, specs, titleOptions, ratingRange, ratingText, yearChanges, priceBasis, dollars } from './content';
+import { type MakePage, type ModelPage, type YearPage, tiers as getTiers, vehicleMeta } from './data';
 import { CostBlock, InventoryBlock, productLd, Questions, SimilarModels, SpecsTable, standIn, VehicleHead, YearsTable, fromPrice } from './parts';
 import { chooseText, writeKit } from '@/features/kit';
 import { KitText } from '@/features/kit/KitText';
@@ -13,6 +12,7 @@ import { vehicleInput, vehicleKit, type VehicleRead } from '@/features/kit/pages
 import type { Spec } from './content';
 import { stockPhoto } from './photo';
 import { extras } from './twin';
+import { CARS_TREE, fullDepth } from './full-depth';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { DepthSections } from '@/features/seo/Depth';
@@ -158,9 +158,11 @@ export async function YearView({ p }: { p: YearPage }) {
   const seats = p.inventory.exact.find((c) => c.seats)?.seats ?? null;
   // release 35 (M): the depth sections (sourced specs, maintenance, cars and prices, requirements, related links)
   // the NHTSA recalls and complaints of this model year feed the common issues section; a failed read leaves it out
-  const nhtsa = await extras(p.make.slug, p.model.slug, p.year, null).catch(() => null);
-  const depth = await vehicleDepth({ path: p.path, name, make: p.make.name, model: p.model.name, year: p.year, segment: p.vclass, safety: nhtsa ? { year: p.year, recalls: nhtsa.recalls, complaints: nhtsa.complaints } : null, inv: p.inventory,
-    related: p.trims.map((x) => ({ href: x.path, label: `${name} ${x.name}` })) });
+  // REQ-678: every section of the owner's list (src/features/seo/vehicle-sections.ts); the place sections are on the year's
+  // place pages, linked below
+  const [nhtsa, tiers] = await Promise.all([extras(p.make.slug, p.model.slug, p.year, null).catch(() => null), getTiers()]);
+  const depth = await fullDepth({ p, tree: CARS_TREE, tiers, photo, safety: nhtsa ? { year: p.year, recalls: nhtsa.recalls, complaints: nhtsa.complaints } : null });
+  const places = tiers.places.filter((x) => x.kind !== 'country' && x.kind !== 'province');
   const faq = [...rentalFaq({ name, cars: p.inventory.exact.length, similar: p.inventory.similar.length, ev: cheapest?.fuel === 'electric',
     cost100: cheapest ? dollars(cheapest.cost100) : null, cheapestUse: cheapest ? `${ratingText(cheapest)} (${ptName(cheapest)})` : undefined, basis: cheapest ? priceBasis(cheapest, p.settings) : undefined }), ...depth.faq];
   const F = (x: string) => fill(x, t);
@@ -179,10 +181,10 @@ export async function YearView({ p }: { p: YearPage }) {
         <Kit p={p} sp={sp} t={t} />
         <DepthSections d={depth} look="vehicle" />
         <SiteReviews look="vehicle" />
-        {p.trims.length > 0 && <section className="vp-sec" aria-labelledby="h-trims">
-          <h2 className="d3" id="h-trims">{p.year} {p.model.name} trims in Canada</h2>
-          <ul className="hub-grid" data-testid="vp-trims">{p.trims.map((x) => { const s1 = specs(p.variants, p.settings, x.variant_ids); return (
-            <li key={x.slug}><Link prefetch={false} className="hub-card" href={x.path}><h3>{x.name}</h3><p>{s1.length ? `${list([...new Set(s1.map((y) => y.engine))])}, ${ratingRange(s1)}` : 'Figures by trim'}</p></Link></li>); })}</ul>
+        {places.length > 0 && <section className="vp-sec" aria-labelledby="h-places" data-testid="vp-places">
+          <h2 className="d3" id="h-places">The {name} in your area</h2>
+          <p className="small muted">Each page adds the place: travel time to us, parking, transit, tolls and events nearby.</p>
+          <ul className="chips">{places.map((x) => <li key={x.slug}><Link prefetch={false} className="chip" href={`${p.path}/${x.slug}`}>{x.name}</Link></li>)}</ul>
         </section>}
         {changes.length > 0 && <section className="vp-sec" aria-labelledby="h-changed" data-testid="vp-changes">
           <h2 className="d3" id="h-changed">What changed for {p.year}</h2>
@@ -197,86 +199,6 @@ export async function YearView({ p }: { p: YearPage }) {
         <SimilarModels items={p.similar_models} title={`Other ${p.year} ${lower(p.vclass) || 'cars'} like it`} />
       </div>
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel={`${p.make.name} ${p.model.name} in other years`} />
-      <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting the ${name}`} /></div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- trim
-export async function trimMeta(p: TrimPage): Promise<Metadata> {
-  const [t, photo] = await Promise.all([getTokens(), stockPhoto(p.make.slug, p.model.slug, p.year)]);
-  const sp = specs(p.variants, p.settings, p.trim.variant_ids);
-  return vehicleMeta({ title: fit(titleOptions({ make: p.make.name, model: p.model.name, year: p.year, trim: p.trim.name }), (x) => fill(x, t), 70), path: p.path, indexable: p.indexable, canonical: p.canonical, photo,
-    description: fit(descriptionOptions({ make: p.make.name, model: p.model.name, year: p.year, trim: p.trim.name, use: [list([...new Set(sp.map((x) => x.engine))]), ratingRange(sp)].filter(Boolean).join(', '), cars: p.inventory.exact.length }), (x) => fill(x, t), 170, 70),
-    image: standIn({ path: p.path, group: p.body_group, vclass: p.vclass, model: p.model.name }), imageAlt: `${p.year} ${p.make.name} ${p.model.name} ${p.trim.name} studio image` });
-}
-
-export async function TrimView({ p }: { p: TrimPage }) {
-  const [t, labels, tiers, photo] = await Promise.all([getTokens(), labelsOf(), getTiers(), stockPhoto(p.make.slug, p.model.slug, p.year)]);
-  const name = `${p.year} ${p.make.name} ${p.model.name} ${p.trim.name}`;
-  const modelPath = `/cars/${p.make.slug}/${p.model.slug}`;
-  const yearPath = `${modelPath}/${p.year}`;
-  const trail: Trail = [['Home', '/'], ['Fleet', '/cars'], [p.make.name, `/cars/${p.make.slug}`], [p.model.name, modelPath], [String(p.year), yearPath], [p.trim.name]];
-  const img = standIn({ path: p.path, group: p.body_group, vclass: p.vclass, model: p.model.name });
-  const sp = specs(p.variants, p.settings, p.trim.variant_ids);
-  const diffs = trimDiffs(p.trim, p.siblings, p.variants, p.settings);
-  const prevSp = p.prev ? specs(p.prev.variants, p.settings, p.prev.trim_variant_ids ?? undefined) : [];
-  const changes = p.prev?.trim_variant_ids ? yearChanges({ year: p.year, cur: sp, prevYear: p.prev.year, prev: prevSp, curTrims: [], prevTrims: [] }) : [];
-  const cheapest = sp.filter((x) => x.cost100 !== null)[0];
-  const lead = `${sp.length ? `The ${name} has ${sp.length === 1 ? `the ${ptName(sp[0]!)}` : `a choice of ${sp.length} powertrains`}, rated ${ratingRange(sp)} combined.` : `The ${name}.`} ${diffs[0] ?? ''}`.trim();
-  const seats = p.inventory.exact.find((c) => c.seats)?.seats ?? null;
-  const depth = await vehicleDepth({ path: p.path, name, make: p.make.name, model: p.model.name, year: p.year, trim: p.trim.name, segment: p.vclass, inv: p.inventory,
-    related: [...p.siblings.filter((x) => x.slug !== p.trim.slug).map((x) => ({ href: x.path, label: `${p.year} ${p.model.name} ${x.name}` })), ...p.trim_years.filter((y) => y.year !== p.year).slice(0, 6).map((y) => ({ href: y.path, label: `${y.year} ${p.model.name} ${p.trim.name}` }))] });
-  const faq = [...rentalFaq({ name, cars: p.inventory.exact.length, similar: p.inventory.similar.length + p.inventory.same_model.length, ev: cheapest?.fuel === 'electric',
-    cost100: cheapest ? dollars(cheapest.cost100) : null, cheapestUse: cheapest ? `${ratingText(cheapest)} (${ptName(cheapest)})` : undefined, basis: cheapest ? priceBasis(cheapest, p.settings) : undefined }), ...depth.faq];
-  const F = (x: string) => fill(x, t);
-  return (
-    <div className="p-vehicle" data-page="vehicle-trim">
-      <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, trim: p.trim.name, path: p.path, image: img, description: lead, inv: p.inventory,
-        fuel: sp[0] ? fuelWord(sp[0].fuel) : undefined, body: p.vclass, extra: vehicleProps(sp, dimsFor(p.dims, p.model.name, p.trim.name), seats), photo }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
-      <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
-        facts={[['Engine', sp.length === 1 ? sp[0]!.engine : sp.length ? `${sp.length} choices` : ''], ['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''],
-          ['Trim', `${p.trim.rank} of ${p.siblings.length}`], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
-      <div className="wrap vp-body">
-        <section className="vp-sec" aria-labelledby="h-specs">
-          <h2 className="d3" id="h-specs">{name} specs</h2>
-          <SpecsTable sp={sp} seats={seats} caption={`${name} powertrains`} />
-        </section>
-        <StatsBlock sp={sp} dims={p.dims} model={p.model.name} trim={p.trim.name} name={name} s={p.settings} seats={seats} />
-        <DepthSections d={depth} look="vehicle" />
-        <SiteReviews look="vehicle" />
-        <CostBlock sp={sp} s={p.settings} name={name} />
-        <Kit p={p} sp={sp} dims={dimsFor(p.dims, p.model.name, p.trim.name)} t={t} />
-        <section className="vp-sec" aria-labelledby="h-diff" data-testid="vp-diffs">
-          <h2 className="d3" id="h-diff">How the {p.trim.name} compares with the other {p.year} trims</h2>
-          <ul className="featlist">{diffs.map((d) => <li key={d}>{d}</li>)}</ul>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label={`${p.year} ${p.model.name} trims`}>
-            <table className="data" data-testid="vp-siblings"><caption className="vh">{p.year} {p.make.name} {p.model.name} trims</caption>
-              <thead><tr><th scope="col">Trim</th><th scope="col">Engine</th><th scope="col">Drive</th><th scope="col">Combined</th></tr></thead>
-              <tbody>{p.siblings.map((x) => { const s1 = specs(p.variants, p.settings, x.variant_ids); return (
-                <tr key={x.slug} aria-current={x.slug === p.trim.slug ? 'page' : undefined}>
-                  <th scope="row">{x.slug === p.trim.slug ? <b>{x.name}</b> : <Link prefetch={false} className="link" href={x.path}>{x.name}</Link>}</th>
-                  <td>{list([...new Set(s1.map((y) => y.engine))]) || 'By trim'}</td><td>{list([...new Set(s1.map((y) => y.drive).filter(Boolean) as string[])])}</td><td>{ratingRange(s1)}</td></tr>); })}</tbody>
-            </table>
-          </div>
-        </section>
-        {(changes.length > 0 || p.trim_years.length > 1) && <section className="vp-sec" aria-labelledby="h-trimyears">
-          <h2 className="d3" id="h-trimyears">The {p.model.name} {p.trim.name} in other years</h2>
-          {changes.length > 0 && <ul className="featlist">{changes.map((c) => <li key={c}>{c}</li>)}</ul>}
-          {p.trim_years.length > 1 && <ul className="chips">{p.trim_years.map((y) => <li key={y.year}>{y.year === p.year ? <span className="chip" aria-current="page">{y.year}</span> : <Link prefetch={false} className="chip" href={y.path}>{y.year}</Link>}</li>)}</ul>}
-        </section>}
-        <section className="vp-sec" aria-labelledby="h-years">
-          <h2 className="d3" id="h-years">Every {p.make.name} {p.model.name} year</h2>
-          <YearsTable years={p.other_years} current={p.year} caption={`${p.make.name} ${p.model.name} model years`} />
-          <p className="xs muted">{EPA_NOTE}</p>
-        </section>
-        <TierLinks base={p.path} tiers={tiers} name={name} />
-        <p className="small"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p>
-        <TierLinks base={p.path} tiers={tiers} name={name} />
-        <p className="small"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p>
-        <SimilarModels items={p.similar_models} title={`Other ${p.year} ${lower(p.vclass) || 'cars'} like it`} />
-      </div>
-      <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel={`Other ${p.make.name} ${p.model.name} cars we have`} />
       <div className="wrap vp-body"><Questions items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} title={`Renting the ${name}`} /></div>
     </div>
   );

@@ -50,6 +50,7 @@ import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/
 import { INBOUND_PATH, MAX_INBOUND_BYTES, SIGNATURE_HEADER, inboundSecret, routeInbound, verifyInbound } from '../src/lib/platform/inbound-email.ts';
 import { RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
+import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
 
 if (process.env.ENV_FILE) {
   for (const line of fs.readFileSync(process.env.ENV_FILE, 'utf8').split('\n')) {
@@ -154,6 +155,22 @@ const TAIL_WAIT_MS = 3_000;
 const crawlGate = new RenderGate(Number(env.CRAWLER_RENDERS) || 2, 100);
 const CRAWL_WAIT_MS = 20_000;
 const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), lookup: (h, o) => dns.lookup(h, o) });
+// REQ-785: every answer to a verified Google or Bing crawler counted per minute and logged as "[web] crawl {json}" for the heal
+// agent (src/lib/platform/crawl-watch.ts). A public page that failed a crawler is rendered again 2 minutes later, as a
+// visitor, so the crawler's retry gets its kept copy instead of the same error.
+const crawlWatch = new CrawlWatch();
+const rewarm = new Rewarm();
+setInterval(() => {
+  try { for (const row of crawlWatch.flush()) log(`crawl ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
+  for (const k of rewarm.take(3)) {
+    try {
+      const [h, p] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/'))];
+      const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html' }, timeout: 60_000 },
+        (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${safePath(p).slice(0, 120)}`); });
+      r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
+    } catch { /* a path Node refuses to send is dropped */ }
+  }
+}, 30_000).unref();
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
 let sitemaps = null;
@@ -179,6 +196,8 @@ function sendHtml(res, o) {
   const body = Buffer.from(addNonce(raw.toString('utf8'), nonce));
   htmlHeaders(h, o, nonce);
   h['content-length'] = String(body.length);
+  // REQ-785: a kept copy sent because the app failed or was slow (not the crawler lane's routine copy)
+  if (h[STALE_HEADER] === 'busy' || h[STALE_HEADER] === 'slow' || h[STALE_HEADER] === 'error') res.crawlCopy = true;
   res.writeHead(status, h); res.end(method === 'HEAD' ? undefined : body);
 }
 
@@ -374,6 +393,7 @@ async function handle(req, res) {
     if (!leave) {
       req.resume();
       if (await serveCopy('busy')) return;
+      res.crawlCause = 'busy';
       res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '120', ...secHeaders() });
       res.end('Busy: try again in a couple of minutes.');
       return;
@@ -431,6 +451,7 @@ async function handle(req, res) {
     const starting = () => {
       if (answered || res.headersSent) return;
       answered = true;
+      res.crawlCause = 'down';
       res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '5', ...secHeaders() });
       res.end('Starting');
     };
@@ -439,7 +460,32 @@ async function handle(req, res) {
   req.pipe(up);
 }
 
+const PRIVATE_PREFIX = /^\/(api|admin|staff|account|owner|investor|book|sign|auth|partners\/portal|_next|files|d|r|go)(\/|$)/;
+const publicPage = (p) => !PRIVATE_PREFIX.test(p) && /^\/[A-Za-z0-9/._~%-]*$/.test(p);
+/** REQ-785: what a verified crawler got, counted when the answer ends or the crawler hangs up. */
+function watchCrawler(req, res) {
+  const ua = String(req.headers['user-agent'] || '');
+  const engine = crawlEngine(ua);
+  if (!engine) return;
+  const t0 = Date.now();
+  res.on('close', () => {
+    const ms = Date.now() - t0;
+    const ip = String(req.headers['cf-connecting-ip'] || '');
+    isSearchCrawler(ip, ua).then((ok) => {
+      if (!ok) return;
+      const status = res.statusCode || 0;
+      const aborted = !res.writableFinished;
+      const host = String(req.headers.host || '');
+      const p = String(req.url || '/').split('?')[0];
+      crawlWatch.record({ engine, status, ms, path: p, aborted, cause: status >= 500 ? (res.crawlCause ?? 'app') : null, copy: res.crawlCopy === true });
+      // only a public page a crawler may read (the long-tail and core pages), never the API, portals or sign-in
+      if ((status >= 500 || aborted) && req.method === 'GET' && !String(req.url || '').includes('?') && host && !host.includes('/') && publicPage(p)) rewarm.add(`${host}${p}`);
+    }, () => undefined);
+  });
+}
+
 const server = http.createServer((req, res) => {
+  watchCrawler(req, res);
   handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(500, secHeaders()); res.end(); });
 });
 server.listen(PORT, () => { waitReady().then(startCron); });

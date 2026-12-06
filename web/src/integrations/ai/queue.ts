@@ -9,16 +9,25 @@ export const priorityOf = (purpose: string): Priority => (PERSON_PURPOSES.has(pu
 
 type Res = { ok: boolean; reason?: string };
 
-export interface LaneOptions { concurrency?: number; breakAfter?: number; breakMs?: number; now?: () => number }
+export interface LaneOptions {
+  concurrency?: number; breakAfter?: number; breakMs?: number; now?: () => number;
+  /** Background calls of one kind (the `key` of run) that time out this many times in a row are skipped for a while. */
+  timeoutsAfter?: number; backoffMs?: number; backoffMaxMs?: number;
+}
 
 export interface Lane {
-  run<R extends Res>(priority: Priority, call: () => Promise<R>, down: (message: string) => R): Promise<R>;
+  /** `key` names the kind of call (model and text or image): background calls of a kind that keep timing out are skipped
+   *  with the backoff (10 min, doubling to 2 h, one success clears it), so a model too slow for photos stops burning the CPU
+   *  for 90 s a photo (Dec 6: 3,353 photo_sort timeouts in 96 h). A person's call is never skipped. */
+  run<R extends Res>(priority: Priority, call: () => Promise<R>, down: (message: string) => R, key?: string): Promise<R>;
   /** For Settings and tests: calls running, waiting, and whether the breaker is open. */
   state(): { running: number; waiting: number; open: boolean };
 }
 
 export function createLane(o: LaneOptions = {}): Lane {
   const max = Math.max(1, o.concurrency ?? 1), breakAfter = o.breakAfter ?? 3, breakMs = o.breakMs ?? 60_000, now = o.now ?? Date.now;
+  const timeoutsAfter = o.timeoutsAfter ?? 3, backoffMs = o.backoffMs ?? 600_000, backoffMaxMs = o.backoffMaxMs ?? 7_200_000;
+  const slow = new Map<string, { n: number; until: number; wait: number }>();
   let running = 0, fails = 0, openUntil = 0;
   const waiting: Record<Priority, Array<() => void>> = { person: [], background: [] };
   const next = () => {
@@ -30,7 +39,10 @@ export function createLane(o: LaneOptions = {}): Lane {
   };
   return {
     state: () => ({ running, waiting: waiting.person.length + waiting.background.length, open: now() < openUntil }),
-    async run(priority, call, down) {
+    async run(priority, call, down, key) {
+      const k = key && priority === 'background' ? key : null;
+      const sk = k ? slow.get(k) : undefined;
+      if (sk && now() < sk.until) return down(`The server's local model timed out on the last ${sk.n} calls of this kind; the site tries again at ${new Date(sk.until).toISOString().slice(11, 16)} UTC`);
       if (now() < openUntil) return down('The server\'s local model is not answering; the site tries it again shortly');
       await new Promise<void>((go) => { waiting[priority].push(go); next(); });
       try {
@@ -38,6 +50,11 @@ export function createLane(o: LaneOptions = {}): Lane {
         if (now() < openUntil) return down('The server\'s local model is not answering; the site tries it again shortly');
         if (openUntil) fails = breakAfter - 1;
         const r = await call();
+        if (k) {
+          const cur = slow.get(k) ?? { n: 0, until: 0, wait: 0 };
+          if (!r.ok && r.reason === 'timeout') { cur.n++; if (cur.n >= timeoutsAfter) { cur.wait = Math.min(backoffMaxMs, cur.wait ? cur.wait * 2 : backoffMs); cur.until = now() + cur.wait; } slow.set(k, cur); }
+          else if (r.ok) slow.delete(k);
+        }
         // only "not reachable" counts: a slow model is a timeout, which is an answer, not an outage
         if (!r.ok && r.reason === 'unavailable') { if (++fails >= breakAfter) { openUntil = now() + breakMs; fails = 0; } }
         else { fails = 0; openUntil = 0; }

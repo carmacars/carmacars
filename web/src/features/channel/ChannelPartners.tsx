@@ -57,7 +57,7 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
           <p className="small">Markup {pct(p.markup_bps)} · commission {pct(p.commission_bps)} · {p.calls_per_minute} calls a minute · classes: {p.allowed_classes.length ? p.allowed_classes.join(', ') : 'all'} · {p.calls_today} calls in the last day</p>
           <form className="row" style={{ flexWrap: 'wrap', gap: '0.75rem' }} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget);
             run('channel_key_create', { partner: p.id, scopes: SCOPES.map(([x]) => x).filter((x) => fd.get(x)) }, 'Key made.', (d) => setKey({ partner: p.name, key: String(d.new_key ?? '') })); }}>
-            {SCOPES.map(([x, label, on]) => <label key={x} className="check"><input type="checkbox" name={x} defaultChecked={on} /> <span>{label}</span></label>)}
+            {SCOPES.map(([x, label, on]) => <label key={x} className="check"><input type="checkbox" role="switch" className="switch" name={x} defaultChecked={on} /> <span>{label}</span></label>)}
             <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="channel-key-create">Make a key</button>
           </form>
           <p className="small muted">A listing partner gets the two ticked boxes only: its key reads prices and availability and cannot send or cancel anything (REQ-624).</p>

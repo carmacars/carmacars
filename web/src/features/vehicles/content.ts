@@ -268,7 +268,7 @@ const an = (w: string) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A place's short name for a tight title: "Toronto Pearson Airport (YYZ)" is "Pearson (YYZ)". Every option keeps the
  *  place and the colour, so no two pages' titles can meet when the long ones do not fit. */
-export const shortPlace = (s: string) => s.replace(/^Toronto\s+/, '').replace(/\s+Airport\s*\((\w+)\)$/, ' ($1)');
+export const shortPlace = (s: string) => s.replace(/^Toronto Pearson International Airport$/, 'Pearson Airport').replace(/^Billy Bishop Toronto City Airport$/, 'Billy Bishop Airport').replace(/^Toronto\s+/, '').replace(/\s+Airport\s*\((\w+)\)$/, ' ($1)');
 /** Titles of a city, city and colour, or colour page, longest first. The colour page names the colour first, so it never
  *  matches the home city's city and colour page. */
 export function tierTitleOptions(o: Named & { home?: string }): string[] {

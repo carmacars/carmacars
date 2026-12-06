@@ -10,6 +10,8 @@ select test.mk_vehicle('RQ269A', 'rq269_owen', p_enrolled => date '2031-01-01');
 select test.mk_renter('rq269_r1', false); select test.mk_renter('rq269_r2', false); select test.mk_renter('rq269_r3', false); select test.mk_renter('rq269_r4', false);
 insert into insurers (id, name) values (test.id('insurer:rq269'), 'Rq269 Example Insurance');
 update program_settings set owner_hide_insurance_only = true where id = (select id from app.settings());
+-- other files pin the cut-off to a day that depends on the date they run: this one needs a fixed day before the payout day
+update program_settings set statement_cutoff_day = 7 where id = (select id from app.settings());
 
 -- N: a normal rental
 select test.mk_booking('RQ269-N', 'RQ269A', 'rq269_r1', '2032-03-02 10:00', '2032-03-05 10:00', 'closed', 30000);

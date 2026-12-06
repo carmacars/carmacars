@@ -23,9 +23,10 @@ create function app.notification_payload(p_code text, p_event app_events, p_to j
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare x jsonb := app.ntf_payload_pre5846(p_code, p_event, p_to);
 begin
-  if p_code = 'renter_booking_confirmed' and app.wallet_set_up() then
-    x := coalesce(x, '{}'::jsonb) || jsonb_build_object('wallet_url', coalesce((select rtrim((app.settings()).notify_base_url, '/') || '/account/bookings/' || b.booking_number
-                   from bookings b where b.id = coalesce((p_event.payload ->> 'booking_id')::uuid, case when p_event.entity = 'booking' then p_event.entity_id end)), ''));
+  -- the key is always there (empty when no wallet is set up): the email's {{#if wallet_url}} needs the value, strict rendering refuses a missing one
+  if p_code = 'renter_booking_confirmed' then
+    x := coalesce(x, '{}'::jsonb) || jsonb_build_object('wallet_url', case when not app.wallet_set_up() then '' else coalesce((select rtrim((app.settings()).notify_base_url, '/') || '/account/bookings/' || b.booking_number
+                   from bookings b where b.id = coalesce((p_event.payload ->> 'booking_id')::uuid, case when p_event.entity = 'booking' then p_event.entity_id end)), '') end);
   end if;
   return x;
 end $$;

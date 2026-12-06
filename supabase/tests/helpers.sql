@@ -289,6 +289,12 @@ alter table program_settings alter column booking_return_auto_charges set defaul
 alter table program_settings alter column statement_fuel_cents_per_eighth set default null;
 update program_settings set booking_licence_required = false, booking_return_auto_charges = false, statement_fuel_cents_per_eighth = null;
 
+-- REQ-691 (5650): a new contact lead or owner program lead gets a welcome email, a text and a missed call at once (on by default).
+-- That leaves a phone thread and an outbox row for the lead's number, which other suites insert themselves: it is off for them.
+-- 99_req691_lead_first_touch.sql switches it on and tests it.
+alter table program_settings alter column lead_first_touch_enabled set default false;
+update program_settings set lead_first_touch_enabled = false;
+
 -- The review request program of 0146 (on by default) replaces 0023's and 0061's review emails, which the earlier suites
 -- test: it is off for them. 91_review_requests.sql switches it on and tests it.
 alter table program_settings alter column review_program_enabled set default false;

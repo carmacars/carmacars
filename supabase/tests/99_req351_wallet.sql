@@ -53,7 +53,7 @@ select test.ok('the server functions are not open to signed-in users', not has_f
 create function test.w351_payload() returns jsonb language sql as $$
   select app.notification_payload('renter_booking_confirmed', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_booking_confirmed', 'entity', 'booking',
     'entity_id', test.id('booking:W351-1'), 'payload', jsonb_build_object('booking_id', test.id('booking:W351-1')))), '{}'::jsonb) $$;
-select test.ok('no wallet set up: the email has no Wallet line', not (test.w351_payload() ? 'wallet_url'));
+select test.ok('no wallet set up: the email has no Wallet line', coalesce(test.w351_payload() ->> 'wallet_url', '') = '');  -- 5846: the key is always there, empty without a wallet
 do $$ begin
   if to_regclass('vault.decrypted_secrets') is null then
     create schema vault;

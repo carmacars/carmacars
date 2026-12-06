@@ -87,11 +87,11 @@ test('the pages that took a card show e-Transfer while paused', () => {
 test('every page that renders a card form checks the card state first', async () => {
   const { readdirSync, statSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const FORMS = ['PayForm', 'PayLinkForm', 'AddonPayForm', 'OwnerPayForm', 'DebitSetupForm', 'GiftBuy', 'GiftPay'];
+  const FORMS = ['PayForm', 'PayLinkForm', 'AddonPayForm', 'OwnerPayForm', 'GiftBuy', 'GiftPay'];
   const root = new URL('../../app/', import.meta.url).pathname;
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx$/.test(n) ? [p] : []; });
   const users = walk(root).filter((f) => FORMS.some((c) => new RegExp(`import[^;]*\\b${c}\\b`).test(readFileSync(f, 'utf8'))));
-  assert.ok(users.length >= 6, `found ${users.length}`);
+  assert.ok(users.length >= 5, `found ${users.length}`);  // REQ-689: Banking no longer holds a card or debit form
   for (const f of users) assert.match(readFileSync(f, 'utf8'), /cardOn\(|cardPaymentsOn\(|cardsOn/, f);
 });
 

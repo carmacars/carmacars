@@ -292,7 +292,7 @@ select test.eq('deposit: the preview says what is due and what may be held back'
 select test.throws('deposit: Fleet does not settle Deposits',
   format($$select public.door(%L, null, 'ops_read', 'deposit_preview', jsonb_build_object('booking', %L))$$, test.id('pd_fleet'), test.id('booking:PD1')), 'Finance or an Admin');
 select test.throws('deposit: the settlement is 0020''s, with its rules (a Check-in statement first)',
-  format($$select public.door(%L, null, 'ops_do', 'deposit_settle', jsonb_build_object('booking', %L, 'hold_back_cents', 0))$$, test.id('pd_fin'), test.id('booking:PD1')), 'Check-in statement');
+  format($$select public.door(%L, null, 'ops_do', 'deposit_settle', jsonb_build_object('booking', %L, 'hold_back_cents', 0))$$, test.id('pd_fin'), test.id('booking:PD1')), 'Check-out statement');
 
 insert into documents (id, kind, title, storage_bucket, storage_path) values (test.id('doc:pdnotice'), 'toll_ticket_notice', 'Notice', 'documents', 'admin/toll_ticket_notice/x.pdf'),
   (test.id('doc:pdother'), 'other', 'Other', 'documents', 'admin/other/x.pdf');

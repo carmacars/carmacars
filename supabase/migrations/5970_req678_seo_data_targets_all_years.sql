@@ -33,7 +33,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   mine as (select nullif(s.value, '')::numeric v from me join vehicle_catalog_makes mk on mk.slug = me.make_slug join vehicle_catalog_models md on md.make_slug = me.make_slug and md.slug = me.model_slug
              join vehicle_specs s on lower(s.make) = lower(mk.name) and lower(s.model) = lower(md.name) and s.year = p_year and s.field = 'fuel_combined_l100' and s.value ~ '^[0-9.]+$' limit 1),
   rivals as (
-    select mk.name make, md.name model, app.vpage_path(mk.name, md.name, p_year) path,
+    select mk.name make, md.name model, app.vpage_path(mk.slug, md.slug, p_year) path,
            (select nullif(s.value, '')::numeric from vehicle_specs s where lower(s.make) = lower(mk.name) and lower(s.model) = lower(md.name) and s.year = p_year
                and s.field = 'fuel_combined_l100' and s.value ~ '^[0-9.]+$' limit 1) l100
       from me join vehicle_catalog_years y on y.year = p_year and y.make_slug <> me.make_slug and coalesce(y.vclass, '') = coalesce(me.vclass, '~')

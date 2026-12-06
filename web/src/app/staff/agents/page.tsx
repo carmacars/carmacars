@@ -7,7 +7,7 @@ import { AgentsPanel } from '@/features/agents/AgentsPanel';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Ask an agent', path: '/staff/agents', noindex: true, description: 'Ask a role agent to do a task, and see its answer.' });
 
-// REQ-781 (5995): staff ask an agent to do a task and read its answer. They see only their own requests.
+// REQ-781 (6130): staff ask an agent to do a task and read its answer. They see only their own requests.
 export default async function StaffAgents() {
   const { user } = await vaPage('/staff/agents', ['cs', 'fleet', 'finance', 'sales']);
   const data = await agentOverview(user.id);

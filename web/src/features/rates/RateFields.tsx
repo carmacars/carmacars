@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { money } from '@/lib/format';
 import { rateCheck } from '@/server/actions/rates';
-import { RATE_FIELDS, centsInput, ratePayload, ratesEmpty, type RateCheck, type RateValues } from './rates';
+import { RATE_FIELDS, centsInput, ratePayload, ratesEmpty, toCents, type RateCheck, type RateValues } from './rates';
 
 // The rates and the kilometre terms in one block (migration 0064): the four rates, labelled with their unit; the
 // kilometres "Use the defaults" (Program settings and Fee defaults) or "Custom for this car"; the deposit (and on a
@@ -73,6 +73,9 @@ export function RateFields({ v, set, context, prefix, delivery = false, optional
     const val = chk?.values?.[k];
     return chk && chk.derived?.includes(k) && typeof val === 'number' ? `Empty: ${money(val)}` : undefined;
   };
+  // REQ-702 (5720): each extra kilometre costs 0.75% of the car's daily rate, whatever is typed in the extra kilometre field
+  const dailyCents = toCents(v.daily);
+  const ovCents = typeof dailyCents === 'number' && dailyCents > 0 ? Math.round(dailyCents * 0.0075) : null;
   const s = d?.suggestion;
   return (
     <div className="stack" data-testid={`${prefix}-rates`}>
@@ -86,7 +89,7 @@ export function RateFields({ v, set, context, prefix, delivery = false, optional
         <legend className="label">Kilometres included and the extra kilometre rate</legend>
         <label className="check" htmlFor={id('km-default')}>
           <input type="radio" id={id('km-default')} name={id('km_mode')} checked={v.km_mode !== 'custom'} onChange={() => set('km_mode', 'default')} data-testid={`${prefix}-km-default`} />
-          <span>Use the defaults{d ? `: ${d.km_per_day} km a day included, then ${d.overage_cents === null ? 'no default rate for this class' : money(d.overage_cents, { cents: true })} for each extra km` : ''}</span>
+          <span>Use the defaults{d ? `: ${d.km_per_day} km a day included, then ${ovCents !== null ? money(ovCents, { cents: true }) : '0.75% of the daily rate'} for each extra km` : ''}</span>
         </label>
         <label className="check" htmlFor={id('km-custom')}>
           <input type="radio" id={id('km-custom')} name={id('km_mode')} checked={v.km_mode === 'custom'} onChange={() => set('km_mode', 'custom')} data-testid={`${prefix}-km-custom`} />

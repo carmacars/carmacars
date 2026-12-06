@@ -1,4 +1,6 @@
 import type { Field } from './Act';
+import { CONFUSING } from '@/features/info/field-help';
+import { infoText } from '@/features/info/text';
 
 // Form fields from a database row: the type follows the column's name and value, so a new setting
 // appears on the settings screen without a developer.
@@ -10,6 +12,7 @@ const LABELS: Record<string, string> = {
   close_returned_enabled: 'Close returned bookings by itself (the nightly job)', close_returned_pattern: 'Words that say the car was returned (a regular expression, any case)',
   close_returned_exclude: 'Words that make a message NOT count (a plan, a question, a denial)', close_returned_actor: 'Closed returns are recorded as this staff member (empty: the signing officer, else the first Admin)',
   old_photos_days: 'Add old photos: past bookings from the last this many days', old_photos_match_hours: 'Add old photos: a photo is suggested for a pickup or return within this many hours of it',
+  owner_trip_email_max_age_hours: 'Owner Trip complete email: sent only when the car was checked out (returned) within this many hours (a past trip recorded later sends none; 0 is no limit)',
   handover_autofill_hours: 'A check-in or check-out left with no photos fills itself from the other side after this many hours (0 is off)',
   old_photos_group_minutes: 'Add old photos: photos taken within this many minutes of each other are one group',
   // hotfix 3650: card payments on or off, the processor
@@ -105,7 +108,7 @@ const LABELS: Record<string, string> = {
   vpage_place_index: 'Index the place pages', vpage_colour_index: 'Index the colour pages', vpage_term_index: 'Index the search term pages', vpage_buy_index: 'Index the /buy pages',
   vpage_detailing_index: 'Index the detailing pages', vpage_bodyshop_index: 'Index the body shop pages', vpage_finance_disclaimer: 'Financing disclaimer',
   vpage_stock_photos: 'Show stock photos (licensed, credited) on the vehicle, place and service pages',
-  vpage_min_year: 'Oldest model year with vehicle pages (older years: no page, in no sitemap)',
+  vpage_min_year: 'Oldest model year with vehicle pages, 2005 or later (older years: no page, in no sitemap)',
   search_scope: 'Search scope',
   card_types_accepted: 'Card types accepted',
   deposit_timing: 'Deposit timing', deposit_auto_hour: 'Deposit hold: hour on the pickup day', deposit_extended_holds: 'Extended deposit holds (up to about 30 days)',
@@ -208,7 +211,7 @@ const LABELS: Record<string, string> = {
   fleet_lease_default_claim_profit_bps: 'Fleet supplier route: the supplier\'s share of a claim profit (basis points)', fleet_lease_default_early_writeoff_bps: 'Fleet supplier route: write-off share under the Write-Off Period (basis points)',
   fleet_lease_default_writeoff_months: 'Fleet supplier route: Write-Off Period (months in service)', fleet_lease_default_later_writeoff_bps: 'Fleet supplier route: write-off share after the Write-Off Period (basis points)',
   fleet_lease_default_notice_days: 'Fleet supplier route: Notice Period (days)',
-  email_limit_texts: 'Email limit: text booking and pickup messages', deposit_link_auto: 'Deposit link by text before pickup', deposit_link_hours: 'Deposit link: hours before pickup', email_limit_text_codes: 'Email limit: the emails texted while held',
+  email_limit_texts: 'Email limit: text booking and pickup messages', deposit_link_auto: 'Deposit link before pickup (by email, a text when there is no email)', deposit_link_hours: 'Deposit link: hours before pickup', email_limit_text_codes: 'Email limit: the emails texted while held',
   google_drive_api_key: 'Google Drive photo import: a Google API key with the Drive API on (optional). Set: the import lists and downloads through the Drive API and reads folders of any size. Empty: it reads the public folder pages (first 50 files of a folder only if the embedded view fails).',
   academy_gate: 'Academy gate: staff open only the academy until they pass their paths', academy_pass_bps: 'Academy: pass mark of a quiz',
   academy_hold_hours: 'Academy: hold pay for hours until the whole academy is passed (Field, customer service, Fleet, Finance)',
@@ -390,7 +393,7 @@ const HINTS: Record<string, string> = {
   delivery_base_cents: '$75 by default, each way, with the km below included from the delivery origin (below); then the rate per km. A car with its own delivery fee on its rate card keeps it (the per-car override); every other car follows this.',
   delivery_road_factor: '1.3 by default. Without a road distance from the maps service, the straight line from the delivery origin times this.',
   card_payments: 'On by default. Off: Sign and pay, pay links and the offer show e-Transfer instructions (the e-Transfer email below, the booking number as the message, the exact rental and deposit) and the renter uploads the screenshot for Finance; staff card tools are paused. Cards are also off by themselves while the processor reports it cannot take payments.',
-  card_provider: 'Stripe today. Helcim once its adapter is live: switch here, nothing else changes.',
+  card_provider: 'Airwallex (REQ-741). Cards are off by themselves while Airwallex has no keys on the server or cannot take charges.',
   opcf27_before_payment: 'Off by default (Nov 23). On: a booking on OPCF 27 is paid, and so confirmed, only once the renter uploaded the pink slip and the OPCF 27 endorsement page. Off: the renter pays at once and the pages are checked before handover (the car is not released without confirmed coverage).',
   booking_licence_before_payment: 'Off by default (Nov 23). On: the licence photos and expiry are needed before an offer is accepted or paid (staff recording a phone approval still go ahead when the photos are there; an Admin with a reason). Off: checked before handover (every driver\'s identity is verified before the car is released).',
   app_store_url: 'Empty until the app is live. When set, iPhones browsing the site see "Download the CarmaCars app" in the footer and in the alerts invitation.',
@@ -548,7 +551,17 @@ const HINTS: Record<string, string> = {
 const RANGES: Record<string, [number, number]> = { usage_cached_pct: [1, 100], occupancy_base_pct: [5, 100], owner_calc_base_days: [1, 28], owner_calc_discount_pct: [0, 60], owner_calc_occupancy_pct: [10, 95], owner_calc_typical_age: [0, 30], owner_calc_age_step_pct: [0, 20], owner_calc_premium_max_age: [1, 40], seo_low_ctr_min_impressions: [1, 1000000], phone_gate_free_photos: [1, 30], phone_gate_texts_per_number_day: [1, 20], phone_gate_texts_per_ip_day: [1, 200], phone_gate_texts_per_day: [1, 5000], review_checkin_min_days: [1, 30], review_preask_days_before: [1, 7], review_checkin_after_hours: [1, 240], review_ask_after_minutes: [0, 10080], review_reminder_hours: [1, 336], review_final_days: [1, 60], review_send_from_hour: [0, 23], review_send_until_hour: [1, 24], review_ask_max_days: [1, 365], review_google_match_days: [1, 365], sms_quiet_from_hour: [0, 23], sms_quiet_until_hour: [0, 23], signin_phone_hourly_per_number: [1, 50], signin_phone_hourly_per_ip: [1, 500], phone_missed_call_text_hours: [1, 168], phone_keep_months: [1, 120], owner_debit_notice_days: [10, 30], game_trigger_car_pages: [0, 20], game_max_per_day: [0, 50], game_points_max_per_day: [0, 1000000], game_site_max_per_day: [0, 50], game_trigger_seconds: [0, 1800], game_reshow_car_pages: [0, 20], game_reshow_seconds: [0, 3600], fleet_trending_days: [1, 90], fleet_hot_count: [0, 12], fleet_demand_cap_rank: [2, 50], fleet_demand_min_requests: [1, 1000], seo_rental_count_min: [1, 100], own_term_months: [12, 96], own_km_per_month: [100, 10000], game_visit_gap_minutes: [5, 1440], game_replay_after_claim_days: [0, 90], game_saved_again_days: [0, 30], default_km_allowance_per_day: [1, 5000], request_response_target_minutes: [1, 1440], request_claim_minutes: [5, 240], request_sales_after_minutes: [0, 1440], sales_remote_min_touches: [0, 10000], sales_remote_drop_tiers: [0, 3], sales_remote_cover_hours: [0, 84], sales_remote_reply_minutes: [1, 240], sales_remote_peak_from_hour: [0, 23], sales_remote_peak_until_hour: [1, 24], deposit_release_reminder_days: [1, 60], chat_auto_close_minutes: [2, 1440], notify_pickup_soon_hours: [1, 12], notify_return_soon_hours: [1, 12], notify_late_first_minutes: [0, 110], notify_renter_from_hour: [0, 23], notify_renter_until_hour: [1, 24], notify_pickup_unrecorded_minutes: [5, 600], notify_lead_burst_count: [2, 50], notify_lead_burst_minutes: [1, 120], notify_pickup_unrecorded_admin_minutes: [10, 1440], notify_not_back_minutes: [0, 600], listing_photo_r48_daily_tries: [1, 20], listing_photo_r48_max_calls_per_pass: [2, 100], listing_photo_r48_extras: [0, 20], listing_showroom_ai_call_microusd: [0, 10000000] };
 export function fieldFor(k: string, v: unknown, options?: Array<[string, string]>): Field {
   const f = fieldForBase(k, v, options);
-  return { ...f, ...(LABELS[k] ? { label: LABELS[k] } : {}), ...(HINTS[k] ? { hint: HINTS[k], info: false as const } : {}), ...(RANGES[k] ? { min: RANGES[k][0], max: RANGES[k][1] } : {}) };
+  const g: Field = { ...f, ...(LABELS[k] ? { label: LABELS[k] } : {}), ...(HINTS[k] ? { hint: HINTS[k], info: false as const } : {}), ...(RANGES[k] ? { min: RANGES[k][0], max: RANGES[k][1] } : {}) };
+  return confusingTip(g, k);
+}
+// REQ-357: a field with a money, insurance or fleet word in its label gets an (i). The catalog text when it has one for the
+// setting, else the first sentence of its hint, else a plain line naming the setting.
+function confusingTip(f: Field, k: string): Field {
+  if (!CONFUSING.test(f.label) || (typeof f.info === 'string' && f.info)) return f;
+  if (infoText(k)) return { ...f, info: k };
+  const name = f.label.replace(/\s*\(.*$/, '').replace(/:\s*$/, '');
+  const first = f.hint ? String(f.hint).split(/(?<=[.!?])\s/)[0] : '';
+  return { ...f, info: first || `Sets "${name}". A change applies from the next time the site uses it. If you are unsure, leave the current value and ask a manager.` };
 }
 function fieldForBase(k: string, v: unknown, options?: Array<[string, string]>): Field {
   if (options) return { name: k, label: nice(k), type: 'select', options, value: v, required: true };

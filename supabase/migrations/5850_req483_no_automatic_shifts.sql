@@ -73,3 +73,11 @@ end $$;
 select pg_temp.copy_grants('app.fx_standing_add(uuid, jsonb, boolean)'::regprocedure, 'app.fx_standing_add_pre5850(uuid, jsonb, boolean)'::regprocedure);
 revoke all on function app.fx_standing_add_pre5850(uuid, jsonb, boolean) from public, anon, authenticated;
 grant execute on function app.fx_standing_add_pre5850(uuid, jsonb, boolean) to service_role;
+
+-- the notice of a given-up shift carries its own pages (path_admin, path_staff): a list notice (test 99_r48_alert_targets)
+alter function app.alert_entity_kind(text) rename to alert_entity_kind_pre5850;
+create function app.alert_entity_kind(p_entity text) returns text
+language sql immutable set search_path = public, app, pg_temp as $$
+  select case when p_entity = 'field_shift_plan' then 'list' else app.alert_entity_kind_pre5850(p_entity) end
+$$;
+select pg_temp.copy_grants('app.alert_entity_kind(text)'::regprocedure, 'app.alert_entity_kind_pre5850(text)'::regprocedure);

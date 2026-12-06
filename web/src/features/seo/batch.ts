@@ -9,8 +9,6 @@ import {
   allowedNumbers, articleProblems, carCopyProblems, carFixed, carSystemPrompt, carUserPrompt, fillHighlights, normalizeArticle, normalizeCarCopy,
   normalizePageCopy, numbersIn, pageCopyProblems, pageSystemPrompt, pageUserPrompt, similarity, type ArticleDraft, type CarCopy, type Faq, type PageCopy
 } from './copy.ts';
-
-export const BATCH_SOURCE = 'claude-batch';
 export const QUEUE_VERSION = 'seo-queue-v1';
 export type Kind = 'car' | 'page' | 'article';
 

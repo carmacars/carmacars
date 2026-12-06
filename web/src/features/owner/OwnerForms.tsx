@@ -6,12 +6,13 @@ import Link from '@/components/Link';
 import { useAct } from '@/features/portal/useAct';
 import { addOwnerPlate, bookOwnCar, giveExitNotice, requestBuyout, saveOwnerProfile, submitPayoutAccount, type OwnerProfileInput, type PayoutInput } from '@/server/actions/owner';
 import { TypedInput } from '@/components/DateInput';
+import { InfoTip } from '@/components/InfoTip';
 
 // Small owner forms: exit notice, payout details, contact details, booking my own car.
-function Input({ id, label, value, set, err, hint, ...props }: { id: string; label: string; value: string; set: (v: string) => void; err?: string; hint?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'>) {
+function Input({ id, label, value, set, err, hint, info, ...props }: { id: string; label: string; value: string; set: (v: string) => void; err?: string; hint?: string; info?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'>) {
   return (
     <div className={`field${err ? ' has-error' : ''}`}>
-      <label className="label" htmlFor={id}>{label}</label>
+      {info ? <span className="label-line"><label className="label" htmlFor={id}>{label}</label><InfoTip k={info} topic={label.replace(/\s*\(.*$/, '')} testId={`info-${id}`} /></span> : <label className="label" htmlFor={id}>{label}</label>}
       <TypedInput className="input" id={id} value={value} onChange={(e) => set(e.target.value)} aria-invalid={!!err || undefined} aria-describedby={[hint ? `${id}-hint` : '', `${id}-err`].filter(Boolean).join(' ')} {...props} />
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <p className="error" role="alert" id={`${id}-err`}>{err ?? ''}</p>
@@ -130,14 +131,14 @@ export function OwnerProfileForm({ initial }: { initial: OwnerProfileInput }) {
   const router = useRouter();
   const a = useAct();
   const [v, setV] = useState<OwnerProfileInput>(initial);
-  const f = (k: keyof OwnerProfileInput, label: string, props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'> = {}) => <Input id={`ow-pr-${k}`} label={label} value={v[k] ?? ''} set={(x) => setV({ ...v, [k]: x })} err={a.err(k)} {...props} />;
+  const f = (k: keyof OwnerProfileInput, label: string, props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'> & { info?: string } = {}) => <Input id={`ow-pr-${k}`} label={label} value={v[k] ?? ''} set={(x) => setV({ ...v, [k]: x })} err={a.err(k)} {...props} />;
   return (
     <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => saveOwnerProfile(v), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Contact details">
       {f('email', 'Email', { type: 'email', autoComplete: 'email' })}
       {f('phone', 'Phone', { type: 'tel', autoComplete: 'tel' })}
       <AddressFields idp="ow-pr" value={v as unknown as Record<string, unknown>} onChange={(p) => setV((x) => ({ ...x, ...p }))} keys={{ street: 'address_line1', unit: 'address_line2', city: 'city', province: 'province', postal_code: 'postal_code' }}
         errors={{ address_line1: a.err('address_line1'), city: a.err('city'), province: a.err('province'), postal_code: a.err('postal_code') }} />
-      {f('hst_number', 'HST number (optional)', { placeholder: '123456789RT0001' })}
+      {f('hst_number', 'HST number (optional)', { placeholder: '123456789RT0001', info: 'hst_number' })}
       <Problem a={a} />
       {a.res?.ok && <p className="alert alert--ok" role="status"><span>Saved.</span></p>}
       <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Saving' : 'Save'}</button>

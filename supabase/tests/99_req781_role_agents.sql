@@ -1,19 +1,19 @@
--- 99: migration 5995 (REQ-781, REQ-681). Role agents: the queue, the runner's steps behind the agent's own API key, hand-back
--- and failure To do's, the staff answer notice, escalations from the live chat, and undo. Fixtures start with "rq5995_".
-select test.suite('99 Role agents (5995)');
+-- 99: migration 6130 (REQ-781, REQ-681). Role agents: the queue, the runner's steps behind the agent's own API key, hand-back
+-- and failure To do's, the staff answer notice, escalations from the live chat, and undo. Fixtures start with "rq6130_".
+select test.suite('99 Role agents (6130)');
 
-select test.mk_user('rq5995_admin', 'admin');
-select test.mk_user('rq5995_agent_cs', 'admin');
-select test.mk_user('rq5995_agent_fin', 'admin');
-select test.mk_user('rq5995_staff', 'va', 'cs');
-select test.mk_user('rq5995_other', 'va', 'cs');
-select test.mk_user('rq5995_plain', 'va', 'cs');
+select test.mk_user('rq6130_admin', 'admin');
+select test.mk_user('rq6130_agent_cs', 'admin');
+select test.mk_user('rq6130_agent_fin', 'admin');
+select test.mk_user('rq6130_staff', 'va', 'cs');
+select test.mk_user('rq6130_other', 'va', 'cs');
+select test.mk_user('rq6130_plain', 'va', 'cs');
 
 -- the agents' own API keys (the secret is only ever its sha-256)
 insert into api_keys (user_id, name, prefix, key_hash, scopes)
-values (test.id('rq5995_agent_cs'), 'rq5995 cs', 'ccak_rq5995a', encode(sha256('rq5995-secret-cs'::bytea), 'hex'), array['admin:read', 'admin:write']),
-       (test.id('rq5995_agent_fin'), 'rq5995 fin', 'ccak_rq5995b', encode(sha256('rq5995-secret-fin'::bytea), 'hex'), array['admin:read', 'admin:write']),
-       (test.id('rq5995_plain'), 'rq5995 plain', 'ccak_rq5995c', encode(sha256('rq5995-secret-plain'::bytea), 'hex'), array['admin:read', 'admin:write']);
+values (test.id('rq6130_agent_cs'), 'rq6130 cs', 'ccak_rq6130a', encode(sha256('rq6130-secret-cs'::bytea), 'hex'), array['admin:read', 'admin:write']),
+       (test.id('rq6130_agent_fin'), 'rq6130 fin', 'ccak_rq6130b', encode(sha256('rq6130-secret-fin'::bytea), 'hex'), array['admin:read', 'admin:write']),
+       (test.id('rq6130_plain'), 'rq6130 plain', 'ccak_rq6130c', encode(sha256('rq6130-secret-plain'::bytea), 'hex'), array['admin:read', 'admin:write']);
 
 -- the academy: an agent may be switched on only after it passed every section of its role's path, with its own account
 create function pg_temp.agent_academy_pass(p_secret text) returns integer
@@ -32,49 +32,49 @@ begin
   return n;
 end $$;
 -- the account is chosen first (switched off), then it takes the academy, then it is switched on
-select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', test.id('rq5995_agent_cs'), false);
-select public.server_agent_set_role(test.id('rq5995_admin'), 'finance', test.id('rq5995_agent_fin'), false);
-select test.eq('a switched off agent takes no work', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'ok')::boolean, false);
-select test.throws('an agent cannot be switched on before its academy', $$ select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', test.id('rq5995_agent_cs'), true) $$, 'academy');
+select public.server_agent_set_role(test.id('rq6130_admin'), 'cs', test.id('rq6130_agent_cs'), false);
+select public.server_agent_set_role(test.id('rq6130_admin'), 'finance', test.id('rq6130_agent_fin'), false);
+select test.eq('a switched off agent takes no work', (public.server_agent_op(encode(sha256('rq6130-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'ok')::boolean, false);
+select test.throws('an agent cannot be switched on before its academy', $$ select public.server_agent_set_role(test.id('rq6130_admin'), 'cs', test.id('rq6130_agent_cs'), true) $$, 'academy');
 -- an optional section counts as passed for every gate (3601)
-select test.eq('alive says the academy is not passed', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
+select test.eq('alive says the academy is not passed', (public.server_agent_op(encode(sha256('rq6130-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
   (select count(*)::integer from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'cs' and s.optional));
-select test.eq('a wrong answer does not pass a section', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'academy_submit',
+select test.eq('a wrong answer does not pass a section', (public.server_agent_op(encode(sha256('rq6130-secret-cs'::bytea), 'hex'), 'academy_submit',
   jsonb_build_object('section', (select s.slug from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'cs' order by ps.sort limit 1), 'answers',
   (select jsonb_object_agg(q.id::text, (q.answer + 1) % jsonb_array_length(q.options)) from academy_questions q join academy_sections s on s.id = q.section_id
     where s.slug = (select s2.slug from academy_path_sections ps2 join academy_sections s2 on s2.id = ps2.section_id where ps2.path_code = 'cs' order by ps2.sort limit 1))), 'test') #>> '{result,passed}')::boolean, false);
-select test.ok('the handbook is the role''s lessons as text', length(public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'handbook', '{}', 'test') ->> 'text') > 1000);
-select test.ok('the cs agent passes its path', pg_temp.agent_academy_pass('rq5995-secret-cs') > 0);
-select test.ok('the finance agent passes its path', pg_temp.agent_academy_pass('rq5995-secret-fin') > 0);
-select test.eq('a passed path shows every section passed', (public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
+select test.ok('the handbook is the role''s lessons as text', length(public.server_agent_op(encode(sha256('rq6130-secret-cs'::bytea), 'hex'), 'handbook', '{}', 'test') ->> 'text') > 1000);
+select test.ok('the cs agent passes its path', pg_temp.agent_academy_pass('rq6130-secret-cs') > 0);
+select test.ok('the finance agent passes its path', pg_temp.agent_academy_pass('rq6130-secret-fin') > 0);
+select test.eq('a passed path shows every section passed', (public.server_agent_op(encode(sha256('rq6130-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
   (select count(*)::integer from academy_path_sections where path_code = 'cs'));
 
 -- setup: Admin only; an agent is an active Admin account; one account, one role
-select test.throws('staff may not set up an agent', $$ select public.server_agent_set_role(test.id('rq5995_staff'), 'cs', test.id('rq5995_agent_cs'), true) $$, 'Only an Admin');
-select test.throws('a staff account cannot be an agent', $$ select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', test.id('rq5995_staff'), true) $$, 'Admin account');
-select test.throws('on without an account', $$ select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', null, true) $$, 'Choose the agent');
-select test.throws('asking a switched off agent', $$ select public.server_agent_ask(test.id('rq5995_staff'), 'cs', 'Check the rental', 'x') $$, 'switched off');
-select public.server_agent_set_role(test.id('rq5995_admin'), 'cs', test.id('rq5995_agent_cs'), true, 'Be brief.', 5);
-select public.server_agent_set_role(test.id('rq5995_admin'), 'finance', test.id('rq5995_agent_fin'), true);
-select test.throws('one account is one role', $$ select public.server_agent_set_role(test.id('rq5995_admin'), 'sales', test.id('rq5995_agent_cs'), true) $$, 'already the agent');
+select test.throws('staff may not set up an agent', $$ select public.server_agent_set_role(test.id('rq6130_staff'), 'cs', test.id('rq6130_agent_cs'), true) $$, 'Only an Admin');
+select test.throws('a staff account cannot be an agent', $$ select public.server_agent_set_role(test.id('rq6130_admin'), 'cs', test.id('rq6130_staff'), true) $$, 'Admin account');
+select test.throws('on without an account', $$ select public.server_agent_set_role(test.id('rq6130_admin'), 'cs', null, true) $$, 'Choose the agent');
+select test.throws('asking a switched off agent', $$ select public.server_agent_ask(test.id('rq6130_staff'), 'cs', 'Check the rental', 'x') $$, 'switched off');
+select public.server_agent_set_role(test.id('rq6130_admin'), 'cs', test.id('rq6130_agent_cs'), true, 'Be brief.', 5);
+select public.server_agent_set_role(test.id('rq6130_admin'), 'finance', test.id('rq6130_agent_fin'), true);
+select test.throws('one account is one role', $$ select public.server_agent_set_role(test.id('rq6130_admin'), 'sales', test.id('rq6130_agent_cs'), true) $$, 'already the agent');
 
 -- the runner needs an enabled agent's key
 select test.eq('a key that is no agent is refused',
-  (public.server_agent_op(encode(sha256('rq5995-secret-plain'::bytea), 'hex'), 'next', '{}', 'test') ->> 'ok')::boolean, false);
+  (public.server_agent_op(encode(sha256('rq6130-secret-plain'::bytea), 'hex'), 'next', '{}', 'test') ->> 'ok')::boolean, false);
 select test.eq('an unknown secret is refused',
   (public.server_agent_op(encode(sha256('nope'::bytea), 'hex'), 'next', '{}', 'test') ->> 'status')::integer, 401);
-select test.eq('alive names the role', public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
+select test.eq('alive names the role', public.server_agent_op(encode(sha256('rq6130-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
 
 -- a person asks; staff see only their own; an empty queue answers null
-select public.server_agent_ask(test.id('rq5995_staff'), 'cs', 'Find the renter who called about CC-1', 'Phone ends 0000');
-select public.server_agent_ask(test.id('rq5995_other'), 'cs', 'Check the plate of a car', null);
-select test.eq('staff see their own request only', jsonb_array_length(public.server_agent_overview(test.id('rq5995_staff')) -> 'items'), 1);
-select test.eq('an Admin sees every request', jsonb_array_length(public.server_agent_overview(test.id('rq5995_admin')) -> 'items'), 2);
-select test.eq('staff never see the setup note', public.server_agent_overview(test.id('rq5995_staff')) #>> '{roles,0,note}' is null, true);
+select public.server_agent_ask(test.id('rq6130_staff'), 'cs', 'Find the renter who called about CC-1', 'Phone ends 0000');
+select public.server_agent_ask(test.id('rq6130_other'), 'cs', 'Check the plate of a car', null);
+select test.eq('staff see their own request only', jsonb_array_length(public.server_agent_overview(test.id('rq6130_staff')) -> 'items'), 1);
+select test.eq('an Admin sees every request', jsonb_array_length(public.server_agent_overview(test.id('rq6130_admin')) -> 'items'), 2);
+select test.eq('staff never see the setup note', public.server_agent_overview(test.id('rq6130_staff')) #>> '{roles,0,note}' is null, true);
 
 -- next claims one, in order; the other agent's queue stays out of reach
 do $$
-declare r jsonb; h text := encode(sha256('rq5995-secret-cs'::bytea), 'hex'); f text := encode(sha256('rq5995-secret-fin'::bytea), 'hex');
+declare r jsonb; h text := encode(sha256('rq6130-secret-cs'::bytea), 'hex'); f text := encode(sha256('rq6130-secret-fin'::bytea), 'hex');
 begin
   r := public.server_agent_op(h, 'next', '{}', 'test');
   perform test.eq('next claims the first request', r #>> '{item,title}', 'Find the renter who called about CC-1');
@@ -87,20 +87,20 @@ begin
   perform test.eq('the run logged the connector call', (select jsonb_array_length(actions) from agent_escalations where title like 'Find the renter%'), 1);
 end $$;
 select test.ok('the asker gets a notice with the answer',
-  exists (select 1 from notifications where user_id = test.id('rq5995_staff') and code = 'staff_agent_answer' and body like 'Found him%'));
-select test.eq('staff cannot cancel another person''s request', (select count(*)::integer from agent_escalations where status = 'queued' and asked_by = test.id('rq5995_other')), 1);
-select test.throws('staff cannot cancel another person''s request', format($$ select public.server_agent_cancel(%L, %L) $$, test.id('rq5995_staff'),
-  (select id from agent_escalations where asked_by = test.id('rq5995_other'))), 'Unknown item');
+  exists (select 1 from notifications where user_id = test.id('rq6130_staff') and code = 'staff_agent_answer' and body like 'Found him%'));
+select test.eq('staff cannot cancel another person''s request', (select count(*)::integer from agent_escalations where status = 'queued' and asked_by = test.id('rq6130_other')), 1);
+select test.throws('staff cannot cancel another person''s request', format($$ select public.server_agent_cancel(%L, %L) $$, test.id('rq6130_staff'),
+  (select id from agent_escalations where asked_by = test.id('rq6130_other'))), 'Unknown item');
 
 -- undo asks the same agent to reverse the logged change
-select test.throws('staff may not undo', format($$ select public.server_agent_undo(%L, %L) $$, test.id('rq5995_staff'), (select id from agent_escalations where title like 'Find the renter%')), 'Only an Admin');
-select public.server_agent_undo(test.id('rq5995_admin'), (select id from agent_escalations where title like 'Find the renter%'));
+select test.throws('staff may not undo', format($$ select public.server_agent_undo(%L, %L) $$, test.id('rq6130_staff'), (select id from agent_escalations where title like 'Find the renter%')), 'Only an Admin');
+select public.server_agent_undo(test.id('rq6130_admin'), (select id from agent_escalations where title like 'Find the renter%'));
 select test.ok('the undo is queued with the before values', exists (select 1 from agent_escalations where source = 'undo' and status = 'queued' and detail like '%"notes": "a"%'));
-select test.throws('one undo at a time', format($$ select public.server_agent_undo(%L, %L) $$, test.id('rq5995_admin'), (select id from agent_escalations where title like 'Find the renter%')), 'already waiting');
+select test.throws('one undo at a time', format($$ select public.server_agent_undo(%L, %L) $$, test.id('rq6130_admin'), (select id from agent_escalations where title like 'Find the renter%')), 'already waiting');
 
 -- hand back and failure open To do's in the role's queue
 do $$
-declare r jsonb; h text := encode(sha256('rq5995-secret-cs'::bytea), 'hex');
+declare r jsonb; h text := encode(sha256('rq6130-secret-cs'::bytea), 'hex');
 begin
   r := public.server_agent_op(h, 'next', '{}', 'test');   -- the other request (priority 2, older first)
   r := public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'Needs a refund decision.'), 'test');
@@ -111,19 +111,19 @@ begin
   perform test.ok('a failure opens a high To do', (select count(*) from tasks where task_type = 'agent_failed' and priority = 'high') = 1);
   perform test.eq('a finished item cannot finish twice', (public.server_agent_op(h, 'finish', jsonb_build_object('id', (select id from agent_escalations where status = 'failed'), 'result', 'done'), 'test') ->> 'status')::integer, 404);
 end $$;
-select test.ok('a failed item can be retried by an Admin', public.server_agent_cancel(test.id('rq5995_admin'), (select id from agent_escalations where status = 'failed'), true) ->> 'ok' = 'true');
-select test.throws('staff may not retry', format($$ select public.server_agent_cancel(%L, %L, true) $$, test.id('rq5995_other'), (select id from agent_escalations where asked_by = test.id('rq5995_other'))), 'Only an Admin');
+select test.ok('a failed item can be retried by an Admin', public.server_agent_cancel(test.id('rq6130_admin'), (select id from agent_escalations where status = 'failed'), true) ->> 'ok' = 'true');
+select test.throws('staff may not retry', format($$ select public.server_agent_cancel(%L, %L, true) $$, test.id('rq6130_other'), (select id from agent_escalations where asked_by = test.id('rq6130_other'))), 'Only an Admin');
 
 -- the hourly cap (5 for cs): claims in the last hour count
 update agent_escalations set claimed_at = now() where role = 'cs' and claimed_at is not null;
-insert into agent_escalations (role, source, title, status, claimed_at) select 'cs', 'staff', 'rq5995 cap ' || g, 'done', now() from generate_series(1, 5) g;
-select test.eq('the hourly cap holds the agent back', public.server_agent_op(encode(sha256('rq5995-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'why', 'hourly cap reached');
+insert into agent_escalations (role, source, title, status, claimed_at) select 'cs', 'staff', 'rq6130 cap ' || g, 'done', now() from generate_series(1, 5) g;
+select test.eq('the hourly cap holds the agent back', public.server_agent_op(encode(sha256('rq6130-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'why', 'hourly cap reached');
 
 -- the live chat: an escalation lands in the role the reason names
 do $$
 declare c uuid;
 begin
-  insert into chat_conversations (name, status) values ('rq5995 visitor', 'waiting') returning id into c;
+  insert into chat_conversations (name, status) values ('rq6130 visitor', 'waiting') returning id into c;
   update chat_conversations set escalated = true, human_reason = 'asked about a refund of the deposit' where id = c;
   perform test.ok('a refund chat goes to the finance agent', exists (select 1 from agent_escalations where role = 'finance' and source = 'chat' and source_ref = c::text and status = 'queued'));
   update chat_conversations set escalated = false where id = c;
@@ -135,5 +135,5 @@ select test.eq('roles by words: a quote is sales', app.agent_role_for('How much 
 select test.eq('roles by words: anything else is customer service', app.agent_role_for('hello'), 'cs');
 
 -- a role switched off queues nothing
-select public.server_agent_set_role(test.id('rq5995_admin'), 'finance', test.id('rq5995_agent_fin'), false);
+select public.server_agent_set_role(test.id('rq6130_admin'), 'finance', test.id('rq6130_agent_fin'), false);
 select test.eq('an off agent queues nothing', app.agent_enqueue('finance', 'staff', 'x', 'Something'), null::uuid);

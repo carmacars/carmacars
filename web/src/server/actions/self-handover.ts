@@ -41,7 +41,7 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
 }
 
 export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | 'return'; at?: string; odometer_km?: string; fuel_pct?: string; note?: string;
-  photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; refresh?: string[];
+  photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; on_behalf_of?: string; refresh?: string[];
   /** REQ-684: the photos and readings were reused from the other side's report (staff only; no selfie then) */
   reused?: boolean }): Promise<R<{ report_id?: string; booking_status?: string }>> {
   try {
@@ -58,7 +58,7 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     const r = await door<{ report_id?: string; booking_status?: string }>(user.id, 'ops_do', 'handover_one_screen', {
       booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
-      photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, ...(va ? { _va: va } : {})
+      photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, ...(va ? { _va: va } : {})
     }, aal);
     for (const x of p.refresh ?? []) revalidatePath(x);
     return { ok: true, data: r };
@@ -72,4 +72,13 @@ export async function handoverBookingId(number: string): Promise<R<{ id: string 
     const r = await door<{ id: string | null }>(user.id, 'ops_read', 'handover_booking_id', { booking: number }, aal);
     return r.id ? { ok: true, data: { id: r.id } } : { ok: false, message: 'Booking not found.' };
   } catch (e) { return { ok: false, message: msg(e) }; }
+}
+
+// 6090 (REQ-804): the field people a fleet role may enter a check-in or check-out for (empty for anyone else).
+export async function handoverFieldPeople(): Promise<Array<{ id: string; name: string }>> {
+  try {
+    const { user } = await me();
+    const r = (await rpc('server_handover_field_people' as never, { p_user: user.id } as never, SR)) as unknown as Array<{ id: string; name: string }> | null;
+    return Array.isArray(r) ? r : [];
+  } catch { return []; }
 }

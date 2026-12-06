@@ -3,25 +3,25 @@
 select test.suite('99 req494 close returned');
 select test.mk_user('cr_admin', 'admin');
 select test.mk_owner('cr_o');
-select test.mk_vehicle('CRA', 'cr_o'); select test.mk_vehicle('CRB', 'cr_o'); select test.mk_vehicle('CRC', 'cr_o');
-select test.mk_vehicle('CRD', 'cr_o'); select test.mk_vehicle('CRE', 'cr_o'); select test.mk_vehicle('CRF', 'cr_o');
-select test.mk_vehicle('CRG', 'cr_o'); select test.mk_vehicle('CRH', 'cr_o'); select test.mk_vehicle('CRI', 'cr_o');
+select test.mk_vehicle('R494A', 'cr_o'); select test.mk_vehicle('R494B', 'cr_o'); select test.mk_vehicle('R494C', 'cr_o');
+select test.mk_vehicle('R494D', 'cr_o'); select test.mk_vehicle('R494E', 'cr_o'); select test.mk_vehicle('R494F', 'cr_o');
+select test.mk_vehicle('R494G', 'cr_o'); select test.mk_vehicle('R494H', 'cr_o'); select test.mk_vehicle('R494I', 'cr_o');
 select test.mk_renter('cr_r');
 create function test.cr_t(p interval) returns text language sql stable as $$
   select to_char((now() + p) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI') $$;
 -- six bookings on rent: A a return message, B only a plan to return, C a long rental paid weekly with a return message, D provisional dates
 -- with a return message, E not ended yet with a return message, F a return said in a call
-select test.mk_booking('CR-A', 'CRA', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
-select test.mk_booking('CR-B', 'CRB', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
-select test.mk_booking('CR-C', 'CRC', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
-select test.mk_booking('CR-D', 'CRD', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
-select test.mk_booking('CR-E', 'CRE', 'cr_r', test.cr_t(- interval '1 day'), test.cr_t(interval '60 days'), 'on_rent');
-select test.mk_booking('CR-F', 'CRF', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-A', 'R494A', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-B', 'R494B', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-C', 'R494C', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-D', 'R494D', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-E', 'R494E', 'cr_r', test.cr_t(- interval '1 day'), test.cr_t(interval '60 days'), 'on_rent');
+select test.mk_booking('CR-F', 'R494F', 'cr_r', test.cr_t(- interval '4 days'), test.cr_t(- interval '2 days'), 'on_rent');
 -- three more, each with a mid-trip message: G only mid-trip words, H mid-trip words then two returns near the end,
 -- I a plan in the future tense near the end and a bare "parked"
-select test.mk_booking('CR-G', 'CRG', 'cr_r', test.cr_t(- interval '5 days'), test.cr_t(- interval '2 days'), 'on_rent');
-select test.mk_booking('CR-H', 'CRH', 'cr_r', test.cr_t(- interval '5 days'), test.cr_t(- interval '2 days'), 'on_rent');
-select test.mk_booking('CR-I', 'CRI', 'cr_r', test.cr_t(- interval '5 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-G', 'R494G', 'cr_r', test.cr_t(- interval '5 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-H', 'R494H', 'cr_r', test.cr_t(- interval '5 days'), test.cr_t(- interval '2 days'), 'on_rent');
+select test.mk_booking('CR-I', 'R494I', 'cr_r', test.cr_t(- interval '5 days'), test.cr_t(- interval '2 days'), 'on_rent');
 insert into rolling_rentals (booking_id) values (test.id('booking:CR-C'));
 update bookings set dates_provisional = true where id = test.id('booking:CR-D');
 create function test.cr_msg(p_booking text, p_body text, p_at interval) returns void language sql as $$
@@ -42,7 +42,7 @@ select test.cr_msg('CR-I', 'I''ll drop the car off in an hour', - interval '2 da
 select test.cr_msg('CR-I', 'Going to park the car at your lot tonight', - interval '2 days 30 minutes');
 select test.cr_msg('CR-I', 'Parked downtown, running a bit late', - interval '2 days 10 minutes');
 select test.cr_msg('CR-I', 'I will return it, the car is parked outside', - interval '1 day 23 hours');
-insert into phone_threads (id, number, match_kind, renter_id) values (test.id('cr_thread'), '+14165550177', 'renter', test.id('renter:cr_r'));
+insert into phone_threads (id, number, match_kind, renter_id) values (test.id('cr_thread'), '+14165550494', 'renter', test.id('renter:cr_r'));
 insert into phone_activity (thread_id, kind, direction, started_at, booking_id, renter_id, transcript)
 values (test.id('cr_thread'), 'call', 'in', now() - interval '1 day 20 hours', test.id('booking:CR-F'), test.id('renter:cr_r'),
   '[{"who":"staff","text":"Has the car been returned?"},{"who":"renter","text":"Yes, I dropped off the car and parked it on the street this morning."}]'::jsonb);

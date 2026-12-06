@@ -136,3 +136,24 @@ The owner: "the UI across all the portals isn't the exact same ... it should loo
 The scenes over the page (sent, confirmed, offer, signed, review, tier: `features/motion/moment.ts`, `styles/motion.css`)
 play 1 to 2 seconds on a dim scrim: a 300 ms pop for the mark, then the rest, a hold, a fade. At 300 ms in total they could
 not be seen (the owner: they "look like shit"). Check them with a screenshot strip, not by reading the CSS.
+
+## REQ-678: the vehicle page sections (Dec 5)
+
+The search page kit (`web/src/styles/seo-kit.css`, `features/seo/kit`) draws every vehicle page section:
+
+- A fold per section (`KitFold`) with its line icon beside the heading (`icon`, the kit's set in `kit/icons.tsx`: gauge,
+  fuel, drop, camera, palette and bag were added) and the jump chips (`KitToc`) at the top of the page.
+- Bar charts (`.sk-bars`): a grey pill track, a black fill, the value printed beside each bar (colour is never the only
+  signal), the caption above. The width is a token-free percentage in `--w`.
+- The luggage fit tool (`.sk-fit`): a 12px tile on grey, pill buttons for the counts, 16px fields, the result as a status line
+  with its word ("Fits by volume" or "Too much by volume"), red only beside that word.
+
+## Button reel (owner's reel "12 Creative Button Interactions", UI LAB 005)
+
+Kept from before: ripple, band of light, pressed scale, success tick morph, error shake. Added in `motion-kit.css` and
+`Effects.tsx`: a spotlight under the pointer on every `.btn`, a small magnetic pull on `.btn--primary`, a 3D ledge that the
+press squashes on large primary buttons, a sweeping bar on a working button (`aria-busy`), and the quiet button's underline
+drawing in. Mouse and full motion only; reduced motion and phones keep the plain button. Skipped on purpose: liquid fill,
+border chase, split reveal (they fight the one-colour pill rule and the hover colours in `core.css`).
+
+Toggle reel (UI LAB 007): an on/off setting uses `<input type="checkbox" role="switch" className="switch">` (motion-kit.css): the knob springs across and stretches while pressed; reduced motion keeps the plain switch. A checkbox that picks items from a list stays a checkbox.

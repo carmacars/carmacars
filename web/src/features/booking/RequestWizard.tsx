@@ -125,13 +125,13 @@ export function RequestWizard(p: WizardProps) {
     if (!account?.signedIn || !ready.current) return;
     const prof = account.profile ?? null;
     setD((x) => {
-      const base = { ...x, phone: x.phone || (account.phone ? formatPhone(account.phone) : ''), email: x.email || (account.email ?? '') };
+      const base = { ...x, phone: x.phone || ((account.phone ?? prof?.mobile) ? formatPhone((account.phone ?? prof?.mobile) as string) : ''), email: x.email || (account.email ?? '') };
       if (!prof) return base;
       const f = fillFromProfile(base, prof, p.rules);
       if (f.filled.length) setFromProfile((was) => [...new Set([...was, ...f.filled])]);
       return f.data;
     });
-  }, [account, step, p.rules]);
+  }, [account, step, p.rules, readyTick]);
   const profile = account?.signedIn ? account.profile ?? null : null;
   const profileNotes = profile ? profileFlags(profile, { todayIso: today, returnIso: d.to || null }) : [];
   const onFile = profile ? driversToOffer(d, profile) : [];
@@ -165,7 +165,7 @@ export function RequestWizard(p: WizardProps) {
     const apply = (base: RequestData, st: number, was: boolean) => {
       const next = migrateExtras({ ...base, ...fromLink });
       if (next.from && next.from < today) { next.from = ''; next.to = ''; }
-      setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true;
+      setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true; setReadyTick((n) => n + 1);
     };
     if (s && !fresh) apply({ ...emptyRequest(), ...s.data }, s.step, true);
     else {

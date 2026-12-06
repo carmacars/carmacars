@@ -20,6 +20,8 @@ insert into owner_payment_method_secrets (owner_payment_method_id, processor_cus
   (test.id('opm:zrm_card_pad'), 'cus_zrm_card', 'pm_zrm_card_pad', 'mandate_zrm_card'),
   (test.id('opm:zrm_pad'), 'cus_zrm_pad', 'pm_zrm_pad', 'mandate_zrm_pad');
 update program_settings set owner_debit_enabled = true, fee_evidence_gate = false where id = (app.settings()).id;
+-- The cut-off must not fall inside the 7 day window of the dates below, whatever day CI runs: pin it about 14 days ahead.
+update program_settings set statement_cutoff_day = ((extract(day from (now() at time zone 'America/Toronto'))::int + 13) % 28) + 1 where id = (app.settings()).id;
 
 select test.mk_booking('ZRM-C', 'ZRMC', 'zrm_r', '2026-11-01 10:00', '2026-11-03 10:00', 'returned', null, 'owner');
 select test.mk_booking('ZRM-P', 'ZRMP', 'zrm_r', '2026-11-01 10:00', '2026-11-03 10:00', 'returned', null, 'owner');
@@ -112,6 +114,8 @@ select test.eq('C more damage on the same booking is over the deductible: nothin
   (app.owner_use_bill(test.id('booking:ZRM-N'), null, timestamptz '2035-03-10 16:00+00') ->> 'billed')::int, 0);
 
 -- ================================================================ D. whichever comes first: 7 days, or the statement cut-off (the 7th)
+-- D uses fixed dates, so it needs the cut-off on the 7th, not the day pinned above
+update program_settings set statement_cutoff_day = 7 where id = (app.settings()).id;
 select test.eq('D issued Nov 20: 7 days (Nov 27) come before the cut-off of Dec 7', app.owner_use_deduct_on(date '2026-11-20'), date '2026-11-27');
 select test.eq('D issued Dec 3: the cut-off of Dec 7 comes before the 7 days (Dec 10)', app.owner_use_deduct_on(date '2026-12-03'), date '2026-12-07');
 select test.eq('D issued on the cut-off day itself: that day''s statement takes it', app.owner_use_deduct_on(date '2026-12-07'), date '2026-12-07');
@@ -137,6 +141,7 @@ select app.record_owner_invoice_payment((pg_temp.rw_inv('ZRM-N3')).id, jsonb_bui
 select test.eq('D an invoice paid from the link is never handed to the statement',
   app.owner_use_fallback(test.id('owner:zrm_none'), timestamptz '2035-06-30 15:00+00') || ' ' || (pg_temp.rw_inv('ZRM-N3')).status, '0 paid');
 
+update program_settings set statement_cutoff_day = ((extract(day from (now() at time zone 'America/Toronto'))::int + 13) % 28) + 1 where id = (app.settings()).id;
 -- ================================================================ E. the evidence rules apply as usual; the charge functions accept an Owner Booking
 update program_settings set fee_evidence_gate = true where id = (app.settings()).id;
 select test.lives('E an Admin can add a fee to an owner-use booking',

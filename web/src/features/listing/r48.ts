@@ -47,6 +47,8 @@ export const COVER_SHOT = 'left';
 /** r48.4 (5080): the one dealership room every outside view stands in, stored once (the cards' plate behind a cutout). Under
  *  site/cutouts/ (site_cutouts.plate_path allows only that folder), named by the standard so a new drawing gets a new file. */
 export const R48_ROOM_PATH = `site/cutouts/room-${R48_SPEC}.jpg`;
+/** REQ-446 (6120): the cover's own room, with its model's name on the wall (the cards' plate behind its matte). */
+export const r48CoverRoomPath = (vehicleId: string) => `site/cutouts/room-${R48_SPEC}-${vehicleId}.jpg`;
 /** The preset recorded on a photo made to this standard. */
 export const R48_PRESET = 'gemini_r48';
 /** The car's real photos sent as references at most (each made at most R48_REF_SIDE on its long side). */
@@ -83,9 +85,6 @@ export const R48_ANGLES: readonly AngleSpec[] = [
   { shot: 'wheel', label: 'Wheel detail', exterior: false, family: null, guide: 'wheel',
     framing: 'a close-up of the front left wheel, exactly as the composition guide: the camera level with the hub, square to the wheel, about 1.2 m away; the whole rim and tyre, the brake behind the spokes and the edge of the fender and the arch around it fill the frame; no background, no floor and no room visible beyond the car itself; a 70 mm full-frame lens look'}
 ] as const;
-/** The outside views the site keys out and puts on the dealership (the wheel close-up and the inside views are kept as made). */
-export const KEYED_SHOTS = ['front_left', 'left', 'rear_left', 'front', 'rear'] as const;
-export const isKeyed = (shot: string) => (KEYED_SHOTS as readonly string[]).includes(shot);
 export const r48Angle = (shot: string) => R48_ANGLES.find((a) => a.shot === shot) ?? null;
 /** REQ-743: a render made in the Gemini app on the owner's subscription and pasted on Admin > Gemini studio (vehicle-originals).
  *  Its own name, so a render the API made before REQ-661 and never checked is never taken for one looked at by eye. */
@@ -372,14 +371,7 @@ export function platePrompt(f: PlateFamily, scene?: R48Scene | null): string {
     `Completely empty: no cars, no people, nothing in the middle. ${deal ? 'No text other than the CarmaCars sign.' : 'No text, no logos, no signs, no posters.'}`
   ].filter(Boolean).join(' ');
 }
-export const PLATE_CHECK_SYSTEM = 'You are a strict photo editor. You judge whether an image is a real photograph and answer with JSON only, in the shape asked.';
 export const PLATE_CHECK_PROMPT = 'Inspect the image, meant as a real photograph of an empty place used as a background for car photos. Answer one JSON object: "looks_real" (true when it looks like an unretouched real photograph, not a 3D render, CGI or illustration), "has_text" (any readable letters, numbers or words), "has_logo" (any logo or sign), "has_cars_or_people" (any car, vehicle or person), "free_floor" (a clear floor area in the middle where a whole car could stand), "issues" (a short list of what looks fake, at most 5 strings). Example: {"looks_real": true, "has_text": false, "has_logo": false, "has_cars_or_people": false, "free_floor": true, "issues": []}';
-export const PLATE_CHECK_SCHEMA = {
-  type: 'object',
-  properties: { looks_real: { type: 'boolean' }, has_text: { type: 'boolean' }, has_logo: { type: 'boolean' }, has_cars_or_people: { type: 'boolean' }, free_floor: { type: 'boolean' },
-    issues: { type: 'array', items: { type: 'string' } } },
-  required: ['looks_real', 'has_text', 'has_logo', 'has_cars_or_people', 'free_floor']
-} as const;
 /** A plate is used only when the check says it looks like a real photo, empty, with no text or logo and room for a car. */
 export function judgePlate(answer: unknown, o: { logo?: boolean } = {}): { pass: boolean; reasons: string[] } {
   if (!answer || typeof answer !== 'object') return { pass: false, reasons: ['no_answer'] };

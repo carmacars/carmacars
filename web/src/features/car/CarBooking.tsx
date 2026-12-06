@@ -164,7 +164,7 @@ export function CarBooking(p: CarBookingProps) {
             <TimeSelect id="car-tt" label="Return time" value={tt} onChange={setTt} />
           </div>
           <div className="stack booking__opts">
-            {p.deliveryFee > 0 && <label className="check"><input type="checkbox" name="deliver" checked={deliver} onChange={(e) => setDeliver(e.target.checked)} /><span>Deliver it to me <span className="muted num">+{money(p.deliveryFee)} plus distance</span></span></label>}
+            {p.deliveryFee > 0 && <label className="check"><input type="checkbox" role="switch" className="switch" name="deliver" checked={deliver} onChange={(e) => setDeliver(e.target.checked)} /><span>Deliver it to me <span className="muted num">+{money(p.deliveryFee)} plus distance</span></span></label>}
             {p.pickupFee > 0 && <label className="check"><input type="checkbox" name="collect" checked={collect} onChange={(e) => setCollect(e.target.checked)} /><span>Pick it up from me at the end <span className="muted num">+{money(p.pickupFee)} plus distance</span></span></label>}
             <div className="field">
               <label className="label" htmlFor="car-age">Driver’s age at pickup</label>

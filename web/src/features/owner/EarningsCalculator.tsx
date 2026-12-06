@@ -1,4 +1,5 @@
 'use client';
+import { InfoTip } from '@/components/InfoTip';
 import { useEffect, useId, useRef, useState } from 'react';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
@@ -105,11 +106,12 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
           <div className="seg ecalc__by" role="radiogroup" aria-label="Your car by">
             <label><input type="radio" name={`${uid}-by`} checked={by === 'list'} onChange={() => setBy('list')} /><span>Make and model</span></label>
             <label><input type="radio" name={`${uid}-by`} checked={by === 'vin'} onChange={() => setBy('vin')} data-testid="ecalc-by-vin" /><span>VIN</span></label>
+            <InfoTip k="vin" topic="VIN" />
           </div>
           {by === 'list'
             ? <YearMakeModel value={car} onChange={(c) => { setCar(c); setBody(null); }} prefix="ecalc" />
             : <div className="field">
-                <label className="label" htmlFor={`${uid}-vin`}>VIN</label>
+                <span className="label-line"><label className="label" htmlFor={`${uid}-vin`}>VIN</label><InfoTip k="vin" topic="VIN" /></span>
                 <div className="row ecalc__vin">
                   <input className="input" id={`${uid}-vin`} value={vin} maxLength={20} autoComplete="off" spellCheck={false} onChange={(e) => setVin(e.target.value.toUpperCase())}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void lookUp(); } }} aria-describedby={`${uid}-vin-m`} data-testid="ecalc-vin" data-guide="ecalc-vin" />
@@ -147,7 +149,7 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
               );
             })}
           </fieldset>
-          <label className="switch ecalc__ins"><input type="checkbox" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} data-testid="ecalc-insurance" /><span>Just cheaper insurance</span></label>
+          <label className="switch ecalc__ins"><input type="checkbox" role="switch" className="switch" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} data-testid="ecalc-insurance" /><span>Just cheaper insurance</span></label>
         </div>
 
         <div className="ecalc__out on-dark" aria-live="polite" data-testid="ecalc-result" data-guide="ecalc-result">

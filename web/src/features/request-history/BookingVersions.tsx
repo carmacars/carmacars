@@ -49,7 +49,7 @@ function Row({ v, booking, may }: { v: BookingVersion; booking: string; may: boo
           {!!pv.unmatched?.length && <p className="muted">These fees cannot be set back exactly: {pv.unmatched.join(', ')}. Change them with Edit.</p>}
           <div className="field"><label className="label" htmlFor={`vr-why-${v.no}`}>Why (kept with the change)</label>
             <input className="input" id={`vr-why-${v.no}`} value={reason} onChange={(e) => setReason(e.target.value)} data-testid={`version-reason-${v.no}`} /></div>
-          <label className="check"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} /> <span>Tell the renter what changed</span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" checked={tell} onChange={(e) => setTell(e.target.checked)} /> <span>Tell the renter what changed</span></label>
           <div className="row"><><button type="button" className="btn btn--primary btn--sm" onClick={restore} disabled={pending || reason.trim().length < 3} data-testid={`version-confirm-${v.no}`} aria-describedby="why-bookingversions-52">{pending ? 'Restoring' : `Restore version ${v.no}`}</button><WhyDisabled id="why-bookingversions-52" why={((reason.trim().length < 3)) ? 'Write the reason first (3 characters or more)' : null} /></>
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => setPv(null)}>Cancel</button></div>
         </div>

@@ -76,7 +76,7 @@ insert into verification_uploads (booking_id, driver_id, kind, document_id)
 values (test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', test.id('doc:lic4f')), (test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_back', test.id('doc:lic4b'));
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": true}');
 select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Walt", "full_name": "Lic Vera", "date_of_birth": "1990-05-05",
-  "licence_number": "V1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}'::jsonb);
+  "licence_number": "W1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}'::jsonb);
 select test.eq('one side read: nothing approved yet', (select count(*) from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), 0::bigint);
 select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_front", "source": "vision", "quality": "ok", "last_name": "Walt", "date_of_birth": "1990-05-05", "issuer": "ON", "model": "fake"}'::jsonb);
 select test.eq('both sides read and every check passing: approved automatically, in the Admin''s name',
