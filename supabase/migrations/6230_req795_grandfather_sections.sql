@@ -16,7 +16,9 @@ create table if not exists academy_grandfathered (
   primary key (user_id, section_id)
 );
 comment on table academy_grandfathered is 'REQ-795 (6230): sections a person need not pass because they had finished the rest of their path before the section was added.';
+create index if not exists academy_grandfathered_section on academy_grandfathered (section_id);
 alter table academy_grandfathered enable row level security;
+create trigger audit_academy_grandfathered after insert or update or delete on academy_grandfathered for each row execute function app.audit_row();
 revoke all on academy_grandfathered from public, anon, authenticated;
 grant all on academy_grandfathered to service_role;
 create policy admin_all on academy_grandfathered for all to authenticated using (app.is_admin()) with check (app.is_admin());
