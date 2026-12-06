@@ -14,7 +14,7 @@ import { DataCheckModal } from '@/features/data-checks/DataCheckModal';
 import { dataChecks } from '@/server/data-checks';
 import { viewAs } from '@/server/view-as';
 import { PortalSwitch, SignOutOrExit } from '@/features/access/Access';
-import { GuideBanner, GuideLink } from '@/features/guides/GuideFrame';
+import { GuideBanner } from '@/features/guides/GuideFrame';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { StuckHelp } from '@/features/help/StuckHelp';
 import { TermsGate } from '@/features/terms/TermsGate';
@@ -47,7 +47,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
       <div className="wrap pt__top">
         <div className="pt__hello">
           <p className="small muted">{partner ? 'Partner portal' : 'Owner portal'} · <b data-testid="account-email">{user.email}</b></p>
-          <span className="gd-frame-links"><AccountMenu><WhatsNew portal={partner ? 'partner' : 'owner'} userId={user.id} /><GuideLink portal="owner" /><GuideMe portal="owner" /><SignOutOrExit /></AccountMenu></span>
+          <span className="gd-frame-links"><AccountMenu><WhatsNew portal={partner ? 'partner' : 'owner'} userId={user.id} /><GuideMe portal="owner" /><SignOutOrExit /></AccountMenu></span>
         </div>
         <PortalSwitch current="owner" />
         <OwnerNav unread={unread || 0} partner={partner} />

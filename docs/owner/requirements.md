@@ -7138,6 +7138,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
 
+### REQ-797 The portal top bar has few buttons; the rest sit in one menu
+- Status: in progress
+- Proof: web/src/components/AccountMenu.tsx (one Menu button in Admin, staff, owner, investor and renter), web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/features/guide-me/GuideMe.tsx (Guide and Guide me are one button), web/src/features/whats-new/WhatsNew.tsx (shown only for an unseen release), web/src/features/sounds/SoundAlerts.tsx (Sound is a menu item)
+- Test: web/tests/e2e/account-tools.spec.ts, top-bar.spec.ts (need the e2e server); web/src/features/guides/upkeep.test.ts
+- Asked: Dec 6 04:30 UTC (Dec 5 11:30 PM Toronto)
+- Owner: "there are way too many buttons along the top. Like, sound doesn't need to be its own button. This is just excessive amount of buttons, and a lot of those buttons can be hidden under menus. For example, like, sound can be hidden. The guide and guide me can be combined. What's new shouldn't always be there. That doesn't make sense. And sign out shouldn't be there either. Sign out should be under the menu on the top right."
+- Rule: the top bar shows only the page buttons, the alerts bell and one Menu button. Sound, the assistant, Guide (the written guide and the Guide me walk-throughs as one button), Report a bug, Profile, Academy and Sign out are inside the Menu. What's new appears only while there is a release the person has not seen. Built once in the shared AccountMenu, so every portal gets it.
+- Done when: at 375 and 1440 wide, every portal's top bar has the Menu button and no Sound, What's new, Guide me or Sign out button of its own.
+
+### REQ-813 The bottom buttons stay pinned to the bottom of the screen on a phone
+- Status: in progress
+- Proof: web/src/styles/stuck.css (the Call button, the Stuck? prompt and the page's bottom room on a phone)
+- Test: GAP (browser check at 375 wide)
+- Asked: Dec 6 04:34 UTC (Dec 5 11:34 PM Toronto)
+- Owner: "all the buttons on the bottom of the screen are just fucked up. Like, they should be stationary and attached to the bottom. So, for example, like the call button on the bottom, the whatever buttons are down there, I can't even see them." (with an iPhone screenshot of Admin Alerts: the "Need a hand with Alerts?" prompt and the round green Call button on top of each other at the bottom)
+- Rule: on a phone the Call button is pinned bottom left above the safe area, the Stuck? prompt sits above it, and the page keeps room under both. Every portal that has the dock gets it from the shared styles.
+- Done when: at 375 wide in Admin, staff and field the Call button and the prompt are both fully visible and do not overlap, and the last line of a page can be scrolled clear of them.
 ### REQ-783 Releases stay fast: small trains, a gate for each branch, a nightly full run, date-safe tests
 - Status: in progress
 - Proof: docs/release-process.md; .github/workflows/branch-check.yml, nightly.yml, ci.yml (e2e needs fast, --max-failures, base database cache); scripts/affected-tests.mjs, check-date-safe.mjs, check-train-size.mjs, head-accepted.sh; CLAUDE.md rules 11 to 15
