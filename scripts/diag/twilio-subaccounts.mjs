@@ -10,3 +10,4 @@ for (const a of accts) {
   const c = await get(`/Accounts/${a.sid}/OutgoingCallerIds.json?PageSize=50`);
   console.log(a.friendly_name, 'numbers', (n.incoming_phone_numbers ?? []).map((x) => ({ n: mask(x.phone_number), voice_url: x.voice_url })), 'callerIds', (c.outgoing_caller_ids ?? []).map((x) => mask(x.phone_number)));
 }
+// run 2
