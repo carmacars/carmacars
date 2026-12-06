@@ -45,11 +45,6 @@ export async function generatedFile(kind: DocKind, key: string, userId: string |
   return { bytes, fileName: facts.file_name, contentType: 'application/pdf' };
 }
 
-/** A stored file by its documents row (the email links to a signed agreement or a notice). */
-export async function storedDocument(documentId: string): Promise<FileOut | null> {
-  return (await findStoredDocument(documentId))?.file ?? null;
-}
-
 /** The documents row and its file: null when there is no such row, file null when the row's file is not in storage. */
 export async function findStoredDocument(documentId: string): Promise<{ file: FileOut | null; title: string | null } | null> {
   const d = (await rpc('server_document_file', { p_document: documentId }, SR)) as unknown as { bucket: string; path: string; mime_type: string | null; title: string | null } | null;

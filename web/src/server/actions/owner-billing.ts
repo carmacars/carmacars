@@ -44,10 +44,6 @@ export async function saveTerms(t: TermsInput, paths: string[] = []) {
   if (t.revenue_share_bps !== undefined && t.revenue_share_bps !== null && (t.revenue_share_bps < 0 || t.revenue_share_bps > 10000)) return invalid({ share: 'Between 0% and 100%.' });
   return act<{ saved: string | null; needs_resign: boolean; message?: string; note?: string; change_id?: string }>('owner_terms_save', t as J, paths);
 }
-/** Withdraw an updated Vehicle Schedule waiting for the owner's signature (0720: it is never recorded as signed on paper). */
-export async function scheduleChange(p: { change_id: string; do: 'cancel'; reason?: string }, paths: string[] = []) {
-  return act('schedule_change_admin', p, paths);
-}
 
 // ---------------------------------------------------------------- one car's terms (0135): the table on the owner page and the car page
 export interface CarTermsInput { vehicle_id: string; insurance_fee_cents?: number; tracker_fee_cents?: number; revenue_share_bps?: number; install_fee_cents?: number;
@@ -315,16 +311,5 @@ export async function addOwner(p: AddOwnerInput): Promise<R<{ owner_id: string; 
     }
     again(['/admin/owners', `/admin/owners/${r.owner_id}`]);
     return { ok: true, data: { owner_id: r.owner_id, invited, note } };
-  } catch (e) { return fail(e); }
-}
-
-/** The car page: its notes, and the VIN or plate of a car added before either was known. */
-export async function vehicleNotesOrId(p: { vehicle_id: string; notes?: string; vin?: string; plate?: string }, what: 'notes' | 'id'): Promise<R<J>> {
-  try {
-    const { user, aal } = await me();
-    const roles = await rolesOf(user.id);
-    const r = await door<J>(user.id, roles.admin ? 'ops_do' : 'va_do', what === 'notes' ? 'vehicle_notes_set' : 'vehicle_id_set', p as J, aal);
-    again([`/admin/vehicles/${p.vehicle_id}`, '/admin/vehicles', '/admin']);
-    return { ok: true, data: r };
   } catch (e) { return fail(e); }
 }

@@ -169,16 +169,6 @@ export async function voidSignRequest(id: string, reason: string, paths: string[
   } catch (e) { return fail(e); }
 }
 
-/** The owner's on-screen Form A or B: rendered, stored and opened for signature (the same document returns the open request). */
-export async function openOwnerFormAB(code: 'A' | 'B'): Promise<R<{ id: string; sha: string }>> {
-  try {
-    const { requireOwnerUser } = await import('@/server/owner/data');
-    const user = await requireOwnerUser();
-    const { openFormAB } = await import('@/server/sign-requests');
-    return { ok: true, data: await openFormAB(user.id, code) };
-  } catch (e) { return fail(e); }
-}
-
 /** An agreement generated from the record (migration 0049): the values it starts with, for the Admin to confirm. */
 export async function prepareGeneratedAgreement(kind: 'investment_agreement' | 'staff_agreement', who: string): Promise<R<import('@/server/person-agreements').Prepared>> {
   try {

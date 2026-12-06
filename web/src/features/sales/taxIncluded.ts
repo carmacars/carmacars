@@ -103,7 +103,6 @@ export function dollarsToCents(s: string | null | undefined): number | null {
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 }
-export const centsToDollars = (c: number) => (c / 100).toFixed(2);
 
 /** The staff member's last choice on this device (a private window or blocked storage: before tax). */
 export function readTaxMode(): TaxMode {

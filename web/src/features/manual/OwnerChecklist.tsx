@@ -1,4 +1,4 @@
-import Link from '@/components/Link';
+
 import { money } from '@/lib/format';
 import { readableDetail } from '@/features/onboarding/missing';
 import { ManualPaymentForm, PaperSignatureForm, type PaperDoc } from './ManualRecords';
@@ -79,8 +79,4 @@ export function OwnerChecklist({ row, signer, today, refresh, portalOnly = false
       )}
     </div>
   );
-}
-
-export function ChecklistOwnerLink({ row }: { row: OwnerChecklistRow }) {
-  return <Link prefetch={false} className="link" href={`/admin/owners/${row.owner_id}#checklist`}>{row.legal_name}</Link>;
 }
