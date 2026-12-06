@@ -23,11 +23,14 @@ export function CarCard({ c, labels, tag: Tag = 'h3', href, price, unit, booked 
   const n = real ? Math.max(1, Math.min(photosMax ?? 5, 5, c.rendered ?? 1)) : 1;
   const cut = real ? c.cover!.cutout : null;
   const matte = cut?.kind === 'matte' && cut.plate && cut.box ? cut : null;
+  // REQ-823: a real car with no matte yet (no studio cutout) still drives off: the whole photo pulls away (card-photos.ts)
+  const shot = c.cover?.shot ?? '';
+  const drivePhoto = real && !matte ? (/right/.test(shot) ? 'right' : 'left') : undefined;
   return (
     <article className="car-card" data-slug={n > 1 ? c.slug : undefined} data-n={n > 1 ? n : undefined}
       data-matte={matte ? photoUrl(matte.path) : undefined} data-plate={matte ? photoUrl(matte.plate!) : undefined}
       data-box={matte ? [matte.box!.x, matte.box!.y, matte.box!.w, matte.box!.h].join(',') : undefined}
-      data-facing={matte ? matte.facing : undefined}>
+      data-facing={matte ? matte.facing : undefined} data-drive-photo={drivePhoto}>
       <div className="car-card__media photo photo--32" data-wm={real ? '' : undefined}>
         <div className="car-card__track" data-testid="card-track">
           <div className="car-card__slide is-on"><CarImage p={c.cover} fit={real} /></div>
