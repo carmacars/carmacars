@@ -1973,11 +1973,11 @@
   "id": "REQ-200",
   "title": "Agreement changes do not force a new signature",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "extending a signed rental leaves it signed with the new dates and price on the agreement, the terms carry the sentence, and no re-sign request is sent.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_agreement_wording.sql"
  },
  {
   "id": "REQ-201",
@@ -3693,11 +3693,11 @@
   "id": "REQ-372",
   "title": "Admin edits an agreement directly, with versions",
   "area": "Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)",
-  "status": "not started",
+  "status": "done",
   "asked": "Oct 28 (chat turns 2285, 2320, 2325; date inferred)",
   "done_when": "Admin edits a field and a clause with a reason; the version and audit show; a signed agreement stays signed and no re-sign request is sent; a core clause cannot be removed; a test covers each case.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_agreement_wording.sql"
  },
  {
   "id": "REQ-373",
@@ -7460,6 +7460,26 @@
   "test": "supabase/tests/99_company_doc_cosign.sql"
  },
  {
+  "id": "REQ-797",
+  "title": "The portal top bar has few buttons; the rest sit in one menu",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 04:30 UTC (Dec 5 11:30 PM Toronto)",
+  "done_when": "at 375 and 1440 wide, every portal's top bar has the Menu button and no Sound, What's new, Guide me or Sign out button of its own.",
+  "reason": "web/src/components/AccountMenu.tsx (one Menu button in Admin, staff, owner, investor and renter), web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/features/guide-me/GuideMe.tsx (Guide and Guide me are one button), web/src/features/whats-new/WhatsNew.tsx (sho...",
+  "test": "web/tests/e2e/account-tools.spec.ts, top-bar.spec.ts (need the e2e server); web/src/features/guides/upkeep.test.ts"
+ },
+ {
+  "id": "REQ-813",
+  "title": "The bottom buttons stay pinned to the bottom of the screen on a phone",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 04:34 UTC (Dec 5 11:34 PM Toronto)",
+  "done_when": "at 375 wide in Admin, staff and field the Call button and the prompt are both fully visible and do not overlap, and the last line of a page can be scrolled clear of them.",
+  "reason": "web/src/styles/stuck.css (the Call button, the Stuck? prompt and the page's bottom room on a phone)",
+  "test": ""
+ },
+ {
   "id": "REQ-783",
   "title": "Releases stay fast: small trains, a gate for each branch, a nightly full run, date-safe tests",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -7644,9 +7664,19 @@
   "title": "The model's name sits behind the first photo of every car, and an Admin can set the word",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "in progress",
-  "asked": "Dec 6",
-  "done_when": "every live car's first photo shows its name at 375 and 1440 on the home rail, /cars, car pages, SEO pages and the offer screen; the AMG GT C reads GTC; a test fails when the cover has no name layer or is not the side view.",
+  "asked": "Dec 4 11:54",
+  "done_when": "the server's AI log shows only the local provider for every feature; a person's request starts within one running call; photo sorting finishes photos instead of timing out; a test covers the order and the queue.",
   "reason": "web/src/features/listing/studio-composite.ts (the cover's room carries the name), web/src/server/cover-names.ts (redraws every existing cover), web/src/app/api/listing/recompose/route.ts, migrations/6120_req808_cover_name.sql (vehicles.lettering_name), web/src/feature...",
   "test": "supabase/tests/99_req808_cover_name.sql, web/src/features/listing/recompose.test.ts, web/src/features/car/studio.test.ts"
+ },
+ {
+  "id": "REQ-784",
+  "title": "Team WhatsApp group and staff portal access must match both ways",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 5 09:23",
+  "done_when": "one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.",
+  "reason": "not started",
+  "test": "to be added with the work"
  }
 ]
