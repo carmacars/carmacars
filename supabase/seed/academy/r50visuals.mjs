@@ -552,6 +552,9 @@ function build() {
   add('r795-practice',
     S('See it: a practice run', 'Open Academy, press a run, do the steps on the copy of the screen, then back to the academy.',
       flow('A practice run', [['doc', 'Open a run'], ['check', 'Do each step'], ['star', 'Practice done']])));
+  add('r795-short-booking-screens',
+    S('See it: the shorter booking screens', 'Read the summary first, open only the fold you need, compare protection side by side, and answer a request in three steps.',
+      flow('A shorter booking', [['gauge', 'To do by area'], ['doc', 'The Overview summary'], ['swap', 'Switch protection'], ['check', 'Answer in three steps']])));
   return V;
 }
 
