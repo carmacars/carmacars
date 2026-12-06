@@ -209,10 +209,14 @@ select test.eq('2 both fixes use a whitelisted action',
 select test.eq('2 the pool alerts of the heal agent match the server fix',
   (select 'db_pool_busy' ~ match_key and 'db_pool_timeouts' ~ match_key and 'db_connections' !~ match_key from heal_playbooks where key = 'server.db-pool'), true);
 
--- 99: REQ-795 hotfix (6230): the train 3 academy sections never hold a person who finished their path.
-select test.eq('every r782 and r795 section is optional', (select count(*)::int from academy_sections where (slug like 'r782-%' or slug like 'r795-%') and not optional), 0);
-select test.eq('an optional section counts as passed for anyone', (select count(*)::int from academy_sections s where s.slug like 'r795-%' and not app.academy_passed(gen_random_uuid(), s.id)), 0);
-
+-- 99: REQ-795 hotfix (6230): a section added to a path never holds a person who had finished the rest of it.
+select test.eq('a pair with no grandfather row is not passed', (select app.academy_passed(gen_random_uuid(), (select id from academy_sections where slug = 'r795-meetings'))), false);
+do $$ declare u uuid := (select id from users limit 1); s uuid := (select id from academy_sections where slug = 'r795-meetings'); begin
+  delete from academy_grandfathered where user_id = u and section_id = s;
+  perform set_config('test.g6230', u::text, false);
+  insert into academy_grandfathered (user_id, section_id) values (u, s);
+end $$;
+select test.eq('a grandfathered pair is passed', app.academy_passed(current_setting('test.g6230')::uuid, (select id from academy_sections where slug = 'r795-meetings')), true);
 
 -- ================================================================ 3. the nearest-cities box of the rent-vs-own page (6211)
 -- every point within the delivery reach of the origin, in 360 directions and at 4 distances, lies inside the box the page reads
