@@ -177,12 +177,8 @@ delete from heal_playbooks where key like 'test.heal-%' or created_by = test.id(
 
 -- 99: REQ-795 hotfix (6230): a section added to a path never holds a person who had finished the rest of it.
 select test.eq('a pair with no row is not passed', (select app.academy_passed(gen_random_uuid(), (select id from academy_sections where slug = 'r795-meetings'))), false);
-do $$ declare u uuid := (select id from users limit 1); s uuid := (select id from academy_sections where slug = 'r795-meetings'); begin
-  delete from academy_grandfathered where user_id = u and section_id = s;
-  perform set_config('test.u', u::text, false);
-  insert into academy_grandfathered (user_id, section_id) values (u, s);
-end $$;
-select test.eq('a grandfathered pair is passed', app.academy_passed(current_setting('test.u')::uuid, (select id from academy_sections where slug = 'r795-meetings')), true);
+insert into academy_grandfathered (user_id, section_id) select test.id('heal_admin'), id from academy_sections where slug = 'r795-meetings' on conflict do nothing;
+select test.eq('a grandfathered pair is passed', app.academy_passed(test.id('heal_admin'), (select id from academy_sections where slug = 'r795-meetings')), true);
 
 -- 99_req829_busy_errors: the promo job and the "busy" errors of Dec 6 (6210).
 
