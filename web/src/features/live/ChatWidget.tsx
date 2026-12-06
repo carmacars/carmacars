@@ -229,7 +229,7 @@ export function ChatWidget() {
     : conv.status === 'waiting' ? (conv.offline ? 'Our team is away. Leave your details below.' : 'A person will reply shortly')
     : conv.status === 'closed' ? 'This chat has ended' : 'The CarmaCars assistant. Ask for a person any time.';
   const needContact = conv && conv.status === 'waiting' && conv.offline && !conv.has_contact;
-  // REQ-829: the contact prompt never shows right after the first message. It waits until the visitor got an answer from the
+  // REQ-830: the contact prompt never shows right after the first message. It waits until the visitor got an answer from the
   // assistant or a person (a one-line bar they can dismiss); the form opens only when they tap it, or at once when we must
   // have it (the team is away, or nobody answered for 5 minutes).
   const mustContact = !!conv && conv.status !== 'closed' && !conv.has_contact && (needContact || msgs.some((m) => m.sender === 'system' && m.body.startsWith(NO_REPLY_NOTICE)));

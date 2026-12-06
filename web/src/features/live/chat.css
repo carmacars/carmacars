@@ -55,6 +55,7 @@
   .ccw { right: 12px; bottom: 12px; }
   .ccw-panel { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; border-radius: 0; border: 0; }
   .ccw-actions { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .ccw-launch[aria-expanded='true'] { display: none; } /* the full-screen panel has its own close button; the round button covered Send */
   .ccw-launch span:not(.ccw-badge) { display: none; }
   .ccw-launch { width: 56px; height: 56px; padding: 0; justify-content: center; }
 }
