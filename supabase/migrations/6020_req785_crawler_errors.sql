@@ -53,12 +53,17 @@ declare
   v_problems jsonb := '[]'::jsonb;
   v_paths jsonb;
   n int := 0;
+  v_m timestamptz;
   v_int constant text := '^[0-9]{1,9}$';
 begin
   if jsonb_typeof(p) = 'array' then
     for t in select x from jsonb_array_elements(p) x limit 60 loop
       continue when coalesce(t.x ->> 'm', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:00(\.000)?Z$' or coalesce(t.x ->> 'e', '') not in ('google', 'bing');
-      continue when (t.x ->> 'm')::timestamptz < p_now - interval '3 hours' or (t.x ->> 'm')::timestamptz > p_now + interval '5 minutes';
+      begin
+        v_m := (t.x ->> 'm')::timestamptz;
+      exception when others then continue;   -- a minute like 25:00 is skipped, never the whole batch
+      end;
+      continue when v_m < p_now - interval '3 hours' or v_m > p_now + interval '5 minutes';
       continue when not (coalesce(t.x ->> 'hits', '') ~ v_int and coalesce(t.x ->> 'e5xx', '0') ~ v_int and coalesce(t.x ->> 'busy', '0') ~ v_int
         and coalesce(t.x ->> 'down', '0') ~ v_int and coalesce(t.x ->> 'app', '0') ~ v_int and coalesce(t.x ->> 'aborted', '0') ~ v_int
         and coalesce(t.x ->> 'slow', '0') ~ v_int and coalesce(t.x ->> 'copies', '0') ~ v_int and coalesce(t.x ->> 'ms_sum', '0') ~ '^[0-9]{1,15}$'
@@ -69,7 +74,7 @@ begin
                where jsonb_typeof(q) = 'array' and q ->> 0 like '/%' and coalesce(q ->> 1, '') ~ '^[0-9]{1,3}$' and coalesce(q ->> 2, '') ~ v_int limit 10) z;
       -- the same minute read again (the agent reads the last 3 minutes of the log) replaces itself
       insert into crawler_minutes (minute, engine, hits, e5xx, busy, down, app, aborted, slow, copies, ms_sum, ms_max, paths)
-      values ((t.x ->> 'm')::timestamptz, t.x ->> 'e', (t.x ->> 'hits')::int, coalesce((t.x ->> 'e5xx')::int, 0), coalesce((t.x ->> 'busy')::int, 0),
+      values (v_m, t.x ->> 'e', (t.x ->> 'hits')::int, coalesce((t.x ->> 'e5xx')::int, 0), coalesce((t.x ->> 'busy')::int, 0),
               coalesce((t.x ->> 'down')::int, 0), coalesce((t.x ->> 'app')::int, 0), coalesce((t.x ->> 'aborted')::int, 0), coalesce((t.x ->> 'slow')::int, 0),
               coalesce((t.x ->> 'copies')::int, 0), coalesce((t.x ->> 'ms_sum')::bigint, 0), coalesce((t.x ->> 'ms_max')::int, 0), v_paths)
       on conflict (minute, engine) do update set hits = excluded.hits, e5xx = excluded.e5xx, busy = excluded.busy, down = excluded.down,

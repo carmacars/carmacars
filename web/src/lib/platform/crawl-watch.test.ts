@@ -56,3 +56,13 @@ test('safePath keeps URL-safe characters only, so a logged path can never close 
   assert.equal(safePath("/x$heal$'; drop table users;--"), '/x_heal____drop_table_users_--');
   assert.equal(safePath('/a'.repeat(300)).length, 200);
 });
+
+test('Rewarm does not queue a path again within its cool-down', () => {
+  const r = new Rewarm(10, 1000, 60_000);
+  r.add('carmacars.ca/a', T);
+  assert.deepEqual(r.take(1, T + 1000), ['carmacars.ca/a']);
+  r.add('carmacars.ca/a', T + 2000);
+  assert.equal(r.size, 0, 'still cooling down');
+  r.add('carmacars.ca/a', T + 61_001);
+  assert.equal(r.size, 1, 'queued again after the cool-down');
+});

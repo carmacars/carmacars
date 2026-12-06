@@ -136,10 +136,11 @@ fi
 # The website logs one "[web] crawl {json}" line a minute with crawler traffic (web/src/lib/platform/crawl-watch.ts). The last
 # 3 minutes are read (a minute read twice replaces itself); the database keeps them and answers the problems of the last 10
 # minutes (app.heal_agent_crawl), added to this report so the engine opens incidents and runs the fixes.
-crawl=$(docker logs --since 3m carmacars-web 2>/dev/null | sed -n 's/^\[web\] crawl \({.*}\)$/\1/p' | tail -n 20 | paste -sd, -)
-cproblems=$(dbq <<SQL
+crawl=$(docker logs --since 3m carmacars-web 2>/dev/null | grep -E '^\[web\] crawl \{"m":"[0-9TZ:.-]+","e":"(google|bing)",[^$;\\]*\}$' | sed 's/^\[web\] crawl //' | tail -n 20 | paste -sd, -)
+# the minutes go in as a psql variable (:'crawl'), never spliced into the SQL text
+cproblems=$(dbq -v crawl="[${crawl}]" <<'SQL'
 set role heal_agent;
-select coalesce((select string_agg(x::text, ',') from jsonb_array_elements(app.heal_agent_crawl(\$heal\$[${crawl}]\$heal\$::jsonb) -> 'problems') x), '');
+select coalesce((select string_agg(x::text, ',') from jsonb_array_elements(app.heal_agent_crawl(:'crawl'::jsonb) -> 'problems') x), '');
 SQL
 ) || { log "the crawler minutes were refused"; cproblems=""; }
 [ -n "$cproblems" ] && problems+=("$cproblems")

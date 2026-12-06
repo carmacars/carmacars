@@ -58,20 +58,20 @@ crawl_case() {
 R="$root"
 case "\$1" in
   inspect) case "\$*" in *carmacars-web*) echo healthy ;; *supabase-caddy*) echo true ;; *) exit 1 ;; esac ;;
-  logs) case "\$*" in *carmacars-web*) printf '%s\n' '[web] ready on :3000' '[web] crawl {"m":"2026-12-06T01:00:00.000Z","e":"google","hits":3,"busy":1}' ;; esac ;;
+  logs) case "\$*" in *carmacars-web*) printf '%s\n' '[web] ready on :3000' '[web] crawl {"m":"2026-12-06T01:00:00.000Z","e":"google","hits":3,"busy":1}' '[web] crawl {"m":"2026-12-06T01:00:00.000Z","e":"google","x":"\$heal\$; drop table users"}' ;; esac ;;
   exec) case "\$*" in *"select 1"*) echo 1 ;; *" -c "*) echo 0 ;;
-          *) sql=\$(cat); echo "\$sql" >> "\$R/sql"
+          *) sql=\$(cat); echo "\$sql" >> "\$R/sql"; echo "ARGS \$*" >> "\$R/sql"
              case "\$sql" in *heal_agent_crawl*) echo '{"key":"crawler_busy","title":"Busy","state":"busy"}' ;; esac ;; esac ;;
   *) exit 1 ;;
 esac
 FAKE
   chmod +x "$bin/docker"
   PATH="$bin:$PATH" CARMACARS_DIR="$root" timeout 30 bash "$HERE/heal-agent" > "$root/out" 2>&1
-  printf '%s %s\n' "$(grep -c 'heal_agent_crawl(\$heal\$\[{"m":"2026-12-06T01:00:00.000Z","e":"google","hits":3,"busy":1}\]' "$root/sql")" \
+  printf '%s %s\n' "$(grep -c 'crawl=\[{"m":"2026-12-06T01:00:00.000Z","e":"google","hits":3,"busy":1}\]$' "$root/sql")" \
     "$(grep -c '"problems":\[{"key":"crawler_busy"' "$root/sql")"
   rm -rf "$root"
 }
 read -r handed reported <<< "$(crawl_case)"
-check "crawler minutes: only the crawl line is handed to the database" "$handed" 1
+check "crawler minutes: only the clean crawl line is handed over, as a psql variable" "$handed" 1
 check "crawler minutes: the problem it answers joins the report" "$reported" 1
 exit $fail

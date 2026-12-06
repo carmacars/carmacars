@@ -50,7 +50,7 @@ import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/
 import { INBOUND_PATH, MAX_INBOUND_BYTES, SIGNATURE_HEADER, inboundSecret, routeInbound, verifyInbound } from '../src/lib/platform/inbound-email.ts';
 import { RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
-import { CrawlWatch, Rewarm, crawlEngine } from '../src/lib/platform/crawl-watch.ts';
+import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
 
 if (process.env.ENV_FILE) {
   for (const line of fs.readFileSync(process.env.ENV_FILE, 'utf8').split('\n')) {
@@ -161,12 +161,14 @@ const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), look
 const crawlWatch = new CrawlWatch();
 const rewarm = new Rewarm();
 setInterval(() => {
-  for (const row of crawlWatch.flush()) log(`crawl ${JSON.stringify(row)}`);
+  try { for (const row of crawlWatch.flush()) log(`crawl ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
   for (const k of rewarm.take(3)) {
-    const [h, p] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/'))];
-    const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html' }, timeout: 60_000 },
-      (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${p.slice(0, 120)}`); });
-    r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
+    try {
+      const [h, p] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/'))];
+      const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html' }, timeout: 60_000 },
+        (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${safePath(p).slice(0, 120)}`); });
+      r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
+    } catch { /* a path Node refuses to send is dropped */ }
   }
 }, 30_000).unref();
 const guardOn = env.SCRAPER_GUARD !== '0';
@@ -194,7 +196,8 @@ function sendHtml(res, o) {
   const body = Buffer.from(addNonce(raw.toString('utf8'), nonce));
   htmlHeaders(h, o, nonce);
   h['content-length'] = String(body.length);
-  if (h[STALE_HEADER] !== undefined) res.crawlCopy = true;
+  // REQ-785: a kept copy sent because the app failed or was slow (not the crawler lane's routine copy)
+  if (h[STALE_HEADER] === 'busy' || h[STALE_HEADER] === 'slow' || h[STALE_HEADER] === 'error') res.crawlCopy = true;
   res.writeHead(status, h); res.end(method === 'HEAD' ? undefined : body);
 }
 
@@ -457,6 +460,8 @@ async function handle(req, res) {
   req.pipe(up);
 }
 
+const PRIVATE_PREFIX = /^\/(api|admin|staff|account|owner|investor|book|sign|auth|partners\/portal|_next|files|d|r|go)(\/|$)/;
+const publicPage = (p) => !PRIVATE_PREFIX.test(p) && /^\/[A-Za-z0-9/._~%-]*$/.test(p);
 /** REQ-785: what a verified crawler got, counted when the answer ends or the crawler hangs up. */
 function watchCrawler(req, res) {
   const ua = String(req.headers['user-agent'] || '');
@@ -473,7 +478,8 @@ function watchCrawler(req, res) {
       const host = String(req.headers.host || '');
       const p = String(req.url || '/').split('?')[0];
       crawlWatch.record({ engine, status, ms, path: p, aborted, cause: status >= 500 ? (res.crawlCause ?? 'app') : null, copy: res.crawlCopy === true });
-      if ((status >= 500 || aborted) && req.method === 'GET' && !String(req.url || '').includes('?') && host && !host.includes('/')) rewarm.add(`${host}${p}`);
+      // only a public page a crawler may read (the long-tail and core pages), never the API, portals or sign-in
+      if ((status >= 500 || aborted) && req.method === 'GET' && !String(req.url || '').includes('?') && host && !host.includes('/') && publicPage(p)) rewarm.add(`${host}${p}`);
     }, () => undefined);
   });
 }

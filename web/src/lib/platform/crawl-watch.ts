@@ -20,7 +20,7 @@ export interface CrawlMinute {
   app: number;
   aborted: number;
   slow: number;         // answered, but in SLOW_MS or more
-  copies: number;       // a kept copy answered (the app failed or was slow): good for the crawler, counted to see the strain
+  copies: number;       // a kept copy answered because the app failed or was slow (busy, slow, error): counted to see the strain
   ms_sum: number;
   ms_max: number;
   paths: Array<[string, number, number]>; // [path, status, count] of the failed answers, the most first, at most MAX_PATHS
@@ -91,16 +91,22 @@ export class CrawlWatch {
  *  the server does on its own). At most `max` waiting, each path once, given out a few at a time. */
 export class Rewarm {
   private q = new Map<string, number>();
+  private done = new Map<string, number>();
   private max: number;
   private delayMs: number;
-  constructor(max = 50, delayMs = 120_000) { this.max = max; this.delayMs = delayMs; }
+  private coolMs: number;
+  constructor(max = 50, delayMs = 120_000, coolMs = 1_800_000) { this.max = max; this.delayMs = delayMs; this.coolMs = coolMs; }
+  /** A path rendered again in the last coolMs is not queued again (a page that keeps failing is not hit every 2 minutes). */
   add(key: string, now = Date.now()): void {
+    const last = this.done.get(key);
+    if (last !== undefined && now - last < this.coolMs) return;
     if (this.q.has(key) || this.q.size >= this.max) return;
     this.q.set(key, now + this.delayMs);
   }
   take(n: number, now = Date.now()): string[] {
     const out: string[] = [];
-    for (const [k, at] of this.q) { if (out.length >= n) break; if (at <= now) { out.push(k); this.q.delete(k); } }
+    for (const [k, at] of this.q) { if (out.length >= n) break; if (at <= now) { out.push(k); this.q.delete(k); this.done.set(k, now); } }
+    for (const [k, at] of this.done) { if (now - at >= this.coolMs) this.done.delete(k); else break; }
     return out;
   }
   get size(): number { return this.q.size; }

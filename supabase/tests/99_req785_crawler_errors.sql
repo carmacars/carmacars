@@ -25,6 +25,8 @@ select test.eq('1 a bad minute, an old minute, an unknown engine and a non-numbe
   (app.heal_agent_crawl(jsonb_build_array(
      test.crawl_row(1, 'google', '{"m": "yesterday"}'), test.crawl_row(300, 'google', '{}'), test.crawl_row(1, 'yandex', '{}'),
      test.crawl_row(1, 'google', '{"hits": "1; drop table users"}'))) ->> 'stored'), '0');
+select test.eq('1 an impossible minute (month 13, hour 25) is skipped and the rest of the batch is kept',
+  (app.heal_agent_crawl(jsonb_build_array(test.crawl_row(1, 'google', '{"m": "2026-13-01T25:00:00Z"}'), test.crawl_row(1, 'bing', '{}'))) ->> 'stored'), '1');
 select app.heal_agent_crawl(jsonb_build_array(test.crawl_row(3, 'google', '{"e5xx": 1, "app": 1, "paths": [["/rent/a", 500, 1], ["javascript:x", 500, 1], ["/rent/b", "x", 1]]}')));
 select test.eq('1 only paths that start with / and have a numeric status are kept',
   (select paths::text from crawler_minutes where minute = test.crawl_m(3)::timestamptz and engine = 'google'), '[["/rent/a", 500, 1]]');
