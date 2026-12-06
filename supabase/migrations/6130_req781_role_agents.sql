@@ -360,3 +360,7 @@ grant execute on function app.agent_path(text), app.agent_academy(text, uuid), a
   app.agent_set_role(uuid, text, uuid, boolean, text, integer), app.agent_cancel(uuid, uuid, boolean),
   public.server_agent_op(text, text, jsonb, text), public.server_agent_overview(uuid), public.server_agent_ask(uuid, text, text, text), public.server_agent_undo(uuid, uuid),
   public.server_agent_set_role(uuid, text, uuid, boolean, text, integer), public.server_agent_cancel(uuid, uuid, boolean) to service_role;
+
+-- the two trigger functions: the server role runs every function in app (06, 08, 09 tests)
+revoke all on function app.agent_chat_escalated(), app.agent_auto_reply_handoff() from public, anon, authenticated;
+grant execute on function app.agent_chat_escalated(), app.agent_auto_reply_handoff() to service_role;
