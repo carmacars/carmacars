@@ -69,7 +69,7 @@ export const SECTION_ICON: Partial<Record<DepthSectionId, string>> = {
   performance: 'gauge', fuel: 'fuel', tires: 'wheel', oil: 'drop', estimates: 'clock', maintenance: 'wrench', issues: 'shield', photos: 'camera', parking: 'pin', gas: 'fuel', score: 'star',
   ratings: 'star', places: 'pin', events: 'calendar', colours: 'palette', generations: 'clock', value: 'dollar', cars: 'dollar', services: 'sparkle', travel: 'route',
   tolls: 'receipt', production: 'fleet', competitors: 'car', renters: 'users', trims: 'key', features: 'check', seats: 'seat', luggage: 'bag', ev: 'plug', transit: 'plane',
-  requirements: 'card', addons: 'flower', related: 'arrow'
+  requirements: 'card', addons: 'flower', related: 'arrow', logistics: 'route', compare: 'check', car: 'gauge', costs: 'dollar', 'driving-score': 'star', 'luggage-fit': 'bag', 'who-for': 'users', rivals: 'car'
 };
 
 const T = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -309,7 +309,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const rated = years.filter((y) => ok(ev ? y.kwh100 : y.l100));
     const chart = rated.length > 1 ? { caption: `${x.make} ${x.model}: best combined rating by model year (${ev ? 'kWh' : 'L'}/100 km, lower uses less)`,
       bars: rated.map((y) => { const v = (ev ? y.kwh100 : y.l100)!; return { label: String(y.year), value: v, text: n1(v) }; }) } : undefined;
-    const gstats: DepthStat[] = years.length ? [{ value: String(years.length), label: years.length === 1 ? 'Model year since 2005' : 'Model years since 2005', icon: 'calendar' }, { value: `${years[0]!.year} to ${years[years.length - 1]!.year}`, label: 'Years', icon: 'clock' }] : [];
+    const gstats: DepthStat[] = years.length ? [{ value: String(years.length), label: years.length === 1 ? 'Model year since 2005' : 'Model years since 2005', icon: 'calendar' }, ...(years.length > 1 ? [{ value: `${years[0]!.year} to ${years[years.length - 1]!.year}`, label: 'Years', icon: 'clock' }] : [])] : [];
     if (gens.length) gstats.unshift({ value: String(gens.length), label: gens.length === 1 ? 'Generation' : 'Generations', icon: 'fleet' });
     if (paras.length) add({ id: 'generations', heading: `${x.make} ${x.model}: generations and years`, paras, chart, stats: gstats });
   }
@@ -352,7 +352,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     const on407 = !!cf?.highways.some((h) => /407/.test(h));
     const paras = [T(`Highway 407 ETR has no toll booths: it bills by plate after the trip. On a ${f.brand} rental the toll is yours${f.tollFeeCents ? `, plus ${money(f.tollFeeCents)} for each toll invoice we pass on` : ''}.${on407 ? ` The 407 runs through ${p!.kind === 'neighbourhood' && p!.parentCity ? p!.parentCity : where}.` : ''}`)];
     if (cf) paras.push(T(`Highways through ${p!.kind === 'neighbourhood' && p!.parentCity ? p!.parentCity : where}: ${list(cf.highways)}.`));
-    add({ id: 'tolls', heading: `Tolls${where ? ` around ${where}` : ''}`, paras, stats: [{ value: on407 ? 'Yes' : 'Nearby', label: '407 ETR, billed by plate', icon: 'receipt' },
+    add({ id: 'tolls', heading: `Tolls${where ? ` around ${where}` : ''}`, paras, stats: [{ value: '407 ETR', label: on407 ? 'Runs through it, billed by plate' : 'Billed by plate, no toll booths', icon: 'receipt' },
       ...(f.tollFeeCents ? [{ value: money(f.tollFeeCents), label: 'Per toll invoice we pass on', icon: 'dollar' }] : []), ...(cf ? [{ value: String(cf.highways.length), label: cf.highways.length === 1 ? 'Highway through it' : 'Highways through it', icon: 'route' }] : [])] });
     attr.push(`407 ETR tolls: ${ETR407.source}`);
     if (cf) attr.push(`Highways: ${cf.source}`);

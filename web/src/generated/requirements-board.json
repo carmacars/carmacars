@@ -7610,7 +7610,7 @@
   "test": "to be added with the work"
  },
  {
-  "id": "REQ-815",
+  "id": "REQ-809",
   "title": "An event page's venue can be corrected in Admin",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "done",
@@ -7688,5 +7688,15 @@
   "done_when": "a code text to the phone service line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.",
   "reason": "migrations/6140_req814_automated_senders.sql, migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts",
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
+ },
+ {
+  "id": "REQ-815",
+  "title": "SEO pages are organized visual data layouts, not a wall of questions",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 05:58",
+  "done_when": "CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.",
+  "reason": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections....",
+  "test": ""
  }
 ]

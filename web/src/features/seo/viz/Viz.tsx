@@ -16,7 +16,7 @@ export function VizStats({ items, glance }: { items: DepthStat[]; glance?: boole
   return (
     <ul className={`vz-stats${glance ? ' vz-stats--glance' : ''}`} data-testid={glance ? 'viz-glance' : 'viz-stats'}>
       {items.map((x) => (
-        <li key={`${x.label}|${x.value}`} className="vz-stat">
+        <li key={`${x.label}|${x.value}`} className="vz-stat" data-text={!/^[$US]*[\d.,]+$/.test(x.value) ? 'yes' : undefined}>
           <span className="vz-stat__ico"><Ico name={icon(x.icon)} /></span>
           <span className="vz-stat__v"><b className="num">{x.value}</b>{x.unit && <small>{x.unit}</small>}</span>
           <span className="vz-stat__l">{x.label}</span>
@@ -122,5 +122,9 @@ export function VizSpecs({ rows }: { rows: string[][] }) {
 /** Links as chips. */
 export function VizChips({ links, label }: { links: Array<{ href: string; label: string }>; label: string }) {
   if (!links.length) return null;
-  return <nav aria-label={label}><ul className="vz-chips">{links.map((l) => <li key={l.href}><Link prefetch={false} href={l.href}>{l.label}<Ico name="arrow" /></Link></li>)}</ul></nav>;
+  const chip = (l: { href: string; label: string }) => <li key={l.href}><Link prefetch={false} href={l.href}>{l.label}<Ico name="arrow" /></Link></li>;
+  // a long list shows 8 and keeps the rest one tap away (in the page either way)
+  return <nav aria-label={label}><ul className="vz-chips">{links.slice(0, 8).map(chip)}</ul>
+    {links.length > 10 && <details className="vz-more"><summary>All {links.length}</summary><ul className="vz-chips">{links.slice(8).map(chip)}</ul></details>}
+    {links.length > 8 && links.length <= 10 && <ul className="vz-chips">{links.slice(8).map(chip)}</ul>}</nav>;
 }

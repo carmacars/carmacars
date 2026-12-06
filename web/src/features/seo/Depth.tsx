@@ -3,6 +3,7 @@ import { Ico, isKitIcon } from './kit/icons';
 import { LuggageFit } from './LuggageFit';
 import { VizChart, VizChips, VizGauge, VizSpecs, VizStats, VizSwatches, VizTimeline } from './viz/Viz';
 import type { DepthSection, DepthStat, DepthText } from './depth';
+import { SECTION_ICON } from './vehicle-sections';
 
 // The depth sections on a page (release 35, part M), rendered on the server with no client code.
 // REQ-815 (the owner, Dec 6: the pages "look like just a bunch of FAQs ... make it more aesthetic"): a board of data cards
@@ -19,7 +20,7 @@ export function DepthSections({ d, look = 'hub', faq = false }: { d: DepthText; 
   const glance: DepthStat[] = [];
   for (const s of d.sections) for (const x of s.stats ?? []) {
     const k = `${x.label}|${x.value}`;
-    if (x.key && !seen.has(k) && glance.length < 8) { seen.add(k); glance.push({ ...x, icon: x.icon ?? s.icon }); }
+    if (x.key && !seen.has(k) && glance.length < 8) { seen.add(k); glance.push({ ...x, icon: x.icon ?? s.icon ?? SECTION_ICON[s.id] }); }
   }
   const score = d.sections.find((s) => s.gauge)?.gauge;
   return (
@@ -42,6 +43,9 @@ const isPairs = (t: DepthSection['table']) => !!t && t.head.length === 2 && t.ro
 
 function Card({ s }: { s: DepthSection }) {
   const id = `h-depth-${s.id}`;
+  // the place and hub pages' sections carry no icon of their own: the vehicle pages' icon for the same topic
+  const ic = s.icon ?? SECTION_ICON[s.id];
+  const icon = isKitIcon(ic) ? ic : 'sparkle';
   const pairs = isPairs(s.table);
   const covered = new Set((s.stats ?? []).map((x) => x.label.toLowerCase()));
   const specRows = pairs ? s.table!.rows.filter((r) => !covered.has(r[0]!.toLowerCase())) : [];
@@ -57,7 +61,7 @@ function Card({ s }: { s: DepthSection }) {
   return (
     <section className={`vz-card${wide ? ' vz-card--wide' : ''}`} aria-labelledby={id} data-depth-section={s.id}>
       <header className="vz-card__head">
-        <span className="vz-card__ico" aria-hidden="true"><Ico name={isKitIcon(s.icon) ? s.icon : 'sparkle'} /></span>
+        <span className="vz-card__ico" aria-hidden="true"><Ico name={icon} /></span>
         <h2 id={id}>{head}</h2>
       </header>
       {s.gauge && <VizGauge {...s.gauge} />}
