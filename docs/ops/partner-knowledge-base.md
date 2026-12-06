@@ -55,7 +55,7 @@ the same site.
 
 ## 4. Money flow
 
-- **Renters pay** by card through Helcim (Stripe closed the old account; see `docs/ops/helcim-setup.md`) or by Interac
+- **Renters pay** by card through Airwallex (see `docs/ops/airwallex-setup.md`) or by Interac
   e-Transfer. Cards are held for the deposit and charged for the booking.
 - **Deposit** is a card hold on the pickup day, kept as a hold until return. A hold lapses after about a week; the system
   renews it.
