@@ -3,6 +3,9 @@
 -- limit; the sitemap files read the stored rows (no photo built per request), the same rows as sitemap_all. Fixtures
 -- start with "h48s"; they are removed at the end and the stores refreshed again.
 select test.suite('99 r50h2 sitemap stored rows (5321)');
+-- 5491 (REQ-680) switched every region on; the fixtures below put places in other provinces, which production no longer
+-- holds, so this suite runs from the Ontario-only state and switches every region on again at its end
+update place_regions set is_enabled = (code = 'CA-ON') where is_enabled <> (code = 'CA-ON');
 
 insert into places (parent_id, kind, region_id, lat, lng, population, slug, name, country)
 select (select id from places where slug = 'ontario'), case when g % 10 = 0 then 6 else 5 end,
@@ -78,13 +81,14 @@ select pg_temp.h48s_time('vehicle_tier_files_count', 'select public.vehicle_tier
 select pg_temp.h48s_time('vehicle_tier_sitemap first', 'select public.vehicle_tier_sitemap(1, -1, 600)');
 select pg_temp.h48s_time('vehicle_tier_sitemap last', 'select public.vehicle_tier_sitemap(public.vehicle_tier_files_count(), -1, 600)');
 select pg_temp.h48s_time('vehicle_sitemap makes', 'select public.vehicle_sitemap(''makes'')');
-select pg_temp.h48s_time('vehicle_sitemap trims', 'select public.vehicle_sitemap(''h48smk1-trims'')');
+select pg_temp.h48s_time('vehicle_sitemap years', 'select public.vehicle_sitemap(''h48smk1-years'')');
 select pg_temp.h48s_time('seo_content_epoch', 'select public.seo_content_epoch()');
 select pg_temp.h48s_time('hiring_roles_public', 'select public.hiring_roles_public()');
 select pg_temp.h48s_time('search_scope', 'select public.search_scope()');
 select pg_temp.h48s_time('crawler_guard', 'select public.crawler_guard()');
-select test.ok('the volume is production sized: over 80,000 places, 20,000 trims, 400,000 tier files, 75 cars with photos',
-  (select count(*) from places) > 80000 and (select count(*) from vehicle_catalog_trims) >= 20000 and public.vehicle_tier_files_count() > 400000
+-- REQ-678 (5992): the place files are (model year, Ontario place) pairs now, 10,000 model years here
+select test.ok('the volume is production sized: over 80,000 places, 10,000 model years, 15,000 place files, 75 cars with photos',
+  (select count(*) from places) > 80000 and (select count(*) from vehicle_catalog_years) >= 10000 and public.vehicle_tier_files_count() > 15000
   and (select count(*) from vehicle_photos ph join vehicles v on v.id = ph.vehicle_id where v.plate like 'HSQ%') > 5000);
 select test.eq('every sitemap read answers under the 8 s limit', (select string_agg(name || ': ' || err, '; ') from h48s_ms where err is not null), null::text);
 select test.ok('every sitemap read takes under 2 s', (select bool_and(ms < 2000) from h48s_ms),
@@ -129,3 +133,5 @@ delete from places where slug like 'h48s-p%';
 select app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.place_directory_refresh(), app.place_roots_refresh(), app.sitemap_rows_refresh();
 delete from tasks where task_type = 'sitemap_rows_stale';
 select test.ok('the job drops a car that left the site', not exists (select 1 from app.sitemap_rows_cache where path like '/cars/%' and path not in (select path from public.sitemap_all())));
+
+update place_regions set is_enabled = true where not is_enabled;

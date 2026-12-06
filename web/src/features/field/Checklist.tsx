@@ -16,6 +16,8 @@ import { depositAutoText } from '@/features/money/deposit-auto-text';
 import { money } from '@/lib/format';
 import { mergeAnswers, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
+import { SkipPhotos } from '@/features/handover/SkipPhotos';
+import { ReusePreview, type PreviewItem } from '@/features/handover/ReusePreview';
 import { NO_CHOICE, afterReturnText, choicePayload, choiceProblem, decisionText, type LateChoice } from '@/features/handover/late-return';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -121,6 +123,31 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
     } catch { setStop(`${reason}. No connection: the office was not told yet.`); }
   });
 
+  // REQ-684: the other side's photos, odometer and fuel for what is still blank; the note marks where they came from
+  const [reusing, startReuse] = useTransition();
+  const [prev, setPrev] = useState<{ items: PreviewItem[]; from: string; readings: string } | null>(null);
+  const showPreview = () => startReuse(async () => {
+    setReuseMsg(null);
+    const x = await fetch('/api/field/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: jobId, preview: true }), credentials: 'same-origin' })
+      .then((y) => y.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; booking_number?: string | null; odometer_km?: number | null; fuel_pct?: number | null;
+        items?: Array<{ i: number; shot: string; ok: boolean }>; left?: number };
+    if (!x.ok || !x.items) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
+    setPrev({ items: x.items.map((m) => ({ i: m.i, ok: m.ok, label: shotName(m.shot) })),
+      from: j.report_kind === 'return' ? 'this booking\'s check-in' : `the last check-out${x.booking_number ? ` (${x.booking_number})` : ''}`,
+      readings: `Odometer ${typeof x.odometer_km === 'number' ? `${x.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof x.fuel_pct === 'number' ? `${x.fuel_pct}%` : 'not recorded'}.${x.left ? ` ${x.left} shots would still be yours to take.` : ''}` });
+  });
+  const [reuseMsg, setReuseMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const reuse = () => startReuse(async () => {
+    setReuseMsg(null);
+    const x = await fetch('/api/field/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: jobId }), credentials: 'same-origin' })
+      .then((y) => y.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; added?: number; left?: number; odometer_km?: number | null; fuel_pct?: number | null; note?: string };
+    if (!x.ok) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
+    set({ ...(r.odometer_km ? {} : typeof x.odometer_km === 'number' ? { odometer_km: x.odometer_km } : {}), ...(r.fuel_pct !== undefined ? {} : typeof x.fuel_pct === 'number' ? { fuel_pct: x.fuel_pct } : {}),
+      notes: [r.notes, x.note].filter(Boolean).join(' ').slice(0, 1000) });
+    setPrev(null);
+    setReuseMsg({ ok: true, text: `${x.added} photo${x.added === 1 ? '' : 's'} added.${x.left ? ` ${x.left} still to take.` : ''} Check the odometer and fuel.` });
+    router.refresh();
+  });
   const photo = async (seq: number, shot: string, file: File | undefined, damage_label?: string) => {
     if (!file) return;
     const p = await preparePhoto(file);
@@ -209,8 +236,8 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
         <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${res ? ` (${money(res.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
           {ready && !depositOk && <strong className="small" data-testid="ready-deposit-missing">{' '}No deposit yet: take it now.</strong>}
           {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c))}</span>}
-          {ready && !depositOk && ready.deposit_link && <span className="small muted" data-testid="ready-deposit-link">{' '}{ready.deposit_link.texted_at
-            ? `The deposit link was texted ${linkWhen(ready.deposit_link.texted_at)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+          {ready && !depositOk && ready.deposit_link && <span className="small muted" data-testid="ready-deposit-link">{' '}{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
+            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
             : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</span>}
           {ready && !depositOk && res && j.job.status === 'in_progress' && <ResolveDeposit j={j} r={res} back={at.self} />}</Row>
         <li><button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()} data-testid="ready-refresh"><FdIcon name="retry" />Check again</button></li>
@@ -252,7 +279,19 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
         {pickup && (j.booking?.addons?.length ? <p className="small" data-testid="checklist-addons">Add-ons to put in the car: {j.booking.addons.map((a) => `${a.quantity > 1 ? `${a.quantity} x ` : ''}${a.name}`).join(', ')}{j.booking.prepaid_fuel ? '. Prepaid fuel: no fuel charge at the return.' : ''}</p>
           : j.booking?.extras?.length ? <p className="small">Extras ordered: {j.booking.extras.join(', ')}</p> : null)}
       </div>) },
-    { id: 'photos', title: 'Photos', ok: shotsDone === required.length, need: `Photos (${required.length - shotsDone} left)`, body: <Shots j={j} has={has} q={q} photo={photo} /> },
+    { id: 'photos', title: 'Photos', ok: shotsDone === required.length, need: `Photos (${required.length - shotsDone} left)`, body: <>
+      <Shots j={j} has={has} q={q} photo={photo} />
+      {/* REQ-684: a car not driven since the other side's report: use its photos for the shots not taken yet */}
+      {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && shotsDone < required.length && (
+        <div className="stack">
+          <button className="btn btn--ghost fd-wide" type="button" disabled={reusing || !!prev} onClick={showPreview} data-testid="ck-reuse"
+            title={reusing ? 'Working' : undefined}>{reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'}</button>
+          {prev && <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview"
+            thumb={(i) => `/api/field/reuse?job=${encodeURIComponent(jobId)}&i=${i}`} onUse={reuse} onCancel={() => setPrev(null)} />}
+          {reuseMsg && <p className={`small${reuseMsg.ok ? '' : ' ad-late'}`} role={reuseMsg.ok ? 'status' : 'alert'} data-testid="ck-reuse-msg">{reuseMsg.text}</p>}
+        </div>)}
+      {/* REQ-558: no photos now: record this check-in or check-out and add them later (a report already recorded that way is in that mode) */}
+      {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && <SkipPhotos booking={j.booking.booking_number} kind={j.report_kind} km={r.odometer_km ? String(r.odometer_km) : ''} fuel={r.fuel_pct !== undefined ? String(r.fuel_pct) : ''} testId="ck-skip-photos" refresh={[]} />}</> },
     { id: 'damage', title: pickup ? 'Damage' : 'Damage, compared with pickup', ok: closeupsMissing.length === 0, need: 'Damage close-up', body: (
       <details className="fd-more" open={newDamage || (!pickup && (j.pickup?.damages ?? []).length > 0) || undefined}>
         <summary data-testid="damage-open">{newDamage ? `New damage: ${damages.filter((d) => d.is_new).length}` : 'No new damage. Found some? Add it here'}</summary>

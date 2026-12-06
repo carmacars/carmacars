@@ -173,7 +173,7 @@ export const ownerCityFaq = (name: string): Faq[] => [
   { question: 'When are owners paid?', answer: 'On the {{payoutDay}} of each month, for the month before, with a statement per car.' },
   { question: 'Is there a minimum term?', answer: 'No. You give {{exitNotice}} notice to leave.' }];
 
-export const chauffeurCityTitle = (name: string) => `Chauffeur service in ${name}, by the hour | {{brand}}`;
+export const chauffeurCityTitle = (name: string) => `Hire a chauffeur in ${name}: driver and luxury car | {{brand}}`;
 export const ownerCityTitle = (name: string) => `List your car for rent in ${name} | {{brand}}`;
 export const chauffeurCityLead = (name: string) => `A professional driver and a luxury car or van by the hour for ${name}: airport runs, weddings, nights out and business. {{chMin}} hours minimum. We confirm the vehicle and the price before you pay.`;
 export const ownerCityLead = (name: string) => `Own a car in ${name}? List it with {{brand}}. We find the renters, check their licences, hand over the keys and collect the money, and you are paid on the {{payoutDay}} of each month.`;

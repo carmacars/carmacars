@@ -10,14 +10,8 @@ import { linkSecret } from '@/server/links';
 import { runListingWorker, type Claim, type RunSummary } from '@/features/listing/worker';
 import { visionModel } from '@/integrations/vision';
 import { MARK_PROMPT, MARK_SYSTEM, parseMarks, type MarkBox } from '@/features/listing/photo-sort';
-import { PLATE_AUTO_PROMPT_GEMINI, PLATE_AUTO_SCHEMA, PLATE_AUTO_SYSTEM, plateAutoPrompt } from '@/features/listing/plate-auto';
+import { PLATE_AUTO_SCHEMA, PLATE_AUTO_SYSTEM, plateAutoPrompt } from '@/features/listing/plate-auto';
 import { SORT_PROMPT, SORT_SYSTEM, parseSort } from '@/features/listing/photo-sort';
-import { GEMINI_DEFAULT_MODEL as GEMINI_VISION_DEFAULT, geminiVision } from '@/integrations/vision/gemini';
-import { chainDeps } from '@/integrations/ai/links';
-import { letteringName } from '@/features/car/studio';
-import { showroomPrompt, type ShowroomOut, type ShowroomProvider } from '@/features/listing/showroom';
-import { GEMINI_CHECK_MODEL, geminiCheckImages, geminiEditImage } from '@/integrations/photos/gemini';
-import { geminiRelay } from '@/server/gemini-relay';
 
 // The listing worker as the site runs it: the Cloudflare cron trigger (custom-worker.ts, every five
 // minutes) and a submitted capture (right away, after the response) call runListingWorkerNow. The queue
@@ -54,98 +48,24 @@ async function findPlates(img: { bytes: Uint8Array; contentType: string; width: 
   if (!gate?.allowed || !gate.model || img.bytes.length > 3_400_000) return null;
   const t0 = Date.now();
   const url = `data:${img.contentType};base64,${b64(img.bytes)}`;
-  // r44: Gemini first when its key is set (its own box format places the plate on the plate); the site's vision model otherwise
-  let r = gemini() ? await gemini()!.read({ purpose: 'plate_detect', imageDataUrl: url, system: PLATE_AUTO_SYSTEM, prompt: PLATE_AUTO_PROMPT_GEMINI,
-    schema: PLATE_AUTO_SCHEMA as unknown as Record<string, unknown>, maxOutputTokens: 400 }, []).catch(() => null) : null;
-  if (gemini()) servedGemini('plate_detect', r, t0);
-  if (!r?.ok) r = await (await visionModel()).read({ purpose: 'plate_detect', imageDataUrl: url, system: PLATE_AUTO_SYSTEM,
+  const r = await (await visionModel()).read({ purpose: 'plate_detect', imageDataUrl: url, system: PLATE_AUTO_SYSTEM,
     prompt: plateAutoPrompt(img), schema: PLATE_AUTO_SCHEMA as unknown as Record<string, unknown>, maxOutputTokens: 300 }, [gate.model, gate.fallback_model ?? ''].filter(Boolean)).catch(() => null);
   await rpc('server_photo_mark_record', { p: { model: r?.model ?? null, ok: !!r?.ok, neurons: r?.usage?.neurons ?? 0, duration_ms: Date.now() - t0, photo_id: img.photoId, marks: null } }, SR).catch(() => undefined);
   return r?.ok ? { data: r.data, model: r.model } : null;
 }
 
-/** r48 part AI (3095): the listing photos' own Gemini reads (Gemini first for plates and the second sort: its box format; car
- *  photos only, never a person's document) are recorded with the chain's calls, so Settings > Usage shows who served each. */
-function servedGemini(purpose: string, r: { ok: boolean; model?: string; reason?: string } | null, t0: number) {
-  chainDeps().served({ purpose, provider: 'gemini', ok: !!r?.ok, reason: r?.ok ? null : (r?.reason ?? 'unavailable'), ms: Date.now() - t0, model: r?.model ?? null });
-}
-
-/** r44: Gemini as the vision model of the listing photos (plates, the second sort), when GEMINI_API_KEY is set. */
-function gemini() {
-  const key = env().GEMINI_API_KEY;
-  return key ? geminiVision(key, env().GEMINI_VISION_MODEL || GEMINI_VISION_DEFAULT, 30_000, fetch, geminiRelay()) : null;
-}
-
-/** r44 (2780): a photo filed as an "Other detail" sorted again (Gemini first): an outside photo there was kept as taken, with
+/** r44 (2780): a photo filed as an "Other detail" sorted again (the server's own vision model): an outside photo there was kept as taken, with
  *  the place it was photographed in, and never became the car's primary photo. Behind the marks' gate (the day's AI share). */
 async function sortPhoto(img: { bytes: Uint8Array; contentType: string; photoId: string }): Promise<{ shot: string; model: string } | 'unsure' | null> {
   const gate = (await rpc('server_photo_mark_gate', {}, SR).catch(() => null)) as unknown as { allowed?: boolean; model?: string; fallback_model?: string | null } | null;
   if (!gate?.allowed || !gate.model || img.bytes.length > 3_400_000) return null;
   const t0 = Date.now();
   const ask = { purpose: 'photo_sort' as const, imageDataUrl: `data:${img.contentType};base64,${b64(img.bytes)}`, system: SORT_SYSTEM, prompt: SORT_PROMPT, schema: { type: 'object' }, maxOutputTokens: 80 };
-  let r = gemini() ? await gemini()!.read(ask, []).catch(() => null) : null;
-  if (gemini()) servedGemini('photo_sort', r, t0);
-  if (!r?.ok) r = await (await visionModel()).read(ask, [gate.model, gate.fallback_model ?? ''].filter(Boolean)).catch(() => null);
+  const r = await (await visionModel()).read(ask, [gate.model, gate.fallback_model ?? ''].filter(Boolean)).catch(() => null);
   await rpc('server_photo_mark_record', { p: { model: r?.model ?? null, ok: !!r?.ok, neurons: r?.usage?.neurons ?? 0, duration_ms: Date.now() - t0, photo_id: img.photoId, marks: null } }, SR).catch(() => undefined);
   if (!r?.ok) return null;
   const parsed = parseSort(r.data);
   return parsed ? { shot: parsed.shot, model: r.model } : 'unsure';
-}
-
-/** r35 (0990): the image model of the showroom photos, behind the database's gate (Program settings: on, the model, the
- *  daily limit; a quota answer stops it for the hour): never past the free use, and every call is recorded. */
-export function showroomAi(apiKey: string, f: typeof fetch = fetch): ShowroomProvider {
-  return {
-    name: 'ai',
-    async make(i, local) {
-      const gate = (await rpc('server_showroom_ai_gate', { p: { photo_id: i.photoId } }, SR).catch(() => null)) as unknown as
-        { allowed?: boolean; reason?: 'off' | 'limit' | 'quota'; model?: string; call_id?: string } | null;
-      if (!gate?.allowed || !gate.call_id) return { ok: false, reason: gate?.reason ?? 'error', message: 'The image model may not be asked now' };
-      const t0 = Date.now();
-      const r = await geminiEditImage({ apiKey, model: gate.model, fetch: f, relay: geminiRelay() }, { bytes: local, contentType: 'image/jpeg' },
-        i.prompt ?? showroomPrompt({ cover: i.cover, name: i.model ? letteringName(i.model) : null }), i.reference ? [i.reference] : []);
-      await rpc('server_showroom_ai_record', { p: { call_id: gate.call_id, ok: r.ok, error: r.ok ? null : `${r.reason}: ${r.message}`, duration_ms: Date.now() - t0 } }, SR).catch(() => undefined);
-      return r;
-    }
-  };
-}
-
-/** r36b (2200): the missing angle and the standard views through the same gate and daily limit as the showroom
- *  (server_showroom_ai_gate: the daily limit, the cost of each call, the cap per photo a day and the paused studio, 5080).
- *  5080: Gemini alone, sent every image the words number. The render chain of r48 AN is gone: its first provider (Workers AI
- *  image-to-image) could not make the asked view and spent a try of every view, and its Gemini step dropped the check-in
- *  and check-out photos while the words still counted them, so the drawing and the stock photo were taken as the car. */
-export function angleAi(apiKey: string, f: typeof fetch = fetch) {
-  return geminiAngle(apiKey, f);
-}
-
-function geminiAngle(apiKey: string, f: typeof fetch) {
-  return async (i: { images: Array<{ bytes: Uint8Array; contentType: string }>; prompt: string; photoId: string }): Promise<ShowroomOut> => {
-    const [first, ...rest] = i.images;
-    if (!first) return { ok: false, reason: 'error', message: 'No photo to make the view from' };
-    const gate = (await rpc('server_showroom_ai_gate', { p: { photo_id: i.photoId } }, SR).catch(() => null)) as unknown as
-      { allowed?: boolean; reason?: 'off' | 'limit' | 'quota'; model?: string; call_id?: string } | null;
-    if (!gate?.allowed || !gate.call_id) return { ok: false, reason: gate?.reason ?? 'error', message: 'The image model may not be asked now' };
-    const t0 = Date.now();
-    const r = await geminiEditImage({ apiKey, model: gate.model, fetch: f, relay: geminiRelay() }, first, i.prompt, rest);
-    await rpc('server_showroom_ai_record', { p: { call_id: gate.call_id, ok: r.ok, error: r.ok ? null : `${r.reason}: ${r.message}`, duration_ms: Date.now() - t0 } }, SR).catch(() => undefined);
-    return r;
-  };
-}
-
-/** r45 (2840): the second Gemini pass on a made photo (no image is made: not counted in the image model's daily limit),
- *  recorded with the photo checks. */
-async function checkPhoto(i: { images: Array<{ bytes: Uint8Array; contentType: string }>; system: string; prompt: string; photoId: string }): Promise<{ data: unknown; model: string } | null> {
-  const key = env().GEMINI_API_KEY;
-  if (!key) return null;
-  const t0 = Date.now();
-  const model = env().GEMINI_CHECK_MODEL || GEMINI_CHECK_MODEL;
-  let why: string | null = null;
-  const r = await geminiCheckImages({ apiKey: key, model, relay: geminiRelay() }, i.images, i.system, i.prompt, (w) => { why = w; }).catch(() => null);
-  servedGemini('photo_check', r ? { ok: true, model: r.model } : null, t0);
-  // REQ-005: a check that gave no verdict is recorded with its cause (it was recorded as a bare failure, so nobody could see why)
-  await rpc('server_photo_mark_record', { p: { model: r?.model ?? `gemini:${model}`, ok: !!r, error: r ? null : why, neurons: 0, duration_ms: Date.now() - t0, photo_id: i.photoId, marks: null } }, SR).catch(() => undefined);
-  return r;
 }
 
 const absolute = (u: string) => (/^https?:\/\//.test(u) ? u : `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}${u.startsWith('/') ? '' : '/'}${u}`);
@@ -176,7 +96,8 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
     // r45 (2840): no Cloudflare image processing in the listing pipeline (the owner: its cut-outs look poor): the steps that
     // are not Gemini's (the sizes, an odometer photo) are made here
     photos: await photoProcessor(read, { localOnly: true }),
-    checkPhoto: env().GEMINI_API_KEY ? checkPhoto : null,
+    // REQ-732: no AI image making through an API (the Gemini photo studio is manual, in the Gemini app): no image model, no second check
+    checkPhoto: null,
     findMarks,
     findPlates,
     sortPhoto,
@@ -184,9 +105,9 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
       const r = (await rpc('server_plate_auto_apply', { p: p as unknown as Json }, SR)) as unknown as { applied?: boolean; previous?: string[] } | null;
       return { applied: !!r?.applied, previous: Array.isArray(r?.previous) ? r!.previous : [] };
     },
-    showroomAi: env().GEMINI_API_KEY ? showroomAi(env().GEMINI_API_KEY!) : null,
-    showroomNoKey: !env().GEMINI_API_KEY,
-    angleAi: env().GEMINI_API_KEY ? angleAi(env().GEMINI_API_KEY!) : null,
+    showroomAi: null,
+    showroomNoKey: true,
+    angleAi: null,
     files: {
       privateUrl: async (path) => { const u = absolute(await s.signedDownloadUrl('vehicle-originals', path, 900)); issued.set(u, { bucket: 'vehicle-originals', path }); return u; },
       publicUrl: (path) => { const u = absolute(s.publicUrl(path)); issued.set(u, { bucket: 'vehicle-public', path }); return u; },

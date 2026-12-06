@@ -109,7 +109,8 @@ select test.throws('option 4 sent for another car is refused', format($q$select 
   'renter', jsonb_build_object('full_name', 'Pat Morgan', 'date_of_birth', '1985-03-03', 'email', 'pm.pat2@example.test', 'mobile', '416-555-0162', 'licence_class', 'G', 'licence_issuer', 'ON')))$q2$), 'option 1, 2 or 3');
 select test.eq('the coverage label', app.coverage_option_label(4), 'insurance included with the car');
 
-select test.throws('the offer waits for the model year to be confirmed', format('select app.send_offer(%L, %L)', (select (v ->> 'booking_id')::uuid from s61 where k = 'req'), test.id('pm_cs')), 'Confirm the model year');
+-- REQ-700 (5700): the offer no longer waits for the model year; it goes without it and names the car with no year
+select test.lives('the offer goes before the model year is confirmed', format('select app.send_offer(%L, %L)', (select (v ->> 'booking_id')::uuid from s61 where k = 'req'), test.id('pm_cs')));
 select app.partner_car_save(test.id('pm_admin'), jsonb_build_object('vehicle_id', test.pm_car('Mercedes S580'), 'year', 2024));
 select test.lives('once confirmed, the offer goes', format('select app.send_offer(%L, %L)', (select (v ->> 'booking_id')::uuid from s61 where k = 'req'), test.id('pm_cs')));
 select test.eq('the confirmed year is in the name again', app.vehicle_name(test.pm_car('Mercedes S580')), '2024 Mercedes-Benz S-Class S580');

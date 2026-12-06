@@ -4,7 +4,8 @@
 // This file builds every byte; the RSA signature itself comes from WebCrypto (src/server/wallet.ts).
 
 export interface PassFacts { number: string; car: string; pickup: string; ret: string; place: string; returnPlace: string | null; phone: string | null; site: string }
-export interface PassIds { passTypeId: string; teamId: string }
+/** webServiceURL and authenticationToken (REQ-351, 5845): the phone asks <webServiceURL>/v1/... for the pass again after a change. */
+export interface PassIds { passTypeId: string; teamId: string; webServiceURL?: string; authenticationToken?: string }
 
 const enc = new TextEncoder();
 export const bytes = (s: string) => enc.encode(s);
@@ -16,7 +17,8 @@ export function passJson(f: PassFacts, ids: PassIds): Record<string, unknown> {
   back.push({ key: 'manage', label: 'Your booking', value: `${f.site.replace(/\/$/, '')}/account/bookings/${f.number}` });
   return {
     formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.number,
-    organizationName: 'CarmaCars', description: `CarmaCars booking ${f.number}`, 
+    organizationName: 'CarmaCars', description: `CarmaCars booking ${f.number}`,
+    ...(ids.webServiceURL && ids.authenticationToken ? { webServiceURL: ids.webServiceURL, authenticationToken: ids.authenticationToken } : {}),
     foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
     relevantDate: f.pickup, expirationDate: new Date(new Date(f.ret).getTime() + 86400e3).toISOString(),
     barcodes: [{ format: 'PKBarcodeFormatQR', message: f.number, messageEncoding: 'iso-8859-1', altText: f.number }],
@@ -26,6 +28,29 @@ export function passJson(f: PassFacts, ids: PassIds): Record<string, unknown> {
         { key: 'return', label: 'RETURN', value: f.ret, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleShort' }],
       auxiliaryFields: [{ key: 'booking', label: 'BOOKING', value: f.number }, { key: 'place', label: 'WHERE', value: f.place }],
       backFields: back
+    }
+  };
+}
+
+/** The loyalty stamp card (queue 240): a store card with the stamps row, the Rewards tier and the referral link on the back. */
+export interface LoyaltyFacts { serial: string; name: string; tier: string; stamps: number; of: number; row: string; points: number; referralUrl: string; site: string }
+/** ws: Apple's pass web service (the phone registers and asks for the newest card there; src/app/api/wallet/apple). */
+export function loyaltyPassJson(f: LoyaltyFacts, ids: PassIds, ws?: { url: string; token: string }): Record<string, unknown> {
+  return {
+    ...(ws ? { webServiceURL: ws.url, authenticationToken: ws.token } : {}),
+    formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.serial,
+    organizationName: 'CarmaCars', description: 'CarmaCars stamp card',
+    foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
+    barcodes: [{ format: 'PKBarcodeFormatQR', message: f.referralUrl, messageEncoding: 'iso-8859-1', altText: 'Share to refer a friend' }],
+    storeCard: {
+      headerFields: [{ key: 'tier', label: 'TIER', value: f.tier }],
+      primaryFields: [{ key: 'stamps', label: 'STAMPS', value: `${f.stamps} of ${f.of}` }],
+      secondaryFields: [{ key: 'row', label: 'YOUR CARD', value: f.row }, { key: 'points', label: 'POINTS', value: f.points, numberStyle: 'PKNumberStyleDecimal' }],
+      backFields: [
+        { key: 'how', label: 'How it works', value: `Every finished trip booked direct adds a stamp. ${f.of} stamps fill a card. Points come off your next rental.` },
+        { key: 'refer', label: 'Refer a friend', value: f.referralUrl },
+        { key: 'manage', label: 'Your Rewards', value: `${f.site.replace(/\/$/, '')}/account/rewards` }
+      ]
     }
   };
 }

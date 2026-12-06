@@ -90,7 +90,7 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
     );
     return (
       <div className="ccg-offer" data-testid="booking-game">
-        <p className="ccg-offer__text"><strong>Play for a discount on this booking</strong><span>One quick game. Every play wins a discount off the rental charge. Skip it and nothing changes.</span></p>
+        <p className="ccg-offer__text"><strong>Play for a discount on this booking</strong><span>One quick game for a discount off the rental charge. Skip it and nothing changes.</span></p>
         <button type="button" className="btn btn--primary btn--sm ccg-offer__go" onClick={play} data-testid="booking-game-play">Play</button>
         <button type="button" className="btn btn--quiet btn--sm ccg-offer__no" onClick={() => done('closed')} data-testid="booking-game-no">No thanks</button>
       </div>

@@ -54,7 +54,7 @@ const imageObjects = (page: Page) => page.evaluate(() => [...document.querySelec
   return out;
 }));
 
-for (const url of ['/cars/volkswagen/jetta', '/cars/volkswagen/jetta/2020', '/cars/volkswagen/jetta/2020/sportline', '/buy/volkswagen/jetta/2020']) {
+for (const url of ['/cars/volkswagen/jetta', '/cars/volkswagen/jetta/2020', '/cars/volkswagen/jetta/2020/mississauga', '/buy/volkswagen/jetta/2020']) {
   test(`${url}: the generation's photo with its credit, alt text, srcset, size and ImageObject`, async ({ page }) => {
     test.setTimeout(120_000);
     const res = await page.goto(url);
@@ -84,15 +84,13 @@ for (const url of ['/cars/volkswagen/jetta', '/cars/volkswagen/jetta/2020', '/ca
   });
 }
 
-test('a model year off the generation shows it, marked not the exact year; a colour page keeps the drawing', async ({ page }) => {
+test('a model year off the generation shows it, marked not the exact year', async ({ page }) => {
   const res = await page.goto('/cars/volkswagen/jetta/2021');
   expect(res?.status()).toBe(200);
   const credit = page.getByTestId('stock-photo').first().getByTestId('photo-credit');
   await expect(credit).toContainText('Photo: E2E Tester, CC BY-SA 4.0, Wikimedia Commons');
   await expect(credit).toContainText('Representative photo of the Volkswagen Jetta, not the exact year');
   await axe(page, '/cars/volkswagen/jetta/2021');
-  await page.goto('/cars/volkswagen/jetta/2020/sportline/colour/gold');
-  await expect(page.getByTestId('stock-photo')).toHaveCount(0);
 });
 
 test('an Admin hides the photo in Settings > Vehicle pages and the page goes back to the studio drawing', async ({ page }) => {

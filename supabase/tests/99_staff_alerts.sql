@@ -154,9 +154,9 @@ update ai_interviews set state = 'scored', scored_at = now() where application_i
 -- 2590: the interview decides by itself; the Admin is told the score and the outcome (nothing to do)
 select app.hiring_ai_auto_decide(now());
 select app.process_events(1000);
-select test.eq('interview done: one normal alert to the Admin, with the score, the bar and what happened by itself',
+select test.eq('interview done: one normal alert to the Admin, with the score, the bar and what happened by itself (referred to Sales)',
   (select string_agg(n.body, '|') from notifications n join users u on u.id = n.user_id where n.code = 'staff_alert_normal' and n.title like 'AI interview 72 of 100: Sta Applicant%' and u.email = 'sta_admin@example.test'),
-  'Under the bar of 80: the decline email went. Nothing to do.');
+  'Under the bar of 80: referred to Sales by email. Nothing to do.');  -- REQ-365 (5508): a rejected VA applicant is referred to Sales, not declined
 
 select app.request_account_deletion(test.id('sta_rita'), 'moving away');
 select app.process_events(1000);

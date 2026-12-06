@@ -16,7 +16,7 @@ name: guides
 # The guides keep up by themselves (auto = true; migration 0055): the deploy job of ci.yml starts this workflow after
 # every successful deploy. The first job stops it within a minute when nothing under web/src or docs/guides changed
 # since the commit of the last finished run. Otherwise: the screenshots as above, then the text of every section whose
-# screenshot changed or that names a button no screen shows any more is rewritten by Workers AI, held to facts read from
+# screenshot changed or that names a button no screen shows any more is rewritten by the server's own model (REQ-732), held to facts read from
 # the code (web/scripts/portal-facts.mjs), and published when it passes the checks (Admin > Settings > Guides shows
 # "Changed automatically on <date>" with a Revert); then the PDFs of the guides that changed are printed again
 # (web/scripts/guides-pdf.mjs, as guides-pdf.yml does), and the run is recorded with its commit.
@@ -32,7 +32,7 @@ on:
         type: boolean
         default: true
       rewrite:
-        description: Also rewrite the text of the sections that changed or name missing buttons (Workers AI, published when it passes the checks)
+        description: Also rewrite the text of the sections that changed or name missing buttons (the server model, published when it passes the checks)
         type: boolean
         default: false
       records:
@@ -100,7 +100,7 @@ jobs:
     needs: check
     if: needs.check.outputs.run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 360
     defaults:
       run:
         working-directory: web

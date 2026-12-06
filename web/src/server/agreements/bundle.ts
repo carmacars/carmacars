@@ -26,6 +26,9 @@ export interface BlindSpotExtra {
   /** 0544: the booking's readings, its late fee per hour, and what staff typed over the form */
   readings?: { odometer_out_km: number | null; fuel_out_pct: number | null; odometer_in_km: number | null; fuel_in_pct: number | null } | null;
   late_fee_cents?: number | null; overrides?: Record<string, string> | null;
+  /** 5561 (REQ-606): what the form printed before a box was typed over, and the last changes */
+  override_originals?: Record<string, string> | null;
+  override_log?: Array<{ box: string; from: string | null; to: string | null; by: string | null; at: string }> | null;
 }
 /** w (0198): the booking's own wording of CarmaCars' clauses (never Blind Spot's form) */
 export interface Bundle { f: AgreementFacts; x: AgreementExtra; bs: BlindSpotExtra; w?: Wording | null }

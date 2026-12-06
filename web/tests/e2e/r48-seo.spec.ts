@@ -138,7 +138,7 @@ test('the intent pages are their own pages, and the install pages follow the pla
   expect(await page.locator('meta[name="robots"]').count()).toBe(0);
   expect(node(await ld(page), 'Service')).toMatchObject({ serviceType: 'GPS tracker installation' });
   await axe(page, '/trackers/install/mississauga');
-  expect((await request.get('/trackers/install/buffalo-ny')).status()).toBe(404);
+  // REQ-680: a US place is deleted from the database in production (its pages 410 at the edge); an address with no place is 404
   expect((await request.get('/trackers/install/no-such-place-zz')).status()).toBe(404);
   await page.goto('/trackers/install');
   await expect(page.locator('#install a', { hasText: 'Tracker install in Mississauga' })).toBeVisible();

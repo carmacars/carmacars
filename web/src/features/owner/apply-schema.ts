@@ -3,7 +3,7 @@
 // again after a resume. Everything is checked again by the database on submit.
 export interface ApplyVehicle {
   key: string;
-  vin: string; year: string; make: string; model: string; trim: string; colour: string; fuel: string; plate: string; odometer_km: string;
+  vin: string; year: string; make: string; model: string; trim: string; colour: string; fuel: string; plate: string; odometer_km: string; /** REQ-551: the km at which the next oil change is due */ next_oil_change_km: string;
   current_insurer: string; branded: '' | 'no' | 'yes'; damage: '' | 'no' | 'yes'; damage_details: string;
   held_by: '' | 'individual' | 'corporation'; title_status: '' | 'owned_outright' | 'financed' | 'leased';
   finance_party_name: string; finance_party_account: string; finance_permission: '' | 'attached' | 'not_obtained' | 'proceed';
@@ -89,7 +89,7 @@ export function startErrors(o: ApplyOwner, v: ApplyVehicle | undefined, by: 'vin
 }
 
 export const blankVehicle = (key: string): ApplyVehicle => ({
-  key, vin: '', year: '', make: '', model: '', trim: '', colour: '', fuel: '', plate: '', odometer_km: '', current_insurer: '', branded: '', damage: '', damage_details: '',
+  key, vin: '', year: '', make: '', model: '', trim: '', colour: '', fuel: '', plate: '', odometer_km: '', next_oil_change_km: '', current_insurer: '', branded: '', damage: '', damage_details: '',
   held_by: '', title_status: '', finance_party_name: '', finance_party_account: '', finance_permission: '', management_mode: 'managed', onboarding_method: '', owners_lien: '',
   new_corporation_name: '', decoded: false
 });
@@ -161,6 +161,8 @@ export function vehicleErrors(v: ApplyVehicle, ownerType: ApplyOwner['owner_type
   if (!v.colour.trim()) e.colour = 'Tap the colour.';
   if (v.plate.trim() && !/^[A-Z0-9 ]{2,8}$/i.test(v.plate.trim())) e.plate = PLATE_FORMAT;
   if (!/^\d{1,6}$/.test(v.odometer_km.replace(/[\s,]/g, ''))) e.odometer_km = 'Enter the kilometres on the odometer.';
+  // REQ-551 (Dec 2): the next oil change is required with the odometer
+  if (!/^\d{1,7}$/.test((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) || Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) < 1 || Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) > 2_000_000) e.next_oil_change_km = 'Enter the km at which the next oil change is due. It is on the oil change sticker on the windshield.';
   if (!v.current_insurer.trim()) e.current_insurer = 'Enter your insurer.';
   if (!v.branded) e.branded = 'Answer this question.';
   if (!v.damage) e.damage = 'Answer this question.';
@@ -197,7 +199,7 @@ export function fleetVehiclePayload(v: ApplyVehicle) {
 export function vehiclePayload(v: ApplyVehicle) {
   return {
     vin: cleanVin(v.vin), plate: v.plate.toUpperCase().replace(/\s/g, '') || null, year: Number(v.year), make: v.make.trim(), model: v.model.trim(), trim: v.trim.trim() || null,
-    colour: v.colour.trim(), fuel: v.fuel || undefined, odometer_km: Number(v.odometer_km.replace(/[\s,]/g, '')), current_insurer: v.current_insurer.trim(),
+    colour: v.colour.trim(), fuel: v.fuel || undefined, odometer_km: Number(v.odometer_km.replace(/[\s,]/g, '')), next_oil_change_km: Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')), current_insurer: v.current_insurer.trim(),
     title_brand_clear: v.branded !== 'yes', disclosures: { damage: v.damage === 'yes', details: v.damage_details.trim() || null },
     held_by: v.held_by, title_status: v.title_status, finance_party_name: v.title_status === 'owned_outright' ? null : v.finance_party_name.trim(),
     finance_party_account: v.finance_party_account.trim() || null,

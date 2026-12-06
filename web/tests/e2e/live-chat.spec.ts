@@ -130,9 +130,9 @@ test('Live chat: the assistant quotes from the pricing function, a person takes 
   const from = day(40 + Math.floor(Math.random() * 100));
   const end = new Date(new Date(from).getTime() + 2 * 86_400_000).toISOString().slice(0, 10);
   await v.getByLabel('Your message').fill(`How much is the Toyota Corolla from ${from} to ${end}?`);
-  await v.getByRole('button', { name: 'Send' }).click();
+  await v.getByRole('button', { name: 'Send', exact: true }).click();
   const ai = v.getByTestId('chat-log').locator('[data-sender="ai"]').last();
-  await expect(ai).toContainText('in total with HST', { timeout: 30_000 });
+  await expect(ai).toContainText('in total with HST', { timeout: 90_000 }); // the server's own model answers from a queue: slow on a loaded runner
   // the amount the visitor reads is the quote's own total (public.quote_booking), never one the model made up
   const [car] = await sql`select vehicle_id from vehicle_listings where slug = 'toyota-corolla'`;
   const [q] = await sql`select public.quote_booking(${car!.vehicle_id}, ${from + 'T10:00:00-04:00'}::timestamptz, ${end + 'T10:00:00-04:00'}::timestamptz, '{}') as q`;
@@ -155,12 +155,12 @@ test('Live chat: the assistant quotes from the pricing function, a person takes 
   await expect(v.getByTestId('chat-status')).toContainText(`${cs.first} from CarmaCars is here`, { timeout: 15_000 });
   await staff.getByLabel('Reply').fill(`Hi, ${cs.first} here. I can send you an offer for those dates.`);
   await expect(v.getByTestId('chat-typing')).toBeVisible({ timeout: 10_000 });
-  await thread.getByRole('button', { name: 'Send' }).click();
+  await thread.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(v.getByTestId('chat-log').locator('[data-sender="staff"]').last()).toContainText('I can send you an offer', { timeout: 15_000 });
   await check(staff, 'va live chat thread');
   // the visitor answers; staff read it without a reload
   await v.getByLabel('Your message').fill('Yes please, thank you');
-  await v.getByRole('button', { name: 'Send' }).click();
+  await v.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(thread.locator('[data-sender="visitor"]').last()).toContainText('Yes please', { timeout: 15_000 });
   // hand back to the assistant, then close
   await thread.getByRole('button', { name: 'Hand back to the assistant' }).click();
@@ -189,7 +189,7 @@ test('Proactive chat: customer service starts a chat from Live visitors and the 
   await expect(row).toContainText('Mercedes-Benz C-Class', { timeout: 15_000 });  // 0520: the model is the family
   await row.getByRole('button', { name: 'Start a chat' }).click();
   await row.getByLabel('Your message (the visitor sees it in a bubble)').fill('Hi, I am here if you have a question about the C300.');
-  await row.getByRole('button', { name: 'Send' }).click();
+  await row.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(row).toContainText('The visitor sees your message', { timeout: 10_000 });
   // the next beacon (a page view, or the 30-second heartbeat) brings the invitation
   await viewAndBeacon(v, '/cars/mercedes-benz-c300?ref=again');
@@ -198,7 +198,7 @@ test('Proactive chat: customer service starts a chat from Live visitors and the 
   await bubble.getByRole('button', { name: 'Reply' }).click();
   await expect(v.getByTestId('chat-log')).toContainText('question about the C300', { timeout: 15_000 });
   await v.getByLabel('Your message').fill('Is it automatic?');
-  await v.getByRole('button', { name: 'Send' }).click();
+  await v.getByRole('button', { name: 'Send', exact: true }).click();
   // the old Live chat address keeps working: it opens the Chat tab
   await staff.goto('/staff/chat', { waitUntil: 'networkidle' });
   await expect(staff).toHaveURL(/\/staff\/visitors\?view=chat/);

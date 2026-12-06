@@ -172,12 +172,13 @@ select test.eq('poll: the visitor reads the assistant''s reply under "CarmaCars 
   (select m ->> 'name' || ' ' || (m ? 'meta')::text from jsonb_array_elements(app.chat_poll(test.tok('c1'), 0) -> 'messages') m where m ->> 'sender' = 'ai'), 'CarmaCars assistant false');
 -- budget: the day's cap reached, the assistant stops and a person is needed
 update program_settings set chat_ai_daily_neurons = 100;
-select test.eq('budget: over the day''s cap the assistant stops', (app.server_chat_visitor_message(test.tok('c1'), 'Hello?') ->> 'ai_reason'), 'budget');
+-- REQ-668 (5585): every message is answered on the server's own model, which is free
+select test.eq('budget: over the day''s cap the assistant still answers', (app.server_chat_visitor_message(test.tok('c1'), 'Hello?') ->> 'ai'), 'true');
 update program_settings set chat_ai_daily_neurons = 6000;
 select test.eq('budget: the total of every Workers AI use counts too', (select (app.chat_budget() ->> 'all_cap')), '10000');
 -- hand-over with nobody on shift: after hours
 select test.eq('hand over, nobody on shift: waiting, after hours, asks for contact details',
-  (select format('%s %s %s', x ->> 'status', x ->> 'on_shift', x ->> 'offline') from (select app.server_chat_handoff(test.tok('c1'), 'asked for a person') x) y), 'waiting false true');
+  (select format('%s %s %s', x ->> 'status', x ->> 'on_shift', x ->> 'offline') from (select app.server_chat_handoff(test.tok('c1'), 'asked for a person', null, true) x) y), 'waiting false true');
 select test.eq('hand over: one task for customer service, due at the first reply target',
   (select format('%s %s', queue, (due_at <= now() + interval '6 minutes')::text) from tasks where task_type = 'live_chat_waiting' and related_id = (select id from chat_conversations where token = test.tok('c1'))), 'cs true');
 select test.eq('hand over: no staff email when nobody is on shift', (select count(*) from app_events where code = 'staff_chat_waiting' and entity_id = (select id from chat_conversations where token = test.tok('c1'))), 0::bigint);

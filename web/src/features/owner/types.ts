@@ -125,6 +125,7 @@ export interface OwnerStatement {
   /** 1702: the part of the rentals not paid yet (revenue counts when earned), with the bookings behind it */
   not_collected?: NotCollected;
   /** r44 (2783): the period shorter than a full one, and the period itself */
+  fee_waived?: { at: string } | null;
   partial_month?: boolean; period_starts_on?: string | null; period_ends_on?: string | null;
   /** r48 O (3081): next month projected against the statement's month (features/owner/forecast.ts) */
   forecast?: import('./forecast').StatementForecast | null;

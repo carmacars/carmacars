@@ -23,7 +23,10 @@ export async function RentalPage({ who, base, number, added }: { who: Who; base:
     throw e;
   });
   if (!x) notFound();
-  return <InsuranceRental x={x} base={base} added={added} />;
+  // the one-PDF link only when its file exists: the invoice and a Blind Spot agreement on the latest version (the route answers 404 otherwise)
+  const st = x.invoice ? await door<{ versions?: Array<{ version_no: number; blindspot: string | null }> }>(who.userId, 'ops_read', 'agreement_state', { booking: x.booking.id }, who.aal).catch(() => null) : null;
+  const latest = [...(st?.versions ?? [])].sort((a, b) => b.version_no - a.version_no)[0];
+  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} />;
 }
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };

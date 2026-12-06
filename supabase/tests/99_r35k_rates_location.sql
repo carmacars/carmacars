@@ -129,6 +129,7 @@ select test.eq('the shout-out is on the tile', (select p ->> 'shoutout' from jso
   where p ->> 'user_id' = test.id('r35m_cs')::text), 'Fastest replies of the week');
 -- a meeting over: the absences recorded, the Admins alerted
 update program_settings set townhall_weekday = extract(isodow from app.today() - 1)::int, townhall_minutes = 45;
+update program_settings set townhall_min_attendees = 1;   -- (5670) the minimum of 4 is tested in 99_req556_559
 insert into townhall_attendance (meeting_at, user_id, method) select app.townhall_next(now() - interval '2 days'), test.id('r35m_cs'), 'checkin';
 select app.job_townhall(now());
 select test.ok('the meeting is closed with who missed it (not who checked in)', exists (select 1 from townhall_meetings m where test.id('r35m_fleet') = any (m.absent) and not test.id('r35m_cs') = any (m.absent)));
@@ -139,3 +140,4 @@ select test.ok('the staff list counts the townhalls missed', (test.r35m('r35m_ad
 update bookings set confirmed_at = now(), sales_staff_id = test.id('r35m_sales'), sales_source = 'offer', sales_attributed_at = now() where id = test.id('booking:CC-R35M1');
 select test.eq('a booking confirmed now is celebrated with the car and the Sales credit',
   (select c ->> 'sales' from jsonb_array_elements(app.live_map_pre0470(test.id('r35m_admin'), '{"part": "kpi"}') -> 'celebrations') c where c ->> 'booking_number' = 'CC-R35M1'), 'R35m');
+update program_settings set townhall_min_attendees = 4;   -- back to the default (5670) for the files after this one

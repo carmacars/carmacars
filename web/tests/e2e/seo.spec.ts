@@ -219,7 +219,7 @@ test('admin: Settings > Search lists the car copy, landing pages and guides; Sit
   await page.goto('/admin/settings/search', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('seo-pages')).toContainText('Mississauga');
   await expect(page.getByTestId('seo-articles')).toContainText('407 ETR');
-  await expect(page.getByTestId('seo-today')).toContainText('neurons');
+  await expect(page.getByTestId('seo-today')).toContainText('IndexNow');
   await check(page, 'settings search');
   await page.goto('/admin/settings/site', { waitUntil: 'networkidle' });
   const bl = page.getByTestId('business-listings');

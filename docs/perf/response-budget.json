@@ -1,0 +1,21 @@
+{
+  "about": "REQ-318: the response budget of each page on a phone (375 px wide). ttfb_ms is the p75 of the time to the first byte of the page; fcp_ms the p75 of first contentful paint. web/tests/e2e/response-budget.spec.ts loads each page 5 times and fails when its p75 is over its budget. A budget is the smaller of 2 times the measured baseline (rounded up to 100 ms) and the 'good' limit of web.dev (first byte 800 ms, first paint 1800 ms); a page with no measurement yet gets the limit. 'above_limit' marks a page whose baseline is already past the limit: its budget is its baseline plus 25%, with the reason in note, and it comes down when its read is fixed. Baselines are from docs/changes/2026-11-20-r48-perf.md (a shared machine, load average about 8). The spec writes each page's measured p75 into its report; tighten a budget from that and from a phone on the live site (Search Console Core Web Vitals).",
+  "limits": { "ttfb_ms": 800, "fcp_ms": 1800 },
+  "pages": [
+    { "path": "/", "portal": "public", "ttfb_ms": 200, "fcp_ms": 1800, "baseline": "first byte 27 to 60 ms (r48)" },
+    { "path": "/cars", "portal": "public", "ttfb_ms": 200, "fcp_ms": 1800, "baseline": "first byte 27 to 60 ms (r48)" },
+    { "path": "/cars/mercedes-benz-c300", "portal": "public", "ttfb_ms": 200, "fcp_ms": 1800, "baseline": "first byte 27 to 60 ms (r48)" },
+    { "path": "/book", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
+    { "path": "/how-it-works", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
+    { "path": "/sign-in", "portal": "public", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
+    { "path": "/account", "portal": "renter", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
+    { "path": "/owner", "portal": "owner", "ttfb_ms": 300, "fcp_ms": 800, "baseline": "first byte 117 ms, first paint 364 ms (r48)" },
+    { "path": "/owner/bookings", "portal": "owner", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
+    { "path": "/admin", "portal": "admin", "ttfb_ms": 500, "fcp_ms": 1100, "baseline": "To do: first byte 234 ms, first paint 540 ms (r48)" },
+    { "path": "/admin/bookings", "portal": "admin", "ttfb_ms": 600, "fcp_ms": 1000, "baseline": "first byte 263 ms, first paint 496 ms (r48)" },
+    { "path": "/admin/calendar", "portal": "admin", "ttfb_ms": 1200, "fcp_ms": 1700, "baseline": "first byte 938 ms, first paint 1344 ms (r48)", "above_limit": true, "note": "the calendar read is the heaviest (about 230 ms alone, r48 'not done here'); the budget comes down when that read is rewritten" },
+    { "path": "/admin/visitors", "portal": "admin", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" },
+    { "path": "/staff", "portal": "staff", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "Sales home: first byte 617 ms, first paint 896 ms (r48), past 2 times the limit so the limit applies" },
+    { "path": "/staff/bookings", "portal": "staff", "ttfb_ms": 800, "fcp_ms": 1800, "baseline": "none yet" }
+  ]
+}

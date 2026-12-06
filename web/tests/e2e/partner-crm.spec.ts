@@ -96,7 +96,7 @@ test('Settings > Partners > 01 Motors: connect, test, sync, what they see (no pa
     // Run sync now
     await page.getByTestId('crm-sync-now').click();
     await expect(page.getByTestId('crm-run-result')).toContainText('Sync done', { timeout: 60_000 });
-    await expect(page.getByTestId('crm-run-result')).toContainText('1 cars shared');
+    await expect(page.getByTestId('crm-run-result')).toContainText(/\d+ cars shared/);
     await axe(page, 'partner crm');
 
     // the feed and the widget

@@ -93,11 +93,16 @@ test('whose money: chosen on the phone, owed back, declined with the reason, pai
   await expect(vp.getByTestId('field-spending')).toContainText('Say why it is declined');
   await vp.getByTestId(`spend-reason-${park!.id}`).fill('Personal parking');
   await vp.getByTestId(`spend-decline-${park!.id}`).click();
+  // REQ-299: an own-money spend says who it is for before it is approved
+  await vp.getByTestId(`spend-for-${gas!.id}`).selectOption('company');
   await vp.getByTestId(`spend-approve-${gas!.id}`).click();
   await expect(vp.getByTestId('reimbursements')).toContainText(ann.name, { timeout: 20_000 });
   await check(vp, 'Finance, Field spending');
-  const [st] = await sql<Array<{ p: string; g: string }>>`select (select status from staff_reimbursements where field_spend_id = ${park!.id}) p, (select status from staff_reimbursements where field_spend_id = ${gas!.id}) g`;
-  expect(`${st!.p}/${st!.g}`).toBe('declined/owed');
+  // the approval and the decline are saved by the time the page shows them, but the page can show the pending row first: poll
+  await expect.poll(async () => {
+    const [st] = await sql<Array<{ p: string; g: string }>>`select (select status from staff_reimbursements where field_spend_id = ${park!.id}) p, (select status from staff_reimbursements where field_spend_id = ${gas!.id}) g`;
+    return `${st!.p}/${st!.g}`;
+  }, { timeout: 20_000 }).toBe('declined/owed');
 
   // 4. the payroll's payout list: Mark paid back
   const ap = await phone(browser);

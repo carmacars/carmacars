@@ -17,19 +17,21 @@
 # WEB_CRON (keep, on or off; keep leaves the server's setting, off on a first deploy), VPS_SSH_KEY.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HERE/build-check.sh"
 ROOT="$(cd "$HERE/../.." && pwd)"
 say() { echo "[web-vps] $*"; }
 die() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=deploy-vps::$*"; else echo "ERROR: $*"; fi; exit 1; }
 
 # The names the site reads at run time. Public settings first, then the secrets (web/src/lib/env.ts).
+# REQ-661, REQ-732 (Dec 4): no GEMINI_API_KEY on the server: the site asks only its own model, so it cannot spend on Google AI.
 NAMES="APP_ENV DATA_BACKEND NEXT_PUBLIC_APP_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_SUPABASE_AUTH_COOKIE
 NEXT_PUBLIC_VEHICLE_PHOTOS_URL NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY TURNSTILE_PROVIDER NEXT_PUBLIC_TURNSTILE_SITE_KEY PAYMENTS_PROVIDER
 STORAGE_PROVIDER MAPS_PROVIDER VIN_DECODER LLM_PROVIDER PHOTO_PROVIDER QUO_PROVIDER RENTALCOVER_API_BASE APP_APPLE_TEAM_ID APP_ANDROID_CERT_SHA256
-AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID WORKERS_AI_API_TOKEN LOCAL_LLM_URL LOCAL_LLM_MODEL LOCAL_LLM_DIGEST LOCAL_VISION_MODEL LOCAL_VISION_DIGEST LOCAL_STT_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
+AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID LOCAL_LLM_URL LOCAL_LLM_MODEL LOCAL_LLM_DIGEST LOCAL_VISION_MODEL LOCAL_VISION_DIGEST LOCAL_STT_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
 SUPABASE_SERVICE_ROLE_KEY SUPABASE_JWT_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET LINK_SIGNING_KEY PAYOUT_ENCRYPTION_KEY TURNSTILE_SECRET_KEY
-GOOGLE_MAPS_API_KEY GOOGLE_REVIEWS_CLIENT_ID GOOGLE_REVIEWS_CLIENT_SECRET QUO_API_KEY QUO_WEBHOOK_SECRET GEMINI_API_KEY META_APP_SECRET WHATSAPP_TOKEN
+GOOGLE_MAPS_API_KEY GOOGLE_REVIEWS_CLIENT_ID GOOGLE_REVIEWS_CLIENT_SECRET QUO_API_KEY QUO_WEBHOOK_SECRET AIRWALLEX_CLIENT_ID AIRWALLEX_API_KEY AIRWALLEX_WEBHOOK_SECRET AIRWALLEX_ENV META_APP_SECRET WHATSAPP_TOKEN
 RENTALCOVER_API_KEY TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_CALLER_ID TWILIO_AUTH_TOKEN TWILIO_TWIML_APP_SID AUTH_SMS_HOOK_SECRET VAPID_PUBLIC_KEY
-VAPID_PRIVATE_KEY WALLET_PASS_CERT WALLET_PASS_KEY WALLET_WWDR_CERT WALLET_PASS_TYPE_ID WALLET_TEAM_ID FCM_SERVICE_ACCOUNT RESEND_API_KEY
+VAPID_PRIVATE_KEY WALLET_PASS_CERT WALLET_PASS_KEY WALLET_WWDR_CERT WALLET_PASS_TYPE_ID WALLET_TEAM_ID GOOGLE_WALLET_ISSUER_ID GOOGLE_WALLET_SA_EMAIL GOOGLE_WALLET_SA_KEY FCM_SERVICE_ACCOUNT RESEND_API_KEY
 CALLS_PROVIDER LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET"
 
 # r50 (5010): the media server for the calls in the site. No new secret: its API key and secret are derived from
@@ -123,6 +125,8 @@ ship() {
   fi
   # r50 (4800): the heal agent (infra/vps/bin/heal-agent) and its timer, installed by the remote script
   cp "$ROOT/infra/vps/bin/heal-agent" "$ROOT/infra/vps/systemd/carmacars-heal-agent.service" "$ROOT/infra/vps/systemd/carmacars-heal-agent.timer" "$stage/"
+  # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles and its monthly timer)
+  cp "$ROOT/infra/vps/bin/live-map-tiles" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.service" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.timer" "$stage/"
   side_images "$stage"
   sed -e "s/@TAG@/$tag/" -e "s/@CRON@/$cron/" "$HERE/web-vps-remote.sh" > "$stage/remote.sh"
   vps_ssh "rm -rf $t && install -d -m 700 $t"
@@ -143,11 +147,28 @@ ship() {
   has_cert "$api" || { tls_diag "$api"; die "$api is not served a publicly trusted certificate: browsers, the site and vps-health refuse it (the [tls] lines above)"; }
   say "TLS: $api has a trusted certificate"
   if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=deploy-vps::$tag is running on the server and https://$first/api/health answers 200 (cron: $cron). DNS for the public site is unchanged."; fi
+  build_report "at deploy"
   ai_state
 }
 
+# REQ-288: the deploy report. The build the server runs, against the one this run shipped, now and (deploy-check.yml) 30 minutes
+# later. A site that went back to an older build in between fails the check and says so; the line goes to the run's summary.
+build_report() {
+  local label="${1:?label}" tag="${WEB_IMAGE_TAG:?WEB_IMAGE_TAG}" running back at verdict rc=0
+  load_vps
+  running="$(vps_ssh "sudo docker inspect -f '{{.Config.Image}}' carmacars-web 2>/dev/null | sed 's/^carmacars-web://'" 2>/dev/null || true)"
+  back="$(vps_ssh "cat /opt/carmacars/web/rolled-back-from 2>/dev/null || true" 2>/dev/null || true)"
+  at="$(vps_ssh "cat /opt/carmacars/state/web-deployed-at 2>/dev/null || true" 2>/dev/null || true)"
+  verdict="$(build_verdict "$tag" "$running" "$back")" || rc=$?
+  say "deploy report ($label): $verdict (deployed at ${at:-unknown})"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "### Deploy report: $label"; echo "- Shipped: \`$tag\`"; echo "- Running: \`${running:-none}\` (deployed at ${at:-unknown})"; echo "- $verdict"; } >> "$GITHUB_STEP_SUMMARY"
+  fi
+  [ "$rc" = 0 ] || die "deploy report ($label): $verdict"
+}
+
 # r48 part AI: the server's own models as the warm-up last wrote them; "warming up" until each is downloaded and checked
-# (never a failed deploy: the site's chain uses Workers AI and Gemini meanwhile)
+# (never a failed deploy: AI calls wait in the queue until the model is ready)
 ai_state() {
   local st k v line=""
   st="$(vps_ssh "cat /opt/carmacars/ai/state 2>/dev/null || true" 2>/dev/null || true)"
@@ -177,7 +198,7 @@ side_images() {
   if ! grep -qx stt <<<"$have"; then
     say "building carmacars-stt:$wv on the runner"
     if docker build -q --build-arg "WHISPER_VERSION=$wv" -t "carmacars-stt:$wv" "$ROOT/infra/vps/ai/stt" > /dev/null; then docker save "carmacars-stt:$wv" | gzip -1 > "$stage/stt-image.tgz"
-    else warn_ "the speech model's image did not build on the runner: speech stays on Workers AI and Gemini"; fi
+    else warn_ "the speech model's image did not build on the runner: speech to text waits until it is built"; fi
   fi
 }
 
@@ -358,11 +379,12 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
   envfile) envfile "$@" ;;
   ship) ship "$@" ;;
+  build-report) build_report "$@" ;;
   rollback) rollback ;;
   forwarder) forwarder ;;
   switch) switch ;;
   tls-report) tls_report ;;
   email-report) email_report ;;
   email) email "$@" ;;
-  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | rollback | forwarder | email forwarder|worker" ;;
+  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | build-report <label> | rollback | forwarder | email forwarder|worker" ;;
 esac

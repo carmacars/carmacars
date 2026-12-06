@@ -6,6 +6,9 @@ import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { fill, getFacts, getFleet, getSettings, getTokens, listItems } from '@/lib/site';
 
+/** REQ-487: the same words as the FAQ answer (migration 5803) */
+const FOREIGN_LICENCE = 'The main driver must hold an Ontario licence. A driver with a licence from another province or country can rent with us as an additional driver, when the main driver holds an Ontario licence. Each additional driver is verified and signs the agreement.';
+
 export const revalidate = 3600;
 const trail: Trail = [['Home', '/'], ['Requirements and coverage']];
 type Row = { label: string; text: string };
@@ -45,6 +48,7 @@ export default async function Requirements() {
             <table className="spec"><tbody>
               {rows.slice(0, 3).map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td>{F(r.text)}</td></tr>)}
               <tr><th scope="row">Identity check</th><td>Before pickup, each driver sends a photo of their licence, front and back, and a selfie holding it. If we cannot verify a driver, we refund what you paid.</td></tr>
+              <tr><th scope="row">Licence from outside Ontario</th><td>{FOREIGN_LICENCE}</td></tr>
               <tr><th scope="row">Additional drivers</th><td>{F('{{addDrvPct}} of the car’s daily rate, a day, for each one, with no maximum. Each one meets the same rules, is verified, and signs the agreement.')}</td></tr>
               <tr><th scope="row">At pickup</th><td>Your original licence and the physical card you paid with. We hand the car only to the renter, in person.</td></tr>
             </tbody></table>

@@ -3,6 +3,8 @@
 -- slot already published, never before field_slots_auto_from; a cancelled one is not published again; a handover or return
 -- no slot covers gets a slot of its own (not before field_slots_auto_from); the hourly job does it. Fixtures "fsa".
 select test.suite('99 r45 field slots auto (2864)');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 
 select test.eq('on by default', (select column_default from test.shipped_defaults where column_name = 'field_slots_auto'), 'true');
 select test.eq('the default template: 10:00 to 17:00, one person, every second day from November 23, 2026',

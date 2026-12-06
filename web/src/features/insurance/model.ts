@@ -7,6 +7,15 @@ export const STAGE_LABEL: Record<Stage, string> = {
   upcoming: 'Upcoming', on_rent: 'On rent', returned: 'Returned', invoiced: 'Invoiced', negotiating: 'Negotiating',
   approved: 'Approved', paid: 'Paid', written_off: 'Written off'
 };
+/** 5560 (REQ-605): the claim status staff set on an insurance rental, one at a time. */
+export const CLAIM_STATUS = { email_sent: 'Email sent', payment_issued: 'Payment issued', negotiating: 'Still negotiating' } as const;
+export type ClaimStatus = keyof typeof CLAIM_STATUS;
+/** The status, the day it was set and its note, as one line ("Payment issued, Dec 4: cheque mailed"); "Not set" when none. */
+export function claimStatusLine(st: string | null | undefined, at: string | null | undefined, note: string | null | undefined): string {
+  if (!st || !(st in CLAIM_STATUS)) return 'Not set';
+  const day = at ? new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' }) : '';
+  return `${CLAIM_STATUS[st as ClaimStatus]}${day ? `, ${day}` : ''}${note ? `: ${note}` : ''}`;
+}
 export const stageLabel = (s: string) => STAGE_LABEL[s as Stage] ?? s.replace(/_/g, ' ');
 
 export interface Line { description: string; quantity?: number | null; rate_cents?: number | null; amount_cents: number; taxable?: boolean }

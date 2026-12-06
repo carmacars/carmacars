@@ -21,9 +21,10 @@ import { enhanceValues, statsOf, type Enhance } from './enhance.ts';
 import { cropAway, type MarkBox } from './photo-sort.ts';
 import { BACKGROUND_SAME, DEALERSHIP_PLACE, borderDiff, isDealership, type R48Scene } from './r48.ts';
 import { chromaKey, gateKey, keyFor, type FBox, type GateMeasures } from './studio-gate.ts';
-import { composeStudio, cropBox } from './studio-composite.ts';
+import { cropBox } from './studio-composite.ts';
+import { platesOnCar, recomposePlain, recomposeStudio } from './recompose.ts';
 import { STUDIO_MOVE_CHECK_SCHEMA, STUDIO_MOVE_CHECK_SYSTEM, judgeStudioMove, studioMoveCheckPrompt, studioMovePrompt } from './marketing-studio.ts';
-import { COVER_SHOT, R48_ROOM_PATH, r48Angle, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt } from './r48.ts';
+import { COVER_SHOT, R48_ROOM_PATH, r48Angle, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt, r48StudioPath, marketingStudioPath, type R48Verdict } from './r48.ts';
 import { R45_PRESET, R45_SPEC, blurPlates, checkPrompt, CHECK_SCHEMA, CHECK_SYSTEM, isExterior, judgeCheck, promptFor, type CarFacts, type Verdict } from './r45.ts';
 import { imageSize } from '../drive-import/image-size.ts';
 
@@ -313,7 +314,7 @@ async function processPhoto(d: WorkerDeps, j: JobContext, b: Budget, used: { tra
   // may be asked (gemini_wait), so a fleet-wide redo finishes over the following days by itself
   const strictFail = (why: string, wait?: string | null): JobResult => ({ ok: false, provider: 'gemini', error: `${GEMINI_ONLY}${why}. The photo was not changed.`, retryable: false,
     ...(wait === 'limit' || wait === 'quota' ? { output: { gemini_wait: wait } } : {}) });
-  if (strict && !d.showroomAi) return strictFail('Gemini is not set up on the website (no GEMINI_API_KEY)');
+  if (strict && !d.showroomAi) return strictFail('Gemini photos are made in Admin > Listings > Gemini studio (REQ-774)');
   if (strict && !(p.rebackground && sceneOf(p) === 'showroom')) return strictFail('only an outside photo in the showroom is made with Gemini');
   const fb: typeof fallback = strict ? async (_d, _j, reason, message) => strictFail(`${reason}: ${message}`) : fallback;
   // a photo that never goes on the website (the odometer) is kept as it was taken
@@ -701,7 +702,21 @@ async function marketingFromStudio(d: WorkerDeps, m: MarketingInput): Promise<Jo
     await d.files.putPublic(path, srcBytes, 'image/jpeg');
     return out({ status: 'made', path, provider: 'local', note: 'The website photo, in its own scene' });
   }
-  if (!d.angleAi || !d.checkPhoto) return out({ status: 'needs_gemini', note: `${m.label} needs the image model. It is not set up.` });
+  // REQ-743 (5741): the image made in the Gemini app and pasted on Admin > Gemini studio, checked by eye there; the site still
+  // refuses one whose background did not change. The paste is removed once used, so a refused one is asked for again.
+  const pastedPath = marketingStudioPath(m.vehicle_id, m.id);
+  const pasted = await d.files.getPrivate(pastedPath).catch(() => null);
+  if (pasted) {
+    const drop = async () => { if (d.files.removePrivate) await d.files.removePrivate(pastedPath).catch(() => undefined); };
+    const img = await decodeImage(pasted).catch(() => null);
+    if (!img) { await drop(); return out({ status: 'needs_gemini', note: 'The pasted image could not be read: make it again in the Gemini studio' }); }
+    const fitted = fitFrame(img, EXTERIOR.width, EXTERIOR.height);
+    if (!st.same && borderDiff(fitted, src) < BACKGROUND_SAME) { await drop(); return out({ status: 'needs_gemini', note: 'Refused: the background did not change. Make it again in the Gemini studio' }); }
+    await d.files.putPublic(path, encodeJpeg(fitted, 88), 'image/jpeg');
+    await drop();
+    return out({ status: 'made', path, provider: 'gemini-app', note: st.pose ? 'Lifestyle shot made in the Gemini app' : 'Made in the Gemini app' }, 'ai');
+  }
+  if (!d.angleAi || !d.checkPhoto) return out({ status: 'needs_gemini', note: `${m.label}: waiting for the Gemini studio (Admin > Gemini studio)` });
   const scene: R48Scene = { code: m.scene, label: m.label, place: m.place };
   const plateBytes = st.plate && d.files.getPublic ? await d.files.getPublic(st.plate).catch(() => null) : null;
   const refBytes = !plateBytes && m.reference ? await d.files.getPrivate(m.reference).catch(() => null) : null;
@@ -982,7 +997,7 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const car: CarFacts = inp.car ?? { model: p.model ?? null };
   const no = (why: string, extra: Record<string, unknown> = {}, wait: string | null = null): R45Made =>
     ({ pass: false, why, wait, output: { r45: { pass: false, spec: R45_SPEC, why, generated, ...(wait ? { wait } : {}), ...extra } } });
-  if (!d.angleAi || !d.checkPhoto) return no('Gemini is not set up on the website (no GEMINI_API_KEY)', {}, 'no_key');
+  if (!d.angleAi || !d.checkPhoto) return no('Gemini photos are made in Admin > Listings > Gemini studio (REQ-774)', {}, 'no_key');
   const paths = generated ? (inp.sources ?? []).slice(0, 3) : [p.original_path];
   const real: Array<{ bytes: Uint8Array; contentType: string }> = [];
   for (const path of paths) { const m = await forModel(await d.files.getPrivate(path).catch(() => null)); if (m) real.push(m); }
@@ -996,7 +1011,7 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const ai = await decodeImage(made.bytes).catch(() => null);
   if (!ai) return no('Gemini\'s photo could not be read');
   const size = ext ? R45_SIZES.exterior : R45_SIZES.interior;
-  const fitted = fitFrame(ai, size.width, size.height);
+  let fitted = fitFrame(ai, size.width, size.height);
   // the site's own check: the top and the side walls of the drawn room are dark (a photographed room has its own light)
   const edgesDark = ext && !room ? backgroundReplaced(fitted) : null;
   const seen = encodeJpeg(scaleDown(fitted, 1280, 1280), 85);
@@ -1009,6 +1024,11 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   // the plates: blurred by the site on top of Gemini's blur, so no character can be read whatever Gemini left
   blurPlates(fitted, v.plates);
   const tag = j.id.replace(/-/g, '').slice(0, 6);
+  // REQ-251 (5811): the plain photo kept privately (the "Use original colours" switch draws it again here), then the touch-up
+  const plainPath = `vehicles/${j.vehicle_id}/work/${p.file_base}-r45${tag}-plain.jpg`;
+  const kept = await d.files.putPrivate(plainPath, encodeJpeg(fitted, 92), 'image/jpeg').then(() => true, () => false);
+  const touched = recomposePlain(fitted, { enhance: !!p.enhance });
+  fitted = touched.img;
   const path = `vehicles/${j.vehicle_id}/${p.file_base}-r45${tag}.jpg`;
   await d.files.putPublic(path, encodeJpeg(fitted, 88), 'image/jpeg');
   // the sizes the site uses, made here (never the image service)
@@ -1022,8 +1042,8 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const plates = v.plates.map((b) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) }));
   return { pass: true, why: '', output: {
     processed_path: path, width: size.width, height: size.height, variants, preset_version: R45_PRESET, flags: [],
-    showroom: { provider: 'ai', ...(made.model ? { model: made.model } : {}), note: null, reason: null, mode: generated ? 'generate' : 'edit', spec: R45_SPEC, ...(room ? { background: room.slug } : {}) },
-    ...(p.enhance !== undefined ? { enhance: null } : {}), ...(p.rebackground ? { lettered: false } : {}),
+    showroom: { provider: 'ai', ...(made.model ? { model: made.model } : {}), note: null, reason: null, mode: generated ? 'generate' : 'edit', spec: R45_SPEC, ...(room ? { background: room.slug } : {}), ...(kept ? { plain: plainPath } : {}) },
+    ...(p.enhance !== undefined ? { enhance: touched.values } : {}), ...(p.rebackground ? { lettered: false } : {}),
     r45: { pass: true, spec: R45_SPEC, generated, plates, ...base } } };
 }
 
@@ -1091,12 +1111,19 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const plateEnd = inp.plate_end === 'yes' || inp.plate_end === 'no' ? inp.plate_end : null;
   const no = (why: string, more: Record<string, unknown> = {}, wait: string | null = null): R45Made =>
     ({ pass: false, why, wait, output: { r45: { pass: false, spec: R48_SPEC, why, generated: true, ...(wait ? { wait } : {}), ...more } } });
-  if (!d.angleAi || !d.checkPhoto) return no('Gemini is not set up on the website (no GEMINI_API_KEY)', {}, 'no_key');
+  // the render: the one kept when its check could not be asked, or (REQ-743) the one Claude made in the Gemini app on the
+  // owner's subscription and pasted on Admin > Gemini studio. Without the API (REQ-661) a kept render is checked by eye
+  // there, so the site's own gate (the whole car on a flat key) is the only check here.
+  const studio = extra ? null : await d.files.getPrivate(r48StudioPath(j.vehicle_id, p.id)).catch(() => null);
+  const byEye = !!studio;
+  const pending = byEye ? r48StudioPath(j.vehicle_id, p.id) : `vehicles/${j.vehicle_id}/original/r48-pending-${p.id}`;
+  if (!byEye && (!d.angleAi || !d.checkPhoto)) return no('waiting for the Gemini studio (Admin > Gemini studio)', {}, 'no_key');
+  const kept = byEye ? studio : await d.files.getPrivate(pending).catch(() => null);
   // the car: its photos (the same angle first), within the request's size; every one read is sent
   const refs: Img[] = [];
   let total = 0, handover = 0;
   let firstRaw: Uint8Array | null = null;
-  for (const r of (inp.refs ?? []).slice(0, R48_MAX_REFS)) {
+  for (const r of byEye ? [] : (inp.refs ?? []).slice(0, R48_MAX_REFS)) {
     const raw = r.bucket === 'condition-photos' ? (d.files.getCondition ? await d.files.getCondition(r.path).catch(() => null) : null)
       : r.bucket === 'vehicle-originals' ? await d.files.getPrivate(r.path).catch(() => null) : null;
     if (raw && !firstRaw) firstRaw = raw;
@@ -1114,18 +1141,17 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
     return m && total + m.bytes.length <= R48_MAX_BYTES ? (total += m.bytes.length, m) : null;
   };
   // REQ-144 (5270): the sample drawing goes only where it shows the asked view (no drawing for a three-quarter: r48.ts R48_ANGLES)
-  const guide = extra || !r48Angle(shot)?.guide ? null : await pub(inp.guide);
-  const stock = ext && !extra ? await pub(inp.stock) : null;
+  const guide = byEye || extra || !r48Angle(shot)?.guide ? null : await pub(inp.guide);
+  const stock = !byEye && ext && !extra ? await pub(inp.stock) : null;
   // a car with no photo at all: its outside views from the stock photo of its model, in the car's own colour
   const stockOnly = !refs.length && !!stock;
   // nothing to make it from: refused here, before any call is paid
-  if (!refs.length && !stockOnly) return no('the car\'s photos could not be read');
-  // the render: the one kept when its check could not be asked, else a new one
-  const pending = `vehicles/${j.vehicle_id}/original/r48-pending-${p.id}`;
-  const kept = await d.files.getPrivate(pending).catch(() => null);
+  if (!byEye && !refs.length && !stockOnly) return no('the car\'s photos could not be read');
   let ai = kept ? await decodeImage(kept).catch(() => null) : null;
-  let model: string | null = null;
+  let model: string | null = byEye ? 'gemini-app' : null;
+  if (byEye && !ai) { if (d.files.removePrivate) await d.files.removePrivate(pending).catch(() => undefined); return no('the pasted image could not be read', {}, 'no_key'); }
   if (!ai) {
+    if (!d.angleAi) return no('waiting for the Gemini studio (Admin > Gemini studio)', {}, 'no_key');
     const prompt = extra ? r48ExtraPrompt({ car, key, feedback: inp.feedback ?? null })
       : r48Prompt({ car, shot, refs: stockOnly ? 0 : refs.length, guide: !!guide, stock: !!stock, feedback: inp.feedback ?? null, stockOnly, plateEnd, key });
     // the images in the order the words number them (imageRoles): the stock photo first when it is the car
@@ -1147,13 +1173,14 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   // the gate first, on the site's CPU: a render that is not the whole car on a flat key is refused before the paid check
   const keyed = ext ? chromaKey(fitted, key) : null;
   const gate = gateKey(keyed);
-  if (!gate.pass) { await drop(); return no(`the studio gate refused it: ${gate.reasons.join(', ')}`, { model, reasons: gate.reasons, key, gate_measures: gate.measures }); }
+  if (!gate.pass) { await drop(); return no(`the studio gate refused it: ${gate.reasons.join(', ')}`, { model, reasons: gate.reasons, key, gate_measures: gate.measures }, byEye ? 'no_key' : null); }
   const seen = encodeJpeg(scaleDown(fitted, 1280, 1280), 85);
-  const asked = await d.checkPhoto({ images: [{ bytes: seen, contentType: 'image/jpeg' }, ...(stockOnly ? [stock!] : refs.slice(0, 4))], system: R48_CHECK_SYSTEM,
+  const asked = byEye ? { data: null, model: 'by_eye' } : await d.checkPhoto!({ images: [{ bytes: seen, contentType: 'image/jpeg' }, ...(stockOnly ? [stock!] : refs.slice(0, 4))], system: R48_CHECK_SYSTEM,
     prompt: r48CheckPrompt({ car, shot, key: ext ? key : null, plateEnd }), schema: R48_CHECK_SCHEMA as unknown as Record<string, unknown>, photoId: p.id }).catch(() => null);
   // the render is kept (pending) and checked on the next try: never made again for a check that did not answer
   if (!asked) return no('the check could not be asked now (the render is kept for the next try)', { model }, 'retry');
-  const v = judgeR48(asked.data, { shot, tries: inp.tries ?? 0, plateEnd });
+  // REQ-743: a pasted render was looked at in the studio before it was pasted (the plate left blank by the prompt)
+  const v: R48Verdict = byEye ? { pass: true, reasons: [], plates: [], view: shot, nose: null, soft: [] } : judgeR48(asked.data, { shot, tries: inp.tries ?? 0, plateEnd });
   const base = { model, check_model: asked.model, view: v.view, nose: v.nose ?? null, reasons: v.reasons, soft: v.soft ?? [], refs: refs.length, handover_refs: handover,
     stock_only: stockOnly, key: ext ? key : null };
   if (!v.pass) { await drop(); return no(`the check refused it: ${v.reasons.join(', ')}`, base); }
@@ -1161,20 +1188,33 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let backdrop: Rgba | null = null, layer: Rgba | null = null, carBox: FBox | null = null;
   let measures: GateMeasures = gate.measures;
   let plates = v.plates;
+  const tag = j.id.replace(/-/g, '').slice(0, 6);
+  // REQ-251, REQ-445 (5811): the keyed car (plates blurred, before the touch-up) or the plain view is kept privately, so staff
+  // can move the car or switch the touch-up and the photo is drawn again on our server (recompose.ts), with no new image call
+  let keep: { key?: string; plain?: string; key_plates?: FBox[] } = {};
+  let enhance: Enhance | null = null;
   if (keyed) {
     // a plate left on the car (a late try) blurred on the car itself, then the car put on the dealership
     blurPlates(keyed.cut, v.plates);
-    const c = composeStudio(keyed.cut, shot);
-    if (!c) { await drop(); return no('the car could not be framed from its key', { ...base, reasons: [...base.reasons, 'gate_key_no_car'] }); }
-    img = c.img; backdrop = c.backdrop; layer = c.layer; carBox = c.car;
+    const c = recomposeStudio(keyed.cut, shot, { adjust: null, enhance: !!p.enhance });
+    if (!c) { await drop(); return no('the car could not be framed from its key', { ...base, reasons: [...base.reasons, 'gate_key_no_car'] }, byEye ? 'no_key' : null); }
+    img = c.img; backdrop = c.backdrop; layer = c.layer; carBox = c.car; enhance = c.values;
+    const kp = `vehicles/${j.vehicle_id}/work/${p.file_base}-r48${tag}-key.png`;
+    if (await d.files.putPrivate(kp, await encodePng(keyed.cut), 'image/png').then(() => true, () => false)) keep = { key: kp };
     const r4 = (b: FBox) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) });
     // the plates where the car now stands (from its box in the render to its box in the composite)
     const kb = keyed.box!;
     plates = v.plates.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
     // the drive-off matte (5030) cuts the car against the empty room: the whole frame is the window, the car's box is known
     measures = { ...gate.measures, car: r4(c.car), win: { x: 0, y: 0, w: 1, h: 1 } };
-  } else blurPlates(img, v.plates);
-  const tag = j.id.replace(/-/g, '').slice(0, 6);
+    if (keep.key) keep.key_plates = platesOnCar(plates, c.car);
+  } else {
+    blurPlates(img, v.plates);
+    const pp = `vehicles/${j.vehicle_id}/work/${p.file_base}-r48${tag}-plain.jpg`;
+    if (await d.files.putPrivate(pp, encodeJpeg(img, 92), 'image/jpeg').then(() => true, () => false)) keep = { plain: pp };
+    const t = recomposePlain(img, { enhance: !!p.enhance });
+    img = t.img; enhance = t.values;
+  }
   const path = `vehicles/${j.vehicle_id}/${p.file_base}-r48${tag}.jpg`;
   await d.files.putPublic(path, encodeJpeg(img, 88), 'image/jpeg');
   const variants: Array<{ width: number; format: string; path: string }> = [];
@@ -1209,6 +1249,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const out = plates.map((b) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) }));
   return { pass: true, why: '', output: {
     processed_path: path, width: img.width, height: img.height, variants, preset_version: R48_PRESET, flags: [],
-    showroom: { provider: 'ai', ...(model ? { model } : {}), note: null, reason: null, mode: 'r48', spec: R48_SPEC, scene: 'showroom_dark', ...(background ? { background } : {}), ...(cutout ? { cutout } : {}), ...(crop ? { crop } : {}) },
+    showroom: { provider: 'ai', ...(model ? { model } : {}), note: null, reason: null, mode: 'r48', spec: R48_SPEC, scene: 'showroom_dark', ...(background ? { background } : {}), ...(cutout ? { cutout } : {}), ...(crop ? { crop } : {}), ...keep },
+    ...(p.enhance !== undefined ? { enhance } : {}),
     r45: { pass: true, spec: R48_SPEC, generated: true, plates: out, ...base, gate: { pass: true, reasons: [], measures, spec: R48_SPEC } } } };
 }

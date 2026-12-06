@@ -1,5 +1,8 @@
 # Search copy batches (migration 0133)
 
+> REQ-732 (Dec 4 2026): the website's own writer (the server's model, migration 5911) now writes the search copy. The scheduled Claude session below is no longer needed and should be switched off by the owner; batches it already published keep their text.
+
+
 The search text of the website (landing pages, car pages, guides) is written by a daily scheduled Claude session, not by Workers AI. The website's own Workers AI writer is off by default (Program settings: "Search copy: the website writes it with Workers AI", `seo_ai_writer_enabled`); turning it on again makes it write within the background share of the day's free allowance.
 
 Order of precedence for a page's text: hand-written (this batch, source `claude-batch`, or Workers AI, source `ai`, or staff edits) comes before the writing kit's text (source `kit`), which comes before the old template. The queue never offers a page whose text is `claude-batch` or `ai` and still matches its facts; a field a person locked is never replaced.

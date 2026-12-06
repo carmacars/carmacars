@@ -40,16 +40,15 @@ create temp table zrh5_ai as select included, enabled from usage_services where 
 create temp table zrh5_local as select * from app.ai_local_status;
 update usage_services set included = 0, enabled = true where service = 'workers_ai';
 delete from app.ai_local_status where true;
-select test.eq('Workers AI''s share used, no free provider: no automatic answer',
-  public.server_auto_reply_gate('{"channel": "email", "sender": "zrh5.ask@example.test"}') ->> 'reason', 'the free Workers AI allowance of the day is used');
+-- REQ-732 (5910): app.ai_allow is always ok and the route always the server's own model, so the Workers AI share and the
+-- readiness flags never stop an automatic answer; a renter's message stays private (never a third party's model)
+select test.ok('Workers AI''s share used, the server''s model not ready: the question is still queued for it',
+  (public.server_auto_reply_gate('{"channel": "email", "sender": "zrh5.ask@example.test"}') ->> 'allowed')::boolean);
 insert into app.ai_local_status (id, text_ready, at) values (true, true, now());
 select test.ok('Workers AI''s share used, the server''s model ready: the question is answered',
   (public.server_auto_reply_gate('{"channel": "email", "sender": "zrh5.ask@example.test"}') ->> 'allowed')::boolean);
-update app.ai_local_status set text_ready = false, gemini_ready = true where id;
--- review fix: a renter's message is private by default (faq_reply in app.ai_private): never Gemini's free tier
 select test.eq('an auto-reply is private', app.ai_private('faq_reply'), true);
-select test.eq('...so with only Gemini ready, no automatic answer',
-  coalesce((public.server_auto_reply_gate('{"channel": "email", "sender": "zrh5.ask@example.test"}') ->> 'allowed')::boolean, false), false);
+select test.eq('...and its route is the server''s own model, never Gemini', app.ai_route('faq_reply'), 'local_only');
 update program_settings set auto_reply_email = false where true;
 select test.eq('a channel switched off still answers nothing', public.server_auto_reply_gate('{"channel": "email", "sender": "zrh5.ask@example.test"}') ->> 'reason', 'off in Program settings');
 update program_settings set auto_reply_email = true where true;

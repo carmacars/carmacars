@@ -5,7 +5,7 @@
 // all photos and all cars, so the room carries no car name and is never redrawn by Gemini. Pure: unit tested in
 // studio-gate.test.ts.
 import { ROOM, composeShowroom, showroomBackdrop } from './showroom.ts';
-import { frameRgba, placeSubject, type Rgba } from './subject-frame.ts';
+import { adjustPlace, frameRgba, placeSubject, type Adjust, type Rgba } from './subject-frame.ts';
 import { EXTRA_FRAME, STUDIO_FRAME, STUDIO_MAX_HEIGHT, type FBox } from './studio-gate.ts';
 
 /** The place of a view: its target's width and tyre line, the height cap. */
@@ -26,12 +26,12 @@ export interface Composite {
 }
 
 /** The keyed car (`cut`: RGBA, the background transparent, ROOM size or any size) on the dealership at its view's place. null
- *  when no car could be framed. */
-export function composeStudio(cut: Rgba, shot: string): Composite | null {
+ *  when no car could be framed. REQ-445: `adjust` moves and sizes the car from that place (staff's "Move the car"). */
+export function composeStudio(cut: Rgba, shot: string, adjust: Adjust | null = null): Composite | null {
   const f = frameRgba(cut);
   if (!f) return null;
   const W = ROOM.width, H = ROOM.height;
-  const place = placeSubject(f, W, H, fitFor(shot));
+  const place = adjustPlace(placeSubject(f, W, H, fitFor(shot)), adjust, W, H);
   const top = H - place.bottom - place.height;
   const backdrop = showroomBackdrop();
   const img = composeShowroom({ ...f.image, ground: f.ground }, place, {}, backdrop);

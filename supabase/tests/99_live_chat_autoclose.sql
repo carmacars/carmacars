@@ -51,7 +51,7 @@ select test.eq('an Admin sets the live share; empty is "what is not reserved"',
 select test.lc7_open('off') as t \gset off_
 update program_settings set chat_ai_enabled = false;
 select test.eq('AI off: the message is not for the assistant, and the reason says so',
-  (select (r ->> 'ai') || ' ' || (r ->> 'ai_reason') || ' ' || (r ->> 'reason' like '%turned off%')::text from (select app.server_chat_visitor_message(:'off_t', 'Hi there') r) x), 'false budget true');
+  (select (r ->> 'ai') || ' ' || (r ->> 'ai_reason') || ' ' || (r ->> 'reason' like '%turned off%')::text from (select app.server_chat_visitor_message(:'off_t', 'Hi there') r) x), 'false off true');
 select test.eq('Live chat says "AI replies paused" with the reason', (app.chat_ai_status() ->> 'on') || ' ' || (app.chat_ai_status() ->> 'reason' like '%turned off%')::text, 'false true');
 update program_settings set chat_ai_enabled = true;
 select test.eq('on again', (app.chat_budget() ->> 'ai_enabled'), 'true');
@@ -74,9 +74,9 @@ insert into pg_temp.s370 values ('w0', to_jsonb(test.lc7_waiting()));
 select test.lc7_open('a') as t \gset a_
 select app.server_chat_visitor_message(:'a_t', 'Is the Corolla free this weekend?');
 select test.eq('the assistant has it: no reply needed from staff, no alert', format('%s %s', test.lc7_waiting() - (test.s370('w0'))::integer, test.lc7_alerts(:'a_t')), '0 0');
-select app.server_chat_handoff(:'a_t', 'asked for a person');
+select app.server_chat_handoff(:'a_t', 'asked for a person', null, true);
 select test.eq('handed to a person: one chat needs a reply, one alert (on shift or not)', format('%s %s', test.lc7_waiting() - (test.s370('w0'))::integer, test.lc7_alerts(:'a_t')), '1 1');
-select app.server_chat_handoff(:'a_t', 'asked for a person');
+select app.server_chat_handoff(:'a_t', 'asked for a person', null, true);
 select test.eq('asking again does not alert again', test.lc7_alerts(:'a_t'), 1::bigint);
 select app.server_chat_visitor_message(:'a_t', 'Hello? Anyone there?');
 select test.eq('a new message while it waits: one more alert, still one chat', format('%s %s', test.lc7_waiting() - (test.s370('w0'))::integer, test.lc7_alerts(:'a_t')), '1 2');
@@ -108,7 +108,7 @@ select test.eq('the inbox row says it needs a reply', (select (r ->> 'needs_repl
 -- ================================================================ 5. the visitor left without contact: closed
 select test.lc7_open('gone') as t \gset g_
 select app.server_chat_visitor_message(:'g_t', 'how much for a week');
-select app.server_chat_handoff(:'g_t', 'asked for a person');
+select app.server_chat_handoff(:'g_t', 'asked for a person', null, true);
 -- the job runs once before the count is taken: chats other suites left open earlier in the run are gone by the clock by
 -- now and close here, so the counts below move by this suite's chat alone, however long the run has taken
 select app.job_chat_auto_close();
@@ -138,7 +138,7 @@ select test.eq('and reopens with the assistant when the visitor opens the chat a
 select test.lc7_open('lead') as t \gset l_
 select app.server_chat_visitor_message(:'l_t', 'Can someone call me back? lc7.maya@example.test 416-555-0142');
 select test.eq('contact typed in the message is kept on the chat', (select c.email || ' ' || c.phone from chat_conversations c where c.token = :'l_t'), 'lc7.maya@example.test 4165550142');
-select app.server_chat_handoff(:'l_t', 'asked for a person');
+select app.server_chat_handoff(:'l_t', 'asked for a person', null, true);
 insert into pg_temp.s370 values ('w2', to_jsonb(test.lc7_waiting()));
 insert into pg_temp.s370 values ('f2', app.chat_counts_now(null) -> 'followup');
 select test.lc7_age(:'l_t');

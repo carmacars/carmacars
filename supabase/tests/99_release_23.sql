@@ -152,7 +152,7 @@ select app.job_hiring(now());
 select test.ok('the remote call is asked to confirm (24 hours before), and gets no reminder', (select confirm_sent_at is not null and reminded_hour_at is not null
   from job_applications where email = 'video@r23.example.test')
   and exists (select 1 from app_events where code = 'applicant_confirm' and entity_id = (select id from job_applications where email = 'video@r23.example.test')));
-select test.ok('the in-person call is not asked', (select confirm_sent_at is null from job_applications where email = 'phone@r23.example.test'));
+select test.ok('the in-person call is asked to confirm too (5504, REQ-396): every role has the 12-hour rule', (select confirm_sent_at is not null from job_applications where email = 'phone@r23.example.test'));
 select test.eq('the Calls tab says Waiting', app.hiring_confirm_state((select x from job_applications x where email = 'video@r23.example.test')), 'waiting');
 select test.eq('one press confirms, no sign-in', (public.server_hiring_confirm((select token from job_applications where email = 'video@r23.example.test')) ->> 'ok'), 'true');
 select test.eq('then Confirmed', app.hiring_confirm_state((select x from job_applications x where email = 'video@r23.example.test')), 'confirmed');

@@ -6,6 +6,7 @@ import { VISITOR_TABS, addQuery, chatMovedTo, liveMovedTo, viewHref, viewOf } fr
 test('the tab shown: ?view=, else Live now', () => {
   assert.equal(viewOf('chat'), 'chat');
   assert.equal(viewOf('history'), 'history');
+  assert.equal(viewOf('funnel'), 'funnel');
   assert.equal(viewOf(undefined), 'live');
   assert.equal(viewOf('phone'), 'live');
   assert.equal(viewOf(['chat']), 'chat');
@@ -15,8 +16,8 @@ test('each tab\'s address, for Admin and staff', () => {
   assert.equal(viewHref('admin', 'live'), '/admin/visitors');
   assert.equal(viewHref('admin', 'chat'), '/admin/visitors?view=chat');
   assert.equal(viewHref('staff', 'history'), '/staff/visitors?view=history');
-  assert.deepEqual(VISITOR_TABS.admin.map((t) => t.label), ['Live now', 'Chat', 'History', 'Texts and calls']);
-  assert.equal(VISITOR_TABS.staff[3]!.href, '/staff/visitors?view=chat&inbox=phone');
+  assert.deepEqual(VISITOR_TABS.admin.map((t) => t.label), ['Live now', 'Chat', 'History', 'Funnel', 'Texts and calls']);
+  assert.equal(VISITOR_TABS.staff[4]!.href, '/staff/visitors?view=chat&inbox=phone');
 });
 
 test('old Live chat addresses keep their query', () => {

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { complaintRows, curatedSpecRows, osmParking, recallItemRows, tcRecallRows, vpicCanadaRows, wikidataRows } from './seo-data.ts';
-import { kitRatings, kitSentences, kitTable, parkability, type KitSpec } from './car-kit.ts';
+import { drivingScore, luggageFit, renterTypes, kitRatings, kitSentences, kitTable, parkability, type KitSpec } from './car-kit.ts';
 import { buildDepth } from './depth.ts';
 
 const AT = '2026-11-11T00:00:00.000Z';
@@ -79,4 +79,77 @@ test('the depth sections: the ratings section and a parking section from the pag
   assert.ok(d.sections.some((x) => x.id === 'ratings'));
   const pk = d.sections.find((x) => x.id === 'parking')!;
   assert.match(pk.paras[0]!, /Green P 36, 0\.4 km \(garage, 400 spaces, paid\)/);
+});
+
+test('driving score, luggage fit and renter types come only from the car\'s own figures (REQ-678)', () => {
+  assert.equal(drivingScore([S('length_mm', '4966'), S('safety_overall', '5')]), null);
+  const specs = [S('length_mm', '4100'), S('safety_overall', '5'), S('fuel_combined_l100', '6.0'), S('cargo_l', '500'), S('seats', '5')];
+  const ds = drivingScore(specs)!;
+  assert.ok(ds.score >= 1 && ds.score <= 10); assert.match(ds.basis, /mean of 4 ratings/);
+  assert.equal(luggageFit([S('seats', '5')]), null);
+  assert.deepEqual(luggageFit(specs)!.rows.slice(0, 3), [['Carry-on bags (40 L)', '10'], ['Medium suitcases (70 L)', '6'], ['Large suitcases (100 L)', '4']]);
+  const types = renterTypes(specs).map((r) => r.type);
+  assert.deepEqual(types, ['Families', 'Airport trips with luggage', 'Daily commuting and rideshare drivers', 'City driving and tight parking']);
+  assert.deepEqual(renterTypes([S('length_mm', '5000')]), []);
+});
+
+test('rivals and events sections name only what the inputs hold, with their sources (REQ-678)', () => {
+  const facts = { brand: 'CarmaCars', minAge: 21, youngBands: [], licenceClasses: ['G'], otherLicenceReview: false, depositTiersCents: [50000], tollFeeCents: null, additionalDriverBps: null,
+    deductibleCents: null, hstBps: 1300, maxDays: 30, weekFrom: 7, coverOptions: [], airports: [], payments: ['Interac e-Transfer'], addOns: [{ label: 'Winter tire', unit: 'per_day', amountCents: 1500, capCents: 15000 }] };
+  const base = { path: '/x', facts, cars: [], vehicle: { name: '2023 Toyota RAV4', specs: [S('length_mm', '4600')] } };
+  const none = buildDepth(base);
+  assert.ok(!none.sections.some((x) => x.id === 'rivals' || x.id === 'events'));
+  const d = buildDepth({ ...base, rivals: [{ name: 'Honda CR-V', path: '/rent/honda/cr-v/2023', l100: 7.6, vclass: 'Small Sport Utility Vehicle' }],
+    events: [{ name: 'CNE', city: 'Toronto', when: '2026-08-14 to 2026-09-07', path: '/events/cne', sourceName: 'CNE', sourceUrl: 'https://example.test/cne' }] });
+  assert.match(d.sections.find((x) => x.id === 'rivals')!.paras[0]!, /Honda CR-V \(7\.6 L\/100 km combined\)/);
+  assert.match(d.sections.find((x) => x.id === 'events')!.paras[0]!, /CNE, Toronto/);
+  assert.ok(d.attributions.includes('Events: https://example.test/cne'));
+  const text = d.sections.find((x) => x.id === 'car')!.paras.join(' ');
+  assert.match(text, /Add-ons you can book with the 2023 Toyota RAV4: winter tire \$15 a day/);
+  assert.match(text, /You can pay by Interac e-Transfer/);
+});
+
+test('costs and value sections print only recorded or dated entries (REQ-678)', () => {
+  const facts = { brand: 'CarmaCars', minAge: 21, youngBands: [], licenceClasses: ['G'], otherLicenceReview: false, depositTiersCents: [50000], tollFeeCents: null, additionalDriverBps: null,
+    deductibleCents: null, hstBps: 1300, maxDays: 30, weekFrom: 7, coverOptions: [], airports: [] };
+  const base = { path: '/x', facts, cars: [], vehicle: { name: '2023 Toyota RAV4', specs: [S('length_mm', '4600')] } };
+  assert.ok(!buildDepth({ ...base, costFacts: { costs: [], value: null } }).sections.some((x) => x.id === 'costs' || x.id === 'value'));
+  const d = buildDepth({ ...base, costFacts: { costs: [
+    { kind: 'oil', basis: 'recorded', n: 3, amount_cents: 14000, low_cents: 10000, high_cents: 18000, dated_on: '2026-11-02', label: null, source_name: null, source_url: null },
+    { kind: 'tires', basis: 'entered', n: 1, amount_cents: 80000, low_cents: null, high_cents: null, dated_on: '2026-12-01', label: 'Four all-season tires', source_name: 'Example Shop', source_url: 'https://example.test/t' }],
+    value: { black_book_cents: 3000000, n: 2, msrp_cad: 4000000, ask_min_cents: null, ask_max_cents: null } } });
+  const c = d.sections.find((x) => x.id === 'costs')!;
+  assert.deepEqual(c.table!.rows[0], ['Oil change', '$140 ($100 to $180)', 'What it cost CarmaCars, 3 jobs, latest 2026-11-02']);
+  assert.deepEqual(c.table!.rows[1]!.slice(0, 1).concat(c.table!.rows[1]!.slice(2)), ['Four all-season tires', 'Example Shop, 2026-12-01']);
+  assert.match(d.sections.find((x) => x.id === 'value')!.paras[0]!, /\$30,000.*25% below its \$40,000 CAD list price/);
+  assert.ok(d.attributions.includes('Price: https://example.test/t'));
+});
+
+test('the value section compares the cars we bought with their Black Book value (REQ-678, 5972)', () => {
+  const facts = { brand: 'CarmaCars', minAge: 21, youngBands: [], licenceClasses: ['G'], otherLicenceReview: false, depositTiersCents: [50000], tollFeeCents: null, additionalDriverBps: null,
+    deductibleCents: null, hstBps: 1300, maxDays: 30, weekFrom: 7, coverOptions: [], airports: [] };
+  const d = buildDepth({ path: '/x', facts, cars: [], vehicle: { name: '2020 Mercedes-Benz CLA-Class', specs: [S('length_mm', '4600')] },
+    costFacts: { costs: [], value: { black_book_cents: 3000000, purchase_cents: 4000000, n_purchase: 2, black_book_of_bought_cents: 3000000, n: 2, msrp_cad: null, ask_min_cents: null, ask_max_cents: null } } });
+  assert.match(d.sections.find((x) => x.id === 'value')!.paras.join(' '), /We paid \$40,000 on average for 2 of these cars.*\$30,000, 25% below what we paid/);
+});
+
+test('Wikidata: the generation of a model year is a named generation in production that year, never a variant (REQ-678)', () => {
+  const bind = (id: string, label: string, start: string, end?: string) => ({ model: { value: `http://www.wikidata.org/entity/${id}` }, modelLabel: { value: label }, start: { value: start }, ...(end ? { end: { value: end } } : {}) });
+  const answer = { results: { bindings: [bind('Q1', 'Toyota Corolla', '1966-01-01'), bind('Q2', 'Toyota Corolla (E210)', '2018-01-01'), bind('Q3', 'Toyota Corolla (E170)', '2013-01-01', '2019-01-01'), bind('Q4', 'Toyota Corolla GR', '2022-01-01')] } };
+  const rows = wikidataRows(answer, [{ make: 'Toyota', model: 'Corolla', year: 2019 }, { make: 'Toyota', model: 'Corolla', year: 2023 }, { make: 'Toyota', model: 'Corolla', year: 2005 }], AT).filter((r) => r.field === 'generation');
+  assert.deepEqual(rows.map((r) => [r.year, r.value]), [[2019, 'Toyota Corolla (E210)'], [2023, 'Toyota Corolla (E210)']]);
+  assert.equal(rows[0]!.source, 'wikidata');
+});
+
+test('estimates: worked out from the car\'s own figures or its class, with the rule, and never over a sourced value (REQ-678)', async () => {
+  const { estimateFigures } = await import('./car-kit.ts');
+  const e = (specs: KitSpec[], year?: number, seg?: string) => Object.fromEntries(estimateFigures(specs, year, seg).map((x) => [x.item, x.value]));
+  const a = e([S('hp', '158'), S('curb_kg', '1300'), S('engine', '2.0L I4'), S('tire_size', '215/55R17')], 2022);
+  assert.equal(a['0 to 60 mph'], 'about 8.1 s'); assert.equal(a['Oil capacity with filter'], 'about 4.4 L'); assert.equal(a['Oil grade'], '0W-20 synthetic');
+  assert.equal(a['Oil change'], 'about $95 ($80 to $120)'); assert.equal(a['Tires, a set of four'], 'about $860 ($215 each)'); assert.equal(a['Rims, one alloy wheel'], 'about $270');
+  assert.equal(e([S('zero_100_s', '6.0'), S('zero_60_mph', '5.6')])['0 to 60 mph'], undefined);
+  assert.equal(e([S('zero_100_s', '6.0')])['0 to 60 mph'], 'about 5.8 s');
+  const ev = e([S('kwh100_combined', '17'), S('hp', '300')]); assert.equal(ev['Oil change'], undefined);
+  const seg = e([], 2021, 'Small Sport Utility Vehicle'); assert.equal(seg['Oil change'], 'about $95 ($80 to $120)'); assert.equal(seg['Rims, one alloy wheel'], 'about $230');
+  assert.deepEqual(e([]), {});
 });

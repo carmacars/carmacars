@@ -239,7 +239,7 @@ export function GiftBuy({ facts, signedIn, buyerName, today }: { facts: GiftFact
             </div>
           ) : <div className="gc-stripe" ref={mount} role="group" aria-label="Card details"><div className="skeleton sk-line" aria-hidden="true" /></div>}
           {msg && <p className={`alert ${msg.kind === 'wait' ? 'alert--warn' : 'alert--error'}`} role={msg.kind === 'wait' ? 'status' : 'alert'} data-testid="gift-pay-message"><span>{msg.text}</span></p>}
-          <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy} aria-busy={busy} data-testid="gift-pay">{busy ? 'Paying' : `Pay ${money(pay.amountCents, { cents: true })}`}</button>
+          <button className="btn btn--primary btn--lg btn--block pay-thumb" type="submit" disabled={busy} aria-busy={busy} data-testid="gift-pay">{busy ? 'Paying' : `Pay ${money(pay.amountCents, { cents: true })}`}</button>
           <button className="btn btn--quiet btn--block" type="button" onClick={() => { setPay(null); setMsg(null); }} disabled={busy}>Change the gift</button>
           <p className="small muted">Charged now. No HST on a gift card: HST is in the rental it pays for.</p>
         </form>

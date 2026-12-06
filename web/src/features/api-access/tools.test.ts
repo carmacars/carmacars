@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, STRIPE_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, claimFileKind } from './tools.ts';
+import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, STRIPE_TOOLS, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, claimFileKind } from './tools.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
   for (const t of TOOLS) assert.ok(t.scope === 'any' || (SCOPES as readonly string[]).includes(t.scope), t.name);
@@ -44,7 +44,10 @@ test('the bearer of an Authorization header', () => {
 
 // release 33 (0732): the Admin's actions
 const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector_admin_actions.sql', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../supabase/migrations/0810_r34o_book_now_connector.sql', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../supabase/migrations/0810_r34o_book_now_connector.sql', import.meta.url), 'utf8')
+  + readFileSync(new URL('../../../../supabase/migrations/5501_req709_staff_rename.sql', import.meta.url), 'utf8')
+  // REQ-579 (5531): revive_booking
+  + readFileSync(new URL('../../../../supabase/migrations/5531_req579_booking_revive.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
@@ -276,9 +279,9 @@ test('r50: owner_agreements reads (admin:read); send_owner_agreement_reminder an
 test('r50: the Helcim tools mirror the Stripe ones; the owner car tools are two-step writes', async () => {
   const { HELCIM_TOOLS, OWNER_CAR_TOOLS } = await import('./tools.ts');
   const by = (n: string) => [...HELCIM_TOOLS, ...OWNER_CAR_TOOLS].find((x) => x.name === n)!;
-  for (const n of ['helcim_account', 'helcim_find_payments']) assert.equal(by(n).readOnly, true, n);
-  for (const n of ['helcim_record_paid', 'approve_owner_car', 'fleet_lease_car_set', 'add_car']) { assert.equal(by(n).readOnly, false, n); assert.equal(by(n).scope, 'admin:write', n); }
-  for (const n of ['helcim_account', 'approve_owner_car', 'fleet_lease_car_set']) assert.ok(TOOLS.some((t) => t.name === n), n);
+  for (const n of ['helcim_account', 'helcim_find_payments', 'helcim_record_paid']) assert.ok(!TOOLS.some((t) => t.name === n), `${n} is off (REQ-689)`);
+  for (const n of ['approve_owner_car', 'fleet_lease_car_set', 'add_car']) { assert.equal(by(n).readOnly, false, n); assert.equal(by(n).scope, 'admin:write', n); }
+  for (const n of ['approve_owner_car', 'fleet_lease_car_set']) assert.ok(TOOLS.some((t) => t.name === n), n);
   assert.deepEqual(by('fleet_lease_car_set').inputSchema.required, ['vehicle', 'tier']);
 });
 
@@ -316,10 +319,19 @@ test('r50: site_errors, site_health and search_console_issues are read only (adm
 const SQL5211 = readFileSync(new URL('../../../../supabase/migrations/5211_r51_visitor_weeks.sql', import.meta.url), 'utf8');
 test('R51: visitor_weeks is read only (admin:read) and runs in the database', async () => {
   const { VISITOR_TOOLS } = await import('./tools.ts');
-  assert.deepEqual(VISITOR_TOOLS.map((t) => t.name), ['visitor_weeks']);
+  assert.deepEqual(VISITOR_TOOLS.map((t) => t.name), ['visitor_weeks', 'visitor_active_users']);
   for (const t of VISITOR_TOOLS) { assert.ok(t.readOnly && t.scope === 'admin:read', t.name); assert.ok(TOOLS.includes(t), t.name); assert.ok(toolsFor(['admin:read']).includes(t), t.name); }
   assert.match(SQL5211, /app\.api_call_pre5211\(p_hash, p_tool, p_args, p_client\); end if;/);
   assert.match(SQL5211, /exclude_reason is null/);
+});
+
+// REQ-162 (5830): monthly active users, read only, in the database
+const SQL5830 = readFileSync(new URL('../../../../supabase/migrations/5830_req162_active_users.sql', import.meta.url), 'utf8');
+test('REQ-162: visitor_active_users is Admin only through the connector and counts one set of browsers', () => {
+  assert.match(SQL5830, /app\.api_call_pre5830\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5830, /count\(distinct s\.visitor_id\)/);
+  assert.match(SQL5830, /if not app\.user_is_admin\(k\.user_id\)/);
+  assert.ok(!/sum\(/.test(SQL5830), 'not a sum of weeks');
 });
 
 // r50 (4800): self-healing, read only
@@ -416,4 +428,50 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
   assert.match(SQL5245, /pv\.args is distinct from v_args/);
   assert.match(SQL5245, /app\.renter_edit\(p_by/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5245), 'search_path ends with pg_temp');
+});
+
+test('REQ-741: the Airwallex tools read live, and write only with a preview and an Admin key', () => {
+  const by = (n: string) => TOOLS.find((x) => x.name === n);
+  for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
+  for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
+  assert.equal(AIRWALLEX_TOOLS.length, 5);
+});
+
+// 5620 (REQ-733, REQ-735): override_handover, previewed then confirmed, runs the booking page's override (ops_do handover_override)
+const SQL5620 = readFileSync(new URL('../../../../supabase/migrations/5620_req733_owner_sign_override.sql', import.meta.url), 'utf8');
+test('5620: override_handover is a two-step Admin write mapped to handover_override', async () => {
+  const { OVERRIDE_HANDOVER_TOOLS } = await import('./tools.ts');
+  const t = OVERRIDE_HANDOVER_TOOLS[0]!;
+  assert.equal(t.name, 'override_handover');
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.equal(TOOLS.filter((x) => x.name === 'override_handover').length, 1);
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'kind', 'reason']);
+  assert.match(SQL5620, /when 'override_handover' then '\{"call":"ops_do","name":"handover_override","target":"booking"\}'/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5620), 'search_path ends with pg_temp');
+});
+
+// r50 hotfix2 (5575, REQ-575): waive_deposit, previewed then confirmed, Admin only
+const SQL5575 = readFileSync(new URL('../../../../supabase/migrations/5575_req575_waive_deposit_any_time.sql', import.meta.url), 'utf8');
+test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive with preview and confirm', async () => {
+  const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
+  const t = DEPOSIT_WAIVE_TOOLS[0]!;
+  assert.equal(t.name, 'waive_deposit');
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.equal(TOOLS.filter((x) => x.name === 'waive_deposit').length, 1);
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'reason']);
+  assert.match(SQL5575, /app\.api_call_pre5575\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5575, /api_key_check\(p_hash, 'admin:write'/);
+  assert.match(SQL5575, /pv\.args is distinct from v_args/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5575), 'search_path ends with pg_temp');
+});
+
+const SQL5576 = readFileSync(new URL('../../../../supabase/migrations/5576_req575_waive_deposit_staff_ask.sql', import.meta.url), 'utf8');
+test('5576: waive_deposit_decide is a two-step Admin write that runs app.deposit_waive_decide', async () => {
+  const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
+  const t = DEPOSIT_WAIVE_TOOLS.find((x) => x.name === 'waive_deposit_decide')!;
+  assert.ok(!t.readOnly && t.scope === 'admin:write' && TOOLS.includes(t));
+  assert.deepEqual((t.inputSchema as { required: string[] }).required, ['booking', 'approve']);
+  assert.match(SQL5576, /app\.api_call_pre5576\(p_hash, p_tool, p_args, p_client\); end if;/);
+  assert.match(SQL5576, /pv\.args is distinct from v_args/);
+  assert.ok(!/search_path = public, app\s*as/.test(SQL5576), 'search_path ends with pg_temp');
 });

@@ -5,7 +5,7 @@ import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { DECISION_WORDS, emailLine, type DecisionRow } from '@/features/careers/admin/DecisionEmails';
 import { Badge, Card, Kv, PageHead, Table, d, t } from '@/features/admin/ui';
-import { Rubric } from '@/features/careers/admin/Rubric';
+import { Rubric, type OwnerCheck } from '@/features/careers/admin/Rubric';
 import { Hire } from '@/features/careers/admin/Hire';
 import type { HireStatus } from '@/features/careers/hire';
 import { AcademyGateCard } from '@/features/academy/GateCard';
@@ -14,6 +14,8 @@ import { AiInterview, type AiInterviewData } from '@/features/careers/admin/AiIn
 import { RECOMMENDATION_WORDS } from '@/features/careers/ai-interview';
 import { fmtSlot, MANILA, SOURCE_WORDS, STATUS_WORDS, type Criterion } from '@/features/careers/model';
 import { ContactButtons } from '@/features/phone/QuoButtons';
+import { door } from '@/server/door';
+import type { ApprovalRow } from '@/features/staff-onboarding/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Candidate', path: '/admin/hiring', noindex: true, description: 'One application: the answers and the score, the call, the rubric beside the call guide, and the decision.' });
@@ -29,7 +31,8 @@ interface Detail {
     call_guide: { steps?: Array<[string, string]>; questions?: Array<[string, string]> } };
   breakdown: Array<{ key: string; label: string; answer: string | null; points: number; max: number }>;
   criteria: Criterion[];
-  score: { scores: Record<string, number>; interview_score: number | null; final_score: number | null; notes: string | null; decision: string | null; interviewer: string | null; updated_at: string } | null;
+  owner_checks?: OwnerCheck[];
+  score: { scores: Record<string, number>; interview_score: number | null; final_score: number | null; notes: string | null; decision: string | null; interviewer: string | null; updated_at: string; checks?: Record<string, string> } | null;
   linked: Array<{ id: string; role: string; status: string; score: number | null; created_at: string; referred_from: string | null }>;
   phone_enabled: boolean;
   ai_interview?: (Omit<AiInterviewData, 'answers'> & { answers: Array<Omit<AiInterviewData['answers'][number], 'audio_url' | 'video_url'> & { audio_key: string | null; video_key?: string | null }> }) | null;
@@ -40,7 +43,7 @@ interface Detail {
 // the rubric beside the call guide, the linked applications (a referral to another role, both ways), the decisions and Hire.
 export default async function Candidate({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { read } = await page(`/admin/hiring/${id}`);
+  const { read, user } = await page(`/admin/hiring/${id}`);
   const x = await read<Detail>('hiring_application', { id });
   const a = x.application;
   const base = '/admin/hiring';
@@ -60,6 +63,9 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
   }
   // one-step Hire (0730): the onboarding steps once hired this way
   const onboarding = ['hired', 'interviewed', 'booked', 'invited', 'below_bar'].includes(a.status) ? await read<HireStatus>('hire_status', { id }).catch(() => null) : null;
+  // REQ-639: who waits for the Admin's approval (or only for the WhatsApp step), for the checklist's next button
+  const approval = onboarding?.user_id
+    ? (await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}).catch(() => [] as ApprovalRow[])).find((r) => r.user_id === onboarding.user_id && !r.self) ?? null : null;
   // 0802: the hire's academy progress and gate (waive with a reason)
   const gate = onboarding?.user_id ? await read<GateState>('academy_gate_state', { user_id: onboarding.user_id }).catch(() => null) : null;
   const aiOpen = ai && !ai.live_call_at && (ai.state === 'sent' || ai.state === 'started' || ai.state === 'expired');
@@ -79,12 +85,17 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
       <span className="ad-actions">
         {prev && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/${prev.id}#rubric`} data-testid="cand-prev" title={prev.full_name}>Previous call</Link>}
         {next && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/${next.id}#rubric`} data-testid="cand-next" title={next.full_name}>Next call: {next.full_name}</Link>}
+        {/* REQ-569: Hire at the top once the AI interview is done (the form opens at the Hire card, filled in) */}
+        {!a.purged && a.status !== 'hired' && !onboarding?.onboarding && ai && (ai.state === 'submitted' || ai.state === 'scored') &&
+          <a className="btn btn--primary btn--sm" href="#hire" data-testid="cand-hire-top">Hire</a>}
         {ai && !ai.live_call_at && ['invited', 'interviewed'].includes(a.status) && <Act action="hiring_ai_live_call" payload={{ id }} label="Invite to a live call" variant={ai.recommendation === 'live_call' ? 'primary' : undefined} testId="cand-ai-live"
           refresh={refresh} done="Invited to a live call: the booking link is on its way." confirm={`Send ${a.full_name} the link to book a live call?`} />}
         {aiOpen && a.status === 'invited' && <Act action="hiring_ai_new_link" payload={{ id }} label="New interview link" testId="cand-ai-link" refresh={refresh} done="A new link is on its way: it works 7 days."
           confirm={`Email ${a.full_name} a new interview link (7 days)? The answers given are kept.`} />}
         {!a.purged && (a.status === 'hired' || (ai && (ai.state === 'submitted' || ai.state === 'scored'))) && <Act action="hiring_ai_redo" payload={{ id }} label="Redo the AI interview" variant="danger" testId="cand-ai-redo" refresh={refresh}
           done="Sent: a new video interview link (7 days). Their staff access, if any, has ended." confirm={`Redo ${a.full_name}'s AI interview? Any staff access ends now, the old interview is kept as history, and they get a new video interview link by email (7 days).`} />}
+        {/* 5505 (REQ-063): the referral the screening sends by itself, in one click; the email's link opens the Sales form filled in */}
+        {!a.purged && x.role.va_function !== 'sales' && ['new', 'below_bar', 'invited', 'declined', 'no_show'].includes(a.status) && a.email && <Act action="hiring_refer" payload={{ id }} label="Refer to Sales" testId="cand-refer-sales" refresh={refresh} done="Referred: the email with the Sales link is on its way." confirm={`Send ${a.full_name} the referral to the Sales role?`} />}
         {['below_bar', 'declined', 'referred', 'no_show'].includes(a.status) && <Act action="hiring_invite" payload={{ id }} label="Invite anyway" variant="primary" testId="cand-invite" refresh={refresh} done="Invited: the booking link is on its way." confirm={`Send ${a.full_name} the booking link?`} />}
         {['below_bar', 'invited', 'referred', 'no_show'].includes(a.status) && <Act action="hiring_decline" payload={{ id }} label="Decline" testId="cand-decline" refresh={refresh} done="Declined."
           fields={[{ name: 'email', label: 'Send the polite decline email', type: 'bool', value: true }, { name: 'reason', label: 'The requirement it names (optional: "This role needs ...")', type: 'text' }]} />}
@@ -140,7 +151,7 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
         <Card title="Interview rubric" testId="cand-rubric" aside={x.score?.updated_at ? <span className="small muted">Saved {t(x.score.updated_at)}{x.score.interviewer ? ` by ${x.score.interviewer}` : ''}</span> : undefined}>
           {ai?.recommendation && <p className="small" data-testid="cand-ai-hint">AI interview: recommends <b>{RECOMMENDATION_WORDS[ai.recommendation]}</b>{ai.interview_score !== null ? `, ${ai.interview_score} of 100` : ''}. You decide.</p>}
           {canScore || x.score
-            ? <Rubric id={id} criteria={x.criteria} screening={a.score} initial={x.score ? { scores: x.score.scores, notes: x.score.notes, decision: x.score.decision } : null} />
+            ? <Rubric id={id} criteria={x.criteria} checks={x.owner_checks ?? []} screening={a.score} initial={x.score ? { scores: x.score.scores, notes: x.score.notes, decision: x.score.decision, checks: x.score.checks } : null} />
             : <p className="muted small">The rubric opens once the candidate has a call.</p>}
         </Card>
         {x.decision && <Card title="Decision email" testId="cand-decision">
@@ -155,8 +166,8 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
           {x.role.test_task && <p className="small"><b>The paid test:</b> {x.role.test_task}</p>}
         </Card>
         {/* r35 (0970): one-step Hire from any stage, a referred candidate too (into the role chosen in the form; no booking link) */}
-        {((a.status !== 'hired' && !a.purged) || onboarding?.onboarding) && <Card title={onboarding?.onboarding ? 'Onboarding' : 'Hire'} testId="cand-hire">
-          <Hire id={id} name={a.full_name} status={onboarding} />
+        {((a.status !== 'hired' && !a.purged) || onboarding?.onboarding) && <Card title={onboarding?.onboarding ? 'Onboarding' : 'Hire'} id="hire" testId="cand-hire">
+          <Hire id={id} name={a.full_name} status={onboarding} approval={approval} />
         </Card>}
         {gate && gate.sections > 0 && <AcademyGateCard g={gate} refresh={refresh} link />}
         {a.status === 'hired' && !onboarding?.onboarding && <Card title="Hired" testId="cand-hire">

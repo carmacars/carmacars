@@ -9,6 +9,7 @@ import { Faq } from '@/components/Faq';
 import { Icon } from '@/components/Icon';
 import { JsonLd } from '@/components/JsonLd';
 import { BookBar, CarBooking } from '@/features/car/CarBooking';
+import { RememberCar } from '@/features/car-lists/RememberCar';
 import { KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { Gallery } from '@/features/car/Gallery';
@@ -175,6 +176,7 @@ export default async function CarPage({ params }: Params) {
 
   return (
     <div className="p-car" data-page="car">
+      <RememberCar slug={c.slug} />
       <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, ...photoObjects(c.photos, { abs, pageUrl: url, title: [c.year, name(c), c.trim].filter(Boolean).join(' '), city: s.city, brand: s.brand_name, businessId: `${siteUrl()}/#business`, year: new Date().getUTCFullYear() }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
       <section className="car-top on-dark">
         <div className="wrap car-top__crumbs"><Crumbs trail={trail} /></div>

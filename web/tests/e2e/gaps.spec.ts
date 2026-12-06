@@ -388,7 +388,8 @@ test('gaps: an investor downloads a year of statements; an Admin reads an assist
   const ap = await ctx(browser, phone);
   await signIn(ap, admin.email, '/admin');
   await ap.goto(`/admin/staff/${va.id}/scorecard`); await expect(ap.getByTestId('scorecard')).toContainText('Tolls and tickets matched and charged'); await check(ap, 'admin scorecard');
-  await ap.goto('/admin/settings/staff');
+  // a search opens the person's row with its actions (they sit in a fold otherwise)
+  await ap.goto(`/admin/settings/staff?q=${encodeURIComponent(va.email)}`);
   // the functions as checkboxes (0197)
   const fns = ap.getByTestId(`functions-${va.email}`);
   await fns.locator('summary').click();

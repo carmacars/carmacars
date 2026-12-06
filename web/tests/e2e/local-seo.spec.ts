@@ -93,8 +93,8 @@ test('place pages: a neighbourhood near us, a far city, a term in a far city (US
   await expect(page.getByTestId('place-lead-form')).toBeVisible();
   await check(page, 'kingston');
 
-  // 2350: US and Mexico place pages are off (a 404); a term in an Ontario city instead
-  expect((await page.goto('/car-rental/suv-rental/buffalo-ny'))?.status()).toBe(404);
+  // 2350, REQ-680: US and Mexico place pages are off (410 Gone since Dec 4, so Google drops them sooner); a term in an Ontario city instead
+  expect((await page.goto('/car-rental/suv-rental/buffalo-ny'))?.status()).toBe(410);
   await page.goto('/car-rental/suv-rental/kingston-on', { waitUntil: 'networkidle' });
   await expect(page.locator('h1')).toContainText('SUV Rental in Kingston');
   await check(page, 'suv kingston');
@@ -154,8 +154,12 @@ test('detailing and body shop: service pages, a request becomes a lead with a ta
   await f.getByLabel('Yes').check();
   await f.locator('button[type="submit"]').click();
   await expect(page.getByTestId('place-lead-sent')).toBeVisible();
-  const [lead] = await sql`select l.kind, l.payload ->> 'insurance_claim' as claim, t.task_type, t.status from leads l join tasks t on t.related_id = l.id where l.email = ${email}`;
-  expect(lead).toMatchObject({ kind: 'bodyshop', claim: 'yes', task_type: 'bodyshop_request', status: 'open' });
+  const [lead] = await sql`select l.kind, l.payload ->> 'insurance_claim' as claim, t.task_type, t.status, t.completion_note from leads l join tasks t on t.related_id = l.id where l.email = ${email}`;
+  // the phone and desktop runs share a database: app.task_merge_new cancels a new task when the same one is already open
+  // (the other width's), so the task is open or merged into an open one
+  expect(lead).toMatchObject({ kind: 'bodyshop', claim: 'yes', task_type: 'bodyshop_request' });
+  if (lead!.status !== 'open') expect(lead).toMatchObject({ status: 'cancelled', completion_note: 'Merged: the same task is already open' });
+  expect(await sql`select 1 from tasks where task_type = 'bodyshop_request' and status = 'open'`).toHaveLength(1);
   await sql.end();
 
   for (const p of ['/detailing/ceramic-coating/toronto', '/body-shop/collision-repair/oakville', '/place-data']) {

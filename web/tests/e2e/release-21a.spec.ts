@@ -105,7 +105,7 @@ test('bookings search: a CC-style number, a name and a plate, in Admin and in th
   await sql.end();
 });
 
-test('the card reader is paired, a deposit is held on it, a Dashboard payment is recorded, another card is refused on a card-coverage rental', async ({ browser }, info) => {
+test('a Dashboard card payment is recorded, another card is refused on a card-coverage rental (the card reader is retired)', async ({ browser }, info) => {
   test.setTimeout(300_000);
   const phone = info.project.name.startsWith('phone');
   const sql = db();
@@ -117,23 +117,9 @@ test('the card reader is paired, a deposit is held on it, a Dashboard payment is
   const page = await ctx(browser, phone);
   const errors = watch(page);
   await signIn(page, admin.email, '/admin');
-  // Settings > Card reader: Pair reader with the code the S700 shows
-  await page.goto('/admin/settings/card-reader', { waitUntil: 'networkidle' });
-  await page.getByTestId('pr-code').fill('simulated wpe reader');
-  await page.getByTestId('pr-label').fill(`Front desk ${tag()}`);
-  await page.getByTestId('pr-go').click();
-  await expect(page.getByTestId('pr-message')).toContainText('is paired');
-  await check(page, 'card reader settings');
-
-  // the booking's Money tab: the rule, then the deposit held on the reader
+  // the booking's Money tab: the rule (the card reader and its pairing are retired: no deposit is held on a reader)
   await page.goto(`/admin/bookings/${b.number}?tab=money`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('card-rule')).toContainText('Visa ending 4242');
-  await page.getByTestId('ct-reader-hold-open').click();
-  await page.getByTestId('ct-reader-go').click();
-  // r29: the Money tab has a panel each for the rental and the deposit, each with its card tools and message
-  await expect(page.getByTestId('bm-deposit-panel').getByTestId('ct-message')).toContainText('held on the card', { timeout: 30_000 });
-  const [dep] = await sql`select d.status, d.method, (d.hold_expires_at < now() + interval '49 hours') as two_days from deposits d where d.booking_id = ${b.id}`;
-  expect([dep?.status, dep?.method, dep?.two_days]).toEqual(['held', 'card_hold', true]);
 
   // Record card payment: a later charge taken in the Dashboard, its Stripe id looked up
   await page.getByTestId('ct-record-open').click();

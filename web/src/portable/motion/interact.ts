@@ -139,7 +139,7 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
     const b = (e.target as Element | null)?.closest?.<HTMLElement>(BTN);
     // a button that said it is done does not do it again (an offer is never sent twice by a second tap)
     if (b?.dataset.moHeld) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if (b) { last = { el: b, at: Date.now() }; touched = Date.now(); }
+    if (b) { touched = Date.now(); if (!b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-haspopup')) last = { el: b, at: Date.now() }; } // a menu or disclosure button opens something: it never shows "Done" (REQ-590)
   }, true);
   on(document, 'submit', (e) => {
     const held = ((e as SubmitEvent).submitter as HTMLElement | null)?.dataset?.moHeld;

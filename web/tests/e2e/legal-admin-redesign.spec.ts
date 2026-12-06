@@ -276,6 +276,7 @@ test('sample photos: a listing without photos shows a captioned sample, staff se
 });
 
 test('legal: a rental added with the saved card is charged only when the renter presses Accept and sign', async ({ browser }) => {
+  test.setTimeout(180_000); // 52 s alone on a phone, over the 60 s default on a loaded CI runner
   const sql = db();
   const admin = await mkUser(sql, 'admin', 'Lr Admin');
   const renter = await mkUser(sql, 'renter', `Rita Renter${tag()}`);

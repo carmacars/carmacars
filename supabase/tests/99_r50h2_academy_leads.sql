@@ -12,6 +12,7 @@ select test.mk_user('lac_mid', 'va', 'sales');    -- a salesperson mid-academy: 
 update staff_profiles set onboarding_exempt = false, agreement_waived_at = now(), agreement_waived_by = test.id('lac_admin'), agreement_waived_reason = 'Signed on paper',
        whatsapp_joined = array['sales', 'team'], onboarding_approved_at = now(), onboarding_approved_by = test.id('lac_admin')
  where user_id = test.id('lac_mid');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 
 create function pg_temp.dr(p_user text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb language sql as
 $$ select public.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;

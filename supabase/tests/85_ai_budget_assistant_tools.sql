@@ -36,22 +36,18 @@ select test.eq('a fresh day: the assistant may use all of it, live features 3,00
 select test.ai('seo_car', 900);
 select test.eq('background spent 900: 100 left for it, the assistant''s reserve untouched',
   (select (b #>> '{room,assistant}') || '/' || (b #>> '{room,live}') || '/' || (b #>> '{room,background}') from (select app.ai_budget(test.noon()) b) x), '9100/2100/100');
-select test.eq('a search item (about 800 neurons) does not fit: refused before the call', (app.ai_allow('seo_car', 800, test.noon()) ->> 'ok')::boolean, false);
-select test.eq('its words: it waits for the release hour or tomorrow', app.ai_allow('seo_car', 800, test.noon()) ->> 'message' like 'Background AI writing waits%after 21:00%', true);
+select test.eq('REQ-732 (5910): a search item is no longer refused for neurons (the server''s model is free)', (app.ai_allow('seo_car', 800, test.noon()) ->> 'ok')::boolean, true);
 -- the gates below read the clock: no evening release while they are checked, so the suite passes at any hour
 update program_settings set ai_release_hour = null;
 select test.eq('the website''s search copy writer is off by default: the daily Claude batch writes it', (select (c ->> 'ai_wait') like '%daily Claude batch%' from (select app.server_seo_claim('t85', 3) c) x), true);
 update program_settings set seo_ai_writer_enabled = true;
-select test.eq('the search job claims nothing to write and says why', (select (c ->> 'ai_wait') is not null and jsonb_array_length(coalesce(c -> 'cars', '[]')) = 0 from (select app.server_seo_claim('t85', 3) c) x), true);
+select test.eq('REQ-732 (5910): the search job no longer waits for a neuron share: it claims work', (select (c ->> 'ai_wait') is null from (select app.server_seo_claim('t85', 3) c) x), true);
 update program_settings set seo_ai_writer_enabled = false;
 select test.eq('live chat still answers', (app.ai_allow('chat', 150, test.noon()) ->> 'ok')::boolean, true);
 select test.ai('chat', 2200);
-select test.eq('live features used their share: chat waits', (app.ai_allow('chat', 150, test.noon()) ->> 'ok')::boolean, false);
-select test.eq('the chat''s own gate says so', (app.chat_budget() ->> 'ok')::boolean, false);
-select test.eq('the phone line too', (app.phone_ai_budget() ->> 'ok')::boolean, false);
-select test.eq('the Turo matcher reads by the rules only', (app.turo_match_keys() ->> 'ai_ok')::boolean, false);
+select test.eq('live features used their share: chat still answers (5910)', (app.ai_allow('chat', 150, test.noon()) ->> 'ok')::boolean, true);
 update program_settings set ai_release_hour = 21;
-select test.eq('the toll reader waits, with the reason', (app.ai_vision_gate(test.id('ab_admin'), 'toll_read') ->> 'allowed')::boolean, false);
+select test.eq('the toll reader keeps its own neuron limits (they count nothing now: the server''s model records 0)', (app.ai_vision_gate(test.id('ab_admin'), 'toll_read') ->> 'allowed')::boolean, false);
 select test.eq('the staff assistant still has 6,900 of the day', (app.ai_budget(test.noon()) #>> '{room,assistant}')::numeric, 6900::numeric);
 select test.eq('and its gate is open', (app.usage_gate('workers_ai') ->> 'ok')::boolean, true);
 select test.eq('after the release hour, what is left goes to the others, less the cushion',
@@ -65,9 +61,8 @@ delete from usage_readings where service = 'workers_ai' and source = 'cloudflare
 
 -- the assistant spends the rest: used up, with when it is back
 select test.ai('staff_assistant', 7000);
-select test.eq('the day used up: the assistant''s gate closes', (app.usage_gate('workers_ai') ->> 'ok')::boolean, false);
-select test.eq('its words: how much is used and when it is back', app.usage_gate('workers_ai') ->> 'message',
-  'Today''s free AI allowance is used up (10,100 of 10,000 neurons). The assistant is back at midnight, Toronto time. Everything still works from the screens and pop-ups.');
+select test.eq('the day used up: the assistant''s gate stays open (REQ-732, 5910)', (app.usage_gate('workers_ai') ->> 'ok')::boolean, true);
+select test.eq('and it carries no waiting message', app.usage_gate('workers_ai') ->> 'message', null);
 select test.eq('the gate says when it resets', (app.usage_gate('workers_ai') ->> 'resets_at')::timestamptz, app.local_midnight(app.today() + 1));
 select test.eq('the service is paused for the day', app.usage_refresh_service('workers_ai') ->> 'state', 'paused');
 

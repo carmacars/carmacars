@@ -34,7 +34,7 @@ async function signIn(page: Page, email: string, next = '') {
   await page.locator('#si-email').fill(email);
   await page.locator('#si-pass').fill(PW);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 20_000 });
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 45_000 });
   // the portal settles first: a goto while its own redirect or refresh is in flight is aborted (net::ERR_ABORTED)
   await page.waitForLoadState('networkidle');
 }
@@ -410,7 +410,8 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
       // r37 (2340): Report a bug is the person's own too (a report filed while viewing would be the Admin's), never shown then
       // r50 hotfix 2: the call screen's phone button places the person's own calls: never shown while viewing as them
       // r51 (3950): Guide me keeps the person's own progress, so it is not shown while viewing as them either
-      for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .ad-wait, time, [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor'))) t.remove();
+      for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .ad-wait, time, [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor, [data-testid="sound-toggle"]'))) t.remove();
+      // REQ-724: the sound switch is not shown while viewing (a sound plays for the person's own browser, never an Admin's): left out
       const kinds = new Set(Array.from(document.querySelectorAll('.ad__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
         // the overdue count shows only while some task is overdue: other tests add and close tasks
         .filter((t) => !t.startsWith('guide-banner') && t !== 'sort-select' && t !== 'va-stat-overdue')

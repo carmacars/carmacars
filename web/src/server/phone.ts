@@ -2,14 +2,16 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { door } from '@/server/door';
-import { contactsBook, phoneLine, webhookSecrets } from '@/integrations/phone';
+import { contactsBook, phoneLine, quoAccount, webhookSecrets } from '@/integrations/phone';
+import { listDeliveries, listWebhooks } from '@/features/phone/quo-api';
+import { WINDOW_MINUTES, findOurWebhook, judgeWebhook } from '@/features/phone/webhook-health';
 import { syncContacts, type Due, type SyncDb } from '@/features/phone/quo-contacts';
 import { textGenerator } from '@/integrations/llm';
 import { isLate, parseQuoEvent, transcriptText, verifyQuoSignature, type PhoneEvent } from '@/features/phone/webhook';
 
 // The business phone line (migration 0085): what the Worker does with Quo. The database decides (matching, the
 // missed-call rule, opt-outs, templates, who may do what); this file verifies deliveries, sends texts through Quo from
-// the CarmaCars number and calls Workers AI for drafts and summaries within the database's allowance.
+// the CarmaCars number and asks the server's own model for drafts and summaries (REQ-732).
 const SR = { role: 'service_role' as const };
 type Send = { id: string; to: string; body: string };
 
@@ -79,22 +81,12 @@ const SUMMARY_SCHEMA = { type: 'object', properties: { summary: { type: 'string'
 const DRAFT_SCHEMA = { type: 'object', properties: { reply: { type: 'string' } }, required: ['reply'] };
 const clean = (s: string, max: number) => s.replace(/\s+/g, ' ').replace(/\u2014/g, ',').replace(/\u2013/g, '-').trim().slice(0, max);
 
-/** The usage guard (0080): Workers AI is paused for the day once its included allowance is used (or all AI use of the day
- *  reached the cap). The phone line's own budget (phone_ai_daily_neurons) still applies on top. A guard that cannot be
- *  read does not stop the phone line. */
-async function workersAiPaused(): Promise<boolean> {
-  try {
-    const g = (await rpc('server_usage_gate', { p_service: 'workers_ai' }, SR)) as unknown as { paused?: boolean; used?: number | string; all_cap?: number | string };
-    return g.paused === true || (g.all_cap !== undefined && g.used !== undefined && Number(g.used) >= Number(g.all_cap));
-  } catch { return false; }
-}
-
 /** The five-minute job: booking texts that are due, the AI one-liners of calls Quo did not summarise, and (0190) the
  *  Quo contacts of people who changed. A failure of one part never stops the other. */
 export async function runPhoneJob(): Promise<Record<string, unknown>> {
   let texts: Record<string, unknown> = {};
   let failed: unknown = null;
-  try { texts = await runTextsJob(); } catch (e) { failed = e; }
+  try { texts = await runPhoneTexts(); } catch (e) { failed = e; }
   let contacts: Record<string, unknown>;
   try { contacts = { ...(await syncContacts(contactsDb, contactsBook())) }; } catch (e) { contacts = { ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   // r35 part C (1506): one AI reading of a lead's or renter's words, within the free allowance (never fails the job)
@@ -106,8 +98,26 @@ export async function runPhoneJob(): Promise<Record<string, unknown>> {
   // r48 (2995): the last 60 days' calls missing their recording, transcript or summary, a few each run (never fails the job)
   let backfill: Record<string, unknown>;
   try { const { runCallBackfill } = await import('@/server/twilio-call'); backfill = await runCallBackfill(); } catch (e) { backfill = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
+  // REQ-707: is Quo's webhook to this site on and getting through? (a failure of this check never fails the job)
+  let webhook: Record<string, unknown>;
+  try { webhook = await checkQuoWebhook(); } catch (e) { webhook = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   if (failed) throw failed;
-  return { ...texts, contacts, intent, calls, backfill };
+  return { ...texts, contacts, intent, calls, backfill, webhook };
+}
+
+/** REQ-707 (Dec 4): Quo turned our webhook off on Dec 2 after five days of refused deliveries and nobody knew. Every run asks
+ *  Quo for the webhook and its last hour of deliveries and tells the database (migration 5950): a problem opens the site check
+ *  "Quo calls and texts webhook" (a To do and the Admin alert email), a good answer closes it. When Quo itself cannot be
+ *  asked (no key, Quo down) nothing is reported either way. */
+export async function checkQuoWebhook(): Promise<Record<string, unknown>> {
+  const q = quoAccount();
+  if (!q) return { skipped: 'no Quo key' };
+  const o = { key: q.key, base: q.base };
+  const hook = findOurWebhook(await listWebhooks(o), q.appUrl);
+  const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
+  const verdict = judgeWebhook(hook, hook?.status === 'enabled' ? await listDeliveries(o, hook.id, since) : null);
+  await rpc('server_quo_webhook_state', { p: verdict as unknown as Json }, SR);
+  return { ok: verdict.ok, status: hook?.status ?? 'missing' };
 }
 
 /** Quo contacts (0190): the database's side of the sync (src/features/phone/quo-contacts.ts). */
@@ -119,25 +129,29 @@ const contactsDb: SyncDb = {
 };
 
 /** r48: the texts only (the server's listen asks for them the moment one is queued; db-listen.ts). */
-export const runPhoneTexts = () => runTextsJob();
+export const runPhoneTexts = async () => {
+  const texts = await runTextsJob();
+  // REQ-691: a new lead's missed call goes out with its text (never fails the texts)
+  const lead = await import('@/server/twilio-call').then((m) => m.runLeadFirstCalls()).catch((e: unknown) => ({ error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }));
+  return { ...texts, lead };
+};
 
 async function runTextsJob(): Promise<Record<string, unknown>> {
   if (!phoneLine().ready) return { ok: true, skipped: 'QUO_API_KEY is not set' };
   const due = (await rpc('server_phone_due', { p_limit: 20 }, SR)) as unknown as { texts: Send[]; summaries: Array<{ id: string; transcript: PhoneEvent['transcript'] | null }>; ai: Budget; from: string | null };
   const sent = await sendTexts(due.texts, due.from);
   let summaries = 0;
-  if (due.summaries.length && due.ai.ok && due.ai.summaries && await workersAiPaused()) due.ai.ok = false;
   for (const s of due.summaries) {
     const text = transcriptText(s.transcript);
     if (!text || !due.ai.ok || !due.ai.summaries) { await rpc('server_phone_summary', { p: { id: s.id, summary: '', ok: false, neurons: 0, error: !text ? 'no transcript' : 'AI allowance used or off' } as unknown as Json }, SR); continue; }
     const t0 = Date.now();
-    const gen = await textGenerator(due.ai.model, 20_000);
+    const gen = await textGenerator(due.ai.model);
     const r = await gen.generate<{ summary: string }>({ task: 'phone_summary', maxOutputTokens: 80, temperature: 0.2, schema: SUMMARY_SCHEMA,
       system: 'You summarise phone calls of CarmaCars, a car rental company in Toronto, for its staff. Answer in JSON {"summary": "..."}: one plain sentence of at most 20 words saying what the caller wanted and what was agreed. No names of insurers, no long dashes, nothing that is not in the transcript.',
       prompt: `<transcript>\n${text}\n</transcript>` });
     await rpc('server_phone_summary', { p: { id: s.id, summary: r.ok ? clean(r.data.summary ?? '', 200) : '', ok: r.ok, neurons: r.usage?.neurons ?? 0, error: r.ok ? null : r.message, duration_ms: Date.now() - t0 } as unknown as Json }, SR);
     summaries++;
-    due.ai.ok = false; // one model call per run keeps the job light; the rest wait five minutes
+    due.ai.ok = false; // one model call per run keeps the job light; the rest wait five minutes (the local queue is shared)
   }
   return { ok: true, sent: sent.filter((x) => x.ok).length, failed: sent.filter((x) => !x.ok).length, summaries };
 }
@@ -186,9 +200,9 @@ export async function staffReply(d: Door, id: string, body: string): Promise<{ o
 /** A suggested reply (never sent): from the conversation, the booking and the site's facts. */
 export async function staffDraft(d: Door, id: string): Promise<{ ok: boolean; draft?: string; error?: string }> {
   const c = (await d('va_do', 'phone_draft', { id })) as { ai: Budget; who: string; booking: Record<string, unknown> | null; site: Record<string, unknown>; messages: Array<Record<string, unknown>> };
-  if (!c.ai.ok || await workersAiPaused()) return { ok: false, error: 'The AI allowance for today is used. Write the reply yourself.' };
+  if (!c.ai.ok) return { ok: false, error: 'The AI is switched off. Write the reply yourself.' };
   const t0 = Date.now();
-  const gen = await textGenerator(c.ai.model, 20_000);
+  const gen = await textGenerator(c.ai.model);
   const r = await gen.generate<{ reply: string }>({ task: 'phone_draft', maxOutputTokens: 160, temperature: 0.3, schema: DRAFT_SCHEMA,
     system: 'You draft text message replies for CarmaCars staff (car rental, Toronto). Answer in JSON {"reply": "..."}: one short, friendly text under 300 characters, signed "CarmaCars". Use only the facts given. Never quote a price, promise a car, a discount or a refund, or mention insurance or coverage; if they ask for any of that, say a team member will confirm. No long dashes. A person reviews and sends it.',
     prompt: `<who>${c.who}</who>\n<site>${JSON.stringify(c.site)}</site>\n<booking>${JSON.stringify(c.booking)}</booking>\n<conversation>\n${c.messages.map((m) => `${m.from === 'customer' ? 'Customer' : 'CarmaCars'} (${String(m.at)}): ${String(m.text ?? '')}`).join('\n')}\n</conversation>` });

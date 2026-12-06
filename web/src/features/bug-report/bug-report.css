@@ -27,3 +27,9 @@
    floats over a sheet (BugReport.tsx renders .br-inline there) */
 .br-inline { position: static; display: flex; align-items: center; gap: .4rem; width: auto; max-width: 100%; min-height: 44px; margin: var(--s-3, .75rem) 0 0 auto; white-space: nowrap; }
 .br-inline svg { width: 18px; height: 18px; flex: none; }
+
+/* REQ-745: speak the description */
+.br-voice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2, .5rem); }
+.br-mic { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; }
+@media (pointer: coarse) { .br-mic { min-height: 48px; } }
+.br-mic--on { background: var(--red-600); color: var(--white); border-color: var(--red-600); }

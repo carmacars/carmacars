@@ -3,6 +3,9 @@
 -- listed on the group's pages). Fixtures start with "r40".
 select test.suite('99 r40 SEO scope');
 select test.mk_user('r40s_admin', 'admin');
+-- 5491 (REQ-680) deleted the places outside Ontario and switched every region on; this suite checks the switches from
+-- the Ontario-only state 2402 left, and switches every region on again at its end
+update place_regions set is_enabled = (code = 'CA-ON') where is_enabled <> (code = 'CA-ON');
 
 -- ================================================================ A. Ontario only
 select test.eq('market: Ontario is the only region on', (select string_agg(code, ',') from place_regions where is_enabled), 'CA-ON');
@@ -87,9 +90,9 @@ select test.eq('the make page lists only the model with newer years, from 2005',
 select test.ok('sitemaps: no older year, trim or model in the addresses of the trees',
   not exists (select 1 from app.vpage_all('r40make') a where a.path ~ '/(2001|2003)(/|$)' or a.path like '%/r40old%')
   and exists (select 1 from app.vpage_all('r40make') a where a.path = '/cars/r40make/r40new/2005'));
-select test.ok('sitemaps: the place and colour sitemaps skip older trims',
-  not exists (select 1 from app.vpage_trim_indexed(0, 1000000000) t where t.make_slug = 'r40make' and t.year < 2005)
-  and exists (select 1 from app.vpage_trim_indexed(0, 1000000000) t where t.make_slug = 'r40make' and t.year = 2020));
+select test.ok('sitemaps: the place files skip older model years (REQ-678, 5992: they list model years in a place)',
+  not exists (select 1 from app.vpage_year_indexed(0, 1000000000) t where t.make_slug = 'r40make' and t.year < 2005)
+  and exists (select 1 from app.vpage_year_indexed(0, 1000000000) t where t.make_slug = 'r40make' and t.year = 2020));
 select app.vehicle_sitemap_files_refresh();
 select test.ok('sitemaps: the stored year and trim files have no older year',
   not exists (select 1 from jsonb_array_elements(public.vehicle_sitemap('r40make-years') || public.vehicle_sitemap('r40make-trims')) x where x ->> 'path' ~ '/2003')
@@ -99,14 +102,15 @@ select test.eq('renting vs owning: no page for an older year', public.rent_vs_ow
 -- the stored sitemap shape: the stamp counts the setting, so a change reads the shape live until it is stored again
 select app.vehicle_sitemap_shape_refresh();
 select test.ok('shape: stored with the stamp of the setting', (select shape_switches from app.vehicle_sitemap_files_cache_state) = app.vehicle_sitemap_switches());
-update program_settings set vpage_min_year = 2000;
+-- REQ-678 (5992): the oldest model year is 2005 at the lowest, so the setting is moved up to show it is followed
+update program_settings set vpage_min_year = 2006;
 select test.ok('shape: a new oldest year changes the stamp', (select shape_switches from app.vehicle_sitemap_files_cache_state) is distinct from app.vehicle_sitemap_switches());
-select test.ok('years: the setting is followed (2003 has its page from 2000)', app.vehicle_year_page('r40make', 'r40new', 2003) is not null);
+select test.ok('years: the setting is followed (2005 has no page from 2006)', app.vehicle_year_page('r40make', 'r40new', 2005) is null and app.vehicle_year_page('r40make', 'r40new', 2020) is not null);
 select app.vehicle_sitemap_shape_refresh();
 select test.ok('shape: stored again by the job', (select shape_switches from app.vehicle_sitemap_files_cache_state) = app.vehicle_sitemap_switches());
 update program_settings set vpage_min_year = 2005;
 select app.vehicle_sitemap_shape_refresh();
-select test.throws('years: the setting is checked', $$update program_settings set vpage_min_year = 1800$$, 'program_settings_vpage_min_year_check');
+select test.throws('years: the setting is checked, never below 2005 (REQ-678)', $$update program_settings set vpage_min_year = 2004$$, 'program_settings_vpage_min_year_check');
 
 -- ================================================================ C. one page per service group
 select test.eq('groups: car hire, cars for hire and vehicle rental are car rental',
@@ -166,3 +170,5 @@ delete from vehicle_catalog_years where make_slug = 'r40make';
 delete from vehicle_catalog_models where make_slug = 'r40make';
 delete from vehicle_catalog_makes where slug = 'r40make';
 select app.vehicle_sitemap_files_refresh();
+
+update place_regions set is_enabled = true where not is_enabled;

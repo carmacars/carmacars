@@ -18,7 +18,7 @@ const FAMILIES: Array<{ name: string; route: string; via: string[]; detail?: Reg
   { name: '/car-rental', route: 'app/car-rental/page.tsx', via: [] },
   { name: '/car-rental/<place> and landing pages', route: 'app/car-rental/[slug]/page.tsx', via: ['features/places/HubPage.tsx'], detail: PLACE },
   { name: '/car-rental/<term>/<place>', route: 'app/car-rental/[slug]/[place]/page.tsx', via: ['features/places/route.tsx', 'features/places/HubPage.tsx'], detail: PLACE },
-  { name: '/t/<term>/...', route: 'app/t/[...seg]/page.tsx', via: ['features/vehicles/twin.tsx', 'features/vehicles/parts.tsx'], detail: FIGURES },
+  { name: '/t/<term>/...', route: 'app/t/[...seg]/page.tsx', via: ['features/vehicles/twin.tsx', 'features/vehicles/year-place.tsx', 'features/vehicles/parts.tsx'], detail: FIGURES },
   { name: '/buy/...', route: 'app/buy/[[...seg]]/page.tsx', via: ['features/vehicles/buy-index.tsx', 'features/vehicles/sale-hub.tsx', 'features/places/route.tsx', 'features/places/HubPage.tsx', 'features/vehicles/twin.tsx', 'features/vehicles/parts.tsx'], detail: FIGURES },
   { name: '/places', route: 'app/places/[[...page]]/page.tsx', via: [] },
   { name: '/body-shop', route: 'app/body-shop/page.tsx', via: ['features/places/ServicePage.tsx'] },
@@ -26,7 +26,8 @@ const FAMILIES: Array<{ name: string; route: string; via: string[]; detail?: Reg
   { name: '/detailing', route: 'app/detailing/page.tsx', via: ['features/places/ServicePage.tsx'] },
   { name: '/detailing/<term>/<place>', route: 'app/detailing/[term]/[place]/page.tsx', via: ['features/places/route.tsx', 'features/places/HubPage.tsx'], detail: PLACE },
   { name: '/cars/<slug> (our cars and the make pages)', route: 'app/cars/[slug]/page.tsx', via: ['features/vehicles/views.tsx', 'features/vehicles/parts.tsx'], detail: /<DepthSections\b/ },
-  { name: '/cars/<make>/<model>/... (model, year, trim, place, colour)', route: 'app/cars/[slug]/[...rest]/page.tsx', via: ['features/vehicles/views.tsx', 'features/vehicles/deep.tsx', 'features/vehicles/parts.tsx'], detail: FIGURES },
+  // REQ-678: the trim, trim-place and colour pages are deleted; the year in an Ontario place is the matrix page (year-place.tsx)
+  { name: '/cars/<make>/<model>/... (model, year, year in a place)', route: 'app/cars/[slug]/[...rest]/page.tsx', via: ['features/vehicles/views.tsx', 'features/vehicles/year-place.tsx', 'features/vehicles/parts.tsx'], detail: FIGURES },
   { name: '/trackers', route: 'app/trackers/page.tsx', via: ['features/trackers/TrackerPage.tsx'] },
   { name: '/chauffeur', route: 'app/chauffeur/page.tsx', via: [] }
 ];

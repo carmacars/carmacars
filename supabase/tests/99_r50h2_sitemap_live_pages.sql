@@ -4,6 +4,9 @@
 -- term's twin. Fixtures start with "h48l": a town in Quebec (off), a town in Ontario, a 2001 trim (before vpage_min_year),
 -- an unpublished car, a landing page switched off.
 select test.suite('99 r50h2 sitemaps list live pages only (REQ-167)');
+-- 5491 (REQ-680) switched every region on; the fixtures below put places in other provinces, which production no longer
+-- holds, so this suite runs from the Ontario-only state and switches every region on again at its end
+update place_regions set is_enabled = (code = 'CA-ON') where is_enabled <> (code = 'CA-ON');
 
 -- the checker: null when the page answers 200 and is indexed, else why not
 create function pg_temp.h48l_place_ok(p_vertical text, p_term text, p_place text) returns text language sql stable as $$
@@ -31,9 +34,9 @@ begin
       return case when n in (4, 5) and public.rent_vs_own_page(s[2], s[3], s[4]::int, s[5]) is not null then null else '404' end;
     end if;
     j := case n when 3 then public.vehicle_model_page(s[2], s[3]) when 4 then public.vehicle_year_page(s[2], s[3], s[4]::int)
-               when 5 then public.vehicle_trim_page(s[2], s[3], s[4]::int, s[5])
-               when 6 then public.vehicle_tier_page(s[2], s[3], s[4]::int, s[5], nullif(s[6], 'colour'), null)
-               else public.vehicle_tier_page(s[2], s[3], s[4]::int, s[5], nullif(s[6], 'colour'), s[7]) end;
+               -- REQ-678 (5992): /cars/make/model/year/place is the year in an Ontario place; deeper addresses redirect
+               when 5 then public.vehicle_year_place_page(s[2], s[3], s[4]::int, s[5])
+               else '{"redirect": true}'::jsonb end;
     return case when j is null then '404' when j ? 'redirect' then 'redirect' when not coalesce((j ->> 'indexable')::boolean, false) then 'noindex' end;
   elsif s[1] = 'car-rental' and n = 2 and exists (select 1 from seo_pages where slug = s[2]) then
     j := public.seo_page(s[2]);
@@ -47,7 +50,9 @@ begin
   elsif s[1] = 'events' and n = 2 then return case when public.seo_event(s[2]) is null then '404' end;
   elsif s[1] = 'airport-car-rental' and n = 2 then
     return case when exists (select 1 from jsonb_array_elements(public.airport_pages()) a where lower(a ->> 'code') = s[2]) then null else '404' end;
-  elsif n = 1 and s[1] in ('events', 'airport-car-rental', 'rent-vs-own', 'trackers') then return null;   -- fixed pages
+  elsif s[1] = 'deals' and n = 2 then   -- REQ-669 (5823): a live promo page
+    return case when public.promo_deal(s[2]) is null then '404' end;
+  elsif n = 1 and s[1] in ('events', 'airport-car-rental', 'rent-vs-own', 'trackers', 'deals') then return null;   -- fixed pages
   end if;
   return 'no rule for this address';
 end $$;
@@ -124,3 +129,5 @@ delete from vehicle_catalog_makes where slug = 'h48lmk';
 delete from places where slug like 'h48l-%';
 delete from seo_pages where slug = 'h48l-no-copy';
 select app.place_roots_refresh(), app.place_directory_refresh(), app.vehicle_sitemap_files_refresh(), app.vehicle_sitemap_shape_refresh(), app.sitemap_priority_refresh(), app.sitemap_rows_refresh();
+
+update place_regions set is_enabled = true where not is_enabled;

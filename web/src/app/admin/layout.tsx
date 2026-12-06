@@ -14,8 +14,6 @@ import { REVAMP_ADMIN } from '@/features/admin/revamp/scope';
 import { AdminCommand } from '@/features/admin/shell/AdminCommand';
 import { adminGate, requireAdmin } from '@/server/admin/data';
 import { adminMoved, requestUrl } from '@/server/portal-access';
-import { rpc } from '@/lib/db/repo';
-import { door } from '@/server/door';
 import { PortalSwitch } from '@/features/access/Access';
 import { GuideBanner, GuideLink } from '@/features/guides/GuideFrame';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
@@ -25,6 +23,7 @@ import { AssistantLauncher as AssistantPanel } from '@/features/assistant/Assist
 import { greetName } from '@/features/admin/today/greeting';
 import { BrandMark } from '@/components/BrandMark';
 import { AlertsBell } from '@/features/alerts/AlertsBell';
+import { SoundAlerts } from '@/features/sounds/SoundAlerts';
 import { AlertPulse } from '@/features/motion/AlertPulse';
 import { LivePortal } from '@/features/live/realtime/LiveRefresh';
 import { liveTokens } from '@/server/live';
@@ -35,6 +34,7 @@ import { viewAsCookieSet } from '@/server/view-as';
 import { BugReportButton } from '@/features/bug-report/BugReport';
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import { PortalTools } from '@/components/PortalTools';
+import { adminCounts } from '@/server/admin-counts';
 import { TopLinks } from '@/features/top-bar/TopLinks';
 import { ADMIN_TOP } from '@/features/top-bar/links';
 
@@ -53,24 +53,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // while viewing a portal as someone, the pop-up keeps its region and reads nothing (the phone reads answer the viewed person)
   // r41: live updates (server/live.ts): the frame's areas, read alongside the rail's counts
   const livePromise = user && gate?.admin ? liveTokens(user.id, ['me', 'bookings', 'requests', 'leads', 'messages', 'field', 'tasks', 'calls']) : Promise.resolve<Awaited<ReturnType<typeof liveTokens>>>({});
-  let counts: Record<string, number> = {};
-  if (user && gate?.admin) {
-    const [rail, chat] = await Promise.all([
-      // five numbers for the rail (public.admin_rail_counts, 0036), not the whole dashboard on every admin page
-      rpc('admin_rail_counts', { p_admin: user.id }, { role: 'service_role' }).then((c) => c as unknown as Record<'requests' | 'listings' | 'statements' | 'tolls' | 'refunds' | 'applications', number>, () => null),
-      // chats waiting for a person (0060) and hot visitors on the site now (0086), from the same read: one badge on Visitors
-      // (r27 consolidation: Live chat is its Chat tab), each tab shows its own
-      door<{ waiting: number; hot?: number }>(user.id, 'admin_read', 'chat_counts').catch(() => null)]);
-    if (rail) {
-      const c = rail;
-      // r27: statements to approve on Owner money (its link and its Statements tab), refunds to decide on Payments (By day)
-      // r27: a section's link carries its pages' counts (Cars: listings; People: applications; Money: refunds, statements, tolls);
-      // the rows on top of the pages carry each page's own
-      counts = { '/admin/requests': c.requests, '/admin/vehicles': c.listings, '/admin/applications': c.applications ?? 0, '/admin/money?tab=day': (c.refunds ?? 0) + (c.statements ?? 0) + (c.tolls ?? 0),
-        rowListings: c.listings, rowStatements: c.statements, rowTolls: c.tolls, rowRefunds: c.refunds, rowApplications: c.applications ?? 0 };
-    }
-    if (chat) counts['/admin/visitors'] = (Number(chat.waiting) || 0) + (Number(chat.hot) || 0);
-  }
+  // the same read the To do page waits for first (server/admin-counts.ts), so the frame is not queued behind the page's heavy reads
+  const counts: Record<string, number> = user && gate?.admin ? await adminCounts(user.id) : {};
   const live = await livePromise;
   return (
     <div className="ad">
@@ -78,7 +62,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {gate?.admin ? (
           <aside className="ad__rail">
             <div className="ad__who"><span className="muted"><BrandMark size={22} className="ad__mark" />Admin · <b data-testid="account-email">{gate.name ?? user?.email}</b></span>
-              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && gate?.admin ? <LivePortal tokens={live} /> : null}<TopLinks links={ADMIN_TOP} counts={counts} />{user ? <AlertsBell userId={user.id} href="/admin/alerts" /> : null}</span>
+              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && gate?.admin ? <LivePortal tokens={live} /> : null}<TopLinks links={ADMIN_TOP} counts={counts} />{user ? <AlertsBell userId={user.id} href="/admin/alerts" /> : null}{user && gate?.admin && !viewing ? <SoundAlerts userId={user.id} topics={[live.me, live.leads, live.messages]} /> : null}</span>
               <PortalTools><AssistantPanel portal="admin" greeting={greetName(gate)} />{user ? <WhatsNew portal="admin" userId={user.id} /> : null}<GuideLink portal="admin" />{user && gate?.admin && !viewing ? <GuideMe portal="admin" admin /> : null}{user ? <BugReportButton portal="admin" mineHref="/admin/bug-reports?mine=1" /> : null}<form action={signOut}><button className="btn btn--quiet btn--sm hd-act" type="submit" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H9M15 8l4 4-4 4M19 12H9" /></svg><span className="hd-lbl">Sign out</span></button></form></PortalTools></div>
             <PortalSwitch current="admin" />
             <div className="ad__find"><AdminSearch /><AdminCommand groups={JUMP} /></div>

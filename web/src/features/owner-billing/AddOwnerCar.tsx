@@ -96,11 +96,15 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
         {opts.hint && <p className="hint" id={`${uid}-${k}-h`}>{opts.hint}</p>}
         <p className="error" role="alert" id={`${uid}-${k}-e`}>{a.err(k) ?? ''}</p></div>);
   };
+  const km = (x?: string) => Number(String(x ?? '').replace(/[\s,]/g, ''));
   const submit = () => {
     setProblem(null);
     if (!isNew && !owner) { setProblem('Find the owner, or choose New owner.'); return; }
     const carProblem = vinProblem(car);
     if (carProblem) { setProblem(carProblem); return; }
+    // REQ-551 (Dec 2): the odometer and the next oil change are required (a draft with only the year, make and model may wait)
+    if (car.mode !== 'none' && !(km(v.odometer_km) >= 1)) { setProblem('Enter the kilometres on the odometer.'); return; }
+    if (car.mode !== 'none' && !(km(v.next_oil_change_km) >= 1 && km(v.next_oil_change_km) <= 2_000_000)) { setProblem('Enter the km at which the next oil change is due.'); return; }
     if (car.mode === 'vin' && car.facts?.taken) { setProblem(`This VIN is already in the fleet: ${car.facts.taken.name}.`); return; }
     const n = { ins: toCents(terms.ins!), trk: toCents(terms.trk!), inst: toCents(terms.inst!), fl: toCents(terms.fl!), share: Math.round(Number(terms.share) * 100) };
     if (!sales && [n.ins, n.trk, n.inst, n.fl, n.share].some((x) => !Number.isFinite(x) || x < 0)) { setProblem('Enter every amount of the terms in dollars and cents.'); return; }
@@ -121,7 +125,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
       owner_id: isNew ? undefined : owner!.id,
       owner: isNew ? { ...o, ...(isFleetRoute ? { route: 'fleet_supplier' } : { route: undefined }), email: (o.email ?? '').trim().toLowerCase(), first_name: (o.legal_name ?? '').trim().split(/\s+/)[0] } : undefined,
       vehicle: { ...v, ...vinPayload(car), plate: car.mode === 'plate' ? car.plate.toUpperCase().replace(/\s/g, '') : v.plate || undefined,
-        odometer_km: v.odometer_km ? Number(v.odometer_km) : undefined, title_brand_clear: true },
+        odometer_km: v.odometer_km ? km(v.odometer_km) : undefined, next_oil_change_km: v.next_oil_change_km ? km(v.next_oil_change_km) : undefined, title_brand_clear: true },
       sourced: sales || sourced, signing: sign,
       ...(sales ? { as_sales: true } : isFleet ? { plan: { invoices: [] } } : { plan: { terms: { management_mode: v.management_mode, insurance_fee_cents: n.ins, tracker_fee_cents: n.trk, revenue_share_bps: n.share, install_fee_cents: n.inst, first_last_cents: n.fl }, invoices } })
     };
@@ -185,7 +189,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
         <ColourSwatches value={car.colour} onChange={(c) => setCar((x) => ({ ...x, colour: c }))} prefix="addcar" legend="Colour (optional)"
           hint="Not in the VIN. Leave it empty and it is read from the cover photo once there is one." />
         <div className="ad-fields ob-terms">
-          {car.mode === 'vin' && f('plate', 'Plate')}{f('odometer_km', 'Odometer (km)', { mode: 'numeric' })}{f('current_insurer', 'Current insurer')}
+          {car.mode === 'vin' && f('plate', 'Plate')}{f('odometer_km', 'Odometer (km)', { mode: 'numeric', req: car.mode !== 'none' })}{f('next_oil_change_km', 'Next oil change due (km)', { mode: 'numeric', req: car.mode !== 'none', hint: 'On the oil change sticker on the windshield.' })}{f('current_insurer', 'Current insurer')}
           {f('permit_number', 'Ontario permit number')}{f('sticker_expires_on', 'Plate sticker expires', { type: 'date', hint: 'Fleet gets a task 30 and 7 days before.' })}
           {!isFleet && <>
           <div className="field"><label className="label" htmlFor={`${uid}-ts`}>It is</label>

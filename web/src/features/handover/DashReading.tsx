@@ -69,7 +69,8 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
     } finally { setSelfieBusy(false); onBusy?.(false); }
   }
 
-  const typing = !!value.dash && !value.confirmed && state === 'unread';
+  // REQ-684: a reused reading is shown typed in, to check against the car
+  const typing = !!value.dash && !value.confirmed && (state === 'unread' || (state === 'idle' && !!value.reused));
   return (
     <fieldset className="stack ho-reading" data-testid={testId}>
       <legend className="label">Odometer and fuel (required)</legend>
@@ -97,11 +98,11 @@ export function DashReading({ scope, id, read, value, onChange, onBusy, upload, 
               <option value="">Pick the level</option>{FUEL_EIGHTHS.map(([l, p]) => <option key={l} value={String(p)}>{l}</option>)}</select></div>
         </div>
       )}
-      <div className="field">
+      {value.reused ? <p className="small muted" data-testid={`${testId}-selfie-reused`}>2. Selfie: not needed, the photos and readings are reused from the earlier report.</p> : <div className="field">
         <label className="label" htmlFor={`${testId}-selfie`}>2. Selfie in front of the car (taken now with the camera)</label>
         <input className="input" id={`${testId}-selfie`} type="file" accept="image/*" capture="user" onChange={(e) => { void pickSelfie(e.target.files?.[0]); e.target.value = ''; }} data-testid={`${testId}-selfie`} />
         <p className="small muted">{selfieBusy ? 'Uploading the selfie' : value.selfie ? 'Selfie added.' : 'Stand in front of the car so it shows behind you.'}</p>
-      </div>
+      </div>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
     </fieldset>
   );

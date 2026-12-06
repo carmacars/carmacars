@@ -9,6 +9,7 @@ import { TaskDone } from './TaskDone';
 import { WhatsAppConfirm } from '@/features/staff-onboarding/WhatsAppConfirm';
 import { AvailabilityGrid } from '@/features/field-portal/AvailabilityGrid';
 import { ResignSection } from '@/features/staff/Resign';
+import { MONTHS } from '@/features/staff/birthday';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Welcome', path: '/staff/welcome', noindex: true, description: 'Your first steps: profile, the academy and your first tasks.' });
@@ -66,6 +67,10 @@ export default async function StaffWelcome() {
             {s.key === 'team' && s.open && !!s.groups?.length && !s.done && <WhatsAppConfirm groups={s.groups} primary={s.key === now} refresh="/staff/welcome" />}
             {/* 1770: field staff tick when they can usually work (open from the start, required for the portal) */}
             {s.key === 'availability' && !s.done && <AvailabilityGrid value={{ slots: s.slots ?? [], note: s.note ?? null }} testId="welcome-availability" submit="Save when I can work" onboarding />}
+            {/* 5502 (REQ-710): the person enters their own birthday (month and day); onboarding does not finish without it */}
+            {s.key === 'birthday' && !s.done && <div><Act ops action="staff_birthday_save" label="Add my birthday" variant="primary" title="Your birthday" submitLabel="Save" testId="welcome-birthday" refresh={['/staff/welcome']} done="Saved."
+              fields={[{ name: 'month', label: 'Month', type: 'select', required: true, value: '', options: [['', 'Choose'], ...MONTHS.map((m, i) => [String(i + 1), m] as [string, string])] },
+                { name: 'day', label: 'Day', type: 'number', required: true, min: 1, max: 31, value: '' }]} /></div>}
             {s.key === 'academy' && s.done && <p><Link prefetch={false} className="link" href="/staff/academy">Your academy</Link></p>}
             {/* 1154: step 4; after a rejection the person asks again once fixed */}
             {s.key === 'approval' && s.open && !s.done && (s.reject_reason

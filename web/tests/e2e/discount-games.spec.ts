@@ -340,6 +340,8 @@ test('the request-to-book form: the card plays, the code goes on this booking an
   test.setTimeout(150_000);
   const sql = db();
   const { page, vid } = await visitor(browser, sql, 'plinko', PRIZE50, true);
+  // 5600: a gas pump played earlier (lost), so the form's game is one that plays to its prize (playAny)
+  await sql`insert into game_plays (visitor_id, game, prize, path, trigger, dropped_at, created_at) values (${vid}, 'pump', ${sql.json(PRIZE50 as never)}, '/', 'pages', now(), now() - interval '1 hour')`;
   const email = `game.bookcard.${test.info().project.name}.${Date.now()}@example.test`;
   // a retry asks for other dates: the first try's request may already hold these
   await toAddons(page, isPhone() ? 'toyota-corolla' : 'tesla-model-3', (isPhone() ? 150 : 155) + 20 * test.info().retry, email);

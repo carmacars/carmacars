@@ -12,6 +12,11 @@ export interface ReadyFacts {
   /** the add-ons to put in the car and how many are ticked by field staff (0930) */
   addons?: { total: number; ticked: number } | null;
 }
+/** REQ-685: a leftover under $1 (a rounding gap between a quote and a charge) is not owed: it never blocks a step or shows as open. */
+export const LEFTOVER_CENTS = 100;
+export const isLeftover = (cents: number) => cents > 0 && cents < LEFTOVER_CENTS;
+/** What still shows as open to collect: nothing for a cent leftover. */
+export const openToShow = (cents: number) => (cents >= LEFTOVER_CENTS ? cents : 0);
 export interface ReadyLine { key: string; label: string; done: boolean; hint: string }
 
 const ACTIVE = ['offered', 'pending_payment', 'tentative', 'confirmed'];
@@ -37,8 +42,8 @@ export function readinessLines(f: ReadyFacts): ReadyLine[] {
   const flag = (k: string) => r[k] === true;
   const lines: ReadyLine[] = [
     { key: 'offer', label: 'Offer accepted', done: !['requested', 'offered'].includes(f.status), hint: 'Edit the offer or send it again with a later expiry.' },
-    { key: 'paid', label: f.insurerBilled ? 'Renter\'s part paid' : 'Rental paid', done: f.dueCents <= 0 || f.paidCents >= f.dueCents, hint: 'Send a pay link on Money (text or email), or take the card on this device.' },
-    { key: 'identity', label: 'Licence and selfie verified', done: flag('all_drivers_verified'), hint: 'Review documents: approve, or reject with the reason the renter sees.' },
+    { key: 'paid', label: f.insurerBilled ? 'Renter\'s part paid' : 'Rental paid', done: f.dueCents <= 0 || f.paidCents >= f.dueCents || isLeftover(f.dueCents - f.paidCents), hint: 'Send a pay link on Money (text or email), or take the card on this device.' },
+    { key: 'identity', label: flag('all_drivers_verified') ? 'Licence and selfie reviewed and approved' : 'Licence and selfie verified', done: flag('all_drivers_verified'), hint: 'Review documents: approve, or reject with the reason the renter sees.' },
     { key: 'coverage', label: 'Coverage confirmed', done: flag('coverage_confirmed'), hint: coverageHint(r) },
     { key: 'deposit', label: 'Deposit held', done: flag('deposit_ok') || flag('deposit_taken') || flag('deposit_waived'), hint: 'Send the deposit link on Money.' },
     // r48 part 2: one driver only is "No additional drivers", not a ticked "Additional drivers accepted"
@@ -92,7 +97,7 @@ export function saleSteps(f: ReadyFacts, base: string): SaleStep[] {
     { key: 'agreement', label: 'Agreement signed', done: !!line('agreement')?.done, hint: line('agreement')!.hint, renter: true, line: 'agreement' },
     { key: 'paid', label: line('paid')!.label, done: !!line('paid')?.done, hint: line('paid')!.hint, renter: true, line: 'paid' },
     { key: 'verified', label: 'Licence and coverage checked', done: !!line('identity')?.done && !!line('coverage')?.done, hint: `${line('identity')!.hint} ${line('coverage')!.hint}`, renter: false, line: line('identity')?.done ? 'coverage' : 'identity' },
-    { key: 'deposit', label: 'Deposit and drivers', done: !!line('deposit')?.done && !!line('drivers')?.done, hint: `${line('deposit')!.hint} ${line('drivers')!.hint}`.trim(), renter: true, line: line('deposit')?.done ? 'drivers' : 'deposit' },
+    { key: 'deposit', label: 'Deposit and drivers', done: !!line('deposit')?.done && !!line('drivers')?.done, hint: [line('deposit')!.done ? '' : line('deposit')!.hint, line('drivers')!.done ? '' : line('drivers')!.hint].join(' ').trim(), renter: true, line: line('deposit')?.done ? 'drivers' : 'deposit' },
     { key: 'prepared', label: 'Car prepared for the pickup', done: line('prepare') ? !!line('prepare')!.done : f.status === 'confirmed' || out, hint: line('prepare')?.hint ?? 'Clean, fuelled, photos ready and the add-ons in the car.', renter: false, line: 'prepare' },
     { key: 'pickup', label: 'Picked up', done: out, hint: 'Record the pickup: the photos, the km and the fuel.', renter: false, line: 'prepare' }
   ];

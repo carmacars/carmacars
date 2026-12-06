@@ -5,7 +5,7 @@ import { photoUrl } from '@/lib/photo';
 import { siteUrl } from '@/lib/site';
 import { withUtm } from '@/features/ads/channels';
 import { addDays, captionFor, draftCampaign, mondayOf, weekPlan, type Facts, type SocialChannel } from '@/features/ads/social';
-import { postInsights, publishFacebook, publishFacebookVideo, publishInstagram, publishInstagramReel, type MetaConfig } from '@/integrations/meta';
+import { postInsights, publishFacebook, publishFacebookPhotos, publishFacebookVideo, publishInstagram, publishInstagramCarousel, publishInstagramReel, publishInstagramStory, type MetaConfig } from '@/integrations/meta';
 import { monthPlan, type Learned, type Plan } from '@/features/social/calendar';
 
 // The ads job (migration 0167), from the Worker's cron tick when public.server_jobs_due says "ads" (every 6 hours, or an
@@ -46,13 +46,16 @@ export async function publishDraft(cfg: MetaConfig, d: SocialRow, f: typeof fetc
 
 /** r36b (2220): one scheduled post of the queue (the Facebook Page or Instagram; TikTok is never posted here). */
 export interface QueuedPost { id: string; channel: 'facebook_page' | 'instagram'; media_kind: 'photo' | 'video' | 'none'; media_path: string | null; caption: string; link: string | null;
-  kind?: string | null }
+  kind?: string | null; format?: string | null; extra_paths?: string[] }
 export async function publishQueued(cfg: MetaConfig, q: QueuedPost, f: typeof fetch = fetch): Promise<{ ok: boolean; post_id?: string; url?: string | null; error?: string }> {
   const media = q.media_path ? publicPhoto(q.media_path) : null;
   const tracked = q.link ? withUtm(q.link, q.channel, 'social', draftCampaign({ kind: q.kind ?? 'scheduled' })) : null;
   const text = captionFor(q.caption, q.channel, q.link, tracked);
   try {
-    const r = q.media_kind === 'video' && media
+    const extras = (q.extra_paths ?? []).map(publicPhoto);
+    const r = q.format === 'story' && q.channel === 'instagram' ? await publishInstagramStory(cfg, q.media_kind === 'video' ? { videoUrl: media } : { imageUrl: media }, f)
+      : q.format === 'carousel' && extras.length && media ? (q.channel === 'instagram' ? await publishInstagramCarousel(cfg, { caption: text, imageUrls: [media, ...extras] }, f) : await publishFacebookPhotos(cfg, { message: text, imageUrls: [media, ...extras] }, f))
+      : q.media_kind === 'video' && media
       ? (q.channel === 'instagram' ? await publishInstagramReel(cfg, { caption: text, videoUrl: media }, f) : await publishFacebookVideo(cfg, { description: text, videoUrl: media }, f))
       : q.channel === 'instagram' ? await publishInstagram(cfg, { caption: text, imageUrl: media }, f)
       : await publishFacebook(cfg, { message: text, link: tracked, imageUrl: media }, f);

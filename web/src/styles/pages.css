@@ -186,6 +186,15 @@
 .fleet-layout { display: grid; gap: var(--s-6); }
 .filters { position: fixed; inset: 0; z-index: 70; background: var(--white); overflow-y: auto; padding: 0 var(--gutter); transform: translateY(100%); visibility: hidden; transition: transform var(--t-3) var(--ease), visibility 0s var(--t-3); }
 .filters.is-open { transform: none; visibility: visible; transition-delay: 0s; }
+/* the grip shows on a phone only */
+.filters__grip { display: none; }
+/* a phone: the filters are a bottom sheet over a dimmed page (REQ-238), not a full screen; the foot stays under the thumb */
+@media (max-width: 63.99rem) {
+  .filters { inset: auto 0 0 0; max-height: 88dvh; border-radius: var(--r-3) var(--r-3) 0 0; box-shadow: var(--shadow-4); overscroll-behavior: contain; }
+  .filters.is-open { box-shadow: var(--shadow-4), 0 0 0 100vmax rgb(15 23 42 / 0.45); }
+  .filters__grip { display: block; width: 40px; height: 4px; border-radius: var(--ui-r-pill); background: var(--grey-200); margin: var(--s-2) auto 0; }
+  .filters__foot { bottom: 0; padding-bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); }
+}
 .filters__head { position: sticky; top: 0; z-index: 1; background: var(--white); display: flex; justify-content: space-between; align-items: center; padding-block: var(--s-4); border-bottom: var(--bw) solid var(--black); }
 .filters__group { display: grid; gap: var(--s-3); padding-block: var(--s-5); border-bottom: 1px solid var(--grey-200); }
 .filters__group legend, .filters__legend { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s-3); padding: 0; }
@@ -593,6 +602,12 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .ecalc__lab output { font: 700 var(--fs-d4)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .ecalc__slider .range { margin-top: 0.35rem; }
 .ecalc__ins { margin-top: var(--s-2); }
+/* REQ-540: the owner's five costs a month, two to a row from a tablet up */
+.ecalc__costs { display: grid; grid-template-columns: 1fr; gap: var(--s-2) var(--s-3); margin: 0; padding: var(--s-3) 0 0; border: 0; border-top: 1px solid var(--grey-200); min-width: 0; }
+.ecalc__costs legend { padding: 0; margin-bottom: var(--s-2); }
+.ecalc__cost { min-width: 0; }
+.ecalc__cost .input { width: 100%; }
+@media (min-width: 600px) { .ecalc__costs { grid-template-columns: 1fr 1fr; } }
 .ecalc__out { position: relative; display: grid; align-content: start; gap: var(--s-3); padding: var(--s-5); background: var(--black); color: var(--white); border-radius: var(--r-3); overflow: hidden; }
 .ecalc__out::before { content: ""; position: absolute; right: -30%; top: -40%; width: 80%; aspect-ratio: 1; background: radial-gradient(closest-side, rgb(208 17 27 / 0.35), transparent); pointer-events: none; }
 .ecalc__out > * { position: relative; }
@@ -725,3 +740,7 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .rf-pick__list li { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-2); cursor: pointer; overflow-wrap: anywhere; }
 .rf-pick__list li.is-active { background: var(--grey-100); }
 @media (hover: hover) { .rf-pick__list li:hover { background: var(--grey-100); } }
+.gallery__track > li.is-held img { filter: grayscale(1) brightness(0.55); transition: filter var(--t-2); } /* REQ-598: the photo stays in view, greyed, under the phone number box */
+.gallery__signin { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); z-index: 2; } /* REQ-598: on the greyed photo, above the phone number box */
+.slot-credit { display: block; margin-top: var(--s-1); font-size: var(--fs-2xs); line-height: 1.4; color: var(--grey-600); overflow-wrap: break-word; }
+.slot-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

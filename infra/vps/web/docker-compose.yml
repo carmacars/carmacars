@@ -18,6 +18,8 @@ services:
     environment:
       HOSTING_TARGET: node
       PORT: "3000"
+      # the V8 heap stops below mem_limit (3g) so a heavy crawl makes it collect garbage instead of the kernel killing the site
+      NODE_OPTIONS: --max-old-space-size=2048
       # 1 only once the Worker's cron trigger is off: the jobs (deposits, statements, emails) must never run twice
       CRON_ENABLED: ${CRON_ENABLED:-0}
     expose:
@@ -25,6 +27,8 @@ services:
     volumes:
       # the last good copies of the public pages (web/src/lib/platform/node-edge.ts): kept across deploys
       - web-copies:/data/copies
+      # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles), served read only by /live-map/tiles/ontario.pmtiles
+      - /opt/carmacars/tiles:/data/tiles:ro
     networks:
       - supabase
     stop_grace_period: 20s
