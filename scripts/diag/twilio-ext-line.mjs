@@ -23,6 +23,18 @@ if (!num) {
   const r = await j(`${api}/IncomingPhoneNumbers.json`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ PhoneNumber: av[0].phone_number, VoiceUrl: voice, VoiceMethod: 'POST', FriendlyName: 'CarmaCars extensions line' }) });
   console.log('buy', r.s, r.j.message ?? 'ok');
   num = r.j;
+  if (r.s === 401 || !num.sid) {
+    // Canada needs an approved Trust Hub profile; a US local number does not
+    const pu = (await j('https://pricing.twilio.com/v1/PhoneNumbers/Countries/US')).j.phone_number_prices?.find((x) => x.number_type === 'local');
+    console.log('us price', JSON.stringify(pu));
+    if (!pu || Number(pu.current_price ?? pu.base_price) > 3) process.exit(1);
+    const us = (await j(`${api}/AvailablePhoneNumbers/US/Local.json?AreaCode=716&VoiceEnabled=true&PageSize=5`)).j.available_phone_numbers ?? [];
+    console.log('us available', us.length);
+    if (!us.length) process.exit(1);
+    const r2 = await j(`${api}/IncomingPhoneNumbers.json`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ PhoneNumber: us[0].phone_number, VoiceUrl: voice, VoiceMethod: 'POST', FriendlyName: 'CarmaCars extensions line' }) });
+    console.log('buy us', r2.s, r2.j.message ?? 'ok');
+    num = r2.j;
+  }
 } else if (num.voice_url !== voice) {
   await j(`${api}/IncomingPhoneNumbers/${num.sid}.json`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ VoiceUrl: voice, VoiceMethod: 'POST' }) });
 }
