@@ -74,10 +74,18 @@ GitHub Actions secrets and is used only by CI.
   fixes the cause (code, or a test out of date with an intended change), re-runs only what failed, pushes and starts the
   same run again (a deploy run again deploys when green). At most 3 AI commits in a row; then the run stays red for a
   person.
-- Guards (scripts/ai-guard.sh, before every push): the AI never changes CI, the guard, the check scripts, CLAUDE.md, the
-  engineering rules or this file; never deletes, skips or focuses a test; never edits an applied migration. It cannot
-  run git push (the workflow pushes after the guard). It never changes a money, security or privacy rule to make a test
-  pass: it reports the conflict.
+- Who can push: the AI jobs have a read-only token, so Claude cannot push. Separate jobs (ai-review-push, ai-fix-push,
+  .github/actions/ai-push) take the AI's commits as a git bundle, check them with scripts/ai-guard.sh as it is in the
+  tested commit (the AI's copy never runs), push without force and start the run again with all the same inputs.
+- The guard refuses every AI commit when one breaks a rule: no change to .github, scripts, infra, package and config
+  files, test helpers, CLAUDE.md, the engineering rules, this file or docs/owner; no test deleted, skipped or focused; no
+  existing migration changed; every commit carries the AI-Fix: trailer (the 3-in-a-row cap counts it); at most 20
+  commits. The AI never changes a money, security or privacy rule to make a test pass: it reports the conflict.
+- If Claude cannot run (secret expired, usage limit), the jobs warn and the tests alone gate the deploy. A review that
+  ran but wrote no report fails, so the deploy waits.
+- Remaining risk, accepted: Claude reads CI logs and commit text written by people and threads with write access. A
+  crafted text could try to make it misuse the OAuth token in its own job; the token can only spend subscription usage,
+  and Abbas can revoke it in claude.ai at any time.
 - Not on pull requests: a fork's code never meets the token. Without the secret both jobs pass with a notice.
 
 Owner step (once): on his laptop, run `claude setup-token`, then add the token as the repository secret

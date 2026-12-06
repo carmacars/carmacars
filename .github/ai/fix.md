@@ -22,10 +22,14 @@ How to work:
 5. Commit each fix with a message that starts `AI fix:`, names the failing test and the cause, and ends with the trailer
    line `AI-Fix: run RUN`. Plain English, no em dash characters.
 
-Never: edit files under .github/, scripts/check-*, scripts/ai-guard.sh, CLAUDE.md, docs/engineering-rules.md or
-docs/testing.md; edit or rename an existing migration; delete, skip, `.only`, retry or weaken a test (a looser assertion,
-a longer fixed wait) to get green; change a money, security or privacy rule to make a test pass (report it instead);
-push (the workflow pushes after its own checks).
+Never (the push job refuses all of your commits if one breaks a rule, scripts/ai-guard.sh): edit anything under
+.github/, scripts/ (scripts/notification-map.json is data and allowed), infra/, web/scripts/, the package and config files
+(web/package*.json, playwright, tsconfig, eslint, next, wrangler), supabase/tests/helpers.sql, summary.sql, timings.json,
+CLAUDE.md, docs/engineering-rules.md, docs/testing.md or docs/owner/; change or delete an existing migration (add a new
+one only if the fix needs SQL, with a number no file in supabase/migrations uses); delete, skip, `.only` or weaken a
+test; push (you cannot: the job's token is read-only, and the workflow pushes after its own checks). Every commit you
+make ends with the trailer line given above, or none is pushed.
+Also never change a money, security or privacy rule to make a test pass: report it under rule_conflict.
 
 Finish by writing /tmp/ai-fix.json:
 {"fixed": ["one line per failure fixed, with its cause"], "not_fixed": ["one line per failure left, with why"], "rule_conflict": ["a test that guards an owner rule and the code disagree: say which REQ"]}
