@@ -124,7 +124,7 @@ jobs:
           git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
           git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
           # a train is measured against what is already live: train 3 against train 2 (shipped Dec 6), the rest against main
-          base=origin/main; [ "$GITHUB_REF_NAME" = release/train3 ] && base=origin/release/train2; [ "$GITHUB_REF_NAME" = release/train4a ] && base=origin/release/train3; [ "$GITHUB_REF_NAME" = release/train4b ] && base=origin/release/train4a; [ "$GITHUB_REF_NAME" = release/train4c ] && base=origin/release/train4b
+          base=origin/main; [ "$GITHUB_REF_NAME" = release/train3 ] && base=origin/release/train2; [ "$GITHUB_REF_NAME" = release/train4a ] && base=origin/release/train3; [ "$GITHUB_REF_NAME" = release/train4b ] && base=origin/release/train4a; [ "$GITHUB_REF_NAME" = release/train4c ] && base=origin/release/train4b; [ "$GITHUB_REF_NAME" = release/train4d ] && base=origin/release/train4c
           node scripts/check-date-safe.mjs --base "$base"
       - name: A release train stays small (REQ-783; scripts/check-train-size.mjs)
         if: ${{ startsWith(github.ref_name, 'release/') && github.ref_name != 'release/train2' && github.ref_name != 'release/train3' }}
@@ -132,7 +132,7 @@ jobs:
         run: |
           git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
           git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
-          base=origin/main; [ "$GITHUB_REF_NAME" = release/train3 ] && base=origin/release/train2; [ "$GITHUB_REF_NAME" = release/train4a ] && base=origin/release/train3; [ "$GITHUB_REF_NAME" = release/train4b ] && base=origin/release/train4a; [ "$GITHUB_REF_NAME" = release/train4c ] && base=origin/release/train4b
+          base=origin/main; [ "$GITHUB_REF_NAME" = release/train3 ] && base=origin/release/train2; [ "$GITHUB_REF_NAME" = release/train4a ] && base=origin/release/train3; [ "$GITHUB_REF_NAME" = release/train4b ] && base=origin/release/train4a; [ "$GITHUB_REF_NAME" = release/train4c ] && base=origin/release/train4b; [ "$GITHUB_REF_NAME" = release/train4d ] && base=origin/release/train4c
           node scripts/check-train-size.mjs --base "$base"
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .

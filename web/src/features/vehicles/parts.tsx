@@ -74,7 +74,7 @@ export function SpecsTable({ sp, seats, caption }: { sp: Spec[]; seats?: number 
     <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="data vp-specs" data-testid="vp-specs"><caption className="vh">{caption}</caption>
         <thead><tr><th scope="col">Spec</th>{sp.map((x, i) => <th key={x.key} scope="col">Powertrain {i + 1}</th>)}</tr></thead>
-        <tbody>{shown.map(([k, f]) => <tr key={k}><th scope="row">{k}</th>{sp.map((x) => <td key={x.key}>{f(x) || 'See the trims'}</td>)}</tr>)}</tbody>
+        <tbody>{shown.map(([k, f]) => <tr key={k}><th scope="row">{k}</th>{sp.map((x, i) => <td key={x.key} data-label={`Powertrain ${i + 1}`}>{f(x) || 'See the trims'}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -89,7 +89,7 @@ export function CostBlock({ sp, s, name }: { sp: Spec[]; s: { gas_cents: number;
       <p className="small muted measure">From the EPA combined rating at {list([...new Set(rated.map((x) => priceBasis(x, s)))])} (our current Toronto price setting). You return the car with the same {rated.every((x) => x.fuel === 'electric') ? 'charge' : 'fuel'} it had at pickup, so this is what you pay for the driving.</p>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={`Cost to drive the ${name}`}>
         <table className="data"><thead><tr><th scope="col">Powertrain</th><th scope="col">Uses</th>{tripCosts(rated[0]!).map(([k]) => <th key={k} scope="col" className="r">{k}</th>)}</tr></thead>
-          <tbody>{rated.map((x) => <tr key={x.key}><th scope="row">{[x.engine, x.drive].filter(Boolean).join(', ')}</th><td>{ratingText(x)}</td>{tripCosts(x).map(([k, v]) => <td key={k} className="r">{v}</td>)}</tr>)}</tbody>
+          <tbody>{rated.map((x) => <tr key={x.key}><th scope="row">{[x.engine, x.drive].filter(Boolean).join(', ')}</th><td data-label="Uses">{ratingText(x)}</td>{tripCosts(x).map(([k, v]) => <td key={k} className="r" data-label={k}>{v}</td>)}</tr>)}</tbody>
         </table>
       </div>
     </section>
@@ -108,8 +108,8 @@ export function YearsTable({ years, current, caption }: { years: YearRow[]; curr
         <tbody>{years.map((y) => (
           <tr key={y.year} aria-current={y.year === current ? 'page' : undefined}>
             <th scope="row">{y.year === current ? <b>{y.year}</b> : <Link prefetch={false} className="link" href={y.path}>{y.year}</Link>}</th>
-            <td>{use(y)}</td><td>{y.powertrains || ''}{y.fuels.length ? ` (${y.fuels.map((f) => fuelWord(f).toLowerCase()).join(', ')})` : ''}</td>
-            <td>{y.trims.length ? y.trims.map((t) => t.name).join(', ') : ''}</td>
+            <td data-label="Combined use">{use(y)}</td><td data-label="Powertrains">{y.powertrains || ''}{y.fuels.length ? ` (${y.fuels.map((f) => fuelWord(f).toLowerCase()).join(', ')})` : ''}</td>
+            <td data-label="Canadian trims">{y.trims.length ? y.trims.map((t) => t.name).join(', ') : ''}</td>
           </tr>))}</tbody>
       </table>
     </div>

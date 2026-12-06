@@ -68,7 +68,16 @@ const FOREIGN_END = new RegExp(`-(${CA_CODES.filter((c) => c !== 'on').join('|')
 /** REQ-785 (Dec 6): a page gone on purpose: a place outside Ontario (REQ-680 deleted them; a term-and-place page answers 410,
  *  a bare place hub 404) or a model year below 2005 (REQ-678). Not an error for the self-healing. */
 export function goneOnPurpose(path: string): boolean {
-  return deletedPlace(path) || oldModelYear(path, 2005) || (PLACE_FAMILY.test(path) && FOREIGN_END.test(path.split('/').pop() ?? ''));
+  return deletedPlace(path) || oldModelYear(path, 2005) || (PLACE_FAMILY.test(path) && FOREIGN_END.test(path.split('/').pop() ?? '')) || offMarketHub(path);
+}
+// Ontario places end in -on; the province and country hubs and Ontario's airports are the other places we serve
+const SERVED_PLACE = /^(?:.+-on(?:-\d+)?|ontario|canada|gta|(?:yyz|ytz|yhm|ykf|yow|yxu|yqg|ysb|yts|yam|yqt|yyb|yqa|ygk|ypq|yoo)-airport)$/;
+const TERM_PLACE = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(?:car-rental|body-shop|detailing)\/[a-z0-9-]+\/([a-z0-9-]+)\/?$/;
+/** REQ-785 (Dec 6, #457): a term page of a place we do not serve (a province, a territory, an airport outside Ontario:
+ *  /car-rental/electric-car-rental/manitoba, /car-rental/g2-driver-car-rental/ywg-airport) answers 404 on purpose. */
+export function offMarketHub(path: string): boolean {
+  const m = TERM_PLACE.exec(path);
+  return !!m && !SERVED_PLACE.test(m[1]!);
 }
 /** The stored state of a known page from its answer (null: fine, a redirect included). A 410 is always the site's own
  *  "Gone" (outOfMarket, oldYearGone), so it is never stored; a 404 of a page gone on purpose neither (REQ-785). */

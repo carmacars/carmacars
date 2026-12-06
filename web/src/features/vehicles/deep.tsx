@@ -6,6 +6,9 @@ import { type Dim, dimRows, dimsFor, dollars, fuelWord, list, statRows, type Spe
 import { type TrimPage } from './data';
 import { type Inventory } from './parts';
 
+/** A body style as a column name: SPORT UTILITY becomes Sport Utility. */
+const bodyName = (b: string) => b.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
 // The figures people look up, on every trim page and its city, colour and /buy twins (migration 0097), and the city and
 // colour pages themselves. Only sourced figures: EPA and vPIC's Canadian specifications; no source, no row.
 
@@ -40,13 +43,13 @@ export function StatsBlock({ sp, dims, model, trim, name, s, seats }: { sp: Spec
       {rows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} figures`}>
         <table className="data vp-specs"><caption className="vh">{name} figures by powertrain</caption>
           {many && <thead><tr><th scope="col">Figure</th>{sp.map((x, i) => <th key={x.key} scope="col">Powertrain {i + 1}</th>)}</tr></thead>}
-          <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}{r.note ? <span className="xs muted"> ({r.note})</span> : null}</th>{r.values.map((v, i) => <td key={i}>{v || ''}</td>)}</tr>)}
-            {seats ? <tr><th scope="row">Seats<span className="xs muted"> (our car of this model)</span></th>{sp.map((x) => <td key={x.key}>{seats}</td>)}</tr> : null}</tbody>
+          <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}{r.note ? <span className="xs muted"> ({r.note})</span> : null}</th>{r.values.map((v, i) => <td key={i} data-label={many ? `Powertrain ${i + 1}` : r.label}>{v || ''}</td>)}</tr>)}
+            {seats ? <tr><th scope="row">Seats<span className="xs muted"> (our car of this model)</span></th>{sp.map((x, i) => <td key={x.key} data-label={many ? `Powertrain ${i + 1}` : 'Seats'}>{seats}</td>)}</tr> : null}</tbody>
         </table></div>}
       {drows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} dimensions`}>
         <table className="data" data-testid="vp-dims"><caption className="vh">{name} dimensions and weight</caption>
-          <thead><tr><th scope="col">Dimension</th>{bodies.map((b) => <th key={b.body} scope="col">{b.body.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())}</th>)}</tr></thead>
-          <tbody>{drows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{r.values.map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody>
+          <thead><tr><th scope="col">Dimension</th>{bodies.map((b) => <th key={b.body} scope="col">{bodyName(b.body)}</th>)}</tr></thead>
+          <tbody>{drows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{r.values.map((v, i) => <td key={i} data-label={bodyName(bodies[i]?.body ?? '')}>{v}</td>)}</tr>)}</tbody>
         </table></div>}
       <p className="xs muted" data-testid="vp-sources">Sources: {sp.length && sp.every((x) => x.src === 'nrcan') ? <>fuel use, CO2 and electric range are Natural Resources Canada&apos;s Fuel Consumption Ratings (Open Government Licence - Canada)</> : <>fuel use, MPG, CO2, electric range, battery, charge time, luggage volume and the annual fuel cost are the US EPA&apos;s (fueleconomy.gov)</>}{drows.length ? '; dimensions and curb weight are NHTSA vPIC Canadian vehicle specifications, by body' : ''}. Imperial MPG, litres, inches and pounds are converted from those figures. Figures no free source publishes for this car (power, torque, acceleration, top speed, fuel tank, towing) are left out.</p>
     </section>
