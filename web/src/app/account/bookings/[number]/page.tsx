@@ -59,6 +59,7 @@ import { SecondaryContactForm, type ContactValue } from '@/features/portal/Secon
 import { MyProtection } from '@/features/protection/MyProtection';
 import type { ProtectionOptions } from '@/features/protection/model';
 import type { CardList } from '@/features/coverage/cards';
+import { RequestNotice } from '@/features/booking/RequestNotice';
 import { TipPicker } from '@/features/portal/TipPicker';
 import type { TipOptions } from '@/features/money/tips';
 
@@ -213,6 +214,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
           {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.</>}</p>
       </TripHero>
+      {b.status === 'requested' && <RequestNotice testId="portal-request-notice" />}
       {checkin?.on && <CheckinCard s={checkin} number={b.booking_number} />}
 
       {showEtDep && etDep && <EtransferPay s={etDep} title="Send the deposit by e-Transfer" />}
@@ -346,7 +348,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             owing={owingCents > 0 ? <AnimatedNumber value={owingCents} format="cents" /> : null}
             parts={parts}
             pay={firstOwing?.sub ? { href: bookingPath(b.booking_number, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${money(firstOwing.cents, { cents: true })}` } : null}>
-            <Disclosure summary="Price details" testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
+            <Disclosure summary={b.status === 'requested' ? 'Estimated price (not final)' : 'Price details'} testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
               <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id))} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} totalLabel={b.link_due ? 'Due now' : b.status === 'confirmed' || b.status === 'on_rent' || b.status === 'returned' || b.status === 'closed' ? 'Paid at booking' : 'Due at booking'} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} />
             </Disclosure>
             {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{receipts.map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}

@@ -6583,11 +6583,11 @@
   "id": "REQ-655",
   "title": "A disabled button always says what is needed",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 15 (recorded Dec 4 from the chat audit)",
   "done_when": "An e2e crawl finds no disabled primary button without its reason text.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "web/tests/lint/crawl-roles.mjs"
  },
  {
   "id": "REQ-656",
@@ -7698,5 +7698,25 @@
   "done_when": "a code text to the phone service line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.",
   "reason": "migrations/6140_req814_automated_senders.sql, migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts",
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
+ },
+ {
+  "id": "REQ-820",
+  "title": "Changing fees or coverage on a booking never makes the price jump",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 01:44",
+  "done_when": "the database test covers daily, weekly and monthly bookings through every coverage switch and a fee change and reset, and the dialogs show the breakdown.",
+  "reason": "migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)",
+  "test": "supabase/tests/99_pricing_fee_rules.sql (REQ-820 section)"
+ },
+ {
+  "id": "REQ-821",
+  "title": "No black screen before the homepage logo animation",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6",
+  "done_when": "on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.",
+  "reason": "",
+  "test": ""
  }
 ]

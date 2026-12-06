@@ -11,22 +11,22 @@ export default {
   trigger: 'A booking row is created with status requested (booking event requested; the renter submitted the request form).',
   timing: 'Immediate',
   subject: 'We have your request for the {{vehicle_name}}',
-  preheader: 'Nothing is booked or charged yet. We will reply with a firm offer.',
+  preheader: 'This is a request, not a booking. A salesperson will send you an offer.',
   ref: 'Request {{booking_number}}',
   body: [
-    hero('Request received', 'We have your request, {{first_name}}', 'A person on our team is checking the car and your dates now. Nothing is booked and no card has been taken.'),
+    hero('Request received', 'We have your request, {{first_name}}', 'This is a request, not a booking. A person on our team is checking the car and your dates now. Nothing is booked and no card has been taken.'),
     vehicle(),
     trip(),
     facts(
       ['Pickup place', '{{pickup_place}}'],
       ['Return place', '{{return_place}}'],
-      ['Estimate', '{{estimate_amount}} with HST. We confirm the firm price in our offer.'],
+      ['Estimate', '{{estimate_amount}} with HST. This is an estimate, not the final price. It may go up or down in our offer.'],
     ),
     h('What happens next'),
     steps(
       ['We review your request', 'We check the car, the dates and the price. We may suggest a small change, such as a different pickup time.'],
-      ['You get our offer by email', 'It shows the final price and anything we changed.'],
-      ['You approve, sign and pay', 'Only then is the car booked. Until then it is not held, and another renter can book it first. A security deposit hold is taken later, on the day of pickup.'],
+      ['A salesperson sends you an offer', 'It shows your final price, which may be higher or lower than the estimate, and anything we changed.'],
+      ['You accept the offer, sign and pay', 'Only then is the car booked. Until then it is not held, and another renter can book it first. A security deposit hold is taken later, on the day of pickup.'],
     ),
     button('View my request', '@booking_request'),
     when('licence_missing', [

@@ -23,5 +23,5 @@ export default {
     button('See my referrals', '{{portal_url}}'),
     small('Bank transfers usually show within a few business days. If your account is no longer right, update it on your partner page before the next payout.'),
   ],
-  sample: { first_name: 'Sam', partner_name: 'Example Collision Centre', payout_amount: '$660.00', bank_last4: '6621', rentals_count: '3', payment_date: 'Mon, Dec 7, 2026', payout_reference: 'Airwallex 7f3c9b2e', portal_url: 'https://carmacars.ca/partners/portal/sample' },
+  sample: { first_name: 'Sam', partner_name: 'Example Collision Centre', payout_amount: '$660.00', bank_last4: '6621', rentals_count: '3', payment_date: 'Mon, Dec 7, 2026', payout_reference: 'Airwallex 7f3c9b2e', portal_url: 'https://carmacars.ca/partners/portal/sample/sample' },
 };
