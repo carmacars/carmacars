@@ -14,3 +14,4 @@ This file is read at the start of every Claude Code session and by every helper 
 8. **Say the next action.** Every status update ends with the one next action being taken, so the owner can redirect early.
 9. **Plain, short, active.** Brief reports in plain active English (Simplified Technical English); no filler, no "load-bearing", no narration of steps. No em dash characters in code, comments, commit messages or site copy; use a colon, a comma or two sentences.
 10. **Be honest, not agreeable.** Challenge a plan or an assumption when the evidence says it is wrong, say the cost of a shortcut, and never soften a result (a failed check is reported as failed).
+11. **After-live promises run by themselves.** Every "after deploy" promise is written into docs/release-process.md's after-live checklist when it is made (REQ-801). The release owner runs that checklist the moment a deploy is live; Abbas never has to remind us.
