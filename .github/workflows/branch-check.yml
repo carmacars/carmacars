@@ -1,0 +1,134 @@
+name: branch-check
+
+# The gate a branch passes before its head goes into a release train (REQ-783, docs/release-process.md).
+# Run workflow on the branch (gh workflow run branch-check.yml --ref <branch>). It runs the cheap gates, then only the
+# database tests and browser tests the change touches (scripts/affected-tests.mjs). When the change touches a shared
+# file the plan says full and the job summary says to run ci.yml with full = true instead.
+# It never deploys and needs no secrets. The deploy thread accepts a branch head only when this workflow passed on that
+# exact commit (scripts/head-accepted.sh).
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch the change is measured against (main, or the train the branch is cut from)
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  CARMACARS_LOCAL_DIR: /tmp/cc-local
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      db: ${{ steps.plan.outputs.db }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      full: ${{ steps.plan.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Text check, migrations, date-safe tests, notification map
+        run: |
+          git fetch --no-tags origin "${{ inputs.base }}"
+          scripts/check-text.sh
+          node scripts/check-migrations.mjs
+          node scripts/check-notification-map.mjs
+          node scripts/check-date-safe.mjs --base "origin/${{ inputs.base }}"
+      - name: Which tests this change touches
+        id: plan
+        run: |
+          node scripts/affected-tests.mjs --base "origin/${{ inputs.base }}" --github-output | tee /tmp/plan.json
+          {
+            echo "### Affected tests"
+            echo '```json'; cat /tmp/plan.json; echo '```'
+            if [ "$(node -p "JSON.parse(require('fs').readFileSync('/tmp/plan.json')).full")" = true ]; then
+              echo "**Shared files changed: run ci.yml with full = true on this branch before it is accepted.**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+  db-base:
+    needs: plan
+    if: needs.plan.outputs.db != '' && needs.plan.outputs.full != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: The base database of an earlier run with the same migrations and base tests (the key ci.yml uses)
+        id: basecache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/db-base
+          key: db-base-${{ hashFiles('supabase/migrations/**', 'supabase/tests/**', '!supabase/tests/99_*', '!supabase/tests/timings.json', 'scripts/test.sh') }}
+      - name: Every migration and the base tests, then the database dump
+        if: steps.basecache.outputs.cache-hit != 'true'
+        env:
+          CARMACARS_TEST_PHASE: base
+          CARMACARS_TEST_DUMP: ${{ runner.temp }}/db-base/base.dump
+        run: |
+          mkdir -p "$RUNNER_TEMP/db-base"
+          scripts/test.sh
+      - name: The release tests this change touches, on that database
+        env:
+          CARMACARS_TEST_PHASE: release
+          CARMACARS_TEST_DUMP: ${{ runner.temp }}/db-base/base.dump
+          CARMACARS_TEST_ONLY: ${{ needs.plan.outputs.db }}
+        run: scripts/test.sh
+
+  e2e:
+    needs: plan
+    if: needs.plan.outputs.e2e != '' && needs.plan.outputs.full != 'true'
+    name: e2e ${{ matrix.project }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [phone-375, desktop-1440]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/full-stack
+      - name: The browser tests this change touches
+        run: ../.github/ci-run.sh "End to end" npx playwright test --project ${{ matrix.project }} --max-failures=20 ${{ needs.plan.outputs.e2e }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: branch-check-${{ matrix.project }}
+          retention-days: 7
+          path: |
+            web/test-results
+            /tmp/serve.log

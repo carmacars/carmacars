@@ -7458,5 +7458,15 @@
   "done_when": "both partners can sign one document from the shared login and the document shows both names.",
   "reason": "migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to the payment account provider), web/src/features/company-documents",
   "test": "supabase/tests/99_company_doc_cosign.sql"
+ },
+ {
+  "id": "REQ-783",
+  "title": "Releases stay fast: small trains, a gate for each branch, a nightly full run, date-safe tests",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 5 08:45 UTC",
+  "done_when": "one command (scripts/preflight.sh) gives a thread the same result CI gives, on the head merged with the train, and run 9's failures reproduce with it locally; then a train of at most 12 branches goes from merge to green full run in one working session with no new failure first seen in the final run; a date-dependent test cannot be added without the check failing.",
+  "reason": "docs/release-process.md; .github/workflows/branch-check.yml, nightly.yml, ci.yml (e2e needs fast, --max-failures, base database cache); scripts/affected-tests.mjs, check-date-safe.mjs, check-train-size.mjs, head-accepted.sh; CLAUDE.md rules 11 to 15",
+  "test": "scripts run locally (affected-tests, check-date-safe, check-train-size); workflows parse; first live run of branch-check and nightly: GAP until dispatched on GitHub"
  }
 ]

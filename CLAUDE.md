@@ -36,3 +36,13 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 11. **Every helper uses its own scratch directory and database name prefix.**
 12. **Never write account, card or ID numbers in the repo.**
 13. **DB tests always run on a database built fresh from migrations.**
+
+## Releases (REQ-783, Dec 5): keep them fast
+
+Full rules and the measurements are in docs/release-process.md. Short form:
+
+11. **Small trains, shipped daily.** At most 12 branches in a train (scripts/check-train-size.mjs). Ship what is green; the rest goes in the next train. A deploy hold never stops the next train being built.
+12. **Run `scripts/preflight.sh` before you send a head, and send the head only if it prints PREFLIGHT PASSED.** It tests your branch merged with the train, on a database built fresh from every migration, with the gates CI runs, the database tests and browser tests your change touches (browser tests on the real Worker build), in CI's timezone. Run 9 failed in CI because branches were tested alone (or not at all in a browser) and the failures sit where two branches meet; the same failures reproduce locally with this script. Then run branch-check.yml on the branch. Shared files (package.json, global styles, seed, test helpers, workflows) also need ci.yml with full=true. The release thread merges a head only if scripts/head-accepted.sh says accepted, and runs preflight after each merge into the train.
+13. **Search before renaming.** A changed label, heading or button text updates every test that reads it (search web/tests and supabase/tests).
+14. **Tests never depend on today.** Fixed dates at 10:00 America/Toronto; no current_date, now() or new Date() for a due date or a day count (scripts/check-date-safe.mjs).
+15. **The full suite stays green before a production deploy.** Nightly.yml runs it every night on the newest release branch, so a break shows up the morning after it was merged.

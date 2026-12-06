@@ -7136,3 +7136,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-783 Releases stay fast: small trains, a gate for each branch, a nightly full run, date-safe tests
+- Status: in progress
+- Proof: docs/release-process.md; .github/workflows/branch-check.yml, nightly.yml, ci.yml (e2e needs fast, --max-failures, base database cache); scripts/affected-tests.mjs, check-date-safe.mjs, check-train-size.mjs, head-accepted.sh; CLAUDE.md rules 11 to 15
+- Test: scripts run locally (affected-tests, check-date-safe, check-train-size); workflows parse; first live run of branch-check and nightly: GAP until dispatched on GitHub
+- Asked: Dec 5 08:45 UTC
+- Owner: "Fix how long this is taking permanently". Dec 5 09:23 UTC: "I don't think the problem is that it's 12 changes each. I think the problem is your ability to test things in the deployments before they go live, because it seems like you're testing a lot of things and your tests only fail when they're running through the CI."
+- Rule: a train is small and ships daily; a branch passes its own touched tests before its head is accepted; the full suite runs every night on the integration branch; tests do not depend on the date; the full suite is still green before a production deploy.
+- Done when: one command (scripts/preflight.sh) gives a thread the same result CI gives, on the head merged with the train, and run 9's failures reproduce with it locally; then a train of at most 12 branches goes from merge to green full run in one working session with no new failure first seen in the final run; a date-dependent test cannot be added without the check failing.
