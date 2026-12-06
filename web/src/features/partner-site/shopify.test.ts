@@ -1,0 +1,28 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { isHotelListing, planSite, type SiteCar } from './shopify.ts';
+
+// REQ-706: a partner's store against the cars on file. Hotel listings are never new cars; a colour in brackets is its own car.
+const car = (title: string, photos = 2): SiteCar => ({ title, handle: title, make: null, model: null, trim: null, year: null, class: 'luxury', body: null, base_cents: 30000, photos: Array.from({ length: photos }, (_, i) => `https://x/${title}${i}.jpg`), collections: [] });
+
+test('a hotel listing is not a car of its own', () => {
+  assert.equal(isHotelListing('Porsche Cayenne - Hotel'), true);
+  assert.equal(isHotelListing('Porsche Cayenne'), false);
+  const plan = planSite([car('Porsche Cayenne - Hotel'), car('Range Rover Sport V8 - Hotel')], []);
+  assert.equal(plan.create.length, 0);
+});
+
+test('the same model in two colours is two cars', () => {
+  const fleet = [{ id: 'a', sheet: 'Range Rover Velar', name: 'Land Rover Range Rover Velar' }, { id: 'b', sheet: 'Range Rover Velar', name: 'Land Rover Range Rover Velar' }];
+  const plan = planSite([car('Range Rover Velar (White)')], fleet);
+  assert.deepEqual(plan.create.map((c) => c.title), ['Range Rover Velar (White)']);
+  assert.equal(plan.ambiguous.length, 0);
+});
+
+test('an unmarked tie is still left for a person, and a rerun adds nothing', () => {
+  const fleet = [{ id: 'a', sheet: 'Mercedes C43 AMG', name: 'x' }, { id: 'b', sheet: 'Mercedes C43 AMG', name: 'x' }];
+  assert.deepEqual(planSite([car('Mercedes C43 AMG')], fleet).ambiguous, ['Mercedes C43 AMG']);
+  const after = [...fleet, { id: 'c', sheet: 'Mercedes C43 (White)', name: 'x' }];
+  const again = planSite([car('Mercedes C43 (White)')], after);
+  assert.equal(again.create.length, 0);
+});
