@@ -106,3 +106,21 @@ test('REQ-661, REQ-732: no deploy gives the website the Gemini key, so the site 
     assert.doesNotMatch(text, /GEMINI_API_KEY/, `${f} still passes GEMINI_API_KEY`);
   }
 });
+
+test('every file the deploy copies beside an Edge Function exists (a dead-code sweep once deleted one: email-combine.ts)', () => {
+  const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
+  const copied = [...sh.matchAll(/cp "\$ROOT\/([^"]+)"/g)].map((m) => m[1]!);
+  assert.ok(copied.length >= 5, 'the deploy copies the function files with cp "$ROOT/..."');
+  const missing = copied.filter((p) => { try { readFileSync(join(ROOT, p)); return false; } catch { return true; } });
+  assert.deepEqual(missing, []);
+});
+
+test('the deploy builds the emails from emails/src before it loads them (the built templates are not committed)', () => {
+  const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
+  const build = sh.indexOf('node build.mjs'), load = sh.indexOf('email-templates-sql.mjs" "$off"');
+  assert.ok(build > 0 && load > build, 'templates() runs emails/build.mjs, then loads');
+  const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  // the AI review jobs (REQ-789) only read the diff and never load an email
+  const jobs = ci.replace(/^  ai-[a-z-]+:\n(?:(?:    .*|)\n)*/gm, '');
+  assert.equal(jobs.split('uses: actions/checkout@v4').length - 1, jobs.split('run: node emails/build.mjs').length - 1, 'every CI job builds the emails after checkout');
+});

@@ -4,8 +4,8 @@ import { DbError, rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { bookingPath } from '@/features/portal/status';
 import { findBooking, requireUser } from '@/server/portal/data';
-import { sha256Hex } from '@/server/links';
-import { MAX_ETRANSFER_CENTS, MAX_PROOF_BYTES, cents, proofKind } from '@/features/money/etransfer';
+import { withEtransferProof } from '@/server/etransfer-proof';
+import { MAX_ETRANSFER_CENTS, MAX_PROOF_BYTES, cents } from '@/features/money/etransfer';
 
 // Hotfix 3650: the renter says they sent an e-Transfer, with the screenshot (Sign and pay, the booking page). The same
 // Check e-Transfer item as Sales (3610): nothing is recorded until Finance or an Admin confirms it in one tap. The
@@ -31,19 +31,11 @@ export async function renterReportEtransfer(form: FormData): Promise<R<{ report_
     const user = await requireUser(bookingPath(number));
     const b = await findBooking(user, number);
     if (!b) return fail('Booking not found.');
-    const bytes = new Uint8Array(await (file as File).arrayBuffer());
-    const kind = proofKind(bytes);
-    if (!kind) return invalid({ proof: 'Add a screenshot (JPG or PNG) or a PDF.' });
-    const key = `etransfer/${b.id}/${crypto.randomUUID()}.${kind.ext}`;
-    const { storage } = await import('@/integrations/storage');
-    const s = await storage();
-    await s.put('documents', key, bytes, kind.mime);
-    try {
-      const r = (await rpc('server_renter_etransfer_report', { p_user: user.id, p: { booking: b.id, amount_cents: amount, covers, sender_name: sender || null,
-        proof: { path: key, sha256: await sha256Hex(bytes), mime: kind.mime } } }, SR)) as unknown as { report_number: string };
-      revalidatePath(bookingPath(b.booking_number)); revalidatePath(bookingPath(b.booking_number, 'checkout')); revalidatePath('/account');
-      return { ok: true, data: { report_number: r.report_number } };
-    } catch (e) { await s.remove('documents', key).catch(() => undefined); throw e; }
+    const r = await withEtransferProof(b.id, file as File, async (proof) => (await rpc('server_renter_etransfer_report', { p_user: user.id,
+      p: { booking: b.id, amount_cents: amount, covers, sender_name: sender || null, proof } }, SR)) as unknown as { report_number: string });
+    if (!r) return invalid({ proof: 'Add a screenshot (JPG or PNG) or a PDF.' });
+    revalidatePath(bookingPath(b.booking_number)); revalidatePath(bookingPath(b.booking_number, 'checkout')); revalidatePath('/account');
+    return { ok: true, data: { report_number: r.report_number } };
   } catch (e) { return fail(e instanceof DbError ? e.message : 'Something went wrong. Please try again or call us.'); }
 }
 

@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
@@ -9,12 +9,12 @@ import { airwallexOnly, payments, terminal, type Intent } from '@/integrations/p
 import { newPayToken, payTokenHash } from '@/server/pay-token';
 import { settlePayreq } from '@/server/paylink';
 import { parseCaAddress } from '@/features/terminal/address';
+import { fail } from './common';
 
 // Cards taken outside the pay page (Release 21): a card payment recorded by hand from the Stripe Dashboard or a reader
 // (0201), the Stripe Terminal S700 driven from the server (0202), and the same-card rule of a card-coverage rental (0203).
 // The database decides who may do what and refuses with the reason, shown as written. No card number reaches this code.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const SR = { role: 'service_role' as const };
 
 async function me() {

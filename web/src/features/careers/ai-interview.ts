@@ -21,9 +21,6 @@ export const RECOMMENDATION_WORDS: Record<Recommendation, string> = {
 export const AI_STATE_WORDS: Record<InterviewState, string> = {
   sent: 'AI interview sent', started: 'AI interview started', submitted: 'AI interview done: scoring', scored: 'AI interview done', expired: 'AI interview link expired'
 };
-
-/** The longest answer recorded (the recorder stops itself), and the largest file accepted. */
-export const MAX_ANSWER_SECONDS = 150;
 export const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 /** The audio types a browser records (MediaRecorder: Chrome and Firefox webm or ogg, Safari mp4), with the file extension. */
 const AUDIO_TYPES: Record<string, string> = { 'audio/webm': 'webm', 'video/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'video/mp4': 'm4a', 'audio/x-m4a': 'm4a',

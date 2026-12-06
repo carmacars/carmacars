@@ -1,24 +1,17 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { imageSniff } from '@/lib/file-sniff';
+import { fail, me } from './common';
 
 // R50 hotfix 2 (5143, 5144): receipt photos of an expense and ownership permits uploaded in bulk. Each file is checked by its
 // bytes (a photo or a PDF, under 15 MB), stored in the private documents bucket under a key the server builds, then the
 // database files it (the door's ops_do expense_log and permit_file decide who may and where it goes). A file stored for a
 // call the database refuses is removed again.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const MAX = 15_000_000;
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 type Stored = { path: string; mime: string; sha256: string };
 async function store(file: unknown, folder: 'expenses' | 'permits', owner?: string): Promise<Stored> {
   if (!(file instanceof Blob) || file.size === 0) throw new Error('Choose a photo or a PDF.');

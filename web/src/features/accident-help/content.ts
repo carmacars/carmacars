@@ -58,8 +58,6 @@ export const FAQ: ReadonlyArray<Faq> = [
   { question: 'Does my insurance rate go up if I was not at fault?', answer: 'It depends on your policy and the claim. Ask your broker or insurer. We do not give legal or insurance advice, but we can help you with the paperwork and the repair.' },
   { question: 'Can I choose where my car is repaired?', answer: 'Yes. You may use any shop. You can also have us repair it at our body shop and we deal with the adjuster for you.' }
 ];
-
-export const CALL_LINE = 'In an accident? Call us first.';
 export const CALL_SUB = 'We help with your claim, tow and repair your car, and get you a replacement rental, often billed to the insurer.';
 
 /** A page's meta for a city and an insurer. */

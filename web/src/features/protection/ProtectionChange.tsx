@@ -82,11 +82,11 @@ export function ProtectionChange({ x, cards, proofUrl, admin }: { x: ProtectionO
                 <option value="">Choose the card</option>{cards.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
             <label className="check"><input type="checkbox" checked={cardAck} onChange={(e) => setCardAck(e.target.checked)} data-testid="protection-card-ack" /> <span>The renter confirmed: {CARD_ACK}</span></label></div>}
           {to === 1 && <label className="check"><input type="checkbox" checked={opcfAck} onChange={(e) => setOpcfAck(e.target.checked)} data-testid="protection-opcf-ack" /> <span>The renter confirmed: {OPCF_ACK}</span></label>}
-          {to && to !== 3 && admin && <label className="check"><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} data-testid="protection-override" />
+          {to && to !== 3 && admin && <label className="check"><input type="checkbox" role="switch" className="switch" checked={override} onChange={(e) => setOverride(e.target.checked)} data-testid="protection-override" />
             <span>Admin override: allow it without a covering card or the renter&apos;s confirmation (the reason is recorded)</span></label>}
           <div className="field"><label className="label" htmlFor="pr-reason">Reason (required; the renter reads it)</label>
             <input className="input" id="pr-reason" value={reason} maxLength={500} required onChange={(e) => setReason(e.target.value)} data-testid="protection-reason" /></div>
-          <label className="check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> <span>Tell the renter (one email, or the revised offer)</span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> <span>Tell the renter (one email, or the revised offer)</span></label>
           {msg && !msg.ok && <p className="alert alert--error" role="alert"><span>{msg.text}</span></p>}
           <div className="row"><><button className="btn btn--primary btn--sm" type="button" disabled={pending || !to || reason.trim().length < 3} onClick={go} data-testid="protection-go" aria-describedby="why-protectionchange-89">{pending ? 'Changing' : 'Change protection'}</button><WhyDisabled id="why-protectionchange-89" why={((!to) || (reason.trim().length < 3)) ? (!to) ? 'Enter who it goes to first' : 'Write the reason first (3 characters or more)' : null} /></>
             <button className="btn btn--quiet btn--sm" type="button" onClick={() => ref.current?.close()}>Cancel</button></div>

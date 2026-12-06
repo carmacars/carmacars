@@ -104,7 +104,7 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
             <label className="ins-field"><span>Days or qty</span><input className="input" inputMode="decimal" value={r.quantity} onChange={edit(i, 'quantity')} data-testid="inv-qty" /></label>
             <label className="ins-field"><span>Rate ($)</span><input className="input" inputMode="decimal" value={r.rate} onChange={edit(i, 'rate')} data-testid="inv-rate" /></label>
             <label className="ins-field"><span>Amount ($)</span><input className="input" inputMode="decimal" value={r.amount} onChange={edit(i, 'amount')} data-testid="inv-amount" /></label>
-            <label className="ins-line__tax"><input type="checkbox" checked={r.taxable} onChange={edit(i, 'taxable')} /> HST</label>
+            <label className="ins-line__tax"><input type="checkbox" role="switch" className="switch" checked={r.taxable} onChange={edit(i, 'taxable')} /> HST</label>
             <button className="btn btn--quiet btn--sm" type="button" aria-label={`Remove line ${i + 1}`} onClick={() => { setDirty(true); setRows((x) => x.filter((_, j) => j !== i)); }} disabled={rows.length < 2} title={rows.length < 2 ? 'An invoice keeps at least one line: add another line first' : undefined}>Remove</button>
           </div>))}
         <div className="ins-actions">
