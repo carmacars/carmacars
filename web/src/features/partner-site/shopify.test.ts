@@ -41,3 +41,10 @@ test('a new car takes its colour from its title', () => {
   assert.equal(colourOf('Mercedes G63 AMG'), null);
   assert.equal(importRow(car('Range Rover Velar (White)')).colour, 'White');
 });
+
+test('a title that joins or splits letters and digits names the same car', () => {
+  const fleet = [{ id: 'a', sheet: '2020 BMW X4 M40i', name: 'BMW X4 M40i' }, { id: 'b', sheet: '2021 Mercedes-Benz GLB GLB35 AMG', name: 'GLB35' }, { id: 'c', sheet: 'Mercedes-Benz GLE GLE53 AMG', name: 'GLE53' }];
+  const plan = planSite([car('BMW X4M40'), car('Mercedes-Benz GLB 35 AMG'), car('Mercedes GLE 53 AMG')], fleet);
+  assert.equal(plan.create.length, 0);
+  assert.deepEqual(plan.matches.map((m) => m.vehicle_id).sort(), ['a', 'b', 'c']);
+});
