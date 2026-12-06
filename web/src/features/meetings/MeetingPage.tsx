@@ -4,15 +4,15 @@ import { Card, Kv } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { mediaConfig } from '@/server/calls';
 import { CallRoom } from '@/features/calls/CallRoom';
-import { span, type Meeting, type MeetingsPage } from './model';
+import { span, type Meeting } from './model';
 
 // Meetings (REQ-787, 6040): one meeting and its call in the site (video with screen sharing; a phone meeting between staff
 // can use the same room with the camera off). With an owner lead on a phone meeting, the call is made from the lead page.
 export async function MeetingPage({ userId, id, portal }: { userId: string; id: string; portal: '/admin' | '/staff' }) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const v = await door<MeetingsPage>(userId, 'ops_read', 'meetings', { scope: 'all' });
-  const m: Meeting | undefined = [...v.upcoming, ...v.past].find((x) => x.id === id);
+  const m = await door<Meeting & { in_site: boolean }>(userId, 'ops_read', 'meeting', { id }).catch(() => null);
   if (!m) notFound();
+  const v = { in_site: m.in_site };
   const back = `${portal}/meetings`;
   const media = v.in_site && mediaConfig().provider !== 'off';
   const leadPhone = m.mode === 'phone' && m.lead;

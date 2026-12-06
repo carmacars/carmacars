@@ -100,6 +100,7 @@ create table if not exists meetings (
   staff_reminded_at     timestamptz,
   lead_reminded_day_at  timestamptz,
   lead_reminded_soon_at timestamptz,
+  timed_at              timestamptz not null default now(),  -- booked or last moved: a time set within the hour gets no reminder
   created_by            uuid references users (id),
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now(),
@@ -132,6 +133,8 @@ begin
     execute format('grant all on %I to service_role', t);
     execute format('drop policy if exists admin_all on %I', t);
     execute format('create policy admin_all on %I for all to authenticated using (app.is_admin()) with check (app.is_admin())', t);
+    -- the booking page's token is a key: it is not copied into the audit log (the meetings themselves are)
+    continue when t = 'meeting_lead_links';
     execute format('drop trigger if exists %I on %I', 'audit_' || t, t);
     execute format('create trigger %I after insert or update or delete on %I for each row execute function app.audit_row()', 'audit_' || t, t);
   end loop;
@@ -255,8 +258,16 @@ begin
   insert into meeting_lead_links (lead_id, host_id, token, created_by)
   values (p_lead, p_host, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''), p_by)
   returning * into k;
+  -- the lead's booked meetings now go by the new page (their next emails carry it)
+  update meetings set link_id = k.id where lead_id = p_lead and status = 'booked' and ends_at > now();
   return k;
 end $$;
+
+-- the lead's page as it is now (a newer link replaces the one a meeting was booked with)
+create function app.meeting_lead_page(p_lead uuid) returns text
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select app.meeting_base() || coalesce('/meet/' || (select k.token from meeting_lead_links k where k.lead_id = p_lead and k.revoked_at is null order by k.created_at desc limit 1), '/list-your-car')
+$$;
 
 -- the owner steps card of the lead shows the meeting (REQ-692)
 create function app.meeting_lead_step(m meetings) returns void
@@ -309,7 +320,9 @@ begin
   if not app.meeting_member(p_by) then raise exception 'Meetings are for Admins and staff' using errcode = '42501'; end if;
   if v_mode not in ('video', 'phone') then raise exception 'Choose a video call or a phone call' using errcode = '22023'; end if;
   begin
-    v_from := (p ->> 'starts_at')::timestamptz;
+    -- a time typed by hand (Admin, outside hours) is Toronto time, whatever the browser's zone
+    v_from := case when nullif(p ->> 'starts_local', '') is not null then (p ->> 'starts_local')::timestamp at time zone 'America/Toronto'
+                   else (p ->> 'starts_at')::timestamptz end;
     v_min := coalesce(nullif(p ->> 'minutes', '')::int, s.meeting_minutes);
   exception when others then raise exception 'Choose the day and time' using errcode = '22023';
   end;
@@ -325,7 +338,7 @@ begin
     if not app.meeting_member(u) then raise exception 'Only Admins and active staff can be in a meeting' using errcode = '22023'; end if;
   end loop;
   if nullif(p ->> 'lead', '') is not null then
-    l := app.sl_lead_for(p_by, (p ->> 'lead')::uuid, false);
+    l := app.sl_lead_for(p_by, (p ->> 'lead')::uuid, true);
     if app.sl_type(l) <> 'owner' then raise exception 'Meetings are with owner leads' using errcode = '22023'; end if;
     if nullif(btrim(coalesce(l.email, '')), '') is null then
       raise exception 'This lead has no email address for the invite. Add it to the lead first.' using errcode = '22023';
@@ -388,7 +401,7 @@ begin
   select array_agg(mp.user_id order by mp.user_id) into v_people from meeting_people mp where mp.meeting_id = m.id;
   foreach u in array v_people loop perform pg_advisory_xact_lock(hashtext('meeting:' || u)); end loop;
   perform app.meeting_check(v_people, v_from, v_from + make_interval(mins => v_min), m.id, v_out, m.lead_id);
-  update meetings set starts_at = v_from, ends_at = v_from + make_interval(mins => v_min),
+  update meetings set starts_at = v_from, ends_at = v_from + make_interval(mins => v_min), timed_at = now(),
          staff_reminded_at = null, lead_reminded_day_at = null, lead_reminded_soon_at = null
    where id = m.id returning * into m;
   perform app.meeting_lead_step(m);
@@ -456,9 +469,11 @@ begin
   if not app.meeting_member(p_by) then raise exception 'Meetings are for Admins and staff' using errcode = '42501'; end if;
   return jsonb_build_object(
     'me', p_by, 'admin', app.user_is_admin(p_by), 'scope', case when v_all then 'all' else 'mine' end,
-    'upcoming', coalesce((select jsonb_agg(app.meeting_view(m, p_by) order by m.starts_at) from meetings m
-                           where m.ends_at > now() - interval '60 minutes' and (m.status = 'booked' or m.cancelled_at > now() - interval '2 days')
-                             and (v_all or exists (select 1 from meeting_people mp where mp.meeting_id = m.id and mp.user_id = p_by))), '[]'::jsonb),
+    'upcoming', coalesce((select jsonb_agg(x.v order by x.st) from (
+                           select app.meeting_view(m, p_by) as v, m.starts_at as st from meetings m
+                            where m.ends_at > now() - interval '60 minutes' and (m.status = 'booked' or m.cancelled_at > now() - interval '2 days')
+                              and (v_all or exists (select 1 from meeting_people mp where mp.meeting_id = m.id and mp.user_id = p_by))
+                            order by m.starts_at limit 200) x), '[]'::jsonb),
     'past', coalesce((select jsonb_agg(x.v order by x.st desc) from (
                        select app.meeting_view(m, p_by) as v, m.starts_at as st from meetings m
                         where m.ends_at <= now() - interval '60 minutes' and m.starts_at > now() - interval '30 days' and m.status = 'booked'
@@ -468,6 +483,19 @@ begin
                           from users u where u.status = 'active' and u.id <> p_by and app.meeting_member(u.id) and not app.staff_is_test(u.id)), '[]'::jsonb),
     'hours', app.meeting_hours_of(p_by),
     'minutes', s.meeting_minutes, 'days_ahead', s.meeting_days_ahead, 'in_site', app.calls_in_site());
+end $$;
+
+-- p: {id}: one meeting, for an Admin or a person in it
+create function app.meeting_get(p_by uuid, p jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare m meetings;
+begin
+  if not app.meeting_member(p_by) then raise exception 'Meetings are for Admins and staff' using errcode = '42501'; end if;
+  select * into m from meetings where id = nullif(p ->> 'id', '')::uuid;
+  if m.id is null or not (app.user_is_admin(p_by) or exists (select 1 from meeting_people mp where mp.meeting_id = m.id and mp.user_id = p_by)) then
+    raise exception 'Meeting not found' using errcode = 'P0002';
+  end if;
+  return app.meeting_view(m, p_by) || jsonb_build_object('in_site', app.calls_in_site());
 end $$;
 
 -- p: {people: [ids], minutes?, except?}: the times all of them (and the person asking) are free
@@ -520,14 +548,22 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select * from meeting_lead_links where token = case when coalesce(p_token, '') ~ '^[0-9a-f]{64}$' then p_token end
 $$;
 
--- the link's current meeting: booked, not over
-create function app.meeting_of_link(k meeting_lead_links) returns meetings
+-- the link's current meeting: booked, not over (p_grace: or over less than 30 minutes ago, for the page and the join)
+create function app.meeting_of_link(k meeting_lead_links, p_grace boolean default false) returns meetings
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select * from meetings m where m.lead_id = k.lead_id and m.status = 'booked' and m.ends_at > now() order by m.starts_at limit 1
+  select * from meetings m where m.lead_id = k.lead_id and m.status = 'booked'
+     and m.ends_at > now() - case when p_grace then interval '30 minutes' else interval '0' end
+   order by m.starts_at limit 1
+$$;
+
+-- the people a lead's page books against: the meeting's own people, or the page's host for a new one
+create function app.meeting_page_people(k meeting_lead_links, m meetings) returns uuid[]
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when m.id is null then array[k.host_id] else (select array_agg(mp.user_id order by mp.user_id) from meeting_people mp where mp.meeting_id = m.id) end
 $$;
 
 create function public.server_meeting_link_peek(p_token text) returns jsonb
-language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   k meeting_lead_links := app.meeting_link_get(p_token);
   l leads;
@@ -536,13 +572,16 @@ declare
 begin
   if k.id is null then return jsonb_build_object('state', 'not_found'); end if;
   if k.revoked_at is not null then return jsonb_build_object('state', 'replaced'); end if;
+  -- the free times cost a few hundred small reads: a leaked page cannot be used to load the database
+  if not app.rate_limit('meeting-peek:' || k.id, 120, interval '1 hour') then return jsonb_build_object('state', 'busy'); end if;
   select * into l from leads where id = k.lead_id;
   if l.status in ('converted', 'closed', 'spam') then return jsonb_build_object('state', 'closed'); end if;
   if not app.meeting_member(k.host_id) then return jsonb_build_object('state', 'closed'); end if;
-  m := app.meeting_of_link(k);
-  return jsonb_build_object('state', 'open', 'first_name', app.meeting_first(l.name), 'host_first', app.meeting_first(app.meeting_name(k.host_id)),
+  m := app.meeting_of_link(k, true);
+  return jsonb_build_object('state', 'open', 'first_name', app.meeting_first(l.name),
+    'host_first', app.meeting_first(app.meeting_name(coalesce(m.organizer_id, k.host_id))),
     'minutes', v_min, 'has_phone', app.phone_e164(l.phone) is not null,
-    'slots', app.meeting_slots(array[k.host_id], case when m.id is not null then (extract(epoch from m.ends_at - m.starts_at) / 60)::int else v_min end, m.id),
+    'slots', app.meeting_slots(app.meeting_page_people(k, m), case when m.id is not null then (extract(epoch from m.ends_at - m.starts_at) / 60)::int else v_min end, m.id),
     'meeting', case when m.id is not null then jsonb_build_object('id', m.id, 'mode', m.mode, 'starts_at', m.starts_at, 'ends_at', m.ends_at,
       'join_open', m.mode = 'video' and now() >= m.starts_at - interval '15 minutes' and now() <= m.ends_at + interval '30 minutes',
       'opens_at', m.starts_at - interval '15 minutes') end);
@@ -560,6 +599,8 @@ declare
   v_mode text := coalesce(p ->> 'mode', 'video');
   v_phone text := app.phone_e164(nullif(btrim(coalesce(p ->> 'phone', '')), ''));
   v_free jsonb;
+  v_people uuid[];
+  u uuid;
 begin
   if k.id is null or k.revoked_at is not null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
   if not app.rate_limit('meeting-link:' || k.id, 20, interval '1 hour') then return jsonb_build_object('ok', false, 'error', 'too_many'); end if;
@@ -572,11 +613,15 @@ begin
     if v_phone is null or v_phone !~ '^\+1[0-9]{10}$' then return jsonb_build_object('ok', false, 'error', 'phone'); end if;
     update leads set phone = v_phone, updated_at = now() where id = l.id returning * into l;
   end if;
-  perform pg_advisory_xact_lock(hashtext('meeting:' || k.host_id));
   m := app.meeting_of_link(k);
-  if m.id is not null then v_min := (extract(epoch from m.ends_at - m.starts_at) / 60)::int; end if;
-  -- only a free time of the page (in the host's hours, with the notice, no clash)
-  v_free := app.meeting_slots(array[k.host_id], v_min, m.id);
+  if m.id is not null then
+    select * into m from meetings where id = m.id and status = 'booked' for update;
+    v_min := (extract(epoch from m.ends_at - m.starts_at) / 60)::int;
+  end if;
+  v_people := app.meeting_page_people(k, m);
+  foreach u in array v_people loop perform pg_advisory_xact_lock(hashtext('meeting:' || u)); end loop;
+  -- only a free time of the page (in the hours of everyone in it, with the notice, no clash)
+  v_free := app.meeting_slots(v_people, v_min, m.id);
   if not v_free @> jsonb_build_array(to_jsonb(v_from)) then return jsonb_build_object('ok', false, 'error', 'taken'); end if;
   if m.id is null then
     insert into meetings (title, mode, starts_at, ends_at, organizer_id, lead_id, link_id, booked_by)
@@ -586,9 +631,9 @@ begin
     perform app.meeting_tell(m, null, left(app.meeting_first(l.name) || ' booked a call with you', 140),
       app.meeting_when(m.starts_at, m.ends_at) || case when m.mode = 'video' then ', video call in the site.' else ', phone call: you call them from the lead.' end, 'booked:' || m.id);
   else
-    update meetings set starts_at = v_from, ends_at = v_from + make_interval(mins => v_min), mode = v_mode, link_id = k.id,
+    update meetings set starts_at = v_from, ends_at = v_from + make_interval(mins => v_min), timed_at = now(), mode = v_mode, link_id = k.id,
            staff_reminded_at = null, lead_reminded_day_at = null, lead_reminded_soon_at = null
-     where id = m.id returning * into m;
+     where id = m.id and status = 'booked' returning * into m;
     perform app.meeting_tell(m, null, left(app.meeting_first(l.name) || ' moved your call', 140),
       'Now ' || app.meeting_when(m.starts_at, m.ends_at) || case when m.mode = 'video' then ', video call in the site.' else ', phone call: you call them from the lead.' end,
       'moved:' || m.id || ':' || extract(epoch from m.starts_at)::bigint);
@@ -606,9 +651,12 @@ declare
 begin
   if k.id is null or k.revoked_at is not null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
   if not app.rate_limit('meeting-link:' || k.id, 20, interval '1 hour') then return jsonb_build_object('ok', false, 'error', 'too_many'); end if;
+  perform 1 from leads where id = k.lead_id for update;
   m := app.meeting_of_link(k);
   if m.id is null then return jsonb_build_object('ok', false, 'error', 'none'); end if;
-  update meetings set status = 'cancelled', cancelled_at = now(), cancel_reason = coalesce(v_reason, 'Cancelled by the owner') where id = m.id returning * into m;
+  update meetings set status = 'cancelled', cancelled_at = now(), cancel_reason = coalesce(v_reason, 'Cancelled by the owner')
+   where id = m.id and status = 'booked' returning * into m;
+  if m.id is null then return jsonb_build_object('ok', false, 'error', 'none'); end if;
   perform app.meeting_lead_step(m);
   perform app.meeting_tell(m, null, left(app.meeting_first((select name from leads where id = m.lead_id)) || ' cancelled your call', 140),
     app.meeting_when(m.starts_at, m.ends_at) || coalesce(': ' || v_reason, '.'), 'cancelled:' || m.id);
@@ -624,7 +672,7 @@ declare
 begin
   if coalesce(p_nonce, '') !~ '^[A-Za-z0-9_-]{22,64}$' then return jsonb_build_object('ok', false, 'error', 'bad_session'); end if;
   if k.id is null or k.revoked_at is not null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-  m := app.meeting_of_link(k);
+  m := app.meeting_of_link(k, true);
   if m.id is null or m.mode <> 'video' then return jsonb_build_object('ok', false, 'error', 'not_booked'); end if;
   select * into m from meetings where id = m.id for update;
   if now() < m.starts_at - interval '15 minutes' then return jsonb_build_object('ok', false, 'error', 'early'); end if;
@@ -701,7 +749,9 @@ select pg_temp.patch_fn('app.call_event(jsonb)'::regprocedure,
     end if;$n$);
 select pg_temp.patch_fn('app.call_event(jsonb)'::regprocedure,
   $o$    v_role := case when r.kind = 'interview' then 'host' when app.user_is_admin(v_user) then 'presenter' else 'member' end;$o$,
-  $n$    v_role := case when r.kind in ('interview', 'meeting') then 'host' when app.user_is_admin(v_user) then 'presenter' else 'member' end;$n$);
+  $n$    v_role := case when r.kind = 'interview' then 'host'
+                   when r.kind = 'meeting' then case when app.user_is_admin(v_user) or exists (select 1 from meetings x where x.id = r.meeting_id and x.organizer_id = v_user) then 'host' else 'member' end
+                   when app.user_is_admin(v_user) then 'presenter' else 'member' end;$n$);
 
 -- ================================================================ 7. invites: staff (the 5472 sweep), the lead (its own sweep)
 alter function app.staff_calendar_events(timestamptz) rename to staff_calendar_events_pre6040;
@@ -759,13 +809,13 @@ begin
     return 0;
   end if;
   perform pg_advisory_xact_lock(hashtext('meeting_lead_sweep'));
-  for r in select m.*, l.name as lead_name, lower(btrim(l.email)) as lead_email, k.token
-             from meetings m join leads l on l.id = m.lead_id left join meeting_lead_links k on k.id = m.link_id
+  for r in select m.*, l.name as lead_name, lower(btrim(l.email)) as lead_email
+             from meetings m join leads l on l.id = m.lead_id
             where nullif(btrim(coalesce(l.email, '')), '') is not null and not app.email_is_test(l.email)
               and ((m.status = 'booked' and m.starts_at > p_now) or (m.status = 'cancelled' and m.cancelled_at > p_now - interval '7 days' and m.starts_at > p_now))
             order by m.starts_at loop
     select * into last from calendar_invites x where x.meeting_id = r.id and x.kind = 'meeting_lead' order by x.created_at desc, x.seq desc limit 1;
-    v_page := app.meeting_base() || case when r.token is not null then '/meet/' || r.token else '/list-your-car' end;
+    v_page := app.meeting_lead_page(r.lead_id);
     v_sig := r.starts_at || '|' || r.ends_at || '|' || r.mode;
     if r.status = 'booked' then
       continue when last.id is not null and last.method = 'REQUEST' and last.sig = v_sig;
@@ -837,9 +887,11 @@ declare
   n integer := 0;
 begin
   -- staff: the bell and the phone, once, in the hour before
-  for m in select * from meetings x where x.status = 'booked' and x.staff_reminded_at is null and x.starts_at > p_now and x.starts_at <= p_now + interval '60 minutes' loop
+  -- (a meeting booked or moved within the hour already told everyone: no reminder on top)
+  for m in select * from meetings x where x.status = 'booked' and x.staff_reminded_at is null and x.starts_at > p_now and x.starts_at <= p_now + interval '60 minutes'
+                and x.timed_at < x.starts_at - interval '60 minutes' loop
     for u in select mp.user_id from meeting_people mp where mp.meeting_id = m.id loop
-      perform app.staff_alert('meeting_soon', 'meeting', m.id, 'soon:' || m.id || ':' || u, left('Meeting at ' || to_char(m.starts_at at time zone 'America/Toronto', 'FMHH12:MI am') || ': ' || m.title, 140),
+      perform app.staff_alert('meeting_soon', 'meeting', m.id, 'soon:' || m.id || ':' || u || ':' || extract(epoch from m.starts_at)::bigint, left('Meeting at ' || to_char(m.starts_at at time zone 'America/Toronto', 'FMHH12:MI am') || ': ' || m.title, 140),
         case when m.mode = 'video' then 'A video call in the site. Join from Meetings.' when m.lead_id is not null then 'A phone call: call the owner from the lead page.' else 'A phone call.' end,
         jsonb_build_object('assigned_to', u, 'path_admin', '/admin/meetings/' || m.id, 'path_staff', '/staff/meetings/' || m.id));
     end loop;
@@ -849,10 +901,9 @@ begin
   -- the lead: an email the day before (when booked more than a day ahead) and an hour before
   if exists (select 1 from notification_catalogue x where x.code = 'owner_lead_meeting_reminder' and x.template_html is not null and x.template_html not like 'templates/%') then
     select * into c from notification_catalogue where code = 'owner_lead_meeting_reminder';
-    for m in select x.*, l.name as lead_name, lower(btrim(l.email)) as lead_email, k.token from meetings x join leads l on l.id = x.lead_id
-               left join meeting_lead_links k on k.id = x.link_id
+    for m in select x.*, l.name as lead_name, lower(btrim(l.email)) as lead_email from meetings x join leads l on l.id = x.lead_id
               where x.status = 'booked' and x.starts_at > p_now and nullif(btrim(coalesce(l.email, '')), '') is not null and not app.email_is_test(l.email)
-                and ((x.lead_reminded_soon_at is null and x.starts_at <= p_now + interval '75 minutes')
+                and ((x.lead_reminded_soon_at is null and x.starts_at <= p_now + interval '75 minutes' and x.timed_at < x.starts_at - interval '75 minutes')
                   or (x.lead_reminded_day_at is null and x.starts_at <= p_now + interval '24 hours' and x.starts_at > p_now + interval '3 hours'
                       and x.created_at < x.starts_at - interval '24 hours')) loop
       v_soon := m.starts_at <= p_now + interval '75 minutes';
@@ -860,7 +911,7 @@ begin
       values ('owner_lead_meeting_reminder', 'transactional', coalesce(c.priority, 2), 'owner', m.lead_email, m.lead_name, 'meeting', m.id,
               jsonb_build_object('first_name', app.meeting_first(m.lead_name), 'meeting_when', app.meeting_when(m.starts_at, m.ends_at), 'is_video', m.mode = 'video',
                 'reminder_lead', case when v_soon then 'Your call with CarmaCars starts soon' else 'Your call with CarmaCars is tomorrow' end,
-                'meeting_url', app.meeting_base() || case when m.token is not null then '/meet/' || m.token else '/list-your-car' end),
+                'meeting_url', app.meeting_lead_page(m.lead_id)),
               'meeting-lead-reminder:' || m.id || ':' || case when v_soon then 'soon' else 'day' end || ':' || extract(epoch from m.starts_at)::bigint, 'queued', now())
       on conflict (dedupe_key) do nothing;
       if v_soon then update meetings set lead_reminded_soon_at = p_now, lead_reminded_day_at = coalesce(lead_reminded_day_at, p_now) where id = m.id;
@@ -886,9 +937,9 @@ create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p js
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare p_ jsonb := coalesce(p, '{}'::jsonb) - '_va';
 begin
-  if p_call in ('ops_read', 'admin_read', 'field_read', 'va_read') and p_name in ('meetings', 'meeting_slots') then
+  if p_call in ('ops_read', 'admin_read', 'field_read', 'va_read') and p_name in ('meetings', 'meeting', 'meeting_slots') then
     perform app.door_begin(p_user, p_aal);
-    return case p_name when 'meetings' then app.meetings_read(p_user, p_) else app.meeting_slots_read(p_user, p_) end;
+    return case p_name when 'meetings' then app.meetings_read(p_user, p_) when 'meeting' then app.meeting_get(p_user, p_) else app.meeting_slots_read(p_user, p_) end;
   end if;
   if p_call in ('ops_do', 'admin_do', 'field_do', 'va_do') and p_name in ('meeting_book', 'meeting_move', 'meeting_cancel', 'meeting_hours_set', 'meeting_lead_link') then
     perform app.door_begin(p_user, p_aal);
@@ -936,7 +987,7 @@ begin
             where (n.nspname = 'app' and p.proname = any (array['meeting_member', 'meeting_name', 'meeting_base', 'meeting_in_hours', 'meeting_busy', 'meeting_check',
                     'meeting_slots', 'meeting_view', 'meeting_first', 'meeting_lead_link_for', 'meeting_lead_step', 'meeting_tell', 'meeting_when', 'meeting_book',
                     'meeting_may_change', 'meeting_move', 'meeting_cancel', 'meeting_hours_set', 'meeting_hours_of', 'meetings_read', 'meeting_slots_read',
-                    'meeting_lead_link_send', 'meeting_link_get', 'meeting_of_link', 'call_meeting_room', 'call_join_pre6040', 'staff_calendar_events_pre6040',
+                    'meeting_lead_link_send', 'meeting_link_get', 'meeting_of_link', 'meeting_lead_page', 'meeting_get', 'meeting_page_people', 'call_meeting_room', 'call_join_pre6040', 'staff_calendar_events_pre6040',
                     'meeting_lead_sweep', 'meeting_invites_now', 'meeting_reminders', 'job_townhall_pre6040', 'door_pre6040']))
                or (n.nspname = 'public' and p.proname = any (array['server_meeting_link_peek', 'server_meeting_link_book', 'server_meeting_link_cancel',
                     'server_meeting_guest_open', 'server_meeting_guest_session'])) loop

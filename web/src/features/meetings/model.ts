@@ -46,3 +46,8 @@ export function hoursRows(h: Hours[]): Array<{ weekday: number; on: boolean; fro
     return { weekday: i + 1, on: !!b, from: b?.from ?? '09:00', to: b?.to ?? '17:00' };
   });
 }
+
+// A second or later block on the same day (set before this form showed one block a day) is kept as it is on save.
+export function extraBlocks(h: Hours[]): Hours[] {
+  return h.filter((b, i) => h.findIndex((x) => x.weekday === b.weekday) !== i);
+}

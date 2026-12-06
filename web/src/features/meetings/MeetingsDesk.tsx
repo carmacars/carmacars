@@ -5,7 +5,7 @@ import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
 import { Card } from '@/features/admin/ui';
 import { meetingAct, meetingSlots } from '@/server/actions/meetings';
-import { LENGTHS, WEEKDAYS, hoursRows, span, type Meeting, type MeetingsPage } from './model';
+import { LENGTHS, WEEKDAYS, extraBlocks, hoursRows, span, type Meeting, type MeetingsPage } from './model';
 import { SlotPicker } from './SlotPicker';
 
 // Meetings (REQ-787, migration 6040): book a meeting with the team or an owner lead, the meetings ahead with Open, Move and
@@ -33,9 +33,9 @@ function BookForm({ v, lead, onDone }: { v: MeetingsPage; lead: { id: string; na
     if (r.ok) setSlots(r.data.slots); else setMsg({ ok: false, text: r.message });
   });
   const book = () => start(async () => {
-    const when = outside && manual ? new Date(manual).toISOString() : at;
-    if (!when) { setMsg({ ok: false, text: 'Pick a free time first.' }); return; }
-    const r = await meetingAct('meeting_book', { title, mode, minutes, starts_at: when, people, note, outside_hours: outside, ...(lead ? { lead: lead.id } : {}) });
+    const local = outside && manual ? manual : '';
+    if (!local && !at) { setMsg({ ok: false, text: 'Pick a free time first.' }); return; }
+    const r = await meetingAct('meeting_book', { title, mode, minutes, ...(local ? { starts_local: local } : { starts_at: at }), people, note, outside_hours: outside, ...(lead ? { lead: lead.id } : {}) });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setTitle(''); setPeople([]); setNote(''); reset(); setManual(''); setOutside(false);
     onDone({ ok: true, text: 'Booked. Everyone in it gets an email with the calendar invite.' });
@@ -149,7 +149,7 @@ function HoursForm({ v, onDone }: { v: MeetingsPage; onDone: (m: Msg) => void })
   const [err, setErr] = useState<string | null>(null);
   const set = (i: number, p: Partial<(typeof rows)[number]>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const save = () => start(async () => {
-    const r = await meetingAct('meeting_hours_set', { hours: rows.filter((x) => x.on).map(({ weekday, from, to }) => ({ weekday, from, to })) });
+    const r = await meetingAct('meeting_hours_set', { hours: [...rows.filter((x) => x.on).map(({ weekday, from, to }) => ({ weekday, from, to })), ...extraBlocks(v.hours).filter((b) => rows.some((x) => x.on && x.weekday === b.weekday))] });
     if (r.ok) { setErr(null); onDone({ ok: true, text: 'Your meeting hours are saved.' }); } else setErr(r.message);
   });
   return (

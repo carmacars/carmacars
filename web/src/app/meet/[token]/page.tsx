@@ -13,13 +13,14 @@ export const metadata = pageMeta({ title: 'Your call with CarmaCars', path: '/me
   description: 'Pick a time for your call with CarmaCars, by video or by phone, and join it here.' });
 const SR = { role: 'service_role' as const };
 interface Peek {
-  state: 'open' | 'not_found' | 'replaced' | 'closed'; first_name?: string; host_first?: string; minutes?: number; has_phone?: boolean; slots?: string[];
+  state: 'open' | 'not_found' | 'replaced' | 'closed' | 'busy'; first_name?: string; host_first?: string; minutes?: number; has_phone?: boolean; slots?: string[];
   meeting?: { id: string; mode: 'video' | 'phone'; starts_at: string; ends_at: string; join_open: boolean; opens_at: string } | null;
 }
 const STATE: Record<string, string> = {
   not_found: 'This link is not valid. Open the link in our email again.',
   replaced: 'This link was replaced by a newer one. Use the link in our newest email.',
   closed: 'This booking page is closed. Reply to our email and we will help.',
+  busy: 'This page was opened many times in the last hour. Try again in a little while.',
 };
 const JOIN: Record<string, string> = {
   used: 'This call was already opened in another browser. Open it on the device you first used.',

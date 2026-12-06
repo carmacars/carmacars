@@ -68,12 +68,20 @@ select test.eq('...each person got the update (SEQUENCE 1)', (select count(*) fr
   and starts_at = test.mtg_at(0, '14:00')), 2::bigint);
 select test.eq('...and the other person a bell alert', (select count(*) from app_events where code like 'staff_alert_%' and payload ->> 'rule' = 'meeting_booked'
   and payload ->> 'assigned_to' = test.id('mtg_cs')::text and entity_id = (select (r ->> 'id')::uuid from mtg_a)), 1::bigint);
+select test.eq('a person in it reads the meeting', (test.mtg_read('mtg_cs', 'meeting', jsonb_build_object('id', (select r ->> 'id' from mtg_a))) ->> 'title'), 'Weekly sync');
+select test.throws('...someone not in it does not', format($s$select test.mtg_read('mtg_fleet', 'meeting', %L)$s$, jsonb_build_object('id', (select r ->> 'id' from mtg_a))), '%not found%');
+create temp table mtg_late as select test.mtg_do('mtg_admin', 'meeting_book', jsonb_build_object('title', 'Late call', 'mode', 'phone', 'minutes', 30, 'outside_hours', true,
+  'starts_local', to_char((test.mtg_at(3, '10:00') at time zone 'America/Toronto')::date, 'YYYY-MM-DD') || 'T20:30', 'people', jsonb_build_array(test.id('mtg_fleet')))) as r;
+select test.eq('an Admin books outside hours by Toronto clock time', (select to_char(starts_at at time zone 'America/Toronto', 'HH24:MI') from meetings
+  where id = (select (r ->> 'id')::uuid from mtg_late)), '20:30');
 select test.throws('someone not in it cannot move it', format($s$select test.mtg_do('mtg_fleet', 'meeting_move', %L)$s$, jsonb_build_object('id', (select r ->> 'id' from mtg_a), 'starts_at', test.mtg_at(0, '15:00'))), '%not found%');
 
 -- the call
 select test.throws('the call does not open a day early', format($s$select public.door(test.id('mtg_cs'), 'aal2', 'ops_read', 'call_join', %L)$s$,
   jsonb_build_object('room', 'meeting', 'meeting_id', (select r ->> 'id' from mtg_a))), '%opens 15 minutes before%');
 update meetings set starts_at = now() + interval '5 minutes', ends_at = now() + interval '35 minutes' where id = (select (r ->> 'id')::uuid from mtg_a);
+-- booked days ago, not a last-minute change (a meeting changed within the hour gets no reminder)
+update meetings set timed_at = now() - interval '2 days' where id = (select (r ->> 'id')::uuid from mtg_a);
 select test.eq('in the window, a person in it joins room mt-<id>', (public.door(test.id('mtg_cs'), 'aal2', 'ops_read', 'call_join', jsonb_build_object('room', 'meeting', 'meeting_id', (select r ->> 'id' from mtg_a))) ->> 'room'),
   'mt-' || (select r ->> 'id' from mtg_a));
 select test.throws('...someone not in it cannot', format($s$select public.door(test.id('mtg_fleet'), 'aal2', 'ops_read', 'call_join', %L)$s$,
@@ -120,6 +128,8 @@ select test.eq('...the staff invite moved too', (select starts_at from calendar_
 -- the guest join
 select test.eq('join is closed until 15 minutes before', (public.server_meeting_guest_open((select token from mtg_k), 'nonce-aaaaaaaaaaaaaaaaaaaaaa') ->> 'error'), 'early');
 update meetings set starts_at = now() + interval '5 minutes', ends_at = now() + interval '35 minutes' where id = (select (r ->> 'id')::uuid from mtg_l);
+-- booked days ago, not a last-minute change (a meeting changed within the hour gets no reminder)
+update meetings set timed_at = now() - interval '2 days' where id = (select (r ->> 'id')::uuid from mtg_l);
 select test.eq('in the window the first browser joins', (public.server_meeting_guest_open((select token from mtg_k), 'nonce-aaaaaaaaaaaaaaaaaaaaaa') ->> 'ok'), 'true');
 select test.eq('...another browser is refused', (public.server_meeting_guest_open((select token from mtg_k), 'nonce-bbbbbbbbbbbbbbbbbbbbbb') ->> 'error'), 'used');
 select test.eq('...the session gives the guest identity g-<meeting>', (public.server_meeting_guest_session((select (r ->> 'id')::uuid from mtg_l), 'nonce-aaaaaaaaaaaaaaaaaaaaaa') ->> 'identity'),
