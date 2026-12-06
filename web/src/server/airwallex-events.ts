@@ -1,10 +1,12 @@
 // REQ-741: what an Airwallex webhook event does on the site. Pure: the route (api/webhooks/airwallex) runs the step this
 // names; the unit test checks the mapping. Payment events are never taken from the event body for money: the route reads
 // the payment again from Airwallex and settles it through the same steps as Stripe's webhook (intent-events.ts).
-//   payment_intent.requires_capture / succeeded / cancelled / payment_failed  -> settle (Stripe's event names)
+// Names are the ones the Airwallex dashboard offers (Developer > Webhooks, API version 2021-02-28, checked Dec 6 2026);
+// the older names in the API reference are kept so either spelling works.
+//   payment_intent.capture_required / succeeded / cancelled / payment_failed / customer_action_required -> settle
 //   payment_attempt.expired                                                   -> a deposit hold lapsed at the bank
-//   refund.accepted / settled / failed                                        -> the refund settles or fails
-//   payment_dispute.*                                                         -> the dispute is recorded and kept current
+//   refund.succeeded / failed (received and processing wait for these)       -> the refund settles or fails
+//   dispute.* (object: dispute_id, dispute_amount, status, stage)             -> the dispute is recorded and kept current
 //   payment_link.paid                                                         -> the payment of an Airwallex payment link
 type Obj = Record<string, unknown>;
 const s = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -24,7 +26,15 @@ const INTENT_TYPES: Record<string, string> = {
   'payment_intent.succeeded': 'payment_intent.succeeded',
   'payment_intent.cancelled': 'payment_intent.canceled',
   'payment_intent.payment_failed': 'payment_intent.payment_failed',
-  'payment_intent.requires_customer_action': 'payment_intent.requires_action'
+  'payment_intent.requires_customer_action': 'payment_intent.requires_action',
+  'payment_intent.capture_required': 'payment_intent.amount_capturable_updated',
+  'payment_intent.customer_action_required': 'payment_intent.requires_action'
+};
+
+/** dispute.<event> in the words of the disputes table; the event name says the outcome more surely than the status. */
+const DISPUTE_BY_EVENT: Record<string, 'open' | 'evidence_submitted' | 'won' | 'lost'> = {
+  won: 'won', dispute_reversed: 'won', lost: 'lost', accepted: 'lost', pre_chargeback_accepted: 'lost',
+  dispute_responded_by_merchant: 'evidence_submitted', rfi_responded_by_merchant: 'evidence_submitted'
 };
 
 /** Airwallex's dispute status in the words of the site's disputes table (open, evidence_submitted, won, lost). */
@@ -32,14 +42,14 @@ export function disputeStatus(status: string | null): 'open' | 'evidence_submitt
   const x = String(status ?? '').toUpperCase();
   if (x === 'WON' || x === 'REVERSED') return 'won';
   if (x === 'LOST' || x === 'ACCEPTED' || x === 'EXPIRED') return 'lost';
-  if (x === 'CHALLENGED' || x === 'PENDING_DECISION' || x === 'PENDING_CLOSURE') return 'evidence_submitted';
+  if (x === 'CHALLENGED' || x === 'RESPONDED' || x === 'PENDING_DECISION' || x === 'PENDING_CLOSURE') return 'evidence_submitted';
   return 'open';
 }
 
 export function airwallexStep(name: string, o: Obj): AirwallexStep {
   if (INTENT_TYPES[name] && s(o.id)) return { do: 'intent', intent: String(o.id), stripeType: INTENT_TYPES[name]! };
   if (name === 'payment_attempt.expired' && s(o.payment_intent_id)) return { do: 'hold_lapsed', intent: String(o.payment_intent_id) };
-  if (name === 'refund.accepted' || name === 'refund.settled' || name === 'refund.failed') {
+  if (name === 'refund.accepted' || name === 'refund.settled' || name === 'refund.succeeded' || name === 'refund.failed') {
     const md = (o.metadata && typeof o.metadata === 'object' ? o.metadata : {}) as Record<string, string>;
     const fd = (o.failure_details && typeof o.failure_details === 'object' ? o.failure_details : {}) as Obj;
     return { do: 'refund', p: { refund_id: s(o.id), status: name === 'refund.failed' ? 'failed' : 'succeeded', amount_cents: centsOf(o.amount), intent_id: s(o.payment_intent_id),
@@ -50,11 +60,18 @@ export function airwallexStep(name: string, o: Obj): AirwallexStep {
     return { do: 'dispute', p: { dispute_id: s(o.id), status: disputeStatus(s(o.status) ?? name.slice('payment_dispute.'.length)), amount_cents: centsOf(o.amount),
       reason: s(reason.description) ?? s(reason.type), intent_id: s(o.payment_intent_id), evidence_due_at: s(o.due_at) } };
   }
+  if (name.startsWith('dispute.')) {
+    const ev = name.slice('dispute.'.length);
+    return { do: 'dispute', p: { dispute_id: s(o.dispute_id) ?? s(o.id), status: DISPUTE_BY_EVENT[ev] ?? disputeStatus(s(o.status)), amount_cents: centsOf(o.dispute_amount ?? o.amount),
+      reason: s(o.dispute_reason_type) ?? s(o.dispute_original_reason_code), intent_id: s(o.payment_intent_id), evidence_due_at: s(o.due_at) ?? s(o.respond_by) } };
+  }
   if (name === 'payment_link.paid' && s(o.id)) return { do: 'link_paid', link: String(o.id), intent: s(o.latest_successful_payment_intent_id) };
   return { do: 'ignore' };
 }
 
 /** The events the notification URL subscribes to (docs/ops/airwallex-setup.md lists the same). */
-export const AIRWALLEX_EVENTS = [...Object.keys(INTENT_TYPES), 'payment_attempt.expired', 'refund.accepted', 'refund.settled', 'refund.failed',
-  'payment_dispute.requires_response', 'payment_dispute.challenged', 'payment_dispute.accepted', 'payment_dispute.expired', 'payment_dispute.pending_closure',
-  'payment_dispute.pending_decision', 'payment_dispute.won', 'payment_dispute.lost', 'payment_dispute.reversed', 'payment_link.paid'] as const;
+export const AIRWALLEX_EVENTS = ['payment_intent.capture_required', 'payment_intent.succeeded', 'payment_intent.cancelled', 'payment_intent.payment_failed',
+  'payment_intent.customer_action_required', 'payment_attempt.expired', 'refund.received', 'refund.processing', 'refund.succeeded', 'refund.failed',
+  'dispute.accepted', 'dispute.dispute_received_by_merchant', 'dispute.dispute_responded_by_merchant', 'dispute.dispute_reversed', 'dispute.lost',
+  'dispute.pre_chargeback_accepted', 'dispute.pre_chargeback_received_by_merchant', 'dispute.rfi_received_by_merchant', 'dispute.rfi_responded_by_merchant',
+  'dispute.won', 'dispute.pre_arbitration_received_by_merchant', 'dispute.arbitration_escalate_received_by_merchant', 'payment_link.paid'] as const;

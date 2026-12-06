@@ -92,7 +92,19 @@ export interface AirwallexAdapter extends PaymentsAdapter {
   lookup(id: string): Promise<{ intent: Intent; raw: AwxIntent }>;
 }
 
-export interface AirwallexOptions { env?: 'prod' | 'demo'; now?: () => number }
+/** REQ-812 (6130): the booking's facts for Airwallex's fraud checks and dispute defence (order, customer, additional_info). */
+export interface AwxRisk { order?: Record<string, unknown>; customer?: Record<string, unknown>; additional_info?: Record<string, unknown> }
+export interface AirwallexOptions { env?: 'prod' | 'demo'; now?: () => number; riskOf?: (bookingId: string) => Promise<AwxRisk | null> }
+
+/** the longest a payment waits for the booking's facts (REQ-812): a slow read sends the intent without them */
+const RISK_WAIT_MS = 2000;
+
+/** The risk parts an intent may carry: with a saved Airwallex customer, Airwallex wants no customer object (the docs). */
+export function riskParts(risk: AwxRisk | null, customerId: string | null): Record<string, unknown> {
+  if (!risk) return {};
+  return { ...(risk.order ? { order: risk.order } : {}), ...(risk.additional_info ? { additional_info: risk.additional_info } : {}),
+    ...(!customerId && risk.customer ? { customer: risk.customer } : {}) };
+}
 
 export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): AirwallexAdapter {
   const env = o.env ?? 'prod';
@@ -102,9 +114,19 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
   /** a new intent (request_id: our key); one whose client secret is past its life gets a fresh one under a new key */
   async function create(key: string, amountCents: number, customerId: string | null, description: string, metadata: Record<string, string>, mode: CaptureMode, save: boolean, renew = true): Promise<Intent> {
     const md = str({ ...metadata, processor: 'airwallex', capture: mode === 'auto' ? 'automatic' : mode, ...(save ? { save_card: 'true' } : {}) });
-    const body = (rid: string) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: DESCRIPTOR, metadata: { ...md, description: description.slice(0, 500) },
-      ...(customerId ? { customer_id: customerId } : {}) });
-    let i = await api.createIntent(body(await requestId(key)));
+    // REQ-812: the booking's facts go with the intent; reading them never stops a payment
+    const risk = md.booking_id && o.riskOf
+      ? await Promise.race([o.riskOf(md.booking_id).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), RISK_WAIT_MS))]) : null;
+    const body = (rid: string, withRisk = true) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: DESCRIPTOR, metadata: { ...md, description: description.slice(0, 500) },
+      ...(customerId ? { customer_id: customerId } : {}), ...(withRisk ? riskParts(risk, customerId) : {}) });
+    // a field Airwallex refuses in the risk data must not stop the payment: the same intent again without it (its own request_id)
+    const createOnce = async (k: string) => {
+      try { return await api.createIntent(body(await requestId(k))); } catch (e) {
+        if (!risk || (e as { status?: number }).status !== 400) throw e;
+        return api.createIntent(body(await requestId(`${k}:plain`), false));
+      }
+    };
+    let i = await createOnce(key);
     const stale = statusOf(i.status) === 'requires_payment_method' && Date.parse(String(i.created_at ?? '')) <= now() - SECRET_LIFE_MS;
     if (stale && renew) {
       // the old one is cancelled first, so a page still open on it can never pay it as well as the new one
@@ -113,7 +135,7 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         const again = await api.intent(old.id);
         if (statusOf(again.status) !== 'requires_payment_method' && statusOf(again.status) !== 'canceled') return view(again);
       }
-      i = await api.createIntent(body(await requestId(`${key}~${Math.floor(now() / (40 * 60_000))}`)));
+      i = await createOnce(`${key}~${Math.floor(now() / (40 * 60_000))}`);
     }
     return view(i);
   }
