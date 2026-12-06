@@ -2,7 +2,7 @@ name: quo-send
 
 # REQ-832: sends a batch of short texts from the CarmaCars Quo line (scripts/deploy/quo-send.mjs). Runs only when started by hand
 # and never on a push. Dry run unless "send" is yes. Skips US numbers, any text with an email address or phone number (REQ-613),
-# and booking CC-10597. Logs show the last 4 digits of a number only.
+# booking CC-10597 and any number texted or that texted us in the last 48 hours (read from Quo). Logs show the last 4 digits of a number only.
 on:
   workflow_dispatch:
     inputs:
