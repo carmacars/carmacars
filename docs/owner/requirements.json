@@ -8986,5 +8986,17 @@
     "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
     "proof": "branch claude/project-thread-8204ig (not on main, not live): docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card \"Search engine crawlers\" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)",
     "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
+  },
+  {
+    "id": "REQ-786",
+    "title": "Hands-on practice runs per role in the academy, required before the portal opens",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 (02:40 and 02:41 Toronto Dec 5 evening)",
+    "owner_quote": "\"Different staff members will have to have different dummy or practice walkthroughs. So figure that out per employee, because not everybody learns by quizzes. Some people learn by actually just doing.\"",
+    "rule": "each role path (customer service, Sales in person, Sales remote, Field, Fleet, Finance, Growth) has its own practice runs of the jobs that role does (offer, booking request, add a rental, lead follow-up, pickup and return handovers, field expense, e-Transfer payment, deposit review, expense approval, maintenance). A run copies its real screen (same labels and order, sample data) and writes nothing but the trainee's own \"done\" row: no offer, booking, payment, email, text or notice. Runs open from the first academy day, as a way to learn by doing (guided \"Show me\" or \"On my own\"); every run of the person's paths is required before the portal opens (app.academy_done). Staff who had passed the academy before 6030 are not held. Admins and the role agents (Admin accounts, agent --academy takes section quizzes only) are not held.",
+    "done_when": "a new hire of each role sees their practice runs in the academy, finishes them without any database write other than their own progress, and their portal opens only after the runs and the basics are done; Admin sees each person's runs and mistakes.",
+    "proof": "branch claude/project-thread-8p3h3f: migration 6030_req786_academy_practice.sql; web/src/features/academy/practice (runs.ts, model.ts, Practice.tsx); /staff/academy/practice/[run] and /admin/academy/learn/practice/[run]",
+    "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/academy/practice/practice.test.ts"
   }
 ]

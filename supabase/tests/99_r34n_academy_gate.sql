@@ -14,6 +14,9 @@ select app.academy_enroll(test.id('zag_cs'), test.id('zag_admin'), 'hire', now()
 select app.academy_enroll(test.id('zag_field'), test.id('zag_admin'), 'hire', now());
 select app.academy_enroll(test.id('zag_other'), test.id('zag_admin'), 'hire', now());
 select test.mk_user('zag_old', 'va', 'cs');
+-- REQ-786 (6030): the portal also waits for the practice runs; this file tests the sections, so the runs are done here
+insert into academy_practice_done (user_id, run_code, mode, mistakes, seconds)
+select u, r.code, 'own', 0, 60 from unnest(array[test.id('zag_cs'), test.id('zag_field'), test.id('zag_other'), test.id('zag_old')]) u cross join academy_practice_runs r on conflict do nothing;
 create function test.zag_locked(p text) returns boolean language sql as $$ select (app.my_roles(test.id(p)) ->> 'academy_locked')::boolean $$;
 
 -- ================================================================ 1. the gate
