@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
 import { PackageSignForm } from '@/features/signing/PackageSignForm';
 import { companyDocumentCheckCode, companyDocumentFill, companyDocumentFields, companyDocumentRetry, companyDocumentSendCode, companyDocumentSign } from '@/server/actions/company-documents';
@@ -92,7 +93,7 @@ export function CompanyDocSign({ document, version, request, sha, title, signerN
         <p className="ad-actions"><button type="button" className="btn btn--ghost btn--sm" disabled={!mailOk || busy} title={!mailOk ? 'Type your own email address first' : undefined} aria-busy={busy || undefined} onClick={sendCode} data-testid="cdoc-send-code">{codeFor ? 'Send a new code' : 'Send me a code'}</button></p>
         {codeFor && !emailOk && <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}>
           <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="cdoc-code" />
-          <button type="button" className="btn btn--primary btn--sm" disabled={code.length !== 6 || busy} title={code.length !== 6 ? 'Type the 6-digit code from the email first' : undefined} onClick={checkCode} data-testid="cdoc-check-code">Confirm the code</button></div>}
+          <button type="button" className="btn btn--primary btn--sm" aria-describedby="cdoc-why" disabled={code.length !== 6 || busy} onClick={checkCode} data-testid="cdoc-check-code">Confirm the code</button><WhyDisabled id="cdoc-why" why={code.length !== 6 && 'Type the 6-digit code from the email first.'} /></div>}
         {cmsg && <p className={cmsg.ok ? 'small' : 'error'} role={cmsg.ok ? 'status' : 'alert'} data-testid="cdoc-code-msg">{cmsg.text}</p>}
       </div>}
       {ack && emailOk && <PackageSignForm docs={[{ key: request, title }]} signerName={signerName} button={`Sign as ${role}`} testId="cdoc-sign-form"

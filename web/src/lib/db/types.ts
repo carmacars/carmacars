@@ -285,6 +285,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      academy_practice_done: {
+        Row: {
+          user_id: string;
+          run_code: string;
+          done_at: string;
+          mode: string;
+          mistakes: number;
+          seconds: number;
+          times: number;
+        };
+        Insert: {
+          user_id: string;
+          run_code: string;
+          done_at?: string;
+          mode: string;
+          mistakes: number;
+          seconds: number;
+          times?: number;
+        };
+        Update: {
+          user_id?: string;
+          run_code?: string;
+          done_at?: string;
+          mode?: string;
+          mistakes?: number;
+          seconds?: number;
+          times?: number;
+        };
+        Relationships: [];
+      };
+      academy_practice_runs: {
+        Row: {
+          code: string;
+          title: string;
+          paths: string[];
+          sort: number;
+        };
+        Insert: {
+          code: string;
+          title: string;
+          paths: string[];
+          sort: number;
+        };
+        Update: {
+          code?: string;
+          title?: string;
+          paths?: string[];
+          sort?: number;
+        };
+        Relationships: [];
+      };
       academy_questions: {
         Row: {
           id: string;
@@ -1407,6 +1458,33 @@ export type Database = {
           sort_order?: number;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      airwallex_beneficiaries: {
+        Row: {
+          id: string;
+          account_table: string;
+          account_id: string;
+          beneficiary_id: string;
+          account_last4: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          account_table: string;
+          account_id: string;
+          beneficiary_id: string;
+          account_last4?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          account_table?: string;
+          account_id?: string;
+          beneficiary_id?: string;
+          account_last4?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -4304,6 +4382,10 @@ export type Database = {
           insurer_claim_status_at: string | null;
           insurer_claim_status_note: string | null;
           lead_time_holiday_bps: number | null;
+          overlap_override_at: string | null;
+          overlap_override_by: string | null;
+          overlap_override_reason: string | null;
+          overlap_override_with: string[];
         };
         Insert: {
           id?: string;
@@ -4534,6 +4616,10 @@ export type Database = {
           insurer_claim_status_at?: string | null;
           insurer_claim_status_note?: string | null;
           lead_time_holiday_bps?: number | null;
+          overlap_override_at?: string | null;
+          overlap_override_by?: string | null;
+          overlap_override_reason?: string | null;
+          overlap_override_with?: string[];
         };
         Update: {
           id?: string;
@@ -4764,6 +4850,10 @@ export type Database = {
           insurer_claim_status_at?: string | null;
           insurer_claim_status_note?: string | null;
           lead_time_holiday_bps?: number | null;
+          overlap_override_at?: string | null;
+          overlap_override_by?: string | null;
+          overlap_override_reason?: string | null;
+          overlap_override_with?: string[];
         };
         Relationships: [];
       };
@@ -7295,6 +7385,7 @@ export type Database = {
           details_pending: boolean;
           recorded_now: Json | null;
           clean_evidence: Json;
+          entered_by: string | null;
         };
         Insert: {
           id?: string;
@@ -7336,6 +7427,7 @@ export type Database = {
           details_pending?: boolean;
           recorded_now?: Json | null;
           clean_evidence?: Json;
+          entered_by?: string | null;
         };
         Update: {
           id?: string;
@@ -7377,6 +7469,7 @@ export type Database = {
           details_pending?: boolean;
           recorded_now?: Json | null;
           clean_evidence?: Json;
+          entered_by?: string | null;
         };
         Relationships: [];
       };
@@ -7971,6 +8064,54 @@ export type Database = {
           pages?: string[];
           first_at?: string;
           last_at?: string;
+        };
+        Relationships: [];
+      };
+      crawler_minutes: {
+        Row: {
+          minute: string;
+          engine: string;
+          hits: number;
+          e5xx: number;
+          busy: number;
+          down: number;
+          app: number;
+          aborted: number;
+          slow: number;
+          copies: number;
+          ms_sum: number;
+          ms_max: number;
+          paths: Json;
+        };
+        Insert: {
+          minute: string;
+          engine: string;
+          hits?: number;
+          e5xx?: number;
+          busy?: number;
+          down?: number;
+          app?: number;
+          aborted?: number;
+          slow?: number;
+          copies?: number;
+          ms_sum?: number;
+          ms_max?: number;
+          paths?: Json;
+        };
+        Update: {
+          minute?: string;
+          engine?: string;
+          hits?: number;
+          e5xx?: number;
+          busy?: number;
+          down?: number;
+          app?: number;
+          aborted?: number;
+          slow?: number;
+          copies?: number;
+          ms_sum?: number;
+          ms_max?: number;
+          paths?: Json;
         };
         Relationships: [];
       };
@@ -12369,6 +12510,7 @@ export type Database = {
           selfie_live: boolean | null;
           staff_note: string | null;
           created_at: string;
+          on_behalf_of: string | null;
         };
         Insert: {
           id?: string;
@@ -12390,6 +12532,7 @@ export type Database = {
           selfie_live?: boolean | null;
           staff_note?: string | null;
           created_at?: string;
+          on_behalf_of?: string | null;
         };
         Update: {
           id?: string;
@@ -12411,6 +12554,7 @@ export type Database = {
           selfie_live?: boolean | null;
           staff_note?: string | null;
           created_at?: string;
+          on_behalf_of?: string | null;
         };
         Relationships: [];
       };
@@ -16656,6 +16800,7 @@ export type Database = {
           staff_reminded_at: string | null;
           lead_reminded_day_at: string | null;
           lead_reminded_soon_at: string | null;
+          timed_at: string;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -16680,6 +16825,7 @@ export type Database = {
           staff_reminded_at?: string | null;
           lead_reminded_day_at?: string | null;
           lead_reminded_soon_at?: string | null;
+          timed_at?: string;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -16704,6 +16850,7 @@ export type Database = {
           staff_reminded_at?: string | null;
           lead_reminded_day_at?: string | null;
           lead_reminded_soon_at?: string | null;
+          timed_at?: string;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -21555,6 +21702,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      payout_sources: {
+        Row: {
+          id: string;
+          payout_id: string;
+          source: string;
+          source_id: string;
+          amount_cents: number;
+          released_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          payout_id: string;
+          source: string;
+          source_id: string;
+          amount_cents: number;
+          released_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          payout_id?: string;
+          source?: string;
+          source_id?: string;
+          amount_cents?: number;
+          released_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       payouts: {
         Row: {
           id: string;
@@ -21581,6 +21758,21 @@ export type Database = {
           failure_reason: string | null;
           created_at: string;
           updated_at: string;
+          referral_partner_id: string | null;
+          field_pay_line_id: string | null;
+          call_deck_id: string | null;
+          call_approved_by: string | null;
+          call_approved_at: string | null;
+          awx_account_id: string | null;
+          awx_beneficiary_id: string | null;
+          awx_request_id: string | null;
+          awx_transfer_id: string | null;
+          awx_status: string | null;
+          awx_claimed_at: string | null;
+          awx_checked_at: string | null;
+          awx_error: string | null;
+          awx_attempts: number;
+          partner_notice: string | null;
         };
         Insert: {
           id?: string;
@@ -21607,6 +21799,21 @@ export type Database = {
           failure_reason?: string | null;
           created_at?: string;
           updated_at?: string;
+          referral_partner_id?: string | null;
+          field_pay_line_id?: string | null;
+          call_deck_id?: string | null;
+          call_approved_by?: string | null;
+          call_approved_at?: string | null;
+          awx_account_id?: string | null;
+          awx_beneficiary_id?: string | null;
+          awx_request_id?: string | null;
+          awx_transfer_id?: string | null;
+          awx_status?: string | null;
+          awx_claimed_at?: string | null;
+          awx_checked_at?: string | null;
+          awx_error?: string | null;
+          awx_attempts?: number;
+          partner_notice?: string | null;
         };
         Update: {
           id?: string;
@@ -21633,6 +21840,21 @@ export type Database = {
           failure_reason?: string | null;
           created_at?: string;
           updated_at?: string;
+          referral_partner_id?: string | null;
+          field_pay_line_id?: string | null;
+          call_deck_id?: string | null;
+          call_approved_by?: string | null;
+          call_approved_at?: string | null;
+          awx_account_id?: string | null;
+          awx_beneficiary_id?: string | null;
+          awx_request_id?: string | null;
+          awx_transfer_id?: string | null;
+          awx_status?: string | null;
+          awx_claimed_at?: string | null;
+          awx_checked_at?: string | null;
+          awx_error?: string | null;
+          awx_attempts?: number;
+          partner_notice?: string | null;
         };
         Relationships: [];
       };
@@ -22319,6 +22541,7 @@ export type Database = {
           answered_mark_at: string | null;
           answered_mark_by: string | null;
           unanswered_alerted_at: string | null;
+          automated: boolean;
         };
         Insert: {
           id?: string;
@@ -22351,6 +22574,7 @@ export type Database = {
           answered_mark_at?: string | null;
           answered_mark_by?: string | null;
           unanswered_alerted_at?: string | null;
+          automated?: boolean;
         };
         Update: {
           id?: string;
@@ -22383,6 +22607,7 @@ export type Database = {
           answered_mark_at?: string | null;
           answered_mark_by?: string | null;
           unanswered_alerted_at?: string | null;
+          automated?: boolean;
         };
         Relationships: [];
       };
@@ -24019,7 +24244,6 @@ export type Database = {
           phone_ext_prompt: string;
           phone_ext_greeting: string;
           handover_autofill_hours: number;
-          owner_trip_email_max_age_hours: number;
           game_points_max_per_day: number;
           lead_first_touch_enabled: boolean;
           townhall_min_attendees: number;
@@ -24043,6 +24267,8 @@ export type Database = {
           meeting_minutes: number;
           meeting_notice_hours: number;
           meeting_days_ahead: number;
+          payouts_airwallex_on: boolean;
+          owner_trip_email_max_age_hours: number;
         };
         Insert: {
           id?: string;
@@ -25076,7 +25302,6 @@ export type Database = {
           phone_ext_prompt?: string;
           phone_ext_greeting?: string;
           handover_autofill_hours?: number;
-          owner_trip_email_max_age_hours?: number;
           game_points_max_per_day?: number;
           lead_first_touch_enabled?: boolean;
           townhall_min_attendees?: number;
@@ -25100,6 +25325,8 @@ export type Database = {
           meeting_minutes?: number;
           meeting_notice_hours?: number;
           meeting_days_ahead?: number;
+          payouts_airwallex_on?: boolean;
+          owner_trip_email_max_age_hours?: number;
         };
         Update: {
           id?: string;
@@ -26133,7 +26360,6 @@ export type Database = {
           phone_ext_prompt?: string;
           phone_ext_greeting?: string;
           handover_autofill_hours?: number;
-          owner_trip_email_max_age_hours?: number;
           game_points_max_per_day?: number;
           lead_first_touch_enabled?: boolean;
           townhall_min_attendees?: number;
@@ -26157,6 +26383,8 @@ export type Database = {
           meeting_minutes?: number;
           meeting_notice_hours?: number;
           meeting_days_ahead?: number;
+          payouts_airwallex_on?: boolean;
+          owner_trip_email_max_age_hours?: number;
         };
         Relationships: [];
       };
@@ -27243,6 +27471,54 @@ export type Database = {
           admin_reversed?: boolean;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      referral_partner_payout_accounts: {
+        Row: {
+          id: string;
+          partner_id: string;
+          account_holder: string;
+          institution_no: string;
+          transit_no: string;
+          account_no: string;
+          account_last4: string;
+          key_version: number | null;
+          is_current: boolean;
+          verified_at: string | null;
+          verified_by: string | null;
+          verified_method: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          partner_id: string;
+          account_holder: string;
+          institution_no: string;
+          transit_no: string;
+          account_no: string;
+          account_last4: string;
+          key_version?: number | null;
+          is_current?: boolean;
+          verified_at?: string | null;
+          verified_by?: string | null;
+          verified_method?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          partner_id?: string;
+          account_holder?: string;
+          institution_no?: string;
+          transit_no?: string;
+          account_no?: string;
+          account_last4?: string;
+          key_version?: number | null;
+          is_current?: boolean;
+          verified_at?: string | null;
+          verified_by?: string | null;
+          verified_method?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -31898,6 +32174,7 @@ export type Database = {
           is_manager: boolean;
           manager_id: string | null;
           end_reason: string | null;
+          practice_exempt: boolean;
         };
         Insert: {
           user_id: string;
@@ -31972,6 +32249,7 @@ export type Database = {
           is_manager?: boolean;
           manager_id?: string | null;
           end_reason?: string | null;
+          practice_exempt?: boolean;
         };
         Update: {
           user_id?: string;
@@ -32046,6 +32324,7 @@ export type Database = {
           is_manager?: boolean;
           manager_id?: string | null;
           end_reason?: string | null;
+          practice_exempt?: boolean;
         };
         Relationships: [];
       };
@@ -37950,7 +38229,6 @@ export type Database = {
           make: string;
           model: string;
           trim: string | null;
-          lettering_name: string | null;
           colour: string | null;
           fuel: Database["public"]["Enums"]["fuel_type"];
           vin: string | null;
@@ -38037,6 +38315,7 @@ export type Database = {
           rentalcover_mode: string | null;
           purchase_price_cents: number | null;
           purchased_on: string | null;
+          lettering_name: string | null;
         };
         Insert: {
           id?: string;
@@ -38046,7 +38325,6 @@ export type Database = {
           make: string;
           model: string;
           trim?: string | null;
-          lettering_name?: string | null;
           colour?: string | null;
           fuel?: Database["public"]["Enums"]["fuel_type"];
           vin?: string | null;
@@ -38133,6 +38411,7 @@ export type Database = {
           rentalcover_mode?: string | null;
           purchase_price_cents?: number | null;
           purchased_on?: string | null;
+          lettering_name?: string | null;
         };
         Update: {
           id?: string;
@@ -38142,7 +38421,6 @@ export type Database = {
           make?: string;
           model?: string;
           trim?: string | null;
-          lettering_name?: string | null;
           colour?: string | null;
           fuel?: Database["public"]["Enums"]["fuel_type"];
           vin?: string | null;
@@ -38229,6 +38507,7 @@ export type Database = {
           rentalcover_mode?: string | null;
           purchase_price_cents?: number | null;
           purchased_on?: string | null;
+          lettering_name?: string | null;
         };
         Relationships: [];
       };
@@ -40183,6 +40462,10 @@ export type Database = {
       chat_typing: { Args: { p_token: string }; Returns: boolean };
       chauffeur_services: { Args: never; Returns: Json };
       cookie_choice: { Args: { p_visitor_id: string }; Returns: Json };
+      cover_name_due: { Args: { p_limit?: number }; Returns: Json };
+      cover_name_get: { Args: { p_vehicle: string }; Returns: Json };
+      cover_name_mark: { Args: { p_photo: string; p_named: string }; Returns: undefined };
+      cover_name_save: { Args: { p: Json }; Returns: Json };
       coverage_affiliate_public: { Args: never; Returns: Json };
       crawler_guard: { Args: never; Returns: boolean };
       delivery_origin: { Args: never; Returns: Json };
@@ -40688,6 +40971,7 @@ export type Database = {
       server_guide_upkeep_last_sha: { Args: never; Returns: string };
       server_guide_upkeep_run: { Args: { p: Json }; Returns: Json };
       server_guide_upkeep_sections: { Args: { p_run: string }; Returns: Json };
+      server_handover_field_people: { Args: { p_user: string }; Returns: Json };
       server_helcim_call_get: { Args: { p_key: string }; Returns: Json };
       server_helcim_call_put: { Args: { p_key: string; p_result: Json }; Returns: undefined };
       server_helcim_hold_plan: { Args: { p_booking: string; p_window_days: number }; Returns: string };
@@ -40811,6 +41095,8 @@ export type Database = {
       server_owner_schedule_changes: { Args: { p_by: string }; Returns: Json };
       server_owner_steps: { Args: never; Returns: Json };
       server_partner_agreements_due: { Args: { p_booking: string; p_by: string }; Returns: Json };
+      server_partner_bank_of: { Args: { p_partner: string }; Returns: Json };
+      server_partner_bank_submit: { Args: { p_partner: string; p: Json }; Returns: Json };
       server_partner_crm_done: { Args: { p: Json }; Returns: Json };
       server_partner_crm_due: { Args: never; Returns: Json };
       server_partner_crm_job: { Args: { p_conn: string; p_by?: string; p_kind?: string }; Returns: Json };
@@ -40838,6 +41124,12 @@ export type Database = {
       server_passkey_used: { Args: { p_challenge: string; p_credential: string; p_sign_count: number }; Returns: string };
       server_passkeys: { Args: { p_user: string }; Returns: Json };
       server_payment_intent_opened: { Args: { p: Json }; Returns: undefined };
+      server_payout_beneficiary: { Args: { p_id: string; p_beneficiary: string }; Returns: undefined };
+      server_payout_claim: { Args: { p_id: string }; Returns: Json };
+      server_payout_partner_notice: { Args: { p_id: string; p_portal_url: string }; Returns: Json };
+      server_payout_partner_notices: { Args: never; Returns: Json };
+      server_payout_result: { Args: { p_id: string; p: Json }; Returns: Json };
+      server_payouts_due: { Args: never; Returns: Json };
       server_payreq_attach: { Args: { p_id: string; p_intent: string }; Returns: undefined };
       server_payreq_card_check: { Args: { p_id: string; p_card: Json }; Returns: Json };
       server_payreq_card_ok: { Args: { p_id: string; p_card: Json }; Returns: boolean };
@@ -40968,7 +41260,6 @@ export type Database = {
       server_secondary_contact: { Args: { p_by: string; p_booking?: string }; Returns: Json };
       server_secondary_contact_save: { Args: { p_by: string; p: Json }; Returns: Json };
       server_seen_account_links: { Args: { p_user: string }; Returns: number };
-      server_handover_field_people: { Args: { p_user: string }; Returns: Json };
       server_self_handover_submit: { Args: { p_user: string; p: Json }; Returns: Json };
       server_send_latency: { Args: { p_hours?: number }; Returns: Json };
       server_send_link_email: { Args: { p_email: string; p_name: string; p_url: string; p_expiry?: string; p_key?: string }; Returns: number };
@@ -41104,10 +41395,6 @@ export type Database = {
       site_cutout_save: { Args: { p_vehicle: string; p_shot: string; p: Json }; Returns: Json };
       site_cutouts: { Args: { p_shot?: string; p_limit?: number }; Returns: Json };
       site_cutouts_due: { Args: { p_limit?: number; p_shot?: string }; Returns: Json };
-      cover_name_due: { Args: { p_limit?: number }; Returns: Json };
-      cover_name_get: { Args: { p_vehicle: string }; Returns: Json };
-      cover_name_mark: { Args: { p_photo: string; p_named: string }; Returns: undefined };
-      cover_name_save: { Args: { p: Json }; Returns: Json };
       site_facts: { Args: never; Returns: Json };
       site_file: { Args: { p_name: string }; Returns: string };
       site_hero_photos: { Args: { p_limit?: number }; Returns: Json };
