@@ -62,15 +62,28 @@ export function nameTokens(name: string): string[] {
 
 export interface Plan { matches: Array<{ vehicle_id: string; urls: string[] }>; create: SiteCar[]; ambiguous: string[] }
 
-/** Each site car goes to the one car on file whose words it contains or is contained in (the most alike wins). Two cars as alike as
- *  each other (the same model in two colours) get nothing, so a photo of a blue car never goes on the grey one. No match: a new car. */
+/** The store lists a car again at its hotel rate ("Porsche Macan S - Hotel"): the same car, not a new one. */
+const HOTEL = /\s*[-\u2013\u2014|]\s*hotel(\s+rates?)?\s*$/i;
+export const baseTitle = (title: string) => String(title).replace(HOTEL, '').replace(/\s+/g, ' ').trim();
+const colourWords = (name: string) => new Set(String(name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter((w) => COLOURS.has(w)));
+const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
+
+/** Each site car goes to the one car on file whose words it contains or is contained in (the most alike wins). Cars as alike as each
+ *  other (one model in two colours) are told apart by colour: a site car in a colour a car on file has goes to that car, a site car in a
+ *  colour none has is a new car. A tie the title cannot settle is a new car too (the owner: a different colour or year is its own car), not
+ *  a photo on the wrong one. A hotel-rate listing of a car is skipped: the base car's photos are kept. No match: a new car. */
 export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], maxNew = 80): Plan {
   const ft = fleet.map((f) => ({ f, t: nameTokens(f.sheet ?? f.name) }));
   const matches: Plan['matches'] = [];
   const create: SiteCar[] = [];
   const ambiguous: string[] = [];
   const onFile = new Set(fleet.map((f) => (f.sheet ?? '').toLowerCase()));
-  for (const c of site) {
+  const siteTitles = new Set(site.map((c) => c.title.toLowerCase()));
+  const add = (c: SiteCar) => { if (create.length < maxNew && c.base_cents && !onFile.has(c.title.toLowerCase()) && !create.some((x) => x.title === c.title)) create.push(c); };
+  for (const raw of site) {
+    const hotel = HOTEL.test(raw.title);
+    if (hotel && siteTitles.has(baseTitle(raw.title).toLowerCase())) continue;
+    const c = hotel ? { ...raw, title: baseTitle(raw.title) } : raw;
     const st = nameTokens(c.title);
     if (st.length === 0) continue;
     const scored = ft.map(({ f, t }) => {
@@ -79,11 +92,17 @@ export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], m
       return { f, score: contained ? inter / (t.length + st.length - inter) : 0 };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
     const best = scored[0];
-    if (!best) {
-      if (create.length < maxNew && c.base_cents && !onFile.has(c.title.toLowerCase())) create.push(c);
-      continue;
+    if (!best) { add(c); continue; }
+    const tied = scored.filter((x) => x.score === best.score);
+    if (tied.length > 1) {
+      const exact = tied.find((x) => (x.f.sheet ?? '').toLowerCase() === c.title.toLowerCase());
+      if (exact) { if (c.photos.length) matches.push({ vehicle_id: exact.f.id, urls: c.photos }); continue; }
+      const want = colourWords(c.title);
+      const byColour = want.size ? tied.filter((x) => sameSet(colourWords(x.f.sheet ?? x.f.name), want)) : [];
+      if (byColour.length === 1) { if (c.photos.length) matches.push({ vehicle_id: byColour[0]!.f.id, urls: c.photos }); continue; }
+      if (byColour.length === 0) { add(c); if (!create.some((x) => x.title === c.title)) ambiguous.push(c.title); continue; }
+      ambiguous.push(c.title); continue;
     }
-    if (scored[1] && scored[1].score === best.score) { ambiguous.push(c.title); continue; }
     if (c.photos.length) matches.push({ vehicle_id: best.f.id, urls: c.photos });
   }
   return { matches, create, ambiguous };
