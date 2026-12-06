@@ -116,6 +116,16 @@ select test.eq('photo todo: the site''s 29 cars, 217 listed photos, at most 8 a 
   join partner_site_cars m on m.vehicle_id = (e ->> 'vehicle_id')::uuid where m.partner_id = pg_temp.sauga()), 190::bigint);
 select public.server_partner_crm_photo(jsonb_build_object('vehicle_id', v.id, 'url', s.url, 'path', 'partners/r666/' || md5(s.url) || '.jpg', 'mime', 'image/jpeg', 'bytes', 1000))
   from partner_photo_sources s join vehicles v on v.id = s.vehicle_id where v.id = pg_temp.site('GLE 63') limit 1;
+-- 737 (5703): a partner car's photo is marked plate not_visible as it is stored, so it shows at once
+select test.eq('copied photo: plate not visible and public',
+  (select ph.plate_status || ':' || ph.is_public from vehicle_photos ph join partner_crm_photos x on x.photo_id = ph.id where x.vehicle_id = pg_temp.site('GLE 63') limit 1), 'not_visible:true');
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, is_cover, alt_text, mime_type, variants, background_status, is_public, approved_at)
+values (pg_temp.site('GLE 63'), 'other', 'other', 'staff/r666.jpg', 'staff/r666.jpg', 'approved', 99, false, 'r666', 'image/jpeg', '[]'::jsonb, 'done', true, now());
+select test.eq('partner photo: a photo added to a partner car by staff has no plate check either (the owner)',
+  (select plate_status from vehicle_photos where original_path = 'staff/r666.jpg'), 'not_visible');
+select test.eq('partner photo: our own cars keep the plate check',
+  (select count(*) from vehicle_photos ph join vehicles v on v.id = ph.vehicle_id where v.supply_type <> 'partner' and ph.plate_status = 'not_visible' and ph.original_path = 'staff/r666.jpg'), 0::bigint);
+delete from vehicle_photos where original_path = 'staff/r666.jpg';   -- a car with a photo of its own leaves the copy list: put it back as it was
 select test.eq('photo todo: a copied address is not asked for again', (select count(*) from jsonb_array_elements(public.server_partner_photo_todo('[]'::jsonb)) e
   join partner_site_cars m on m.vehicle_id = (e ->> 'vehicle_id')::uuid where m.partner_id = pg_temp.sauga()), 29::bigint);
 select test.eq('photo todo: the site''s addresses for a car, in order, at most 8',
