@@ -506,3 +506,33 @@ export async function openAccountMenu(page: Page) {
   if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
 }
+
+/** Hotfix (blank white car-card buttons): every button and button-like link must show its text in a colour that reads on
+ *  the colour behind it. Walks up from each control to the first opaque background, so a white-on-white pill (text
+ *  inherited from a dark section) fails. Controls that sit off-screen in a rail are checked too (axe skips them). */
+export async function controlsLegible(page: Page, root = 'body') {
+  const bad = await page.evaluate((sel) => {
+    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+    const lum = (c: { r: number; g: number; b: number }) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+    const bgOf = (el: Element) => { let base = { r: 255, g: 255, b: 255 }; const stack: Element[] = []; for (let e: Element | null = el; e; e = e.parentElement) stack.push(e);
+      for (const e of stack.reverse()) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a) }; } return base; };
+    const out: string[] = [];
+    for (const el of document.querySelectorAll(`${sel} button, ${sel} [role="button"], ${sel} a.btn, ${sel} a[class*="btn"]`)) {
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width < 8 || r.height < 8) continue;
+      if ((el as HTMLButtonElement).disabled) continue;
+      const clip = el.closest('.vh, .sr-only, [aria-hidden="true"]'); if (clip) continue;
+      const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const visible = [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim()) || [...el.querySelectorAll('*')].some((n) => !n.closest('.vh, .sr-only') && [...n.childNodes].some((t) => t.nodeType === 3 && (t.textContent ?? '').trim()));
+      const label = el.getAttribute('aria-label') || el.getAttribute('title');
+      const name = `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(' ')[0]} "${(text || label || '').slice(0, 30)}"`;
+      if (!visible && !el.querySelector('svg, img') && !label) { out.push(`${name} has no visible label`); continue; }
+      if (!visible) continue; // an icon button: its glyph colour is checked by axe
+      const fg = parse(cs.color), bg = bgOf(el); if (!fg) continue;
+      const a = lum({ r: fg.r, g: fg.g, b: fg.b }), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (ratio < 3) out.push(`${name} contrast ${ratio.toFixed(2)} (${cs.color} on rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}))`);
+    }
+    return out;
+  }, root);
+  expect(bad, 'buttons whose text cannot be read').toEqual([]);
+}
