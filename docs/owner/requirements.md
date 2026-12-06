@@ -7136,3 +7136,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-800 An Admin can allow two live bookings on the same car at the same time
+- Status: in progress
+- Proof: supabase/migrations/5732_req800_overlap_override.sql, web/src/features/booking-page/OverlapNotice.tsx, web/src/features/offers/ReviveBooking.tsx (overlap_reason), web/src/features/api-access/tools.ts (allow_booking_overlap, revive_booking overlap_reason)
+- Test: supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts
+- Asked: Dec 6
+- Owner: "Bookings overlapped on the car. You're supposed to allow an override for this to actually happen. You actually can't be inputting incorrect information. That's wrong."
+- Rule: when two bookings really had the same car at the same time, an Admin allows the overlap with a reason instead of moving a booking to a car it never used. Staff are refused. The override is logged in both bookings' histories and shown at the top of both bookings; every other booking still sees the car as taken.
+- Done when: an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.

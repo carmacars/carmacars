@@ -82,6 +82,10 @@ test('3430: the metadata set at Stripe names the booking and never a purpose the
   assert.equal(linkMetadata({ purpose: 'something' }, BID, 'CC-1').purpose, undefined);
   assert.match(untiedWillDo('pi_x123456', 500000, 'CC-1', { ok: true, as: 'rental_deposit', rental_cents: 400000, deposit_cents: 100000 }),
     /\$5000\.00.*untied.*CC-1.*\$4000\.00.*\$1000\.00.*Nothing is charged, captured or refunded/);
+  // REQ-689, REQ-741: an Airwallex payment never names Stripe
+  const awx = untiedWillDo('Airwallex int_x1', 42810, 'CC-2', { ok: true, as: 'rental' }, 'Airwallex');
+  assert.match(awx, /Airwallex has no booking on it.*CC-2 as the rental and fees.*Nothing is charged, captured or refunded/);
+  assert.doesNotMatch(awx, /stripe/i);
 });
 test('3430: findPayments lists succeeded and holding intents in the window, flags the untied ones, GET only', async () => {
   const calls: Array<{ path: string; params: Record<string, string> }> = [];

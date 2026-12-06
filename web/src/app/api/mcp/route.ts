@@ -381,7 +381,7 @@ async function helcimTool(res: Record<string, unknown>): Promise<{ ok: boolean; 
       if (refuse) return { ok: true, result: { ...base, can_confirm: false, warning: refuse } };
       if (mine.intent) return { ok: true, result: { ...base, can_confirm: true, intent: mine.intent.id } };
       const plan = (await rpc('server_stripe_untied_plan' as never, { p_booking: bookingId, p_amount: base.amount_cents, p_currency: 'cad', p_intent: 'hc_preview_untied', p_charge: null } as never, SR)) as unknown as PlanAnswer;
-      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Helcim ${tx.transactionId}`, base.amount_cents, String(p.booking_number), plan) } : { warning: `Untied payment (no booking at Helcim): ${plan.reason}` }) } };
+      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Helcim ${tx.transactionId}`, base.amount_cents, String(p.booking_number), plan, 'Helcim') } : { warning: `Untied payment (no booking at Helcim): ${plan.reason}` }) } };
     }
     if (refuse) return { ok: false, status: 400, error: refuse };
     if (mine.intent) {
@@ -465,7 +465,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       if (refuse) return { ok: true, result: { ...base, can_confirm: false, warning: refuse } };
       if (i.metadata.purpose) return { ok: true, result: { ...base, can_confirm: true, started_by_site: true } };
       const plan = (await rpc('server_stripe_untied_plan' as never, { p_booking: bookingId, p_amount: i.amountCents, p_currency: 'cad', p_intent: i.id, p_charge: null } as never, SR)) as unknown as PlanAnswer;
-      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Airwallex ${i.id}`, i.amountCents, String(p.booking_number), plan) } : { warning: `Untied payment (no booking at Airwallex): ${plan.reason}` }) } };
+      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Airwallex ${i.id}`, i.amountCents, String(p.booking_number), plan, 'Airwallex') } : { warning: `Untied payment (no booking at Airwallex): ${plan.reason}` }) } };
     }
     if (refuse) return { ok: false, status: 400, error: refuse };
     if (i.metadata.purpose) {

@@ -177,9 +177,15 @@ export function linkMetadata(current: Record<string, string>, bookingId: string,
 
 export interface PlanAnswer { ok: boolean; as?: 'rental' | 'deposit' | 'rental_deposit'; rental_cents?: number; deposit_cents?: number; reason?: string; booking_number?: string }
 /** The preview's words for an untied payment. */
-export function untiedWillDo(pi: string, amountCents: number, bookingNumber: string, plan: PlanAnswer): string {
+export function untiedWillDo(pi: string, amountCents: number, bookingNumber: string, plan: PlanAnswer, processor = 'Stripe'): string {
   const what = plan.as === 'rental' ? 'the rental and fees' : plan.as === 'deposit' ? 'the deposit (kept as captured)'
     : `the rental and fees (${money(plan.rental_cents ?? 0)}) and the deposit (${money(plan.deposit_cents ?? 0)}, kept as captured)`;
+  // REQ-689, REQ-741: another processor's payment (Airwallex) is described in its own words, never Stripe's
+  if (processor !== 'Stripe') {
+    const name = processor;
+    return `${pi} (${money(amountCents)}) is untied: ${name} has no booking on it (a ${name} payment link or the ${name} dashboard). It will be linked to ${bookingNumber} as ${what}: `
+      + `recorded on the booking with its ${name} id, audited. Nothing is charged, captured or refunded.`;
+  }
   return `${pi} (${money(amountCents)}) is untied: Stripe has no booking on it (a card taken in the Stripe Dashboard, for example Tap to Pay). It will be linked to ${bookingNumber} as ${what}: `
     + `its Stripe metadata set to ${bookingNumber} and recorded as a card payment taken in the Stripe Dashboard (Link a Stripe payment), audited. Nothing is charged, captured or refunded.`;
 }
