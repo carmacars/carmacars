@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { test } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { acceptCookies, controlsLegible, db, PUBLIC_PAGES } from './helpers';
 // Hotfix: car-card Save and Compare buttons were white pills with white text on the dark "Pick your car" rail. The old
