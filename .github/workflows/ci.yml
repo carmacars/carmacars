@@ -467,16 +467,17 @@ jobs:
   # ---------------------------------------------------------------- AI review and AI fix (REQ-789)
   # Claude Code on the owner's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`; no
   # API key, no per-call bill). Only on pushes and Run workflow on the integration branches of this repository, never on a
-  # pull request (a fork's code never meets the token). Without the secret both jobs pass with a notice.
-  #   ai-review  beside the tests: reviews the commits since the last reviewed one (tag ai-reviewed/<branch>) for bugs,
-  #              security, privacy, money and migration faults (.github/ai/review.md), and fixes the sure ones. A fix it
-  #              pushes ends this run (the deploy waits) and starts the same run again on the fixed head. A sure defect
-  #              it cannot fix fails the job, so deploy does not run.
-  #   ai-fix     after the tests, only when fast, the database suite or the full suite failed: reads the failures, fixes
-  #              the causes, re-runs what failed, pushes and starts the same run again (deploy too, when this was a
-  #              deploy run). At most 3 AI commits in a row on a branch; then a person is needed.
-  # Every AI commit passes scripts/ai-guard.sh before the push: no CI or rules files, no test deleted, skipped or focused,
-  # no applied migration edited. The workflow pushes, never the AI.
+  # pull request (a fork's code never meets the token). Without the secret the jobs pass with a notice.
+  #   ai-review       beside the tests: reviews the commits since the last reviewed one (tag ai-reviewed/<branch>) for
+  #                   bugs, security, privacy, money and migration faults (.github/ai/review.md) and fixes the sure ones.
+  #   ai-fix          after the tests, only when fast, the database suite or the full suite failed: reads the failures,
+  #                   fixes the causes, re-runs what failed (.github/ai/fix.md).
+  #   ai-*-push       the AI jobs have a read-only token. These jobs take their commits (a git bundle), check them with
+  #                   scripts/ai-guard.sh as it is in the tested commit (no CI, scripts or rules files, no test deleted,
+  #                   skipped or focused, no migration edited, every commit marked AI-Fix:), push without force and
+  #                   start this run again with the same inputs. A review fix, a sure defect it could not fix, or a
+  #                   review that wrote no report fails ai-review-push, so deploy waits. At most 3 AI commits in a row.
+  #   If Claude cannot run (secret expired, usage limit), the jobs warn and the tests alone gate the deploy.
   ai-review:
     name: AI review
     if: >-
@@ -485,15 +486,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
-      contents: write   # the fix commit and the ai-reviewed tag
-      actions: write    # starts the run again after a fix
+      contents: read
+    outputs:
+      run: ${{ steps.pre.outputs.run }}
+      status: ${{ steps.out.outputs.status }}
+      commits: ${{ steps.out.outputs.commits }}
+      blocking: ${{ steps.out.outputs.blocking }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: What to review
-        id: range
+        id: pre
         env:
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
         run: |
@@ -501,63 +506,95 @@ jobs:
           tag="ai-reviewed/${GITHUB_REF_NAME}"
           git fetch -q --tags origin "+refs/heads/main:refs/remotes/origin/main" || true
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null && git merge-base --is-ancestor "refs/tags/$tag" HEAD; then base="$(git rev-parse "refs/tags/$tag^{commit}")"
-          else base="$(git merge-base HEAD origin/main)"; fi
+          else base="$(git merge-base HEAD origin/main)"; [ "$base" != "$(git rev-parse HEAD)" ] || base="$(git rev-parse HEAD~1)"; fi
           n="$(git diff --name-only "$base"..HEAD -- . ':!docs' ':!*.md' ':!web/src/generated' ':!emails/shots' | wc -l)"
-          ai="$(git log -3 --format=%B HEAD | grep -c '^AI-Fix:' || true)"
-          echo "base=$base" >> "$GITHUB_OUTPUT"; echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          ai="$(git log -3 --format=%B HEAD | grep -c '^AI-Fix: ' || true)"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           if [ "$HAS_TOKEN" != true ]; then echo "::notice title=AI review::skipped: no CLAUDE_CODE_OAUTH_TOKEN secret"; echo "run=false" >> "$GITHUB_OUTPUT"
           elif [ "$n" = 0 ]; then echo "::notice title=AI review::nothing new since $base"; echo "run=false" >> "$GITHUB_OUTPUT"
           elif [ "$ai" -ge 3 ]; then echo "::warning title=AI review::the last 3 commits are AI commits; skipped"; echo "run=false" >> "$GITHUB_OUTPUT"
           else echo "run=true" >> "$GITHUB_OUTPUT"; echo "AI review of $n files, $base..$(git rev-parse HEAD)"; fi
       - uses: actions/setup-node@v4
-        if: steps.range.outputs.run == 'true'
+        if: steps.pre.outputs.run == 'true'
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Packages and PostgreSQL 16 (so the review can run the tests it touches)
-        if: steps.range.outputs.run == 'true'
+      - name: PostgreSQL 16
+        if: steps.pre.outputs.run == 'true'
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
           echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
-          cd web && npm ci --no-audit --no-fund
+      - name: Packages
+        if: steps.pre.outputs.run == 'true'
+        run: cd web && npm ci --no-audit --no-fund
       - name: Claude reviews
-        if: steps.range.outputs.run == 'true'
+        if: steps.pre.outputs.run == 'true'
+        id: claude
+        continue-on-error: true
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f   # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ github.token }}
+          github_token: ${{ github.token }}   # read-only in this job: the AI cannot push
           allowed_bots: '*'   # push and Run workflow need write access; github-actions starts the re-run
           prompt: >-
-            Read .github/ai/review.md and follow it exactly. BASE=${{ steps.range.outputs.base }}
-            HEAD=${{ github.sha }} BRANCH=${{ github.ref_name }}.
+            Read .github/ai/review.md and follow it exactly. BASE=${{ steps.pre.outputs.base }} HEAD=${{ github.sha }} BRANCH=${{ github.ref_name }}.
           claude_args: >-
             --model ${{ vars.AI_REVIEW_MODEL || 'claude-sonnet-5-5' }} --max-turns 120
-            --allowedTools Bash,Read,Edit,Write,Glob,Grep --disallowedTools 'Bash(git push:*)'
-      - name: Check, push, start the run again (or record the review)
-        if: steps.range.outputs.run == 'true'
+            --allowedTools Bash,Read,Edit,Write,Glob,Grep
+      - name: The AI's commits and report, for the push job
+        if: steps.pre.outputs.run == 'true'
+        id: out
+        env:
+          OUTCOME: ${{ steps.claude.outcome }}
+          REPORT: /tmp/ai-review.json
+        run: |
+          mkdir -p /tmp/ai-out
+          if [ "$OUTCOME" != success ]; then echo "::warning title=AI review::Claude did not run ($OUTCOME: secret expired or usage limit?). The tests still gate the deploy."; echo "status=unavailable" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ ! -s "$REPORT" ] || ! jq -e . "$REPORT" >/dev/null 2>&1; then echo "::error title=AI review::no report written"; echo "status=failed" >> "$GITHUB_OUTPUT"; echo '{}' > "$REPORT"; else echo "status=ok" >> "$GITHUB_OUTPUT"; fi
+          cp "$REPORT" /tmp/ai-out/report.json
+          n="$(git rev-list --count "$GITHUB_SHA..HEAD")"; echo "commits=$n" >> "$GITHUB_OUTPUT"
+          [ "$n" = 0 ] || git bundle create /tmp/ai-out/ai.bundle HEAD "^$GITHUB_SHA"
+          echo "blocking=$(jq '(.blocking // []) | length' "$REPORT")" >> "$GITHUB_OUTPUT"
+          { echo "### AI review ($n commits)"; jq -r '"Fixed:", ((.fixed // [])[] | "- " + .), "Blocking:", ((.blocking // [])[] | "- " + .), "Notes: " + (.notes // "")' "$REPORT"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: steps.out.outputs.status == 'ok' || steps.out.outputs.status == 'failed'
+        with:
+          name: ai-review
+          retention-days: 7
+          path: /tmp/ai-out
+
+  ai-review-push:
+    name: AI review push
+    needs: ai-review
+    if: ${{ !cancelled() && needs.ai-review.outputs.run == 'true' && needs.ai-review.outputs.status != 'unavailable' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # the fix commits and the ai-reviewed tag
+      actions: write    # starts the run again after a fix
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ai-push
+        id: push
+        with:
+          artifact: ai-review
+          token: ${{ github.token }}
+          run-inputs: ${{ toJSON(inputs) }}
+      - name: Record the review, or stop the deploy
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ steps.range.outputs.base }}
-          TAG: ${{ steps.range.outputs.tag }}
-          IN_DEPLOY: ${{ inputs.deploy || false }}
-          IN_FULL: ${{ inputs.full || false }}
-          IN_ENV: ${{ inputs.environment || 'production' }}
+          PUSHED: ${{ steps.push.outputs.pushed }}
+          STATUS: ${{ needs.ai-review.outputs.status }}
+          BLOCKING: ${{ needs.ai-review.outputs.blocking }}
         run: |
-          r=/tmp/ai-review.json; [ -f $r ] || echo '{"fixed":[],"blocking":[],"notes":"no report written"}' > $r
-          { echo "### AI review ($BASE..${GITHUB_SHA::9})"; jq -r '"Fixed:", (.fixed[]|"- "+.), "Blocking:", (.blocking[]|"- "+.), "Notes: "+(.notes//"")' $r; } >> "$GITHUB_STEP_SUMMARY"
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
-            scripts/ai-guard.sh "$GITHUB_SHA" || { echo "::error title=AI review::its fix broke a guard rule; nothing pushed"; exit 1; }
-            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME" || { echo "::warning title=AI review::the branch moved; the fix was not pushed, the next run reviews again"; exit 1; }
-            git tag -f "$TAG" HEAD && git push -f origin "refs/tags/$TAG"
-            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gh workflow run ci.yml --ref "$GITHUB_REF_NAME" -f deploy="$IN_DEPLOY" -f full="$IN_FULL" -f environment="$IN_ENV"
-            else gh workflow run ci.yml --ref "$GITHUB_REF_NAME"; fi
-            echo "::error title=AI review::fixes pushed ($(git rev-parse --short HEAD)); this run stops and the same run starts on the fixed head"; exit 1
-          fi
-          git tag -f "$TAG" HEAD && git push -f origin "refs/tags/$TAG"
-          b="$(jq '.blocking|length' $r)"
-          [ "$b" = 0 ] || { echo "::error title=AI review::$(jq -r '.blocking|join("; ")' $r)"; exit 1; }
+          [ "$PUSHED" != true ] || { echo "::error title=AI review::fixes pushed; this run stops and the same run starts on the fixed head"; exit 1; }
+          [ "$STATUS" = ok ] || { echo "::error title=AI review::the review wrote no report"; exit 1; }
+          [ "$BLOCKING" = 0 ] || { echo "::error title=AI review::$BLOCKING sure defect(s) not fixed; see the AI review job summary"; exit 1; }
+          tag="ai-reviewed/${GITHUB_REF_NAME}"
+          git tag -f "$tag" "$GITHUB_SHA" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$tag"
 
   ai-fix:
     name: AI fix
@@ -569,8 +606,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
-      contents: write
-      actions: write
+      contents: read
+      actions: read   # the failed jobs' logs
+    outputs:
+      run: ${{ steps.pre.outputs.run }}
+      status: ${{ steps.out.outputs.status }}
+      commits: ${{ steps.out.outputs.commits }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -583,14 +624,14 @@ jobs:
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ai="$(git log -3 --format=%B HEAD | grep -c '^AI-Fix:' || true)"
+          ai="$(git log -3 --format=%B HEAD | grep -c '^AI-Fix: ' || true)"
           if [ "$HAS_TOKEN" != true ]; then echo "::notice title=AI fix::skipped: no CLAUDE_CODE_OAUTH_TOKEN secret"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$ai" -ge 3 ]; then echo "::error title=AI fix::3 AI commits in a row and still red: a person is needed"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 1; fi
           mkdir -p /tmp/ci
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion=="failure") | [.id,.name] | @tsv' > /tmp/ci/jobs.tsv
           while IFS=$'\t' read -r id name; do
             echo "=================== $name"
-            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" 2>/dev/null | sed -e 's/^[0-9TZ:.-]* //' | grep -vE '^\s*$' | grep -E -B2 -A8 'FAILED|✘|Error|error|failed|##\[error\]' | tail -n 400
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" 2>/dev/null | sed -e 's/^[0-9TZ:.-]* //' | grep -E -B2 -A8 'FAILED|✘|##\[error\]|Error:|error TS|failed' | tail -n 400
           done < /tmp/ci/jobs.tsv > /tmp/ci/failures.log
           echo "failing jobs: $(cut -f2 /tmp/ci/jobs.tsv | paste -sd ',' -)"; wc -c /tmp/ci/failures.log
           echo "run=true" >> "$GITHUB_OUTPUT"
@@ -624,44 +665,72 @@ jobs:
         run: cd web && npm ci --no-audit --no-fund
       - name: Claude fixes
         if: steps.pre.outputs.run == 'true'
+        id: claude
+        continue-on-error: true
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f   # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ github.token }}
-          allowed_bots: '*'
+          github_token: ${{ github.token }}   # read-only in this job: the AI cannot push
+          allowed_bots: '*'   # push and Run workflow need write access; github-actions starts the re-run
           prompt: >-
-            Read .github/ai/fix.md and follow it exactly. RUN=${{ github.run_id }} HEAD=${{ github.sha }}
-            BRANCH=${{ github.ref_name }}.
+            Read .github/ai/fix.md and follow it exactly. RUN=${{ github.run_id }} HEAD=${{ github.sha }} BRANCH=${{ github.ref_name }}.
           claude_args: >-
             --model ${{ vars.AI_FIX_MODEL || 'claude-sonnet-5-5' }} --max-turns 250
-            --allowedTools Bash,Read,Edit,Write,Glob,Grep --disallowedTools 'Bash(git push:*)'
-      - name: Check, push, start the run again
+            --allowedTools Bash,Read,Edit,Write,Glob,Grep
+      - name: The AI's commits and report, for the push job
         if: steps.pre.outputs.run == 'true'
+        id: out
         env:
-          GH_TOKEN: ${{ github.token }}
-          IN_DEPLOY: ${{ inputs.deploy || false }}
-          IN_FULL: ${{ inputs.full || false }}
-          IN_ENV: ${{ inputs.environment || 'production' }}
+          OUTCOME: ${{ steps.claude.outcome }}
+          REPORT: /tmp/ai-fix.json
         run: |
-          r=/tmp/ai-fix.json; [ -f $r ] || echo '{"fixed":[],"not_fixed":["no report written"],"rule_conflict":[]}' > $r
-          { echo "### AI fix of run $GITHUB_RUN_ID"; jq -r '"Fixed:", (.fixed[]|"- "+.), "Not fixed:", (.not_fixed[]|"- "+.), "Owner rule conflicts:", (.rule_conflict[]|"- "+.)' $r; } >> "$GITHUB_STEP_SUMMARY"
-          [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ] || { echo "::error title=AI fix::no fix made; see the summary"; exit 1; }
-          scripts/ai-guard.sh "$GITHUB_SHA" || { echo "::error title=AI fix::its fix broke a guard rule; nothing pushed"; exit 1; }
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME" || { echo "::warning title=AI fix::the branch moved since this run; not pushed (the newer run decides)"; exit 1; }
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then gh workflow run ci.yml --ref "$GITHUB_REF_NAME" -f deploy="$IN_DEPLOY" -f full="$IN_FULL" -f environment="$IN_ENV"
-          else gh workflow run ci.yml --ref "$GITHUB_REF_NAME"; fi
-          echo "::notice title=AI fix::fixes pushed ($(git rev-parse --short HEAD)); the same run started again on it"
-          [ "$(jq '.not_fixed|length' $r)" = 0 ] || echo "::warning title=AI fix::not fixed: $(jq -r '.not_fixed|join("; ")' $r)"
+          mkdir -p /tmp/ai-out
+          if [ "$OUTCOME" != success ]; then echo "::warning title=AI fix::Claude did not run ($OUTCOME: secret expired or usage limit?). The tests still gate the deploy."; echo "status=unavailable" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ ! -s "$REPORT" ] || ! jq -e . "$REPORT" >/dev/null 2>&1; then echo "::error title=AI fix::no report written"; echo "status=failed" >> "$GITHUB_OUTPUT"; echo '{}' > "$REPORT"; else echo "status=ok" >> "$GITHUB_OUTPUT"; fi
+          cp "$REPORT" /tmp/ai-out/report.json
+          n="$(git rev-list --count "$GITHUB_SHA..HEAD")"; echo "commits=$n" >> "$GITHUB_OUTPUT"
+          [ "$n" = 0 ] || git bundle create /tmp/ai-out/ai.bundle HEAD "^$GITHUB_SHA"
+          echo "blocking=$(jq '(.blocking // []) | length' "$REPORT")" >> "$GITHUB_OUTPUT"
+          { echo "### AI fix ($n commits)"; jq -r '"Fixed:", ((.fixed // [])[] | "- " + .), "Not fixed:", ((.not_fixed // [])[] | "- " + .), "Owner rule conflicts:", ((.rule_conflict // [])[] | "- " + .)' "$REPORT"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: steps.out.outputs.status == 'ok' || steps.out.outputs.status == 'failed'
+        with:
+          name: ai-fix
+          retention-days: 7
+          path: /tmp/ai-out
+
+  ai-fix-push:
+    name: AI fix push
+    needs: ai-fix
+    if: ${{ !cancelled() && needs.ai-fix.outputs.run == 'true' && needs.ai-fix.outputs.status != 'unavailable' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ai-push
+        id: push
+        with:
+          artifact: ai-fix
+          token: ${{ github.token }}
+          run-inputs: ${{ toJSON(inputs) }}
+      - name: A red run with no fix needs a person
+        if: steps.push.outputs.pushed != 'true'
+        run: |
+          echo "::error title=AI fix::no fix pushed; see the AI fix job summary for what is left"; exit 1
 
   # ---------------------------------------------------------------- deploy
   deploy:
     if: >-
       !cancelled() && github.event_name == 'workflow_dispatch' && inputs.deploy
       && needs.fast.result != 'failure' && needs.db-suite.result != 'failure' && needs.full.result != 'failure'
-      && needs.ai-review.result != 'failure'
+      && needs.ai-review.result != 'failure' && needs.ai-review-push.result != 'failure'
       && (inputs.checks == false || (needs.fast.result == 'success' && needs.db-suite.result == 'success' && needs.full.result == 'success'))
-    needs: [fast, db-suite, full, ai-review]
+    needs: [fast, db-suite, full, ai-review, ai-review-push]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: ${{ inputs.environment }}

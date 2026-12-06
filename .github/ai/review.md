@@ -27,10 +27,13 @@ flow), run that test (unit: `cd web && node --test --experimental-strip-types --
 when that dump exists, else describe it), and commit with a message that starts `AI review fix:` and ends with the
 trailer line `AI-Fix: review`. Plain English, no em dash characters.
 
-Never: edit files under .github/, scripts/check-*, scripts/ai-guard.sh, CLAUDE.md, docs/engineering-rules.md or
-docs/testing.md; edit or rename an existing migration (add a new one only if the fix needs SQL, with the next free
-number after the highest in supabase/migrations); delete, skip, `.only` or weaken a test; push (the workflow pushes
-after its own checks).
+Never (the push job refuses all of your commits if one breaks a rule, scripts/ai-guard.sh): edit anything under
+.github/, scripts/ (scripts/notification-map.json is data and allowed), infra/, web/scripts/, the package and config files
+(web/package*.json, playwright, tsconfig, eslint, next, wrangler), supabase/tests/helpers.sql, summary.sql, timings.json,
+CLAUDE.md, docs/engineering-rules.md, docs/testing.md or docs/owner/; change or delete an existing migration (add a new
+one only if the fix needs SQL, with a number no file in supabase/migrations uses); delete, skip, `.only` or weaken a
+test; push (you cannot: the job's token is read-only, and the workflow pushes after its own checks). Every commit you
+make ends with the trailer line given above, or none is pushed.
 
 Finish by writing /tmp/ai-review.json:
 {"fixed": ["one line per fix you committed"], "blocking": ["one line per sure defect you could not fix, with file:line"], "notes": "one or two lines"}
