@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   close_returned_enabled: 'Close returned bookings by itself (the nightly job)', close_returned_pattern: 'Words that say the car was returned (a regular expression, any case)',
   close_returned_exclude: 'Words that make a message NOT count (a plan, a question, a denial)', close_returned_actor: 'Closed returns are recorded as this staff member (empty: the signing officer, else the first Admin)',
   old_photos_days: 'Add old photos: past bookings from the last this many days', old_photos_match_hours: 'Add old photos: a photo is suggested for a pickup or return within this many hours of it',
+  owner_trip_email_max_age_hours: 'Owner Trip complete email: sent only when the car was checked out (returned) within this many hours (a past trip recorded later sends none; 0 is no limit)',
   handover_autofill_hours: 'A check-in or check-out left with no photos fills itself from the other side after this many hours (0 is off)',
   old_photos_group_minutes: 'Add old photos: photos taken within this many minutes of each other are one group',
   // hotfix 3650: card payments on or off, the processor
@@ -392,7 +393,7 @@ const HINTS: Record<string, string> = {
   delivery_base_cents: '$75 by default, each way, with the km below included from the delivery origin (below); then the rate per km. A car with its own delivery fee on its rate card keeps it (the per-car override); every other car follows this.',
   delivery_road_factor: '1.3 by default. Without a road distance from the maps service, the straight line from the delivery origin times this.',
   card_payments: 'On by default. Off: Sign and pay, pay links and the offer show e-Transfer instructions (the e-Transfer email below, the booking number as the message, the exact rental and deposit) and the renter uploads the screenshot for Finance; staff card tools are paused. Cards are also off by themselves while the processor reports it cannot take payments.',
-  card_provider: 'Stripe today. Helcim once its adapter is live: switch here, nothing else changes.',
+  card_provider: 'Airwallex (REQ-741). Cards are off by themselves while Airwallex has no keys on the server or cannot take charges.',
   opcf27_before_payment: 'Off by default (Nov 23). On: a booking on OPCF 27 is paid, and so confirmed, only once the renter uploaded the pink slip and the OPCF 27 endorsement page. Off: the renter pays at once and the pages are checked before handover (the car is not released without confirmed coverage).',
   booking_licence_before_payment: 'Off by default (Nov 23). On: the licence photos and expiry are needed before an offer is accepted or paid (staff recording a phone approval still go ahead when the photos are there; an Admin with a reason). Off: checked before handover (every driver\'s identity is verified before the car is released).',
   app_store_url: 'Empty until the app is live. When set, iPhones browsing the site see "Download the CarmaCars app" in the footer and in the alerts invitation.',

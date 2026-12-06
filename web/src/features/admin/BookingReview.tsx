@@ -541,13 +541,13 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
                 <select className="select" id="rv-exp" value={String(v.expires_hours)} onChange={(e) => set('expires_hours')(e.target.value)} data-testid="review-expiry">
                   {[...new Set([6, 12, 24, 48, 72, offerHours])].filter((h) => !va || h <= 48).sort((a, z) => a - z).map((h) => <option key={h} value={h}>{h} hours</option>)}</select></div>
               <div className="field ad-field"><span className="label">Send it by</span>
-                <label className="check" htmlFor="rv-by-email"><input id="rv-by-email" type="checkbox" checked={Boolean(v.by_email)} onChange={(e) => set('by_email')(e.target.checked)} data-testid="review-by-email" /> <span>Email</span></label>
-                <label className="check" htmlFor="rv-by-text"><input id="rv-by-text" type="checkbox" checked={Boolean(v.by_text)} onChange={(e) => set('by_text')(e.target.checked)} data-testid="review-by-text" /> <span>Text</span></label>
+                <label className="check" htmlFor="rv-by-email"><input id="rv-by-email" type="checkbox" role="switch" className="switch" checked={Boolean(v.by_email)} onChange={(e) => set('by_email')(e.target.checked)} data-testid="review-by-email" /> <span>Email</span></label>
+                <label className="check" htmlFor="rv-by-text"><input id="rv-by-text" type="checkbox" role="switch" className="switch" checked={Boolean(v.by_text)} onChange={(e) => set('by_text')(e.target.checked)} data-testid="review-by-text" /> <span>Text</span></label>
                 {Boolean(v.by_text) && !hasMobile(b.renter?.mobile) && <p className="small ad-flag" role="note" data-testid="rv-no-mobile">No mobile number for this renter: it goes by email instead.</p>}</div>
             </div>}
             {sendable && !out && needChoice && !va && <SourcedChoice id="rv" value={choice} onChange={setChoice} optional />}
             {sendable && !needChoice && <p className="small muted" data-testid="review-choice">{b.sales_claim_by ? 'Someone said they sourced this client: an Admin decides.' : b.sales_choice === 'sourced' ? 'Marked "I sourced this client".' : 'Entered for CarmaCars.'}</p>}
-            {sendable && !out && <div className="field ad-field" data-testid="review-book-now-field"><label className="check" htmlFor="rv-book-now"><input id="rv-book-now" type="checkbox" checked={bookNow} onChange={(e) => setBookNow(e.target.checked)} data-testid="review-book-now" /> <span>{va ? 'Book it now (no renter approval): an Admin approves first' : 'Book it now (no renter approval)'}</span></label>
+            {sendable && !out && <div className="field ad-field" data-testid="review-book-now-field"><label className="check" htmlFor="rv-book-now"><input id="rv-book-now" type="checkbox" role="switch" className="switch" checked={bookNow} onChange={(e) => setBookNow(e.target.checked)} data-testid="review-book-now" /> <span>{va ? 'Book it now (no renter approval): an Admin approves first' : 'Book it now (no renter approval)'}</span></label>
               <p className="hint">{va ? 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.' : 'The offer becomes the booking at once: the car is held, and the renter gets one link to sign and pay (or signs and pays on this device).'}</p></div>}
             <fieldset className="ad-fields" disabled={!editable}>
               <legend className="pt-kicker">Rates and discounts</legend>
@@ -559,7 +559,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
                 <F k="staff_discount_cents" l="Discount" money />
                 <F k="staff_discount_reason" l="Why the discount" />
                 <F k="lead_time_pct" l="Lead-time pricing (%)" hint={`Of the rental charge: 10 for short notice, -5 for booked ahead, 0 for none. Empty: the tier when the request came in.${b.lead_time_source === 'staff' ? ' Set by staff now.' : ''} A price typed by hand replaces it.`} />
-                <div className={`field ad-field ad-field--wide${changed('price_limit_override') ? ' ad-diff' : ''}`} data-testid="review-price-limit"><label className="check"><input type="checkbox" checked={Boolean(v.price_limit_override)} onChange={(e) => set('price_limit_override')(e.target.checked)} /> <span>Allow a price outside the car&apos;s price limits (Admin only)</span></label>
+                <div className={`field ad-field ad-field--wide${changed('price_limit_override') ? ' ad-diff' : ''}`} data-testid="review-price-limit"><label className="check"><input type="checkbox" role="switch" className="switch" checked={Boolean(v.price_limit_override)} onChange={(e) => set('price_limit_override')(e.target.checked)} /> <span>Allow a price outside the car&apos;s price limits (Admin only)</span></label>
                   <p className="hint">Off: the rental stays between the owner&apos;s lowest and highest daily rate whatever the discount, promo code or lead-time pricing.{b.price_limit_override && b.price_limit_override_reason ? ` Allowed: ${b.price_limit_override_reason}` : ''}</p></div>
                 {changed('price_limit_override') && Boolean(v.price_limit_override) && <F k="price_limit_reason" l="Why outside the limits (kept in the log)" />}
               </>}
@@ -575,11 +575,11 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
                 {rateState.state === 'differs' && <><p className="small ad-field--wide" role="note" data-testid="review-rate-differs"><span className="ad-flag">Differs from the rate sheet</span> {rateState.message}</p>
                   <F k="insurer_rate_reason" l="Reason for a different rate" /></>}
                 <F k="insurer_authorized_until" l="Authorized until" type="date" />
-                <div className="field ad-field"><label className="check"><input type="checkbox" checked={Boolean(v.dates_provisional)} onChange={(e) => set('dates_provisional')(e.target.checked)} /> <span>Dates are provisional</span></label></div>
+                <div className="field ad-field"><label className="check"><input type="checkbox" role="switch" className="switch" checked={Boolean(v.dates_provisional)} onChange={(e) => set('dates_provisional')(e.target.checked)} /> <span>Dates are provisional</span></label></div>
                 <InsurerFeesFields idPrefix="rv" days={shown.billable_days} disabled={!editable}
                   value={Object.fromEntries(INSURER_FEES.map((x) => [x.code, String(v[`ifee:${x.code}`] ?? '')]))} onChange={(k, x) => set(`ifee:${k}`)(x)} />
               </>}
-              {!va && <div className={`field ad-field${changed('blocks_calendar') ? ' ad-diff' : ''}`}><label className="check"><input type="checkbox" checked={Boolean(v.blocks_calendar)} onChange={(e) => set('blocks_calendar')(e.target.checked)} /> <span>Blocks the calendar</span></label></div>}
+              {!va && <div className={`field ad-field${changed('blocks_calendar') ? ' ad-diff' : ''}`}><label className="check"><input type="checkbox" role="switch" className="switch" checked={Boolean(v.blocks_calendar)} onChange={(e) => set('blocks_calendar')(e.target.checked)} /> <span>Blocks the calendar</span></label></div>}
               {changed('blocks_calendar') && <F k="blocks_reason" l="Reason for the calendar switch" />}
             </fieldset>
             <div className="field ad-field"><label className="label" htmlFor="rv-note">Internal note (staff only)</label><textarea className="input ad-textarea" id="rv-note" value={String(v.note)} disabled={!editable} onChange={(e) => set('note')(e.target.value)} /></div>

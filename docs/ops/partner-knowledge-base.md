@@ -28,7 +28,7 @@ the line says "check".
 5. At **handover** field staff walk the car with the renter: photos of every side, kilometres, fuel, signed condition
    report. No car is released without the licence approved, the agreement signed, and the deposit held or waived by an Admin
    with a reason (`supabase/migrations/0011`, `0020`, `0185`, `0263`).
-6. On **return** staff check the car in with photos. The deposit is released after the checks; charges (late, fuel, tolls,
+6. On **return** staff check the car out with photos. The deposit is released after the checks; charges (late, fuel, tolls,
    tickets, damage) can be taken from the deposit first.
 7. After the trip the renter is asked for a review.
 

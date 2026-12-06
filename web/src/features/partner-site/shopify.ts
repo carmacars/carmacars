@@ -52,6 +52,12 @@ export function siteCars(byCollection: ReadonlyArray<{ handle: string; products:
     .map((c) => ({ ...c, ...classOf(c.collections) }));
 }
 
+/** A listing at a hotel rate ("Porsche Cayenne - Hotel") is the same physical car as its base listing: never a car of its own. */
+const HOTEL = /\s*[-\u2013\u2014]\s*hotel(\s+rate)?\s*$/i;
+export const isHotelListing = (title: string): boolean => HOTEL.test(title);
+/** A colour in the title's brackets ("Mercedes C43 (White)") marks a separate car from its twin in another colour. */
+const hasBracketColour = (title: string): boolean => /\((black|white|grey|gray|blue|red|silver|green|yellow|orange|brown|beige|gold)\)/i.test(title);
+
 const COLOURS = new Set(['black', 'white', 'grey', 'gray', 'blue', 'red', 'silver', 'green', 'yellow', 'orange', 'brown', 'beige', 'gold']);
 const DROP = new Set(['series', 'class', 'benz', 'rental', 'rentals', 'toronto', 'gta', 'luxury', 'the', 'and']);
 const SAME: Record<string, string> = { comp: 'competition', conv: 'convertible', cabriolet: 'convertible', coupe: 'coupe' };
@@ -71,7 +77,8 @@ export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], m
   const ambiguous: string[] = [];
   const onFile = new Set(fleet.map((f) => (f.sheet ?? '').toLowerCase()));
   for (const c of site) {
-    const st = nameTokens(c.title);
+    const hotel = isHotelListing(c.title);
+    const st = nameTokens(hotel ? c.title.replace(HOTEL, '') : c.title);
     if (st.length === 0) continue;
     const scored = ft.map(({ f, t }) => {
       const inter = t.filter((w) => st.includes(w)).length;
@@ -80,10 +87,16 @@ export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], m
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
     const best = scored[0];
     if (!best) {
-      if (create.length < maxNew && c.base_cents && !onFile.has(c.title.toLowerCase())) create.push(c);
+      if (!hotel && create.length < maxNew && c.base_cents && !onFile.has(c.title.toLowerCase())) create.push(c);
       continue;
     }
-    if (scored[1] && scored[1].score === best.score) { ambiguous.push(c.title); continue; }
+    if (scored[1] && scored[1].score === best.score) {
+      if (hotel) continue;
+      // the same model in another colour is its own car (the owner, Dec 4); only an unmarked tie is left for a person
+      if (hasBracketColour(c.title) && create.length < maxNew && c.base_cents && !onFile.has(c.title.toLowerCase())) create.push(c);
+      else ambiguous.push(c.title);
+      continue;
+    }
     if (c.photos.length) matches.push({ vehicle_id: best.f.id, urls: c.photos });
   }
   return { matches, create, ambiguous };

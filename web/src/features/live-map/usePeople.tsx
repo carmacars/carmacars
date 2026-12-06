@@ -38,7 +38,7 @@ export function usePeople(engine: RefObject<{ setPeople(p: PersonSpec[]): void }
   const counts = countPeople(people);
   const chips = filters.length > 0 ? (
     <>
-      <label data-testid="lm-people-layer"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> People ({people?.people.length ?? 0})</label>
+      <label data-testid="lm-people-layer"><input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => setOn(e.target.checked)} /> People ({people?.people.length ?? 0})</label>
       {on && filters.length > 1 && filters.map((f) => (
         <label key={f.key} className="lm-layers__sub" data-testid={`lm-people-${f.key}`}>
           <input type="checkbox" checked={!hidden.has(f.key)} onChange={(e) => setHidden((h) => { const n = new Set(h); if (e.target.checked) n.delete(f.key); else n.add(f.key); return n; })} />

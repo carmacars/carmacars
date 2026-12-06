@@ -1,0 +1,176 @@
+-- 99: every payout goes out through Airwallex, approved in the Sunday Admin call (migration 6060, REQ-793).
+-- The run is built from an approved owner statement, an approved staff pay line and approved partner commissions; approval
+-- outside the call is refused; the claim re-checks the switch, the approval, the bank account and every source; a source
+-- sits on one live payout only; paid at Airwallex, the existing steps record it; failed, the sources go back to the run.
+-- Dummy data; every address is example.test; fixtures start with "apo_".
+select test.suite('99 Airwallex payouts');
+update admin_call_decks set call_at = call_at - interval '30 days'
+ where now() between call_at - interval '1 day' and call_at + interval '1 day';   -- no call of the base data is "on now"
+update program_settings set payouts_airwallex_on = true where id is not null;
+select test.mk_user('apo_a1', 'admin');
+select test.mk_user('apo_a2', 'admin');
+select test.mk_user('apo_staff', 'field');
+select test.mk_owner('apo_owner');
+create function test.apo_do(p_name text, p jsonb, p_who text default 'apo_a1') returns jsonb language sql as $$ select public.door(test.id(p_who), 'aal2', 'admin_do', p_name, p) $$;
+
+-- fixtures: an approved statement, an approved pay line, two approved partner commissions (one a clawback), bank accounts
+set session_replication_role = replica;
+insert into owner_statements (id, owner_id, statement_month, payout_date, status, approved_by, payout_cents)
+values (test.id('apo_st'), test.id('owner:apo_owner'), date '2031-01-01', date '2031-02-10', 'approved', test.id('apo_a1'), 150000);
+insert into field_pay_runs (id, period_start, period_end, status, approved_by, approved_at) values (test.id('apo_run'), date '2031-01-05', date '2031-01-18', 'approved', test.id('apo_a1'), now());
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, statement_number) values (test.id('apo_line'), test.id('apo_run'), test.id('apo_staff'), 2000, 64000, 64000, 'PS-APO-1');
+insert into referral_partners (id, kind, business_name, contact_name, email, referral_code) values (test.id('apo_partner'), 'body_shop', 'Apo Collision', 'Sam Apo', 'apo.partner@example.test', 'APOPART1');
+insert into referral_partner_earnings (id, booking_id, partner_id, rate_kind, rate_bps, base_cents, amount_cents, status, approved_by, approved_at)
+values (test.id('apo_e1'), test.id('apo_b1'), test.id('apo_partner'), 'percent', 6000, 100000, 60000, 'approved', test.id('apo_a1'), now()),
+       (test.id('apo_e2'), test.id('apo_b2'), test.id('apo_partner'), 'percent', 6000, 100000, 60000, 'approved', test.id('apo_a1'), now());
+insert into referral_partner_earnings (id, booking_id, partner_id, kind, clawback_of, rate_kind, base_cents, amount_cents, status)
+values (test.id('apo_e3'), test.id('apo_b2'), test.id('apo_partner'), 'clawback', test.id('apo_e2'), 'percent', 0, -10000, 'approved');
+set session_replication_role = default;
+insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at)
+values (test.id('owner:apo_owner'), 'bank_transfer', 'Apo Owner', '004', '12345', 'v1.aaaa.bbbb', '1234', true, now());
+insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at)
+values (test.id('apo_staff'), 'bank_transfer', 'Apo Staff', '003', '54321', 'v1.cccc.dddd', '5678', true, now());
+
+-- 1. the run
+select test.lives('the run is built', $$select test.apo_do('payouts_build', '{}')$$);
+create function test.apo_p(p_kind text) returns payouts language sql as $$
+  select p from payouts p where p.status not in ('failed', 'cancelled') and ((p_kind = 'owner' and p.owner_statement_id = test.id('apo_st'))
+    or (p_kind = 'staff' and p.field_pay_line_id = test.id('apo_line')) or (p_kind = 'partner' and p.referral_partner_id = test.id('apo_partner'))) order by p.created_at desc limit 1 $$;
+select test.eq('owner: the statement''s payout, waiting', ((test.apo_p('owner')).amount_cents::text || '/' || (test.apo_p('owner')).status), '150000/pending_approval');
+select test.eq('staff: the pay line''s gross', ((test.apo_p('staff')).amount_cents::text || '/' || (test.apo_p('staff')).kind), '64000/staff_pay');
+select test.eq('partner: the commissions net of the clawback', ((test.apo_p('partner')).amount_cents::text || '/' || (test.apo_p('partner')).kind), '110000/partner_commission');
+select test.lives('built again: nothing new', $$select test.apo_do('payouts_build', '{}')$$);
+select test.eq('...one live payout each', (select count(*) from payouts where status not in ('failed', 'cancelled') and (owner_statement_id = test.id('apo_st') or field_pay_line_id = test.id('apo_line') or referral_partner_id = test.id('apo_partner'))), 3::bigint);
+select test.throws('a source cannot sit on a second live payout', format($s$insert into payout_sources (payout_id, source, source_id, amount_cents) values (%L, 'field_pay_line', %L, 64000)$s$,
+  (test.apo_p('owner')).id, test.id('apo_line')), '%payout_sources_live%');
+
+-- 2. approval: only during the call
+select test.throws('Approve outside the call is refused', format($s$select test.apo_do('payout_approve', jsonb_build_object('id', %L))$s$, (test.apo_p('staff')).id), '%during the Sunday Admin call%');
+select test.eq('...still waiting', (test.apo_p('staff')).status, 'pending_approval');
+create temp table apo_far as select app.admin_call_build(now() + interval '8 days', test.id('apo_a1')) id;
+select test.throws('a deck for a call days away cannot approve a payout', format($s$select test.apo_do('admin_call_decide', jsonb_build_object('deck', %L, 'key', %L, 'decision', 'approve'))$s$,
+  (select id from apo_far), 'payout:' || (test.apo_p('staff')).id), '%during the Sunday Admin call%');
+create temp table apo_deck as select app.admin_call_build(now(), test.id('apo_a1')) id;
+select test.ok('the deck has the Payouts slide with all three', (select count(*) = 3 from admin_call_decks d, jsonb_array_elements(d.slides) x, jsonb_array_elements(x -> 'items') i
+  where d.id = (select id from apo_deck) and x ->> 'key' = 'payouts' and i ->> 'key' in ('payout:' || (test.apo_p('owner')).id, 'payout:' || (test.apo_p('staff')).id, 'payout:' || (test.apo_p('partner')).id)));
+select test.ok('...and no payout item on any other slide', not exists (select 1 from admin_call_decks d, jsonb_array_elements(d.slides) x, jsonb_array_elements(coalesce(x -> 'items', '[]')) i
+  where d.id = (select id from apo_deck) and x ->> 'key' <> 'payouts' and i ->> 'kind' = 'payout'));
+select test.lives('approved in the call (staff)', format($s$select test.apo_do('admin_call_decide', jsonb_build_object('deck', %L, 'key', %L, 'decision', 'approve'))$s$,
+  (select id from apo_deck), 'payout:' || (test.apo_p('staff')).id));
+select test.eq('...approved, with the call recorded', ((test.apo_p('staff')).status || '/' || ((test.apo_p('staff')).call_approved_by = test.id('apo_a1'))::text), 'approved/true');
+select test.lives('approved on the Payouts tab during the call (owner)', format($s$select test.apo_do('payout_approve', jsonb_build_object('id', %L), 'apo_a2')$s$, (test.apo_p('owner')).id));
+select test.lives('held to the next call (partner)', format($s$select test.apo_do('admin_call_decide', jsonb_build_object('deck', %L, 'key', %L, 'decision', 'deny'))$s$,
+  (select id from apo_deck), 'payout:' || (test.apo_p('partner')).id));
+select test.eq('...still waiting', (test.apo_p('partner')).status, 'pending_approval');
+select test.throws('an approved amount cannot change', format($s$update payouts set amount_cents = 1 where id = %L$s$, (test.apo_p('staff')).id), '%cannot be altered%');
+select test.throws('Record paid by hand is refused while Airwallex sends it', format($s$select test.apo_do('payout_paid', jsonb_build_object('id', %L, 'reference', 'HAND1'))$s$, (test.apo_p('staff')).id), '%do not pay it by hand%');
+
+-- 3. the job: due, claim, send, paid
+select test.ok('due to send: staff and owner, not the held partner', (select (x -> 'send') ? (test.apo_p('staff')).id::text and (x -> 'send') ? (test.apo_p('owner')).id::text and not (x -> 'send') ? (test.apo_p('partner')).id::text
+  from (select public.server_payouts_due() x) q));
+select test.eq('the jobs plan has payouts', (app.server_jobs_due() ->> 'payouts'), 'true');
+update program_settings set payouts_airwallex_on = false where id is not null;
+select test.eq('switched off: the claim refuses', (public.server_payout_claim((test.apo_p('staff')).id) ->> 'reason'), 'Airwallex payouts are switched off');
+update program_settings set payouts_airwallex_on = true where id is not null;
+update field_pay_lines set gross_cents = 99000 where id = test.id('apo_line');
+select test.ok('a pay line changed after approval: refused', (public.server_payout_claim((test.apo_p('staff')).id) ->> 'reason') like '%pay line amount changed%');
+update field_pay_lines set gross_cents = 64000 where id = test.id('apo_line');
+create temp table apo_c as select public.server_payout_claim((test.apo_p('staff')).id) c;
+select test.eq('claimed: the request id, the bank, the reason', (select (c ->> 'ok') || '/' || (c ->> 'request_id' ~ '^cc_payout_[0-9a-f]{32}$')::text || '/' || (c -> 'bank' ->> 'account_last4') || '/' || (c ->> 'reason') from apo_c), 'true/true/5678/wages_salary');
+select test.eq('...one attempt, the method left as the bank transfer it is', ((test.apo_p('staff')).method || '/' || (test.apo_p('staff')).awx_attempts), 'bank_transfer/1');
+select test.lives('the beneficiary is kept for the account', format($s$select public.server_payout_beneficiary(%L, 'ben_apo_1')$s$, (test.apo_p('staff')).id));
+select test.lives('the transfer is recorded', format($s$select public.server_payout_result(%L, '{"transfer_id": "tr_apo_1", "status": "PROCESSING"}')$s$, (test.apo_p('staff')).id));
+select test.eq('...sent', (test.apo_p('staff')).status, 'sent');
+select test.eq('a sent payout is not claimed again', (public.server_payout_claim((test.apo_p('staff')).id) ->> 'ok'), 'false');
+select test.throws('a second transfer cannot be recorded on it', format($s$update payouts set awx_transfer_id = 'tr_other' where id = %L$s$, (test.apo_p('staff')).id), '%cannot change%');
+select test.lives('Airwallex: paid', format($s$select public.server_payout_result(%L, '{"status": "PAID"}')$s$, (test.apo_p('staff')).id));
+select test.eq('...the payout is paid', (select status from payouts where awx_transfer_id = 'tr_apo_1'), 'paid');
+select test.eq('...the pay line is paid by bank transfer with the Airwallex reference', (select status || '/' || method || '/' || reference from field_pay_lines where id = test.id('apo_line')), 'paid/bank_transfer/Airwallex tr_apo_1');
+select test.eq('...the pay statement email is on its way', (select count(*) from app_events where code = 'staff_pay_statement' and entity_id = test.id('apo_line')), 1::bigint);
+select test.eq('paid twice: nothing more', (public.server_payout_result((select id from payouts where awx_transfer_id = 'tr_apo_1'), '{"status": "PAID"}') ->> 'status'), 'paid');
+
+-- 4. the owner: refused by Airwallex, back into the run, approved again, paid
+select test.eq('owner claimed', (public.server_payout_claim((test.apo_p('owner')).id) ->> 'reason'), 'professional_business_services');
+create temp table apo_o as select (test.apo_p('owner')).id id;
+select test.lives('Airwallex refused it for good', format($s$select public.server_payout_result(%L, '{"error": "account_number is invalid", "final": true}')$s$, (select id from apo_o)));
+select test.eq('...failed', (select status from payouts where id = (select id from apo_o)), 'failed');
+select test.eq('...its statement is free for the next run', (select count(*) from payout_sources where source_id = test.id('apo_st') and released_at is null), 0::bigint);
+select test.eq('...the Admins have a To do', (select count(*) from tasks where task_type = 'payout_problem' and related_id = (select id from apo_o)), 1::bigint);
+select test.lives('the next run', $$select test.apo_do('payouts_build', '{}')$$);
+select test.ok('...a new payout for the statement, waiting for the call again', (test.apo_p('owner')).id <> (select id from apo_o) and (test.apo_p('owner')).status = 'pending_approval');
+select test.eq('...not due to send', ((public.server_payouts_due() -> 'send') ? (test.apo_p('owner')).id::text), false);
+select test.lives('approved in the call', format($s$select test.apo_do('payout_approve', jsonb_build_object('id', %L))$s$, (test.apo_p('owner')).id));
+select test.eq('claimed with a new request id', (public.server_payout_claim((test.apo_p('owner')).id) ->> 'request_id') <> (select awx_request_id from payouts where id = (select id from apo_o)), true);
+select test.lives('sent and paid', format($s$select public.server_payout_result(%L, '{"transfer_id": "tr_apo_2", "status": "PAID"}')$s$, (test.apo_p('owner')).id));
+select test.eq('...the statement is paid', (select status from owner_statements where id = test.id('apo_st')), 'paid');
+select test.lives('the bank sent it back after it was paid', format($s$select public.server_payout_result(%L, '{"status": "FAILED", "error": "account closed"}')$s$, (select id from payouts where awx_transfer_id = 'tr_apo_2')));
+select test.eq('...recorded failed, the statement stays paid until an Admin looks (never sent again by itself)', (select p.status || '/' || st.status || '/' || (select count(*) from payout_sources s where s.payout_id = p.id and s.released_at is null)
+  from payouts p, owner_statements st where p.awx_transfer_id = 'tr_apo_2' and st.id = test.id('apo_st')), 'failed/paid/1');
+select test.lives('another run', $$select test.apo_do('payouts_build', '{}')$$);
+select test.eq('...does not pay the statement again', (select count(*) from payouts where owner_statement_id = test.id('apo_st') and status = 'pending_approval'), 0::bigint);
+
+-- 5. the partner: no bank account yet, asked for one; then paid with the email
+select test.lives('next week''s call approves the partner payout', format($s$select app.payout_approve_in_call(%L, %L, %L)$s$, test.id('apo_a1'), (test.apo_p('partner')).id, (select id from apo_deck)));
+select test.eq('...no bank account: not due to send', ((public.server_payouts_due() -> 'send') ? (test.apo_p('partner')).id::text), false);
+select test.eq('...the partner email waits for the job (signed link)', (test.apo_p('partner')).partner_notice, 'partner_payout_bank_needed');
+select test.eq('...Finance has a To do', (select count(*) from tasks where task_type = 'payout_bank_needed' and related_id = (test.apo_p('partner')).id), 1::bigint);
+select test.lives('the job queues the email with the link', format($s$select public.server_payout_partner_notice(%L, 'https://carmacars.ca/partners/portal/x/y')$s$, (test.apo_p('partner')).id));
+select test.eq('...queued to the partner', (select count(*) from notification_outbox where code = 'partner_payout_bank_needed' and entity_id = (test.apo_p('partner')).id and to_address = 'apo.partner@example.test'), 1::bigint);
+select test.throws('the partner page refuses a short account number', format($s$select public.server_partner_bank_submit(%L, '{"holder": "Apo Collision", "institution_no": "004", "transit_no": "12345", "account_no": "x", "account_last4": "9999"}')$s$, test.id('apo_partner')), '%account number%');
+create temp table apo_pb as select public.server_partner_bank_submit(test.id('apo_partner'), '{"holder": "Apo Collision", "institution_no": "004", "transit_no": "12345", "account_no": "v1.eeee.ffff", "account_last4": "9999"}') r;
+select test.eq('...given, not verified: still not due', ((public.server_payouts_due() -> 'send') ? (test.apo_p('partner')).id::text), false);
+select test.throws('Finance cannot verify it', format($s$select test.apo_do('partner_bank_verify', jsonb_build_object('id', %L, 'method', 'called'), 'apo_staff')$s$, (select r ->> 'id' from apo_pb)), '%');
+select test.lives('an Admin verifies it', format($s$select test.apo_do('partner_bank_verify', jsonb_build_object('id', %L, 'method', 'Called the partner on the number on file'))$s$, (select r ->> 'id' from apo_pb)));
+select test.ok('...now due to send', (public.server_payouts_due() -> 'send') ? (test.apo_p('partner')).id::text);
+update referral_partner_earnings set status = 'reversed' where id = test.id('apo_e1');
+select test.ok('a commission reversed after approval: refused', (public.server_payout_claim((test.apo_p('partner')).id) ->> 'reason') like '%commission reversed%');
+update referral_partner_earnings set status = 'approved' where id = test.id('apo_e1');
+select test.eq('claimed (company, partner bank)', (public.server_payout_claim((test.apo_p('partner')).id) -> 'bank' ->> 'account_last4'), '9999');
+select test.lives('sent and paid', format($s$select public.server_payout_result(%L, '{"transfer_id": "tr_apo_3", "status": "PAID"}')$s$, (test.apo_p('partner')).id));
+select test.eq('...each commission paid, one partner payout of the net', (select string_agg(distinct e.status, ',') || '/' || (select amount_cents from referral_partner_payouts rp where rp.partner_id = test.id('apo_partner'))
+  from referral_partner_earnings e where e.partner_id = test.id('apo_partner')), 'paid/110000');
+select test.lives('the paid email goes with the link', format($s$select public.server_payout_partner_notice(%L, 'https://carmacars.ca/partners/portal/x/y')$s$, (select id from payouts where awx_transfer_id = 'tr_apo_3')));
+select test.eq('...queued once', (select count(*) from notification_outbox where code = 'partner_payout_sent' and entity_id = (select id from payouts where awx_transfer_id = 'tr_apo_3')), 1::bigint);
+
+-- 6. review fixes: the statement approval's own payout is adopted; one run at a time; no hand cancel or pay while sending;
+--    no "final" failure after the first try; an Admin's checked "not sent"; a cancel gives the sources back
+set session_replication_role = replica;
+insert into owner_statements (id, owner_id, statement_month, payout_date, status, approved_by, payout_cents)
+values (test.id('apo_st2'), test.id('owner:apo_owner'), date '2031-02-01', date '2031-03-10', 'approved', test.id('apo_a1'), 20000);
+insert into payouts (id, payee_type, owner_id, kind, owner_statement_id, amount_cents, method, scheduled_for, status, approved_by, approved_at)
+values (test.id('apo_p2'), 'owner', test.id('owner:apo_owner'), 'owner_statement', test.id('apo_st2'), 20000, 'bank_transfer', app.today(), 'approved', test.id('apo_a1'), now());
+insert into field_pay_runs (id, period_start, period_end, status, approved_by, approved_at) values (test.id('apo_run2'), date '2031-01-19', date '2031-02-01', 'approved', test.id('apo_a1'), now());
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, statement_number) values (test.id('apo_line2'), test.id('apo_run2'), test.id('apo_staff'), 2000, 3000, 3000, 'PS-APO-2');
+set session_replication_role = default;
+select test.lives('a run with the statement approval''s own payout', $$select test.apo_do('payouts_build', '{}')$$);
+select test.eq('...adopted: no second payout for the statement', (select count(*)::text || '/' || bool_and(id = test.id('apo_p2'))::text from payouts where owner_statement_id = test.id('apo_st2')), '1/true');
+select test.eq('...its source is on it', (select count(*) from payout_sources where payout_id = test.id('apo_p2') and released_at is null), 1::bigint);
+select test.eq('...not sent before the call approves it', ((public.server_payouts_due() -> 'send') ? test.id('apo_p2')::text), false);
+select test.lives('the call approves it', format($s$select test.apo_do('payout_approve', jsonb_build_object('id', %L))$s$, test.id('apo_p2')));
+select test.eq('...the approved bank account is pinned', (select awx_account_id is not null from payouts where id = test.id('apo_p2')), true);
+select test.eq('claimed once', (public.server_payout_claim(test.id('apo_p2')) ->> 'ok'), 'true');
+select test.eq('...a second run at the same time is refused', (public.server_payout_claim(test.id('apo_p2')) ->> 'reason'), 'Another run is sending it');
+select test.throws('Cancel is refused while Airwallex sends it', format($s$select test.apo_do('payout_cancel', jsonb_build_object('id', %L, 'reason', 'x'))$s$, test.id('apo_p2')), '%Airwallex is sending%');
+select test.throws('...also by any other path', format($s$update payouts set status = 'cancelled' where id = %L$s$, test.id('apo_p2')), '%Airwallex is sending%');
+select test.lives('a timeout: tried again later', format($s$select public.server_payout_result(%L, '{"error": "timeout", "final": false}')$s$, test.id('apo_p2')));
+select test.eq('...the second try', (public.server_payout_claim(test.id('apo_p2')) ->> 'recover'), 'true');
+select test.lives('a refusal on the second try', format($s$select public.server_payout_result(%L, '{"error": "bad request", "final": true}')$s$, test.id('apo_p2')));
+select test.eq('...is not final: a transfer may exist, so never failed and built again by itself', (select status from payouts where id = test.id('apo_p2')), 'approved');
+select test.throws('Not sent at Airwallex is refused before five tries', format($s$select test.apo_do('payout_awx_not_sent', jsonb_build_object('id', %L))$s$, test.id('apo_p2')), '%stuck%');
+update payouts set awx_attempts = 5 where id = test.id('apo_p2');
+select test.lives('an Admin checked Airwallex: not sent', format($s$select test.apo_do('payout_awx_not_sent', jsonb_build_object('id', %L))$s$, test.id('apo_p2')));
+select test.eq('...failed, the statement free for the next run', (select status from payouts where id = test.id('apo_p2')) || '/' || (select count(*) from payout_sources where source_id = test.id('apo_st2') and released_at is null), 'failed/0');
+select test.lives('the next run', $$select test.apo_do('payouts_build', '{}')$$);
+create temp table apo_p3 as select id from payouts where owner_statement_id = test.id('apo_st2') and status = 'pending_approval';
+select test.eq('...a new payout for the statement (the failed one does not hold it)', (select count(*) from apo_p3), 1::bigint);
+select test.lives('cancelled before the call', format($s$select test.apo_do('payout_cancel', jsonb_build_object('id', %L, 'reason', 'owner asked'))$s$, (select id from apo_p3)));
+select test.eq('...its statement goes back to the next run', (select count(*) from payout_sources where source_id = test.id('apo_st2') and released_at is null), 0::bigint);
+create temp table apo_l2 as select id from payouts where field_pay_line_id = test.id('apo_line2');
+select test.lives('the call approves the second pay line', format($s$select test.apo_do('payout_approve', jsonb_build_object('id', %L))$s$, (select id from apo_l2)));
+select test.throws('the pay line cannot be paid by hand now', format($s$select test.apo_do('field_pay_line_paid', jsonb_build_object('line_id', %L, 'method', 'e_transfer', 'reference', 'HAND22'))$s$, test.id('apo_line2')), '%approved for Airwallex%');
+
+-- 7. the board
+select test.ok('Admin reads the board', jsonb_array_length(public.door(test.id('apo_a1'), 'aal2', 'admin_read', 'payouts_board', '{}') -> 'rows') >= 4);
+select test.throws('a field staff member cannot', format($s$select public.door(%L, 'aal2', 'va_read', 'payouts_board', '{}')$s$, test.id('apo_staff')), '%');
+select test.eq('the Airwallex functions are the server''s only', has_function_privilege('authenticated', 'public.server_payout_claim(uuid)', 'execute'), false);
+

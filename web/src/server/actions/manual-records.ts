@@ -1,26 +1,20 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { imageSniff } from '@/lib/file-sniff';
 // r48 size: a static import, not import(): each import() left a loader listing the target's chunks in every chunk
 // that holds this module (hundreds of copies in the Worker, scripts/worker-size.mjs)
 import { openAgreement } from '@/server/portal/agreement';
+import { fail, me } from './common';
 
 // Payments received outside the processor, signatures on paper and documents sent to sign (migration 0044), for
 // Admins and staff, through the staff door; the database decides who may do what (Admins; Finance within its single
 // limit for payments; customer service for rental documents signed on paper) and checks everything again.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const invalid = (fieldErrors: Record<string, string>, message = 'Check the highlighted fields.'): R<never> => ({ ok: false, code: 'invalid', message, fieldErrors });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const refresh = (paths: string[]) => { for (const p of paths) if (p.startsWith('/')) revalidatePath(p); };
 const MAX = 15_000_000;
 const cents = (v: string) => Math.round(Number(String(v).replace(/[$,\s]/g, '')) * 100);
@@ -166,16 +160,6 @@ export async function voidSignRequest(id: string, reason: string, paths: string[
     await door(user.id, 'ops_do', 'sign_request_void', { id, reason: reason.trim() }, aal);
     refresh(paths);
     return { ok: true, data: null };
-  } catch (e) { return fail(e); }
-}
-
-/** The owner's on-screen Form A or B: rendered, stored and opened for signature (the same document returns the open request). */
-export async function openOwnerFormAB(code: 'A' | 'B'): Promise<R<{ id: string; sha: string }>> {
-  try {
-    const { requireOwnerUser } = await import('@/server/owner/data');
-    const user = await requireOwnerUser();
-    const { openFormAB } = await import('@/server/sign-requests');
-    return { ok: true, data: await openFormAB(user.id, code) };
   } catch (e) { return fail(e); }
 }
 

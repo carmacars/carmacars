@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2, train3
 
 
 def build():
@@ -225,7 +226,7 @@ def build():
     g.steps([
         'Any change after signing makes a new version by itself. A change to the dates, the price, the car, the drivers or the coverage waits for the renter\'s signature: they get the link by email and text, and the card says "Agreement v3 waiting for signature".',
         f'{B("Resend the signing links")}, or press the button with their first name beside it to have them sign on your device.',
-        f'Fields still blank (a licence expiry, an insurer\'s policy number) are listed: type them and press {B("Save the missing fields")}. Check-out stops on a field a claim needs until it is filled or an Admin overrides.',
+        f'Fields still blank (a licence expiry, an insurer\'s policy number) are listed: type them and press {B("Save the missing fields")}. Check-in stops on a field a claim needs until it is filled or an Admin overrides.',
         'Every signature: a code to the signer\'s phone or email, the key terms initialled, three consents, a drawn signature.',
     ])
 
@@ -338,7 +339,7 @@ def build():
         f'A deposit taken in cash or by e-Transfer is given back the same way: the task Give the deposit back the way it came; then press {B("Returned")} with the reference or receipt number.',
     ])
 
-    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. Issue the Check-in statement first.')
+    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. Issue the final statement first.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
         'Tolls and tickets can take up to 7 days to come in. Inside that window the whole rest of the deposit is filled in as the hold-back, until the window ends. To give it back sooner, tick Release now anyway: a toll that comes in later is charged to the card on file.',
@@ -400,9 +401,18 @@ def build():
 
     g.task('Check a car out or in', 'Fleet, Sales and Customer service check cars out and in from the booking.')
     g.steps([
-        f'On a confirmed booking press {B("Check out (pickup)")}; on a booking on rent, {B("Check in (return)")}. Today lists the ones due, each with its button.',
+        f'On a confirmed booking press {B("Check in (pickup)")}; on a booking on rent, {B("Check out (return)")}. Today lists the ones due, each with its button.',
         'The checklist field staff use opens: readings (km and fuel or charge), the photo set with the plate and the gauges, damage close-ups and both signatures.',
         f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason.',
+    ])
+
+    g.task('Check in or out for a field person', 'A field person sends you the photos and the selfie (for example on WhatsApp). You enter the check-in (pickup) or check-out (return) for them, and they keep the credit.')
+    g.steps([
+        f'Open the booking. Under {B("Check-in, check-out and signing")} open {B("Check in with photos already taken")} (pickup) or {B("Check out with photos already taken")} (return).',
+        f'Under {B("Entering this for a field person")} pick their name. The list shows active field staff only.',
+        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned.',
+        f'Press {B("Check in on one screen")} or {B("Check out on one screen")}. The report shows the field person as the one who did it and you as the one who entered it; they get a notice.',
+        'The usual gates still apply: the deposit, the renter\'s signature on the check-in report and the tracker. Only an Admin can go past the deposit or the signature, with a reason. A job assigned to another field person cannot be entered for someone else: reassign it first.',
     ])
 
     g.task('Photo reviews after a return')
@@ -753,6 +763,8 @@ def build():
         f'Opening a renter\'s private details asks for a reason ({B("Open with a reason")}). It is kept in the access log.',
     ], shot=S('va-cs/07-renters-desktop', 210, 60, 1440, 300, pins=[(1, 1050, 143)]))
 
+    train2.va(g)
+    train3.va(g)
     g.reference(
         nav_rows=[('To do', 'Next up, your lanes with their timers, then every open task'),
                   ('Today at a glance', 'Pickups, returns, what is due'),

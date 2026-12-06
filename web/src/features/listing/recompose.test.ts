@@ -60,3 +60,14 @@ test('recomposePlain: the switch off gives back the plain file unchanged', () =>
   assert.equal(recomposePlain(img, { enhance: false }).img, img);
   assert.equal(recomposePlain(img, { enhance: false }).values, null);
 });
+
+// REQ-446 (and Abbas, Dec 6): the first photo (the cover, the side view) carries the model's name behind the car; other views do not.
+test('the cover studio view carries the model name in its room; a plain view and the cover shot order do not regress', async () => {
+  const { COVER_SHOT } = await import('./r48.ts');
+  assert.equal(COVER_SHOT, 'left', 'the first photo is the side view');
+  const plain = recomposeStudio(keyed(), COVER_SHOT, { adjust: null, enhance: false })!;
+  const named = recomposeStudio(keyed(), COVER_SHOT, { adjust: null, enhance: false, model: '2019 Mercedes-AMG GT C' })!;
+  assert.notDeepEqual(Buffer.from(named.backdrop.data), Buffer.from(plain.backdrop.data), 'the room has the name drawn in');
+  assert.notDeepEqual(Buffer.from(named.img.data), Buffer.from(plain.img.data));
+  assert.deepEqual(named.car, plain.car, 'the name never moves the car');
+});

@@ -1,6 +1,5 @@
 // r48 FE (3192): the cover letter of a dispute evidence pack, written per reason. Pure, for the PDF
-// (server/agreements/dispute-pack.ts), the fields staged in Stripe and the tests. Card network reason codes as Stripe
-// names them; the non-card variants (an e-Transfer or cash renter disputing a charge, insurer billing, a small claims court
+// (server/agreements/dispute-pack.ts) and the tests. Card network reason codes by their usual names; the non-card variants (an e-Transfer or cash renter disputing a charge, insurer billing, a small claims court
 // bundle) have their own letters.
 
 export type Reason = 'fraudulent' | 'unrecognized' | 'product_not_received' | 'credit_not_processed' | 'duplicate' | 'subscription_canceled' | 'product_unacceptable' | 'general';
@@ -16,12 +15,12 @@ export interface LetterInput {
    *  (and how many have a recording or transcript), and the photos stored with the condition reports */
   signature?: string | null; calls?: number; recordedCalls?: number; reportPhotos?: number
 }
-export interface Letter { title: string; paragraphs: string[]; stripe: Record<string, string> }
+export interface Letter { title: string; paragraphs: string[] }
 
 const m = (c: number | null | undefined) => `$${((c ?? 0) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const d = (iso: string | null) => (iso ? iso.slice(0, 10) : 'not recorded');
 
-/** Stripe's reason (or anything else) to the letter we write. */
+/** The dispute's reason (or anything else) to the letter we write. */
 export function reasonOf(r: string | null | undefined): Reason {
   const x = (r ?? '').toLowerCase();
   if (['fraudulent', 'unrecognized', 'product_not_received', 'credit_not_processed', 'duplicate', 'subscription_canceled', 'product_unacceptable'].includes(x)) return x as Reason;
@@ -53,39 +52,39 @@ export function coverLetter(i: LetterInput): Letter {
   const history = i.previousTrips || i.sameCardTrips ? `The same person has ${i.previousTrips} earlier completed rental(s) with us${i.sameCardTrips ? `, ${i.sameCardTrips} of them with this same card` : ''}, none disputed.` : '';
   const ch = chargesText(i);
   if (i.variant === 'insurer') {
-    return { title: `Insurer billing: booking ${i.bookingNumber}`, stripe: {}, paragraphs: [
+    return { title: `Insurer billing: booking ${i.bookingNumber}`, paragraphs: [
       `To the adjuster: this pack supports our invoice for the replacement rental of booking ${i.bookingNumber}.`, rental,
       'The insurer authorized the rental (the authorization letter and the claim number are in the exhibits); the daily rate, the days and the extras are on the invoice, with every message we exchanged.',
       ...ch, 'We ask that the balance be paid as invoiced.'] };
   }
   if (i.variant === 'small_claims') {
-    return { title: `Small claims bundle: CarmaCars v. ${i.renter}`, stripe: {}, paragraphs: [
+    return { title: `Small claims bundle: CarmaCars v. ${i.renter}`, paragraphs: [
       `This bundle supports a claim of ${m(i.amountCents)} against ${i.renter} for booking ${i.bookingNumber}.`, rental, proofOfPerson(i),
       ...ch, `Each charge was notified before it was billed and is unpaid. The exhibits are numbered in the order they are referred to: the signed rental agreement with its certificate of completion, the condition reports, the notices with their delivery records, the receipts and invoices, the Tracker readings and the messages. ${history}`.trim()] };
   }
   if (i.variant === 'etransfer_cash') {
-    return { title: `Charge dispute: booking ${i.bookingNumber}`, stripe: {}, paragraphs: [
+    return { title: `Charge dispute: booking ${i.bookingNumber}`, paragraphs: [
       `This pack answers the renter's dispute of the charges on booking ${i.bookingNumber}, paid by e-Transfer or cash (${i.paymentsCount} payment(s) recorded with their references).`, rental, proofOfPerson(i), ...ch,
       'Every charge is under a clause the renter signed, was notified before it was billed, and is supported by the evidence listed.'] };
   }
-  const base: Record<Reason, { title: string; lead: string; close: string; stripe: Record<string, string> }> = {
+  const base: Record<Reason, { title: string; lead: string; close: string }> = {
     fraudulent: { title: 'The cardholder made this rental', lead: 'The cardholder says they did not authorize this charge. They did: they booked, signed and picked up the car themselves, as the identity evidence shows.',
-      close: 'The person who rented, signed and drove the car is the cardholder.', stripe: {} },
+      close: 'The person who rented, signed and drove the car is the cardholder.' },
     unrecognized: { title: 'The cardholder will recognize this rental', lead: `The cardholder does not recognize the charge. It is their car rental from CarmaCars (booking ${i.bookingNumber}); the statement descriptor names CarmaCars and every receipt was emailed to them.`,
-      close: 'The charge is the rental and its signed charges, described on the receipts the cardholder received.', stripe: {} },
+      close: 'The charge is the rental and its signed charges, described on the receipts the cardholder received.' },
     product_not_received: { title: 'The rental was provided', lead: 'The cardholder says the service was not received. The car was handed over to them and driven for the whole rental, as the records in the exhibits show.',
-      close: 'The service, the car rental, was provided in full.', stripe: { 'evidence[service_date]': d(i.handedOver ?? i.from) } },
+      close: 'The service, the car rental, was provided in full.' },
     credit_not_processed: { title: 'No credit is owed', lead: `The cardholder says a credit was not processed. ${i.refundsCents > 0 ? `${m(i.refundsCents)} was refunded already (the refund is in the exhibits); ` : ''}No further credit is owed under the rental agreement: the deposit was applied only to the charges below, each under a signed clause.`,
-      close: 'The cancellation and refund terms were accepted when signing; the amounts kept follow them.', stripe: { 'evidence[refund_refusal_explanation]': 'The amounts kept are charges under clauses of the signed rental agreement, each notified before billing with its evidence; any refund owed was made.' } },
+      close: 'The cancellation and refund terms were accepted when signing; the amounts kept follow them.' },
     duplicate: { title: 'The charges are not duplicates', lead: 'The cardholder says they were charged twice. Each charge is separate: the rental and its deposit, and each later charge with its own clause, notice and evidence, as listed below.',
-      close: 'No amount was charged twice.', stripe: { 'evidence[duplicate_charge_explanation]': 'Each payment is a separate item of the same rental (the rental, the deposit taken for signed charges, a later charge), listed with its clause and notice.' } },
+      close: 'No amount was charged twice.' },
     subscription_canceled: { title: 'A single rental, not a subscription', lead: 'The cardholder says a subscription was cancelled. This is one rental of fixed dates, with its later charges under the signed agreement; nothing renews by itself.',
-      close: 'There was nothing to cancel: the rental ran its dates.', stripe: { 'evidence[cancellation_rebuttal]': 'One rental of fixed dates under a signed agreement; nothing renews automatically.' } },
+      close: 'There was nothing to cancel: the rental ran its dates.' },
     product_unacceptable: { title: 'The car was as described', lead: 'The cardholder says the service was not as described. The car was checked and photographed at pickup with the cardholder, who signed the report, and drove it for the rental.',
-      close: 'The rental was provided as agreed and signed for.', stripe: {} },
-    general: { title: 'The rental and its charges', lead: 'This pack shows the rental, the signed agreement and every charge with its clause, notice and evidence.', close: 'Every charge follows the agreement the cardholder signed.', stripe: {} }
+      close: 'The rental was provided as agreed and signed for.' },
+    general: { title: 'The rental and its charges', lead: 'This pack shows the rental, the signed agreement and every charge with its clause, notice and evidence.', close: 'Every charge follows the agreement the cardholder signed.' }
   };
   const b = base[reason];
   const paragraphs = [b.lead, rental, proofOfPerson(i), ...ch, history, b.close].filter(Boolean);
-  return { title: `${b.title} (reason: ${reason.replace(/_/g, ' ')})`, paragraphs, stripe: { ...b.stripe, 'evidence[uncategorized_text]': paragraphs.join('\n').slice(0, 20000) } };
+  return { title: `${b.title} (reason: ${reason.replace(/_/g, ' ')})`, paragraphs };
 }

@@ -43,7 +43,7 @@ export function Preferences({ prefs, marketing, marketingText }: { prefs: Notice
     <div className="stack-lg">
       <div className="stack">
         <label className="check">
-          <input type="checkbox" checked={mk} onChange={(e) => { const v = e.target.checked; setMk(v); a.run(() => setMarketing(v), () => router.refresh()); }} />
+          <input type="checkbox" role="switch" className="switch" checked={mk} onChange={(e) => { const v = e.target.checked; setMk(v); a.run(() => setMarketing(v), () => router.refresh()); }} />
           <span><b>CarmaCars offers and news by email.</b> {marketingText}</span>
         </label>
         <p className="small muted">Booking, payment and safety messages are always sent.</p>
@@ -53,8 +53,8 @@ export function Preferences({ prefs, marketing, marketingText }: { prefs: Notice
           {mutable.map((p) => (
             <div key={p.code}>
               <span>{prefLabel(p.code, p.subject)}</span>
-              <label className="check"><input type="checkbox" checked={p.email_enabled} onChange={(e) => a.run(() => setPreference(p.code, e.target.checked, p.in_app_enabled), () => router.refresh())} /><span>Email</span></label>
-              <label className="check"><input type="checkbox" checked={p.in_app_enabled} onChange={(e) => a.run(() => setPreference(p.code, p.email_enabled, e.target.checked), () => router.refresh())} /><span>Here</span></label>
+              <label className="check"><input type="checkbox" role="switch" className="switch" checked={p.email_enabled} onChange={(e) => a.run(() => setPreference(p.code, e.target.checked, p.in_app_enabled), () => router.refresh())} /><span>Email</span></label>
+              <label className="check"><input type="checkbox" role="switch" className="switch" checked={p.in_app_enabled} onChange={(e) => a.run(() => setPreference(p.code, p.email_enabled, e.target.checked), () => router.refresh())} /><span>Here</span></label>
             </div>
           ))}
         </div>

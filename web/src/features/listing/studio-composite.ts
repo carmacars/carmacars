@@ -2,7 +2,7 @@
 // its own edges with its contact shadow (subject-frame.ts frameRgba), placed at its view's target (STUDIO_FRAME: the same
 // size and place for every car), and drawn on the dealership room the site draws itself (showroom.ts: the CarmaCars sign on
 // the wall, the polished floor with the car's reflection). The owner's spec (5080): every background is identical across
-// all photos and all cars, so the room carries no car name and is never redrawn by Gemini. Pure: unit tested in
+// all photos and all cars (except the cover, which carries its model's name: REQ-446), never redrawn by Gemini. Pure: unit tested in
 // studio-gate.test.ts.
 import { ROOM, composeShowroom, showroomBackdrop } from './showroom.ts';
 import { adjustPlace, frameRgba, placeSubject, type Adjust, type Rgba } from './subject-frame.ts';
@@ -27,13 +27,16 @@ export interface Composite {
 
 /** The keyed car (`cut`: RGBA, the background transparent, ROOM size or any size) on the dealership at its view's place. null
  *  when no car could be framed. REQ-445: `adjust` moves and sizes the car from that place (staff's "Move the car"). */
-export function composeStudio(cut: Rgba, shot: string, adjust: Adjust | null = null): Composite | null {
+export function composeStudio(cut: Rgba, shot: string, adjust: Adjust | null = null, model: string | null = null): Composite | null {
   const f = frameRgba(cut);
   if (!f) return null;
   const W = ROOM.width, H = ROOM.height;
   const place = adjustPlace(placeSubject(f, W, H, fitFor(shot)), adjust, W, H);
   const top = H - place.bottom - place.height;
-  const backdrop = showroomBackdrop();
+  // REQ-446, REQ-768 follow-up: the cover (the first photo, the side view) carries the model's name behind the car, under the logo,
+  // fitted inside the frame (showroom.ts nameBox); every other view keeps the plain room. The name is fixed by the model, not by
+  // where the car stands, so the cards' plate and a moved car stay the same room.
+  const backdrop = showroomBackdrop(model ? { model, cover: true } : {});
   const img = composeShowroom({ ...f.image, ground: f.ground }, place, {}, backdrop);
   const carW = place.width * (1 - 2 * f.side), carH = place.height * (1 - f.ground);
   return { img, backdrop, layer: carLayer(f.image, place.left, top, place.width, place.height, W, H),

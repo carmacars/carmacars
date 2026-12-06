@@ -34,7 +34,7 @@ export function LeadPage({ d, base, chatHref, context, renterLink = true }: { d:
           <LeadActions lead={d} admin={d.admin} people={d.people} phonePeople={d.phone_people} />
         </Card>
         {!d.admin && <SalesSteps />}
-        {d.type === 'owner' && !d.handled_at && <OwnerLeadSteps lead={d.id} steps={d.owner_steps ?? {}} />}
+        {d.type === 'owner' && !d.handled_at && <OwnerLeadSteps lead={d.id} steps={d.owner_steps ?? {}} portal={base.startsWith('/admin') ? '/admin' : '/staff'} />}
         {context && <Card title="The person: everything we know" testId="lead-person"><RenterContext c={context} portal={base.startsWith('/admin') ? '/admin' : '/staff'} renterLink={renterLink} /></Card>}
         {(d.message || form.length > 0) && <Card title="What they wrote" testId="lead-form">
           {d.message && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{d.message}</p>}

@@ -37,7 +37,7 @@ export function formatFor(schema: Record<string, unknown> | undefined): Record<s
 /** One chat turn on Ollama (/api/chat, no streaming). A schema Ollama refuses is asked again in plain JSON mode. */
 export function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
   if (!c.priority) return ollamaNow(base, model, c, timeoutMs, f);
-  return llmLane.run(c.priority, () => ollamaNow(base, model, c, timeoutMs, f), (message): ChatOut => ({ ok: false, reason: 'unavailable', message }));
+  return llmLane.run(c.priority, () => ollamaNow(base, model, c, timeoutMs, f), (message): ChatOut => ({ ok: false, reason: 'unavailable', message }), `${model}|${c.images?.length ? 'image' : 'text'}`);
 }
 
 async function ollamaNow(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch): Promise<ChatOut> {

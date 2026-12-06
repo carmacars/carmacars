@@ -197,7 +197,7 @@ export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[
               <option value="insurer">The rental and the fees</option><option value="split">The rental only</option></select></label>
         </div>
         <label className="ins-line__tax" data-testid="ins-bypass-label">
-          <input type="checkbox" checked={bypass} disabled={outside} onChange={(e) => setF((x) => ({ ...x, bypass: e.target.checked ? 'yes' : 'no' }))} data-testid="ins-bypass" />
+          <input type="checkbox" role="switch" className="switch" checked={bypass} disabled={outside} onChange={(e) => setF((x) => ({ ...x, bypass: e.target.checked ? 'yes' : 'no' }))} data-testid="ins-bypass" />
           Off the calendar and owner notices{outside ? ': always, for a car not in the fleet' : ''}</label>
         {field('notes', 'Notes', { wide: true })}
       </section>

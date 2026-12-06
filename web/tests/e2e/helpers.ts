@@ -39,34 +39,6 @@ export async function noOverflow(page: Page) {
   expect(over, `horizontal overflow in px; past the edge: ${wide.join(' | ') || 'none found'}`).toBeLessThanOrEqual(0);
 }
 
-/** r46: an open pop-up (dialog, sheet, panel) fits the phone: the panel inside the window, and nothing in it past either
- *  side (a long word, a link, a row of buttons). The page's own overflow check cannot see it: a modal dialog and a fixed
- *  panel never widen the page, they run off the screen. Names the elements past the edge. */
-export async function panelFits(page: Page, panel: Locator) {
-  await expect(panel).toBeVisible();
-  const { box, wide } = await panel.evaluate((root) => {
-    const w = window.innerWidth;
-    const r = root.getBoundingClientRect();
-    const name = (e: Element) => `${e.tagName.toLowerCase()}${e.getAttribute('class') ? '.' + String(e.getAttribute('class')).trim().split(/\s+/).join('.') : ''} ${Math.round(e.getBoundingClientRect().left)}..${Math.round(e.getBoundingClientRect().right)} "${(e.textContent ?? '').trim().slice(0, 30)}"`;
-    const wide = [...root.querySelectorAll('*')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > w + 0.5 || b.left < -0.5) && !e.closest('[aria-hidden="true"]'); })
-      .filter((e, _i, all) => !all.some((o) => o !== e && e.contains(o))).slice(0, 5).map(name);
-    return { box: r.left >= -0.5 && r.right <= w + 0.5 ? null : `the panel ${Math.round(r.left)}..${Math.round(r.right)} in ${w}`, wide };
-  });
-  expect(box, 'the panel inside the window').toBeNull();
-  expect(wide, 'nothing inside the panel past the edge').toEqual([]);
-}
-
-/** r46: each label of a portal's top row stays inside its own button (it wraps), so none runs over its neighbours. */
-export async function labelsInButtons(page: Page) {
-  const out = await page.evaluate(() => [...document.querySelectorAll('.hd-act')].filter((b) => (b as HTMLElement).offsetParent && !b.closest('.hd-more:not(.is-open) .hd-more__panel')).map((b) => {
-    const l = b.querySelector('.hd-lbl'); if (!l) return null;
-    const br = b.getBoundingClientRect(); const lr = l.getBoundingClientRect();
-    if (lr.width <= 1) return null; // a label shown to screen readers only
-    return lr.left < br.left - 0.5 || lr.right > br.right + 0.5 ? `"${l.textContent}" ${Math.round(lr.left)}..${Math.round(lr.right)} in ${Math.round(br.left)}..${Math.round(br.right)}` : null;
-  }).filter(Boolean));
-  expect(out, 'top row labels past their button').toEqual([]);
-}
-
 /** Accepts the cookie banner so it does not cover what a test clicks. */
 export async function acceptCookies(page: Page) {
   const b = page.getByRole('button', { name: 'Necessary only' }).first();
@@ -84,8 +56,6 @@ export async function phoneGatePassed(page: Page, baseURL: string) {
   const exp = Math.floor(Date.now() / 1000) + 90 * 86400;
   await page.context().addCookies([{ name: 'cc_vid', value: vid, url: baseURL }, { name: 'cc_pg', value: `${vid}.${exp}`, url: baseURL }]);
 }
-
-export const PUBLIC_PAGES = ['/', '/cars', '/cars/mercedes-benz-c300', '/cars/tesla-model-3', '/cars/toyota/corolla', '/cars/toyota/corolla/2023', '/cars/volkswagen/jetta/2020/sportline', '/how-it-works', '/requirements', '/delivery', '/faq', '/contact', '/terms', '/privacy', '/cancellation-policy', '/list-your-car', '/investors', '/sign-in', '/create-account', '/reset-password', '/update-password', '/book', '/book/mercedes-benz-c300', '/book/sent/R-000001'];
 
 /** The text of a PDF, one string with the whitespace collapsed (pdf.js, as the toll notices use it). */
 export async function pdfText(body: Buffer | Uint8Array): Promise<string> {
@@ -136,37 +106,11 @@ export async function fillYmm(page: Page, prefix: string, c: { year: string; mak
   } else await model.fill(c.model);
 }
 
-/** The car's year, make and model by hand on staff Add a car, whatever the decoder answered: decoded, Edit and type
- *  them; not decoded, choose them from the lists. */
-export async function carByHand(page: Page, prefix: string, c: { year: string; make: string; model: string }) {
-  const sum = page.getByTestId(`${prefix}-summary`);
-  const fb = page.getByTestId(`${prefix}-ymm`);
-  await expect(sum.or(fb)).toBeVisible({ timeout: 90_000 });
-  if (await sum.isVisible()) {
-    await page.getByTestId(`${prefix}-edit`).click();
-    await page.getByTestId(`${prefix}-edit-year`).fill(c.year);
-    await page.getByTestId(`${prefix}-edit-make`).fill(c.make);
-    await page.getByTestId(`${prefix}-edit-model`).fill(c.model);
-  } else await fillYmm(page, prefix, c);
-}
-
 /** One tap on a colour swatch. */
 export async function tapColour(page: Page, prefix: string, colour: string) {
   await page.getByTestId(`${prefix}-colour`).locator('label', { hasText: new RegExp(`^${colour}$`) }).click();
 }
 
-/** The day's AI allowance is shared by the whole site: the usage guard tests (assistant-usage.spec.ts) push it to the
- *  cap for a while, and a car added meanwhile keeps its plain copy (the search job claims nothing past the cap). Those
- *  tests take this lock alone; the tests that wait for a car's AI copy take it shared. A session lock on its own
- *  connection, released when the connection ends. */
-export async function aiAllowanceLock(mode: 'alone' | 'shared'): Promise<() => Promise<void>> {
-  const c = db();
-  await c.unsafe(mode === 'alone' ? 'select pg_advisory_lock(73110087)' : 'select pg_advisory_lock_shared(73110087)');
-  return async () => { await c.end(); };
-}
-
-/** The renter's licence on file (front, back, selfie and an expiry after the return), as the licence step leaves it
- *  (0130): needed before an offer is accepted. Call it once the request exists (requested or offered). */
 /** A finished e-signature session (migration 0154) for a signer signed through the database functions: the code, the
  *  reading, the five initials, the consents and a drawn signature. Returns the signature's path, which the signing
  *  function must be given as the drawn signature. */
@@ -228,9 +172,6 @@ export async function drawOn(page: Page, pad: Locator, points = 24) {
   await page.mouse.up();
 }
 
-/** The signature that holds up (migration 0154), on any signing page: the code (shown on the page by the local fake
- *  line), the reading, each key term initialled, each consent, the drawn signature; resolves once the page's Sign
- *  button may be pressed. */
 /** REQ-186 (5420): the full name in its own field (the signature itself is drawn), saved when the field is left. */
 export async function signFullName(flow: Locator, name?: string, stayInField = false) {
   const f = flow.getByTestId('esign-full-name');
@@ -349,25 +290,6 @@ export async function completeAgreementDetails(page: Page, o: { address?: string
   }
 }
 
-
-/** A complete signing session for the documents (migration 0193: every signature on the site goes through one), as
- *  the signer would make it on screen: the code, the documents read, the initials and consents the documents need,
- *  the drawn signature. Returns the signature's path (the drawn_signature to sign with). */
-export async function readyDocumentsEsign(sql: ReturnType<typeof db>, signerId: string, documents: Array<{ kind: string; ref: string; title: string; sha256: string }>): Promise<string> {
-  const [s] = await sql`select (public.server_esign_start(${sql.json({ context: 'documents', signer_ref: signerId, ip: '203.0.113.9', user_agent: 'e2e', documents })}) ->> 'id') id`;
-  const id = s!.id as string;
-  await sql`select public.server_esign_code_set(${id}::uuid, 'email', ${'d'.repeat(64)})`;
-  await sql`select public.server_esign_code_check(${id}::uuid, ${'d'.repeat(64)})`;
-  await sql`select public.server_esign_step(${id}::uuid, 'viewed', '{}')`;
-  const [need] = await sql`select required_initials i, required_consents c from esign_sessions where id = ${id}::uuid`;
-  for (const k of need!.i as string[]) await sql`select public.server_esign_step(${id}::uuid, 'initial', ${sql.json({ code: k, path: `esign/${id}/initials-${k}.png` })})`;
-  for (const k of need!.c as string[]) await sql`select public.server_esign_step(${id}::uuid, 'consent', ${sql.json({ code: k, text: 'I agree' })})`;
-  const path = `esign/${id}/signature.png`;
-  await sql`select public.server_esign_step(${id}::uuid, 'signature', ${sql.json({ method: 'drawn', path })})`;
-  await sql`select public.server_esign_step(${id}::uuid, 'full_name', jsonb_build_object('full_name', (select signer_name from esign_sessions where id = ${id}::uuid)))`;
-  return path;
-}
-
 /** The owner application's first step (0344): the name, mobile and email, then the car later (the tests that follow add
  *  the car on the vehicles step). Nothing when the step is not shown (an owner on file). */
 export async function applyStart(page: Page, o: { first: string; last: string; phone: string; email?: string }) {
@@ -379,41 +301,6 @@ export async function applyStart(page: Page, o: { first: string; last: string; p
   if (o.email && await start.getByTestId('apply-email').isEditable()) await start.getByTestId('apply-email').fill(o.email);
   await start.getByTestId('apply-start-later').click();
   await page.getByTestId('apply-you').waitFor();
-}
-
-/** Sets a date field (Release 27's shared DateInput: the calendar in a popover, a text box that takes a typed date) by its label.
- * `date` is YYYY-MM-DD, or YYYY-MM-DDTHH:MM for a date and time. With `calendar`, the day is clicked in the open calendar instead. */
-export async function pickDate(page: Page, label: string | RegExp, date: string, opts: { calendar?: boolean; scope?: Page | Locator } = {}) {
-  const scope = opts.scope ?? page;
-  const field = scope.getByLabel(label, { exact: typeof label === 'string' }).first();
-  if (!opts.calendar) { await field.fill(date); await field.blur(); return; }
-  const [day, time] = date.split('T');
-  await field.locator('xpath=ancestor::div[contains(@class,"dp")][1]').getByRole('button', { name: 'Open calendar' }).click();
-  const pop = page.getByRole('dialog', { name: 'Choose a date' }).filter({ visible: true });
-  await clickDay(pop, day!);
-  if (time) { await pop.getByLabel('Time').selectOption(time); await pop.getByRole('button', { name: 'Done' }).click(); }
-}
-
-/** Moves a calendar to the month of `day` (YYYY-MM-DD) and presses it. */
-async function clickDay(pop: Locator, day: string) {
-  const cell = pop.locator(`[data-date="${day}"]`);
-  const want = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
-  for (let i = 0; i < 120 && !(await cell.count()); i++) {
-    const shown = await pop.locator('.cal__title').first().innerText();
-    const d = new Date(`${shown} 1 12:00 UTC`);
-    const have = d.getUTCFullYear() * 12 + d.getUTCMonth() + 1;
-    await pop.getByRole('button', { name: want < have ? 'Previous month' : 'Next month' }).first().click();
-  }
-  await cell.first().click();
-}
-
-/** Sets a DateRangePicker by its quick range (`today`, `7`, `30`, `90`) or by two days picked in its calendar. */
-export async function pickRange(page: Page, label: string, to: { quick: string } | { from: string; to: string }) {
-  await page.getByRole('button', { name: new RegExp(label) }).click();
-  const pop = page.getByRole('dialog', { name: new RegExp(`Choose ${label.toLowerCase()}`) }).filter({ visible: true });
-  if ('quick' in to) { await pop.getByTestId(`dpr-${to.quick}`).click(); return; }
-  await clickDay(pop, to.from);
-  await clickDay(pop, to.to);
 }
 
 /** r41 (2541): credit card coverage needs a card from the list that covers the car, and the tick to pay with it. Picks the
@@ -444,53 +331,6 @@ export async function chooseCardCoverage(page: import('@playwright/test').Page) 
   await page.getByTestId('coverage-card-ack').check();
 }
 
-/** A phone number no other test uses: since R48 SEO a new lead with the phone of a recent open lead is merged into it
- *  (lead_auto_merge), so a fixed number shared across specs moved this test's lead and its task onto another one. */
-export function uniquePhone(): string {
-  const n = String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
-  return `289-${n.slice(0, 3).replace(/^[01]/, '5')}-${n.slice(3)}`;
-}
-
-/** 3701 (release 50): the public site shows only studio renders that passed the studio gate, and never an example car's
- *  photos. A test that needs a car with photos on the site takes the `pick`-th published seed car (by slug; r48-an.spec
- *  takes the first, so pick from 1), makes it a real car and gives it a live render of every standard view (the seed's
- *  own drawings), then asks for the public rebuild. The returned function puts the car back as the seed had it. */
-export async function studioCar(sql: ReturnType<typeof db>, pick: number, baseURL?: string): Promise<{ id: string; slug: string; restore: () => Promise<void> }> {
-  const [car] = await sql`select v.id, l.slug from vehicles v join vehicle_listings l on l.vehicle_id = v.id and l.status = 'published'
-                           where v.is_sample and exists (select 1 from vehicle_photos p where p.vehicle_id = v.id and p.processed_path like 'vehicles/%-side.svg')
-                           order by l.slug offset ${pick} limit 1`;
-  if (!car) throw new Error('the seed has no published car with photos');
-  const id = car.id as string;
-  const gate = sql`jsonb_build_object('state', 'done', 'spec', app.photo_r48_spec(), 'gate', jsonb_build_object('pass', true, 'spec', app.photo_r48_spec(), 'reasons', '[]'::jsonb))`;
-  await sql`update vehicles set is_sample = false where id = ${id}`;
-  await sql`delete from vehicle_photos where vehicle_id = ${id} and r48`;
-  await sql`insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, r48, ai_generated, background_status, plate_status, sort_order, r45, width, height)
-            select ${id}, a, a, 'vehicles/original/e2e/' || a || '.jpg',
-                   coalesce((select processed_path from vehicle_photos where vehicle_id = ${id} and shot_type = a and not r48 limit 1),
-                            (select processed_path from vehicle_photos where vehicle_id = ${id} and shot_type = 'left' and not r48 limit 1)),
-                   'approved', true, true, true, 'done', 'not_visible', -100, ${gate}, 1800, 1200
-              from unnest(app.photo_r45_angles()) a`;
-  await sql`select app.listing_cache_refresh(array[${id}::uuid])`;
-  await rebuild(baseURL);
-  return { id, slug: car.slug as string, restore: async () => {
-    await sql`delete from vehicle_photos where vehicle_id = ${id} and r48`;
-    await sql`delete from site_cutouts where vehicle_id = ${id}`;
-    await sql`delete from photo_render_notified where vehicle_id = ${id}`;
-    await sql`update vehicles set is_sample = true where id = ${id}`;
-    await sql`select app.listing_cache_refresh(array[${id}::uuid])`;
-    await rebuild(baseURL);
-  } };
-}
-/** The public rebuild (the fleet page is kept an hour), with the listing worker's token. */
-async function rebuild(baseURL?: string) {
-  if (!baseURL) return;
-  const request = await (await import('@playwright/test')).request.newContext({ baseURL });
-  const env = (await import('node:fs')).readFileSync(path.join(process.cwd(), '.env.local'), 'utf8');
-  const token = (await import('node:crypto')).createHmac('sha256', /^LINK_SIGNING_KEY=(.*)$/m.exec(env)![1]!.trim()).update('carmacars-listing-worker-v1').digest('hex');
-  await request.post('/api/jobs/public-rebuild', { headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, data: {} });
-  await request.dispose();
-}
-
 /** R50 hotfix: a portal's top bar keeps the bell and the account menu; Profile, Academy, the assistant, What's new, the
  *  guide, Guide me, Report a bug and Sign out are inside the menu. Opens it. REQ-158: in Admin and staff those items are
  *  the Menu button. On a portal page (Admin, staff, owner,
@@ -504,4 +344,34 @@ export async function openAccountMenu(page: Page) {
   else if (!(await btn.isVisible().catch(() => false))) return;
   if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Hotfix (blank white car-card buttons): every button and button-like link must show its text in a colour that reads on
+ *  the colour behind it. Walks up from each control to the first opaque background, so a white-on-white pill (text
+ *  inherited from a dark section) fails. Controls that sit off-screen in a rail are checked too (axe skips them). */
+export async function controlsLegible(page: Page, root = 'body') {
+  const bad = await page.evaluate((sel) => {
+    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+    const lum = (c: { r: number; g: number; b: number }) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+    const bgOf = (el: Element) => { let base = { r: 255, g: 255, b: 255 }; const stack: Element[] = []; for (let e: Element | null = el; e; e = e.parentElement) stack.push(e);
+      for (const e of stack.reverse()) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a) }; } return base; };
+    const out: string[] = [];
+    for (const el of document.querySelectorAll(`${sel} button, ${sel} [role="button"], ${sel} a.btn, ${sel} a[class*="btn"]`)) {
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width < 8 || r.height < 8) continue;
+      if ((el as HTMLButtonElement).disabled) continue;
+      const clip = el.closest('.vh, .sr-only, [aria-hidden="true"]'); if (clip) continue;
+      const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const visible = [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim()) || [...el.querySelectorAll('*')].some((n) => !n.closest('.vh, .sr-only') && [...n.childNodes].some((t) => t.nodeType === 3 && (t.textContent ?? '').trim()));
+      const label = el.getAttribute('aria-label') || el.getAttribute('title');
+      const name = `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(' ')[0]} "${(text || label || '').slice(0, 30)}"`;
+      if (!visible && !el.querySelector('svg, img') && !label) { out.push(`${name} has no visible label`); continue; }
+      if (!visible) continue; // an icon button: its glyph colour is checked by axe
+      const fg = parse(cs.color), bg = bgOf(el); if (!fg) continue;
+      const a = lum({ r: fg.r, g: fg.g, b: fg.b }), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (ratio < 3) out.push(`${name} contrast ${ratio.toFixed(2)} (${cs.color} on rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}))`);
+    }
+    return out;
+  }, root);
+  expect(bad, 'buttons whose text cannot be read').toEqual([]);
 }

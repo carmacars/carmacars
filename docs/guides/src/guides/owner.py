@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2
 
 
 def build():
@@ -297,6 +298,7 @@ def build():
         f'Press {B("Give exit notice")}. The car\'s page then shows its exit date.',
     ])
 
+    train2.owner(g)
     g.reference(
         nav_rows=[('Home', 'Next thing to do, your cars, money, next debit'),
                   ('Vehicles', 'Each car: terms, checklist, uploads, photos, Leaving'),

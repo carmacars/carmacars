@@ -218,7 +218,7 @@ export function PartnerFields({ document: docId, version, saved, partners }: { d
           </div>))}
       </div>
 
-      <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} data-testid="pa-active" />
+      <label className="check"><input type="checkbox" role="switch" className="switch" checked={active} onChange={(e) => setActive(e.target.checked)} data-testid="pa-active" />
         <span>Use for bookings: the renter signs it with our rental agreement{saved ? ` (${saved.counts.open} waiting, ${saved.counts.signed} signed so far)` : ''}</span></label>
       <p className="ad-actions">
         <button type="button" className="btn btn--primary" disabled={pending || !!why} aria-busy={pending || undefined} aria-describedby="why-pa-save" onClick={save} data-testid="pa-save">{pending ? 'Saving' : 'Save the fields'}</button>

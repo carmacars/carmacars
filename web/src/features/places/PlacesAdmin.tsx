@@ -36,7 +36,7 @@ export function PlaceSettings({ o }: { o: PlacesOverview }) {
   const s = o.settings;
   const [v, setV] = useState({ reach: String(s.place_delivery_reach_km), cap: String(s.place_db_cap_mb), notice: s.sale_disclaimer });
   const sw = (k: keyof PlacesOverview['settings'], label: string, help: string) => (
-    <label className="check" key={k}><input type="checkbox" checked={!!s[k]} disabled={pending} onChange={(e) => run('place_settings_save', { [k]: e.target.checked }, 'Saved.')} data-testid={`ps-${k}`} />
+    <label className="check" key={k}><input type="checkbox" role="switch" className="switch" checked={!!s[k]} disabled={pending} onChange={(e) => run('place_settings_save', { [k]: e.target.checked }, 'Saved.')} data-testid={`ps-${k}`} />
       <span>{label}<span className="xs muted" style={{ display: 'block' }}>{help}</span></span></label>);
   return (
     <div className="stack" data-testid="place-settings">
@@ -66,7 +66,7 @@ export function PlaceRegions({ o }: { o: PlacesOverview }) {
       <div className="ad-scroll"><table className="ad-table"><thead><tr><th scope="col">Region</th><th scope="col">Places</th><th scope="col">Loaded</th><th scope="col">Pages</th></tr></thead><tbody>
         {o.regions.map((r) => <tr key={r.code}><td>{r.name} <span className="muted xs">{r.code}</span></td><td className="num">{r.places.toLocaleString('en-CA')}</td>
           <td className="small">{r.loaded_at ? r.loaded_at.slice(0, 10) : r.skipped ?? 'Not yet'}</td>
-          <td><label className="check"><input type="checkbox" checked={r.enabled} disabled={pending} onChange={(e) => run('place_settings_save', { region: r.code, enabled: e.target.checked }, `${r.name} ${e.target.checked ? 'on' : 'off'}.`)} /> <span className="vh">Pages for {r.name}</span></label></td></tr>)}
+          <td><label className="check"><input type="checkbox" role="switch" className="switch" checked={r.enabled} disabled={pending} onChange={(e) => run('place_settings_save', { region: r.code, enabled: e.target.checked }, `${r.name} ${e.target.checked ? 'on' : 'off'}.`)} /> <span className="vh">Pages for {r.name}</span></label></td></tr>)}
       </tbody></table></div>
       <Msg r={res} />
     </div>
@@ -106,7 +106,7 @@ function TermRow({ t, run, pending }: { t: PlacesOverview['terms'][number]; run:
       <div className="field ad-field"><label className="label" htmlFor={`${id}-p`}>As searched</label><input className="input" id={`${id}-p`} value={v.phrase} onChange={(e) => setV({ ...v, phrase: e.target.value })} /></div>
       <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-n`}>What is true about it (tokens allowed)</label><textarea className="input ad-textarea" id={`${id}-n`} rows={2} value={v.intent_note} onChange={(e) => setV({ ...v, intent_note: e.target.value })} /></div>
       <div className="field ad-field"><label className="label" htmlFor={`${id}-c`}>Synonym of (empty: its own pages)</label><input className="input" id={`${id}-c`} value={v.canonical_slug} onChange={(e) => setV({ ...v, canonical_slug: e.target.value })} /></div>
-      <label className="check"><input type="checkbox" checked={v.is_active} onChange={(e) => setV({ ...v, is_active: e.target.checked })} /> <span>On</span></label>
+      <label className="check"><input type="checkbox" role="switch" className="switch" checked={v.is_active} onChange={(e) => setV({ ...v, is_active: e.target.checked })} /> <span>On</span></label>
       <p><button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('place_term_save', { slug: t.slug, ...v }, `${v.title} saved.`)}>Save</button></p>
     </div>
   );

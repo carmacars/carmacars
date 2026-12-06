@@ -149,7 +149,7 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
               );
             })}
           </fieldset>
-          <label className="switch ecalc__ins"><input type="checkbox" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} data-testid="ecalc-insurance" /><span>Just cheaper insurance</span></label>
+          <label className="switch ecalc__ins"><input type="checkbox" role="switch" className="switch" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} data-testid="ecalc-insurance" /><span>Just cheaper insurance</span></label>
         </div>
 
         <div className="ecalc__out on-dark" aria-live="polite" data-testid="ecalc-result" data-guide="ecalc-result">

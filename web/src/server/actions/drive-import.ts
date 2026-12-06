@@ -1,23 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { kickDriveImport } from '@/server/drive-import';
 import { parseDriveLink } from '@/features/drive-import/drive-folder';
 import type { ImportView, RunRow, CarOption } from '@/features/drive-import/types';
+import { fail, me } from './common';
 
 // Import photos from a Google Drive link (migration 0760), through the staff door's ops calls: the same for an Admin and for
 // Fleet and customer service staff; the database decides who may (app.drive_import_may) and does the work in steps of the
 // Worker (src/server/drive-import.ts). Starting, confirming and trying again start a step right after the response.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 /** `vehicleId`: this car's photos; empty: a whole folder tree, matched to cars on the next screen. */
 export async function driveImportStart(link: string, vehicleId: string | null, submit: boolean): Promise<R<{ id: string; status: string; existing: boolean }>> {
