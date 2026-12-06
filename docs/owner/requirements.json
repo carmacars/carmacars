@@ -8974,5 +8974,65 @@
     "done_when": "a deploy run takes under 30 minutes; a red run on a release branch is fixed and re-run by the AI without a person, up to 3 tries; the same review and fix steps run on every Almash build.",
     "proof": "docs/testing.md (review, what was kept and why, before and after); .github/workflows/ci.yml (4 browser jobs, ai-review, ai-fix; deploy needs ai-review), audits.yml (nightly page audits), .github/ai/review.md, .github/ai/fix.md, scripts/ai-guard.sh, scripts/check-test-budget.mjs",
     "test": "scripts/check-test-budget.mjs; scripts/ai-guard.sh; the kept database suite and unit suite run locally; first live AI review and AI fix: GAP until the CLAUDE_CODE_OAUTH_TOKEN secret is added"
+  },
+  {
+    "id": "REQ-785",
+    "title": "Googlebot never meets a server error",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6",
+    "owner_quote": "\"Monitoring google bigquery is very important so that u can make sure that the Google bots r never hitting server errors so that their bot traffic for our sites increases\"",
+    "rule": "Googlebot (and Bingbot) never get a 5xx or a timeout from any CarmaCars or Almash site. Every crawler answer is counted, any server error opens a self-healing incident that runs a known fix or escalates to the Admins with the failing pages, and the Admin shows the last 24 hours and 14 days. Search Console data goes to BigQuery for each property, inside the free tier.",
+    "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
+    "proof": "branch claude/project-thread-8204ig (not on main, not live): docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card \"Search engine crawlers\" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)",
+    "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
+  },
+  {
+    "id": "REQ-786",
+    "title": "Hands-on practice runs per role in the academy, required before the portal opens",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 (02:40 and 02:41 Toronto Dec 5 evening)",
+    "owner_quote": "\"Different staff members will have to have different dummy or practice walkthroughs. So figure that out per employee, because not everybody learns by quizzes. Some people learn by actually just doing.\"",
+    "rule": "each role path (customer service, Sales in person, Sales remote, Field, Fleet, Finance, Growth) has its own practice runs of the jobs that role does (offer, booking request, add a rental, lead follow-up, pickup and return handovers, field expense, e-Transfer payment, deposit review, expense approval, maintenance). A run copies its real screen (same labels and order, sample data) and writes nothing but the trainee's own \"done\" row: no offer, booking, payment, email, text or notice. Runs open from the first academy day, as a way to learn by doing (guided \"Show me\" or \"On my own\"); every run of the person's paths is required before the portal opens (app.academy_done). Staff who had passed the academy before 6030 are not held. Admins and the role agents (Admin accounts, agent --academy takes section quizzes only) are not held.",
+    "done_when": "a new hire of each role sees their practice runs in the academy, finishes them without any database write other than their own progress, and their portal opens only after the runs and the basics are done; Admin sees each person's runs and mistakes.",
+    "proof": "branch claude/project-thread-8p3h3f: migration 6030_req786_academy_practice.sql; web/src/features/academy/practice (runs.ts, model.ts, Practice.tsx); /staff/academy/practice/[run] and /admin/academy/learn/practice/[run]",
+    "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/academy/practice/practice.test.ts"
+  },
+  {
+    "id": "REQ-787",
+    "title": "Admin and staff book calls with each other and with owner leads, on the platform",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 03:04 UTC (Dec 5 10:04 PM Toronto)",
+    "owner_quote": "\"You need to implement something where admin and staff can book calls with each other so that we have an platform as calendar and call tool to schedule meetings. And we should also be able to do it with owner leads.\" and \"video calls with screen sharing, as well as regular phone calls. And there should be options. And there should be iCal links emailed to people.\"",
+    "rule": "every Admin and staff member sets weekly hours; a booking with one or more of them checks their hours and every meeting they already have, and refuses a clash. Each booking is a video call with screen sharing (the company's own LiveKit media server on the VPS, no paid provider) or a phone call. Every person in it gets an email with an .ics invite; a moved meeting sends an update of the same event and a cancelled one sends the cancellation. Reminders go out before it (bell alert for staff, email for an owner lead). An owner lead gets a branded public booking link from the lead page: they pick a free time, video or phone, and move, cancel or join from the same link. No staff email address or phone number is ever shown to the lead (REQ-613). Later: port it to the Almash builds (after CarmaCars ships).",
+    "done_when": "an Admin books a video meeting with a staff member and an owner lead books a phone meeting from their link; both sides get the .ics, a clash is refused, a move sends the update and a cancel sends the cancellation, and the video call opens in the site with screen sharing.",
+    "proof": "supabase/migrations/6040_req787_meetings.sql, web/src/features/meetings, /admin/meetings, /staff/meetings, /meet/<token> (owner lead booking page), emails owner_lead_meeting_*, docs/changes/2026-12-06-req787-meetings.md",
+    "test": "supabase/tests/99_req787_meetings.sql, web/src/features/meetings/model.test.ts, web/src/lib/security/csp.test.ts"
+  },
+  {
+    "id": "REQ-790",
+    "title": "Single-owner codebase: one owner per concern, remove junk, cut the code",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 2026 03:23 to 03:43",
+    "owner_quote": "\"R we doing single owner architecture? Look through our code base and look for examples of that and try to cut down the code base in like half. Make sure we don't have split architecture for the same things\" / \"I want to cut my code base back and refactor, have the least amount of code, and not have anything break whatsoever. All the functionality has to stay working, but I want to cut my code back by 50%.\" / \"Get rid of any junk.\"",
+    "rule": "each concern (payments, email, AI, phone, pricing, booking state, auth and roles, settings, SEO rendering) has one owner module; dead code, retired providers, committed build output and copied scripts are removed; refactors keep every feature and every test green, with before and after screenshots on changed pages. The real reduction is reported honestly (audit sections 7 and 8).",
+    "done_when": "the audit's heads are merged and live with the full suite green, the migration baseline and the flattened database functions are live, and the measured line counts before and after are in the audit.",
+    "proof": "branch claude/project-thread-g8uxes (dead code, one generator script per kind, email build output not committed, old HTML prototype removed); audit /mnt/project-files/single-owner/carmacars-audit.md",
+    "test": "web/src/lib/deploy-scripts.test.ts"
+  },
+  {
+    "id": "REQ-791",
+    "title": "Build a feature once and reuse it everywhere",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 2026 03:52",
+    "owner_quote": "\"Don't rebuild a feature everywhere it has to be used.\"",
+    "rule": "a feature is built once in one module and reused by every portal and role that needs it, never rebuilt per portal or role. New near-duplicate code (a block of 15 lines or more, 80% alike) fails CI.",
+    "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.",
+    "proof": "CLAUDE.md working rule 14; scripts/check-duplicates.mjs in the CI fast job; scripts/duplicates-allow.json (the pairs that existed on Dec 6, only shrinks)",
+    "test": "scripts/check-duplicates.mjs"
   }
 ]

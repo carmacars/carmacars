@@ -79,3 +79,12 @@ review, the before and after counts and the rules.
 - The 16 browser jobs still take 25 to 50 minutes each, because every job builds its own stack (about 4 minutes) and runs
   1/8 of the browser tests at 2 widths plus an audit. Cutting that further needs cutting tests or runners, which Abbas has not
   asked for. Next measure: the slowest shard is "crawl admin" in 6 parts, each 38 to 46 minutes.
+
+## Standing rule: fold in every ready head (REQ-796, Abbas Dec 6)
+
+"If you're redeploying right now, then you may as well merge the other stuff in and then deploy." Any redeploy or rerun of a
+release first merges every ready branch head (affected tests, a CI-order database run and a webpack e2e of the touched
+screens green locally). Heads that arrive later wait for the next train. Test and CI speed improvements ship in the first
+release after they are ready. The release owner names a cut-off time to the threads and merges heads as they arrive, one
+integrator only. A build-script fix that only changes how the image builds (docker build context is `web/` alone) is the one
+change that may go out on its own.
