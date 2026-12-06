@@ -6,9 +6,7 @@ const auth = { authorization: `Basic ${Buffer.from(`${sid}:${tok}`).toString('ba
 const TH = 'https://trusthub.twilio.com/v1';
 const form = (o) => new URLSearchParams(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
 const call = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { ...auth, ...(body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) }, body: body ? form(body) : undefined }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
-let POLICY = '';
-for (let u = `${TH}/Policies?PageSize=50`; u;) { const r = await call(u); const hit = (r.j.results ?? []).find((x) => /^primary customer profile$/i.test(x.friendly_name ?? '') || /primary customer profile of type business/i.test(x.friendly_name ?? '')); if (hit) { POLICY = hit.sid; console.log('primary policy', hit.friendly_name); break; } u = r.j.meta?.next_page_url ?? null; }
-if (!POLICY) { console.log('no primary business policy found'); process.exit(1); }
+const POLICY = 'RN806dd6cd175f314e1f96a9727ee271f4'; // Primary Customer Profile (business), Twilio's published policy sid
 const findBy = async (path, name) => { const r = await call(`${TH}/${path}?PageSize=50`); return (r.j.results ?? []).find((x) => x.friendly_name === name); };
 const say = (k, r) => console.log(k, r.s, r.j.sid ?? '', r.j.status ?? '', r.j.code ? `code ${r.j.code}: ${r.j.message}` : '');
 
