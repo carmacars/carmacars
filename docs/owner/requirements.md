@@ -6914,7 +6914,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-718 Opening a lead profile never crashes the site or signs the person out
 - Status: done
 - Proof: commits 527a87a10 and 2ce411c31 (search/openable.ts, api/search/mine/route.ts, lib/auth/transient.ts, sales-leads/pages.tsx); live since train 2; the lead page is fast since train 3 (REQ-805)
-- Test: web/src/features/search/search.test.ts (also lib/auth/transient.test.ts)
+- Test: web/src/lib/auth/transient.test.ts
 - Asked: Dec 2 and Dec 4 (staff bug report BR-453 and BR-460; owner Dec 4 asked for all to be fixed)
 - Owner: Darren, Dec 4 (BR-460): "Clicked on lead profile and site crashed"; expected: "Take me to lead profile and show me full details." Darren, Dec 2 (BR-453): "Crashes when i search an owners name and click on it. Logs me out too"; steps: "1. Search owner name, see drop down menu. 2. Click name of owner lead"; expected: "To open the file".
 - Rule: The lead search drop-down and the leads list open the lead profile every time, for owner leads and renter leads. BR-453 shows "Minified React error #441" at 22:10 on /staff/sales-leads with server error E-02AGOT (system busy) at the same second; BR-460 has no server error in its window, so reproduce on /staff/sales-leads/7a05c95d-1be2-4fb1-8b45-8ec8d58a3e40 and read its pictures in Admin. A render error shows a retry page inside the portal and keeps the session. Related: REQ-716.
