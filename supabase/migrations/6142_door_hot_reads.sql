@@ -3,7 +3,7 @@
 -- listing_basics_missing: ran once a car on the To do (91 times); it read the settings row (1,051 columns, 0.4 ms to read) before
 --   it looked for a confirmed duplicate flag. Now the flag is looked for first, and the settings row is read only for a car that has one.
 -- required_settings: turned the whole settings row into JSON (30 ms) to read 14 values. Now it reads the 14 values directly.
--- Both are the current definitions with that one change each; the proof is supabase/tests/99_door_hot_reads.sql.
+-- Both are the current definitions with that one change each; the proof is supabase/tests/99_req624_listing_key_read_only.sql.
 
 create or replace function app.listing_basics_missing(p_vehicle uuid)
  returns jsonb
