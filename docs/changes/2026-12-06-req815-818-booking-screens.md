@@ -15,4 +15,7 @@ The summary at the top shows for every role (it was Admin only): dates and place
 A request opens with three short steps, the offer already filled in from the request and the rate sheet, and the change form folded under "Change the car, dates, price or extras (only if needed)". It opens by itself for an offer that is out, an old version loaded back, or a change in progress. Above Send, one line says what the renter gets (car, dates, total, car free). Sending with no change is one tap (plus the sourced choice for staff).
 
 ## Guides
-admin and va guides (docs/guides/content and src): To do areas and chips, the health section, the request steps, the folded Overview sections, Change protection.
+
+- `admin/getting-around-admin`: To do areas, the urgency chips, the folded health section.
+- `admin/requests-offers-and-bookings`: answering a request in three steps, the Overview summary and folded sections, Change protection.
+- `va/customer-service`: answering a request, Edit the booking and its versions in a folded section.
