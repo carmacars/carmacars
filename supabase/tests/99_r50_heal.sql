@@ -208,3 +208,7 @@ select test.eq('2 both fixes use a whitelisted action',
     where p.key in ('site-error.db-busy', 'server.db-pool') and a.key = 'reset_db_connections' and p.builtin and p.enabled), 2);
 select test.eq('2 the pool alerts of the heal agent match the server fix',
   (select 'db_pool_busy' ~ match_key and 'db_pool_timeouts' ~ match_key and 'db_connections' !~ match_key from heal_playbooks where key = 'server.db-pool'), true);
+
+-- 99: REQ-795 hotfix (6230): the train 3 academy sections never hold a person who finished their path.
+select test.eq('every r782 and r795 section is optional', (select count(*)::int from academy_sections where (slug like 'r782-%' or slug like 'r795-%') and not optional), 0);
+select test.eq('an optional section counts as passed for anyone', (select count(*)::int from academy_sections s where s.slug like 'r795-%' and not app.academy_passed(gen_random_uuid(), s.id)), 0);
