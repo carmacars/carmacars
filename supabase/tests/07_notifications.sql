@@ -883,7 +883,7 @@ select test.flush();
 insert into referral_partners (id, kind, status, business_name, contact_name, email, referral_code, rate_kind, flat_cents)
 values (test.id('nt_rp'), 'tow_truck', 'active', 'Nt Towing', 'Nat Tow', 'nt.tow@example.test', 'NTTOW1', 'flat', 2500);
 insert into partner_invoices (id, partner_id, status, invoice_number, issued_on, due_on, subtotal_cents, hst_cents, total_cents)
-values (test.id('nt_pi'), test.id('nt_rp'), 'sent', 'PI-NT0001', current_date, current_date + 14, 10000, 1300, 11300);
+values (test.id('nt_pi'), test.id('nt_rp'), 'sent', 'PI-NT0001', current_date, current_date + 14, 10000, 1300, 11300); -- date-safe: stored as plain dates, nothing compares them to a cutoff
 select app.partner_invoice_email(test.id('nt_pi'), 'nt.tow@example.test', 'invoice');
 select test.flush();
 -- the change request made for the emails above is not left for the later files' counts
