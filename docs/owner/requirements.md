@@ -7372,3 +7372,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "the loading thing when we first open the page still shows a black page on mobile, on the app thingy, and then all of a sudden it loads it really quickly. But then by then the Karma Cars logo already did its animation for it being drawn in on the homepage. This flow should be fixed a little bit, and maybe the logo should be a little bit bigger on the homepage as well."
 - Rule: the logo draw-in starts only after the page is visible and painted (two frames), and in the store app only after the splash screen has hidden (app:shown). The homepage logo is 224 to 380 px wide.
 - Done when: on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.
+
+### REQ-828 No business has more than 5 billion SEO pages (CarmaCars vehicle pages)
+- Status: done
+- Proof: supabase/migrations/6200_req828_vehicle_page_counts.sql (app.vpage_tier_counts counts the model year x place matrix), docs/seo/vehicle-page-counts.md
+- Test: GAP (the counts read needs a seeded catalogue; checked in Admin, Vehicle pages, after the deploy)
+- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
+- Owner: "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
+- Rule: the vehicle pages are the REQ-678 matrix (service x model year x make x model x Ontario place, no trim and no colour pages; trim and colour data lives on the year page and the year-in-place page). The Admin count of the matrix was still the old trim and colour arithmetic (26.8 billion); it now counts model years x Ontario places x the trees. If the counted total passes 5 billion, lower the places (delivery reach) or the terms, never the data on the pages.
+- Done when: Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.
