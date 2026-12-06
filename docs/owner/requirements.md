@@ -7139,8 +7139,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-787 Admin and staff book calls with each other and with owner leads, on the platform
 - Status: in progress
-- Proof: supabase/migrations/6040_req787_meetings.sql, web/src/features/meetings, /admin/meetings, /staff/meetings, /meet/<token> (owner lead booking page)
-- Test: supabase/tests/99_req787_meetings.sql, web/src/features/meetings/slots.test.ts
+- Proof: supabase/migrations/6040_req787_meetings.sql, web/src/features/meetings, /admin/meetings, /staff/meetings, /meet/<token> (owner lead booking page), emails owner_lead_meeting_*, docs/changes/2026-12-06-req787-meetings.md
+- Test: supabase/tests/99_req787_meetings.sql, web/src/features/meetings/model.test.ts, web/src/lib/security/csp.test.ts
 - Asked: Dec 6 03:04 UTC (Dec 5 10:04 PM Toronto)
 - Owner: "You need to implement something where admin and staff can book calls with each other so that we have an platform as calendar and call tool to schedule meetings. And we should also be able to do it with owner leads." and "video calls with screen sharing, as well as regular phone calls. And there should be options. And there should be iCal links emailed to people."
 - Rule: every Admin and staff member sets weekly hours; a booking with one or more of them checks their hours and every meeting they already have, and refuses a clash. Each booking is a video call with screen sharing (the company's own LiveKit media server on the VPS, no paid provider) or a phone call. Every person in it gets an email with an .ics invite; a moved meeting sends an update of the same event and a cancelled one sends the cancellation. Reminders go out before it (bell alert for staff, email for an owner lead). An owner lead gets a branded public booking link from the lead page: they pick a free time, video or phone, and move, cancel or join from the same link. No staff email address or phone number is ever shown to the lead (REQ-613). Later: port it to the Almash builds (after CarmaCars ships).

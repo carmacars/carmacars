@@ -5073,6 +5073,7 @@ export type Database = {
           attendee_name: string | null;
           sig: string | null;
           created_at: string;
+          meeting_id: string | null;
         };
         Insert: {
           id?: string;
@@ -5094,6 +5095,7 @@ export type Database = {
           attendee_name?: string | null;
           sig?: string | null;
           created_at?: string;
+          meeting_id?: string | null;
         };
         Update: {
           id?: string;
@@ -5115,6 +5117,7 @@ export type Database = {
           attendee_name?: string | null;
           sig?: string | null;
           created_at?: string;
+          meeting_id?: string | null;
         };
         Relationships: [];
       };
@@ -5286,6 +5289,7 @@ export type Database = {
           created_at: string;
           started_at: string | null;
           ended_at: string | null;
+          meeting_id: string | null;
         };
         Insert: {
           id?: string;
@@ -5298,6 +5302,7 @@ export type Database = {
           created_at?: string;
           started_at?: string | null;
           ended_at?: string | null;
+          meeting_id?: string | null;
         };
         Update: {
           id?: string;
@@ -5310,6 +5315,7 @@ export type Database = {
           created_at?: string;
           started_at?: string | null;
           ended_at?: string | null;
+          meeting_id?: string | null;
         };
         Relationships: [];
       };
@@ -16563,6 +16569,147 @@ export type Database = {
         };
         Relationships: [];
       };
+      meeting_hours: {
+        Row: {
+          user_id: string;
+          weekday: number;
+          from_time: string;
+          to_time: string;
+        };
+        Insert: {
+          user_id: string;
+          weekday: number;
+          from_time: string;
+          to_time: string;
+        };
+        Update: {
+          user_id?: string;
+          weekday?: number;
+          from_time?: string;
+          to_time?: string;
+        };
+        Relationships: [];
+      };
+      meeting_lead_links: {
+        Row: {
+          id: string;
+          lead_id: string;
+          host_id: string;
+          token: string;
+          created_by: string | null;
+          created_at: string;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          lead_id: string;
+          host_id: string;
+          token: string;
+          created_by?: string | null;
+          created_at?: string;
+          revoked_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          lead_id?: string;
+          host_id?: string;
+          token?: string;
+          created_by?: string | null;
+          created_at?: string;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
+      meeting_people: {
+        Row: {
+          meeting_id: string;
+          user_id: string;
+        };
+        Insert: {
+          meeting_id: string;
+          user_id: string;
+        };
+        Update: {
+          meeting_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      meetings: {
+        Row: {
+          id: string;
+          title: string;
+          mode: string;
+          starts_at: string;
+          ends_at: string;
+          organizer_id: string;
+          lead_id: string | null;
+          link_id: string | null;
+          booked_by: string;
+          note: string;
+          status: string;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          cancel_reason: string | null;
+          guest_nonce: string | null;
+          guest_used_at: string | null;
+          staff_reminded_at: string | null;
+          lead_reminded_day_at: string | null;
+          lead_reminded_soon_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          mode: string;
+          starts_at: string;
+          ends_at: string;
+          organizer_id: string;
+          lead_id?: string | null;
+          link_id?: string | null;
+          booked_by?: string;
+          note?: string;
+          status?: string;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          cancel_reason?: string | null;
+          guest_nonce?: string | null;
+          guest_used_at?: string | null;
+          staff_reminded_at?: string | null;
+          lead_reminded_day_at?: string | null;
+          lead_reminded_soon_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          mode?: string;
+          starts_at?: string;
+          ends_at?: string;
+          organizer_id?: string;
+          lead_id?: string | null;
+          link_id?: string | null;
+          booked_by?: string;
+          note?: string;
+          status?: string;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          cancel_reason?: string | null;
+          guest_nonce?: string | null;
+          guest_used_at?: string | null;
+          staff_reminded_at?: string | null;
+          lead_reminded_day_at?: string | null;
+          lead_reminded_soon_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       message_channel_policy: {
         Row: {
           code: string;
@@ -23892,6 +24039,9 @@ export type Database = {
           close_returned_exclude: string;
           close_returned_actor: string | null;
           investor_blended_months: number;
+          meeting_minutes: number;
+          meeting_notice_hours: number;
+          meeting_days_ahead: number;
         };
         Insert: {
           id?: string;
@@ -24945,6 +25095,9 @@ export type Database = {
           close_returned_exclude?: string;
           close_returned_actor?: string | null;
           investor_blended_months?: number;
+          meeting_minutes?: number;
+          meeting_notice_hours?: number;
+          meeting_days_ahead?: number;
         };
         Update: {
           id?: string;
@@ -25998,6 +26151,9 @@ export type Database = {
           close_returned_exclude?: string;
           close_returned_actor?: string | null;
           investor_blended_months?: number;
+          meeting_minutes?: number;
+          meeting_notice_hours?: number;
+          meeting_days_ahead?: number;
         };
         Relationships: [];
       };
@@ -40586,6 +40742,11 @@ export type Database = {
       server_maps_take: { Args: { p_sku: string }; Returns: boolean };
       server_mark_documents_purged: { Args: { p_ids: string[] }; Returns: number };
       server_marketing_emails: { Args: { p_user: string }; Returns: Json };
+      server_meeting_guest_open: { Args: { p_token: string; p_nonce: string }; Returns: Json };
+      server_meeting_guest_session: { Args: { p_meeting: string; p_nonce: string }; Returns: Json };
+      server_meeting_link_book: { Args: { p_token: string; p: Json }; Returns: Json };
+      server_meeting_link_cancel: { Args: { p_token: string; p_reason: string }; Returns: Json };
+      server_meeting_link_peek: { Args: { p_token: string }; Returns: Json };
       server_meta_messaging: { Args: never; Returns: Json };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
