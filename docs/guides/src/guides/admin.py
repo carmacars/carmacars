@@ -638,6 +638,13 @@ def build():
         f'Signed on paper? Press {B("Print the partner agreement")}, then record the signed scan under Record a paper signature.',
     ])
 
+    g.task('Partner sign-ups from the website', f'{P("People", "Partners")}, at the top: {B("Sign-ups from the website")}. Rental companies in the US and Canada apply on the partner pages (REQ-824).')
+    g.steps([
+        'Each application shows the company, the person, where the cars are, how many, how they manage them and the message. A Sales task is made for it, and the company gets an email that it was received.',
+        f'Reply to the company, then press {B("Mark contacted")}. Type a note if useful.',
+        f'Press {B("Approve")} to add the partner to the list below and send the welcome email with the next steps. Open the partner to set its commission, rate sheet, feed or CRM link, and send the partner agreement. {B("Decline")} sends a polite no. {B("Spam")} closes it with no email. Each of the three closes the Sales task.',
+    ])
+
     g.task('A partner fleet on its own rates', 'Some partners send a price sheet of their own rates instead of sharing what the renter pays. '
            '01 Motors works this way: its whole fleet is on the site, and staff manage its cars (it has no portal sign-in yet; add its email on the partner page and invite it later).')
     g.steps([

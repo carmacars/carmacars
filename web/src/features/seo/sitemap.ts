@@ -8,6 +8,7 @@ import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
 import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
+import { PARTNER_PLACES_PER_FILE, partnerFileCount, partnerFileUrls } from '@/features/partner-pages/content';
 
 // The sitemaps read as the server (public paths only), not as a visitor: a file walks thousands of pages, which the
 // visitor's 2.5 s limit (0106) cut off (/sitemap.xml and /sitemap-vehicles/makes.xml answered 500, Oct 22).
@@ -166,7 +167,9 @@ export const sitemapUrl = {
   index: (n: number) => `${siteUrl()}${n <= 1 ? '/sitemap.xml' : `/sitemap-index-${n}.xml`}`,
   priority: (n: number) => `${siteUrl()}/sitemap-priority-${n}.xml`,
   vehicles: (file: string) => `${siteUrl()}/sitemap-vehicles-${file}.xml`,
-  places: (file: string) => `${siteUrl()}/sitemap-places-${file}.xml`
+  places: (file: string) => `${siteUrl()}/sitemap-places-${file}.xml`,
+  // REQ-824: the partner pages of every province, state and larger city
+  partners: (n: number) => `${siteUrl()}/sitemap-partners-${n}.xml`
 };
 /** 0124: the priority sitemap in files of 10,000 addresses (fetched and reported one by one in Search Console). */
 export const PRIORITY_CHUNK = 10_000;
@@ -228,6 +231,16 @@ const placeFilesRead = (index = false) => storedOr<unknown>('place_sitemap_files
 async function placeFiles(index = false): Promise<PlaceFile[]> {
   try { return ((await placeFilesRead(index)) ?? []) as unknown as PlaceFile[]; } catch { return []; }
 }
+// REQ-824: the partner place pages, PARTNER_PLACES_PER_FILE places (times every intent) to a file
+const partnerFiles = async (): Promise<number> => { try { return partnerFileCount(Number(await memo('partner_place_count', () => rpc('server_partner_place_count', {}, SR)))); } catch { return 0; } };
+export async function partnerSitemapFile(n: number): Promise<Response> {
+  if (!Number.isInteger(n) || n < 1 || n > (await partnerFiles())) return NOT_FOUND();
+  await loadEpoch();
+  const places = ((await rpc('server_partner_places', { p_page: n, p_size: PARTNER_PLACES_PER_FILE }, SR)) ?? []) as unknown as Array<{ slug: string; lastmod: string | null }>;
+  const base = siteUrl();
+  const body = partnerFileUrls(places).map((x) => `<url><loc>${esc(base + x.path)}</loc>${iso(x.lastmod) ? `<lastmod>${iso(x.lastmod)!.slice(0, 10)}</lastmod>` : ''}</url>`).join('\n');
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`, { headers: XML });
+}
 const lastOf = (e: Array<{ lastmod: string | null }>) => e.map((x) => x.lastmod).filter(Boolean).sort().pop();
 const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${esc(loc)}</loc>${last ? `<lastmod>${last}</lastmod>` : ''}</sitemap>`;
 /** The site's own sitemaps (the priority list in files of PRIORITY_CHUNK) and the place files (at most 49,000), first in
@@ -235,14 +248,15 @@ const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${es
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
   const core = await coreScope();
-  const [all, places, prio, fam, langs] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true)]);
+  const [all, places, prio, fam, langs, partners] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles()]);
   const hubs = await hubRows(all, true);
   return [...SITEMAPS.flatMap((name) => {
     const e = entries(name, all, prio, hubs, core, fam, langs);
     if (name === 'languages' && !e.length) return [];
     if (name === 'priority') return chunk(e, PRIORITY_CHUNK).map((c, i) => sm(sitemapUrl.priority(i + 1), lastOf(c)));
     return [sm(`${siteUrl()}/sitemap-${name}.xml`, lastOf(e))];
-  }), ...places.slice(0, 49_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod)))];
+  }), ...places.slice(0, 49_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod))),
+    ...Array.from({ length: Math.min(partners, 1000) }, (_, i) => sm(sitemapUrl.partners(i + 1), null))];
 }
 /** The list in parts of n (at least one part, so an empty priority list is still one valid, empty file). */
 export function chunk<T>(list: T[], n: number): T[][] {
