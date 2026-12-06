@@ -25,5 +25,5 @@ export async function signWitnessForm(form: WitnessForm, id: string, sha: string
           extra: { witness_name: w1, witness_2_name: w2, witness_statement: input.statement, witness_2_statement: input.statement } });
     for (const p of ['/owner', '/owner/documents', '/owner/sign']) revalidatePath(p);
     return { ok: true, data: { next: `/owner/documents?signed=${form.toLowerCase()}` } };
-  } catch (e) { return fail(e); }
+  } catch (e) { return { ...fail(e), ...(e instanceof Error ? {} : { message: 'Something went wrong. Try again.' }) }; }
 }
