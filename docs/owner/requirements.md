@@ -7146,10 +7146,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every staff-facing or owner-facing change on a release train has its guide chapter and its academy section in the same train.
 - Done when: each change on release/train2 that a staff member, Admin, field worker or owner sees has a guide chapter and an academy section with a quiz, and the academy and guide checks pass.
 
-### REQ-794 The guides and the academy match the screens after the combined release (train 3)
+### REQ-795 The guides and the academy match the screens after the combined release (train 3)
 - Status: in progress
-- Proof: docs/guides/src/guides/train3.py, docs/guides/content/*.json, supabase/migrations/6070_req794_academy_train3.sql, supabase/migrations/6071_req794_guides.sql
-- Test: web/src/features/guides/upkeep.test.ts, supabase/tests/99_req794_academy_train3.sql
+- Proof: docs/guides/src/guides/train3.py, docs/guides/content/*.json, supabase/migrations/6070_req795_academy_train3.sql, supabase/migrations/6071_req795_guides.sql
+- Test: web/src/features/guides/upkeep.test.ts, supabase/tests/99_req795_academy_train3.sql
 - Asked: Dec 6
 - Owner: "Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.
 - Rule: any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).

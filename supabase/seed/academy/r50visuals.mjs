@@ -545,11 +545,11 @@ function build() {
   add('r782-admin-growth',
     S('See it: studio and growth tools', 'Gemini studio makes the views, social uses real pictures and footage, and the funnel shows the biggest drop.',
       icons('Admin growth tools', [['camera', 'Gemini studio'], ['sparkle', 'Social pictures and filmed reels'], ['gauge', 'The funnel']])));
-  // REQ-794 (6070): release train 3
-  add('r794-meetings',
+  // REQ-795 (6070): release train 3
+  add('r795-meetings',
     S('See it: a meeting', 'Open Meetings, pick video or phone and the people, show free times, book, then join 15 minutes before.',
       flow('A meeting', [['calendar', 'Open Meetings'], ['userPlus', 'Pick the people'], ['check', 'Book a free time'], ['phone', 'Join the call']])));
-  add('r794-practice',
+  add('r795-practice',
     S('See it: a practice run', 'Open Academy, press a run, do the steps on the copy of the screen, then back to the academy.',
       flow('A practice run', [['doc', 'Open a run'], ['check', 'Do each step'], ['star', 'Practice done']])));
   return V;

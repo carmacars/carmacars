@@ -1,4 +1,4 @@
-"""Chapters for what release train 3 changed (REQ-794). Each function adds chapters to one guide, before its Quick reference.
+"""Chapters for what release train 3 changed (REQ-795). Each function adds chapters to one guide, before its Quick reference.
 
 Meetings (REQ-787), the academy's practice runs (REQ-786), the on/off switches (REQ-788). Text only: no screenshots.
 Button and menu names are copied from the code (web/src); web/src/features/guides/upkeep.test.ts fails when one is not on a
