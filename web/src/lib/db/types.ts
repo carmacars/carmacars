@@ -2385,6 +2385,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      blog_posts: {
+        Row: {
+          slug: string;
+          title: string;
+          description: string;
+          body_md: string;
+          topic_id: string;
+          persona_id: string;
+          tags: string[];
+          status: string;
+          links: string[];
+          source: string;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          slug: string;
+          title: string;
+          description: string;
+          body_md: string;
+          topic_id: string;
+          persona_id: string;
+          tags?: string[];
+          status?: string;
+          links?: string[];
+          source: string;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          slug?: string;
+          title?: string;
+          description?: string;
+          body_md?: string;
+          topic_id?: string;
+          persona_id?: string;
+          tags?: string[];
+          status?: string;
+          links?: string[];
+          source?: string;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       booking_addons: {
         Row: {
           id: string;
@@ -40591,6 +40639,9 @@ export type Database = {
       app_links: { Args: never; Returns: Json };
       article: { Args: { p_slug: string }; Returns: Json };
       articles_public: { Args: never; Returns: Json };
+      blog_post: { Args: { p_slug: string }; Returns: Json };
+      blog_post_save: { Args: { p: Json }; Returns: undefined };
+      blog_posts_all: { Args: never; Returns: Json };
       booking_car: { Args: { p_slug: string }; Returns: Json };
       booking_cars: { Args: never; Returns: Json };
       booking_takes_debit: { Args: { p_booking: string }; Returns: boolean };

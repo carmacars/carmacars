@@ -7700,6 +7700,16 @@
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
  },
  {
+  "id": "REQ-824",
+  "title": "A quiet blog on every business except PiggyBank, human in voice, linking the other businesses",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 07:05",
+  "done_when": "/notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.",
+  "reason": "migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)",
+  "test": "web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts"
+ },
+ {
   "id": "REQ-820",
   "title": "Changing fees or coverage on a booking never makes the price jump",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -7728,16 +7738,6 @@
   "done_when": "Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.",
   "reason": "",
   "test": ""
- },
- {
-  "id": "REQ-824",
-  "title": "A quiet blog on every business except PiggyBank, human in voice, linking the other businesses",
-  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
-  "asked": "Dec 6 07:05",
-  "done_when": "/notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.",
-  "reason": "migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)",
-  "test": "web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts"
  },
  {
   "id": "REQ-781",
