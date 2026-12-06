@@ -50,7 +50,7 @@ test('a person aborts the running background call, which starts again after the 
   });
   const bg = lane.run('background', slowBg, down, 'm|image');
   await new Promise((r) => setTimeout(r, 10));
-  const person = lane.run('person', async () => { order.push('person'); return { ok: true }; }, down);
+  const person = lane.run('person', async (): Promise<{ ok: boolean; reason?: string }> => { order.push('person'); return { ok: true }; }, down);
   const [b, p] = await Promise.all([bg, person]);
   assert.equal(p.ok, true);
   assert.equal(b.ok, true, 'the background call finishes on its second start');
