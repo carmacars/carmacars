@@ -77,7 +77,7 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
             {socials.map(([k, v]) => <li key={k}><a href={v} rel="noopener">{SOCIAL[k]}</a></li>)}
           </ul></nav>
           <nav aria-label="Legal"><h2>Legal</h2><ul>
-            <li><Link prefetch={false} href="/terms">Terms of use</Link></li><li><Link prefetch={false} href="/privacy">Privacy policy</Link></li>
+            <li><Link prefetch={false} href="/terms">Terms of use</Link></li><li><Link prefetch={false} href="/privacy">Privacy policy</Link></li><li><Link prefetch={false} href="/notes">Notes</Link></li>
             <li><Link prefetch={false} href="/cancellation-policy">Cancellation policy</Link></li>
             <li><CookiePrefsButton /></li>
             <li><MotionPauseToggle className="motion-pause" /></li>

@@ -133,3 +133,15 @@ select test.ok('indexes: the actor-column rule is narrow (created_by is an actor
     where c.contype = 'f' and c.conrelid = 'public.bookings'::regclass and a.attname in ('created_by', 'vehicle_id', 'renter_id')));
 
 drop table r35sec_anon_ok, r35sec_signed_in_ok;
+
+-- REQ-824 (migration 6180): the quiet blog's table and functions are for the server only
+select test.ok('anon cannot run blog_post_save', not has_function_privilege('anon', 'blog_post_save(jsonb)', 'execute'));
+select test.ok('anon cannot read the posts', not has_function_privilege('anon', 'blog_posts_all()', 'execute'));
+select test.ok('the server can run all three', has_function_privilege('service_role', 'blog_post_save(jsonb)', 'execute') and has_function_privilege('service_role', 'blog_posts_all()', 'execute') and has_function_privilege('service_role', 'blog_post(text)', 'execute'));
+select test.ok('the table has row level security on', (select relrowsecurity from pg_class where oid = 'blog_posts'::regclass));
+select blog_post_save(jsonb_build_object('slug', 'a-test-note', 'title', 'A test note for the quiet blog', 'description', 'A description that is long enough to pass the length check of the table.',
+  'body_md', repeat('Some plain words for the body. ', 40), 'topic_id', 't', 'persona_id', 'p', 'tags', jsonb_build_array('x'), 'status', 'published', 'links', '[]'::jsonb, 'source', 'seed', 'published_at', now()));
+select test.eq('a saved post can be read', blog_post('a-test-note') ->> 'title', 'A test note for the quiet blog');
+select blog_post_save(jsonb_build_object('slug', 'a-test-note', 'title', 'A test note, edited text here', 'description', 'A description that is long enough to pass the length check of the table.',
+  'body_md', repeat('Some plain words for the body. ', 40), 'topic_id', 't', 'persona_id', 'p', 'status', 'draft', 'source', 'seed'));
+select test.eq('saving again edits the same post and keeps the first publish date', (select count(*) from blog_posts where slug = 'a-test-note' and published_at is not null and status = 'draft'), 1::bigint);
