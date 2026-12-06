@@ -104,9 +104,15 @@ export function planSite(site: readonly SiteCar[], fleet: readonly FleetCar[], m
 
 /** The row app.partner_fleet_import_0093 takes for a car we add from the site. Its year is the latest plausible one unless the title has it
  *  (the database flags it approximate); the 3+ day and 7+ day rates equal the daily rate (the site shows one price). */
+/** The colour a title names ("Range Rover Velar (White)"), capitalised; null when it names none. */
+export function colourOf(title: string): string | null {
+  const m = title.toLowerCase().match(/\b(black|white|grey|gray|blue|red|silver|green|yellow|orange|brown|beige|gold)\b/);
+  return m ? m[1].replace('gray', 'grey').replace(/^./, (x) => x.toUpperCase()) : null;
+}
+
 export function importRow(c: SiteCar, fallbackYear = 2025) {
   const base = c.base_cents ?? 0;
   const parts = c.title.split(' ');
-  return { sheet: c.title, make: c.make ?? parts[0] ?? c.title, model: c.model ?? parts[1] ?? c.title, trim: c.trim, colour: null, body: c.body, seats: null, doors: null,
+  return { sheet: c.title, make: c.make ?? parts[0] ?? c.title, model: c.model ?? parts[1] ?? c.title, trim: c.trim, colour: colourOf(c.title), body: c.body, seats: null, doors: null,
     drive: null, transmission: null, class: c.class, year: c.year ?? fallbackYear, included: false, base, multi: base, long: base };
 }
