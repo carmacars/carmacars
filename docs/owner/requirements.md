@@ -2059,7 +2059,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-218 Sending back an offer is simple
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Proof: Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
 - Test: GAP
 - Asked: early Nov (chat turn 3725)
 - Owner: "The thing to send back offers is still too complicated and cluttered for the average stupid sales person to figure out the process has to be made simpler and smoother because right now it feels very buggy"
@@ -7399,3 +7399,35 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 5 06:40 UTC): "No api usage right? And are they trained fully? Put them through the academy"
 - Amended rule: no API usage (subscription only). Each agent takes the academy path of its role through its own account (the same sections and questions a person in that role takes), is switched on only after it passed every section, and gets the lessons of its path as its handbook in every run.
 - Done when: a live chat escalation and a staff request each reach their role's agent on the office PC, which answers or hands back with a To do, and Admin > Agents shows what it did.
+### REQ-816 Switching protection is one clear step: the options side by side with the price change
+- Status: in progress
+- Proof: web/src/features/protection/ProtectionChange.tsx and protection.css (the three options side by side at 1440, one under the other at 375, each with its price change and new total; only the chosen option's fields, the reason and one Switch to button), on the booking page of Admin and every staff role that opens bookings (one shared component)
+- Test: existing database rules for protection_change (2540, 2541) unchanged; screen checked at 375 and 1440 (layout, no new test under REQ-789)
+- Asked: Dec 6
+- Owner: "So staff members are telling me that switching protection plans is way too confusing"
+- Rule: Change protection shows the current option, then OPCF 27, credit card coverage and the Protection Plan as three cards side by side, each with the price difference, the new total, what the renter provides and why it is not available. Picking one shows only what that option needs (card and acknowledgement, OPCF 27 acknowledgement, Admin override), the reason and one button named for the switch. The pricing itself is fixed by the thread "Fix prices jumping when changing coverage or fees".
+- Done when: a staff member switches a booking from the Protection Plan to OPCF 27 and back in one dialog without scrolling at 1440, the price change of each option is visible before choosing, and the same dialog shows in Admin and the staff portals.
+### REQ-817 Admin To do is short: areas, an urgency filter, counts, the rest folded
+- Status: in progress
+- Proof: web/src/features/admin/todo/area.ts (each line's area), TodoAreas.tsx (urgency chips with counts, one folding section per area, the most urgent area and the one with booking requests open), Prompts.tsx, app/admin/page.tsx (usage, data checks and site health folded into one section that opens when a site check fails)
+- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440
+- Asked: Dec 6
+- Owner: "my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do"
+- Rule: Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.
+- Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.
+### REQ-818 The booking Overview is short: one summary at the top, no repeats, the rest folded
+- Status: in progress
+- Proof: web/src/features/admin/BookingSummary.tsx and booking-summary.css (shown to every role at the top: dates and places, car, renter, days, total where the viewer sees money, bill to), web/src/features/booking-page/BookingPage.tsx (Trip card cut to Renter and sale; Price lines, Edit the booking with its versions, Renter details, Billing schedule, the request and its offers, secondary contact folded; Open tasks only when there are some; staff no longer get the trip cards under the review while an offer is arranged)
+- Test: GAP (layout only, no test under REQ-789); checked at 375 and 1440 for a request, an offer and a booking, Admin and staff
+- Asked: Dec 6
+- Owner: "multiple staff members have told me that the overview page for each offer or request or booking is also just way too long and repetitive"
+- Rule: each fact shows once on Overview. A compact summary at the top for every role; the rest of the information sits in the existing tabs or in folded sections that open on a tap (a folded section opens by itself when it needs attention, such as a possible duplicate renter).
+- Done when: the Overview of a request, an offer and a confirmed booking shows the car, dates, renter and total once, at 375 and 1440, in Admin and every staff role, and no section repeats another.
+### REQ-819 Sending back an offer to a request is a short guided flow
+- Status: in progress
+- Proof: web/src/features/admin/BookingReview.tsx (a request opens with three steps, the offer already filled in from the request and the rate sheet, the change form folded under "Change the car, dates, price or extras (only if needed)", a line above Send that says what the renter gets), web/tests/e2e/admin.spec.ts and staff.spec.ts (request to offer)
+- Test: web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)
+- Asked: Dec 6 (earlier REQ-218, REQ-409)
+- Owner: "And you were supposed to make the booking process easier, but it still seems rather difficult to do when you are sending back an offer to a request."
+- Rule: answering a request needs no field when the request is fine: check the price, optionally add a message, press Send the offer. Changes are one tap away and open by themselves for an offer that is out, an old version loaded, or a change in progress.
+- Done when: a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.

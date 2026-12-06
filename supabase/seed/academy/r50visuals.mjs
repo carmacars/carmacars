@@ -556,6 +556,9 @@ function build() {
   add('r804-on-behalf',
     S('See it: check in or out for a field person', 'Open the booking, pick the field person, upload the photos and the selfie they sent, then save. They keep the credit.',
       flow('For a field person', [['doc', 'Open the booking'], ['userPlus', 'Pick the field person'], ['camera', 'Upload their photos and selfie'], ['check', 'Save: they get the credit']])));
+  add('r795-short-booking-screens',
+    S('See it: the shorter booking screens', 'Read the summary first, open only the fold you need, compare protection side by side, and answer a request in three steps.',
+      flow('A shorter booking', [['gauge', 'To do by area'], ['doc', 'The Overview summary'], ['swap', 'Switch protection'], ['check', 'Answer in three steps']])));
   return V;
 }
 

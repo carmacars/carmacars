@@ -58,6 +58,8 @@ FAIL=0
 step() { local name="$1"; shift; if "$@" > "$LOGS/$name.log" 2>&1; then echo "  ok    $name"; else echo "  FAIL  $name  (tail of $LOGS/$name.log)"; tail -n 12 "$LOGS/$name.log" | sed 's/^/        /'; FAIL=1; fi; }
 
 echo "== gates (CI: fast)"
+# the text and notification checks read the built emails (CI builds them first; Dec 6: a fresh worktree failed both)
+node emails/build.mjs > "$LOGS/emails.log" 2>&1 || echo "  FAIL  emails build (see $LOGS/emails.log)"
 step text scripts/check-text.sh
 step migrations node scripts/check-migrations.mjs
 step date-safe node scripts/check-date-safe.mjs --base "$BASEREF"

@@ -44,6 +44,8 @@
    {
     "area": "Staff tools",
     "items": [
+     "Answering a booking request is three short steps with the offer already filled in, switching a renter's protection shows the options side by side with their prices, and each booking's overview is one summary with the rest folded",
+     "The Admin to do list is grouped by area with an urgency filter and counts, so the most urgent work is first and nothing needs long scrolling",
      "Every portal uses one design kit: the same colours, corners, cards and type in Admin, every staff role, field, owner, renter and investor pages",
      "Shorter Owners menus: owner and buyer leads live in Leads, with new Renters, Owners and Partners chips, and the old pages open there",
      "407 ETR statements (PDF or CSV) are read column by column: each trip's date and time, plate, entry and exit, and the toll with its camera and trip charges, matched to whoever had the car at that minute",
