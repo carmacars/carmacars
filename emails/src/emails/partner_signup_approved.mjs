@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.owners,
   digest: false,
-  trigger: 'REQ-824 (6180): an Admin approves a partner application in Admin > Partners > Sign-ups. The partner record is made at the same moment. No staff email address or phone number is in it (REQ-613).',
+  trigger: 'REQ-825 (6190): an Admin approves a partner application in Admin > Partners > Sign-ups. The partner record is made at the same moment. No staff email address or phone number is in it (REQ-613).',
   timing: 'Immediate',
   subject: '{{company_name}} is approved as a CarmaCars partner',
   preheader: 'Next: sign the partner agreement and send your cars.',

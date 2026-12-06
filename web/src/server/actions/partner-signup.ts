@@ -4,7 +4,7 @@ import { fieldErrors, rentalPartnerSignupSchema, type ActionResult } from '@/fea
 import { DbError, rpc } from '@/lib/db/repo';
 import { requestMeta } from '@/server/request';
 
-// REQ-824 (6180): a rental company's partner application goes to public.submit_partner_signup as the server, after
+// REQ-825 (6190): a rental company's partner application goes to public.submit_partner_signup as the server, after
 // Turnstile. The function rate-limits by address, makes the application, a Sales task and the received email.
 export async function submitPartnerSignup(_: unknown, fd: FormData): Promise<ActionResult<{ id: string }>> {
   const parsed = rentalPartnerSignupSchema.safeParse(Object.fromEntries(fd));

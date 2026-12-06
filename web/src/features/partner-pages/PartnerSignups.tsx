@@ -9,7 +9,7 @@ type Read = { status: string; counts: Record<string, number>; rows: Row[] };
 
 const NOTE = [{ name: 'note', label: 'Note (kept on the application)', type: 'textarea' as const }];
 
-// REQ-824 (6180): Admin > Partners > Sign-ups: the rental companies that applied on the website. Approve makes the partner
+// REQ-825 (6190): Admin > Partners > Sign-ups: the rental companies that applied on the website. Approve makes the partner
 // (Admin > Partners) and sends the welcome email; Decline sends a polite no; both close the Sales task.
 export async function PartnerSignups({ userId }: { userId: string }) {
   const v = await door<Read>(userId, 'admin_read', 'partner_signups', {});

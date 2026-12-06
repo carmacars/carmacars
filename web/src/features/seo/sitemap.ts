@@ -168,7 +168,7 @@ export const sitemapUrl = {
   priority: (n: number) => `${siteUrl()}/sitemap-priority-${n}.xml`,
   vehicles: (file: string) => `${siteUrl()}/sitemap-vehicles-${file}.xml`,
   places: (file: string) => `${siteUrl()}/sitemap-places-${file}.xml`,
-  // REQ-824: the partner pages of every province, state and larger city
+  // REQ-825: the partner pages of every province, state and larger city
   partners: (n: number) => `${siteUrl()}/sitemap-partners-${n}.xml`
 };
 /** 0124: the priority sitemap in files of 10,000 addresses (fetched and reported one by one in Search Console). */
@@ -231,7 +231,7 @@ const placeFilesRead = (index = false) => storedOr<unknown>('place_sitemap_files
 async function placeFiles(index = false): Promise<PlaceFile[]> {
   try { return ((await placeFilesRead(index)) ?? []) as unknown as PlaceFile[]; } catch { return []; }
 }
-// REQ-824: the partner place pages, PARTNER_PLACES_PER_FILE places (times every intent) to a file
+// REQ-825: the partner place pages, PARTNER_PLACES_PER_FILE places (times every intent) to a file
 const partnerFiles = async (): Promise<number> => { try { return partnerFileCount(Number(await memo('partner_place_count', () => rpc('server_partner_place_count', {}, SR)))); } catch { return 0; } };
 export async function partnerSitemapFile(n: number): Promise<Response> {
   if (!Number.isInteger(n) || n < 1 || n > (await partnerFiles())) return NOT_FOUND();

@@ -638,7 +638,7 @@ def build():
         f'Signed on paper? Press {B("Print the partner agreement")}, then record the signed scan under Record a paper signature.',
     ])
 
-    g.task('Partner sign-ups from the website', f'{P("People", "Partners")}, at the top: {B("Sign-ups from the website")}. Rental companies in the US and Canada apply on the partner pages (REQ-824).')
+    g.task('Partner sign-ups from the website', f'{P("People", "Partners")}, at the top: {B("Sign-ups from the website")}. Rental companies in the US and Canada apply on the partner pages (REQ-825).')
     g.steps([
         'Each application shows the company, the person, where the cars are, how many, how they manage them and the message. A Sales task is made for it, and the company gets an email that it was received.',
         f'Reply to the company, then press {B("Mark contacted")}. Type a note if useful.',

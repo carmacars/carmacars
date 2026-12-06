@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.owners,
   digest: false,
-  trigger: 'REQ-824 (6180): a rental company sends the partner application on /partners/rental-companies/apply. Sent once per application (the same company and email within 30 days is one application). No staff email address or phone number is in it (REQ-613).',
+  trigger: 'REQ-825 (6190): a rental company sends the partner application on /partners/rental-companies/apply. Sent once per application (the same company and email within 30 days is one application). No staff email address or phone number is in it (REQ-613).',
   timing: 'Immediate',
   subject: 'We got your partner application, {{company_name}}',
   preheader: 'A person reads every application and replies by email.',

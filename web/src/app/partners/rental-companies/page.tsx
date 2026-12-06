@@ -7,7 +7,7 @@ import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { fill, getTokens, type Tokens } from '@/lib/site';
 import '@/styles/seo.css';
 
-// REQ-824: the partner program hub: every intent, and every country, province and state.
+// REQ-825: the partner program hub: every intent, and every country, province and state.
 export const revalidate = 86400;
 const trail: Trail = [['Home', '/'], ['Partner program']];
 export async function generateMetadata() {

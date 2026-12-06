@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.owners,
   digest: false,
-  trigger: 'REQ-824 (6180): an Admin declines a partner application in Admin > Partners > Sign-ups. No staff email address or phone number is in it (REQ-613).',
+  trigger: 'REQ-825 (6190): an Admin declines a partner application in Admin > Partners > Sign-ups. No staff email address or phone number is in it (REQ-613).',
   timing: 'Immediate',
   subject: 'About your partner application, {{company_name}}',
   preheader: 'We cannot take it on right now, and you can apply again.',

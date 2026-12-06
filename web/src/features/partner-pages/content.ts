@@ -1,4 +1,4 @@
-// REQ-824 (the owner, Dec 6): "if anybody with a car rental company in the States or in any of the provinces in Canada is
+// REQ-825 (the owner, Dec 6): "if anybody with a car rental company in the States or in any of the provinces in Canada is
 // looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our
 // website as a partner." The partner page family: one page per search intent of a rental company, and one per intent and
 // place (every Canadian province and its cities, every US state and its larger cities). Pure, relative imports only (the

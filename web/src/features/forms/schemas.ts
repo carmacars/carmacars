@@ -128,7 +128,7 @@ export const trackerWaitlistSchema = z.object({
   city: z.string().trim().max(120).optional().default('')
 });
 
-// REQ-824 (6180): a rental company applying to be a partner (/partners/rental-companies/apply).
+// REQ-825 (6190): a rental company applying to be a partner (/partners/rental-companies/apply).
 export const rentalPartnerSignupSchema = z.object({
   company: z.string().trim().min(2, 'Enter your company name.').max(200),
   contact_name: z.string().trim().min(2, 'Enter the name of a person we can write to.').max(100),

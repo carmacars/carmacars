@@ -8,7 +8,7 @@ import { Turnstile } from '@/features/forms/Turnstile';
 import { useForm } from '@/features/forms/useForm';
 import { CA_REGIONS, SYSTEMS, US_REGIONS } from './regions';
 
-// REQ-824 (6180): the partner application of a rental company. A few fields, no payment, no account.
+// REQ-825 (6190): the partner application of a rental company. A few fields, no payment, no account.
 export function ApplyForm({ country = 'CA', region = '', city = '', from = '' }: { country?: 'CA' | 'US'; region?: string; city?: string; from?: string }) {
   const { state, run, pending, errors: e, clear } = useForm(rentalPartnerSignupSchema, submitPartnerSignup);
   const [c, setC] = useState<'CA' | 'US'>(country);

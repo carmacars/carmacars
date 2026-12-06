@@ -8,7 +8,7 @@ import { fill, getTokens, siteUrl, type Tokens } from '@/lib/site';
 import { GET_STARTED, PARTNER_APPLY, PARTNER_HUB, PARTNER_INTENTS, pageFaq, pageSections, partnerPath, placeLabel, type Intent, type PartnerPlace } from './content';
 import '@/styles/seo.css';
 
-// REQ-824: one page per partner intent, and per intent and place. Server-rendered, the board of the REQ-815 layout.
+// REQ-825: one page per partner intent, and per intent and place. Server-rendered, the board of the REQ-815 layout.
 const words = (d: DepthText) => d.sections.reduce((n, s) => n + s.paras.join(' ').split(/\s+/).length, 0);
 
 export async function partnerMeta(intent: Intent, place: PartnerPlace | null) {
