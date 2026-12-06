@@ -79,8 +79,9 @@ create trigger audit_academy_practice_runs after insert or update or delete on a
 create trigger audit_academy_practice_done after insert or update or delete on academy_practice_done for each row execute function app.audit_row();
 
 alter table staff_profiles add column if not exists practice_exempt boolean not null default false;
-comment on column staff_profiles.practice_exempt is 'REQ-786 (6030): passed the academy before the practice runs existed, so the runs do not hold their portal (they can still do them).';
-update staff_profiles sp set practice_exempt = true where app.academy_done(sp.user_id);
+comment on column staff_profiles.practice_exempt is 'REQ-786 (6030): passed the academy or approved by an Admin before the practice runs existed, so the runs do not hold their portal (they can still do them).';
+-- already working when the runs came: passed the academy, or an Admin approved their onboarding (they may still owe sections)
+update staff_profiles sp set practice_exempt = true where app.academy_done(sp.user_id) or sp.onboarding_approved_at is not null;
 
 -- ================================================================ 3. the person's runs and the gate
 -- the paths whose runs a person must do: the same paths academy_done reads (a Field person's optional Sales path is not one)
