@@ -497,7 +497,7 @@ async function rebuild(baseURL?: string) {
  *  investor; not a no-access page) the menu must be there: the test fails if it is missing. A renter's page has none. */
 export async function openAccountMenu(page: Page) {
   const path = new URL(page.url()).pathname;
-  // REQ-796: Admin, staff, owner and investor all keep the account items in one Menu button
+  // REQ-797: Admin, staff, owner and investor all keep the account items in one Menu button
   const portal = /^\/(admin|staff|owner|investor)(\/|$)/.test(path) && !/no-access/.test(path);
   const btn = page.getByTestId('account-menu-button').first();
   if (portal) await expect(btn, `the account menu on ${path}`).toBeVisible({ timeout: 10_000 });

@@ -238,7 +238,7 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
   };
   const dismissOffer = (f: Flow) => { const n = [...offered, f.id]; store.set(OFFERED, n, sessionStorage); setOffered(n); };
 
-  // one Guide button (REQ-796): the written guide and the walk-throughs share it; with no walk-through, it is the plain guide link
+  // one Guide button (REQ-797): the written guide and the walk-throughs share it; with no walk-through, it is the plain guide link
   const guideHref = GUIDE_HREF[portal];
   if (!mine.length) return guideHref ? <a className="btn btn--quiet btn--sm gd-link hd-act" href={guideHref} title="Guide" data-testid="guide-link"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z" /></svg><span className="hd-lbl">Guide</span></a> : null;
   const groups = menu ? pageFirst(mine, portal, pathname ?? '', typeof window === 'undefined' ? '' : window.location.search) : { here: [], rest: [] };

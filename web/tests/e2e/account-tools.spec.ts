@@ -60,7 +60,7 @@ test('Admin on a phone: no field work switch, the account items are visible butt
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('role-switch')).toHaveCount(0);
     await expect(page.getByTestId('role-field')).toHaveCount(0);
-    // REQ-796: one Menu button; Guide and Guide me are one item, What's new shows only when there is something unseen
+    // REQ-797: one Menu button; Guide and Guide me are one item, What's new shows only when there is something unseen
     await expect(page.getByTestId('account-menu-button')).toHaveCount(1);
     await expect(page.getByTestId('guide-link')).toHaveCount(0);
     const tools = await menu(page);

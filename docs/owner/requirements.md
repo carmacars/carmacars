@@ -7137,7 +7137,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
 
-### REQ-796 The portal top bar has few buttons; the rest sit in one menu
+### REQ-797 The portal top bar has few buttons; the rest sit in one menu
 - Status: in progress
 - Proof: web/src/components/AccountMenu.tsx (one Menu button in Admin, staff, owner, investor and renter), web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/features/guide-me/GuideMe.tsx (Guide and Guide me are one button), web/src/features/whats-new/WhatsNew.tsx (shown only for an unseen release), web/src/features/sounds/SoundAlerts.tsx (Sound is a menu item)
 - Test: web/tests/e2e/account-tools.spec.ts, top-bar.spec.ts (need the e2e server); web/src/features/guides/upkeep.test.ts
@@ -7146,7 +7146,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the top bar shows only the page buttons, the alerts bell and one Menu button. Sound, the assistant, Guide (the written guide and the Guide me walk-throughs as one button), Report a bug, Profile, Academy and Sign out are inside the Menu. What's new appears only while there is a release the person has not seen. Built once in the shared AccountMenu, so every portal gets it.
 - Done when: at 375 and 1440 wide, every portal's top bar has the Menu button and no Sound, What's new, Guide me or Sign out button of its own.
 
-### REQ-797 The bottom buttons stay pinned to the bottom of the screen on a phone
+### REQ-798 The bottom buttons stay pinned to the bottom of the screen on a phone
 - Status: in progress
 - Proof: web/src/styles/stuck.css (the Call button, the Stuck? prompt and the page's bottom room on a phone)
 - Test: GAP (browser check at 375 wide)

@@ -151,7 +151,7 @@ async function mkOwnerWithInvoices(sql: Sql, admin: string) {
 }
 
 // ---------------------------------------------------------------- 2. a payment received another way, in part, then voided
-// REQ-796: the guide and Guide me are one item in the Menu; with walk-throughs the written guide is its first line
+// REQ-797: the guide and Guide me are one item in the Menu; with walk-throughs the written guide is its first line
 async function openGuideItem(page: Page) { const g = page.getByTestId('guide-me-open'); if (await g.count()) await g.click(); }
 
 test('manual payment: an Admin records an e-Transfer in part and a cheque for the rest, the owner sees how it was paid, then the cheque is voided', async ({ browser }, info) => {

@@ -63,7 +63,7 @@ test('the shared pop-ups fit a phone in the Admin, staff and renter portals (375
     const [admin, staff, renter] = people;
     const shared = [{ open: 'bug-report-open', panel: 'bug-report-dialog' }, { open: 'assistant-open', panel: 'assistant-panel' }, { open: 'guide-me-open', panel: 'guide-me-menu' }];
     const a = await phonePage(browser); await signIn(a, admin!.email, '/admin'); await sweep(a, '/admin', shared);
-    // Report a bug must be there in the Admin portal (What's new shows only when there is an unseen release, REQ-796)
+    // Report a bug must be there in the Admin portal (What's new shows only when there is an unseen release, REQ-797)
     await openAccountMenu(a);
     await expect(a.getByTestId('bug-report-open')).toBeVisible();
     const s = await phonePage(browser); await signIn(s, staff!.email, '/staff'); await sweep(s, '/staff', shared);

@@ -30,7 +30,7 @@ test('Report a bug works from inside an open modal and captures it', async ({ pa
   await sql`insert into user_roles (user_id, role) values (${id}, 'admin')`;
   try {
     await signIn(page, email, '/admin');
-    // REQ-796: What's new has no standing button; it opens by itself for a release the person has not seen (header below)
+    // REQ-797: What's new has no standing button; it opens by itself for a release the person has not seen (header below)
     const modal = page.getByTestId('whats-new');
     await expect(modal).toBeVisible();
     // the modal makes the page behind it inert: the copy of the button is inside the modal, and it can be pressed
