@@ -24,6 +24,8 @@ name: vps-ops
 #   map-tiles            REQ-676: the bin/ and systemd units installed, then the Live map's own street tiles built now,
 #                        by hand and off peak (Planetiler, about an hour, 4 GB, lowest priority; the script refuses to start
 #                        on a busy server). Not part of a deploy. The map uses OpenFreeMap's tiles until the file exists.
+#   map-tiles-status     read only (REQ-676): the tile build's state: journal tail, the tiles folder, the website container's mount
+#                        and LIVE_MAP_TILES_DIR, the Planetiler process, free disk and memory. Aggregates only.
 #   reboot               a clean reboot of the server (confirm: REBOOT), refused while a ci deploy or a backup runs:
 #                        docker-compose.yml and bin/ installed from this commit, the stack back by itself, the db
 #                        container recreated (log_min_messages=error), the public API and health-local checked, the
@@ -43,7 +45,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -473,6 +475,17 @@ jobs:
           rc=${PIPESTATUS[0]}
           echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
           exit $rc
+  map-tiles-status:
+    if: inputs.action == 'map-tiles-status'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the tile build state (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'echo "== unit"; sudo systemctl is-active carmacars-live-map-tiles-first || true; sudo systemctl status carmacars-live-map-tiles-first --no-pager -n 0 2>&1 | head -8; echo "== journal"; sudo journalctl -u carmacars-live-map-tiles-first -n 25 --no-pager -o cat; echo "== tiles folder"; ls -la /opt/carmacars/tiles 2>&1; echo "== state"; cat /opt/carmacars/state/live-map-tiles.json 2>&1 | head -5; echo "== web container"; sudo docker inspect carmacars-web --format "{{range .Mounts}}{{.Source}} -> {{.Destination}} ({{.Mode}}){{println}}{{end}}" 2>&1 | grep -i tiles || echo "NO TILES MOUNT"; sudo docker exec carmacars-web printenv LIVE_MAP_TILES_DIR 2>&1 | head -1; sudo docker exec carmacars-web ls -la /data/tiles 2>&1 | head -5; echo "== planetiler"; sudo docker ps --filter ancestor=ghcr.io/onthegomap/planetiler --format "{{.Names}} {{.Status}}"; echo "== resources"; df -h /opt/carmacars | tail -1; free -m | head -2; uptime' < /dev/null | tee /tmp/tilesstate.txt
+          echo "::notice title=map-tiles-status::$(grep -cE 'NO TILES MOUNT' /tmp/tilesstate.txt) mount problem(s); file present: $(grep -c 'ontario.pmtiles' /tmp/tilesstate.txt)"
   map-tiles:
     if: inputs.action == 'map-tiles'
     runs-on: ubuntu-24.04

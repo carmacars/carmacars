@@ -409,6 +409,7 @@
      "Your car page lists the monthly check-in visits of long rentals: the date, the kilometres, the tire tread and the car's condition as we found it"
     ],
     "admins": [
+     "Role agents (Admin, Agents): an agent for each staff role takes what the site's assistant cannot answer, and any task a staff member asks for. It works through the Admin connector with a preview before every change, never moves money, and hands anything unclear back as a To do. Admin sees every run, can retry it or ask the agent to undo its changes.",
      "Academy practice runs: each staff role has hands-on runs of its daily jobs on copies of the real screens (nothing is saved or sent). New staff finish them before the portal opens; staff who passed the academy before are not held. Academy progress shows each person's runs and mistakes, you get a notice when one is done, and you can open every run from your own academy.",
      "To do's close by themselves once their subject is settled, one booking's one problem keeps one To do, and week-old follow-ups expire, every hour, each with its reason",
      "Data health \"Mark picked up\" and \"Close\" now work for a car already out with no deposit or signed report: the pickup is recorded at the booked time and what is owed becomes To do's",
@@ -453,6 +454,7 @@
      "The old Cloudflare Worker is no longer deployed now that the site runs on our own server; the steps to remove it and cancel the Workers Paid plan wait for your yes"
     ],
     "staff": [
+     "Ask an agent (To do, Ask an agent): send a task to the agent of a role, and get a notice with its answer",
      "Academy practice (Academy, Practice: learn by doing): do the real jobs of your role on a copy of the real screens, with a sample customer and car: send an offer, answer a request, add a rental, follow up a lead, the pickup and return handovers, a field expense, an e-Transfer, a deposit review, field expense approvals and car maintenance. Nothing is saved or sent. Choose Show me each step or Try it on my own. New staff finish the runs of their role before the portal opens.",
      "Finance checks tickets and 407 tolls from one place: a button for each city's ticket page, our RIN with Copy, the 407 account, the next check day, and a screenshot or statement upload that is matched to the booking",
      "Finance and Admin: a Record a payment page records cash, an e-Transfer, a cheque or a hand-typed card payment on a booking in one short form, with your initials",

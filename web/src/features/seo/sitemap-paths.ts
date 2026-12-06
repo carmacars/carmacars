@@ -4,9 +4,10 @@ import { TRACKER_PATHS } from '../trackers/pages.ts';
 import { ACCIDENT_PATHS } from '../accident-help/content.ts';
 import { CHAUFFEUR_PATHS, OWNER_PATHS } from '../chauffeur-owner/content.ts';
 import { TURO_PATHS } from '../turo-pages/content.ts';
+import { PARTNER_HUB, PARTNER_PATHS } from '../partner-pages/content.ts';
 
 // The sitemaps (docs/blueprint/14-seo.md section 9, migration 0061): the fixed pages of the pages file.
-export const FIXED = ['/', '/cars', '/car-rental', '/guides', '/how-it-works', '/requirements', '/credit-card-rental-coverage', '/delivery', '/chauffeur', '/faq', '/contact', '/about', '/list-your-car', '/services', '/detailing', '/body-shop', '/partners/body-shops', '/partners/tow-trucks', '/place-data', '/places', '/makes', '/terms', '/privacy', '/cancellation-policy', '/gift-cards'];
+export const FIXED = ['/', '/cars', '/car-rental', '/guides', '/how-it-works', '/requirements', '/credit-card-rental-coverage', '/delivery', '/chauffeur', '/faq', '/contact', '/about', '/list-your-car', '/services', '/detailing', '/body-shop', '/partners/body-shops', '/partners/tow-trucks', PARTNER_HUB, '/place-data', '/places', '/makes', '/terms', '/privacy', '/cancellation-policy', '/gift-cards'];
 
 /** The white-label software page for rental companies: indexable and in the pages file, linked from no menu. */
 export const SOFTWARE_PATH = '/rental-software';
@@ -15,7 +16,7 @@ export const SOFTWARE_PATH = '/rental-software';
  *  families never leaves them out: /sitemap-families.xml answered an empty file and Search Console showed it with an
  *  error, Nov 26), the software page and the open roles. */
 export function pagePaths(o: { trackers: boolean; careers: string[] }): string[] {
-  return [...FIXED, ...(o.trackers ? TRACKER_PATHS : []), SOFTWARE_PATH, ...ACCIDENT_PATHS, ...CHAUFFEUR_PATHS, ...OWNER_PATHS, ...TURO_PATHS, ...o.careers];
+  return [...FIXED, ...(o.trackers ? TRACKER_PATHS : []), SOFTWARE_PATH, ...ACCIDENT_PATHS, ...CHAUFFEUR_PATHS, ...OWNER_PATHS, ...TURO_PATHS, ...PARTNER_PATHS, ...o.careers];
 }
 
 /** The families file: the database's list without the tracker's own pages (in the pages file: each address in one

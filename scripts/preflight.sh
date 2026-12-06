@@ -46,9 +46,11 @@ git rev-parse --verify -q "$BASEREF" >/dev/null || { echo "no such train branch:
 LOGS="${PREFLIGHT_LOGS:-/tmp/preflight-$$}"; mkdir -p "$LOGS"
 WT="$LOGS/tree"
 git worktree add -q --detach "$WT" HEAD || exit 2
-# serve.mjs runs as "node scripts/serve.mjs" from $WT/web, so match it by working directory, not by path.
-stop_serve() { for p in $(pgrep -f "scripts/serve.mjs"); do case "$(readlink "/proc/$p/cwd")" in "$WT"*) pkill -P "$p"; kill "$p";; esac; done 2>/dev/null; }
-cleanup() { cd "$ROOT"; stop_serve; [ "$KEEP" = 1 ] || git worktree remove --force "$WT" 2>/dev/null; }
+# serve.mjs runs as "node scripts/serve.mjs" (relative), so a pkill on the worktree path never matched it and the
+# server outlived the run: the next preflight then tested the OLD build on port 3000 (Dec 6). Stop it by its PID.
+# serve.mjs starts next-server as a child on port 3100: stop the child too, or the next run's serve cannot bind 3100 and its
+# requests reach the old build (Dec 6: three local runs measured a stale build this way).
+cleanup() { cd "$ROOT"; [ -f "$LOGS/serve.pid" ] && { pkill -P "$(cat "$LOGS/serve.pid")"; kill "$(cat "$LOGS/serve.pid")"; } 2>/dev/null; [ "$KEEP" = 1 ] || git worktree remove --force "$WT" 2>/dev/null; }
 trap cleanup EXIT
 
 echo "== preflight: $(git rev-parse --short HEAD) merged with $BASEREF ($(git rev-parse --short "$BASEREF")), $(date -u +%F\ %H:%M) UTC, logs in $LOGS"
@@ -60,8 +62,8 @@ FAIL=0
 step() { local name="$1"; shift; if "$@" > "$LOGS/$name.log" 2>&1; then echo "  ok    $name"; else echo "  FAIL  $name  (tail of $LOGS/$name.log)"; tail -n 12 "$LOGS/$name.log" | sed 's/^/        /'; FAIL=1; fi; }
 
 echo "== gates (CI: fast)"
-# CI builds the emails before the text and notification-map gates (ci.yml); without them both fail on a missing catalogue.
-step emails node emails/build.mjs
+# the text and notification checks read the built emails (CI builds them first; Dec 6: a fresh worktree failed both)
+node emails/build.mjs > "$LOGS/emails.log" 2>&1 || echo "  FAIL  emails build (see $LOGS/emails.log)"
 step text scripts/check-text.sh
 step migrations node scripts/check-migrations.mjs
 step date-safe node scripts/check-date-safe.mjs --base "$BASEREF"
@@ -109,8 +111,8 @@ if [ "$E2E" = 1 ] && [ -n "${E2EF// /}" ]; then
   echo "== browser tests on the real build: $E2EF"
   ( cd web && cp .env.example .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && npm run -s cf:build > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or Worker build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
   if [ "$E2E" = 1 ]; then
-    if curl -s -o /dev/null http://localhost:3000/robots.txt; then echo "  FAIL  e2e: port 3000 is already serving (another run's serve.mjs); stop it first"; FAIL=1; fi
-    ( cd web && (node scripts/serve.mjs > "$LOGS/serve.log" 2>&1 &) ; for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 1; done )
+    if curl -sf -o /dev/null http://localhost:3000/robots.txt || curl -s -o /dev/null http://127.0.0.1:3100/; then echo "  FAIL  port 3000 or 3100 already serves another build (an old preflight or dev server): stop it and run again"; exit 1; fi
+    ( cd web && (node scripts/serve.mjs > "$LOGS/serve.log" 2>&1 & echo $! > "$LOGS/serve.pid") ; for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 1; done )
     for proj in phone-375 desktop-1440; do
       ( cd web && npx playwright test --project "$proj" --max-failures=20 $E2EF > "$LOGS/e2e-$proj.log" 2>&1 )
       if [ $? -ne 0 ]; then echo "  FAIL  e2e $proj"; grep -E "^\s+[0-9]+\) |Error:" "$LOGS/e2e-$proj.log" | head -20 | sed 's/^/        /'; FAIL=1; else echo "  ok    e2e $proj"; fi

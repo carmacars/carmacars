@@ -29,6 +29,7 @@ import { CHANNEL_LABEL, type Channel } from '@/features/phone/alerts';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
 import { addonsPayload } from '@/features/addons/model';
 import { useBookingGame } from '@/features/games/BookingGame';
+import { RequestNotice } from './RequestNotice';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
 import { StuckHelp } from './StuckHelp';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
@@ -411,7 +412,8 @@ export function RequestWizard(p: WizardProps) {
       <div className="wrap req__head">
         <p className="small muted"><Link className="link" href="/cars">Fleet</Link> / Request to book</p>
         <h1 className="d2">Request to book</h1>
-        <p className="req__assure"><b>No payment and no card at this stage.</b> We confirm the car and the price first. The car is booked only when you approve, sign and pay.</p>
+        {!instant && <RequestNotice testId="rq-request-notice" />}
+        <p className="req__assure"><b>No payment and no card at this stage.</b> The car is booked only when you accept our offer, sign and pay.</p>
         <ol className="steps" aria-label="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1;
@@ -596,22 +598,22 @@ export function RequestWizard(p: WizardProps) {
                 </fieldset>
               )}
             </div>
-            {instant ? <div className="alert" data-testid="rq-instant-what"><span className="alert__title">What Book instantly does</span><span>The car is yours at the website price as soon as you sign and pay{account?.cardsOn === false ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.</span></div> : <div className="alert"><span className="alert__title">What sending this does</span><span>It asks us to check the car and price. It does not book or hold the car, and it takes no payment. We send the final price as an offer that stays open for {p.tokens.offerHours} hours. The car is booked only when you approve, sign and pay. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.</span></div>}
+            {instant ? <div className="alert" data-testid="rq-instant-what"><span className="alert__title">What Book instantly does</span><span>The car is yours at the website price as soon as you sign and pay{account?.cardsOn === false ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.</span></div> : <div className="alert"><span className="alert__title">What sending this does</span><span>It asks us to check the car and price. It does not book or hold the car, and it takes no payment. The price you see is an estimate and may go up or down. A salesperson contacts you and sends the final price as an offer that stays open for {p.tokens.offerHours} hours. The car is booked only when you approve, sign and pay. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.</span></div>}
             <div className={fieldCls('agree')}>
               <label className="check"><input type="checkbox" name="agree" checked={d.agree} onChange={(e) => set('agree', e.target.checked)} aria-invalid={err('agree') ? true : undefined} aria-describedby={err('agree') ? 'rq-agree-err' : undefined} /><span>{p.agreeLine.replace(/Terms of use and Privacy policy\.$/, '')}<Link className="link" href="/terms">Terms of use</Link> and <Link className="link" href="/privacy">Privacy policy</Link>.</span></label>
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
             <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
-            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>Back</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? 'Sending' : instant ? 'Book instantly' : 'Send request'}</button></div>
-            <p className="small muted">{instant ? `Next you sign and pay${account?.cardsOn === false ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.` : 'No payment now. No card needed.'}</p>
+            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>Back</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? 'Sending' : instant ? 'Book instantly' : 'Send request (not a booking)'}</button></div>
+            <p className="small muted">{instant ? `Next you sign and pay${account?.cardsOn === false ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.` : 'No payment now. No card needed. This sends a request, not a booking.'}</p>
           </section>
         </form>
         {gateDialog}
 
         <aside className="req__side" aria-label="Your request">
           <details className="req__sum" open={sumOpen} onToggle={(e) => setSumOpen((e.target as HTMLDetailsElement).open)}>
-            <summary><span className="d4">Your request</span><b className="num">{q && haveDates ? money(q.total_cents, { cents: true }) : car ? `From ${money(car.from)} a day` : option ? `From ${money(option.from)} a day` : ''}</b></summary>
+            <summary><span className="d4">Your request <small className="muted">(estimate)</small></span><b className="num">{q && haveDates ? money(q.total_cents, { cents: true }) : car ? `From ${money(car.from)} a day` : option ? `From ${money(option.from)} a day` : ''}</b></summary>
             <div className="req__car">
               {car ? (
                 <>
@@ -621,6 +623,7 @@ export function RequestWizard(p: WizardProps) {
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">Choose a car to see the estimate.</p>}
             </div>
+            {!instant && <RequestNotice variant="line" testId="rq-side-notice" />}
             {car && <Estimate q={q} error={qErr} loading={loading} from={haveDates ? d.from : ''} to={haveDates ? d.to : ''} tf={d.tf} tt={d.tt} hst={p.tokens.hst} maxDays={p.rules.maxDays}
               rates={{ daily: car.daily, weekend: car.weekend, weekly: car.weekly, monthly: car.monthly, multi: car.multi ?? null }} labels={p.tokens} problem={problem} coverageChosen={d.coverage === '3' && !car.insuranceIncluded} />}
           </details>
