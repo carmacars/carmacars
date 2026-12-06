@@ -157,7 +157,8 @@ test('Staff add rentals: a typed price and "I sourced this client", "Entered for
   const [t2] = await sql`select b.price_tax, b.price_with_tax_cents::int w, b.rental_charge_cents::int rc, b.total_due_at_booking_cents::int t,
     (select li.description || ' ' || li.hst_cents from booking_line_items li where li.booking_id = b.id and li.charge_type = 'rental_charge' and li.voided_at is null) line
     from bookings b where b.booking_number = ${n2}`;
-  expect(`${t2!.price_tax}/${t2!.w}/${t2!.rc}/${t2!.t}/${t2!.line}`).toBe('included/33900/30000/33900/Rental charge ($339.00 tax included) 3900');
+  // REQ-570 (5750): a typed price keeps the lead-time percentage as a percentage of it: this pickup is 14 or more days ahead, so -5% of $300.00 and its HST
+  expect(`${t2!.price_tax}/${t2!.w}/${t2!.rc}/${t2!.t}/${t2!.line}`).toBe('included/33900/30000/32205/Rental charge ($339.00 tax included) 3900');
   await fp.context().close();
 
   // field staff: from the field portal, a payment link, "I sourced this client"
@@ -273,9 +274,9 @@ test('Commissions: completed and paid, approved, paid by hand, reversed by a ref
   await page.goto('/admin/money/commissions?tab=prices', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('prices')).toContainText(quote);
   await check(page, 'prices to review');
-  await page.getByTestId(`price-review-${quote}`).click();
-  await page.getByTestId(`price-review-${quote}-submit`).click();
-  await expect(page.getByTestId('prices').locator('tr', { hasText: quote })).toContainText('reviewed', { timeout: 15_000 });
+  // REQ-693: no Mark reviewed button; the flag clears by itself after 7 days
+  await expect(page.getByTestId(`price-review-${quote}`)).toHaveCount(0);
+  await expect(page.getByTestId('prices').locator('tr', { hasText: quote })).toContainText('clears by itself after 7 days');
   await page.context().close();
 
   // Sales: the month's target of 100 rental days

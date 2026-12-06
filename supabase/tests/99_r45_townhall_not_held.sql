@@ -11,6 +11,8 @@ update staff_profiles set functions = array[va_function::text] where user_id in 
 create function test.thn(p_user text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(test.id(p_user), 'aal2', p_call, p_name, p) $$;
 delete from townhall_meetings;
 delete from townhall_attendance;
+-- (5670) the minimum of 4 staff is tested in 99_req556_559; here one attendee makes a held meeting
+update program_settings set townhall_min_attendees = 1;
 
 -- the townhall two days ago at 10:00
 update program_settings set townhall_weekday = extract(isodow from app.today() - 2)::int, townhall_time = '10:00';
@@ -64,3 +66,4 @@ select test.eq('once over, a cancelled one is not held, even with a check-in', (
 -- the settings back as the other suites expect them
 delete from townhall_cancellations;
 update program_settings set townhall_weekday = 3, townhall_time = '13:00';
+update program_settings set townhall_min_attendees = 4;   -- back to the default (5670) for the files after this one

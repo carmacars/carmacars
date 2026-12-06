@@ -3,6 +3,7 @@ import { runListingWorkerNow, workerToken } from '@/server/listing-worker';
 import { runCarDetailsNow } from '@/server/car-details';
 import { kickDriveImportIfDue } from '@/server/drive-import';
 import { runSiteCutoutsNow } from '@/server/site-cutouts';
+import { runPhotoShrinkNow } from '@/server/photo-shrink';
 import { onRequestError } from '@/instrumentation';
 
 // The listing worker's door (docs/blueprint/09-listing-pipeline.md section 5.1). Called by the server's minute tick
@@ -25,8 +26,11 @@ export async function POST(req: Request) {
     await kickDriveImportIfDue().catch(() => false);
     // r48 O (3080): the cutouts of real cars for the decorative sections and the home hero (a couple a run, made once)
     const k = await runSiteCutoutsNow({ max: 2, deadlineMs: 15_000 }).catch((e) => ({ made: 0, failed: 0, skipped: undefined, errors: [String(e).slice(0, 200)] }));
-    return NextResponse.json({ ok: true, claimed: s.claimed, succeeded: s.succeeded, failed: s.failed, held: s.held, due: s.due, errors: [...s.errors, ...c.errors, ...k.errors].slice(0, 5),
-      details: { decoded: c.decoded, filled: c.filled, colours: c.colours }, cutouts: { made: k.made, failed: k.failed, skipped: k.skipped ?? null } });
+    // REQ-367 (5813): a few listing originals kept as 2000 px WebP (sharp on our server)
+    const sh = await runPhotoShrinkNow({ max: 4, deadlineMs: 10_000 }).catch((e) => ({ shrunk: 0, failed: 0, saved_bytes: 0, skipped: undefined, errors: [String(e).slice(0, 200)] }));
+    return NextResponse.json({ ok: true, claimed: s.claimed, succeeded: s.succeeded, failed: s.failed, held: s.held, due: s.due, errors: [...s.errors, ...c.errors, ...k.errors, ...sh.errors].slice(0, 5),
+      details: { decoded: c.decoded, filled: c.filled, colours: c.colours }, cutouts: { made: k.made, failed: k.failed, skipped: k.skipped ?? null },
+      shrink: { shrunk: sh.shrunk, failed: sh.failed, saved_bytes: sh.saved_bytes, skipped: sh.skipped ?? null } });
   } catch (e) {
     // REQ-144 (5370): a failed run (a claim that timed out, a provider missing) is kept with the server's errors (site_errors);
     // it was only in the HTTP answer, so a stalled render queue left no trace (the message only, 300 characters, no stack)

@@ -142,7 +142,7 @@ test.describe('r50 hotfix 2 UX', () => {
     await page.goto('/admin/admin-call', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('ac-when')).toContainText('Toronto time');
     await page.getByTestId('ac-build').click();
-    await expect(page.getByTestId('ac-slide-shifts')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('ac-slide-plan_week')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('ac-deck').locator('> li')).toHaveCount(14);
     const item = page.getByTestId(`ac-item-todo:${task!.id}`);
     await expect(item).toHaveAttribute('data-decision', 'open');

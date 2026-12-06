@@ -87,8 +87,16 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
   const input = (k: keyof typeof meta, label: string, type = 'text') => (
     <label className="ins-field" key={k}><span>{label}</span><TypedInput className="input" type={type} value={meta[k]} onChange={setM(k)} data-testid={`inv-${k}`} /></label>);
 
+  // queue section 19: the invoice no longer matches the booking (its dates, rate or fees changed after it was made)
+  const fbTotal = totals(fromBooking.lines ?? [], hstBps, fromBooking.hst_cents).total_cents;
+  const wkTotal = totals(working.lines ?? [], hstBps, working.hst_cents).total_cents;
+  const differs = status !== null && status !== 'written_off' && (working.lines?.length ?? 0) > 0 && fbTotal !== wkTotal;
+
   return (
     <div className="stack" data-testid="inv-editor">
+      {differs && <p className="alert alert--warn" role="status" data-testid="inv-differs"><span className="alert__title">This invoice differs from the booking</span>
+        <span>The invoice says {money(wkTotal)}; the booking&apos;s days, rate and fees now come to {money(fbTotal)}. Lines typed by hand (not on the booking) also make a difference.{' '}
+          <button className="btn btn--ghost btn--sm" type="button" onClick={fromTheBooking} disabled={pending} data-testid="inv-differs-use">Use the booking&apos;s figures</button></span></p>}
       <div className="ins-lines" role="group" aria-label="Lines">
         {rows.map((r, i) => (
           <div className="ins-line" key={i} data-testid="inv-line">

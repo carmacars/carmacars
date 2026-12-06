@@ -240,13 +240,13 @@ test('Visitors: the map, Live now and Show contact on the page; the old addresse
       expect(Math.round(box!.height)).toBe(h);
       await tv.context().close();
     }
-    // Release 25: the GTA's highways come from the site itself; a booking with no car shows "Car not assigned", never "Car ?"
+    // 5680 (REQ-676): the streets are OpenStreetMap tiles from OpenFreeMap, not reachable in CI: the map still draws without them.
+    // A booking with no car shows "Car not assigned", never "Car ?"
     const tv = await ctx(browser, 1920, 1080);
-    const hwy = tv.waitForResponse((r) => r.url().endsWith('/live-map/highways.geojson'), { timeout: 90_000 });
+    await tv.route('https://tiles.openfreemap.org/**', (route) => route.abort());
     const regions = tv.waitForResponse((r) => r.url().endsWith('/live-map/regions.geojson'), { timeout: 90_000 });
     await signIn(tv, email);
     await tv.goto('/admin/live-map?tv=1', { waitUntil: 'networkidle' });
-    expect((await hwy).status()).toBe(200);
     // Release 26: the regions, the glow and the ridges come from the site itself too
     expect((await regions).status()).toBe(200);
     await expect(tv.getByTestId('lm-map')).toHaveAttribute('data-mode', 'map', { timeout: 90_000 });

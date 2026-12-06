@@ -175,7 +175,7 @@ test('Admin: a staff member\'s sales, reassign, the team\'s month, the booking\'
   const page = await ctx(browser);
   await signIn(page, admin.email, '/admin');
   // People > Staff: the staff member's Sales
-  await page.goto('/admin/settings/staff', { waitUntil: 'networkidle' });
+  await page.goto(`/admin/settings/staff?q=${encodeURIComponent(sales.email)}`, { waitUntil: 'networkidle' });
   await page.getByTestId(`sales-${sales.email}`).click();
   await page.waitForURL(new RegExp(`/admin/staff/${sales.id}/sales`));
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`Sales: ${sales.name}`);

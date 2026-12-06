@@ -97,10 +97,10 @@ if (/<sitemapindex/.test(sm)) {
   smUrls.push(...[...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
 }
 const paths = smUrls.map((u) => new URL(u).pathname);
-// The city and colour pages and the /buy twins (0097) are tens of thousands of addresses of a few templates: every
+// The year-in-place pages (REQ-678: /cars/<make>/<model>/<year>/<place>) and the /buy and /t twins (0097) are tens of thousands of addresses of a few templates: every
 // address is checked in the sitemaps (on the site, no duplicates, lastmod), and an even sample of each kind is audited
 // as a page (title, description, canonical, JSON-LD, uniqueness among the sample and with every other page).
-const heavy = (p) => /^\/(buy|t)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+\/.+/.test(p);
+const heavy = (p) => /^\/(buy|t)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p);
 const SAMPLE = Number(process.env.SEO_SAMPLE ?? 12);
 const sampleOf = (xs) => xs.length <= SAMPLE ? xs : Array.from({ length: SAMPLE }, (_, i) => xs[Math.floor((i * xs.length) / SAMPLE)]);
 const kinds = new Map();
@@ -254,7 +254,9 @@ for (const p of [...new Set([...auditPaths, ...extra, ...cars, ...hubs, ...landi
   const programmatic = vehiclePaths.has(p) || heavy(p) || /^\/(car-rental|detailing|body-shop|buy)\/[^/]+\/[^/]+$/.test(p) || placeSample.has(p);
   if (programmatic) {
     const kit = /<div class="kit-text"[^>]*>([\s\S]*?)<\/div>/.exec(h)?.[1];
-    const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : 0;
+    // the year-in-place pages (REQ-678) carry their text in depth sections, not in a kit-text block: count the words of the main text
+    const mainText = /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p) ? decode((/<main\b[\s\S]*?<\/main>/.exec(h)?.[0] ?? '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ')) : '';
+    const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : mainText.split(/\s+/).filter(Boolean).length;
     rec.kitWords = words;
     if (words < 200) bad(p, `programmatic page with ${words} words of kit text (want 200 or more)`);
   }
@@ -267,7 +269,7 @@ for (const p of auditPaths.filter(heavy)) {
   const links = new Set(report.pages[p]?.links ?? []);
   if (!report.pages[p] || report.pages[p].status !== 200) continue;
   if (p.startsWith('/buy/') && buyMakes.has(p.split('/')[2]) && !links.has('/cars/' + p.slice(5))) bad('linking', `${p} does not link to its rental twin`);
-  if (p.startsWith('/cars/') && ![...links].some((l) => p.startsWith(l + '/') && l.split('/').length === 6)) bad('linking', `${p} does not link to its trim page`);
+  if (p.startsWith('/cars/') && p.split('/').length > 6 && ![...links].some((l) => p.startsWith(l + '/') && l.split('/').length === 6)) bad('linking', `${p} does not link to its trim page`);
 }
 for (const [x, ps] of h1s) if (ps.length > 1) bad('h1', `"${x}" on ${ps.join(', ')}`);
 for (const [, ps] of bodies) if (ps.length > 1) bad('bodies', `the same main body on ${ps.join(', ')}`);

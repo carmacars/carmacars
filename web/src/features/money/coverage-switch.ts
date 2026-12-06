@@ -6,7 +6,7 @@ export interface SwitchState {
   booking_number: string; status: string; option: number | null; option_label: string; may: boolean; why_not: string | null; is_offer: boolean;
   to_plan: { available: boolean; problem: string | null; amount_cents: number | null; hst_cents: number | null; total_cents: number | null; new_total_cents: number | null };
   to_card: { available: boolean; problem: string | null; option: number; option_label: string; plan_paid: boolean; removes_cents: number };
-  total_cents: number; open_cents: number;
+  total_cents: number; open_cents: number; card_proof_confirmed?: boolean;
   history: Array<{ id: string; direction: 'to_plan' | 'to_card'; from_label: string; to_label: string; status: string; total_before_cents: number; total_after_cents: number; note: string | null; by: string | null; at: string }>;
 }
 export interface SwitchResult {

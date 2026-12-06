@@ -11,7 +11,10 @@ export function watch(page: Page) {
   const errors: string[] = [];
   // a hydration error (React #418) names the page it came from, so a failure shows where
   const at = (t: string) => (/#4(18|23|25)/.test(t) ? `${t} @ ${page.url()}` : t);
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(at(m.text())); });
+  // a failed resource names its address, so a failure shows which file was missing
+  // the Ontario street tiles (/live-map/tiles/ontario.pmtiles) are built on the VPS, not in CI or on a laptop: the map falls back
+  // to the hosted tiles, so their 404 is not a defect of the page
+  page.on('console', (m) => { if (m.type() === 'error' && !(/^Failed to load resource/.test(m.text()) && m.location().url.includes('/live-map/tiles/'))) errors.push(/^Failed to load resource/.test(m.text()) ? `${m.text()} @ ${m.location().url}` : at(m.text())); });
   page.on('pageerror', (e) => errors.push(at(String(e))));
   return errors;
 }
@@ -259,6 +262,14 @@ export async function strongSign(page: Page, scope: Page | Locator = page, chann
   await flow.getByTestId('esign-viewed').click();
   await expect(flow.getByTestId('esign-viewed')).toBeChecked({ timeout: 10_000 });
   for (let n = 0; n < 6; n++) {
+    // REQ-722: after the first initials, each next box takes the same initials with one tap
+    const reuse = flow.locator('[data-testid^="esign-reuse-initials-"]').first();
+    if (await reuse.count()) {
+      const rid = await reuse.getAttribute('data-testid');
+      await reuse.click();
+      await expect(flow.getByTestId(rid!)).toHaveCount(0, { timeout: 15_000 });
+      continue;
+    }
     const pad = flow.locator('canvas[data-testid^="initials-"]').first();
     if (!(await pad.count())) break;
     const id = await pad.getAttribute('data-testid');

@@ -7,7 +7,7 @@ import { money } from '@/logic/format';
 import { openSite } from '@/native';
 import { Busy, Button, H1, Notice, P, Screen, Small } from '@/ui/kit';
 
-// Paying for the booking with Stripe's own payment sheet (the card never touches the app or the site). The site makes
+// Paying for the booking with the payment provider's own sheet (Stripe's; shown only while the server offers it) (the card never touches the app or the site). The site makes
 // the payment for the amount the database says is due and, once Stripe has it, settles the booking with the same step
 // the website's pay page runs.
 export default function Pay() {
@@ -82,7 +82,7 @@ export default function Pay() {
       {p.provider !== 'stripe' || !p.publishableKey ? <Notice tone="warn">Card payments are not set up on this server. Pay on carmacars.ca.</Notice>
         : <Button label={state === 'settling' ? 'Confirming…' : `Pay ${money(p.amountCents)}`} onPress={() => void pay()} busy={state !== 'idle'} disabled={!ready} testID="pay-now" />}
       <Button label="Pay on carmacars.ca instead" variant="ghost" onPress={() => void openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url)} />
-      <Small>Payments are processed by Stripe. CarmaCars never sees your full card number.</Small>
+      <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>
     </Screen>
   );
 }

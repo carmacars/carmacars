@@ -3,14 +3,14 @@
 // unit tested and shared by the trigger and the games. The prize itself is drawn by the database; nothing here can
 // change it.
 
-export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery';
-/** The games, in the database's order (app.game_kinds; 0100 adds the last five). */
-export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'];
+export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'pump';
+/** The games, in the database's order (app.game_kinds; 0100 adds five, 5600 the gas pump). */
+export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'pump'];
 /** The browser's settings (app.game_cfg): the first show (page views, any page, since 0100: the key keeps its old name
  *  car_pages; or seconds on the site; exit intent), the re-show after a close (page views since the close or seconds
- *  since the close, whichever first), the most shows in one visit and in one day in this browser
- *  (0094), and the offer in the request-to-book form. */
-export interface GameCfg { on: boolean; car_pages: number; seconds: number; exit: boolean; reshow_pages: number; reshow_seconds: number; per_visit: number; per_day?: number | null; booking: boolean;
+ *  since the close, whichever first), the most shows in one day in this browser
+ *  (0094; REQ-102: no limit per visit), and the offer in the request-to-book form. */
+export interface GameCfg { on: boolean; car_pages: number; seconds: number; exit: boolean; reshow_pages: number; reshow_seconds: number; per_day?: number | null; booking: boolean;
   /** 0353: minutes away after which the next page starts a new visit (30) */
   visit_gap?: number }
 /** A prize this browser already won and has not claimed (0100): shown as "Your 5% off is saved", never as a new win. */
@@ -137,7 +137,6 @@ export function ineligible(a: { cfg: GameCfg | null; mem: GameMemory; path: stri
   if (a.busy) return 'in_progress';
   if (!a.cfg) return 'no_settings';
   if (!a.cfg.on) return 'off';
-  if (a.visit && (a.visit.shows ?? 0) >= visitCap(a.cfg, a.saved)) return 'visit_cap';
   return null;
 }
 
@@ -171,21 +170,17 @@ export function reshowDue(cfg: GameCfg, v: Visit, now: number): Trigger | null {
 export function trigger(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boolean; phone: boolean; today?: number; saved?: boolean }): Fire | null {
   const { cfg, visit: v, now } = a;
   const shows = v.shows ?? 0;
-  if (shows >= visitCap(cfg, a.saved)) return null;
   if (cfg.per_day && (a.today ?? 0) >= cfg.per_day) return null;
   // 0176: a prize won and not claimed pops up again once a visit, on the first-show rules, as the small slide-in
-  if (a.saved) { const f = firstShow(a); return f ? { ...f, slim: true, repop: true } : null; }
+  if (a.saved && shows === 0) { const f = firstShow(a); return f ? { ...f, slim: true, repop: true } : null; }
   if (shows > 0) {
     if (v.closedAt === undefined) return null; // one is open
     const why = reshowDue(cfg, v, now);
-    return why ? { why, slim: false } : null;
+    // a prize won and not claimed comes back as the small card each time (never the full card)
+    return why ? (a.saved ? { why, slim: true, repop: true } : { why, slim: false }) : null;
   }
   return firstShow(a);
 }
-
-/** 0176: the most cards in one visit: the setting (at least 1); with a prize won and not claimed, 1 (it pops up again
- *  once a visit; the small badge stays between). */
-export const visitCap = (cfg: GameCfg, saved?: boolean) => (saved ? 1 : Math.max(1, cfg.per_visit));
 
 /** The first card of a visit: enough page views, enough time or exit intent (the phone search landing waits). */
 function firstShow(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boolean; phone: boolean }): Fire | null {
@@ -208,10 +203,9 @@ function firstShow(a: { cfg: GameCfg; visit: Visit; now: number; exit?: boolean;
 export function nextCheck(a: { cfg: GameCfg; visit: Visit; now: number; phone: boolean; today?: number; saved?: boolean }): number | null {
   const { cfg, visit: v, now } = a;
   const shows = v.shows ?? 0;
-  if (shows >= visitCap(cfg, a.saved)) return null;
   if (cfg.per_day && (a.today ?? 0) >= cfg.per_day) return null;
   let at: number | null = null;
-  if (shows > 0 && !a.saved) {
+  if (shows > 0) {
     // the time rule is the one a timer can wait for; the page rule is checked on each page
     if (v.closedAt !== undefined && cfg.reshow_seconds > 0) at = v.closedAt + cfg.reshow_seconds * 1000;
   } else {
@@ -442,3 +436,24 @@ export type CoinSide = 'heads' | 'tails';
 export const coinFlip = (r: () => number): CoinSide => (r() < 0.5 ? 'heads' : 'tails');
 /** The mystery boxes (0100): three closed boxes; whichever is picked opens on the drawn prize, the other two stay shut. */
 export const MYSTERY_BOXES = 3;
+
+/** 5600 (REQ-730): the gas pump. A run's meter is [ms, cents] points drawn by the database at Start (app.game_pump_curve);
+ *  the meter between two points is the straight line, rounded down, and after the last point it stays there. The same
+ *  rule as app.game_pump_cents, which decides the result: only exactly 10000 cents ($100.00) wins. */
+export type PumpKnots = Array<[number, number]>;
+export const PUMP_TARGET = 10000;
+export function pumpCents(knots: PumpKnots, ms: number): number {
+  const t = Math.floor(ms);
+  if (t < 0 || !knots.length) return 0;
+  for (let i = 0; i + 1 < knots.length; i++) {
+    const [t0, c0] = knots[i]!, [t1, c1] = knots[i + 1]!;
+    if (t >= t0 && t < t1) return c0 + Math.floor(((c1 - c0) * (t - t0)) / (t1 - t0));
+  }
+  return knots[knots.length - 1]![1];
+}
+/** The run's end: the last point's time (the browser stops the pump there by itself). */
+export const pumpEnd = (knots: PumpKnots) => (knots.length ? knots[knots.length - 1]![0] : 0);
+/** The meter as the pump shows it: "$99.87". */
+export const pumpMoney = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
+/** The preview's run (no server): one sample meter, $100.00 at 4,800 ms for 15 ms. */
+export const PUMP_SAMPLE: PumpKnots = [[0, 0], [1400, 3400], [2800, 6800], [3770, 9800], [4270, 9890], [4320, 9968], [4800, 10000], [5400, 10040]];

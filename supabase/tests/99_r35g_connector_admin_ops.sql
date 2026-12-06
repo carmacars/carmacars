@@ -68,6 +68,7 @@ select test.ok('rep summary: a list', jsonb_typeof(test.cxo('cc_live_cxo_full', 
 -- ================================================================ 4. writes: previewed, then confirmed
 -- the onboarding approval
 update staff_profiles set onboarding_exempt = false where user_id = test.id('cxo_hire');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 insert into academy_waivers (user_id, waived_by, reason) values (test.id('cxo_hire'), test.id('cxo_admin'), 'Passed elsewhere');
 update staff_profiles set agreement_waived_at = now(), agreement_waived_by = test.id('cxo_admin'), agreement_waived_reason = 'Signed on paper', whatsapp_joined = array['team'] where user_id = test.id('cxo_hire');
 select test.eq('onboarding status: the hire waits for approval',

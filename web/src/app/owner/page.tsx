@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { VisitorPulse } from '@/features/pulse/VisitorPulse';
 import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -172,6 +173,8 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
           </ul>
         } />
       <ActionTiles items={attention} title={next ? 'Also needs you' : 'Needs your attention'} />
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
+      <VisitorPulse />
       {home.fleet_lease && <FleetLeaseCard lease={home.fleet_lease} />}
       <div className="pu-grid-2 pu-grid-2--wide">
         <section className="pu-panel" aria-labelledby="ow-coming" data-testid="owner-coming-up">

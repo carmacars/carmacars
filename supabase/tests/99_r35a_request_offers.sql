@@ -29,6 +29,7 @@ select test.eq('request: the request as sent is kept once, with the car, the dat
 create temp table ra_t0 as select total_due_at_booking_cents t from bookings where id = test.b('raA');
 -- staff change the car, the dates and the price, and send two offers
 select app.adjust_booking(test.b('raA'), test.id('ra_admin'), jsonb_build_object('vehicle_id', test.id('vehicle:RAW'), 'staff_discount_cents', 5000, 'staff_discount_reason', 'Loyal'));
+select test.sales_called(test.id('ra_sales'), (select renter_id from bookings where id = test.b('raA')));
 select app.send_offer(test.b('raA'), test.id('ra_sales'), 'First offer');
 select app.offer_revise(test.id('ra_admin'), jsonb_build_object('booking', test.b('raA'), 'changes', jsonb_build_object('vehicle_id', test.id('vehicle:RAV'), 'staff_discount_cents', 0, 'deposit_cents', 50000),
   'message', 'Second offer', 'notify', false, 'expected_version', 1));

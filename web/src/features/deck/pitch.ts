@@ -95,6 +95,8 @@ export const PLATFORM = {
     { big: '18', text: 'languages spoken across the GTA, every search page in each' },
     { big: '7', text: 'page families: places, needs, cars and models, events, airports, comparisons, renting vs owning' }
   ],
+  /** REQ-103: programmatic SEO as a feature, with no page count (the owner: no page-count promises). */
+  programmatic: 'Programmatic SEO: search pages for cars, places, colours and what people look for (rideshare and delivery work, occasions, detailing, body shop), built from our data and kept current by the platform.',
   ai: [
     'Automatic answers to common questions by text, email, chat and social messages, around the clock',
     'Every call from the site recorded, transcribed and summarised on the customer\u2019s history',

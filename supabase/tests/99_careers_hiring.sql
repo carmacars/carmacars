@@ -248,7 +248,8 @@ select test.ok('race: the first booking wins, the second is told the slot is tak
 select test.ok('race: never two candidates in a one-place slot', (select count(*) <= 1 from job_applications where slot_id = test.h99slot(3) and status = 'booked'));
 
 -- ================================================================ 4. reminders and the text
-select test.eq('reminder: no evening-before email by default (Resend''s daily cap)', (app.job_hiring(app.local_midnight(app.today() + 2) + interval '18 hours 5 minutes') ->> 'evening')::int, 0);
+update program_settings set hiring_evening_reminder = false;
+select test.eq('reminder: no evening-before email when the setting is off (it is on by default since 5504, REQ-369)', (app.job_hiring(app.local_midnight(app.today() + 2) + interval '18 hours 5 minutes') ->> 'evening')::int, 0);
 update program_settings set hiring_evening_reminder = true;
 select test.eq('reminder: the evening before at 6 pm Toronto time', (app.job_hiring(app.local_midnight(app.today() + 2) + interval '18 hours 5 minutes') ->> 'evening')::int >= 1, true);
 select test.ok('reminder: marked so it goes once', (test.h99a('hirana')).reminded_evening_at is not null
@@ -256,6 +257,8 @@ select test.ok('reminder: marked so it goes once', (test.h99a('hirana')).reminde
 update program_settings set phone_enabled = true, hiring_sms_reminders = true;
 -- a number no other test opted out of texts (55_quo_phone opts out the one the fixtures give hirana)
 update job_applications set phone = '437-555-0199' where id = (test.h99a('hirana')).id;
+-- since 5504 every role's call is confirmed within 12 hours (REQ-396): this candidate confirmed, so the call stands and the reminders go
+update job_applications set confirm_sent_at = coalesce(confirm_sent_at, now()), confirmed_at = now() where id = (test.h99a('hirana')).id;
 insert into h99 select 'hour_ana', app.job_hiring((select starts_at from interview_slots where id = test.h99slot(2)) - interval '50 minutes');
 select test.ok('reminder: an hour before', (test.h99('hour_ana') ->> 'hour')::int >= 1);
 select test.ok('reminder (0199): with a phone and texts on, the hour-before reminder is a text', (test.h99('hour_ana') ->> 'hour_texts')::int >= 1);

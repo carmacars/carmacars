@@ -215,10 +215,11 @@ test('the content calendar: written, nothing queued until approved, approve sche
   await widths(page, 'content-calendar', info.project.name);
 
   const photo = drafts.find((d) => d.format === 'photo') ?? drafts.find((d) => d.format !== 'reel')!;
-  // 3701: only studio renders are public, and the seed's cars are examples, so a calendar written here may have no car photo
-  // for its photo post (approving it is refused, rightly): the post gets a photo, as editing it to a car with photos would
-  await sql`update social_drafts set photos = jsonb_build_array((select processed_path from vehicle_photos where processed_path like 'vehicles/%' and status = 'approved' order by processed_path limit 1))
-            where id = ${photo.id} and jsonb_array_length(photos) = 0`;
+  // REQ-615 (5780): a post is approved only with a picture made for social media (4:5 feed, 9:16 story), never a website photo: the
+  // test makes one for the post's car, as Social pictures does
+  const [pd] = await sql`select vehicle_id from social_drafts where id = ${photo.id}`;
+  const dir = pd?.vehicle_id ? `vehicles/${pd.vehicle_id}` : 'site';
+  await sql`insert into social_images (vehicle_id, format, path, bytes) values (${pd?.vehicle_id ?? null}, 'feed', ${`${dir}/social/img-${randomUUID()}.jpg`}, 1000)`;
   const post = page.getByTestId(`cal-post-${photo.slot_no}`);
   await post.scrollIntoViewIfNeeded();
   await page.getByTestId(`cal-approve-${photo.slot_no}`).click();

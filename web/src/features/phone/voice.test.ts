@@ -9,6 +9,9 @@ interface Deferred<T> { promise: Promise<T>; resolve(v: T): void }
 const deferred = <T>(): Deferred<T> => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; };
 
 class FakeCall {
+  muteLog: boolean[] = [];
+  streams = 0;
+  async _setInputTracksFromStream() { this.streams++; }
   h: Record<string, Array<(...a: unknown[]) => void>> = {};
   disconnects = 0;
   readonly id: string;
@@ -18,7 +21,7 @@ class FakeCall {
   accept() { this.emit('accept'); }
   reject() { this.emit('reject'); }
   disconnect() { this.disconnects++; this.emit('disconnect'); }
-  mute() {}
+  mute(m: boolean) { this.muteLog.push(m); }
   isMuted() { return false; }
   sendDigits() {}
 }
@@ -164,4 +167,57 @@ test('REQ-715: a busy server gets one more try; a second busy answer shows its p
   at(answers, 0).resolve({ ok: false, message: 'This number is not one of your leads' });
   await n;
   assert.equal(phoneCalls().length, 1, 'a refusal is not tried again');
+});
+
+test('REQ-638: a call minimizes to a bar and opens again; a new call starts open', async () => {
+  reset();
+  const p = voice.placeCall({ number: '+16475550201' });
+  await tick();
+  at(answers, 0).resolve({ ok: true, id: 'call-21', t: 't21' });
+  await p;
+  at(calls, 0).emit('accept');
+  assert.equal(voice.voiceState().min, false);
+  voice.setMinimized(true);
+  assert.equal(voice.voiceState().min, true);
+  assert.equal(voice.voiceState().phase, 'in_call', 'the call goes on');
+  voice.hangUp();
+  voice.dismiss();
+  voice.setMinimized(true);
+  assert.equal(voice.voiceState().min, false, 'nothing to minimize without a call');
+});
+
+test('REQ-638: hold without Web Audio mutes (silence) and resume restores the earlier mute', async () => {
+  reset();
+  const p = voice.placeCall({ number: '+16475550202' });
+  await tick();
+  at(answers, 0).resolve({ ok: true, id: 'call-22', t: 't22' });
+  await p;
+  const c = at(calls, 0);
+  c.emit('accept');
+  voice.toggleHold();
+  assert.equal(voice.voiceState().held, true);
+  assert.deepEqual(c.muteLog, [true], 'no AudioContext in this runtime: the caller hears silence');
+  voice.toggleHold();
+  await tick();
+  assert.equal(voice.voiceState().held, false);
+  assert.deepEqual(c.muteLog, [true, false]);
+});
+
+test('REQ-715: a socket drop while connecting (31005) is tried once more, then the reason shows', async () => {
+  reset();
+  let n = 0;
+  const orig = FakeDevice.prototype.connect;
+  FakeDevice.prototype.connect = async function (this: FakeDevice, o: { params: Record<string, string> }) {
+    n++;
+    if (n === 1) throw Object.assign(new Error('socket'), { code: 31005 });
+    return orig.call(this, o);
+  };
+  voice.dismiss();
+  const p = voice.placeCall({ number: '+16475550301' });
+  await tick();
+  at(answers, 0).resolve({ ok: true, id: 'call-31', t: 't31' });
+  await p;
+  FakeDevice.prototype.connect = orig;
+  assert.equal(n, 2, 'one retry');
+  assert.equal(voice.voiceState().phase, 'calling');
 });

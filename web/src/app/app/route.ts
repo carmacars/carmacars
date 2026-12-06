@@ -1,11 +1,10 @@
 import { localRedirect } from '@/lib/http/local-redirect';
-import { realUser } from '@/server/portal/data';
 
-// Where the installed app opens (the manifest's start_url, migration 0300): a signed-in person goes to their portal
-// (/choose-portal sends someone with one portal straight to it), anyone else to the home page.
+// Where the installed app opens (the manifest's start_url, migration 0300): the search first (queue 242: "the first screen
+// after the launch screen is the search"), for everyone. A signed-in renter reaches their trips from the header's Account
+// link; the portal chooser is no longer the first screen.
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const user = await realUser().catch(() => null);
-  return localRedirect(user ? '/choose-portal' : '/', 302);
+  return localRedirect('/', 302);
 }

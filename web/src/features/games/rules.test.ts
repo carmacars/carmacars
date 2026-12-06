@@ -1,13 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { claimMemory, claimWait, CLAIM_RECHECK_DAYS, NEVER_RECHECK_MS, coinFlip, dieFace, isReplay, keptWords, mayPlayAgain, visitCap, nextGame, requestInProgress, reshowDue, savedPrize, savedWords, shortScale, slotStops, slotStrip, SAVED_DAYS, waitingWords, wonWords } from './rules.ts';
+import { claimMemory, claimWait, CLAIM_RECHECK_DAYS, NEVER_RECHECK_MS, coinFlip, dieFace, isReplay, keptWords, mayPlayAgain, nextGame, requestInProgress, reshowDue, savedPrize, savedWords, shortScale, slotStops, slotStrip, SAVED_DAYS, waitingWords, wonWords } from './rules.ts';
+import { pumpCents, pumpEnd, pumpMoney, PUMP_SAMPLE, PUMP_TARGET } from './rules.ts';
 import { addPage, addSeen, countShown, gameDay, shownToday, expectedCost, packCards, prizeCost, tearProgress, TORN, type PrizeRow, bookingIneligible, bookingPath, carSlug, claimProblems, closed, cupSwaps, deck, excludedPath, GAMES, handValue, ineligible, isSearchReferrer, nextCheck, plinkoPath, plinkoSlots,
   SEARCH_LANDING_DELAY, settle, shown, trigger, unseen, wheelSlices, wheelStop, type GameCfg, type GameKind, type PrizeWord, type Visit } from './rules.ts';
 
 // Discount games (migrations 0069, 0081, 0094, 0100 and 0172): when a game may show (first, again after a close, in the
 // request-to-book form), the rotation, and that every game lands on the prize the database drew. CFG: the owner's
-// defaults of 0100 (2nd page view or 30 seconds; after a close the 3rd page view or 2 minutes; 4 a visit; no daily cap).
-const CFG: GameCfg = { on: true, car_pages: 2, seconds: 30, exit: false, reshow_pages: 3, reshow_seconds: 120, per_visit: 4, per_day: 0, booking: true };
+// defaults of 0100 (2nd page view or 30 seconds; after a close the 3rd page view or 2 minutes; no per-visit limit; no daily cap).
+const CFG: GameCfg = { on: true, car_pages: 2, seconds: 30, exit: false, reshow_pages: 3, reshow_seconds: 120, per_day: 0, booking: true };
 const NOW = Date.parse('2026-10-21T15:00:00Z');
 const PRIZES: PrizeWord[] = [{ key: 'pct5', short: '5%', label: '5% off' }, { key: 'pct10', short: '10%', label: '10% off' }, { key: 'pct15', short: '15%', label: '15% off' }, { key: 'amt50', short: '$50', label: '$50 off' }];
 let seed = 7;
@@ -23,8 +24,7 @@ describe('who may see a game on the site', () => {
     assert.equal(ineligible(base), null);
     assert.equal(ineligible({ ...base, visit: visit({ shows: 1 }) }), null);
   });
-  it('a signed-in visitor keeps every other limit: the visit cap, a claim, the portals, checkout and payment', () => {
-    assert.equal(ineligible({ ...base, cfg: { ...CFG, per_visit: 1 }, visit: visit({ shows: 1 }) }), 'visit_cap');
+  it('a signed-in visitor keeps every other limit: a claim, the portals, checkout and payment', () => {
     assert.equal(ineligible({ ...base, mem: claimMemory('2026-10-22T15:00:00Z', NOW), now: NOW }), 'claimed');
     for (const p of ['/account', '/account/rewards', '/admin', '/admin/settings/discount-games', '/staff', '/staff/live', '/staff-restore', '/va', '/field', '/owner', '/investor', '/checkout', '/pay/x', '/payment', '/account/bookings/CC-1/pay'])
       assert.equal(ineligible({ ...base, path: p }), 'page', p);
@@ -59,10 +59,9 @@ describe('who may see a game on the site', () => {
   it('no more 14-day wait after closing (0081): a close long ago or just now does not stop it', () => {
     assert.equal(ineligible({ ...base, mem: { dismissedAt: NOW - 1000 } }), null);
   });
-  it('at most 4 shows a visit (0100)', () => {
-    assert.equal(ineligible({ ...base, visit: visit({ shows: 3 }) }), null);
-    assert.equal(ineligible({ ...base, visit: visit({ shows: 4 }) }), 'visit_cap');
-    assert.equal(ineligible({ ...base, cfg: { ...CFG, per_visit: 5 }, visit: visit({ shows: 4 }) }), null);
+  it('REQ-102: no limit per visit, however many were shown', () => {
+    for (const n of [3, 4, 5, 50]) assert.equal(ineligible({ ...base, visit: visit({ shows: n }) }), null);
+    assert.equal('per_visit' in CFG, false);
   });
   it('never on booking, pay, sign, sign-in or portal pages', () => {
     for (const p of ['/book/tesla-model-3', '/book/sent/CC-1', '/account', '/account/bookings/CC-1/pay', '/owner', '/sign-in', '/sign/driver/x', '/admin', '/staff/live', '/staff/field', '/investor', '/list-your-car/apply', '/sign-document/x', '/create-account', '/reset-password'])
@@ -154,14 +153,13 @@ describe('again after a close (0100: the 3rd page view after the close or 2 minu
     assert.deepEqual(countShown(m, NOW), { day: gameDay(NOW), dayShows: 6 });
   });
   it('exit intent is for the first game only', () => assert.equal(t(after(), { exit: true, cfg: { ...CFG, exit: true } }), null));
-  it('at most 4 a visit, then not even by time or pages', () => {
+  it('REQ-102: no per-visit limit: after each close the next game comes on the re-show rules', () => {
     let v = visit({ pages: 2 });
-    for (let i = 0; i < 4; i++) v = closed(shown(v), NOW);
-    assert.equal(v.shows, 4);
-    for (let i = 0; i < 5; i++) v = addPage(v, '/faq');
-    assert.equal(t(v, { now: NOW + 3_600_000 }), null);
-    assert.equal(nextCheck({ cfg: CFG, visit: v, now: NOW, phone: false }), null);
-    assert.equal(ineligible({ cfg: CFG, mem: {}, path: '/', visit: v }), 'visit_cap');
+    for (let i = 0; i < 8; i++) v = closed(shown(v), NOW);
+    assert.equal(v.shows, 8);
+    for (let i = 0; i < 3; i++) v = addPage(v, '/faq');
+    assert.deepEqual(t(v), { why: 'pages', slim: false });
+    assert.equal(ineligible({ cfg: CFG, mem: {}, path: '/', visit: v }), null);
   });
   it('a later visit starts again (a new visit has no shows)', () => assert.deepEqual(t(visit({ pages: 2 })), { why: 'pages', slim: false }));
 });
@@ -217,23 +215,16 @@ describe('0171: the card comes back, and the replay prize', () => {
     // the phone landing from a search engine still waits
     assert.equal(ts(visit({ pages: 1, fromSearch: true, start: NOW - 1000 }), { phone: true }), null);
   });
-  it('0176: never again in that visit once it was shown (closed): no re-show after 3 page views or 2 minutes, never on every car page', () => {
+  it('REQ-102: after the saved prize card was shown and closed, the usual re-show rules apply (no per-visit limit)', () => {
     let v = closed(shown(visit({ pages: 2 })), NOW);
-    for (const p of ['/cars/a', '/cars/b', '/cars/c', '/cars/d', '/cars/e', '/cars/f', '/cars/g']) {
-      v = addPage(v, p);
-      assert.equal(ts(v), null, p);
-      assert.equal(ts(v, { now: NOW + 10 * 60_000 }), null, p);
-    }
-    assert.equal(nextCheck({ cfg: CFG, visit: v, now: NOW, phone: false, saved: true }), null);
-    assert.equal(visitCap(CFG, true), 1);
-    assert.equal(visitCap(CFG, false), 4);
-    assert.equal(ineligible({ cfg: CFG, mem: { won }, path: '/faq', visit: v, now: NOW, saved: true }), 'visit_cap');
-    // without a saved prize the usual re-show rules (a new visitor keeps them)
-    assert.deepEqual(t(v), { why: 'pages', slim: false });
+    assert.equal(ts(v), null);
+    for (const p of ['/cars/a', '/cars/b', '/cars/c']) v = addPage(v, p);
+    assert.deepEqual(ts(v), { why: 'pages', slim: true, repop: true });
+    assert.equal(ineligible({ cfg: CFG, mem: { won }, path: '/faq', visit: v, now: NOW, saved: true }), null);
   });
-  it('0176: not in the visit the prize was won in (a game was already shown): the badge only', () => {
+  it('REQ-102: in the visit the prize was won in, the next game comes only after the re-show wait, not at once', () => {
     const v = closed(shown(visit({ pages: 2 })), NOW);
-    assert.equal(ts({ ...v, pages: v.pages + 5 }), null);
+    assert.equal(ts({ ...v, pages: v.pages + 1 }), null);
   });
   it('0176: a later visit (a new session): once more, the timer waits for the 30 seconds', () => {
     assert.deepEqual(ts(visit({ pages: 2 })), { why: 'pages', slim: true, repop: true });
@@ -303,7 +294,8 @@ describe('the rotation (0100: eleven games, never the same twice in a row)', () 
   });
   it('a full round starts again, never with the last one shown', () => {
     const all = GAMES.slice(0, -1);
-    assert.deepEqual(addSeen(all, 'mystery'), ['mystery']);
+    const lastGame = GAMES[GAMES.length - 1]!;
+    assert.deepEqual(addSeen(all, lastGame), [lastGame]);
     assert.deepEqual(unseen(['mystery'], GAMES), GAMES.filter((g) => g !== 'mystery'));
     // the browser lost its round: still not the last game
     assert.ok(!unseen([], GAMES, 'coin').includes('coin'));
@@ -478,7 +470,7 @@ describe('the card pack (0081)', () => {
     assert.equal(tearProgress(0, 50, 0), 0);
     assert.ok(tearProgress(0, 130, 200) >= TORN);
   });
-  it('the pack is in the round of games', () => assert.ok(GAMES.includes('pack') && GAMES.length === 11));
+  it('the pack is in the round of games (5600: twelve with the gas pump)', () => assert.ok(GAMES.includes('pack') && GAMES.includes('pump') && GAMES.length === 12));
 });
 
 describe('the claim form', () => {
@@ -507,5 +499,26 @@ describe('the five games of 0100 land on the drawn prize', () => {
     assert.equal(faces.size, 6);
     assert.deepEqual([...sides].sort(), ['heads', 'tails']);
     assert.equal(dieFace(() => 0.9999999), 6);
+  });
+});
+
+// 5600 (REQ-730): the gas pump's meter. The same knots and readings are checked against app.game_pump_cents in
+// supabase/tests/99_req730_gas_pump.sql, so the meter the browser draws is the one the database reads.
+describe('the gas pump meter (5600)', () => {
+  it('reads straight lines between the points, rounded down, and stays at the last reading', () => {
+    const at = [-5, 0, 700, 1400, 4799, 4800, 4814, 4815, 5399, 5400, 9000].map((ms) => pumpCents(PUMP_SAMPLE, ms));
+    assert.deepEqual(at, [0, 0, 1700, 3400, 9999, 10000, 10000, 10001, 10039, 10040, 10040]);
+  });
+  it('shows $100.00 for one short window only (15 ms on the sample) and the run ends past it', () => {
+    let win = 0;
+    for (let ms = 0; ms <= pumpEnd(PUMP_SAMPLE); ms++) if (pumpCents(PUMP_SAMPLE, ms) === PUMP_TARGET) win++;
+    assert.equal(win, 15);
+    assert.ok(pumpCents(PUMP_SAMPLE, pumpEnd(PUMP_SAMPLE)) > PUMP_TARGET);
+  });
+  it('never runs backwards and shows money with two decimals', () => {
+    let last = 0;
+    for (let ms = 0; ms <= 6000; ms += 7) { const c = pumpCents(PUMP_SAMPLE, ms); assert.ok(c >= last); last = c; }
+    assert.equal(pumpMoney(9987), '$99.87');
+    assert.equal(pumpMoney(10000), '$100.00');
   });
 });

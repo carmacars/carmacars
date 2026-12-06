@@ -73,7 +73,7 @@ const config: NextConfig = {
       ...['/brand/:path*', '/icons/:path*', '/addon-photos/:path*', '/site-plates/:path*', '/plates/:path*', '/og/:path*', '/guides/:path*', '/live-map/:path*',
         '/favicon.ico', '/favicon.svg', '/favicon-:size(\\d+).png', '/vendor/pdfjs/:path*']
         .map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' }] })),
-      { source: '/vendor/:lib(maplibre-gl-[\\d.]+|twilio-voice-sdk-[\\d.]+|zxing-wasm-[\\d.]+)/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }
+      { source: '/vendor/:lib(maplibre-gl-[\\d.]+|pmtiles-[\\d.]+|twilio-voice-sdk-[\\d.]+|zxing-wasm-[\\d.]+)/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }
     ];
   },
   // the files search engines ask for at the root (0061): the IndexNow key file and the Google verification file

@@ -15,18 +15,18 @@ delete from app.rate_limit_hits where key like 'game-%' or key like 'chat-%';
 
 -- ================================================================ 1. settings
 select test.eq('live values: the 2nd page view or 30 seconds, exit intent on (0101); after a close the 3rd page view or 2 minutes; 0353: once a visit; no daily cap; the greeting after 45 seconds',
-  (select format('%s/%s/%s %s/%s %s %s %s', game_trigger_car_pages, game_trigger_seconds, game_exit_intent, game_reshow_car_pages, game_reshow_seconds,
-                 game_max_per_visit, game_max_per_day, chat_greeting_seconds) from (select (app.settings()).*) s), '2/30/t 3/120 1 0 45');
+  (select format('%s/%s/%s %s/%s %s %s', game_trigger_car_pages, game_trigger_seconds, game_exit_intent, game_reshow_car_pages, game_reshow_seconds,
+                 game_max_per_day, chat_greeting_seconds) from (select (app.settings()).*) s), '2/30/t 3/120 0 45');
 select test.eq('every settings row moved, not only the current one',
   (select count(*) from program_settings where game_trigger_car_pages <> 2 or game_trigger_seconds <> 30 or game_reshow_car_pages <> 3 or game_reshow_seconds <> 120
-      or game_max_per_visit <> 1 or game_max_per_day <> 0 or not game_exit_intent or chat_greeting_seconds <> 45), 0::bigint);
+      or game_max_per_day <> 0 or not game_exit_intent or chat_greeting_seconds <> 45), 0::bigint);
 select test.eq('the column defaults are the owner''s too',
   (select string_agg(column_name || '=' || split_part(column_default, '::', 1), ' ' order by column_name) from information_schema.columns
     where table_name = 'program_settings' and column_name in ('game_trigger_car_pages', 'game_trigger_seconds', 'game_exit_intent', 'game_reshow_car_pages', 'game_reshow_seconds',
-                                                         'game_max_per_visit', 'game_max_per_day', 'chat_greeting_seconds')),
-  'chat_greeting_seconds=45 game_exit_intent=true game_max_per_day=0 game_max_per_visit=1 game_reshow_car_pages=3 game_reshow_seconds=120 game_trigger_car_pages=2 game_trigger_seconds=30');
+                                                         'game_max_per_day', 'chat_greeting_seconds')),
+  'chat_greeting_seconds=45 game_exit_intent=true game_max_per_day=0 game_reshow_car_pages=3 game_reshow_seconds=120 game_trigger_car_pages=2 game_trigger_seconds=30');
 select test.eq('the browser''s settings', public.game_cfg() - 'on' - 'booking',
-  '{"exit": true, "seconds": 30, "car_pages": 2, "per_day": 0, "per_visit": 1, "reshow_pages": 3, "reshow_seconds": 120, "visit_gap": 30}'::jsonb);
+  '{"exit": true, "seconds": 30, "car_pages": 2, "per_day": 6, "reshow_pages": 3, "reshow_seconds": 120, "visit_gap": 30}'::jsonb);
 select test.throws('a daily cap above 50 is refused', $$update program_settings set game_max_per_day = 51$$, 'check');
 select test.throws('a negative daily cap is refused', $$update program_settings set game_max_per_day = -1$$, 'check');
 select test.eq('the greeting''s words: 0060''s replaced, the car and service greeting new',
@@ -77,7 +77,7 @@ select test.eq('a request left a month ago no longer stops the games', test.g3st
 -- ================================================================ 4. eleven games, never the same twice in a row
 select test.eq('eleven games, the five new ones on at the same weight',
   array_to_string(app.game_kinds(), ' ') || ' | ' || (select string_agg(k || '=' || ((app.settings()).game_weights ->> k), ' ' order by k) from unnest(array['coin', 'dice', 'drop', 'mystery', 'slots']) k),
-  'wheel scratch blackjack cups plinko pack coin dice slots drop mystery | coin=1 dice=1 drop=1 mystery=1 slots=1');
+  'wheel scratch blackjack cups plinko pack coin dice slots drop mystery pump | coin=1 dice=1 drop=1 mystery=1 slots=1');
 select test.throws('a game not known is still refused', $$update program_settings set game_weights = '{"roulette": 1}'$$, 'check');
 insert into game_plays (visitor_id, game, prize, path, trigger) values (test.g3vid('rot'), 'coin', '{"key": "pct5", "percent_bps": 500, "weight": 69}', '/', 'pages');
 select test.eq('a browser that forgot its round never gets the game it was shown last',

@@ -19,7 +19,7 @@ export const zipHref = (vehicle: string, made: readonly Copy[], off: ReadonlySet
   const on = made.filter((p) => !off.has(p.id));
   return on.length === made.length ? `/api/marketing-photos/${vehicle}` : `/api/marketing-photos/${vehicle}?pick=${on.map((p) => p.id).join(',')}`;
 };
-const STATUS: Record<Copy['status'], string> = { queued: 'Being made', made: 'Made', needs_gemini: 'Needs the image model', failed: 'Failed' };
+const STATUS: Record<Copy['status'], string> = { queued: 'Being made', made: 'Made', needs_gemini: 'Waiting for the Gemini studio', failed: 'Failed' };
 
 export function MarketingPhotos({ vehicle }: { vehicle: string }) {
   const [data, setData] = useState<Set | null>(null);

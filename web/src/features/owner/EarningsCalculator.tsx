@@ -1,4 +1,5 @@
 'use client';
+import { InfoTip } from '@/components/InfoTip';
 import { useEffect, useId, useRef, useState } from 'react';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
@@ -8,7 +9,7 @@ import { VinScan } from '@/features/vin/VinScan';
 import type { CarEdits } from '@/features/vin/entry';
 import { cleanVin } from '@/features/vin/vin';
 import { lookupVin } from '@/server/actions/apply';
-import { DAYS, SHARE, estimate, monthlyAt, occupancyDays, type CalcData } from './earnings';
+import { DAYS, OWN_COSTS, SHARE, afterOwnCosts, estimate, monthlyAt, occupancyDays, type CalcData, type OwnCosts } from './earnings';
 import { applyHref } from './apply-schema';
 
 // The earnings calculator (migration 0354, docs/changes/2026-11-06-owner-earnings-calculator.md): on List your car near
@@ -54,6 +55,8 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
   const touched = useRef(false);
   const [share, setShare] = useState<number>(SHARE.start);
   const [insurance, setInsurance] = useState(false);
+  // REQ-540: the owner's own monthly costs, in dollars as typed
+  const [own, setOwn] = useState<Record<string, string>>({});
 
   // the application reads the numbers once (the database API with the anon key: no Worker work), kept for the tab
   useEffect(() => {
@@ -89,6 +92,9 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
   const occ = occupancyDays(data);
   const e = at ? estimate({ at: at.cents, days, occupancyDays: occ, sharePct: share, fees, season: data?.season, discountPct: data?.discount_pct }) : null;
   const peak = e ? Math.max(1, ...e.months.map((m) => m.days)) : 1;
+  const insuranceInFees = fees.insurance_cents !== null;
+  const ownCents: OwnCosts = Object.fromEntries(OWN_COSTS.map((c) => [c.key, Math.round((Number(own[c.key]) || 0) * 100)]));
+  const after = e ? afterOwnCosts(e.average, ownCents, insuranceInFees) : null;
   const fill = (v: number, min: number, max: number) => ({ ['--fill' as string]: `${((v - min) / (max - min)) * 100}%` });
 
   return (
@@ -100,11 +106,12 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
           <div className="seg ecalc__by" role="radiogroup" aria-label="Your car by">
             <label><input type="radio" name={`${uid}-by`} checked={by === 'list'} onChange={() => setBy('list')} /><span>Make and model</span></label>
             <label><input type="radio" name={`${uid}-by`} checked={by === 'vin'} onChange={() => setBy('vin')} data-testid="ecalc-by-vin" /><span>VIN</span></label>
+            <InfoTip k="vin" topic="VIN" />
           </div>
           {by === 'list'
             ? <YearMakeModel value={car} onChange={(c) => { setCar(c); setBody(null); }} prefix="ecalc" />
             : <div className="field">
-                <label className="label" htmlFor={`${uid}-vin`}>VIN</label>
+                <span className="label-line"><label className="label" htmlFor={`${uid}-vin`}>VIN</label><InfoTip k="vin" topic="VIN" /></span>
                 <div className="row ecalc__vin">
                   <input className="input" id={`${uid}-vin`} value={vin} maxLength={20} autoComplete="off" spellCheck={false} onChange={(e) => setVin(e.target.value.toUpperCase())}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void lookUp(); } }} aria-describedby={`${uid}-vin-m`} data-testid="ecalc-vin" data-guide="ecalc-vin" />
@@ -125,6 +132,23 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
             <input className="range" type="range" id={`${uid}-share`} min={SHARE.min} max={SHARE.max} step={5} value={share} style={fill(share, SHARE.min, SHARE.max)}
               onChange={(e) => setShare(Number(e.target.value))} aria-valuetext={`${share} percent`} data-testid="ecalc-share" />
           </div>
+          {/* REQ-540: the five costs of owning the car, each a month, typed by the owner */}
+          <fieldset className="ecalc__costs" data-testid="ecalc-costs">
+            <legend className="label">Your costs of owning the car <span className="opt">a month, optional</span></legend>
+            {OWN_COSTS.map((c) => {
+              const fleet = c.key === 'insurance' && insuranceInFees;
+              return (
+                <div className="field ecalc__cost" key={c.key}>
+                  <label className="label" htmlFor={`${uid}-c-${c.key}`}>{c.label}</label>
+                  {fleet
+                    ? <p className="hint" id={`${uid}-c-${c.key}`} data-testid="ecalc-cost-insurance-fleet">On our fleet policy: {dollars(fees.insurance_cents ?? 0)}, already in the fees.</p>
+                    : <input className="input num" id={`${uid}-c-${c.key}`} type="number" inputMode="decimal" min={0} max={20000} step={1} placeholder="0" value={own[c.key] ?? ''}
+                        onChange={(ev) => setOwn((o) => ({ ...o, [c.key]: ev.target.value }))} aria-describedby={`${uid}-c-${c.key}-h`} data-testid={`ecalc-cost-${c.key}`} />}
+                  {!fleet && <p className="hint" id={`${uid}-c-${c.key}-h`}>{c.hint}</p>}
+                </div>
+              );
+            })}
+          </fieldset>
           <label className="switch ecalc__ins"><input type="checkbox" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} data-testid="ecalc-insurance" /><span>Just cheaper insurance</span></label>
         </div>
 
@@ -147,6 +171,10 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
               <div><dt>Rental revenue, an average month</dt><dd className="num"><Running cents={e.revenueAverage} /></dd></div>
               <div><dt>Your {share}% share</dt><dd className="num"><Running cents={e.shareAverage} /></dd></div>
               <div><dt>Insurance and tracker fees, every month</dt><dd data-testid="ecalc-fees">{e.fees !== null ? <>−<Running cents={e.fees} /></> : 'quoted in your agreement'}</dd></div>
+              {after && after.costs > 0 && <>
+                <div><dt>Your own costs, every month</dt><dd className="num" data-testid="ecalc-own-costs">−<Running cents={after.costs} /></dd></div>
+                <div><dt>Left after your costs, an average month</dt><dd className="num" data-testid="ecalc-after-costs">{after.left < 0 ? '−' : ''}<Running cents={Math.abs(after.left)} /></dd></div>
+              </>}
             </dl>
             {insurance && <div className="ecalc__ins-box" data-testid="ecalc-insurance-box">
               <p><b>On our fleet policy:</b> {fees.insurance_cents !== null ? <>{dollars(fees.insurance_cents)} a month for insurance{fees.tracker_cents !== null ? <>, plus {dollars(fees.tracker_cents)} for the tracker</> : null}.</> : 'the insurance fee is quoted in your agreement.'}</p>

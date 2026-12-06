@@ -20,7 +20,7 @@ export interface CarTerms { vehicle_id: string; name: string; mode: string; bill
   awaiting: { change_id: string; effective_from: string; text: string; new: T; created_at: string } | null;
   versions: Array<{ schedule_number: string; signed_at: string | null; insurance_fee_cents: number; revenue_share_bps: number; superseded_at: string | null }>;
   first_last?: FirstLast }
-export interface FirstLast { choice: FirstLastAction | null; amount_cents: number | null; at: string | null; by: string | null; default_cents: number | null; needed: boolean;
+export interface FirstLast { choice: FirstLastAction | null; amount_cents: number | null; at: string | null; by: string | null; default_cents: number | null; needed: boolean; /** REQ-479 (5614): the owner's terms for the first fees */ first_fees_from?: 'request' | 'payout'; default_action?: 'send' | 'deduct';
   invoice: { invoice_number: string; status: string; total_cents: number } | null }
 
 // R23 (0238): Deduct from payouts: issued quietly, taken from the owner's monthly payouts until paid, never debited
@@ -33,7 +33,9 @@ function FirstLastChoice({ c, paths, today }: { c: CarTerms; paths: string[]; to
   const a = useAct<{ choice: string; invoice: { invoice_number: string; status: string } | null }>();
   const uid = `fl-${useId().replace(/[^\w-]/g, '')}`;
   const st = c.first_last!;
-  const [action, setAction] = useState<FirstLastAction | ''>('');
+  const [action, setAction] = useState<FirstLastAction | ''>(st.default_action ?? '');
+  // REQ-479: the owner is asked to pay the first fees unless this owner's terms say payout deduction
+  const choices = CHOICES.filter(([k]) => k !== 'deduct' || st.first_fees_from === 'payout');
   const [amount, setAmount] = useState(dollars(st.amount_cents ?? st.default_cents));
   const [method, setMethod] = useState('e_transfer');
   const [on, setOn] = useState(today);
@@ -53,7 +55,7 @@ function FirstLastChoice({ c, paths, today }: { c: CarTerms; paths: string[]; to
       {!st.invoice && st.choice !== 'none' && (
         <form className="stack" noValidate aria-label="First and last month invoice" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="row" role="radiogroup" aria-label="What to do" style={{ flexWrap: 'wrap', gap: 'var(--s-3)' }}>
-            {CHOICES.map(([k, l]) => <label key={k} className="check" htmlFor={`${uid}-${k}`}><input type="radio" id={`${uid}-${k}`} name={`${uid}-a`} checked={action === k} onChange={() => setAction(k)} data-testid={`first-last-${k}`} /><span>{l}</span></label>)}
+            {choices.map(([k, l]) => <label key={k} className="check" htmlFor={`${uid}-${k}`}><input type="radio" id={`${uid}-${k}`} name={`${uid}-a`} checked={action === k} onChange={() => setAction(k)} data-testid={`first-last-${k}`} /><span>{l}</span></label>)}
           </div>
           {action && action !== 'none' && <div className="field"><label className="label" htmlFor={`${uid}-amt`}>Amount before HST ($)</label>
             <input className="input" id={`${uid}-amt`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="first-last-amount" />

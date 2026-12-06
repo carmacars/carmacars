@@ -5,6 +5,8 @@
 -- owner signs and their first insurance invoice is collected (5250), Admin approval); recruit invite links; Admin approval of a salesperson's shift claim; texts with a phone
 -- number blocked and calls flagged with the line. Fixtures start with "rss".
 select test.suite('99 r50 hotfix 2 sales');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 
 select test.mk_user('rss_admin', 'admin');
 select test.mk_user('rss_cs', 'va', 'cs');
@@ -128,6 +130,7 @@ create temp table rss_ol as select app.door(test.id('rss_eric'), 'aal2', 'va_do'
 select test.eq('lead gen: an owner lead for the closers, credited to Eric, no automatic follow-ups',
   (select kind || '/' || pipeline_stage || '/' || source || '/' || (generated_by = test.id('rss_eric')) || '/' || (followup_stopped_at is not null) from leads where id = (select (r ->> 'lead_id')::uuid from rss_ol)),
   'owner_program/new/lead_gen/true/true');
+update leads set created_at = now() - interval '20 minutes' where id = (select (r ->> 'lead_id')::uuid from rss_ol);  -- 5770: past the routing window
 select test.ok('lead gen: closers in Sales see it in their list', app.sl_sees(test.id('rss_sam'), (select l from leads l where l.id = (select (r ->> 'lead_id')::uuid from rss_ol))));
 select test.throws('lead gen: a person already an open owner lead is refused', $$select app.door(test.id('rss_eric'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Owen Again", "phone": "(416) 555-0161", "_va": "sales"}')$$, '%Already an open owner lead%');
 select test.throws('lead gen: an owner already with us is refused', $$select app.door(test.id('rss_eric'), 'aal2', 'va_do', 'owner_lead_add', '{"name": "Rss Co", "phone": "416-555-0162", "email": "rss_co@example.test", "_va": "sales"}')$$, '%Already an owner%');
@@ -307,9 +310,10 @@ select test.eq('text filter: a date and time, a price and a booking number pass;
 select test.eq('text filter: a pickup on 11/27/2026 at 10:30 am for $1,250.00 (CC-10673) passes',
   app.has_phone_number('Pickup 11/27/2026 at 10:30 am, $1,250.00 for CC-10673'), false);
 select test.throws('text filter: every other send path refuses a salesperson''s text with a phone number',
-  $$insert into phone_outbox (thread_id, to_number, body, kind, sent_by) values (test.id('thread:rss'), '+14165550111', 'Reach me at 647 575 3377', 'staff', test.id('rss_sam'))$$, '%phone numbers are not sent%');
-select test.lives('text filter: an Admin''s text is not limited',
-  $$insert into phone_outbox (thread_id, to_number, body, kind, sent_by, status) values (test.id('thread:rss'), '+14165550111', 'Our office: 647 575 3377', 'staff', test.id('rss_admin'), 'skipped')$$);
+  $$insert into phone_outbox (thread_id, to_number, body, kind, sent_by) values (test.id('thread:rss'), '+14165550111', 'Reach me at 647 575 3377', 'staff', test.id('rss_sam'))$$, '%Not sent: the message has a phone number%');
+-- (5690, REQ-613) nobody sends a phone number to a customer, an Admin included
+select test.throws('text filter: an Admin''s text with a number that is not the company''s is refused too',
+  $$insert into phone_outbox (thread_id, to_number, body, kind, sent_by, status) values (test.id('thread:rss'), '+14165550111', 'Call me: 647 575 3377', 'staff', test.id('rss_admin'), 'skipped')$$, '%Not sent: the message has a phone number%');
 
 -- extensions: who started it is always recorded; the backfill leaves an unknown starter alone
 begin;

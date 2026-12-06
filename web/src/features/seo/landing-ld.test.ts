@@ -8,8 +8,10 @@ test('landing Service node: provider, area and the live price; no offer without 
   assert.equal(ld['@type'], 'Service');
   assert.deepEqual(ld.provider, { '@id': 'https://carmacars.ca/#business' });
   assert.deepEqual(ld.areaServed, [{ '@type': 'City', name: 'Toronto' }, { '@type': 'City', name: 'Mississauga' }]);
-  assert.equal((ld as { offers: { lowPrice: string; priceCurrency: string; offerCount: number } }).offers.lowPrice, '49.00');
-  assert.equal((ld as { offers: { priceCurrency: string } }).offers.priceCurrency, 'CAD');
+  assert.equal((ld as unknown as { offers: { lowPrice: string; priceCurrency: string; offerCount?: number } }).offers.lowPrice, '49.00');
+  // REQ-094: the fleet size is never published
+  assert.equal('offerCount' in (ld as unknown as { offers: object }).offers, false);
+  assert.equal((ld as unknown as { offers: { priceCurrency: string } }).offers.priceCurrency, 'CAD');
   const none = landingServiceLd({ base: 'https://carmacars.ca', path: '/car-rental/x', name: 'X', areas: [], carCount: 0, minDailyCents: null });
   assert.equal('offers' in none, false);
 });
@@ -17,7 +19,7 @@ test('landing Service node: provider, area and the live price; no offer without 
 test('place page answer names the place, the price, the delivery and how to book', () => {
   const a = hubAnswerLead({ h1: 'Car rental in Scarborough', brand: 'CarmaCars', where: 'Scarborough, Toronto', carCount: 9, minDailyCents: 5500, deliveryFromCents: 2500, km: 21.6,
     pickup: '2967 Dundas St W, Toronto, ON', phone: '289-312-5991' });
-  assert.match(a, /^Car rental in Scarborough: 9 cars from \$55 a day with CarmaCars, delivered to Scarborough, Toronto from \$25 \(about 22 km from us\)/);
+  assert.match(a, /^Car rental in Scarborough: cars from \$55 a day with CarmaCars, delivered to Scarborough, Toronto from \$25 \(about 22 km from us\)/);
   assert.match(a, /no payment, or call 289-312-5991\.$/);
   assert.doesNotMatch(hubAnswerLead({ h1: 'X', brand: 'B', where: 'W', carCount: 0, minDailyCents: null, deliveryFromCents: null, km: null, pickup: 'P', phone: null }), /undefined|null|\$/);
 });

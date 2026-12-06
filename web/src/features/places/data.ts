@@ -49,6 +49,14 @@ export function hubPath(vertical: Vertical, term: string, place: string): string
 }
 
 export interface TermRow { slug: string; vertical: Vertical; phrase: string; title: string; landing_slug: string | null; service_code: string | null; lead_kind?: string | null }
+/** REQ-572 (migration 5930): the other names of a place, [] when it has none or before the migration. */
+export const getPlaceAltNames = cache(async (slug: string) => {
+  try { return (((await rpc('place_alt_names', { p_slug: slug }, { role: 'service_role' })) ?? []) as unknown as string[]).filter((x) => typeof x === 'string'); } catch { return [] as string[]; }
+});
+/** REQ-572: slug to other names, for the site search index. */
+export const getPlaceAltIndex = cache(async () => {
+  try { return new Map((((await rpc('place_alt_name_index', {}, { role: 'service_role' })) ?? []) as unknown as Array<{ slug: string; names: string[] }>).map((x) => [x.slug, x.names] as const)); } catch { return new Map<string, string[]>(); }
+});
 export const getTerms = cache(async () => ((await rpc('place_terms_public', {})) ?? []) as unknown as TermRow[]);
 /** The slugs among these that are places with pages (a landing page links to its place pages only once the place is loaded). */
 export const placesKnown = cache(async (slugs: string[]) => (slugs.length ? (((await rpc('places_known', { p_slugs: slugs })) ?? []) as unknown as string[]) : []));

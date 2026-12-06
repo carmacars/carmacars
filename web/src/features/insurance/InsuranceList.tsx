@@ -2,12 +2,14 @@ import './insurance.css';
 import Link from '@/components/Link';
 import { ListFilters } from '@/features/list-filters/ListFilters';
 import { $, Badge, d, PageHead, Table, Tiles } from '@/features/admin/ui';
-import { stageLabel } from './model';
+import { claimStatusLine, stageLabel } from './model';
 
 export interface InsRow extends Record<string, unknown> {
   booking_number: string; claim_number: string | null; insurer: string; adjuster: string | null; renter: string; car: string; plate: string | null; outside_fleet: boolean;
   pickup_at: string; return_at: string; days: number; stage: string; bypass: boolean; invoice_number: string | null; versions: number; edited: boolean;
   billed_cents: number; approved_cents: number | null; paid_cents: number; balance_cents: number; written_off_cents: number; aging_days: number | null;
+  /** 5560 (REQ-605) */
+  claim_status?: string | null; claim_status_at?: string | null; claim_status_note?: string | null;
 }
 export interface InsList { rows: InsRow[]; count: number; outstanding_cents: number; over_30: number; over_60: number; to_invoice: number; may_money: boolean }
 export type InsBase = '/admin' | '/staff';
@@ -41,7 +43,8 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
         { key: 'car', label: 'Car', render: (r) => <span className="stack"><span>{r.car}</span><span className="small muted">{[r.plate, r.outside_fleet ? 'not in the fleet' : null, r.bypass ? 'off the calendar' : null].filter(Boolean).join(', ')}</span></span> },
         { key: 'pickup_at', label: 'Dates', render: (r) => <span className="ins-nowrap">{d(r.pickup_at)} to {d(r.return_at)}</span> },
         { key: 'days', label: 'Days', num: true },
-        { key: 'stage', label: 'Status', render: (r) => <span data-testid="ins-stage"><Badge s={r.stage}>{stageLabel(r.stage)}</Badge></span> },
+        { key: 'stage', label: 'Status', render: (r) => <span className="stack"><span data-testid="ins-stage"><Badge s={r.stage}>{stageLabel(r.stage)}</Badge></span>
+          {r.claim_status ? <span className="small muted" data-testid="ins-claim-status">{claimStatusLine(r.claim_status, r.claim_status_at, r.claim_status_note)}</span> : null}</span> },
         { key: 'invoice_number', label: 'Invoice', render: (r) => r.invoice_number ? <span className="stack"><span>{r.invoice_number}</span><span className="small muted">{r.versions ? `${r.versions} version${r.versions === 1 ? '' : 's'}` : 'draft'}{r.edited ? ', changes not sent' : ''}</span></span> : <span className="muted">none</span> },
         { key: 'billed_cents', label: 'Billed', num: true, render: (r) => (r.billed_cents ? $(r.billed_cents) : '') },
         { key: 'approved_cents', label: 'Approved', num: true, render: (r) => (r.approved_cents == null ? '' : $(r.approved_cents)) },

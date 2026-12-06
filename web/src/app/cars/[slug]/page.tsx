@@ -9,6 +9,7 @@ import { Faq } from '@/components/Faq';
 import { Icon } from '@/components/Icon';
 import { JsonLd } from '@/components/JsonLd';
 import { BookBar, CarBooking } from '@/features/car/CarBooking';
+import { RememberCar } from '@/features/car-lists/RememberCar';
 import { KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { Gallery } from '@/features/car/Gallery';
@@ -20,6 +21,7 @@ import { money, FUEL_LABEL } from '@/lib/format';
 import { pickSimilar } from '@/features/seo/steer';
 import { getReviews, ReviewList } from '@/features/seo/SiteReviews';
 import { reviewLd } from '@/features/seo/reviews-ld';
+import { photoAlt, photoObjects } from '@/features/seo/photo-meta';
 import { deliveryFrom, fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl } from '@/lib/site';
 import type { CarPage as Car } from '@/lib/types';
 import { makePage, type MakePage } from '@/features/vehicles/data';
@@ -174,11 +176,12 @@ export default async function CarPage({ params }: Params) {
 
   return (
     <div className="p-car" data-page="car">
-      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
+      <RememberCar slug={c.slug} />
+      <JsonLd graph={[breadcrumbLd(trail, c.canonical_path), ld, ...photoObjects(c.photos, { abs, pageUrl: url, title: [c.year, name(c), c.trim].filter(Boolean).join(' '), city: s.city, brand: s.brand_name, businessId: `${siteUrl()}/#business`, year: new Date().getUTCFullYear() }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
       <section className="car-top on-dark">
         <div className="wrap car-top__crumbs"><Crumbs trail={trail} /></div>
         <div className="car-top__grid">
-          <Gallery name={name(c)} photos={c.photos} gate={f.phone_gate ?? null} />
+          <Gallery name={name(c)} photos={c.photos.map((p) => ({ ...p, alt: photoAlt(p.alt, s.city, s.brand_name) }))} gate={f.phone_gate ?? null} />
           <div className="car-top__info">
             <p className="row"><span className="small muted">{classText}</span>{c.is_sample && <span className="badge badge--outline car-top__example" data-testid="example-car-badge">Example car</span>}<ShareButton title={name(c)} path={c.canonical_path} /></p>
             {/* 0104: a partner car's trim and every twin's mark, so no two cars share a heading */}

@@ -79,3 +79,13 @@ test('the GTA season default: summer busiest, the shoulder months slowest; the s
   assert.equal(DAYS.max, 26);
   assert.equal(MONTHS.length, 12);
 });
+
+test('REQ-540: the five costs of owning the car come off the average month; the fleet insurance fee is not counted twice', async () => {
+  const { OWN_COSTS, afterOwnCosts } = await import('./earnings.ts');
+  assert.deepEqual(OWN_COSTS.map((c) => c.key), ['maintenance', 'insurance', 'parking', 'cleaning', 'financing']);
+  const costs = { maintenance: 8000, insurance: 20000, parking: 5000, cleaning: 3000, financing: 40000 };
+  assert.deepEqual(afterOwnCosts(120000, costs, false), { costs: 76000, left: 44000 });
+  assert.deepEqual(afterOwnCosts(120000, costs, true), { costs: 56000, left: 64000 });
+  assert.deepEqual(afterOwnCosts(50000, { financing: 60000, parking: -100 }, false), { costs: 60000, left: -10000 });
+  assert.deepEqual(afterOwnCosts(120000, {}, false), { costs: 0, left: 120000 });
+});

@@ -59,6 +59,8 @@ select test.ok('the side profile step: not known (null), the rest of the context
 
 -- ---------------------------------------------------------------- 3. the views made before 3040 are made again, once
 -- made before 3040: the three views done; the side profile once with a plain result, the rear with a blurred plate
+-- (the requeue takes every car's views: photos other files left go first, so the counts below are this car's own)
+select app.photo_r48_plate_requeue();
 update listing_jobs set status = 'succeeded', finished_at = now() where vehicle_id = test.id('vehicle:rp40_a') and kind = 'photo_r45' and status in ('queued', 'running');
 update vehicle_photos set r45 = jsonb_build_object('state', 'done', 'tries', 1, 'spec', 'r48.2', 'reasons', '[]'::jsonb), processed_path = 'vehicles/rp40/r48-' || shot_type || '.jpg',
        plate_status = case when shot_type = 'rear' then 'covered' else 'not_visible' end

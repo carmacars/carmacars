@@ -56,7 +56,7 @@ select test.s99rates('ads_car', 11500);
 select test.eq('a rate change of 3% or more: each live ad needs updating, a task for the sales assistants',
   (select a.needs_update || '/' || t.queue || '/' || t.task_type || '/' || t.status || '/' || (t.related_id = a.id) from ad_postings a join tasks t on t.id = a.update_task_id where a.id = (test.s99post('kj')).id), 'true/sales/ad_update/open/true');
 select test.ok('the task: the channel and the car in its title, the change, the new price line, the ad and the new text in its detail',
-  (select t.title like 'Update the Kijiji ad:%' and t.detail like 'Daily rate $100 to $115.%' and t.detail like '%New price line: From $115 a day%' and t.detail like '%https://www.kijiji.ca/v-cars/test/1%'
+  (select t.title like 'Update the Kijiji ad:%' and t.detail like 'Daily rate $100 to $115%' and t.detail like '%New price line: From $115 a day%' and t.detail like '%https://www.kijiji.ca/v-cars/test/1%'
           and t.detail like '%/admin/marketing/listings?car=' || test.id('vehicle:ads_car') || '&channel=kijiji%' from test.s99task('kj') t));
 select test.eq('every live ad of the car has its own task', (select count(distinct update_task_id) from ad_postings where vehicle_id = test.id('vehicle:ads_car') and needs_update), 2::bigint);
 select test.eq('the other car''s ads are not touched', (select count(*) from tasks where task_type = 'ad_update' and vehicle_id = test.id('vehicle:ads_car2')), 0::bigint);

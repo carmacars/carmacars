@@ -40,7 +40,7 @@ export async function enablePush(api: Client, portal: Portal): Promise<{ ok: tru
 
 export async function disablePush(api: Client): Promise<void> {
   const token = await getFlag(FLAG);
-  if (token) await api.call('me.pushOff', { body: { token } });
+  if (token) await api.call('me.pushOff', { body: { token, signout: undefined } });
   await setFlag(FLAG, null);
   await setFlag(WAS_ON, null);
 }

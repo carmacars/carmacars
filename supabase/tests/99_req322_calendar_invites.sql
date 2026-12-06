@@ -8,6 +8,9 @@ select test.mk_user('c322_admin', 'admin');
 select test.mk_user('c322_field', 'field');
 select test.mk_user('c322_sales', 'va', 'sales');
 update app_events set processed_at = now(), process_note = 'test: left by an earlier file' where processed_at is null;
+-- another file of the slice may have loaded the templates (as the deploy does): start from the state right after the migration
+update notification_catalogue set template_html = 'templates/' || code || '.html', template_text = 'templates/' || code || '.txt'
+ where code in ('staff_calendar_invite', 'staff_calendar_cancelled', 'admin_call_invite', 'staff_townhall_invite');
 create function test.c322_last(p_user text, p_uid text) returns calendar_invites language sql stable as $$
   select * from calendar_invites where user_id = test.id(p_user) and uid = p_uid order by created_at desc, seq desc limit 1 $$;
 create function test.c322_n(p_user text, p_uid text) returns bigint language sql stable as $$
@@ -99,7 +102,7 @@ select test.ok('a shift invite file is named for the shift', exists (select 1 fr
   and app.outbox_inline_files(o.id) #>> '{0,filename}' = 'carmacars-shift.ics'));
 -- (read from the job's definition: running the townhall job here would build the Admin call deck other files check)
 select test.ok('the townhall job runs the sweep', pg_get_functiondef('app.job_townhall_pre5474(timestamptz)'::regprocedure) like '%app.staff_calendar_sweep(p_now)%'
-  and pg_get_functiondef('app.job_townhall(timestamptz)'::regprocedure) like '%app.calendar_invites_resend_broken()%');
+  and pg_get_functiondef('app.job_townhall_pre5670(timestamptz)'::regprocedure) like '%app.calendar_invites_resend_broken()%');
 
 -- ================================================================ 4. the feed: everyone, and the Admin call
 select test.eq('Sales has a feed now (mine)', array_to_string(app.shift_feed_scopes(test.id('c322_sales')), ','), 'mine');

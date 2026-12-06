@@ -397,7 +397,7 @@ test('email limit: an Admin texts a held email instead; sign-in opens on the pho
 });
 
 // 0213: the deposit hold link texted before pickup by the deposit job, on the Money tab, texted and opened
-test('deposit link by text: the job texts the hold link before pickup; the Money tab says texted, then opened; a prepaid card is refused', async ({ browser }, info) => {
+test('deposit link before pickup: the job emails the hold link (REQ-390), never a text; the Money tab says emailed, then opened; a prepaid card is refused', async ({ browser }, info) => {
   test.setTimeout(150_000);
   const phone = info.project.name.startsWith('phone');
   const sql = db();
@@ -436,12 +436,20 @@ test('deposit link by text: the job texts the hold link before pickup; the Money
     const page = await ctx(browser, phone);
     const res = await page.request.post('/api/jobs/deposits', { headers: { authorization: `Bearer ${token}` } });
     expect(res.ok()).toBe(true);
-    const [q] = await sql`select q.texted_at, q.auto, p.body, p.to_number from payment_requests q join phone_outbox p on p.id = q.text_id
+    // REQ-390 (5642): by email first; a text only when the renter has no email
+    const [q] = await sql`select q.texted_at, q.emailed_at, q.text_id, q.auto from payment_requests q
       where q.booking_id = ${v.booking_id} and q.kind = 'hold' and q.status = 'open'`;
-    expect(q).toMatchObject({ auto: true, to_number: '+16475550124' });
-    expect(q!.texted_at).toBeTruthy();
-    expect(String(q!.body)).toContain(`booking ${v.booking_number}`);
-    const link = /https?:\/\/\S+\/pay\/[A-Za-z0-9_-]{20,}/.exec(String(q!.body))![0];
+    expect(q).toMatchObject({ auto: true, texted_at: null, text_id: null });
+    expect(q!.emailed_at).toBeTruthy();
+    // the renter's message (5642: app.staff_send_message), emailed by the renter_staff_message notice
+    const [m] = await sql`select id, body, to_address from messages where booking_id = ${v.booking_id}
+      and subject = ${`Place your deposit hold for booking ${v.booking_number}`} order by created_at desc limit 1`;
+    expect(m?.to_address).toBe(req.renter.email);
+    expect((await sql`select count(*)::int n from app_events where code = 'renter_staff_message' and entity_id = ${m!.id}`)[0]!.n).toBe(1);
+    expect(String(m!.body)).toContain(`booking ${v.booking_number}`);
+    // REQ-689: no card processor is named to the renter
+    expect(String(m!.body)).not.toMatch(/stripe|helcim|airwallex/i);
+    const link = /https?:\/\/\S+\/pay\/[A-Za-z0-9_-]{20,}/.exec(String(m!.body))![0];
     // a second run sends nothing more
     await page.request.post('/api/jobs/deposits', { headers: { authorization: `Bearer ${token}` } });
     expect((await sql`select count(*)::int n from payment_requests where booking_id = ${v.booking_id} and kind = 'hold'`)[0]!.n).toBe(1);
@@ -449,7 +457,7 @@ test('deposit link by text: the job texts the hold link before pickup; the Money
     const errors = watch(page);
     await signIn(page, admin.email, '/admin');
     await page.goto(`/admin/bookings/${v.booking_number}?tab=money`, { waitUntil: 'networkidle' });
-    await expect(page.getByTestId('bm-deposit-link')).toContainText('Deposit link texted');
+    await expect(page.getByTestId('bm-deposit-link')).toContainText('Deposit link emailed');
     await expect(page.getByTestId('bm-deposit-link')).toContainText('not opened yet');
     await check(page, 'money deposit link');
     const renter = await ctx(browser, phone);

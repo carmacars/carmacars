@@ -109,7 +109,9 @@ export interface SiteFacts {
 
 export interface ContentBlock { key: string; page: string; kind: 'text' | 'rich_text' | 'faq' | 'list'; body: string | null; data: Record<string, unknown> }
 export interface FaqItem { question: string; answer: string }
-export interface SlotPhoto { alt: string; wide: { path: string; width: number; height: number }; tall: { path: string; width: number; height: number } }
+export interface SlotPhoto { alt: string; wide: { path: string; width: number; height: number }; tall: { path: string; width: number; height: number };
+  /** REQ-108: a licensed stock photo's credit (Site content, the block's data), shown under the photo */
+  credit?: { author: string; licence: string; source_url: string; licence_url?: string | null; source_name?: string | null } | null }
 export interface CookieWording { version: string; title: string; text: string; accept: string; necessary: string; prefs: string; save: string; groups: { code: string; name: string; always: boolean; text: string }[];
   /** Notice and opt out (0075): where analytics start on with a notice, the notice and its labels. */
   notice?: string; ok?: string; optout?: string; notice_seconds?: number; implied_regions?: string[]; implied_exceptions?: string[] }

@@ -11,6 +11,7 @@ select test.mk_user('eo51_new', 'va', 'sales');
 insert into user_roles (user_id, role) values (test.id('eo51_new'), 'field') on conflict do nothing;
 update staff_profiles set onboarding_exempt = false, functions = array['sales', 'field']::text[], field_function = 'driver_detailer', is_active = true
  where user_id = test.id('eo51_new');
+update staff_profiles set birthday_month = 1, birthday_day = 1 where not onboarding_exempt;  -- 5502 (REQ-710): a person to be onboarded has entered their birthday
 insert into academy_waivers (user_id, waived_by, reason) values (test.id('eo51_new'), test.id('eo51_admin'), 'Experienced');
 -- the job tried 5 times and stopped (the state that left the page with nothing to press)
 insert into staff_agreement_auto (user_id, tries, last_at, last_error) values (test.id('eo51_new'), 5, now(), 'made up failure for the test')
@@ -35,7 +36,7 @@ select test.eq('the profile is done', (pg_temp.step('profile') ->> 'done')::bool
 select test.eq('Welcome names the agreement as the next step', pg_temp.dr('eo51_new', 'ops_read', 'staff_welcome') ->> 'next', 'agreement');
 select test.ok('the pay details step is listed, not done, not holding the portal',
   pg_temp.step('pay') is not null and not (pg_temp.step('pay') ->> 'done')::boolean and (pg_temp.step('pay') ->> 'required') = 'false');
-select test.eq('the pay step comes last', (select x ->> 'key' from jsonb_array_elements(pg_temp.dr('eo51_new', 'ops_read', 'staff_welcome') -> 'steps') with ordinality t(x, n) order by n desc limit 1), 'pay');
+select test.eq('the pay step comes last, before the birthday that 5502 adds (REQ-710)', (select string_agg(x ->> 'key', ',' order by n) from (select x, n from jsonb_array_elements(pg_temp.dr('eo51_new', 'ops_read', 'staff_welcome') -> 'steps') with ordinality t(x, n) order by n desc limit 2) z), 'pay,birthday');
 select test.ok('when they can work is a step (Field) and not done', pg_temp.step('availability') is not null and not (pg_temp.step('availability') ->> 'done')::boolean);
 
 -- ---------------------------------------------------------------- 3. Sign now

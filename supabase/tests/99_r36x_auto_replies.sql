@@ -32,7 +32,8 @@ update program_settings set auto_reply_sms = true where id = (select id from app
 select app.phone_outbox_put('+14165550102', 'Hi, this is Ana from CarmaCars', 'staff');
 select test.eq('a person already talking with them', public.server_auto_reply_gate('{"channel": "sms", "sender": "+14165550102"}') ->> 'reason', 'a person is talking with them');
 update usage_services set included = 0 where service = 'workers_ai';
-select test.eq('the free allowance used: no automatic answer', public.server_auto_reply_gate('{"channel": "email", "sender": "ana@example.test"}') ->> 'reason', 'the free Workers AI allowance of the day is used');
+-- REQ-732 (5910): the site AI is the server's own model only, so a used Workers AI share never stops an answer
+select test.ok('the Workers AI share used: still answered (the server''s own model has no daily allowance)', (public.server_auto_reply_gate('{"channel": "email", "sender": "ana@example.test"}') ->> 'allowed')::boolean);
 update usage_services set included = 1000000 where service = 'workers_ai';
 
 -- the record: a sure answer by text (outside the quiet hours here: sent now, through the outbox as auto_reply)

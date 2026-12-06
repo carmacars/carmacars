@@ -127,6 +127,8 @@ test('REQ-561: staff calls choose the staff pool; public page reads stay on the 
   assert.equal(staffPool('server_request_failures', 'service_role', { p_by: 'u' }), true);
   for (const fn of ['fleet', 'vehicle_tier_page', 'place_hub', 'seo_links']) assert.equal(staffPool(fn, 'anon', { p_slug: 'x' }), false);
   for (const fn of ['vehicle_tier_sitemap', 'server_seo_snapshots', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
+  // REQ-247 (BR-463): an Admin's offer or any other write made as the service role goes to the staff pool too
+  for (const fn of ['server_offer_send', 'server_booking_change', 'server_request_update', 'server_twilio_inbound']) assert.equal(staffPool(fn, 'service_role', { p: {} }), true, fn);
 });
 
 test('REQ-561: the staff pool is PostgREST itself (no /rest/v1); a full pool (PGRST003) is not tried again at run time', async () => {

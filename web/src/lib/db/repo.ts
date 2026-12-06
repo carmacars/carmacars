@@ -102,7 +102,16 @@ export async function rpc<F extends FnName>(fn: F, args: ArgsOf<F>, opts: CallOp
   if (role === 'anon' && !accessToken && SHARED_READS.has(fn) && env().DATA_BACKEND !== 'local') {
     return (await sharedRead(`${fn}:${JSON.stringify(a)}`, () => b.call(fn, a, { ...rest, role, deadlineMs: SHARED_DEADLINE_MS }))) as ReturnsOf<F>;
   }
-  return (await b.call(fn, a, { ...rest, role, accessToken })) as ReturnsOf<F>;
+  try {
+    return (await b.call(fn, a, { ...rest, role, accessToken })) as ReturnsOf<F>;
+  } catch (e) {
+    // REQ-613 (5690): a message the database refused for a phone number or email address of someone else is logged for Admins
+    if (e instanceof DbError && /^Not sent: the message has (a phone number|an email address)/.test(e.message) && fn !== 'server_log_contact_block') {
+      const by = String(a.p_by ?? a.p_user ?? a.p_staff ?? opts.userId ?? '');
+      b.call('server_log_contact_block', { p_by: /^[0-9a-f-]{36}$/.test(by) ? by : null, p_channel: fn, p_detail: e.message }, { ...rest, role: 'service_role' }).catch(() => undefined);
+    }
+    throw e;
+  }
 }
 const buildReads = new Map<string, Promise<unknown>>();
 async function buildRetry(load: () => Promise<unknown>): Promise<unknown> {

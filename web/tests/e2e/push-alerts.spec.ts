@@ -173,6 +173,9 @@ test('an Admin has Settings > My phone alerts with the Admin topics', async ({ p
     await expect(card.locator('input[type="checkbox"]')).toHaveCount(7);
     await expect(card.locator('input[type="checkbox"]:checked')).toHaveCount(7);
     await check(page, '/admin/alerts');
+    // a staff member's first visit asks once, over the page (aria-modal): answer it, then use the card
+    const ask = page.getByTestId('push-prompt');
+    if (await ask.isVisible()) { await ask.getByTestId('push-prompt-later').click(); await expect(ask).toBeHidden(); }
     await card.getByTestId('push-on').click();
     await expect(card).toHaveAttribute('data-status', 'on');
     expect((await sql`select portal from push_subscriptions where user_id = ${me.id}`)[0]?.portal).toBe('admin');

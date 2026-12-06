@@ -2,7 +2,9 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { HandoversToday } from '@/features/handover/HandoversToday';
+import { BookedBoard } from '@/features/handover/BookedBoard';
 import { door } from '@/server/door';
+import { adminCounts } from '@/server/admin-counts';
 import { BookingLink, Card, t } from '@/features/admin/ui';
 import { TodayBoard, boardTiles, type Dash } from '@/features/admin/today/TodayBoard';
 import { Prompts } from '@/features/admin/todo/Prompts';
@@ -40,6 +42,8 @@ interface Health {
 // are under Today > Overview).
 export default async function AdminToDo() {
   const { user, gate, read } = await page('/admin');
+  // the frame's counts first (two small reads, shared with the layout): they are not queued behind the five heavy reads below
+  await adminCounts(user.id);
   const [drafts, d, h, dash, approvals] = await Promise.all([
     // r48 ops: the rentals started and not finished, on Today as on Bookings
     door<DraftRow[]>(user.id, 'ops_read', 'drafts', { kind: 'rental' }).catch(() => [] as DraftRow[]),
@@ -90,6 +94,7 @@ export default async function AdminToDo() {
           <UnfinishedRentals rows={drafts} base="/admin" />
           {d.teams && d.teams.length > 0 && <Teams teams={d.teams} />}
           <HandoversToday userId={user.id} base="/admin" />
+          <BookedBoard userId={user.id} base="/admin" />
           <UsageCards userId={user.id} />
           <DataHealthCard userId={user.id} />
           {h && <SiteHealth h={h} />}

@@ -1,0 +1,55 @@
+{
+  "batch": "2026-11-29-2",
+  "items": [
+    {
+      "kind": "page",
+      "id": "opcf-27",
+      "copy": {
+        "seo_title": "Rent a Car in Toronto With OPCF 27 | CarmaCars",
+        "meta_description": "Use the OPCF 27 endorsement on your own Ontario auto policy for a CarmaCars rental in Toronto. Upload your pink slip and the endorsement page.",
+        "h1": "Rent a car in Toronto with your own OPCF 27 policy",
+        "intro": "Some Ontario auto policies carry an endorsement called OPCF 27. If yours does, you can choose it as your cover for the rental car at CarmaCars. Liability is already part of every rate. When you book, pick OPCF 27, then upload your pink slip and the endorsement page. A person at CarmaCars reads both pages, and that check happens before the booking is paid. Not sure your policy has the endorsement? Ask your broker for the page before you start.",
+        "sections": [
+          {
+            "heading": "What the endorsement is",
+            "body": "OPCF 27 is the Ontario endorsement called Liability for Damage to Non-Owned Automobiles. Your broker or the company that holds your policy adds it to your own auto policy. It extends the policy to a car you rent or borrow, up to the limit and with the deductible that your policy shows. If you are unsure what your policy says, call your broker and ask for a copy of the endorsement page."
+          },
+          {
+            "heading": "Pages to upload",
+            "body": "We need your pink slip, which is the liability card, and the OPCF 27 endorsement page. Both must be current for the dates of the rental and in the name of the driver. Upload them on your booking. Once both pages are in and checked, the booking is paid and confirmed. Send clear, readable copies so the check goes quickly."
+          },
+          {
+            "heading": "If your policy does not have it",
+            "body": "You have other routes. You can pay with a credit card whose rental terms apply to the car, or you can add the CarmaCars Protection Plan to the booking. The requirements page lines up the options side by side, so read it before you choose. If you are not sure which one fits your trip, compare them first, then pick the one you can document."
+          },
+          {
+            "heading": "While your own car is being repaired",
+            "body": "After a claim, your own policy may pay for a replacement rental directly. Ask your adjuster what your claim allows before you book, and keep the claim details close when you do. Our replacement rentals page explains how that kind of rental works with CarmaCars, and it is the better place to start if your car is off the road."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Does my Ontario auto policy cover a rental car?",
+            "answer": "Liability is in every CarmaCars rate. Damage to the rental car itself is covered by your policy only if it has the OPCF 27 endorsement. Check your policy or ask your broker."
+          },
+          {
+            "question": "Can I rent with OPCF 27 at CarmaCars?",
+            "answer": "Yes. Choose OPCF 27 on the booking, upload your pink slip and the endorsement page, and we check both before the booking is paid."
+          },
+          {
+            "question": "What if my OPCF 27 limit is below the car's value?",
+            "answer": "The endorsement applies up to its limit. Pick a car within that limit, or use a credit card or the Protection Plan instead."
+          },
+          {
+            "question": "Do I still pay a deposit with OPCF 27?",
+            "answer": "Yes. The option you choose does not change the deposit. Each car's page shows its deposit, which is released after the return checks."
+          },
+          {
+            "question": "Whose name must be on the documents?",
+            "answer": "The driver's name. Both pages must also be current for the dates of the rental."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { incomingMessages, sendMetaReply, verifyMetaSignature } from './meta-messaging.ts';
+import { incomingCalls, incomingMessages, sendMetaReply, verifyMetaSignature } from './meta-messaging.ts';
 
 const sign = async (raw: string, secret: string) => {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -39,4 +39,14 @@ test('answers go back through the Graph API with the right token; no token, noth
   assert.equal(calls[1]!.auth, 'Bearer WT');
   assert.equal((await sendMetaReply({ channel: 'instagram', to: '5', text: 'x', version: 'v21.0', pageToken: null }, f)).ok, false);
   assert.equal(calls.length, 2);
+});
+
+test('REQ-524: a call people start on WhatsApp is read once; our own calls, the end of a call and other products are left out', () => {
+  const call = (o: Record<string, unknown>) => ({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'calls', value: { metadata: { phone_number_id: '555' }, calls: [o] } }] }] });
+  assert.deepEqual(incomingCalls(call({ id: 'wacid.1', from: '14165550100', event: 'connect', direction: 'USER_INITIATED' })), [{ id: 'wacid.1', from: '14165550100', to: '555' }]);
+  assert.deepEqual(incomingCalls(call({ id: 'wacid.2', from: '14165550100' })), [{ id: 'wacid.2', from: '14165550100', to: '555' }]);
+  assert.deepEqual(incomingCalls(call({ id: 'wacid.3', from: '14165550100', event: 'terminate' })), []);
+  assert.deepEqual(incomingCalls(call({ id: 'wacid.4', from: '555', event: 'connect', direction: 'BUSINESS_INITIATED' })), []);
+  assert.deepEqual(incomingCalls({ object: 'page', entry: [] }), []);
+  assert.deepEqual(incomingMessages(call({ id: 'wacid.1', from: '1', event: 'connect' })), []);
 });

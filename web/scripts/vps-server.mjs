@@ -38,8 +38,8 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, ORIGIN_WAIT_MS, STALE_HEADER, hasSession, isProbe, keptCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
-import { checkPage, fromEngine, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
+import { EDGE_HEADER, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { checkPage, deletedPlace, fromEngine, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
@@ -103,12 +103,14 @@ const jobSecret = typeof env.LINK_SIGNING_KEY === 'string' ? env.LINK_SIGNING_KE
 const jobToken = jobSecret ? createHmac('sha256', jobSecret).update('carmacars-listing-worker-v1').digest('hex') : '';
 const appUrl = (() => { try { return new URL(env.NEXT_PUBLIC_APP_URL ?? ''); } catch { return null; } })();
 const running = new Set();
+// REQ-732: the AI interviews' job scores with the server's own model, one step per answer, as long as it needs (a 3 hour stuck guard)
+const JOB_WAIT = { '/api/jobs/interviews': 3 * 3600_000 };
 /** POSTs one of the app's protected job routes, straight to the app; a job still running is not started again. */
 async function runJob(pathname, body) {
   if (!jobToken || running.has(pathname)) return;
   running.add(pathname);
   try {
-    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: body ?? undefined, signal: AbortSignal.timeout(280_000),
+    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: body ?? undefined, signal: AbortSignal.timeout(JOB_WAIT[pathname] ?? 280_000),
       headers: { authorization: `Bearer ${jobToken}`, 'content-type': 'application/json', ...(appUrl ? { 'x-forwarded-host': appUrl.host, 'x-forwarded-proto': appUrl.protocol.replace(':', '') } : {}) } });
     await r.arrayBuffer();
     if (r.status >= 500) log(`job ${pathname}: ${r.status}`);
@@ -154,6 +156,7 @@ const CRAWL_WAIT_MS = 20_000;
 const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), lookup: (h, o) => dns.lookup(h, o) });
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
+let sitemaps = null;
 // r50 hotfix 2 (dbbusy): only copies kept by this process answer as fresh (page-cache.ts keptCopyFresh)
 const STARTED_AT = Date.now();
 if (env.KEPT_COPIES !== '0') {
@@ -161,6 +164,11 @@ if (env.KEPT_COPIES !== '0') {
     copies = c;
     setInterval(() => { c.prune().then((n) => { if (n) log(`last good copies: ${n} removed`); }); }, 3_600_000).unref();
   }).catch((e) => log(`last good copies: off (${e instanceof Error ? e.message.slice(0, 120) : 'error'})`));
+  // REQ-561: the sitemap files, in their own folder and count so they never push out the pages' copies
+  keptCopies(path.join(env.COPIES_DIR || path.join(os.tmpdir(), 'carmacars-copies'), 'sitemaps'), { maxFiles: 15_000 }).then((c) => {
+    sitemaps = c;
+    setInterval(() => { c.prune().catch(() => undefined); }, 3_600_000).unref();
+  }).catch((e) => log(`sitemap copies: off (${e instanceof Error ? e.message.slice(0, 120) : 'error'})`));
 }
 
 /** An HTML page sent with a fresh nonce on every <script> and the matching policy; never reused by the browser without
@@ -179,7 +187,7 @@ function htmlHeaders(h, o, nonce) {
   const { pathname, proto, cookieHeader, geo } = o;
   const framed = embeddable(pathname);
   // a signed-in page is the visitor's own: marked private, so no proxy between here and the browser keeps it
-  h['cache-control'] = hasSession(cookieHeader) ? 'private, no-cache' : 'no-cache';
+  h['cache-control'] = hasSession(cookieHeader) ? 'private, no-cache, no-transform' : 'no-cache';
   h['content-security-policy'] = cspHeader(nonce, { turnstile: true, connectOrigins: supabaseOrigin(), frameAncestors: framed ? 'https:' : undefined, upgrade: proto === 'https', voice: voicePage(pathname), calls: callPage(pathname) ? mediaOrigins(process.env.LIVEKIT_URL) : undefined });
   // where the visitor is browsing from (country-region, e.g. CA-ON), for the cookie notice; not stored
   const g = geoCookie(geo, cookieHeader, proto === 'https');
@@ -277,7 +285,7 @@ async function handle(req, res) {
   const altHost = hostWhat.kind === 'noindex';
   const ua = head('user-agent');
   if (method === 'GET' || method === 'HEAD') {
-    if (placeRegionBit(pathname) !== null && offMarketPlace(pathname, marketOf(flags.placeMarket))) return sendWeb(res, outOfMarket(secHeaders()));
+    if (placeRegionBit(pathname) !== null && (deletedPlace(pathname) || offMarketPlace(pathname, marketOf(flags.placeMarket)))) return sendWeb(res, outOfMarket(secHeaders()));
     if (vehiclePageYear(pathname) !== null && oldModelYear(pathname, flags.vpageMinYear)) return sendWeb(res, oldYearGone(secHeaders()));
   }
   const core = await keptToScope(ua, pathname, async () => flags.searchCore, async () => flags.cpuGuard);
@@ -297,6 +305,17 @@ async function handle(req, res) {
     const c = sKey ? await copies.get(sKey) : null;
     if (c) return htmlOut(200, copyHeaders('guard'), c.body);
     return sendWeb(res, checkPage(secHeaders()));
+  }
+  // REQ-561: a sitemap file kept by this process within SITEMAP_TTL_S answers from the copy, with no database call
+  const smKey = sitemaps && (method === 'GET' || method === 'HEAD') && keptSitemap(pathname) ? `${host}${pathname}` : null;
+  if (smKey) {
+    const c = await sitemaps.get(smKey);
+    if (c && sitemapCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
+      req.resume();
+      res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_BROWSER_CC, 'content-length': String(c.body.length), [EDGE_HEADER]: 'HIT', ...secHeaders(), ...(altHost ? { 'x-robots-tag': 'noindex' } : {}) });
+      res.end(method === 'HEAD' ? undefined : c.body);
+      return;
+    }
   }
   // r50 hotfix 2 (dbbusy): a long-tail page kept by this build within its time answers from the copy, as the Worker's
   // edge copy did, with no render and no database call
@@ -391,7 +410,18 @@ async function handle(req, res) {
       });
       return;
     }
-    if (!html) { answered = true; res.writeHead(status, h); r.pipe(res); return; }
+    if (!html) {
+      answered = true; res.writeHead(status, h);
+      // REQ-561: a good sitemap file is kept as it streams (sent on at once, stored when it ends)
+      if (smKey && method === 'GET' && status === 200 && /xml/.test(String(r.headers['content-type'] || '')) && !r.headers['set-cookie']) {
+        const chunks = []; let ok = true;
+        r.on('data', (c) => chunks.push(c)); r.on('error', () => { ok = false; }); res.on('close', () => { if (!res.writableFinished) ok = false; });
+        r.on('aborted', () => { ok = false; });
+        // only a whole file (it ends with its closing tag): a file cut short by a failed read is never kept
+        r.on('end', () => { const b = Buffer.concat(chunks); if (ok && /<\/(urlset|sitemapindex)>\s*$/.test(b.subarray(-40).toString('utf8'))) sitemaps.put(smKey, b).catch(() => undefined); });
+      }
+      r.pipe(res); return;
+    }
     if (answered || res.headersSent) { r.resume(); return; }
     answered = true;
     streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) copies.put(sKey, raw); });

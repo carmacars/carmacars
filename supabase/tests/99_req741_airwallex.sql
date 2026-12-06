@@ -1,0 +1,122 @@
+-- 99: REQ-741 (migration 5730): Airwallex takes the cards. The website reads the payment at Airwallex (mocked here as its
+-- answer, "verified"); the database labels an int_ payment as Airwallex, links one taken in Airwallex (a payment link or
+-- the dashboard) to its booking exactly as a Stripe one, raises a To do for one no booking knows (REQ-580), records
+-- refunds and disputes from the webhook, imports a settlement into payout reconciliation, and the connector checks its
+-- arguments. Fixtures start with "xa"; every address is example.test.
+select test.suite('99 req741 airwallex');
+select test.mk_user('xa_admin', 'admin');
+select test.mk_user('xa_fin', 'va', 'finance');
+select test.mk_user('xa_cs', 'va', 'cs');
+select test.mk_owner('xa_o');
+select test.mk_vehicle('XAA', 'xa_o');
+select test.mk_vehicle('XAB', 'xa_o');
+select test.mk_vehicle('XAC', 'xa_o');
+select test.mk_renter('xa_r');
+select test.mk_booking('XA-1', 'XAA', 'xa_r', '2026-12-05 10:00', '2026-12-08 10:00', 'confirmed', 30000);
+select test.mk_line('XA-1', 'rental_charge', 20000, false);
+select test.mk_booking('XA-2', 'XAB', 'xa_r', '2026-12-05 10:00', '2026-12-08 10:00', 'confirmed', 30000);
+select test.mk_line('XA-2', 'rental_charge', 20000, false);
+select test.mk_booking('XA-3', 'XAC', 'xa_r', '2026-12-05 10:00', '2026-12-08 10:00', 'confirmed', 30000);
+select test.mk_line('XA-3', 'rental_charge', 20000, false);
+create function test.xa_v(p_id text, p_cents bigint, p_status text default 'succeeded') returns jsonb language sql immutable as $$
+  select jsonb_build_object('intent_id', 'int_' || p_id, 'charge_id', 'att_' || p_id, 'status', p_status, 'amount_cents', p_cents, 'capturable_cents', 0,
+                            'currency', 'cad', 'last4', '4242', 'brand', 'visa', 'fingerprint', 'airwallex:fp' || p_id) $$;
+
+-- ================================================================ 1. the switch
+select test.eq('Airwallex is the card processor in force',
+  (select card_provider from program_settings where effective_from <= now() order by effective_from desc limit 1), 'airwallex');
+-- 5730 keeps stripe and helcim as names a dated history row may hold (the migration moves only the row in force and later ones)
+select test.ok('stripe and helcim stay valid names for history rows',
+  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'program_settings_card_provider_check') ~ 'stripe.*helcim|helcim.*stripe');
+select test.throws('another processor name is refused', $$update program_settings set card_provider = 'square'$$, 'check');
+
+-- ================================================================ 2. a payment link paid in Airwallex, linked to its booking
+select test.eq('the plan takes an Airwallex id',
+  public.server_stripe_untied_plan(test.id('booking:XA-1'), 22600, 'cad', 'int_xapay0001', 'att_xapay0001') ->> 'as', 'rental');
+select test.lives('linked by the connector path', $$select public.server_stripe_link_untied(test.id('xa_admin'), test.id('booking:XA-1'), test.xa_v('xapay0001', 22600))$$);
+select test.eq('recorded as an Airwallex card payment',
+  (select p.method || '/' || p.card_last4 || '/' || p.amount_cents || '/' || x.processor || '/' || coalesce(p.provider, '-')
+     from payments p join payment_processor_details x on x.payment_id = p.id
+    where p.booking_id = test.id('booking:XA-1') and x.processor_payment_id = 'int_xapay0001' limit 1), 'card/4242/22600/airwallex/airwallex');
+select test.ok('the note says Airwallex',
+  exists (select 1 from manual_payments m join payments p on p.id = m.payment_id where p.booking_id = test.id('booking:XA-1') and m.note like 'Card taken in Airwallex%'));
+select test.eq('nothing open on XA-1', app.booking_part_open(test.id('booking:XA-1'), 'balance'), 0::bigint);
+select test.throws('the same payment on another booking is refused', $$select public.server_stripe_link_untied(test.id('xa_admin'), test.id('booking:XA-2'), test.xa_v('xapay0001', 22600))$$, 'already');
+select test.eq('server_airwallex_known says where', (public.server_airwallex_known(array['int_xapay0001', 'int_nobody001']) -> 'int_xapay0001') ->> 'booking_number', 'XA-1');
+select test.eq('and leaves out what it does not know', public.server_airwallex_known(array['int_nobody001']), '{}'::jsonb);
+
+-- ================================================================ 3. Link a payment on the booking page (Admin), and Record card payment
+select test.lives('an Admin links an Airwallex payment as the rental', $$select app.link_stripe_payment(test.id('xa_admin'), jsonb_build_object('booking', 'XA-2', 'as', 'rental', 'verified', test.xa_v('xapay0002', 22600)))$$);
+select test.eq('XA-2 paid, labelled Airwallex', app.booking_part_open(test.id('booking:XA-2'), 'balance') || '/' ||
+  (select x.processor from payment_processor_details x where x.processor_payment_id = 'int_xapay0002' limit 1), '0/airwallex');
+select test.throws('a wrong id shape is still refused', $$select app.link_stripe_payment(test.id('xa_admin'), jsonb_build_object('booking', 'XA-3', 'as', 'rental',
+  'verified', test.xa_v('xapay0003', 22600) || '{"intent_id": "xyz_1234567"}'))$$, 'no payment for this id');
+select test.lives('Record card payment takes an Airwallex id', $$select app.record_card_payment(test.id('xa_admin'), jsonb_build_object('booking', 'XA-3', 'covers', 'both',
+  'amount_cents', 22600, 'last4', '4242', 'brand', 'visa', 'source', 'dashboard', 'stripe_id', 'int_xapay0003', 'verified', test.xa_v('xapay0003', 22600)))$$);
+select test.throws('and refuses it twice', $$select app.record_card_payment(test.id('xa_admin'), jsonb_build_object('booking', 'XA-3', 'covers', 'deposit',
+  'amount_cents', 100000, 'last4', '4242', 'brand', 'visa', 'source', 'dashboard', 'stripe_id', 'int_xapay0003', 'verified', test.xa_v('xapay0003', 100000)))$$, 'already');
+
+-- ================================================================ 4. a payment no booking knows (REQ-580)
+select test.ok('a To do for Finance', (public.server_airwallex_untied('{"intent_id": "int_xaloose01", "amount_cents": 41298, "card": "Apple Pay visa 1234"}'::jsonb) ->> 'task') is not null);
+select test.eq('once per payment',
+  (select count(*) from tasks t where t.task_type = 'airwallex_untied' and t.title like '%$412.98%'), 1::bigint);
+select test.lives('raised again: no second To do', $$select public.server_airwallex_untied('{"intent_id": "int_xaloose01", "amount_cents": 41298}'::jsonb)$$);
+select test.eq('still one', (select count(*) from tasks t where t.task_type = 'airwallex_untied' and t.title like '%$412.98%'), 1::bigint);
+select test.eq('a recorded payment raises nothing', public.server_airwallex_untied('{"intent_id": "int_xapay0001", "amount_cents": 22600}'::jsonb) ->> 'already_recorded', 'true');
+
+-- ================================================================ 5. refunds and disputes from the webhook
+select test.eq('a refund made in Airwallex is recorded on the booking',
+  public.server_airwallex_refund_event('{"refund_id": "rfd_xa0001", "intent_id": "int_xapay0001", "amount_cents": 5000, "status": "succeeded"}'::jsonb) ->> 'recorded', 'true');
+select test.eq('as a refund of 50 dollars, labelled Airwallex, with a To do',
+  (select p.kind || '/' || p.amount_cents || '/' || x.processor from payments p join payment_processor_details x on x.payment_id = p.id where x.processor_refund_id = 'rfd_xa0001')
+  || '/' || (select count(*) from tasks t where t.task_type = 'airwallex_refund_outside' and t.booking_id = test.id('booking:XA-1')), 'refund/5000/airwallex/1');
+select test.eq('the same event again changes nothing',
+  public.server_airwallex_refund_event('{"refund_id": "rfd_xa0001", "intent_id": "int_xapay0001", "amount_cents": 5000, "status": "succeeded"}'::jsonb) ->> 'unchanged', 'true');
+select test.eq('a refund of a payment that is not ours is ignored',
+  public.server_airwallex_refund_event('{"refund_id": "rfd_xa0002", "intent_id": "int_nobody001", "amount_cents": 5000}'::jsonb) ->> 'ignored', 'no payment of ours');
+select test.eq('a dispute is recorded',
+  public.server_airwallex_dispute_event('{"dispute_id": "dsp_xa0001", "intent_id": "int_xapay0002", "amount_cents": 22600, "reason": "fraudulent", "status": "open", "evidence_due_at": "2026-12-20T00:00:00Z"}'::jsonb) ->> 'recorded', 'true');
+select test.eq('with To dos for the Admin and Finance',
+  (select count(*) from tasks t where t.task_type in ('airwallex_dispute', 'airwallex_dispute_finance') and t.booking_id = test.id('booking:XA-2')), 2::bigint);
+select test.lives('then won', $$select public.server_airwallex_dispute_event('{"dispute_id": "dsp_xa0001", "intent_id": "int_xapay0002", "status": "won"}'::jsonb)$$);
+select test.eq('the dispute is won and resolved', (select d.status || '/' || (d.resolved_at is not null) from disputes d where d.processor_dispute_ref = 'dsp_xa0001'), 'won/true');
+select test.lives('a late event arrives out of order', $$select public.server_airwallex_dispute_event('{"dispute_id": "dsp_xa0001", "intent_id": "int_xapay0002", "status": "evidence_submitted"}'::jsonb)$$);
+select test.eq('the decision stays', (select d.status from disputes d where d.processor_dispute_ref = 'dsp_xa0001'), 'won');
+
+-- ================================================================ 6. payouts
+select test.throws('customer service may not import payouts', $$select public.server_airwallex_payout_record(test.id('xa_cs'), '{"ref": "stl_xa1", "paid_on": "2026-12-05", "amount_cents": 1000, "items": []}'::jsonb)$$, 'Finance or an Admin');
+select test.eq('Finance imports a settlement: the payment is matched',
+  (select (r ->> 'ref') || '/' || (r ->> 'amount_cents') from public.server_airwallex_payout_record(test.id('xa_fin'),
+     jsonb_build_object('ref', 'stl_xa1', 'paid_on', '2026-12-05', 'amount_cents', 22000, 'items', jsonb_build_array(
+       jsonb_build_object('ref', 't1', 'payment_ref', 'int_xapay0001', 'kind', 'charge', 'amount_cents', 22600, 'fee_cents', 600, 'occurred_at', '2026-12-04T10:00:00Z')))) r),
+  'stl_xa1/22000');
+select test.eq('kept as an Airwallex payout', (select processor from payout_reconciliations where processor_payout_ref = 'stl_xa1'), 'airwallex');
+
+-- ================================================================ 7. the connector
+select app.api_key_create(test.id('xa_admin'), test.id('xa_admin'), 'xa key', array['admin:read', 'admin:write'], encode(sha256('xa-key-r5730'::bytea), 'hex'), 'cc_live_xa_');
+create function test.xa_call(p_tool text, p_args jsonb) returns jsonb language sql as $$ select app.api_call(encode(sha256('xa-key-r5730'::bytea), 'hex'), p_tool, p_args) $$;
+select test.eq('a bad key is refused', app.api_call(repeat('0', 64), 'airwallex_account', '{}'::jsonb) ->> 'status', '401');
+select test.eq('airwallex_account hands over to the website', test.xa_call('airwallex_account', '{}'::jsonb) #>> '{result,run}', 'airwallex_account');
+select test.eq('find: the last 24 hours by default', test.xa_call('airwallex_find_payments', '{}'::jsonb) #>> '{result,run}', 'airwallex_find');
+select test.eq('find: more than 90 days is refused', test.xa_call('airwallex_find_payments', '{"hours": 3000}'::jsonb) ->> 'error', 'hours: from 1 to 2160 (90 days)');
+select test.eq('record: an id that is not Airwallex is refused', test.xa_call('airwallex_record_paid', '{"booking": "XA-3", "payment_intent": "pi_123456789"}'::jsonb) ->> 'status', '400');
+select test.eq('record: one already recorded is refused', test.xa_call('airwallex_record_paid', '{"booking": "XA-2", "payment_intent": "int_xapay0001"}'::jsonb) ->> 'error',
+  'Airwallex payment int_xapay0001 is already recorded');
+select test.eq('record: a new one is previewed first', test.xa_call('airwallex_record_paid', '{"booking": "XA-3", "payment_intent": "int_xanew0001"}'::jsonb) #>> '{result,run}', 'airwallex_record_preview');
+select test.eq('link: previewed first', test.xa_call('airwallex_payment_link', '{"booking": "XA-3", "amount_cents": 10000}'::jsonb) #>> '{result,run}', 'airwallex_link_preview');
+select test.eq('link: an amount over 50,000 dollars is refused', test.xa_call('airwallex_payment_link', '{"booking": "XA-3", "amount_cents": 6000000}'::jsonb) ->> 'status', '400');
+select test.eq('payouts: previewed first', test.xa_call('airwallex_import_payouts', '{}'::jsonb) #>> '{result,run}', 'airwallex_payouts_preview');
+select test.eq('the Stripe tools still answer (history)', test.xa_call('stripe_find_payments', '{}'::jsonb) #>> '{result,run}', 'stripe_find');
+
+-- ================================================================ 8. the pairing sweep (REQ-580)
+select test.eq('the first run is due and reads from Nov 1 2026',
+  (select (d ->> 'due') || '/' || ((d ->> 'since')::timestamptz = '2026-11-01 00:00 America/Toronto'::timestamptz) from public.server_airwallex_sweep_due() d), 'true/true');
+select test.lives('a failed run is saved', $$select public.server_airwallex_sweep_save('{"ok": false, "since": "2026-11-01T04:00:00Z", "until": "2026-12-04T20:00:00Z", "error": "401"}'::jsonb)$$);
+select test.eq('and tried again after an hour, from the same start', (select (d ->> 'due') || '/' || ((d ->> 'since')::timestamptz = '2026-11-01 00:00 America/Toronto'::timestamptz) from public.server_airwallex_sweep_due() d), 'false/true');
+update airwallex_sweeps set ran_at = now() - interval '61 minutes';
+select test.eq('an hour later it is due again', public.server_airwallex_sweep_due() ->> 'due', 'true');
+select test.lives('a good run is saved', $$select public.server_airwallex_sweep_save('{"ok": true, "since": "2026-11-01T04:00:00Z", "until": "2026-12-04T20:00:00Z", "checked": 3, "recorded": 1, "flagged": 2}'::jsonb)$$);
+select test.eq('not due for 6 hours; the next reads from 3 days before its end',
+  (select (d ->> 'due') || '/' || ((d ->> 'since')::timestamptz = '2026-12-01T20:00:00Z'::timestamptz) from public.server_airwallex_sweep_due() d), 'false/true');
+select test.ok('only the server reads the runs', not has_table_privilege('authenticated', 'airwallex_sweeps', 'select')
+  and not has_function_privilege('authenticated', 'public.server_airwallex_sweep_save(jsonb)', 'execute'));

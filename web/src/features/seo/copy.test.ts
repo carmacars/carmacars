@@ -172,7 +172,7 @@ test('job: a failing answer is asked again with the problems named, the last tim
 
 test('job: the model out of neurons stops at once; nothing is published', async () => {
   let n = 0;
-  const quota: TextGenerator = { name: 'workers-ai', model: 'm', async generate() { n++; return { ok: false, reason: 'quota', message: '4006 daily allocation' }; } };
+  const quota: TextGenerator = { name: 'local', model: 'm', async generate() { n++; return { ok: false, reason: 'quota', message: '4006 daily allocation' }; } };
   const reports: Array<Record<string, unknown>> = [];
   await runSeoJob({ claim: async () => claim({ indexnow: { enabled: false, key: '', paths: [] } }), report: async (r) => { reports.push(r); }, text: quota, tokens: async () => ({}) });
   assert.equal(n, 1);

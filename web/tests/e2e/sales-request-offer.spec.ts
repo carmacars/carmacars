@@ -106,6 +106,10 @@ test('in-person Sales: the renter contact, the wait explained, and the offer sen
   await expect(why(s)).toHaveCount(0);
   await s.locator('#rv-msg').fill('Your car is ready for those dates.');
   await expect(banner(s)).toContainText('You are answering this request', { timeout: 30_000 });
+  // REQ-583 (5770): Sales send a first offer only after a call that connects: one is logged for this renter
+  const [th] = await sql<Array<{ id: string }>>`insert into phone_threads (number, renter_id) select '+1647555' || lpad((floor(random() * 10000))::int::text, 4, '0'), renter_id from bookings where id = ${r.booking_id}::uuid returning id`;
+  await sql`insert into phone_activity (thread_id, kind, direction, status, started_at, ended_at, duration_seconds, staff_user_id, sent_by, renter_id)
+    select ${th!.id}::uuid, 'call', 'out', 'completed', now() - interval '3 minutes', now() - interval '2 minutes', 60, ${sales.id}::uuid, ${sales.id}::uuid, renter_id from bookings where id = ${r.booking_id}::uuid`;
   await s.getByTestId('choice-for_carmacars').check();
   await s.getByTestId('review-send').click();
   await expect(s.getByText('Offer sent.')).toBeVisible({ timeout: 30_000 });
@@ -144,6 +148,10 @@ test('in-person Sales: an Admin holds the request; it opens when their claim run
   await expect(gate(s)).toHaveAttribute('data-locked', 'false', { timeout: 90_000 });
   await s.locator('#rv-msg').click();
   await expect(banner(s)).toContainText('You are answering this request', { timeout: 30_000 });
+  // REQ-583 (5770): Sales send a first offer only after a call that connects: one is logged for this renter
+  const [th] = await sql<Array<{ id: string }>>`insert into phone_threads (number, renter_id) select '+1647555' || lpad((floor(random() * 10000))::int::text, 4, '0'), renter_id from bookings where id = ${r.booking_id}::uuid returning id`;
+  await sql`insert into phone_activity (thread_id, kind, direction, status, started_at, ended_at, duration_seconds, staff_user_id, sent_by, renter_id)
+    select ${th!.id}::uuid, 'call', 'out', 'completed', now() - interval '3 minutes', now() - interval '2 minutes', 60, ${sales.id}::uuid, ${sales.id}::uuid, renter_id from bookings where id = ${r.booking_id}::uuid`;
   await s.getByTestId('choice-for_carmacars').check();
   await s.getByTestId('review-send').click();
   await expect(s.getByText('Offer sent.')).toBeVisible({ timeout: 30_000 });

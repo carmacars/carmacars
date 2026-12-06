@@ -20,6 +20,7 @@ export function CoverageSwitch({ x }: { x: SwitchState }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
   const onPlan = x.option === 3;
+  const noProof = x.option === 2 && x.card_proof_confirmed === false;
   const go = (to: 'plan' | 'card') => run(async () => {
     setMsg(null);
     const planCents = to === 'plan' && price.trim() ? cents(price) : null;
@@ -35,8 +36,8 @@ export function CoverageSwitch({ x }: { x: SwitchState }) {
       <div className="pt-card__head"><h2 className="d4" id="cs-h">Coverage</h2></div>
       <p data-testid="cs-now"><b>{x.option_label.charAt(0).toUpperCase() + x.option_label.slice(1)}</b>{x.open_cents > 0 ? <span className="small muted"> · {fmt(x.open_cents)} open to collect</span> : null}</p>
       {x.may && !open && (side.available
-        ? <p><button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(target)} data-testid={`cs-to-${target}`}>
-            {target === 'plan' ? 'Switch to the Protection Plan' : 'Switch to card coverage'}</button></p>
+        ? <p><button className="btn btn--ghost btn--sm" type="button" onClick={() => { if (noProof && !note.trim()) setNote('No proof of card coverage on file'); setOpen(target); }} data-testid={`cs-to-${target}`}>
+            {target === 'plan' ? (noProof ? 'No proof of coverage: charge the Protection Plan' : 'Switch to the Protection Plan') : 'Switch to card coverage'}</button></p>
         : <p className="small muted" data-testid="cs-problem">{side.problem}</p>)}
       {!x.may && x.why_not && <p className="small muted">{x.why_not}</p>}
       {open && (

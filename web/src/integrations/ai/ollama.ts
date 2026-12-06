@@ -1,9 +1,14 @@
 // r48 part AI (migration 3095): the server's own models (infra/vps/ai): Ollama in the container carmacars-llm (a small text
 // model and a small vision model, pinned by digest) and whisper.cpp in carmacars-stt. Free, private (nothing leaves the
-// server) and slow (CPU only): the chain (chain.ts) asks them after Workers AI. Every failure is an answer, never a throw.
+// server) and slow (CPU only). REQ-732: the only AI of the site. A call with a priority waits in the shared lane (queue.ts):
+// people first, one at a time, and a breaker while the container is down. Every failure is an answer, never a throw.
 // Pure (fetch is passed in): the unit tests run it against a stand-in.
 
+import { createLane, type Priority } from './queue.ts';
+
 type Fetch = typeof fetch;
+/** One lane for text and vision: Ollama runs one model at a time on this CPU. LOCAL_AI_CONCURRENCY (default 1) raises it on a bigger host. */
+export const llmLane = createLane({ concurrency: Math.max(1, Number(process.env.LOCAL_AI_CONCURRENCY) || 1) });
 export type LocalFail = { ok: false; reason: 'timeout' | 'unavailable' | 'invalid_output'; message: string };
 export type ChatOut = { ok: true; content: string; promptTokens: number; outputTokens: number; model: string } | LocalFail;
 
@@ -18,6 +23,8 @@ export interface OllamaChat {
   format: Record<string, unknown> | 'json';
   maxTokens: number;
   temperature: number;
+  /** Waits in the shared lane behind earlier calls, people first; without it the call runs at once (tests, the status check). */
+  priority?: Priority;
 }
 
 const WARMING = 'The server\'s local model is warming up (it is still downloading or loading): try again in a few minutes';
@@ -28,7 +35,12 @@ export function formatFor(schema: Record<string, unknown> | undefined): Record<s
 }
 
 /** One chat turn on Ollama (/api/chat, no streaming). A schema Ollama refuses is asked again in plain JSON mode. */
-export async function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
+export function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
+  if (!c.priority) return ollamaNow(base, model, c, timeoutMs, f);
+  return llmLane.run(c.priority, () => ollamaNow(base, model, c, timeoutMs, f), (message): ChatOut => ({ ok: false, reason: 'unavailable', message }));
+}
+
+async function ollamaNow(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch): Promise<ChatOut> {
   const ask = async (format: OllamaChat['format']): Promise<ChatOut | { refused: true }> => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeoutMs);

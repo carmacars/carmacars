@@ -9,7 +9,7 @@ import { ABOUT, BUSINESS_LINES, COMPETITORS, COVER, DEMAND, DIFFERENCE, EXAMPLE_
 // (no fleet size, utilization, insurance premium or internal costs; only 18122211 Canada Inc. as the legal entity).
 const f = forbidden as (t: string, w: string) => string[];
 const all = [COVER.kicker, COVER.title, COVER.line, ...MODEL.supply, MODEL.lead, ...MODEL.extras, ...COMPETITORS.others.flatMap((x) => [x.title, x.text]), ...COMPETITORS.carmacars,
-  ...DIFFERENCE, ...BUSINESS_LINES.flatMap((x) => [x.title, x.text]), ...PLATFORM.search.flatMap((x) => [x.big, x.text]), ...PLATFORM.ai, ...DEMAND.flatMap((x) => [x.big, x.text]), ABOUT.text, ...ABOUT.people.flatMap((p) => [p.name, p.role]), ...TERMS.flat(), ...Object.values(FOOTNOTES), ...SLIDES.map((s) => s.title)].join('\n');
+  ...DIFFERENCE, ...BUSINESS_LINES.flatMap((x) => [x.title, x.text]), ...PLATFORM.search.flatMap((x) => [x.big, x.text]), ...PLATFORM.ai, PLATFORM.programmatic, ...DEMAND.flatMap((x) => [x.big, x.text]), ABOUT.text, ...ABOUT.people.flatMap((p) => [p.name, p.role]), ...TERMS.flat(), ...Object.values(FOOTNOTES), ...SLIDES.map((s) => s.title)].join('\n');
 
 test('ten slides, in the deck\'s order', () => {
   assert.deepEqual(SLIDES.map((s) => s.id), ['cover', 'model', 'lines', 'competitors', 'difference', 'platform', 'demand', 'per-car', 'ask', 'about']);
@@ -74,4 +74,10 @@ test('every investor page states these terms and no older one', () => {
   assert.doesNotMatch(home, /deck_return_bps|Our current offer, a year/);
   assert.match(read('../../app/investor/deck/page.tsx'), /<PitchDeck /);
   assert.doesNotMatch(read('../investor-model/workbook.ts') + read('../investor-model/pdf.ts'), /on our current offer|months' notice|Lockup', `The first/);
+});
+
+test('REQ-103: programmatic SEO is on the platform slide with no page-count promise', () => {
+  assert.match(PLATFORM.programmatic, /^Programmatic SEO/);
+  assert.ok(!/\d/.test(PLATFORM.programmatic), 'no number in the sentence');
+  assert.ok(!/million|billion|trillion|thousands|every possible/i.test(PLATFORM.programmatic));
 });

@@ -124,7 +124,7 @@ Name: [●]. Signature: [●]. Date: [●]
 | Item | Term |
 | --- | --- |
 | Contractor | [●] (legal name), [●] (country), [●] (email) |
-| Role | [●] (one of the four roles below) |
+| Role | [●] (one of the five roles below) |
 | Pay | [●] (the Rate below and the commission in section 3.4, or commission only) |
 | Schedule | [●] (full time or part time): [●] days a week, [●] hours a day |
 | Coverage Hours (Toronto time) | [●] (days and times), [●] hours a week |
@@ -144,3 +144,4 @@ Name: [●]. Signature: [●]. Date: [●]
 - **Fleet Operations Coordinator.** Scheduling for each car. Coordinating field staff for detailing, delivery and handoffs. Reviewing check-in and check-out photos for damage, kilometres and fuel. General administration.
 - **Customer Service and Growth Coordinator.** Inbound calls and emails. Posting rentals and the owner program on classified sites and social media. Outreach to recruit car owners.
 - **Sales.** Following up leads and enquiries. Quoting rates as the Procedures allow. Turning enquiries into bookings. Outreach to business and long-term rental customers.
+- **Growth Operator.** Marketing, advertising and search (SEO). Lead generation and the leads. Coaching the salespeople and reviewing their numbers. Preparing the town hall and the Admin weekly call. Reviewing each car's views, requests, bookings and revenue. No payments, refunds, pricing or booking changes.
