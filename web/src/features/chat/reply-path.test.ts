@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTACT_ASK, faqReply, focusFleet, factsText, runAgent, withContactAsk, type AgentDeps, type ChatFacts, type FleetCar } from './agent.ts';
+import { CONTACT_ASK, depositWords, faqReply, focusFleet, factsText, runAgent, withContactAsk, type AgentDeps, type ChatFacts, type FleetCar } from './agent.ts';
 import { escalationFor } from './guardrails.ts';
 import { handoffFor, QUOTA_REASON } from './reply-path.ts';
 import { fakeText } from '../../integrations/llm/fake.ts';
@@ -108,7 +108,18 @@ describe('answers from the facts (no model call)', () => {
     assert.equal(prompts.length, 0);
     assert.equal(r.neurons, 0);
     assert.equal(r.model, 'faq');
-    assert.match(r.reply!, /hold on your credit card/);
+    assert.match(r.reply!, /hold on a credit card/);
+  });
+
+  it('REQ-831: the deposit words follow the live settings (cards off: e-Transfer only, with the multiple)', () => {
+    const base = fakeDeps([]).facts;
+    const off = depositWords({ ...base, pay: { card_on: false, offline_multiplier: 2, release_days: 7 } });
+    assert.match(off, /Interac e-Transfer: 2 times/);
+    assert.doesNotMatch(off, /credit card/);
+    const on = depositWords({ ...base, pay: { card_on: true, offline_multiplier: 2, release_days: 5 } });
+    assert.match(on, /hold on a credit card/);
+    assert.match(on, /e-Transfer instead, it is 2 times/);
+    assert.match(on, /within 5 business days/);
   });
 });
 

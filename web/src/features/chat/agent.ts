@@ -15,6 +15,18 @@ export interface ChatFacts {
     fees?: Record<string, { label: string; unit: string; amount_cents?: number; cap_cents?: number }> };
   fleet: FleetCar[];
   never_say: string[];
+  /** REQ-831: how deposits are taken now, read from the live settings (server_chat_pay_facts) */
+  pay?: { card_on: boolean; offline_multiplier: number | null; release_days: number };
+}
+
+/** The deposit in words, from the live settings: a card hold when cards are on, and the e-Transfer amount when it differs. */
+export function depositWords(f: ChatFacts): string {
+  const days = f.pay?.release_days ?? f.rules.deposit_release_days ?? 7;
+  const x = f.pay?.offline_multiplier ?? null;
+  const times = x && x > 1 ? `${Number(x)} times` : 'the same as';
+  const back = `returned within ${days} business days after the return when nothing is owed`;
+  if (f.pay && !f.pay.card_on) return `The deposit is paid by Interac e-Transfer: ${times} the amount shown on each car's page, ${back}.`;
+  return `The deposit is a hold on a credit card, not a charge: the amount shown on each car's page, released within ${days} business days after the return when nothing is owed. Paying the deposit by e-Transfer instead, it is ${times} that amount, ${back}.`;
 }
 export interface QuoteResult { available: boolean; problems?: Array<{ code: string; message: string }>; lines?: Array<{ label: string; amount_cents: number }>; hst_cents?: number; total_cents?: number; deposit_cents?: number; billable_days?: number; km_allowance_total?: number }
 export interface SearchRow { slug: string; make: string; model: string; vehicle_year: number; seats: number; vehicle_class: string; billable_days: number; total_cents: number; deposit_cents: number; daily_rate_cents: number }
@@ -96,9 +108,9 @@ export function factsText(f: ChatFacts, focus?: { car?: string | null; text?: st
     `Today is ${f.weekday}, ${f.today} (Toronto).`,
     `Company: ${f.site.brand ?? 'CarmaCars'}, car rental in ${f.site.service_area ?? f.site.city ?? 'Toronto'}. Phone ${f.site.phone ?? ''}. Hours: ${f.site.hours ?? ''}. Replies to requests ${f.site.reply ?? 'quickly'}.`,
     `How booking works (request to book): the visitor sends a booking request on the car's page (Book this car). We check it and send an offer by email within ${f.site.reply ?? 'a short time'}. The offer is valid ${r.offer_hours ?? 24} hours. A salesperson contacts the renter and sends the offer. The renter accepts the offer, signs the rental agreement online and pays; only then is the car booked. A request is not a booking: nothing is booked or held before that. Any price you quote before the offer is an estimate, not final: the price in the offer may be higher or lower.`,
-    `Requirements: age ${r.min_age ?? 18}+ (${r.standard_min_age ?? 21}+ for every car; drivers 18 to 20 only on cars marked so, with a young driver fee), a full Ontario licence (classes ${(r.licences ?? ['G']).join(', ')}; others reviewed by staff), a credit card in the renter's name, a licence photo and a selfie checked by our staff before pickup. Up to ${r.max_additional_drivers ?? 4} additional drivers. Rentals up to ${r.max_days ?? 30} days; book at least ${Math.round((r.notice_minutes ?? 120) / 60)} hours ahead.`,
+    `Requirements: age ${r.min_age ?? 18}+ (${r.standard_min_age ?? 21}+ for every car; drivers 18 to 20 only on cars marked so, with a young driver fee), a full Ontario licence (classes ${(r.licences ?? ['G']).join(', ')}; others reviewed by staff), a way to pay in the renter's name, a licence photo and a selfie checked by our staff before pickup. Up to ${r.max_additional_drivers ?? 4} additional drivers. Rentals up to ${r.max_days ?? 30} days; book at least ${Math.round((r.notice_minutes ?? 120) / 60)} hours ahead.`,
     `Rent to own: ${RENT_TO_OWN_SENTENCE}`,
-    `Deposit: a hold on the credit card, the amount per car below, released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`,
+    `Deposit: ${depositWords(f)} The amount per car is below.`,
     `Cancellation: full refund less 5% within ${c.grace_hours ?? 24} hours of booking (if pickup is more than ${c.early_hours ?? 48} hours away); ${pct(c.early_bps)} refund ${c.early_hours ?? 48}+ hours before pickup; ${pct(c.mid_bps)} refund ${c.late_hours ?? 24} to ${c.early_hours ?? 48} hours before; ${pct(c.late_bps)} under ${c.late_hours ?? 24} hours. A non-refundable booking is ${pct(r.non_refundable_discount_bps)} cheaper and is never refunded.`,
     `Delivery: pickup at our location or delivery for a fee shown in the quote; airports: ${(r.airports ?? []).map((a) => a.name).join(', ')}.`,
     `Protection Plan: optional, offered with the booking; its price is in the offer. Call it only "the Protection Plan". Do not explain what it pays for: a person answers those questions.`,
@@ -118,8 +130,8 @@ export function faqReply(f: ChatFacts, text: string): { topic: string; reply: st
   const r = f.rules, c = r.cancellation ?? {};
   const topics: Array<[string, RegExp, () => string]> = [
     ['rent_to_own', RENT_TO_OWN_ASK, () => RENT_TO_OWN_FAQ.answer],
-    ['deposit', /\bdeposit\b/, () => `The deposit is a hold on your credit card, not a charge. Each car shows its deposit on its page, and the hold is released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`],
-    ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with a full Ontario licence (${(r.licences ?? ['G']).join(', ')}) and a credit card in your name. We check a licence photo and a selfie before pickup.`],
+    ['deposit', /\bdeposit\b/, () => depositWords(f)],
+    ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with a full Ontario licence (${(r.licences ?? ['G']).join(', ')}) and a way to pay in your name. We check a licence photo and a selfie before pickup.`],
     ['booking', /\b(how (do|can) i (book|rent|reserve)|how does (it|booking|renting) work|how to (book|rent))\b/, () => `Send a booking request on the car's page (Request to book). A request is not a booking and takes no payment. A salesperson checks it and sends you an offer, valid ${r.offer_hours ?? 24} hours; the final price may be higher or lower than the estimate. You accept the offer, sign online and pay; only then is the car booked.`],
     ['cancellation', /\b(cancel|cancellation|refund policy)\b/, () => `Cancelling ${c.early_hours ?? 48} hours or more before pickup refunds ${pct(c.early_bps)}; ${c.late_hours ?? 24} to ${c.early_hours ?? 48} hours before, ${pct(c.mid_bps)}; under ${c.late_hours ?? 24} hours, ${pct(c.late_bps)}. A non-refundable booking is cheaper and is never refunded.`],
     ['hours', /\b(opening hours|your hours|hours of operation|when are you open|what time do you (open|close))\b/, () => `Our hours: ${f.site.hours ?? 'see the Contact page'}. You can send a booking request on the site any time.`],
