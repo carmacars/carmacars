@@ -11,6 +11,7 @@ export function ReviveBooking({ booking, refresh, testId = 'revive-booking' }: {
     { name: 'method', label: 'Paid by', type: 'select', value: 'e_transfer', options: [['e_transfer', 'e-Transfer'], ['cash', 'Cash'], ['card_terminal', 'Card terminal'], ['bank_transfer', 'Bank transfer'], ['cheque', 'Cheque'], ['other', 'Other']] },
     { name: 'received_on', label: 'Received on', type: 'date' },
     { name: 'reference', label: 'Reference', type: 'text' },
+    { name: 'overlap_reason', label: 'Car taken by another booking? Why both had it (Admin override)', type: 'text', hint: 'Only when the car is taken for these dates and both bookings really had it: the overlap is allowed, kept and shown on both bookings. Empty: a taken car refuses the revive.' },
   ];
   return <Act ops action="booking_revive" payload={{ booking }} label="Revive" title="Revive this booking (same number)" fields={fields} refresh={refresh}
     done="Revived on the same number: the renter has the Sign and pay link, and the payments are recorded." testId={testId} />;

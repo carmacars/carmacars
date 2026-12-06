@@ -7289,3 +7289,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Fast, secure, no broken builds." (definition of done, project instructions); staff reports "servers are busy" (BR-459, BR-462)
 - Rule: on Dec 4 to 6 the local model timed out 3,353 photo_sort calls at 90 s each (about 84 hours of one core set); a kind of call that keeps timing out is backed off, not retried every cycle.
 - Done when: after the deploy, vps-ops db-load shows far fewer photo_sort local timeouts per day and the model's CPU use is low outside people's requests.
+### REQ-800 An Admin can allow two live bookings on the same car at the same time
+- Status: in progress
+- Proof: supabase/migrations/5732_req800_overlap_override.sql, web/src/features/booking-page/OverlapNotice.tsx, web/src/features/offers/ReviveBooking.tsx (overlap_reason), web/src/features/api-access/tools.ts (allow_booking_overlap, revive_booking overlap_reason)
+- Test: supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts
+- Asked: Dec 6
+- Owner: "Bookings overlapped on the car. You're supposed to allow an override for this to actually happen. You actually can't be inputting incorrect information. That's wrong."
+- Rule: when two bookings really had the same car at the same time, an Admin allows the overlap with a reason instead of moving a booking to a car it never used. Staff are refused. The override is logged in both bookings' histories and shown at the top of both bookings; every other booking still sees the car as taken.
+- Done when: an Admin can revive or keep a booking that overlaps another live booking on the same car (Admin page and connector), with a required reason, shown and logged on both bookings, and staff cannot.

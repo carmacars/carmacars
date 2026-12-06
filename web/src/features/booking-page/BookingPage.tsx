@@ -5,6 +5,7 @@ import { BOOKING_SECTIONS, bookingSection, shows } from '@/features/booking-sect
 import { BookingCarSection } from '@/features/booking-sections/BookingCarSection';
 import { ReopenOffer } from '@/features/offers/ReopenOffer';
 import { ReviveBooking } from '@/features/offers/ReviveBooking';
+import { OverlapAllow, OverlapNotice, type BookingOverlap } from '@/features/booking-page/OverlapNotice';
 import { BookingInsurer, type BookingInsurerData } from '@/features/insurers/BookingInsurer';
 import { InsurerClaimEdit, type AdjusterOpt } from '@/features/insurers/InsurerClaimEdit';
 import { StaffDocUpload } from '@/features/admin/StaffDocUpload';
@@ -113,6 +114,8 @@ type Detail = B & R & {
   placeholder?: { on: boolean; reason: string | null; at: string | null; by: string | null; shape: boolean };
   /** 1831: an Admin marked it as a test booking (a car with only test bookings can be deleted with them) */
   test?: { on: boolean; reason: string | null; at: string | null; by: string | null };
+  /** REQ-800 (5732): other live bookings on the car in this window that an Admin allowed to overlap */
+  overlaps?: BookingOverlap[]; overlap_override_at?: string | null;
   request_sent: R; current_offer_version: number | null; offer_expires_at: string | null; insurer_name?: string | null; request_note: string | null;
 };
 const REFUND_REASONS = ['cancellation', 'carmacars_cancelled', 'driver_not_verifiable', 'pricing_error', 'breakdown_unused_days', 'goodwill', 'duplicate', 'other'];
@@ -333,6 +336,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.offer && b.status === 'offered' && <Act action="approve_offer_by_phone" payload={{ ...P, expected_version: b.current_offer_version }} label="Renter approved by phone" title="Renter approved by phone" fields={[{ name: 'override_reason', label: 'Reason, if the licence is not uploaded yet (Admin)', type: 'text', hint: 'Optional. The licence is checked before handover either way.' }]} confirm="Record that the renter approved this offer on the phone. The history shows it was staff." refresh={refresh} />}
         {can.offer && b.status === 'expired' && <ReopenOffer booking={b.id} pickupAt={b.pickup_at} returnAt={b.return_at} refresh={refresh} />}
         {can.admin && b.status === 'expired' && <ReviveBooking booking={b.id} refresh={refresh} />}
+        {can.admin && ['tentative', 'pending_payment', 'confirmed', 'on_rent'].includes(b.status) && <OverlapAllow booking={b.id} on={!!b.overlap_override_at || !!b.overlaps?.some((o) => o.override_here)} refresh={refresh} />}
         {can.admin && ['confirmed', 'requested', 'offered', 'pending_payment', 'tentative'].includes(b.status) && !b.handed_over_at && (b.placeholder?.on
           ? <Act action="booking_placeholder" payload={{ ...P, on: false }} label="Make it a real booking" fields={[{ name: 'reason', label: 'Why', type: 'text', required: true }]} refresh={refresh} testId="placeholder-off" />
           : <Act action="booking_placeholder" payload={{ ...P, on: true }} label="Mark as a placeholder" confirm="A placeholder (for an insurer, or a hold) never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket. The owner sees only that the car is unavailable." fields={[{ name: 'reason', label: 'What it is for', type: 'text', placeholder: 'Insurance or a hold' }]} refresh={refresh} testId="placeholder-on" />)}
@@ -367,6 +371,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {insurerBilled && b.insurer_adjuster_email && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages&to=adjuster`} data-testid="email-adjuster-link">Email the adjuster</Link>}
         </MoreActions>
       </PageHead>
+      {!!b.overlaps?.length && <OverlapNotice items={b.overlaps} portal={portal} />}
       {['requested', 'offered'].includes(b.status) && <PartnerCheck check={b.partner_check ?? null} partnerHref={b.partner_check ? `${can.admin ? '/admin' : '/staff'}/partners/${b.partner_check.partner_id}` : undefined} />}
       {depLine && <p className={`small ${depPending?.overdue ? 'ad-late' : 'muted'}`} data-testid="deposit-pending-line">{depLine}{can.money && <> <Link prefetch={false} className="link" href={`${base}?tab=money`}>Money tab</Link></>}</p>}
       {can.admin && b.placeholder?.on ? <PlaceholderBanner p={b.placeholder} items={b.competing} /> : <NextStepPanel s={step} />}
