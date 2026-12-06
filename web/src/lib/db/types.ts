@@ -132,6 +132,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      academy_grandfathered: {
+        Row: {
+          user_id: string;
+          section_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          section_id: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          section_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       academy_lesson_videos: {
         Row: {
           id: string;
