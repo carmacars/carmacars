@@ -7450,21 +7450,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
 
 
-### REQ-820 Changing fees or coverage on a booking never makes the price jump
-- Status: in progress
-- Proof: supabase/migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)
-- Test: supabase/tests/99_pricing_fee_rules.sql (REQ-820 section)
-- Asked: Dec 6 01:44
-- Owner: "Staff are telling me that when they're switching or adding on fees to a booking or trying to switch coverage through the money tab and pressing change coverage, the prices aren't reflecting properly and it's just skyrocketing, which is just absolutely absurd and very annoying to deal with."
-- Owner decision (Dec 6 02:22, card): "No discount, keep daily price": per-day fees (Protection Plan, young and additional driver) stay the daily price for every day, also on weekly and monthly bookings.
-- Rule: switching coverage between card, OPCF 27 and the Protection Plan, and adding, changing or resetting a fee, always gives a total equal to the sum of the lines, and the same choice always gives the same price (nothing compounds). A fee the booking cannot carry is refused with the reason, never saved and ignored. Before staff confirm, Change protection shows the plan as a price a day times the days and the total now and after; a driver fee suggestion shows a price a day times the days.
-- Done when: the database test covers daily, weekly and monthly bookings through every coverage switch and a fee change and reset, and the dialogs show the breakdown.
 
-### REQ-821 No black screen before the homepage logo animation
+### REQ-826 Menus balanced across CarmaCars and the Almash brands
 - Status: done
-- Proof: web/src/portable/motion/line-draw.tsx, web/src/portable/motion/motion.css, web/src/features/app-shell/AppShell.tsx, web/src/styles/motion-kit.css
-- Test: GAP (visual timing, checked live at 375 and 1440)
+- Proof: web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)
+- Test: GAP (menu cap is enforced by the kit validateMenu rule on the Almash side)
 - Asked: Dec 6
-- Owner: "the loading thing when we first open the page still shows a black page on mobile, on the app thingy, and then all of a sudden it loads it really quickly. But then by then the Karma Cars logo already did its animation for it being drawn in on the homepage. This flow should be fixed a little bit, and maybe the logo should be a little bit bigger on the homepage as well."
-- Rule: the logo draw-in starts only after the page is visible and painted (two frames), and in the store app only after the splash screen has hidden (app:shown). The homepage logo is 224 to 380 px wide.
-- Done when: on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.
+- Owner: "There are a lot of menu items on Karma Cars' menu, but very few on the rest of the builds... Figure out which it is and resolve it."
+- Rule: CarmaCars keeps its 7 item menu; the Almash brands get the missing pages through the shared kit menu.
+- Done when: CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.

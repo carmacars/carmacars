@@ -2588,7 +2588,7 @@
     "owner_quote": "\"The thing to send back offers is still too complicated and cluttered for the average stupid sales person to figure out the process has to be made simpler and smoother because right now it feels very buggy\"",
     "rule": "the send-back-offer flow has few fields, clear steps and no clutter, usable by a new Sales person without training.",
     "done_when": "a new Sales user sends an offer in under one minute on a phone with no help, and the e2e test covers the flow.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
+    "proof": "Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP"
   },
   {
@@ -9274,5 +9274,113 @@
     "done_when": "Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.",
     "proof": "supabase/migrations/6200_req828_vehicle_page_counts.sql (app.vpage_tier_counts counts the model year x place matrix), docs/seo/vehicle-page-counts.md",
     "test": "GAP (the counts read needs a seeded catalogue; checked in Admin, Vehicle pages, after the deploy)"
+  },
+  {
+    "id": "REQ-824",
+    "title": "A quiet blog on every business except PiggyBank, human in voice, linking the other businesses",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 07:05",
+    "owner_quote": "\"I also need you to build a blog section for each of the businesses, including Caramel Bars, except for Piggy Bank, that references a bunch of stuff about how the businesses work, but it's not like easily accessible to the public person that looks at the website. These are just for SEO purposes, and it's also for backlink purposes, because I want these blogs to reference the other businesses as well several times, so that there are blog posts that seem like they're written by humans, not by AI, and it generates backlinks for the other businesses.\"",
+    "rule": "the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.",
+    "done_when": "/notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.",
+    "proof": "supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)",
+    "test": "web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts"
+  },
+  {
+    "id": "REQ-781",
+    "title": "Role agents for escalations: build them now",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 5 05:04 UTC (Dec 5 12:04 AM Toronto)",
+    "owner_quote": "\"have u built the agents? u could be working on that rn couldnt u?\"",
+    "rule": "Builds REQ-681 now, not last. One agent per staff role (customer service, sales, fleet, finance, growth, general Admin tasks) takes escalations from the site's own model and tasks any staff member asks for. They run on one office PC in Claude Code on the owner's subscription, never an API key (REQ-681, Dec 4 10:16). Connector first, browser only for what it cannot do; every call logged with values before and after as the agent's own Admin account; money out, settings, staff and accepting an offer for a renter are not in any agent's tools; a hand-back or failure opens a To do for a person; the Admin sees every run, can retry and ask the agent to undo its changes. The site's own AI stays on the server's model (REQ-732): the agents are not site features.",
+    "done_when": "a live chat escalation and a staff request each reach their role's agent on the office PC, which answers or hands back with a To do, and Admin > Agents shows what it did.",
+    "proof": "supabase/migrations/6150_req781_role_agents.sql (queue, roles, log, hand-back To do), web/src/app/api/agent/route.ts (the office PC's steps), web/src/app/admin/agents and web/src/app/staff/agents (setup, queue, Ask an agent), office-agent/ (runner on Claude Code, role briefs, setup guide, --academy)",
+    "test": "supabase/tests/99_req781_role_agents.sql, web/src/features/agents/model.test.ts, office-agent/agent.test.mjs; GAP for a live run on the office PC (needs the PC, the subscription sign-in and each agent's key)"
+  },
+  {
+    "id": "REQ-816",
+    "title": "Switching protection is one clear step: the options side by side with the price change",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6",
+    "owner_quote": "\"So staff members are telling me that switching protection plans is way too confusing\"",
+    "rule": "Change protection shows the current option, then OPCF 27, credit card coverage and the Protection Plan as three cards side by side, each with the price difference, the new total, what the renter provides and why it is not available. Picking one shows only what that option needs (card and acknowledgement, OPCF 27 acknowledgement, Admin override), the reason and one button named for the switch. The pricing itself is fixed by the thread \"Fix prices jumping when changing coverage or fees\".",
+    "done_when": "a staff member switches a booking from the Protection Plan to OPCF 27 and back in one dialog without scrolling at 1440, the price change of each option is visible before choosing, and the same dialog shows in Admin and the staff portals.",
+    "proof": "web/src/features/protection/ProtectionChange.tsx and protection.css (the three options side by side at 1440, one under the other at 375, each with its price change and new total; only the chosen option's fields, the reason and one Switch to button), on the booking page of Admin and every staff role that opens bookings (one shared component)",
+    "test": "existing database rules for protection_change (2540, 2541) unchanged; screen checked at 375 and 1440 (layout, no new test under REQ-789)"
+  },
+  {
+    "id": "REQ-817",
+    "title": "Admin To do is short: areas, an urgency filter, counts, the rest folded",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6",
+    "owner_quote": "\"my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do\"",
+    "rule": "Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.",
+    "done_when": "on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.",
+    "proof": "web/src/features/admin/todo/area.ts (each line's area), TodoAreas.tsx (urgency chips with counts, one folding section per area, the most urgent area and the one with booking requests open), Prompts.tsx, app/admin/page.tsx (usage, data checks and site health folded into one section that opens when a site check fails)",
+    "test": "GAP (layout only, no test under REQ-789); checked at 375 and 1440"
+  },
+  {
+    "id": "REQ-818",
+    "title": "The booking Overview is short: one summary at the top, no repeats, the rest folded",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6",
+    "owner_quote": "\"multiple staff members have told me that the overview page for each offer or request or booking is also just way too long and repetitive\"",
+    "rule": "each fact shows once on Overview. A compact summary at the top for every role; the rest of the information sits in the existing tabs or in folded sections that open on a tap (a folded section opens by itself when it needs attention, such as a possible duplicate renter).",
+    "done_when": "the Overview of a request, an offer and a confirmed booking shows the car, dates, renter and total once, at 375 and 1440, in Admin and every staff role, and no section repeats another.",
+    "proof": "web/src/features/admin/BookingSummary.tsx and booking-summary.css (shown to every role at the top: dates and places, car, renter, days, total where the viewer sees money, bill to), web/src/features/booking-page/BookingPage.tsx (Trip card cut to Renter and sale; Price lines, Edit the booking with its versions, Renter details, Billing schedule, the request and its offers, secondary contact folded; Open tasks only when there are some; staff no longer get the trip cards under the review while an offer is arranged)",
+    "test": "GAP (layout only, no test under REQ-789); checked at 375 and 1440 for a request, an offer and a booking, Admin and staff"
+  },
+  {
+    "id": "REQ-819",
+    "title": "Sending back an offer to a request is a short guided flow",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 (earlier REQ-218, REQ-409)",
+    "owner_quote": "\"And you were supposed to make the booking process easier, but it still seems rather difficult to do when you are sending back an offer to a request.\"",
+    "rule": "answering a request needs no field when the request is fine: check the price, optionally add a message, press Send the offer. Changes are one tap away and open by themselves for an offer that is out, an old version loaded, or a change in progress.",
+    "done_when": "a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.",
+    "proof": "web/src/features/admin/BookingReview.tsx (a request opens with three steps, the offer already filled in from the request and the rate sheet, the change form folded under \"Change the car, dates, price or extras (only if needed)\", a line above Send that says what the renter gets), web/tests/e2e/admin.spec.ts and staff.spec.ts (request to offer)",
+    "test": "web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)"
+  },
+  {
+    "id": "REQ-815",
+    "title": "SEO pages are organized visual data layouts, not a wall of questions",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 05:58",
+    "owner_quote": "\"Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars.\"",
+    "rule": "every programmatic SEO page leads with its data as pictures: key figures in an \"At a glance\" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.",
+    "done_when": "CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.",
+    "proof": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)",
+    "test": "GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440)"
+  },
+  {
+    "id": "REQ-825",
+    "title": "Rental companies in the US and Canada find CarmaCars and sign up as partners",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 07:10",
+    "owner_quote": "\"I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner.\"",
+    "rule": "a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.",
+    "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
+    "proof": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
+    "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
+  },
+  {
+    "id": "REQ-826",
+    "title": "Menus balanced across CarmaCars and the Almash brands",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6",
+    "owner_quote": "\"There are a lot of menu items on Karma Cars' menu, but very few on the rest of the builds... Figure out which it is and resolve it.\"",
+    "rule": "CarmaCars keeps its 7 item menu; the Almash brands get the missing pages through the shared kit menu.",
+    "done_when": "CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.",
+    "proof": "web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)",
+    "test": "GAP (menu cap is enforced by the kit validateMenu rule on the Almash side)"
   }
 ]
