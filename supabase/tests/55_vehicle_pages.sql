@@ -192,6 +192,13 @@ begin
   drop table places, place_regions, place_terms;
 end $do$;
 
+-- REQ-828 (6250): the page count stays under 5 billion, so the live search terms are at most 96 (about 50.8M pages a tree), and a merged
+-- term points to a live term of its own vertical, never to another merged term
+select test.ok('at most 96 live search terms, and every merged term points to a live term of its vertical',
+  (select count(*) from app.vpage_terms()) <= 96
+  and not exists (select 1 from place_terms d left join place_terms k on k.slug = d.canonical_slug
+                   where d.canonical_slug is not null and (k.slug is null or k.vertical <> d.vertical or k.canonical_slug is not null)));
+
 -- the sitemaps: no file over 50,000, the slices read by keyset within one model year, every page once (REQ-678: the place
 -- files list (model year, Ontario place) pairs, one address each)
 create function pg_temp.vp_all_tiers() returns table (f integer, g bigint, path text) language plpgsql as $f$

@@ -19,14 +19,14 @@ export type VpData = {
   popular: Array<{ make: string; model: string; name: string; in_catalog: boolean }>;
   trim_models: Array<{ make: string; model: string; name: string; source: string; lines: string }>;
 };
-const LEVELS: Array<[string, string]> = [['make', 'Makes'], ['model', 'Models'], ['year', 'Model years'], ['trim', 'Trims']];
+const LEVELS: Array<[string, string]> = [['make', 'Makes'], ['model', 'Models'], ['year', 'Model years']];
 const KEYS = ['search_scope', 'vpage_place_index', 'vpage_colour_index', 'vpage_term_index', 'vpage_buy_index', 'vpage_detailing_index', 'vpage_bodyshop_index', 'vpage_finance_disclaimer',
   'db_plan', 'db_cap_pro_mb', 'db_cap_free_mb', 'indexnow_daily_max', 'indexnow_batch', 'vpage_min_year', 'vpage_model_min_years', 'vpage_popular_from_year', 'vpage_year_min_cars', 'vpage_trim_min_cars',
   'vpage_gas_cents_per_litre', 'vpage_premium_extra_cents', 'vpage_electricity_cents_per_kwh', 'vpage_import_every_days', 'vpage_stock_photos'];
 
 export function VehiclePagesAdmin({ d, program }: { d: VpData; program: Record<string, unknown> }) {
   const T = d.tiers;
-  const tierRows = [['Place pages (each trim in each place)', T.place], ['Place and colour pages', T.place_colour], ['Colour pages', T.colour], ['The renting tree (/cars), all levels', T.tree],
+  const tierRows = [['Place pages (each model year in each place)', T.place], ['The renting tree (/cars), all levels', T.tree],
     ['For sale (/buy)', T.sale], [`Renting searches (${T.rental_terms.terms} terms, /t/...)`, T.rental_terms], [`Sale searches (${T.sale_terms.terms} terms)`, T.sale_terms],
     [`Detailing (${T.detailing_terms.terms} terms)`, T.detailing_terms], [`Body shop (${T.bodyshop_terms.terms} terms)`, T.bodyshop_terms]] as Array<[string, C]>;
   const rows = [...LEVELS.map(([k, label]) => ({ level: label, total: d.counts[k]?.total ?? 0, indexed: d.counts[k]?.indexed ?? 0, noindex: (d.counts[k]?.total ?? 0) - (d.counts[k]?.indexed ?? 0) })),
@@ -37,11 +37,11 @@ export function VehiclePagesAdmin({ d, program }: { d: VpData; program: Record<s
   const total = all.total, indexed = all.indexed;
   const li = d.last_import;
   return (<>
-    <p className="small muted">A page for every make, model, model year and Canadian trim at /cars/make/model/year/trim, with our cars below it; each trim again in every place and colour; and every page again for sale (/buy) and for each search term (/t/car-hire, /t/financing, /t/ceramic-coating, /t/bumper-repair...). Specs and fuel use come from the US EPA catalog, model names and Canadian dimensions from NHTSA vPIC, recalls and complaints from NHTSA, trim names from the CarmaCars list of Canadian trims (edit below). The catalog is imported by itself every {String(program.vpage_import_every_days ?? 30)} days. Search engines are invited to the pages down to the trim only (the crawl scope of Release 23: the place, colour, search term and for-sale pages stay up for people, out of robots.txt, the sitemaps and IndexNow), so the Worker&apos;s CPU time stays within its allowance.</p>
+    <p className="small muted">A page for every make, model and model year from the oldest year set below, at /cars/make/model/year, with our cars below it; each model year again in every place (Canada down to its neighbourhoods, the rest of the world by country and region); and every page again for sale (/buy) and for each search term (/t/car-hire, /t/financing, /t/ceramic-coating, /t/bumper-repair...). Terms that mean the same thing share one set of pages: the others answer 301 to it and are listed on it as "Also searched as" (Admin, Settings, Search). Specs and fuel use come from the US EPA catalog, model names and Canadian dimensions from NHTSA vPIC, recalls and complaints from NHTSA. The catalog is imported by itself every {String(program.vpage_import_every_days ?? 30)} days. The whole site stays under 5 billion pages. Which pages search engines are invited to read is the search scope below; so the Worker&apos;s CPU time stays within its allowance.</p>
     <Card title="Pages" testId="vp-counts">
       <Table rows={rows} rowKey={(r) => String(r.level)} cols={[{ key: 'level', label: 'Level' }, { key: 'total', label: 'Pages', num: true }, { key: 'indexed', label: 'Indexed', num: true }, { key: 'noindex', label: 'Not indexed', num: true }]} />
       <Kv rows={[['Total', `${total.toLocaleString('en-CA')} pages, ${indexed.toLocaleString('en-CA')} indexed, in ${d.sitemaps} sitemaps`], ['Rules now', gateRules(d.settings).map(([, r]) => r).join(' ')],
-        ['Places', `${T.places.toLocaleString('en-CA')} places (the place table, else the area landing pages) and ${T.colours} colours for each of ${T.trims.toLocaleString('en-CA')} trims`],
+        ['Places', `${T.places.toLocaleString('en-CA')} places (the place table, else the area landing pages) for each of ${T.trims.toLocaleString('en-CA')} model years`],
         ['For sale', `${T.for_sale} fleet car${T.for_sale === 1 ? '' : 's'} flagged for sale (Cars, the car, For sale)`],
         ['Database', `${mb(d.db.bytes)} of the ${d.db.cap_mb.toLocaleString('en-CA')} MB cap the import keeps under; the catalog ${mb(Object.values(d.db.tables).reduce((a, b) => a + b, 0))} (${Object.entries(d.db.tables).filter(([, b]) => b > 65536).map(([k, b]) => `${k} ${mb(b)}`).join(', ')})`],
         ['IndexNow', d.indexnow ? `${d.indexnow.sent_today.toLocaleString('en-CA')} addresses sent today; sweep at sitemap ${d.indexnow.file_i.toLocaleString('en-CA')}, round ${d.indexnow.rounds + 1}${d.indexnow.backoff_until ? `; backing off until ${t(d.indexnow.backoff_until)} (last answer ${d.indexnow.last_status})` : ''}` : 'Not yet']]} />

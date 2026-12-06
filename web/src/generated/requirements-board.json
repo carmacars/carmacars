@@ -7797,7 +7797,7 @@
   "asked": "Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)",
   "done_when": "Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/55_vehicle_pages.sql"
  },
  {
   "id": "REQ-781",

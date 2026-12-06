@@ -19,7 +19,12 @@ export const CHAT_MODEL_WAIT_MS = 10 * 60_000;
 let cache: { at: number; facts: ChatFacts & { budget?: Record<string, unknown> } } | null = null;
 
 export async function chatFacts(): Promise<ChatFacts> {
-  if (!cache || Date.now() - cache.at > 5 * 60_000) cache = { at: Date.now(), facts: (await rpc('server_chat_facts', {}, SR)) as unknown as ChatFacts };
+  if (!cache || Date.now() - cache.at > 5 * 60_000) {
+    const facts = (await rpc('server_chat_facts', {}, SR)) as unknown as ChatFacts;
+    // REQ-831: how deposits are taken comes from the live settings, so the chat cannot say what the site no longer does
+    facts.pay = ((await rpc('server_chat_pay_facts', {} as never, SR).catch(() => null)) as unknown as ChatFacts['pay'] | null) ?? undefined;
+    cache = { at: Date.now(), facts };
+  }
   return cache.facts;
 }
 

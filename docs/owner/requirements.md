@@ -7441,10 +7441,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-828 No business has more than 5 billion SEO pages (CarmaCars vehicle pages)
 - Status: done
 - Proof: supabase/migrations/6200_req828_vehicle_page_counts.sql (app.vpage_tier_counts counts the model year x place matrix), docs/seo/vehicle-page-counts.md
-- Test: GAP (the counts read needs a seeded catalogue; checked in Admin, Vehicle pages, after the deploy)
+- Test: supabase/tests/55_vehicle_pages.sql
 - Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
 - Owner: "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
 - Rule: the vehicle pages are the REQ-678 matrix (service x model year x make x model x Ontario place, no trim and no colour pages; trim and colour data lives on the year page and the year-in-place page). The Admin count of the matrix was still the old trim and colour arithmetic (26.8 billion); it now counts model years x Ontario places x the trees. If the counted total passes 5 billion, lower the places (delivery reach) or the terms, never the data on the pages.
+- Measured live (Dec 6 13:55Z, train 4b): 6,044,071,999 pages = 50.79M model year x place pages x (2 trees + 117 search terms). Fix (migration 6250): 29 terms with the same intent are merged into 88 (about 4.6 billion). A merged term is a synonym: its addresses answer 301 with the surviving term's page, the survivor lists it as "Also searched as", and the merged term's note and FAQ answers are folded into the survivor. Merged: renting 14 (minivan, convertible, weekend, one way, insurance included, licence reinstatement, DUI, no credit check, prom, photoshoot, moving day, ski trip, black car, black SUV), buying help 3 (new cars, trucks, SUVs), detailing 3 (steam cleaning, engine bay, leather), body shop 9 (paint touch up, hail, tire repair, tire change, winter tires, battery boost, safety certificate, emissions test, exhaust). Search Console shows none of them with clicks.
 - Done when: Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.
 ### REQ-781 Role agents for escalations: build them now
 - Status: in progress
@@ -7521,9 +7522,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: all site AI uses only the server's own free model; slow is fine; chat must answer
 - Rule: a person's AI call goes before background work (it waits through busy answers and aborts a running background call, which starts again after it); busy background work backs off; the heal agent restarts the model when it refuses 3 requests in 5 minutes (migration 6240)
 - Done when: one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.
+- REQ-831 addendum (coordinator Dec 6 13:57): the chat's payment and deposit facts read from live settings (cards on or off, e-Transfer multiple, release days) so they cannot drift. Migration 6241 public.server_chat_pay_facts, web/src/features/chat/agent.ts depositWords, test in reply-path.test.ts.
 
 ## REQ-832 Guide and academy for partner sign-ups (Dec 6 2026)
 - Asked: Dec 6 2026 13:56 UTC (coordinator: "REQ-825 partner signup ... is live in train 4b but its guide JSON wasn't regenerated and it has no academy section"); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapter "Partner sign-ups from the website" for Admin and Sales (admin.json, va.json); academy section r832-partner-signups on the admin, sales_in_person and sales_remote paths; staff who finished their path are grandfathered, never held (6230)
-- Done when: migrations 6250 (academy) and 6251 (guides) are live and a finished Admin or Sales person is still open.
+- Done when: migrations 6252 (academy) and 6253 (guides) are live and a finished Admin or Sales person is still open.

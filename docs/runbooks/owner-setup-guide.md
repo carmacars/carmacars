@@ -46,14 +46,8 @@ The deploy then lists what is still waiting: every production deploy ends with t
 
 ## C. Money and messages
 
-### C1. Card payments (Helcim)
-- Open: Helcim > All Tools > Integrations > API Access Configurations > **New API Access**; allowed domains
-  `carmacars.ca` and `www.carmacars.ca`. Then Integrations > Webhooks: Deliver URL
-  `https://carmacars.ca/api/webhooks/helcim`, tick **Card Transaction**.
-- Copy: the **API token** (shown once) and the webhook **Verifier Token**.
-- Paste: the Worker secrets `HELCIM_API_TOKEN` and `HELCIM_WEBHOOK_VERIFIER_TOKEN`, and `PAYMENTS_PROVIDER` = `helcim`
-  (full steps in `docs/ops/helcim-setup.md`). Click: **Save**.
-- Check: ask the assistant to run the connector's `helcim_account`: `connected: true`.
+### C1. Card payments (Airwallex)
+- Follow `docs/ops/airwallex-setup.md` (keys, webhook and the connector check `airwallex_account`).
 
 ### C2. Quo (calls and texts)
 - Open: Quo > Settings > API. Copy: the API key. Paste: GitHub secret `QUO_API_KEY` (the CarmaCars workspace only).

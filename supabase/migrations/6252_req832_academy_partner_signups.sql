@@ -1,4 +1,4 @@
--- 6250 (REQ-832; Dec 6): the academy follows partner sign-ups from the website (REQ-825, 6190). One section, for the people who
+-- 6252 (REQ-832; Dec 6): the academy follows partner sign-ups from the website (REQ-825, 6190). One section, for the people who
 -- handle them: Admin and Sales (in person and remote). Staff who had already passed every other section of their paths
 -- are grandfathered (6230), so the new section never holds a portal closed for them. Re-run safe.
 insert into academy_sections (slug, title, blurb, guide_refs) values ('r832-partner-signups', 'Partner sign-ups from the website',
