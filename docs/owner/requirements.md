@@ -6914,7 +6914,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-718 Opening a lead profile never crashes the site or signs the person out
 - Status: done
 - Proof: commits 527a87a10 and 2ce411c31 (search/openable.ts, api/search/mine/route.ts, lib/auth/transient.ts, sales-leads/pages.tsx); live since train 2; the lead page is fast since train 3 (REQ-805)
-- Test: web/src/lib/auth/transient.test.ts
+- Test: GAP (REQ-789 removed the unit tests of this fix; the fix is live and checked by hand)
 - Asked: Dec 2 and Dec 4 (staff bug report BR-453 and BR-460; owner Dec 4 asked for all to be fixed)
 - Owner: Darren, Dec 4 (BR-460): "Clicked on lead profile and site crashed"; expected: "Take me to lead profile and show me full details." Darren, Dec 2 (BR-453): "Crashes when i search an owners name and click on it. Logs me out too"; steps: "1. Search owner name, see drop down menu. 2. Click name of owner lead"; expected: "To open the file".
 - Rule: The lead search drop-down and the leads list open the lead profile every time, for owner leads and renter leads. BR-453 shows "Minified React error #441" at 22:10 on /staff/sales-leads with server error E-02AGOT (system busy) at the same second; BR-460 has no server error in its window, so reproduce on /staff/sales-leads/7a05c95d-1be2-4fb1-8b45-8ec8d58a3e40 and read its pictures in Admin. A render error shows a retry page inside the portal and keeps the session. Related: REQ-716.
@@ -6924,7 +6924,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-719 The Visitors page and live map load for staff and Admin
 - Status: done
 - Proof: commit 527a87a10 (web/src/features/live-map/stale.ts, web/src/server/admin/live-map.ts); live since train 2. Open: the live-map API still takes about 8 s a call (Dec 6 10:00 UTC); the slow layer is not yet named
-- Test: web/src/features/live-map/stale.test.ts
+- Test: GAP (REQ-789 removed the unit test; the Visitors page was checked live Dec 6)
 - Asked: Nov 29 to Nov 30 (staff bug report BR-442, BR-444, BR-445; owner Dec 4 asked for all to be fixed)
 - Owner: Admin, Nov 29 (BR-442): "Doesn't show me list of visitors"; steps: "Click visitors and live". Syed, Nov 30 (BR-444): "Visitors page not working, please fix". Syed, Nov 30 (BR-445): "Visitors page still not working for me".
 - Rule: Evidence: GET /api/staff/live-map returned 503 at 20:48 Nov 29 (BR-442), 21:11 Nov 30 (BR-444) and 23:50 Nov 30 (BR-445), plus "network error" on /staff/visitors (BR-445) and "Minified React error #418" on /admin (BR-442). The Nov 29 note says the page did not record why the read failed. Make the live-map route return the last good snapshot when the read fails, record every failed read in site_errors, and fix the hydration text mismatch behind #418. Related: REQ-406, REQ-407, REQ-442, REQ-677.
