@@ -445,6 +445,14 @@ jobs:
           select 'staff_fully_onboarded (all staff)' as piece, count(app.staff_fully_onboarded(user_id)) from staff_profiles where is_active;
           select 'staff_member_tag (all staff)' as piece, count(app.staff_member_tag(user_id)) from staff_profiles where is_active;
           select 'staff_group_list (all staff)' as piece, count(app.staff_group_list(user_id)) from staff_profiles where is_active;
+          select 'staff_is_member (all staff)' as piece, count(*) filter (where app.staff_is_member(user_id)) from staff_profiles where is_active;
+          select 'staff_is_test (all staff)' as piece, count(*) filter (where app.staff_is_test(user_id)) from staff_profiles where is_active;
+          select 'academy_paths_of (all staff)' as piece, count(app.academy_paths_of(user_id)) from staff_profiles where is_active;
+          select 'academy_hours_role (all staff)' as piece, count(*) filter (where app.academy_hours_role(user_id)) from staff_profiles where is_active;
+          select 'academy_last_activity (all staff)' as piece, count(app.academy_last_activity(user_id)) from staff_profiles where is_active;
+          select 'sales_academy_progress (all staff)' as piece, count(app.sales_academy_progress(user_id)) from staff_profiles where is_active;
+          select 'academy_counts (all staff)' as piece, count(app.academy_counts(user_id)) from staff_profiles where is_active;
+          select 'academy_passed (every section, one staff)' as piece, count(*) filter (where app.academy_passed((select user_id from staff_profiles where is_active limit 1), id)) from academy_sections;
           rollback;
           SQL
           REMOTE
