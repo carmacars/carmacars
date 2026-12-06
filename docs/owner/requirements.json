@@ -7899,13 +7899,13 @@
     "id": "REQ-655",
     "title": "A disabled button always says what is needed",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 15 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"there’s still a ton of pages that when you try to click a button and it’s greyed out or not available to click yet it doesn’t tell you what you have to do still like for example, I had no idea how to click Preview before sending the offer\"",
     "rule": "Every disabled button shows, beside it, what must be done before it works.",
     "done_when": "An e2e crawl finds no disabled primary button without its reason text.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/components/WhyDisabled.tsx now beside 15 buttons that had only a hover title; crawl-roles.mjs fails on a greyed-out primary button with no reason",
+    "test": "web/tests/lint/crawl-roles.mjs"
   },
   {
     "id": "REQ-656",
@@ -9262,5 +9262,29 @@
     "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
     "proof": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
     "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
+  },
+  {
+    "id": "REQ-820",
+    "title": "Changing fees or coverage on a booking never makes the price jump",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 01:44",
+    "owner_quote": "\"Staff are telling me that when they're switching or adding on fees to a booking or trying to switch coverage through the money tab and pressing change coverage, the prices aren't reflecting properly and it's just skyrocketing, which is just absolutely absurd and very annoying to deal with.\"",
+    "rule": "switching coverage between card, OPCF 27 and the Protection Plan, and adding, changing or resetting a fee, always gives a total equal to the sum of the lines, and the same choice always gives the same price (nothing compounds). A fee the booking cannot carry is refused with the reason, never saved and ignored. Before staff confirm, Change protection shows the plan as a price a day times the days and the total now and after; a driver fee suggestion shows a price a day times the days.",
+    "done_when": "the database test covers daily, weekly and monthly bookings through every coverage switch and a fee change and reset, and the dialogs show the breakdown.",
+    "proof": "supabase/migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)",
+    "test": "supabase/tests/99_pricing_fee_rules.sql (REQ-820 section)"
+  },
+  {
+    "id": "REQ-821",
+    "title": "No black screen before the homepage logo animation",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6",
+    "owner_quote": "\"the loading thing when we first open the page still shows a black page on mobile, on the app thingy, and then all of a sudden it loads it really quickly. But then by then the Karma Cars logo already did its animation for it being drawn in on the homepage. This flow should be fixed a little bit, and maybe the logo should be a little bit bigger on the homepage as well.\"",
+    "rule": "the logo draw-in starts only after the page is visible and painted (two frames), and in the store app only after the splash screen has hidden (app:shown). The homepage logo is 224 to 380 px wide.",
+    "done_when": "on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.",
+    "proof": "web/src/portable/motion/line-draw.tsx, web/src/portable/motion/motion.css, web/src/features/app-shell/AppShell.tsx, web/src/styles/motion-kit.css",
+    "test": "GAP (visual timing, checked live at 375 and 1440)"
   }
 ]

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isHotelListing, planSite, type SiteCar } from './shopify.ts';
+import { colourOf, importRow, isHotelListing, planSite, type SiteCar } from './shopify.ts';
 
 // REQ-706: a partner's store against the cars on file. Hotel listings are never new cars; a colour in brackets is its own car.
 const car = (title: string, photos = 2): SiteCar => ({ title, handle: title, make: null, model: null, trim: null, year: null, class: 'luxury', body: null, base_cents: 30000, photos: Array.from({ length: photos }, (_, i) => `https://x/${title}${i}.jpg`), collections: [] });
@@ -34,4 +34,10 @@ test('an unmarked tie is still left for a person, and a rerun adds nothing', () 
   const after = [...fleet, { id: 'c', sheet: 'Mercedes C43 (White)', name: 'x' }];
   const again = planSite([car('Mercedes C43 (White)')], after);
   assert.equal(again.create.length, 0);
+});
+
+test('a new car takes its colour from its title', () => {
+  assert.equal(colourOf('Lamborghini Urus (Grey)'), 'Grey');
+  assert.equal(colourOf('Mercedes G63 AMG'), null);
+  assert.equal(importRow(car('Range Rover Velar (White)')).colour, 'White');
 });

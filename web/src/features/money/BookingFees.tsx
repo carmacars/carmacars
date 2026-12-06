@@ -18,11 +18,17 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 export interface Fees {
   booking_number: string; status: string; may_edit: boolean; total_cents: number; open_cents: number;
   lines: Array<{ key: string; label: string; amount_cents: number; hst_cents: number; set_by_hand: boolean; reason: string | null; paid: boolean }>;
-  addable: Array<{ key: string; label: string; suggested_cents?: number | null }>;
+  addable: Array<{ key: string; label: string; suggested_cents?: number | null }>; /** REQ-820: the booking's billable days */ days?: number | null;
   parts?: { rental: number; fees: number; balance: number }; card?: { brand: string; last4: string } | null; renter_reach?: { email: boolean; mobile: boolean } | null;
   history: Array<{ label: string; before_cents: number | null; after_cents: number | null; reason: string | null; status: string; by: string | null; at: string }>;
 }
 const fmt = (c: number | null | undefined) => (c === null || c === undefined ? 'none' : money(Number(c), { cents: true }));
+const PER_DAY = ['young_driver_18_20', 'young_driver_21_25', 'additional_driver'];
+/** REQ-820: a driver fee's suggestion as a price a day times the days ("$30.00 a day x 30 days = $900.00 for these dates"). */
+export function suggestText(key: string, cents: number, days: number | null | undefined): string {
+  if (!PER_DAY.includes(key) || !days || days < 2 || cents % days !== 0) return `${fmt(cents)} for these dates`;
+  return `${fmt(cents / days)} a day x ${days} days = ${fmt(cents)} for these dates`;
+}
 
 export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false inside the Money tab's Rental charges panel, whose Collect button takes what is open */ withBalance?: boolean }) {
   const router = useRouter();
@@ -76,7 +82,7 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
             </tr>))}</tbody></table>)}
       {edit && <div className="stack">
         {x.addable.length > 0 && !add && <div className="field"><label className="label" htmlFor="bf-add">Add a fee not on the booking</label>
-          <select className="select" id="bf-add" value={add} onChange={(e) => { const k = e.target.value; setAdd(k); const sug = x.addable.find((a) => a.key === k)?.suggested_cents; if (k && sug) setTyped((t) => ({ ...t, [k]: (sug / 100).toFixed(2) })); }} data-testid="bf-add"><option value="">Choose</option>{x.addable.map((a) => <option key={a.key} value={a.key}>{a.label}{a.suggested_cents ? ` (${fmt(a.suggested_cents)} for these dates)` : ''}</option>)}</select></div>}
+          <select className="select" id="bf-add" value={add} onChange={(e) => { const k = e.target.value; setAdd(k); const sug = x.addable.find((a) => a.key === k)?.suggested_cents; if (k && sug) setTyped((t) => ({ ...t, [k]: (sug / 100).toFixed(2) })); }} data-testid="bf-add"><option value="">Choose</option>{x.addable.map((a) => <option key={a.key} value={a.key}>{a.label}{a.suggested_cents ? ` (${suggestText(a.key, a.suggested_cents, x.days)})` : ''}</option>)}</select></div>}
         <fieldset className="stack" data-testid="bf-own"><legend className="small"><b>Or a charge of its own</b> (the renter sees what you type)</legend>
           <div className="ad-fields">
             <div className="field ad-field"><label className="label" htmlFor="bf-own-label">What it is for</label><input className="input" id="bf-own-label" value={own.label} onChange={(e) => setOwn((o) => ({ ...o, label: e.target.value }))} data-testid="bf-own-label" /></div>

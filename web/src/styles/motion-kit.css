@@ -12,7 +12,7 @@
 .gallery__note { margin: 0; padding: var(--s-2) var(--gutter); }
 .gallery__note button.link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; min-height: 24px; }
 /* the home hero's logo (app/page.tsx): drawn along its lines once a session (src/portable/motion/line-draw.tsx) */
-.hero__logo { width: clamp(168px, 20vw, 280px); height: auto; margin: 0 0 var(--s-4); }
+.hero__logo { width: clamp(224px, 27vw, 380px); height: auto; margin: 0 0 var(--s-4); }
 /* the owner's reels (design.css): the rails fade at their edges and keep their scroll; small controls get 44 px targets */
 .rail { -webkit-mask: linear-gradient(90deg, transparent, var(--black) var(--gutter) calc(100% - var(--gutter)), transparent); mask: linear-gradient(90deg, transparent, var(--black) var(--gutter) calc(100% - var(--gutter)), transparent); overscroll-behavior-x: contain; }
 .gallery__track { overscroll-behavior-x: contain; }

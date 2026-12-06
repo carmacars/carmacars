@@ -19,5 +19,5 @@ export default {
     button('Add my bank account', '{{portal_url}}'),
     small('We never ask for bank details by email or text. Only enter them on your partner page.'),
   ],
-  sample: { first_name: 'Sam', partner_name: 'Example Collision Centre', payout_amount: '$660.00', portal_url: 'https://carmacars.ca/partners/portal/sample' },
+  sample: { first_name: 'Sam', partner_name: 'Example Collision Centre', payout_amount: '$660.00', portal_url: 'https://carmacars.ca/partners/portal/sample/sample' },
 };
