@@ -19,7 +19,7 @@
 }
 .stk-panel__html h2, .stk-panel__html h3 { margin: var(--s-4) 0 var(--s-2); } .stk-panel__html p, .stk-panel__html ul, .stk-panel__html ol { margin: 0 0 var(--s-3); }
 
-/* REQ-798 (Dec 6, the owner: the buttons at the bottom of the screen "should be stationary and attached to the bottom", the Call
+/* REQ-799 (Dec 6, the owner: the buttons at the bottom of the screen "should be stationary and attached to the bottom", the Call
    button and the rest covered on his phone): on a phone the Call button (.vc-launch, phone.css) is pinned bottom left and the
    Stuck? prompt sits above it, never over it; the portal's content keeps room under both so nothing ends up behind them. */
 @media (max-width: 47.99rem) {
