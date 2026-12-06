@@ -64,7 +64,7 @@ export async function importPhotos(list: Array<{ vehicle_id: string; urls: strin
   const s = await storage();
   let copied = 0, failed = 0;
   for (const p of list) {
-    for (const url of p.urls.slice(0, 30)) {
+    for (const url of p.urls) {
       if (copied + failed >= budget) return { copied, failed };
       try {
         const img = await fetchCapped(url, 8_000_000, /^image\/(jpeg|png|webp)$/);
