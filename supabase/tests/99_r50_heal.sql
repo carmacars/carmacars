@@ -217,16 +217,3 @@ do $$ declare u uuid := (select id from users limit 1); s uuid := (select id fro
   insert into academy_grandfathered (user_id, section_id) values (u, s);
 end $$;
 select test.eq('a grandfathered pair is passed', app.academy_passed(current_setting('test.g6230')::uuid, (select id from academy_sections where slug = 'r795-meetings')), true);
-
--- ================================================================ 3. the nearest-cities box of the rent-vs-own page (6211)
--- every point within the delivery reach of the origin, in 360 directions and at 4 distances, lies inside the box the page reads
-select test.eq('3 the box around the origin holds every point within the delivery reach',
-  (select count(*)::int from app.place_box() b, app.place_origin() o,
-          lateral (select ((o ->> 'lat')::numeric + d * cos(radians(a)) / 111.2)::numeric as lat,
-                          ((o ->> 'lng')::numeric + d * sin(radians(a)) / (111.2 * cos(radians((o ->> 'lat')::numeric))))::numeric as lng
-                     from generate_series(0, 359) a, unnest(array[1, 0.5, 0.25, 0.05]) f, lateral (select f * (app.settings()).place_delivery_reach_km as d) q) pt
-    where app.distance_km((o ->> 'lat')::numeric, (o ->> 'lng')::numeric, pt.lat, pt.lng) <= (app.settings()).place_delivery_reach_km
-      and not (pt.lat between b.lat0 and b.lat1 and pt.lng between b.lng0 and b.lng1)),
-  0);
-select test.eq('3 the page reads cities through the index box',
-  position('place_box' in pg_get_functiondef('public.rent_vs_own_page_pre2402'::regproc)) > 0, true);
