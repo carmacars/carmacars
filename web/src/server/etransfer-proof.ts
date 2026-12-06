@@ -4,7 +4,7 @@ import { proofKind } from '@/features/money/etransfer';
 
 export type EtransferProof = { path: string; sha256: string; mime: string };
 
-// REQ-790: the e-Transfer proof, stored once for Sales (3610) and the renter (3650). The screenshot or PDF goes into the
+// REQ-791: the e-Transfer proof, stored once for Sales (3610) and the renter (3650). The screenshot or PDF goes into the
 // documents bucket under the booking, then `record` reports it to the database; when the database refuses, the file is
 // removed again. Returns null when the file is not a JPG, PNG or PDF.
 export async function withEtransferProof<T>(booking: string, file: File, record: (proof: EtransferProof) => Promise<T>): Promise<T | null> {

@@ -6,7 +6,7 @@ import { door } from '@/server/door';
 import { readToken } from '@/server/links';
 import { siteUrl } from '@/lib/site';
 
-// REQ-790: Google's answer to every "Connect Google" button (Calendar 2303, Reviews 0146, Search Console 2640), built once:
+// REQ-791: Google's answer to every "Connect Google" button (Calendar 2303, Reviews 0146, Search Console 2640), built once:
 // the same Admin, the same browser, a fresh state; the code becomes the refresh token, which the database puts in the
 // vault (the door op). Errors come back to the page the button is on as a word.
 export interface GoogleConnect {

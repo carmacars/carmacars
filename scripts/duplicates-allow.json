@@ -1,5 +1,5 @@
 {
-  "_note": "REQ-790: near-duplicate pairs that existed on Dec 6 2026. Only shrinks: merge a pair into one shared module, then run node scripts/check-duplicates.mjs --update.",
+  "_note": "REQ-791: near-duplicate pairs that existed on Dec 6 2026. Only shrinks: merge a pair into one shared module, then run node scripts/check-duplicates.mjs --update.",
   "pairs": [
     "components/portal-ui/icons.tsx#P24 = features/seo/kit/icons.tsx#P"
   ]

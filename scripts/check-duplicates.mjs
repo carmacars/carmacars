@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-790 (Abbas, Dec 6: "Don't rebuild a feature everywhere it has to be used"): build a feature once and reuse it in every
+// REQ-791 (Abbas, Dec 6: "Don't rebuild a feature everywhere it has to be used"): build a feature once and reuse it in every
 // portal and role. This check compares every top-level function, component and constant of web/src (15 lines or more) by
 // shape (names, strings and numbers blanked) and fails on a pair at least 80% alike that is not in
 // scripts/duplicates-allow.json. The allow list holds the pairs that existed on Dec 6 2026 and only shrinks: merge a pair,
@@ -72,13 +72,13 @@ pairs.sort();
 const allowed = fs.existsSync(ALLOW) ? JSON.parse(fs.readFileSync(ALLOW, 'utf8')).pairs : [];
 if (process.argv.includes('--update')) {
   const keep = fs.existsSync(ALLOW) ? pairs.filter((p) => allowed.includes(p)) : pairs;
-  fs.writeFileSync(ALLOW, JSON.stringify({ _note: 'REQ-790: near-duplicate pairs that existed on Dec 6 2026. Only shrinks: merge a pair into one shared module, then run node scripts/check-duplicates.mjs --update.', pairs: keep }, null, 2) + '\n');
+  fs.writeFileSync(ALLOW, JSON.stringify({ _note: 'REQ-791: near-duplicate pairs that existed on Dec 6 2026. Only shrinks: merge a pair into one shared module, then run node scripts/check-duplicates.mjs --update.', pairs: keep }, null, 2) + '\n');
   console.log(`duplicates: allow list has ${keep.length} pair(s)`);
   process.exit(0);
 }
 const fresh = pairs.filter((p) => !allowed.includes(p));
 if (fresh.length) {
-  console.error(`duplicates: ${fresh.length} new near-duplicate pair(s) (REQ-790: build a feature once and reuse it; move the shared part into one module):`);
+  console.error(`duplicates: ${fresh.length} new near-duplicate pair(s) (REQ-791: build a feature once and reuse it; move the shared part into one module):`);
   for (const p of fresh) console.error('  ' + p);
   process.exit(1);
 }

@@ -4,7 +4,7 @@ import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { sessionAal } from '@/server/door';
 
-// REQ-790: the two helpers the staff server actions shared by copy (fail in 31 files, me in 18). Not a 'use server'
+// REQ-791: the two helpers the staff server actions shared by copy (fail in 31 files, me in 18). Not a 'use server'
 // module: it exports plain helpers, never an action.
 
 /** A refused action: the database's own reason, without its "ERROR:" prefix. */

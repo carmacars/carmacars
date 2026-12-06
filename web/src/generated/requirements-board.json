@@ -7460,7 +7460,7 @@
   "test": "supabase/tests/99_company_doc_cosign.sql"
  },
  {
-  "id": "REQ-789",
+  "id": "REQ-790",
   "title": "Single-owner codebase: one owner per concern, remove junk, cut the code",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "in progress",
@@ -7470,12 +7470,12 @@
   "test": "web/src/lib/deploy-scripts.test.ts"
  },
  {
-  "id": "REQ-790",
+  "id": "REQ-791",
   "title": "Build a feature once and reuse it everywhere",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "done",
   "asked": "Dec 6 2026 03:52",
-  "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-789.",
+  "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.",
   "reason": "",
   "test": "scripts/check-duplicates.mjs"
  }
