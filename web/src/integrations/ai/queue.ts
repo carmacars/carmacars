@@ -52,7 +52,7 @@ export function createLane(o: LaneOptions = {}): Lane {
       const me = { ctl: new AbortController(), n: 0, cut: false };
       for (;;) {
         if (priority === 'person' && running >= max) for (const b of bg) if (b.n < MAX_PREEMPTS) { b.cut = true; b.ctl.abort(); }
-        await new Promise<void>((go) => { (me.n && priority === 'background' ? waiting.background.unshift(go) : waiting[priority].push(go)); next(); });
+        await new Promise<void>((go) => { if (me.n && priority === 'background') waiting.background.unshift(go); else waiting[priority].push(go); next(); });
         me.ctl = new AbortController(); me.cut = false;
         if (priority === 'background') bg.add(me);
         try {
