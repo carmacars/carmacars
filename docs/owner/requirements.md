@@ -7441,10 +7441,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-828 No business has more than 5 billion SEO pages (CarmaCars vehicle pages)
 - Status: done
 - Proof: supabase/migrations/6200_req828_vehicle_page_counts.sql (app.vpage_tier_counts counts the model year x place matrix), docs/seo/vehicle-page-counts.md
-- Test: GAP (the counts read needs a seeded catalogue; checked in Admin, Vehicle pages, after the deploy)
+- Test: supabase/tests/55_vehicle_pages.sql
 - Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
 - Owner: "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
 - Rule: the vehicle pages are the REQ-678 matrix (service x model year x make x model x Ontario place, no trim and no colour pages; trim and colour data lives on the year page and the year-in-place page). The Admin count of the matrix was still the old trim and colour arithmetic (26.8 billion); it now counts model years x Ontario places x the trees. If the counted total passes 5 billion, lower the places (delivery reach) or the terms, never the data on the pages.
+- Measured live (Dec 6 13:55Z, train 4b): 6,044,071,999 pages = 50.79M model year x place pages x (2 trees + 117 search terms). Fix (migration 6250): 29 terms with the same intent are merged into 88 (about 4.6 billion). A merged term is a synonym: its addresses answer 301 with the surviving term's page, the survivor lists it as "Also searched as", and the merged term's note and FAQ answers are folded into the survivor. Merged: renting 14 (minivan, convertible, weekend, one way, insurance included, licence reinstatement, DUI, no credit check, prom, photoshoot, moving day, ski trip, black car, black SUV), buying help 3 (new cars, trucks, SUVs), detailing 3 (steam cleaning, engine bay, leather), body shop 9 (paint touch up, hail, tire repair, tire change, winter tires, battery boost, safety certificate, emissions test, exhaust). Search Console shows none of them with clicks.
 - Done when: Admin, Vehicle pages shows the matrix count under 5 billion, and it is deployed.
 ### REQ-781 Role agents for escalations: build them now
 - Status: in progress
