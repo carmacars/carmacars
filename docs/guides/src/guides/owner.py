@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2
+from guides import train2, train3
 
 
 def build():
@@ -299,6 +299,7 @@ def build():
     ])
 
     train2.owner(g)
+    train3.owner(g)
     g.reference(
         nav_rows=[('Home', 'Next thing to do, your cars, money, next debit'),
                   ('Vehicles', 'Each car: terms, checklist, uploads, photos, Leaving'),

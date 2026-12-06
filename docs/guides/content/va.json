@@ -161,6 +161,13 @@
   },
   {
    "kind": "chapter",
+   "slug": "payouts-through-airwallex",
+   "title": "Payouts through Airwallex",
+   "blurb": "The Payouts board, the Sunday call approval, and what to do when a payout fails or has no bank account.",
+   "body_md": "Owners, staff, referral partners and investors are paid by Airwallex bank transfer. An Admin approves each payout in the Sunday Admin call; Airwallex then sends it to the payee's verified bank account.\n\n## The Payouts board\n\n1. Open **Money** > **Owner money** > **Payouts**: you read it, an Admin approves.\n2. The line under the title says whether Airwallex payouts are on and when the next Admin call is. The tiles count Waiting for the call, Approved, Airwallex sending, Failed and Paid.\n3. Each row shows the payee, what it is for (a statement opens), the amount, the bank (ending in the last 4 digits, or \"none verified\"), the due date, the status with the Airwallex status, who approved it in the call, and its reference.\n4. Filter by Status: Waiting for the call, Approved, Sending, Paid, Failed or Cancelled.\n\nApproving, cancelling and recording a payout stay with the Admins, in the Sunday Admin call. Tell an Admin when a payee says they were not paid.\n\n> Good to know: Referral partners add their bank account on their own page under \"Where we pay you\". We call them to confirm a new account before the first payment.\n"
+  },
+  {
+   "kind": "chapter",
    "slug": "practice-runs-before-your-portal-opens",
    "title": "Practice runs before your portal opens",
    "blurb": "What the practice runs are, how to do one, and how they open your portal.",
