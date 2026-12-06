@@ -3,6 +3,7 @@ import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { when } from '@/features/agreement/model';
 import { DateInput } from '@/components/DateInput';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { disputePackAddId, disputePackMarkSubmitted, disputePackPrepare } from '@/server/actions/agreements';
 
 // 5350 (REQ-037): the dispute pack with its deadline, what it holds (the renter's licence and selfie, other people's IDs,
@@ -48,7 +49,8 @@ export function DisputePack({ v, refresh, docBase }: { v: DisputePackView; refre
         <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'flex-end' }}>
           <div className="field"><label className="label" htmlFor={`${ids}-due`}>Evidence deadline</label>
             <DateInput className="input" id={`${ids}-due`} type="date" value={due} onChange={(e) => setDue(e.target.value)} data-testid="dispute-pack-due-input" /></div>
-          <button className="btn btn--primary btn--sm" type="button" disabled={pending || !due} title={!due ? 'Choose the evidence deadline first' : undefined} onClick={prepare} data-testid="dispute-pack-prepare">{p ? 'Save the deadline' : 'Prepare the pack'}</button>
+          <button className="btn btn--primary btn--sm" type="button" disabled={pending || !due} aria-describedby={!due ? `${ids}-why` : undefined} onClick={prepare} data-testid="dispute-pack-prepare">{p ? 'Save the deadline' : 'Prepare the pack'}</button>
+          <WhyDisabled id={`${ids}-why`} why={!due && 'Choose the evidence deadline first.'} />
         </div>
         <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)', alignItems: 'flex-end' }}>
           <div className="field"><label className="label" htmlFor={`${ids}-who`}>Whose ID</label>

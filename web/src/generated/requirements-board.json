@@ -6583,11 +6583,11 @@
   "id": "REQ-655",
   "title": "A disabled button always says what is needed",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 15 (recorded Dec 4 from the chat audit)",
   "done_when": "An e2e crawl finds no disabled primary button without its reason text.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "web/tests/lint/crawl-roles.mjs"
  },
  {
   "id": "REQ-656",
@@ -7738,5 +7738,15 @@
   "done_when": "a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.",
   "reason": "web/src/features/admin/BookingReview.tsx (a request opens with three steps, the offer already filled in from the request and the rate sheet, the change form folded under \"Change the car, dates, price or extras (only if needed)\", a line above Send that says what the renter gets...",
   "test": "web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)"
+ },
+ {
+  "id": "REQ-821",
+  "title": "No black screen before the homepage logo animation",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6",
+  "done_when": "on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.",
+  "reason": "",
+  "test": ""
  }
 ]

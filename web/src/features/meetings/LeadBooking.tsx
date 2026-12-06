@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
 import { SlotPicker } from './SlotPicker';
 
@@ -41,8 +42,8 @@ export function LeadBooking({ token, slots, hasPhone, current }: { token: string
         <label className="stack small">Your phone number<input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="meet-phone" /></label>
       )}
       <SlotPicker slots={slots} value={at} onPick={setAt} testId="meet-slots" none="No free times in the next days. Reply to our email and we will find one." />
-      <div><button type="button" className="btn btn--primary" disabled={pending || !at} title={at ? undefined : 'Pick a time first'} onClick={() => post({ action: 'book', starts_at: at, mode, phone }, current ? 'Moved. The new time is in your email, with the updated calendar invite.' : 'Booked. The calendar invite is in your email.')} data-testid="meet-book">
-        {current ? 'Move my call to this time' : 'Book this time'}</button></div>
+      <div><button type="button" className="btn btn--primary" aria-describedby="meet-why" disabled={pending || !at} onClick={() => post({ action: 'book', starts_at: at, mode, phone }, current ? 'Moved. The new time is in your email, with the updated calendar invite.' : 'Booked. The calendar invite is in your email.')} data-testid="meet-book">
+        {current ? 'Move my call to this time' : 'Book this time'}</button><WhyDisabled id="meet-why" why={!at && 'Pick a time first.'} /></div>
       {current && (
         <div className="stack" style={{ gap: 'var(--s-2)' }}>
           <div><button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => setCancelOpen(!cancelOpen)} data-testid="meet-cancel">Cancel my call</button></div>

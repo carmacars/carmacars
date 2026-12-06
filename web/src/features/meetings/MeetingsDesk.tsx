@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
@@ -129,7 +130,7 @@ function MeetingRow({ m, me, portal, onDone }: { m: Meeting; me: string; portal:
       {open === 'move' && slots && (
         <div className="stack" style={{ gap: 'var(--s-2)' }}>
           <SlotPicker slots={slots} value={at} onPick={setAt} testId={`meeting-move-slots-${m.id}`} />
-          <div><button type="button" className="btn btn--primary btn--sm" disabled={pending || !at} title={at ? undefined : 'Pick a time first'} onClick={move}>Move it there</button></div>
+          <div><button type="button" className="btn btn--primary btn--sm" aria-describedby="meetd-why" disabled={pending || !at} onClick={move}>Move it there</button><WhyDisabled id="meetd-why" why={!at && 'Pick a time first.'} /></div>
         </div>
       )}
       {open === 'cancel' && (
