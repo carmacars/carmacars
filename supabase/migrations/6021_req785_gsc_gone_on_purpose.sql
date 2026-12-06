@@ -25,7 +25,7 @@ end $$;
 delete from app.gsc_url_inspection
  where state ~* 'seen by the site check'
    and (state ~ '410'
-        or (state ~ '404' and path ~ ('-(qc|bc|ab|mb|sk|ns|nb|nl|pe|yt|nt|nu|ny|mi|oh|pa|vt|nh|me|ma|ct|ri|nj|de|md|dc|va|wv|nc|sc|ga|fl|al|ms|tn|ky|in|il|wi|mn|ia|mo|ar|la|tx|ok|ks|ne|sd|nd|mt|wy|co|nm|az|ut|id|nv|ca|or|wa|ak|hi|pr|vi|gu|as|mp'
+        or (state ~ '404' and path ~ '^(/[a-z]{2}(-[a-z]{2})?)?/(car-rental|t|body-shop|buy|detailing|rent-vs-own|in|accident-help)/[^/]+' and path ~ ('-(qc|bc|ab|mb|sk|ns|nb|nl|pe|yt|nt|nu|ny|mi|oh|pa|vt|nh|me|ma|ct|ri|nj|de|md|dc|va|wv|nc|sc|ga|fl|al|ms|tn|ky|in|il|wi|mn|ia|mo|ar|la|tx|ok|ks|ne|sd|nd|mt|wy|co|nm|az|ut|id|nv|ca|or|wa|ak|hi|pr|vi|gu|as|mp'
                                        || '|agu|bcn|bcs|cam|chp|chh|coa|col|cmx|dur|gua|gro|hid|jal|mex|mic|mor|nay|nle|oax|pue|que|roo|slp|sin|son|tab|tam|tla|ver|yuc|zac)(-[0-9]+)?/?$')));
 
 alter function app.heal_signals(timestamptz) rename to heal_signals_pre6021;
@@ -40,7 +40,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          jsonb_build_object('count', count(*), 'paths', (array_agg(g.path order by g.inspected_at desc))[1:50])
     from app.gsc_url_inspection g
    where g.state ~* '(5xx|server error)' and g.inspected_at > p_now - interval '3 days'
-     and (g.state ~* 'seen by the site check' or g.last_crawl is null or g.last_crawl > p_now - interval '3 days')
+     and (g.state ~* 'seen by the site check' or g.last_crawl > p_now - interval '3 days')
   having count(*) > 0
 $$;
 select pg_temp.copy_grants('app.heal_signals(timestamptz)'::regprocedure, 'app.heal_signals_pre6021(timestamptz)'::regprocedure);

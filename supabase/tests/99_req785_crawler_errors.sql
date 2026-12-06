@@ -105,7 +105,9 @@ select test.eq('7 app.near_cities gives the old per-row list (active, region on,
   (select jsonb_agg(slug order by km, slug) from app.near_cities(100000)),
   (select jsonb_agg(slug order by km, slug) from (select p.slug, app.place_km(p) km from places p
      where p.kind = 5 and app.place_enabled(p) and app.place_km(p) <= (app.settings()).place_delivery_reach_km) x));
-select test.eq('7 anon and staff cannot call app.near_cities', has_function_privilege('anon', 'app.near_cities(integer)', 'execute'), false);
+select test.eq('7 an active place in an enabled region within reach is listed', exists (select 1 from app.near_cities(100000) where slug = 'req785-c1'), true);
+select test.eq('7 anon and signed-in users cannot call app.near_cities',
+  has_function_privilege('anon', 'app.near_cities(integer)', 'execute') or has_function_privilege('authenticated', 'app.near_cities(integer)', 'execute'), false);
 delete from places where slug like 'req785-c%';
 
 -- leave nothing for later files

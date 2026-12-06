@@ -62,11 +62,13 @@ export function knownPages(rows: Array<{ kind: string; key: string; impressions?
   return rows.filter((r) => r.kind === 'page' && /^\/[a-z0-9/._-]*$/.test(r.key) && !r.key.startsWith('/api/'))
     .sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0)).slice(0, Math.max(0, n)).map((r) => r.key);
 }
+// only the page families whose last segment is a place (a /cars/ or /about page ending in -co or -me is a real 404)
+const PLACE_FAMILY = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(?:car-rental|t|body-shop|buy|detailing|rent-vs-own|in|accident-help)\/[^/]+/;
 const FOREIGN_END = new RegExp(`-(${CA_CODES.filter((c) => c !== 'on').join('|')}|${US_CODES}|${MX_CODES})(?:-\\d+)?/?$`);
 /** REQ-785 (Dec 6): a page gone on purpose: a place outside Ontario (REQ-680 deleted them; a term-and-place page answers 410,
  *  a bare place hub 404) or a model year below 2005 (REQ-678). Not an error for the self-healing. */
 export function goneOnPurpose(path: string): boolean {
-  return deletedPlace(path) || oldModelYear(path, 2005) || FOREIGN_END.test(path.split('/').pop() ?? '');
+  return deletedPlace(path) || oldModelYear(path, 2005) || (PLACE_FAMILY.test(path) && FOREIGN_END.test(path.split('/').pop() ?? ''));
 }
 /** The stored state of a known page from its answer (null: fine, a redirect included). A 410 is always the site's own
  *  "Gone" (outOfMarket, oldYearGone), so it is never stored; a 404 of a page gone on purpose neither (REQ-785). */
