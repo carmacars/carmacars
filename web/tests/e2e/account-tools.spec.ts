@@ -77,12 +77,9 @@ test('Admin on a phone: no field work switch, the account items are visible butt
     await expect(page.getByTestId('bug-report-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('bug-report-dialog')).toBeHidden();
-    // Guide me: one tap opens its list
-    await tools.getByTestId('guide-me-open').tap();
-    await expect(page.getByTestId('guide-me-menu')).toBeVisible();
-    await page.keyboard.press('Escape');
-    // Guide: the written guide is the first item of the Guide menu
+    // Guide: one item in the Menu opens the list; the written guide is its first line
     await (await menu(page)).getByTestId('guide-me-open').tap();
+    await expect(page.getByTestId('guide-me-menu')).toBeVisible();
     await page.getByTestId('guide-me-menu').getByTestId('guide-link').tap();
     await page.waitForURL((u) => u.pathname.startsWith('/admin/guide'), { timeout: 15_000 });
     // Sign out: one tap signs out

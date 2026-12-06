@@ -98,6 +98,8 @@ test('the portal top bar keeps the essentials; the account items show as buttons
         await expect(page.getByTestId('account-menu-button')).toHaveCount(1);
         await labelsInButtons(page);
         await noOverflow(page);
+        await openAccountMenu(page);
+        const tools = page.getByTestId('account-menu-panel');
         // a dialog an item opens takes a tap and typing
         if (width === 375) {
           const open = tools.getByTestId('assistant-open').first();

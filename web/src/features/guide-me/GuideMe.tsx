@@ -256,7 +256,7 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
         <span className="hd-lbl">Guide</span>
       </button>
       {menu && <div ref={menuRef} className="gm-menu mo-pop-in" role="dialog" aria-label="Guide me" data-testid="guide-me-menu" data-guide-me-ui>
-        {guideHref && <p className="gm-menu__foot"><a className="link" href={guideHref} data-testid="guide-link">Read the guide</a></p>}
+        {guideHref && <a className="btn btn--quiet btn--sm gm-menu__guide" href={guideHref} data-testid="guide-link">Read the guide</a>}
         <label className="gm-switch" htmlFor="gm-keep">
           <input id="gm-keep" type="checkbox" role="switch" checked={on} onChange={(e) => keepOn(e.target.checked)} data-testid="guide-me-keep" />
           <span><b>Keep Guide me on</b><span className="small muted">On the first page of a workflow, it offers to walk you through it.</span></span>

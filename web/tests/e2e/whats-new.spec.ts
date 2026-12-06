@@ -23,7 +23,7 @@ async function signIn(page: Page, email: string) {
 // on a test server the pop-up opens by itself only when asked for (src/server/whats-new.ts)
 test.use({ extraHTTPHeaders: { 'x-cc-whats-new': 'show' } });
 
-test('the What\'s new pop-up opens once after a release, closes with Esc, and the link opens it again', async ({ page }) => {
+test('the What\'s new pop-up opens once after a release, closes with Esc, and leaves no button once seen', async ({ page }) => {
   const sql = db();
   const id = randomUUID(); const email = `admin.wn.${Date.now()}.${tag()}@example.test`;
   try {
@@ -51,11 +51,9 @@ test('the What\'s new pop-up opens once after a release, closes with Esc, and th
     await page.goto('/admin/settings', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('whats-new')).toBeHidden();
 
-    // the link opens it again, and the button closes it
-    await openAccountMenu(page); await page.getByTestId('whats-new-link').click();
-    await expect(page.getByTestId('whats-new')).toBeVisible();
-    await page.getByTestId('whats-new-dismiss').click();
-    await expect(page.getByTestId('whats-new')).toBeHidden();
+    // REQ-797: once seen, What's new has no button at all: not in the Menu, not on the bar
+    await openAccountMenu(page);
+    await expect(page.getByTestId('whats-new-link')).toHaveCount(0);
     expect((await sql`select count(*)::int as n from user_release_seen where user_id = ${id}`)[0]!.n).toBe(1);
   } finally {
     await sql`delete from users where id = ${id}`.catch(() => undefined);

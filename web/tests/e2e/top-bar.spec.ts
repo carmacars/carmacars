@@ -59,7 +59,7 @@ test('Admin: To do, Bookings, Insurance and Visitors on the top bar; Insurance o
   await expect(page.getByTestId('sound-toggle')).toHaveCount(1);
   await expect(page.getByTestId('top-bookings')).toHaveAttribute('aria-current', 'page');
   // the four buttons, the alerts bell and the sound toggle (REQ-724)
-  await oneRow(page, 5);
+  await oneRow(page, 6);
   await page.locator('.ad__who').screenshot({ path: `${SHOTS}/${test.info().project.name}-admin.png` });
   // one tap: the top bar button opens the insurance dashboard
   await page.getByTestId('top-insurance').click();
