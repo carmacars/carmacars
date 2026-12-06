@@ -9058,5 +9058,17 @@
     "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.",
     "proof": "CLAUDE.md working rule 14; scripts/check-duplicates.mjs in the CI fast job; scripts/duplicates-allow.json (the pairs that existed on Dec 6, only shrinks)",
     "test": "scripts/check-duplicates.mjs"
+  },
+  {
+    "id": "REQ-802",
+    "title": "Car card buttons must never be blank white pills",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "done",
+    "asked": "Dec 6 2026 04:44",
+    "owner_quote": "\"What are these white buttons. We shouldn't have bugs like this\"",
+    "rule": "a button never has a background it shares with its text. Seeded cars are samples, so the card buttons were never drawn in tests, and axe skips controls scrolled off-screen in a rail.",
+    "done_when": "the Save and Compare buttons on the homepage \"Pick your car\" rail show their words on an iPhone, and CI fails if any button's text cannot be read on its background.",
+    "proof": "web/src/styles/car-card.css (.car-actions__btn has its own text colour, dark variant); chips in pages.css, deck.css, supply/unfinished.css given a text colour",
+    "test": "web/tests/e2e/legible-controls.spec.ts"
   }
 ]

@@ -7217,3 +7217,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a feature is built once in one module and reused by every portal and role that needs it, never rebuilt per portal or role. New near-duplicate code (a block of 15 lines or more, 80% alike) fails CI.
 - Done when: CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.
 
+
+### REQ-802 Car card buttons must never be blank white pills
+- Status: done
+- Proof: web/src/styles/car-card.css (.car-actions__btn has its own text colour, dark variant); chips in pages.css, deck.css, supply/unfinished.css given a text colour
+- Test: web/tests/e2e/legible-controls.spec.ts
+- Asked: Dec 6 2026 04:44
+- Owner: "What are these white buttons. We shouldn't have bugs like this"
+- Rule: a button never has a background it shares with its text. Seeded cars are samples, so the card buttons were never drawn in tests, and axe skips controls scrolled off-screen in a rail.
+- Done when: the Save and Compare buttons on the homepage "Pick your car" rail show their words on an iPhone, and CI fails if any button's text cannot be read on its background.
