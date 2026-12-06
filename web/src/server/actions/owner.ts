@@ -10,7 +10,7 @@ import { encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import { ownerHome, requireOwnerUser } from '@/server/owner/data';
 import { plateProblem } from '@/features/vehicles/plate';
 import { door } from '@/server/door';
-import { finishDebitSetup, invoiceFacts, invoiceIdFor, invoiceIntent, publishableKey, settleInvoiceIntent, startDebitSetup, type InvoiceSettle, type StartedDebitSetup, type StartedInvoicePayment } from '@/server/owner/payment';
+import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
 
 // Every owner action: a server action run for the signed-in user. The database checks again that
 // the user is the owner of what is touched (p_by); nothing is taken from the browser on trust.
@@ -34,7 +34,7 @@ async function myInvoice(number: string, userId: string) {
   return invoiceFacts(id, userId);
 }
 
-export async function startInvoicePayment(number: string, method: 'card' | 'acss_debit', recurring = true): Promise<R<StartedInvoicePayment>> {
+export async function startInvoicePayment(number: string): Promise<R<StartedInvoicePayment>> {
   try {
     const { user, home } = await owner();
     const f = await myInvoice(number, user.id);
@@ -42,10 +42,9 @@ export async function startInvoicePayment(number: string, method: 'card' | 'acss
     if (f.status === 'paid') return fail('This invoice is paid. Thank you.', 'paid');
     if (f.pending) return fail('A payment for this invoice is already processing. We will email you when it clears.', 'pending');
     if (!f.payable) return fail('This invoice cannot be paid online. Call us and we will help.', 'not_payable');
-    if (method !== 'card' && method !== 'acss_debit') return fail('Choose card or pre-authorized debit.');
-    const i = await invoiceIntent(f, method, home.owner.owner_type, method === 'card' || recurring !== false);
+    const i = await invoiceIntent(f);
     const p = await payments();
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, method, publishableKey: publishableKey(), ownerName: home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name, ownerEmail: home.owner.email ?? user.email } };
+    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, ownerName: home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name, ownerEmail: home.owner.email ?? user.email } };
   } catch (e) { return fail(dbMessage(e)); }
 }
 
@@ -57,7 +56,7 @@ async function ownIntent(number: string, intentId: string) {
   return { user, f };
 }
 
-/** Fake adapter only: what Stripe's card frame does in the browser. */
+/** Fake adapter only: what the processor's card frame does in the browser. */
 export async function fakeConfirmInvoiceCard(number: string, intentId: string, card: { number: string; name: string; exp: string }): Promise<R<{ status: string; error: string | null }>> {
   const fake = await fakeOnly();
   if (!fake) return fail('Not available.');
@@ -70,53 +69,12 @@ export async function fakeConfirmInvoiceCard(number: string, intentId: string, c
   } catch (e) { return fail(dbMessage(e)); }
 }
 
-/** Fake adapter only: what Stripe's bank form does for a pre-authorized debit (the mandate is accepted, the debit submitted). */
-export async function fakeConfirmInvoiceDebit(number: string, intentId: string, bank: { name: string; institution: string; transit: string; account: string }): Promise<R<{ status: string; error: string | null }>> {
-  const fake = await fakeOnly();
-  if (!fake) return fail('Not available.');
-  try {
-    await ownIntent(number, intentId);
-    const r = await fake.confirmDebit(intentId, { name: bank.name, institution: bank.institution.trim(), transit: bank.transit.trim(), account: bank.account.replace(/\s/g, '') });
-    return { ok: true, data: { status: r.status, error: r.lastError } };
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
 export async function finalizeInvoicePayment(number: string, intentId: string): Promise<R<InvoiceSettle>> {
   try {
     const { user } = await ownIntent(number, intentId);
     const r = await settleInvoiceIntent(intentId, user.id);
     revalidatePath(`/owner/invoices/${number}`); revalidatePath('/owner/money'); revalidatePath('/owner');
     return { ok: true, data: r };
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
-// ---------------------------------------------------------------- the pre-authorized debit for the monthly fees (0037)
-/** Banking > Set up pre-authorized debit: a SetupIntent the browser confirms in Stripe's bank form. */
-export async function beginDebitSetup(): Promise<R<StartedDebitSetup>> {
-  try {
-    const { user } = await owner();
-    return { ok: true, data: await startDebitSetup(user.id) };
-  } catch (e) { return fail(dbMessage(e, 'The bank form did not load. Reload the page.')); }
-}
-
-/** Fake adapter only: what Stripe's bank form does for a debit setup. */
-export async function fakeConfirmDebitSetup(setupId: string, bank: { name: string; institution: string; transit: string; account: string }): Promise<R<{ status: string; error: string | null }>> {
-  const fake = await fakeOnly();
-  if (!fake) return fail('Not available.');
-  try {
-    await owner();
-    const r = await fake.confirmDebitSetup(setupId, { name: bank.name, institution: bank.institution.trim(), transit: bank.transit.trim(), account: bank.account.replace(/\s/g, '') });
-    return { ok: true, data: { status: r.status, error: r.lastError } };
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
-/** After the bank form: the setup is read again from Stripe and saved as the owner's debit method. */
-export async function completeDebitSetup(setupId: string): Promise<R<{ active: boolean }>> {
-  try {
-    const { user } = await owner();
-    const r = await finishDebitSetup(user.id, setupId);
-    revalidatePath('/owner/account'); revalidatePath('/owner');
-    return r.ok ? { ok: true, data: { active: r.active } } : fail(r.message ?? 'The bank setup did not finish.');
   } catch (e) { return fail(dbMessage(e)); }
 }
 

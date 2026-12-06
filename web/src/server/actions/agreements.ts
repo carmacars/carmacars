@@ -11,7 +11,6 @@ import { SIGN_STATEMENT } from '@/features/agreement/model';
 // r48 size: a static import, not import(): each import() left a loader listing the target's chunks in every chunk
 // that holds this module (hundreds of copies in the Worker, scripts/worker-size.mjs)
 import { openAgreement } from '@/server/portal/agreement';
-import { submitDisputePack } from '@/server/agreements/dispute-pack';
 import { sha256Hex } from '@/server/links';
 import { proofKind } from '@/features/money/etransfer';
 import { fail } from './common';
@@ -60,20 +59,10 @@ export async function agreementRegenerate(booking: string, refresh?: string[]): 
 async function openAfterTrip(bookingId: string, staffId: string): Promise<void> {
   await openAgreement(bookingId, staffId, { asStaff: true });
 }
-/** 3192: variant card (a Stripe dispute), etransfer_cash, insurer or small_claims (built without Stripe). */
+/** 3192: variant card (a card dispute), etransfer_cash, insurer or small_claims. */
 export async function disputePackBuild(booking: string, refresh?: string[], variant: 'card' | 'etransfer_cash' | 'insurer' | 'small_claims' = 'card'): Promise<R<{ id: string }>> {
   try { const { user, aal } = await staff(); const r = await door<{ id: string }>(user.id, 'ops_do', 'dispute_pack_build', { booking, ...(variant !== 'card' ? { variant } : {}) }, aal); again(refresh); return { ok: true, data: r }; } catch (e) { return fail(e); }
 }
-export async function disputePackSubmit(booking: string, pack: string, refresh?: string[]): Promise<R> {
-  try {
-    const { user, aal } = await staff();
-    await door(user.id, 'ops_do', 'dispute_pack_get', { booking, pack }, aal); // an Admin or Finance, this booking's pack
-    await submitDisputePack(pack, user.id);
-    for (const p of refresh ?? []) revalidatePath(p);
-    return { ok: true, data: null };
-  } catch (e) { return fail(e); }
-}
-
 /** 5350 (REQ-037): the evidence deadline, and the pack prepared with the Admins' To do to submit it. */
 export async function disputePackPrepare(booking: string, dueAt: string, refresh?: string[]): Promise<R> {
   try { const { user, aal } = await staff(); await door(user.id, 'ops_do', 'dispute_pack_prepare', { booking, due_at: dueAt }, aal); again(refresh); return { ok: true, data: null }; } catch (e) { return fail(e); }

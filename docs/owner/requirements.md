@@ -6644,13 +6644,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A live, just-submitted lead sorts above older ones; a test covers the score.
 
 ### REQ-689 Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Dec 6 branch claude/project-thread-4vmu7x: Stripe, Helcim, S700 reader and Telnyx fax adapters, webhooks, card scripts, connector tools, Finance tiles, Unlinked Stripe, dispute staging, deploy steps and the native Stripe sheet removed; Airwallex is the only card processor. Owner bank debit (Stripe only) falls back to the next payout until it is rebuilt on Airwallex (migration 6050). scripts/services-allow.json shrunk (Stripe 128 to 64 files, mostly kept DB function names; Helcim 33 to 1; Telnyx 7 to 0).
+- Test: supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts
 - Asked: Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification"
 - Rule: Stripe, Helcim and every other service no longer used are removed from the site, portals, settings, guides and connector. Past Stripe records stay readable. While card payments are off, no card charge buttons (Collect, Record card payment) show.
 - Done when: A sweep finds no Stripe, Helcim or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.
+- Owner (Dec 6, on owner bank debit): "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex." Until the pre-authorized debit runs on Airwallex (its own REQ), a debit that comes due cannot run, so its invoice is collected from the next payout (no Late Fee, no arrears flag).
 
 ### REQ-690 Lead routing: Admin and VAs 10 minutes, managers 5, then all Sales; call before contact; 15 minute claim; extensions are leads
 - Status: not started
@@ -7245,3 +7246,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You can keep them switched on. It's okay. I trust that you're going to be able to build the payouts through Airwallex properly, and that you're not going to overpay anybody. But make sure that payments have to be approved during the Sunday admin calls first."
 - Rule: every payout (owner statements, staff pay runs with their commissions, referral partner commissions such as Boshi's hand-set split) is prepared each week as a payout run and shown on the Sunday Admin call deck. An Admin approves each payout during the call; only then the server sends it through Airwallex to the payee's verified Canadian bank account and follows it to paid or failed. The switch is on. Nothing is paid twice: each pay line, statement or commission belongs to one live payout, the amount is checked against it just before sending, and Airwallex's request id makes a retry safe. A failed transfer goes back into the next run for approval again. Owners keep paying invoices by bank debit; a debit that fails goes to arrears and comes out of the owner's next statement payout (existing statement rule).
 - Done when: a payout run is built before the call, approving it in the call sends it through Airwallex, the payee gets the paid email and the Admin sees the status; approving outside the call is refused; a second send of the same payout or pay line is refused by the database.
+
+### REQ-792 Rebuild the owner pre-authorized bank debit on Airwallex
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 6
+- Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
+- Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
+- Done when: an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.

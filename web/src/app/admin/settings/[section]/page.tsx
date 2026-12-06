@@ -689,4 +689,4 @@ function ixLine(a: IxAnswer | undefined, t: (x: string) => string): string {
 }
 
 /** REQ-741: the card processor's name as staff read it. */
-function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p === 'helcim' ? 'Helcim' : p === 'stripe' ? 'Stripe' : p; }
+function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p; }

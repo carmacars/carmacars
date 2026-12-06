@@ -19,7 +19,7 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'payments', label: 'Payments', tabs: [
     { href: '/admin/money?tab=day', label: 'By day' }, { href: '/admin/money?tab=payments', label: 'All payments' }, { href: '/admin/money?tab=refunds', label: 'Refunds' },
     { href: '/admin/money?tab=disputes', label: 'Disputes' }, { href: '/admin/money?tab=reconciliation', label: 'Reconciliation' },
-    { href: '/admin/money?tab=stripe', label: 'Unlinked Stripe' }, { href: '/admin/money?tab=tips', label: 'Tips' },
+    { href: '/admin/money?tab=tips', label: 'Tips' },
     { href: '/admin/money?tab=gift', label: 'Gift cards' }] },
   // REQ-152 (Nov 28, the owner: "super overbuilt with very redundant pages"): the money held, its release decisions and the
   // hold countdowns were three of eleven Payments tabs; one group now (the same addresses)
@@ -110,7 +110,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff/finance', label: 'Finance', fns: 'finance' }, { href: '/staff/money?tab=day', label: 'By day', fns: 'finance' },
     { href: '/staff/money?tab=payments', label: 'All payments', fns: 'finance' }, { href: '/staff/money?tab=refunds', label: 'Refunds', fns: 'finance' },
     { href: '/staff/money?tab=reconciliation', label: 'Reconciliation', fns: 'finance' },
-    { href: '/staff/money?tab=stripe', label: 'Unlinked Stripe', fns: 'finance' }, { href: '/staff/money?tab=gift', label: 'Gift cards', fns: 'finance' },
+    { href: '/staff/money?tab=gift', label: 'Gift cards', fns: 'finance' },
     { href: '/staff/money?tab=partners', label: 'Partner invoices', fns: 'finance' }, { href: '/staff/money?tab=kickbacks', label: 'Kickbacks and repairs', fns: 'finance' },
     { href: '/staff/field-spending', label: 'Field spending', fns: 'finance' },
     // r50 hotfix 2 (5120): every rental an insurer pays for
