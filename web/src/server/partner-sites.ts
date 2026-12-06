@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
+import { caught } from '@/server/caught';
 import { fetchFeed, importPhotos, publicHttps } from '@/server/partner-crm';
 import { importRow, planSite, siteCars, type FleetCar, type ShopifyProduct } from '@/features/partner-site/shopify';
 
@@ -62,8 +63,15 @@ export async function runDuePartnerSites(): Promise<Array<{ name: string; ok: bo
   const due = (await rpc('server_partner_sites_due', {}, SR)) as unknown as Site[];
   const out: Awaited<ReturnType<typeof runDuePartnerSites>> = [];
   for (const s of due ?? []) {
-    try { out.push({ name: s.name, ok: true, ...(await runSite(s)) }); }
-    catch (e) { out.push({ name: s.name, ok: false, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) }); }
+    try {
+      const r = await runSite(s);
+      out.push({ name: s.name, ok: true, ...r });
+      // the result of every run is kept in the site's errors (Admin > site errors), so a site that adds nothing can be explained
+      caught('/api/jobs/partner-crm', `partner site ${s.name} ran: added ${r.added}, photos ${r.copied}, failed ${r.failed}, ambiguous ${r.ambiguous}, done ${r.done}`, null)(new Error('ok'));
+    } catch (e) {
+      out.push({ name: s.name, ok: false, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) });
+      caught('/api/jobs/partner-crm', `partner site ${s.name} failed`, null)(e);
+    }
   }
   return out;
 }
