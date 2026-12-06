@@ -50,7 +50,7 @@ async function mkRenter(sql: Sql, email: string, name: string) {
 }
 /** A car with no booking or block within a day of [start, start + days] (days from today). */
 async function freeCar(sql: Sql, start: number, days: number, skip: string[] = []) {
-  const from = new Date(Date.now() + start * 86_400_000); const to = new Date(from.getTime() + days * 86_400_000);
+  const from = new Date(Date.now() + start * 86_400_000); const to = new Date(from.getTime() + days * 86_400_000); // date-safe: a relative window checked against itself
   const rows = await sql`select v.id, l.slug from vehicles v join vehicle_listings l on l.vehicle_id = v.id
     where l.status = 'published' and app.vehicle_bookable(v.id) and exists (select 1 from public_vehicle_listings pv where pv.vehicle_id = v.id) and v.partner_id is null and (not v.is_sample or v.sample_bookable) and not (l.slug = any(${skip}))
       and exists (select 1 from public_vehicle_listings p where p.vehicle_id = v.id)
@@ -305,7 +305,7 @@ test('admin: rates, site settings, listing review, tolls, statements', async ({ 
   const tuser = await mkRenter(sql, temail, 'Toby Toll');
   const [renter] = await sql`insert into renters (user_id, legal_name, email, mobile) values (${tuser}, 'Toby Toll', ${temail}, '+16475550177') returning id`;
   const number = `E2E-T${Date.now() % 1_000_000}`;
-  const pick = new Date(Date.now() - 11 * 86_400_000); const ret = new Date(Date.now() - 7 * 86_400_000);
+  const pick = new Date(Date.now() - 11 * 86_400_000); const ret = new Date(Date.now() - 7 * 86_400_000); // date-safe: a past trip relative to now, compared with itself
   await sql`insert into bookings (booking_number, booking_type, status, vehicle_id, renter_id, booked_at, pickup_at, return_at, original_return_at, billable_days, handed_over_at, checked_in_at,
       daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, daily_days, weekend_days, rental_charge_cents, discount_cents, km_allowance_per_day, km_allowance_total, overage_cents_per_km,
       deposit_cents, subtotal_at_booking_cents, hst_at_booking_cents, total_due_at_booking_cents)
