@@ -3535,6 +3535,147 @@ select app.guide_release_section('admin', 'on-off-switches', 'chapter', 'practic
 3. A list where you choose several things (people for a meeting, days of the week, items to include) keeps its tick boxes.
 ',
   '<p class="gd-p">A setting that is only on or off is now a sliding switch, not a tick box.</p><section class="gd-task" id="on-off-switches-switches" data-gd-task><h2 class="gd-h2">Switches</h2><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">Click or tap the switch to flip it. With the keyboard, press Space on it. The knob slides and the colour changes.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">It does exactly what the tick box did: the same setting, saved the same way.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">A list where you choose several things (people for a meeting, days of the week, items to include) keeps its tick boxes.</div></li></ol></div></section>');
+select app.guide_release_section('admin', 'alerts-the-bell-and-your-phone', 'chapter', 'quick-reference', 'The bell at the top of the menu opens **Alerts**: every alert for you, newest first, with the number not yet read. The same alerts reach your phone when phone alerts are on. Nothing to set up.
+
+## The list
+
+1. Press the bell. **All**, **Unread** or **Urgent** narrows the list.
+2. Press an alert to open its page; it is marked read. **Mark read** or **Mark all read** clears without opening.
+3. **Snooze 30 min** on an urgent alert: it comes again in 30 minutes and is not passed on meanwhile.
+
+Red dot: urgent and unread. Black dot: unread.
+
+## What alerts you
+
+| Group | Alerts |
+| --- | --- |
+| Leads | New renter lead (form, phone number box, game claim, live chat), request typed and not sent, new owner lead and unfinished application, visitor turning Hot |
+| Bookings | Confirmed, going out, back, closed, no-show (urgent), cancelled, offer sent, viewed, accepted and about to expire, extension asked or paid, change asked or applied, deposit released, insurer booking with no claim number |
+| Money | Payment of $500 or more, refund, deposit hold failed and card declined at pickup (urgent), owner debit failed (urgent), investor money, the 9 pm cash summary |
+| Field work | Job assigned, started, finished, running late (urgent), checklist incomplete, fuel or km off at return |
+| Documents | Licence to review, agreement signed, agreement not signed 2 hours before pickup (urgent), insurance proof missing 24 hours before |
+| Customers | Reviews (3 stars or less urgent), complaint words in chat, texts or emails, account deletion asked (urgent), unsubscribes and STOP (in Alerts only) |
+| Fleet | Tracker offline, left the zone or Ontario, speeding, driving after the return time, battery (urgent), service due (in Alerts only), car paused or unpublished |
+| Owners and investors | Owner gives notice (urgent), owner banking changed (urgent), investor signed |
+| System | Admin sign-in from a new device or country (urgent), many failed sign-ins (urgent), deploy finished or failed, usage over 80% and data health (in Alerts only) |
+| Staff and hiring | Academy lessons, quizzes failed twice, certified; Sales late or idle in their hours; new applicant and AI interview done with its outcome (for your information), live call booked (also a To-do), interview call reminders (the morning of, an hour before the first call, 10 minutes before each), link expired, offer accepted; townhall reminders (the day before, the morning of, an hour and 15 minutes before) |
+| Wins | First booking of a car, record day or week, an owner''s first payout, the month''s totals on the 1st |
+| Briefs | 8 am morning brief, 9 pm evening wrap; an urgent alert nobody opened |
+
+Also a line for each important message sent to a renter, owner or investor (late notices and the return-time notice are urgent).
+
+## Buttons on a phone alert
+
+- **Call**: opens your phone''s dialer with the lead''s or renter''s number (the Quo app if it handles your calls).
+- **Send offer**, **Approve** or **Decline**, **Mark picked up**: open the booking where you do it. Nothing is decided from the lock screen.
+- **Snooze 30 min** on urgent alerts.
+
+## Who gets what
+
+- Customer service, Sales and Fleet get their function''s alerts while on duty (Live chat, Live visitors or Texts open in the last 15 minutes), and what is assigned to them. Field staff get their jobs. Each gets a morning brief of their own work at 8 am.
+- An urgent alert a team member did not open in 15 minutes goes to the next person on duty, then to you after another 15.
+- More than 5 alerts of one kind in 10 minutes reach the phone once, as a group; each stays in the list.
+- Test and verification accounts never get alerts, and a test address never makes one.
+
+## Settings
+
+**Alerts** > **Settings**:
+
+1. **Phone alerts**: turn them on for this device, choose the topics, or keep a different choice on this device only.
+2. **Quiet hours** (9 pm to 8 am unless you change them): normal alerts wait until they end. Urgent alerts always come.
+3. **Focus mode** for 1 or 3 hours: only urgent alerts reach your phone; the rest wait in the list.
+4. **Which alerts staff get**: each kind on or off, and urgent, normal or digest.
+5. **Sounds in this browser**: an open tab plays a short sound for a new live chat message, lead, notification or website visitor, each its own sound. Turn each kind on or off and press **Hear it** to try it. The speaker button at the top of every page turns all sounds on or off. Sounds start after your first click on the page, and nothing plays for your own actions.
+
+> Tip: the full table of every alert and every role is docs/alerts/matrix.md in the code.
+
+## Alerts by email
+
+Staff alerts that are not urgent come together in one email at most once an hour, with everything since the last one; urgent ones still come on their own.
+
+Admins (release 50): only what needs you now comes by email at once: a card dispute (opened, or its evidence due soon), a failed payment on a confirmed booking, card payments paused, a security alert (the site down, a car at a pound or leaving Canada), documents to review for a pickup within 2 hours, an approval that waits for you, a request to book that no salesperson holds after 2 hours, a booked live interview and any To do marked urgent. Everything else is in the bell at once and in **one email at 7:00 am**: how many of each type, one line per kind with its link ("and 3 more like it"). No alert, no email. Your morning, end of day, weekly and search digests are lines in it too.
+
+- To get one kind by email as it happens, open **Settings** > **My profile**, Notifications, and switch **Email** on for it. Switch it off again to put it back in the 7:00 email.
+- A kind you switched off before stays off: no email and no line.
+- **Change how often** (Hourly digest, Daily digest (07:00) or Off) still changes the summary email.
+
+## One alert per booking moment (release 35)
+- A car not back gets one alert per booking and return time, for example "CC-10077 not back: due 5:00 pm, renter reminded, return check-in not started", with **Call** and **Open**. It goes to the Admins, the person on the return job and Fleet, each once.
+- What we send the renter about a booking is in the booking''s activity, not an alert of its own.
+- The renter''s overdue reminders wait 15 minutes after the return time (Program settings, late chase grace) and stop once staff press **Returning now**, the return job starts, or the tracker shows the car at our location.
+- Alerts held by your quiet hours arrive as one summary when they end, grouped by kind, newest first; each stays in the list with its own link.
+', 'Alerts: the bell and your phone', 'Every alert for you in one list, the buttons on a phone alert, quiet hours, focus mode, and which alerts staff get.',
+  'The bell at the top of the menu opens **Alerts**: every alert for you, newest first, with the number not yet read. The same alerts reach your phone when phone alerts are on. Nothing to set up.
+
+## The list
+
+1. Press the bell. **All**, **Unread** or **Urgent** narrows the list.
+2. Press an alert to open its page; it is marked read. **Mark read** or **Mark all read** clears without opening.
+3. **Snooze 30 min** on an urgent alert: it comes again in 30 minutes and is not passed on meanwhile.
+
+Red dot: urgent and unread. Black dot: unread.
+
+## What alerts you
+
+| Group | Alerts |
+| --- | --- |
+| Leads | New renter lead (form, phone number box, game claim, live chat), request typed and not sent, new owner lead and unfinished application, visitor turning Hot |
+| Bookings | Confirmed, going out, back, closed, no-show (urgent), cancelled, offer sent, viewed, accepted and about to expire, extension asked or paid, change asked or applied, deposit released, insurer booking with no claim number |
+| Money | Payment of $500 or more, refund, deposit hold failed and card declined at pickup (urgent), owner debit failed (urgent), investor money, the 9 pm cash summary |
+| Field work | Job assigned, started, finished, running late (urgent), checklist incomplete, fuel or km off at return |
+| Documents | Licence to review, agreement signed, agreement not signed 2 hours before pickup (urgent), insurance proof missing 24 hours before |
+| Customers | Reviews (3 stars or less urgent), complaint words in chat, texts or emails, account deletion asked (urgent), unsubscribes and STOP (in Alerts only) |
+| Fleet | Tracker offline, left the zone or Ontario, speeding, driving after the return time, battery (urgent), service due (in Alerts only), car paused or unpublished |
+| Owners and investors | Owner gives notice (urgent), owner banking changed (urgent), investor signed |
+| System | Admin sign-in from a new device or country (urgent), many failed sign-ins (urgent), deploy finished or failed, usage over 80% and data health (in Alerts only) |
+| Staff and hiring | Academy lessons, quizzes failed twice, certified; Sales late or idle in their hours; new applicant and AI interview done with its outcome (for your information), live call booked (also a To-do), interview call reminders (the morning of, an hour before the first call, 10 minutes before each), link expired, offer accepted; townhall reminders (the day before, the morning of, an hour and 15 minutes before) |
+| Wins | First booking of a car, record day or week, an owner''s first payout, the month''s totals on the 1st |
+| Briefs | 8 am morning brief, 9 pm evening wrap; an urgent alert nobody opened |
+
+Also a line for each important message sent to a renter, owner or investor (late notices and the return-time notice are urgent).
+
+## Buttons on a phone alert
+
+- **Call**: opens your phone''s dialer with the lead''s or renter''s number (the Quo app if it handles your calls).
+- **Send offer**, **Approve** or **Decline**, **Mark picked up**: open the booking where you do it. Nothing is decided from the lock screen.
+- **Snooze 30 min** on urgent alerts.
+
+## Who gets what
+
+- Customer service, Sales and Fleet get their function''s alerts while on duty (Live chat, Live visitors or Texts open in the last 15 minutes), and what is assigned to them. Field staff get their jobs. Each gets a morning brief of their own work at 8 am.
+- An urgent alert a team member did not open in 15 minutes goes to the next person on duty, then to you after another 15.
+- More than 5 alerts of one kind in 10 minutes reach the phone once, as a group; each stays in the list.
+- Test and verification accounts never get alerts, and a test address never makes one.
+
+## Settings
+
+**Alerts** > **Settings**:
+
+1. **Phone alerts**: turn them on for this device, choose the topics, or keep a different choice on this device only.
+2. **Quiet hours** (9 pm to 8 am unless you change them): normal alerts wait until they end. Urgent alerts always come.
+3. **Focus mode** for 1 or 3 hours: only urgent alerts reach your phone; the rest wait in the list.
+4. **Which alerts staff get**: each kind on or off, and urgent, normal or digest.
+5. **Sounds in this browser**: an open tab plays a short sound for a new live chat message, lead, notification or website visitor, each its own sound. Turn each kind on or off and press **Hear it** to try it. The speaker button at the top of every page turns all sounds on or off. Sounds start after your first click on the page, and nothing plays for your own actions.
+
+> Tip: the full table of every alert and every role is docs/alerts/matrix.md in the code.
+
+## Alerts by email
+
+Staff alerts that are not urgent come together in one email at most once an hour, with everything since the last one; urgent ones still come on their own.
+
+Admins (release 50): only what needs you now comes by email at once: a card dispute (opened, or its evidence due soon), a failed payment on a confirmed booking, card payments paused, a security alert (the site down, a car at a pound or leaving Canada), documents to review for a pickup within 2 hours, an approval that waits for you, a request to book that no salesperson holds after 2 hours, a booked live interview and any To do marked urgent. Everything else is in the bell at once and in **one email at 7:00 am**: how many of each type, one line per kind with its link ("and 3 more like it"). No alert, no email. Your morning, end of day, weekly and search digests are lines in it too.
+
+- To get one kind by email as it happens, open **Settings** > **My profile**, Notifications, and switch **Email** on for it. Switch it off again to put it back in the 7:00 email.
+- A kind you switched off before stays off: no email and no line.
+- **Change how often** (Hourly digest, Daily digest (07:00) or Off) still changes the summary email.
+
+## One alert per booking moment (release 35)
+- A car not back gets one alert per booking and return time, for example "CC-10077 not back: due 5:00 pm, renter reminded, return check-out not started", with **Call** and **Open**. It goes to the Admins, the person on the return job and Fleet, each once.
+- What we send the renter about a booking is in the booking''s activity, not an alert of its own.
+- The renter''s overdue reminders wait 15 minutes after the return time (Program settings, late chase grace) and stop once staff press **Returning now**, the return job starts, or the tracker shows the car at our location.
+- Alerts held by your quiet hours arrive as one summary when they end, grouped by kind, newest first; each stays in the list with its own link.
+',
+  '<p class="gd-p">The bell at the top of the menu opens <b class="gd-ui">Alerts</b>: every alert for you, newest first, with the number not yet read. The same alerts reach your phone when phone alerts are on. Nothing to set up.</p><section class="gd-task" id="alerts-the-bell-and-your-phone-the-list" data-gd-task><h2 class="gd-h2">The list</h2><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">Press the bell. <b class="gd-ui">All</b>, <b class="gd-ui">Unread</b> or <b class="gd-ui">Urgent</b> narrows the list.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t">Press an alert to open its page; it is marked read. <b class="gd-ui">Mark read</b> or <b class="gd-ui">Mark all read</b> clears without opening.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t"><b class="gd-ui">Snooze 30 min</b> on an urgent alert: it comes again in 30 minutes and is not passed on meanwhile.</div></li></ol></div><p class="gd-p">Red dot: urgent and unread. Black dot: unread.</p></section><section class="gd-task" id="alerts-the-bell-and-your-phone-what-alerts-you" data-gd-task><h2 class="gd-h2">What alerts you</h2><div class="gd-tablewrap" tabindex="0" role="region" aria-label="Table"><table class="gd-table"><thead><tr><th scope="col">Group</th><th scope="col">Alerts</th></tr></thead><tbody><tr><td>Leads</td><td>New renter lead (form, phone number box, game claim, live chat), request typed and not sent, new owner lead and unfinished application, visitor turning Hot</td></tr><tr><td>Bookings</td><td>Confirmed, going out, back, closed, no-show (urgent), cancelled, offer sent, viewed, accepted and about to expire, extension asked or paid, change asked or applied, deposit released, insurer booking with no claim number</td></tr><tr><td>Money</td><td>Payment of $500 or more, refund, deposit hold failed and card declined at pickup (urgent), owner debit failed (urgent), investor money, the 9 pm cash summary</td></tr><tr><td>Field work</td><td>Job assigned, started, finished, running late (urgent), checklist incomplete, fuel or km off at return</td></tr><tr><td>Documents</td><td>Licence to review, agreement signed, agreement not signed 2 hours before pickup (urgent), insurance proof missing 24 hours before</td></tr><tr><td>Customers</td><td>Reviews (3 stars or less urgent), complaint words in chat, texts or emails, account deletion asked (urgent), unsubscribes and STOP (in Alerts only)</td></tr><tr><td>Fleet</td><td>Tracker offline, left the zone or Ontario, speeding, driving after the return time, battery (urgent), service due (in Alerts only), car paused or unpublished</td></tr><tr><td>Owners and investors</td><td>Owner gives notice (urgent), owner banking changed (urgent), investor signed</td></tr><tr><td>System</td><td>Admin sign-in from a new device or country (urgent), many failed sign-ins (urgent), deploy finished or failed, usage over 80% and data health (in Alerts only)</td></tr><tr><td>Staff and hiring</td><td>Academy lessons, quizzes failed twice, certified; Sales late or idle in their hours; new applicant and AI interview done with its outcome (for your information), live call booked (also a To-do), interview call reminders (the morning of, an hour before the first call, 10 minutes before each), link expired, offer accepted; townhall reminders (the day before, the morning of, an hour and 15 minutes before)</td></tr><tr><td>Wins</td><td>First booking of a car, record day or week, an owner&#39;s first payout, the month&#39;s totals on the 1st</td></tr><tr><td>Briefs</td><td>8 am morning brief, 9 pm evening wrap; an urgent alert nobody opened</td></tr></tbody></table></div><p class="gd-p">Also a line for each important message sent to a renter, owner or investor (late notices and the return-time notice are urgent).</p></section><section class="gd-task" id="alerts-the-bell-and-your-phone-buttons-on-a-phone-alert" data-gd-task><h2 class="gd-h2">Buttons on a phone alert</h2><ul class="gd-ul"><li><b class="gd-ui">Call</b>: opens your phone&#39;s dialer with the lead&#39;s or renter&#39;s number (the Quo app if it handles your calls).</li><li><b class="gd-ui">Send offer</b>, <b class="gd-ui">Approve</b> or <b class="gd-ui">Decline</b>, <b class="gd-ui">Mark picked up</b>: open the booking where you do it. Nothing is decided from the lock screen.</li><li><b class="gd-ui">Snooze 30 min</b> on urgent alerts.</li></ul></section><section class="gd-task" id="alerts-the-bell-and-your-phone-who-gets-what" data-gd-task><h2 class="gd-h2">Who gets what</h2><ul class="gd-ul"><li>Customer service, Sales and Fleet get their function&#39;s alerts while on duty (Live chat, Live visitors or Texts open in the last 15 minutes), and what is assigned to them. Field staff get their jobs. Each gets a morning brief of their own work at 8 am.</li><li>An urgent alert a team member did not open in 15 minutes goes to the next person on duty, then to you after another 15.</li><li>More than 5 alerts of one kind in 10 minutes reach the phone once, as a group; each stays in the list.</li><li>Test and verification accounts never get alerts, and a test address never makes one.</li></ul></section><section class="gd-task" id="alerts-the-bell-and-your-phone-settings" data-gd-task><h2 class="gd-h2">Settings</h2><p class="gd-p"><b class="gd-ui">Alerts</b> &gt; <b class="gd-ui">Settings</b>:</p><div class="gd-stepblock"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t"><b class="gd-ui">Phone alerts</b>: turn them on for this device, choose the topics, or keep a different choice on this device only.</div></li><li><span class="gd-n" aria-hidden="true">2</span><div class="gd-t"><b class="gd-ui">Quiet hours</b> (9 pm to 8 am unless you change them): normal alerts wait until they end. Urgent alerts always come.</div></li><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t"><b class="gd-ui">Focus mode</b> for 1 or 3 hours: only urgent alerts reach your phone; the rest wait in the list.</div></li><li><span class="gd-n" aria-hidden="true">4</span><div class="gd-t"><b class="gd-ui">Which alerts staff get</b>: each kind on or off, and urgent, normal or digest.</div></li><li><span class="gd-n" aria-hidden="true">5</span><div class="gd-t"><b class="gd-ui">Sounds in this browser</b>: an open tab plays a short sound for a new live chat message, lead, notification or website visitor, each its own sound. Turn each kind on or off and press <b class="gd-ui">Hear it</b> to try it. The speaker button at the top of every page turns all sounds on or off. Sounds start after your first click on the page, and nothing plays for your own actions.</div></li></ol></div><aside class="gd-box"><span class="gd-lbl">Tip</span><div>the full table of every alert and every role is docs/alerts/matrix.md in the code.</div></aside></section><section class="gd-task" id="alerts-the-bell-and-your-phone-alerts-by-email" data-gd-task><h2 class="gd-h2">Alerts by email</h2><p class="gd-p">Staff alerts that are not urgent come together in one email at most once an hour, with everything since the last one; urgent ones still come on their own.</p><p class="gd-p">Admins (release 50): only what needs you now comes by email at once: a card dispute (opened, or its evidence due soon), a failed payment on a confirmed booking, card payments paused, a security alert (the site down, a car at a pound or leaving Canada), documents to review for a pickup within 2 hours, an approval that waits for you, a request to book that no salesperson holds after 2 hours, a booked live interview and any To do marked urgent. Everything else is in the bell at once and in <b class="gd-ui">one email at 7:00 am</b>: how many of each type, one line per kind with its link (&quot;and 3 more like it&quot;). No alert, no email. Your morning, end of day, weekly and search digests are lines in it too.</p><ul class="gd-ul"><li>To get one kind by email as it happens, open <b class="gd-ui">Settings</b> &gt; <b class="gd-ui">My profile</b>, Notifications, and switch <b class="gd-ui">Email</b> on for it. Switch it off again to put it back in the 7:00 email.</li><li>A kind you switched off before stays off: no email and no line.</li><li><b class="gd-ui">Change how often</b> (Hourly digest, Daily digest (07:00) or Off) still changes the summary email.</li></ul></section><section class="gd-task" id="alerts-the-bell-and-your-phone-one-alert-per-booking-moment-release-35" data-gd-task><h2 class="gd-h2">One alert per booking moment (release 35)</h2><ul class="gd-ul"><li>A car not back gets one alert per booking and return time, for example &quot;CC-10077 not back: due 5:00 pm, renter reminded, return check-out not started&quot;, with <b class="gd-ui">Call</b> and <b class="gd-ui">Open</b>. It goes to the Admins, the person on the return job and Fleet, each once.</li><li>What we send the renter about a booking is in the booking&#39;s activity, not an alert of its own.</li><li>The renter&#39;s overdue reminders wait 15 minutes after the return time (Program settings, late chase grace) and stop once staff press <b class="gd-ui">Returning now</b>, the return job starts, or the tracker shows the car at our location.</li><li>Alerts held by your quiet hours arrive as one summary when they end, grouped by kind, newest first; each stays in the list with its own link.</li></ul></section>');
 select app.guide_release_section('va', 'your-workday', 'chapter', 'start-here', 'Every function works the same way: start on To do, take the oldest task, finish it, and check Today for pickups and returns. The menu keeps your own work first, then the screens of your function in a few groups.
 
 ## The menu
