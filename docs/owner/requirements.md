@@ -6210,9 +6210,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An owner's dashboard shows current km and next service for each car; a test covers the due alert.
 
 ### REQ-642 No proof of card coverage means the Protection Plan is charged
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: No car is released until a Coverage Option is confirmed (0770 handover blocker "coverage", app.booking_before_write); a card-coverage renter without confirmed proof switches to the Protection Plan through the 0890 coverage switch, which adds the charge; 5720 marks card_proof_confirmed so the booking page offers the switch at once. Checked Dec 6 sweep.
+- Test: supabase/tests/50_coverage_proof.sql; supabase/tests/99_r35u_coverage_switch.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Since he doesn't have proof for credit card coverage, then he has to be charged for a protection plan."
 - Rule: A renter who chose their own card coverage but has no proof of it is charged the Protection Plan.
@@ -6336,9 +6336,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An e2e crawl finds no disabled primary button without its reason text.
 
 ### REQ-656 Approved IDs stay viewable
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: Built in r48 (3071): web/src/server/actions/doc-view.ts docViewOpen and door ops_read doc_view open a reviewed licence, selfie or proof page at any status (approved or rejected), for the staff who review documents, never an owner; each view is written to audit_log (action document_view). Checked Dec 6 sweep.
+- Test: supabase/tests/99_r48ops_checkin_id.sql
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "Why can’t I view IDs after I already reviewed them and approved them?"
 - Rule: A licence or ID image stays viewable to Admin and the reviewing role after approval or rejection; each view is logged.
