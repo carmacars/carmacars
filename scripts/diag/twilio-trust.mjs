@@ -1,9 +1,43 @@
-// read only: Trust Hub policies, end-user types and existing bundles/profiles of the account
+// REQ-729: files CarmaCars' Twilio Trust Hub Primary Customer Profile (business) so Twilio will sell a phone number.
+// Abbas approved it on Dec 6 (decision card). Idempotent: reuses the profile named "CarmaCars primary profile".
+// Prints sids, statuses and Twilio's error texts only; never the personal or business values.
 const sid = (process.env.TWILIO_ACCOUNT_SID ?? '').trim(), tok = (process.env.TWILIO_AUTH_TOKEN ?? '').trim();
-const h = { authorization: `Basic ${Buffer.from(`${sid}:${tok}`).toString('base64')}` };
-const g = async (u) => { const r = await fetch(`https://trusthub.twilio.com/v1/${u}`, { headers: h }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
-const pol = await g('Policies'); console.log('policies', pol.s, JSON.stringify((pol.j.results ?? []).map((p) => ({ sid: p.sid, name: p.friendly_name }))));
-const prof = await g('CustomerProfiles'); console.log('profiles', prof.s, JSON.stringify((prof.j.results ?? []).map((p) => ({ sid: p.sid, name: p.friendly_name, status: p.status, policy: p.policy_sid }))));
-const eut = await g('EndUserTypes'); console.log('endusertypes', eut.s, JSON.stringify((eut.j.end_user_types ?? []).map((t) => ({ sid: t.sid, name: t.friendly_name, fields: (t.fields ?? []).map((f) => f.machine_name) }))));
-for (const p of pol.j.results ?? []) console.log('policy', p.friendly_name, JSON.stringify(p.requirements));
-const reg = await fetch('https://numbers.twilio.com/v2/RegulatoryCompliance/Bundles', { headers: h }); const rj = await reg.json().catch(() => ({})); console.log('bundles', reg.status, JSON.stringify((rj.results ?? []).map((b) => ({ sid: b.sid, name: b.friendly_name, status: b.status, country: b.iso_country }))));
+const auth = { authorization: `Basic ${Buffer.from(`${sid}:${tok}`).toString('base64')}` };
+const TH = 'https://trusthub.twilio.com/v1';
+const form = (o) => new URLSearchParams(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+const call = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { ...auth, ...(body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) }, body: body ? form(body) : undefined }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
+const POLICY = 'RNdfbf3fae0e1107f8aded0e7cead80bf5'; // Primary Customer Profile (business)
+const say = (k, r) => console.log(k, r.s, r.j.sid ?? '', r.j.status ?? '', r.j.code ? `code ${r.j.code}: ${r.j.message}` : '');
+
+const list = await call(`${TH}/CustomerProfiles?PageSize=50`);
+let profile = (list.j.results ?? []).find((p) => p.friendly_name === 'CarmaCars primary profile');
+if (profile) {
+  console.log('existing profile', profile.sid, profile.status);
+  const ev = await call(`${TH}/CustomerProfiles/${profile.sid}/Evaluations`);
+  console.log('evaluations', ev.s, JSON.stringify((ev.j.results ?? []).slice(0, 1).map((x) => ({ status: x.status, results: (x.results ?? []).filter((r) => r.passed === false).map((r) => ({ f: r.friendly_name, fields: (r.fields ?? []).filter((f) => !f.passed).map((f) => `${f.object_field}: ${f.failure_reason}`) })) }))));
+  process.exit(0);
+}
+const pol = await call(`${TH}/Policies/${POLICY}`);
+console.log('policy', pol.s, pol.j.friendly_name ?? pol.j.message);
+if (pol.s !== 200) process.exit(1);
+
+const biz = await call(`${TH}/EndUsers`, 'POST', { FriendlyName: 'CarmaCars business', Type: 'customer_profile_business_information', Attributes: {
+  business_name: '18122211 Canada Inc.', business_identity: 'direct_customer', business_type: 'Corporation', business_industry: 'AUTOMOTIVE',
+  business_registration_identifier: 'DUNS', business_registration_number: '249196312', business_regions_of_operation: ['CANADA'],
+  website_url: 'https://carmacars.ca', social_media_profile_urls: '' } });
+say('business end user', biz);
+const rep = await call(`${TH}/EndUsers`, 'POST', { FriendlyName: 'CarmaCars authorized rep', Type: 'authorized_representative_1', Attributes: {
+  first_name: 'Abbas', last_name: 'Al-Mashita', email: 'rent@carmacars.ca', phone_number: '+12893125991', business_title: 'Director', job_position: 'Director' } });
+say('rep end user', rep);
+const addr = await call(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Addresses.json`, 'POST', { CustomerName: '18122211 Canada Inc.', Street: '2967 Dundas St W, Unit 208B', City: 'Toronto', Region: 'ON', PostalCode: 'M6P 1Z2', IsoCountry: 'CA', FriendlyName: 'CarmaCars address' });
+say('address', addr);
+const doc = await call(`${TH}/SupportingDocuments`, 'POST', { FriendlyName: 'CarmaCars business address', Type: 'customer_profile_address', Attributes: { address_sids: addr.j.sid } });
+say('address document', doc);
+const prof = await call(`${TH}/CustomerProfiles`, 'POST', { FriendlyName: 'CarmaCars primary profile', Email: 'rent@carmacars.ca', PolicySid: POLICY });
+say('profile', prof);
+if (!prof.j.sid) process.exit(1);
+for (const [k, o] of [['business', biz], ['rep', rep], ['document', doc]]) say(`assign ${k}`, await call(`${TH}/CustomerProfiles/${prof.j.sid}/EntityAssignments`, 'POST', { ObjectSid: o.j.sid }));
+const ev = await call(`${TH}/CustomerProfiles/${prof.j.sid}/Evaluations`, 'POST', { PolicySid: POLICY });
+console.log('evaluation', ev.s, ev.j.status, JSON.stringify((ev.j.results ?? []).filter((r) => r.passed === false).map((r) => ({ f: r.friendly_name, fields: (r.fields ?? []).filter((f) => !f.passed).map((f) => `${f.object_field}: ${f.failure_reason}`) }))));
+if (ev.j.status === 'compliant') say('submit', await call(`${TH}/CustomerProfiles/${prof.j.sid}`, 'POST', { Status: 'pending-review' }));
+else console.log('not submitted: evaluation not compliant');
