@@ -8950,5 +8950,17 @@
     "done_when": "both partners can sign one document from the shared login and the document shows both names.",
     "proof": "supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents",
     "test": "supabase/tests/99_company_doc_cosign.sql"
+  },
+  {
+    "id": "REQ-782",
+    "title": "The academy and every guide match what release train 2 changed",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 5",
+    "owner_quote": "\"Make sure the academy and guides are updated btw eh\" (Dec 5, 06:41 UTC). Brief: the staff academy (courses, quizzes) and every guide (Guide me flows, help docs, owner and staff guides) are brought up to date with everything in release/train2: calls and texts, staff extensions, Airwallex cards, partner inventory, Gemini studio, co-signing company documents, sounds, visitor map, settings cleanup, insurer edits, owner override, and the role agents, which must also pass the academy.",
+    "rule": "every staff-facing or owner-facing change on a release train has its guide chapter and its academy section in the same train.",
+    "done_when": "each change on release/train2 that a staff member, Admin, field worker or owner sees has a guide chapter and an academy section with a quiz, and the academy and guide checks pass.",
+    "proof": "docs/guides/src/guides/train2.py, docs/guides/content/*.json, supabase/migrations/6000_req782_academy_train2.sql",
+    "test": "web/src/features/academy/r50.test.ts, web/src/features/guides/markdown.test.ts, supabase/tests/99_req782_academy_train2.sql"
   }
 ]
