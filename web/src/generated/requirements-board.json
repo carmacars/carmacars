@@ -2156,7 +2156,7 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3725)",
   "done_when": "a new Sales user sends an offer in under one minute on a phone with no help, and the e2e test covers the flow.",
-  "reason": "",
+  "reason": "Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
   "test": ""
  },
  {
@@ -7670,6 +7670,36 @@
   "test": "supabase/tests/99_req800_overlap_override.sql, web/src/features/api-access/tools.test.ts"
  },
  {
+  "id": "REQ-810",
+  "title": "Klarna and Afterpay at checkout once payment account provider activates them",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "not started",
+  "asked": "Dec 6",
+  "done_when": "each method shows on, unavailable or pending in the payment account provider, and every active one is offered at checkout for the rental payment.",
+  "reason": "GAP (waits for the payment account provider to activate the methods for a Canadian business; /mnt/project-files/payment-account-provider/gap-list-2026-12-06.md)",
+  "test": ""
+ },
+ {
+  "id": "REQ-811",
+  "title": "Dispute evidence goes to the payment account provider through the API",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "not started",
+  "asked": "Dec 6",
+  "done_when": "an Admin submits a dispute pack and payment account provider shows the evidence on that dispute.",
+  "reason": "GAP",
+  "test": ""
+ },
+ {
+  "id": "REQ-812",
+  "title": "Each payment account provider payment carries the booking's facts for fraud checks and disputes",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6",
+  "done_when": "an intent created for a booking holds order.type car_rental with the booking line and the renter, and a payment still goes through when the details cannot be read or are refused.",
+  "reason": "",
+  "test": "supabase/tests/99_req741_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
+ },
+ {
   "id": "REQ-808",
   "title": "The model's name sits behind the first photo of every car, and an Admin can set the word",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -7698,6 +7728,46 @@
   "done_when": "a code text to the phone service line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.",
   "reason": "migrations/6140_req814_automated_senders.sql, migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts",
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
+ },
+ {
+  "id": "REQ-815",
+  "title": "SEO pages are organized visual data layouts, not a wall of questions",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 05:58",
+  "done_when": "CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.",
+  "reason": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections....",
+  "test": ""
+ },
+ {
+  "id": "REQ-827",
+  "title": "SEO pages never put text past the side of the screen",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 08:02",
+  "done_when": "seo-overflow.mjs prints 0 problems in CI and against the live site, and every Almash brand runs almash-seo-overflow the same way.",
+  "reason": "web/src/styles/core.css (on the SEO and car pages long words and web addresses wrap; phone tables share the width, labelled tables of 3+ columns stack as one card per row), web/src/features/seo/viz/Viz.tsx VizSources (site names, not raw addresses), web/src/features/seo/kit/Ki...",
+  "test": "web/tests/lint/seo-overflow.mjs (every SEO page shape from the sitemaps at 375 and 1440, again with a 90-letter word added, and no table scrolling sideways on a phone), in the ci.yml e2e job and in verify.yml against carmacars.ca after each deploy"
+ },
+ {
+  "id": "REQ-824",
+  "title": "A quiet blog on every business except PiggyBank, human in voice, linking the other businesses",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 07:05",
+  "done_when": "/notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.",
+  "reason": "migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)",
+  "test": "web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts"
+ },
+ {
+  "id": "REQ-825",
+  "title": "Rental companies in the US and Canada find CarmaCars and sign up as partners",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 07:10",
+  "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
+  "reason": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
+  "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
  },
  {
   "id": "REQ-820",
@@ -7780,26 +7850,6 @@
   "test": "web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)"
  },
  {
-  "id": "REQ-815",
-  "title": "SEO pages are organized visual data layouts, not a wall of questions",
-  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
-  "asked": "Dec 6 05:58",
-  "done_when": "CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.",
-  "reason": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections....",
-  "test": ""
- },
- {
-  "id": "REQ-825",
-  "title": "Rental companies in the US and Canada find CarmaCars and sign up as partners",
-  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
-  "asked": "Dec 6 07:10",
-  "done_when": "the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.",
-  "reason": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
-  "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)"
- },
- {
   "id": "REQ-826",
   "title": "Menus balanced across CarmaCars and the Almash brands",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -7810,16 +7860,6 @@
   "test": ""
  },
  {
-  "id": "REQ-830",
-  "title": "The live chat contact prompt waits, can be dismissed, and is never hidden",
-  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "done",
-  "asked": "Dec 6 2026 09:15 (self-heal alert \"Error spike on /staff/sales-leads/[id]\": \"The system was busy and nothing was changed\"; \"also review this and any other error that may be there\")",
-  "done_when": "after the deploy the lead page opens fast, no \"busy\" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.",
-  "reason": "",
-  "test": "supabase/tests/99_r50_heal.sql"
- },
- {
   "id": "REQ-829",
   "title": "Pages and jobs that fail with \"busy\" or on a duplicate heal themselves, and the lead page stops filling the pool",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
@@ -7828,5 +7868,15 @@
   "done_when": "after the deploy the lead page opens fast, no \"busy\" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.",
   "reason": "",
   "test": "supabase/tests/99_r50_heal.sql"
+ },
+ {
+  "id": "REQ-830",
+  "title": "The live chat contact prompt waits, can be dismissed, and is never hidden",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "done",
+  "asked": "Dec 6 04:29",
+  "done_when": "a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.",
+  "reason": "",
+  "test": ""
  }
 ]
