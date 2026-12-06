@@ -58,6 +58,8 @@ FAIL=0
 step() { local name="$1"; shift; if "$@" > "$LOGS/$name.log" 2>&1; then echo "  ok    $name"; else echo "  FAIL  $name  (tail of $LOGS/$name.log)"; tail -n 12 "$LOGS/$name.log" | sed 's/^/        /'; FAIL=1; fi; }
 
 echo "== gates (CI: fast)"
+# CI builds the emails before the text and notification-map gates (ci.yml); without them both fail on a missing catalogue.
+step emails node emails/build.mjs
 step text scripts/check-text.sh
 step migrations node scripts/check-migrations.mjs
 step date-safe node scripts/check-date-safe.mjs --base "$BASEREF"
