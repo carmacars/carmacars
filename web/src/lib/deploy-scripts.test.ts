@@ -114,3 +114,11 @@ test('every file the deploy copies beside an Edge Function exists (a dead-code s
   const missing = copied.filter((p) => { try { readFileSync(join(ROOT, p)); return false; } catch { return true; } });
   assert.deepEqual(missing, []);
 });
+
+test('the deploy builds the emails from emails/src before it loads them (the built templates are not committed)', () => {
+  const sh = readFileSync(join(ROOT, 'scripts/deploy/supabase.sh'), 'utf8');
+  const build = sh.indexOf('node build.mjs'), load = sh.indexOf('email-templates-sql.mjs" "$off"');
+  assert.ok(build > 0 && load > build, 'templates() runs emails/build.mjs, then loads');
+  const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  assert.equal(ci.split('uses: actions/checkout@v4').length - 1, ci.split('run: node emails/build.mjs').length - 1, 'every CI job builds the emails after checkout');
+});
