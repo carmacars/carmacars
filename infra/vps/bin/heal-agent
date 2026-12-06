@@ -58,7 +58,12 @@ do_action() { # name -> prints the result, returns 0 when it worked
       local n
       n=$(dbq -c "select count(pg_terminate_backend(pid)) from pg_stat_activity where state in ('idle in transaction', 'idle in transaction (aborted)') and state_change < now() - interval '10 minutes' and pid <> pg_backend_pid()") \
         || { echo "the database did not answer"; return 1; }
-      echo "ended $n idle connections" ;;
+      # REQ-829: a page read stuck over 60 s holds one of the pool's slots (the lead page did, REQ-805), so the pool fills and
+      # every page says "busy". Cancel it (a cancel, never a terminate): the database undoes that one statement and nothing is left half done.
+      local c
+      c=$(dbq -c "select count(pg_cancel_backend(pid)) from pg_stat_activity where usename = 'authenticator' and state = 'active' and query_start < now() - interval '60 seconds' and pid <> pg_backend_pid()") \
+        || { echo "ended $n idle connections; the database did not answer about slow queries"; return 1; }
+      echo "ended $n idle connections, cancelled $c queries running over 60 s" ;;
     rollback_web)
       local prev cur cron
       prev=$(cat "$W/previous-tag" 2>/dev/null || true); cur=$(grep -s '^WEB_IMAGE_TAG=' "$W/.env" | cut -d= -f2 || true)
