@@ -46,7 +46,9 @@ git rev-parse --verify -q "$BASEREF" >/dev/null || { echo "no such train branch:
 LOGS="${PREFLIGHT_LOGS:-/tmp/preflight-$$}"; mkdir -p "$LOGS"
 WT="$LOGS/tree"
 git worktree add -q --detach "$WT" HEAD || exit 2
-cleanup() { cd "$ROOT"; pkill -f "$WT/web/scripts/serve.mjs" 2>/dev/null; [ "$KEEP" = 1 ] || git worktree remove --force "$WT" 2>/dev/null; }
+# serve.mjs runs as "node scripts/serve.mjs" from $WT/web, so match it by working directory, not by path.
+stop_serve() { for p in $(pgrep -f "scripts/serve.mjs"); do case "$(readlink "/proc/$p/cwd")" in "$WT"*) pkill -P "$p"; kill "$p";; esac; done 2>/dev/null; }
+cleanup() { cd "$ROOT"; stop_serve; [ "$KEEP" = 1 ] || git worktree remove --force "$WT" 2>/dev/null; }
 trap cleanup EXIT
 
 echo "== preflight: $(git rev-parse --short HEAD) merged with $BASEREF ($(git rev-parse --short "$BASEREF")), $(date -u +%F\ %H:%M) UTC, logs in $LOGS"
@@ -107,6 +109,7 @@ if [ "$E2E" = 1 ] && [ -n "${E2EF// /}" ]; then
   echo "== browser tests on the real build: $E2EF"
   ( cd web && cp .env.example .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && npm run -s cf:build > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or Worker build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
   if [ "$E2E" = 1 ]; then
+    if curl -s -o /dev/null http://localhost:3000/robots.txt; then echo "  FAIL  e2e: port 3000 is already serving (another run's serve.mjs); stop it first"; FAIL=1; fi
     ( cd web && (node scripts/serve.mjs > "$LOGS/serve.log" 2>&1 &) ; for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 1; done )
     for proj in phone-375 desktop-1440; do
       ( cd web && npx playwright test --project "$proj" --max-failures=20 $E2EF > "$LOGS/e2e-$proj.log" 2>&1 )
