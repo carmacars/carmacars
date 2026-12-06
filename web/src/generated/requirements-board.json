@@ -7700,6 +7700,16 @@
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
  },
  {
+  "id": "REQ-820",
+  "title": "Changing fees or coverage on a booking never makes the price jump",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 01:44",
+  "done_when": "the database test covers daily, weekly and monthly bookings through every coverage switch and a fee change and reset, and the dialogs show the breakdown.",
+  "reason": "migrations/6170_req820_fee_add_refused.sql, web/src/features/protection/model.ts (totalText), web/src/features/money/BookingFees.tsx (suggestText)",
+  "test": "supabase/tests/99_pricing_fee_rules.sql (REQ-820 section)"
+ },
+ {
   "id": "REQ-821",
   "title": "No black screen before the homepage logo animation",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
