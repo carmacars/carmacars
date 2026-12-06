@@ -7264,3 +7264,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: approved the GTA event promos at 5% (REQ-669, Dec 5) and the 8 announced event dates (decision card Dec 6 04:58 UTC). The 2027 Honda Indy moved to Markham (Aug 13 to 15) and the page still named Exhibition Place.
 - Rule: when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.
 - Done when: Admin > Event pages > Edit saves a new venue, address and coordinates, and the Honda Indy page shows Markham.
+### REQ-805 The lead page opens fast (Admin and staff)
+- Status: done
+- Proof: supabase/migrations/6100_req805_lead_page_speed.sql (person_phone, person_sessions read by index, the duplicates list builds no full lead rows); on a local database with 300 000 calls and texts, 100 000 chats and 50 000 leads the lead page reads fell from 5.4 s to 0.45 s
+- Test: supabase/tests/99_req805_person_reads.sql
+- Asked: Dec 6 2026 04:44 (staff bug list: BR-460 lead profile click; the cold load of /admin/sales-leads/<id> timed 3.8 s to first byte, 8.6 s loaded)
+- Owner: staff bug reports BR-454, BR-457, BR-460 (Darren P) and the Dec 6 timing check; no direct quote
+- Rule: a lead page never reads whole tables per page view: a lookup by the person's keys uses an index, and the duplicates list shows only what it shows.
+- Done when: /admin/sales-leads/<id> and /staff/sales-leads/<id> load in under 2 s cold on production.
