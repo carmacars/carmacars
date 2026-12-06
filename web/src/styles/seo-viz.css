@@ -66,8 +66,11 @@
 .vz-more__body { display: grid; gap: var(--s-2); font-size: var(--fs-sm); color: var(--text-2); min-width: 0; }
 .vz-more__body > p { margin: 0; }
 .vz-card .table-scroll { border-radius: var(--ui-r-tile); }
+
 .vz-card table.data { font-size: var(--fs-sm); }
-.vz-sources { margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
+.vz-sources { margin: 0; display: grid; gap: 0.15rem; font-size: var(--fs-xs); color: var(--text-2); }
+.vz-sources__title { font-weight: 600; color: var(--text); }
+.vz-sources dd { margin: 0; }
 
 /* bars: the label, a pill track, the value */
 .vz-bars, .vz-cols { margin: 0; display: grid; gap: var(--s-2); min-width: 0; }

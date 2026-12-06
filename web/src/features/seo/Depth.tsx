@@ -1,7 +1,7 @@
 import { Faq } from '@/components/Faq';
 import { Ico, isKitIcon } from './kit/icons';
 import { LuggageFit } from './LuggageFit';
-import { VizChart, VizChips, VizGauge, VizSpecs, VizStats, VizSwatches, VizTimeline } from './viz/Viz';
+import { VizChart, VizChips, VizGauge, VizSources, VizSpecs, VizStats, VizSwatches, VizTimeline } from './viz/Viz';
 import type { DepthSection, DepthStat, DepthText } from './depth';
 import { SECTION_ICON } from './vehicle-sections';
 
@@ -33,7 +33,7 @@ export function DepthSections({ d, look = 'hub', faq = false }: { d: DepthText; 
       )}
       <div className="vz-board">{d.sections.map((s) => <Card key={s.id} s={s} />)}</div>
       {faq && d.faq.length > 0 && <section className={look === 'hub' ? 'car-sec landing__sec' : 'vp-sec'} aria-labelledby="h-depth-faq"><h2 className={look === 'hub' ? 'd2' : 'd3'} id="h-depth-faq">Questions</h2><Faq items={d.faq} compact /></section>}
-      {d.attributions.length > 0 && <p className="vz-sources" data-testid="depth-sources">Sources: {d.attributions.join('; ')}.</p>}
+      {d.attributions.length > 0 && <VizSources items={d.attributions} />}
     </div>
   );
 }
@@ -86,9 +86,9 @@ function Card({ s }: { s: DepthSection }) {
 
 function Table({ t, label }: { t: NonNullable<DepthSection['table']>; label: string }) {
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
+    <div className="table-scroll vz-table" tabIndex={0} role="region" aria-label={label}>
       <table className="data data--min"><thead><tr>{t.head.map((x) => <th key={x} scope="col">{x}</th>)}</tr></thead>
-        <tbody>{t.rows.map((r, n) => <tr key={n}>{r.map((x, k) => (k === 0 ? <th key={k} scope="row">{x}</th> : <td key={k}>{x}</td>))}</tr>)}</tbody></table>
+        <tbody>{t.rows.map((r, n) => <tr key={n}>{r.map((x, k) => (k === 0 ? <th key={k} scope="row">{x}</th> : <td key={k} data-label={t.head[k] ?? ''}>{x}</td>))}</tr>)}</tbody></table>
     </div>
   );
 }

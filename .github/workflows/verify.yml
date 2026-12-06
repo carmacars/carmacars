@@ -134,6 +134,13 @@ jobs:
           head -1 "$RUNNER_TEMP/seo.txt" | sed 's/^/::notice title=seo::/'
           tail -n 12 "$RUNNER_TEMP/seo.txt" | sed 's/^/::notice title=seo::/'
           if [ "$status" != 0 ]; then echo "::warning title=seo::the live SEO audit found problems (see the notices)"; fi
+      - name: No SEO page runs off the side of the screen, with live data (REQ-815; seo-overflow.mjs against carmacars.ca)
+        if: always()
+        continue-on-error: true
+        run: |
+          status=0; BASE_URL=https://carmacars.ca node tests/lint/seo-overflow.mjs --per-shape 2 > "$RUNNER_TEMP/overflow.txt" 2>&1 || status=$?
+          head -1 "$RUNNER_TEMP/overflow.txt" | sed 's/^/::notice title=seo overflow::/'
+          if [ "$status" != 0 ]; then tail -n +2 "$RUNNER_TEMP/overflow.txt" | head -n 20 | sed 's/^/::error title=seo overflow::/'; fi
       - name: Report and screenshots into Supabase Storage (deploy-reports)
         if: always()
         run: |

@@ -833,6 +833,28 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 
 /* ---------- r49 polish (the reels' rules; docs/blueprint/00-overview.md section 11, rules 9 to 18) ---------- */
 /* headlines break evenly (no lone word on the last line); body copy avoids orphans */
+/* REQ-815 follow-up (Abbas Dec 6: text "floods off the side of the screen ... should never happen"): on the SEO and car pages a
+   long word, web address or code breaks inside its box instead of widening it. `anywhere` also lowers the box's smallest width,
+   so one long address can no longer widen a grid column past the screen (a 1fr column grows to its widest unbroken word: a
+   sources line of web addresses pushed the 2025 Silverado page 31px past a phone). Scoped to these pages because portal flex
+   rows need break-word (r48 squished text, below). Tables keep whole words and scroll inside .table-scroll.
+   tests/lint/seo-overflow.mjs checks every SEO page shape at 375 and 1440, with and without a long word added to the text. */
+/* :not(#\#) lifts the rule over the components' own break-word lines (a component class plus a tag) without !important */
+:is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) :is(h1, h2, h3, h4, p, li, dt, dd, figcaption, summary, blockquote, caption):not(#\#) { overflow-wrap: anywhere; }
+/* phones, same pages: a table fits the screen instead of scrolling sideways (a scrolled table reads as text cut off at the
+   edge). Its columns share the width and wrap at spaces (a word breaks only when it cannot fit a line, never "$109.2 8"); the 8rem column floor below is for portal tables. */
+@media (max-width: 47.99rem) {
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) :is(td, th) { min-width: 0; overflow-wrap: break-word; padding-inline: 0.4rem; }
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
+  /* a table of three or more columns whose cells carry their column name (data-label) stacks: one small card per row, its
+     first cell the title, every other cell "Column: value" */
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) { overflow: visible; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(table, tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
+}
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }
 /* prices, totals and counters keep their width as the digits change (no jiggle) */

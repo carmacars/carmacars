@@ -73,14 +73,14 @@ export function KitPrices({ cards, fine }: { cards: PriceCard[]; fine?: string }
   );
 }
 
-/** A comparison table; `us` is the column (from 1) that is ours. Scrolls sideways on a phone. */
+/** A comparison table; `us` is the column (from 1) that is ours. On a phone each row stacks as a card, each cell labelled with its column (core.css). */
 export function KitCompare({ caption, head, rows, us = 1 }: { caption: string; head: string[]; rows: string[][]; us?: number }) {
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={caption} data-testid="kit-compare">
       <table className="sk-compare">
         <caption className="vh">{caption}</caption>
         <thead><tr>{head.map((h, i) => <th key={h} scope="col" className={i === us ? 'is-us' : undefined}>{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i} className={i === us ? 'is-us' : undefined}>{c}</td>))}</tr>)}</tbody>
+        <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i} className={i === us ? 'is-us' : undefined} data-label={head[i] ?? ''}>{c}</td>))}</tr>)}</tbody>
       </table>
     </div>
   );

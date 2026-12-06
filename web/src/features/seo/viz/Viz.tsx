@@ -128,3 +128,26 @@ export function VizChips({ links, label }: { links: Array<{ href: string; label:
     {links.length > 10 && <details className="vz-more"><summary>All {links.length}</summary><ul className="vz-chips">{links.slice(8).map(chip)}</ul></details>}
     {links.length > 8 && links.length <= 10 && <ul className="vz-chips">{links.slice(8).map(chip)}</ul>}</nav>;
 }
+
+/** The sources under a board. A source given as a web address prints as its site name (nhtsa.gov), never the raw address: a
+ *  long address is one unbreakable word and pushed the page past the screen edge on phones (Dec 6, REQ-815). One line per
+ *  label, sites in order, repeats dropped. */
+export function VizSources({ items }: { items: string[] }) {
+  const by = new Map<string, string[]>();
+  for (const raw of items) {
+    const m = /^([^:]{1,60}):\s*(.+)$/.exec(raw.trim());
+    const labelled = m?.[1] && m[2] && !/^https?$/i.test(m[1]) ? { label: m[1].trim(), text: m[2].trim() } : null;
+    const label = labelled?.label ?? 'Data';
+    const text = labelled?.text ?? raw.trim();
+    let shown = text;
+    if (/^https?:\/\//i.test(text)) { try { shown = new URL(text).hostname.replace(/^www\./, ''); } catch { /* not an address: keep the text */ } }
+    const list = by.get(label) ?? by.set(label, []).get(label)!;
+    if (!list.includes(shown)) list.push(shown);
+  }
+  return (
+    <dl className="vz-sources" data-testid="depth-sources">
+      <dt className="vz-sources__title">Sources</dt>
+      {[...by].map(([label, list]) => <dd key={label}><b>{label}:</b> {list.join(', ')}</dd>)}
+    </dl>
+  );
+}
