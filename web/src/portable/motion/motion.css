@@ -72,8 +72,10 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 .mo-draw { display: block; overflow: visible; }
 .mo-draw__stroke { fill: none; stroke-width: var(--mo-draw-width, 1.4); stroke-linejoin: round; stroke-linecap: round; opacity: 0; }
 /* design-allow: the logo's line drawing is a once-a-session brand moment (1.5 s), not a control */
-html[data-mo-draw="play"] .mo-draw__stroke { opacity: 1; stroke-dasharray: 1; stroke-dashoffset: 1; animation: mo-draw var(--mo-draw-ms, 1400ms) var(--mo-ease) forwards, mo-out 300ms var(--mo-ease) calc(var(--mo-draw-ms, 1400ms) + 250ms) forwards; }
-html[data-mo-draw="play"] .mo-draw__fill { opacity: 0; animation: mo-fade var(--mo-slow) var(--mo-ease-out) calc(var(--mo-draw-ms, 1400ms) - 100ms) forwards; } /* design-allow: starts after the drawing */
+html[data-mo-draw="play"] .mo-draw__stroke { opacity: 1; stroke-dasharray: 1; stroke-dashoffset: 1; }
+html[data-mo-draw="play"][data-mo-go] .mo-draw__stroke { animation: mo-draw var(--mo-draw-ms, 1400ms) var(--mo-ease) forwards, mo-out 300ms var(--mo-ease) calc(var(--mo-draw-ms, 1400ms) + 250ms) forwards; }
+html[data-mo-draw="play"] .mo-draw__fill { opacity: 0; }
+html[data-mo-draw="play"][data-mo-go] .mo-draw__fill { animation: mo-fade var(--mo-slow) var(--mo-ease-out) calc(var(--mo-draw-ms, 1400ms) - 100ms) forwards; } /* design-allow: starts after the drawing */
 @keyframes mo-out { to { opacity: 0; } }
 
 /* ---------------------------------------------------------------- drive-off (a cut-out car leaves its frame) */
