@@ -49,7 +49,7 @@ export function CoverageSwitch({ x }: { x: SwitchState }) {
           {open === 'plan' && !x.is_offer && <details><summary className="link small">Set the plan&apos;s price for this booking (customer service or an Admin)</summary>
             <div className="field"><label className="label" htmlFor="cs-price">Plan price before HST ($), for example for the days left</label>
               <input className="input input--sm" id="cs-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} data-testid="cs-price" /></div></details>}
-          <label className="check" htmlFor="cs-notify"><input id="cs-notify" type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> <span>Email the renter what changed</span></label>
+          <label className="check" htmlFor="cs-notify"><input id="cs-notify" type="checkbox" role="switch" className="switch" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> <span>Email the renter what changed</span></label>
           <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={() => go(open)} data-testid="cs-go">{pending ? 'Switching' : open === 'plan' ? 'Switch to the Protection Plan' : 'Switch to card coverage'}</button>
             <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setOpen(null); setMsg(null); }}>Cancel</button></div>
         </div>)}

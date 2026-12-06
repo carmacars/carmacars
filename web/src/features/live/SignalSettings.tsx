@@ -50,13 +50,13 @@ export function SignalSettings({ initial }: { initial: SignalSettingsData }) {
           <NumField id="ss-warm" label="Warm from" value={cfg.warm_score} onChange={(v) => setCfg({ ...cfg, warm_score: v ?? 0 })} />
           <NumField id="ss-strong" label="Strong signal from (points)" value={cfg.strong_weight} onChange={(v) => setCfg({ ...cfg, strong_weight: v ?? 0 })} />
           <NumField id="ss-medium" label="Medium signal from (points)" value={cfg.medium_weight} onChange={(v) => setCfg({ ...cfg, medium_weight: v ?? 0 })} />
-          <label className="check small"><input type="checkbox" checked={cfg.notify_hot} onChange={(e) => setCfg({ ...cfg, notify_hot: e.target.checked })} /><span>Alert staff on Live visitors when a visitor turns hot (in the page; on the desktop only for those who turned on desktop alerts in Live chat, and never in the site check&apos;s quiet hours)</span></label>
-          <label className="check small"><input type="checkbox" checked={cfg.discount_enabled} onChange={(e) => setCfg({ ...cfg, discount_enabled: e.target.checked })} /><span>Staff may send a discount code from Live visitors</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={cfg.notify_hot} onChange={(e) => setCfg({ ...cfg, notify_hot: e.target.checked })} /><span>Alert staff on Live visitors when a visitor turns hot (in the page; on the desktop only for those who turned on desktop alerts in Live chat, and never in the site check&apos;s quiet hours)</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={cfg.discount_enabled} onChange={(e) => setCfg({ ...cfg, discount_enabled: e.target.checked })} /><span>Staff may send a discount code from Live visitors</span></label>
           <NumField id="ss-pct" label="Discount (%)" value={cfg.discount_percent} onChange={(v) => setCfg({ ...cfg, discount_percent: v ?? 0 })} />
           <NumField id="ss-cap" label="At most off a booking ($)" value={cfg.discount_max_cents === null ? null : cfg.discount_max_cents / 100} onChange={(v) => setCfg({ ...cfg, discount_max_cents: v === null ? null : Math.round(v * 100) })} />
           <NumField id="ss-days" label="Valid for (days)" value={cfg.discount_valid_days} onChange={(v) => setCfg({ ...cfg, discount_valid_days: v ?? 1 })} />
           <NumField id="ss-daily" label="Codes a day per person" value={cfg.discount_daily_cap} onChange={(v) => setCfg({ ...cfg, discount_daily_cap: v ?? 0 })} />
-          <label className="check small"><input type="checkbox" checked={cfg.discount_cs} onChange={(e) => setCfg({ ...cfg, discount_cs: e.target.checked })} /><span>Customer service may send codes too (Admins and Sales always may)</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={cfg.discount_cs} onChange={(e) => setCfg({ ...cfg, discount_cs: e.target.checked })} /><span>Customer service may send codes too (Admins and Sales always may)</span></label>
           <div className="field ss-wide"><label className="label" htmlFor="ss-dmsg">Discount message ({'{code}'}, {'{percent}'}, {'{valid_until}'} and {'{first_name_sp}'} are filled in)</label>
             <textarea id="ss-dmsg" className="input" rows={2} maxLength={600} value={cfg.discount_message} onChange={(e) => setCfg({ ...cfg, discount_message: e.target.value })} /></div>
         </fieldset>
@@ -71,11 +71,11 @@ export function SignalSettings({ initial }: { initial: SignalSettingsData }) {
               <fieldset className="ss-rule__fs" disabled={!can}>
                 <legend className="vh">{r.label}</legend>
                 <div className="ss-rule__top">
-                  <label className="check"><input type="checkbox" checked={r.enabled} onChange={(e) => set(r.code, { enabled: e.target.checked })} aria-label={`${r.label}: on`} /><b>{r.label}</b></label>
+                  <label className="check"><input type="checkbox" role="switch" className="switch" checked={r.enabled} onChange={(e) => set(r.code, { enabled: e.target.checked })} aria-label={`${r.label}: on`} /><b>{r.label}</b></label>
                   <NumField id={`w-${r.code}`} label="Points" value={r.weight} onChange={(v) => set(r.code, { weight: v ?? 0 })} />
                 </div>
                 <p className="small muted">{r.explain}</p>
-                <label className="check small"><input type="checkbox" checked={!!r.alert_on_own} data-testid={`alert-own-${r.code}`} onChange={async (e) => {
+                <label className="check small"><input type="checkbox" role="switch" className="switch" checked={!!r.alert_on_own} data-testid={`alert-own-${r.code}`} onChange={async (e) => {
                   const on = e.target.checked; setRules((rs) => rs.map((x) => (x.code === r.code ? { ...x, alert_on_own: on } : x)));
                   const res = await opsAct('live_signal_alert_save', { code: r.code, alert_on_own: on });
                   setMsg(res.ok ? `${r.label}: ${on ? 'alerts on its own now' : 'no longer alerts on its own'}.` : res.message);

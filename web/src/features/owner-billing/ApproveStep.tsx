@@ -54,7 +54,7 @@ export function InvoiceChoice({ uid, label, v, set, hstBps, children, testId, al
   return (
     <fieldset className="stack ob-choice" data-testid={testId}>
       <legend className="vh">{label}</legend>
-      <label className="check" htmlFor={`${uid}-on`}><input type="checkbox" id={`${uid}-on`} checked={v.on} onChange={(e) => set({ ...v, on: e.target.checked })} data-testid={`${testId}-on`} /><span><b>{label}</b></span></label>
+      <label className="check" htmlFor={`${uid}-on`}><input type="checkbox" role="switch" className="switch" id={`${uid}-on`} checked={v.on} onChange={(e) => set({ ...v, on: e.target.checked })} data-testid={`${testId}-on`} /><span><b>{label}</b></span></label>
       {v.on && (<>
         {children}
         {v.action !== 'none' && <div className="field-row">
@@ -203,7 +203,7 @@ function StandardApprove({ plan, owner, isTest, hstBps, insuranceHst = false }: 
                 <InvoiceChoice uid={`${id}-fl`} label="First and last month" v={s.first_last} hstBps={hstBps} testId="approve-inv-first-last" allowNone noHst={!insuranceHst} set={(x) => upd(c.vehicle_id, { first_last: x, fl: x.action === 'none' ? s.fl : x.amount })} />
                 {!s.first_last.on && <p className="small muted" data-testid="approve-first-last-later">First and last month: nothing is invoiced until you decide (Admin &gt; Today asks for it).</p>}
                 <InvoiceChoice uid={`${id}-rg`} label="Registration fee" v={s.registration} hstBps={hstBps} testId="approve-inv-registration" noHst={!insuranceHst} set={(x) => upd(c.vehicle_id, { registration: x })}>
-                  {insuranceHst && <label className="check" htmlFor={`${id}-rg-hst`}><input type="checkbox" id={`${id}-rg-hst`} checked={s.registration.hst} onChange={(e) => upd(c.vehicle_id, { registration: { ...s.registration, hst: e.target.checked } })} /><span>Add HST</span></label>}
+                  {insuranceHst && <label className="check" htmlFor={`${id}-rg-hst`}><input type="checkbox" role="switch" className="switch" id={`${id}-rg-hst`} checked={s.registration.hst} onChange={(e) => upd(c.vehicle_id, { registration: { ...s.registration, hst: e.target.checked } })} /><span>Add HST</span></label>}
                 </InvoiceChoice>
                 {plan.trackers_available
                   ? <InvoiceChoice uid={`${id}-tr`} label="Tracker install (its own invoice)" v={s.tracker} hstBps={hstBps} testId="approve-inv-tracker" set={(x) => upd(c.vehicle_id, { tracker: x })} />
