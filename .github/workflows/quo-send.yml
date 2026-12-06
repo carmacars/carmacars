@@ -1,0 +1,41 @@
+name: quo-send
+
+# REQ-832: sends a batch of short texts from the CarmaCars Quo line (scripts/deploy/quo-send.mjs). Runs only when started by hand
+# and never on a push. Dry run unless "send" is yes. Skips US numbers, any text with an email address or phone number (REQ-613),
+# booking CC-10597 and any number texted or that texted us in the last 48 hours (read from Quo). Logs show the last 4 digits of a number only.
+on:
+  workflow_dispatch:
+    inputs:
+      messages:
+        description: 'JSON array of {to, content, booking?}'
+        required: true
+      send:
+        description: 'yes to send; anything else is a dry run'
+        default: 'no'
+      from:
+        description: 'Our Quo number (E.164); optional when the workspace has one number'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Send the batch
+        env:
+          QUO_API_KEY: ${{ secrets.QUO_API_KEY }}
+          MESSAGES: ${{ inputs.messages }}
+          SEND: ${{ inputs.send }}
+          FROM: ${{ inputs.from }}
+        run: |
+          if [ -z "$QUO_API_KEY" ]; then echo "::error::The repository secret QUO_API_KEY is not set"; exit 1; fi
+          args=(--messages "$MESSAGES" --send "$SEND")
+          if [ -n "$FROM" ]; then args+=(--from "$FROM"); fi
+          node --experimental-strip-types --no-warnings scripts/deploy/quo-send.mjs "${args[@]}"
