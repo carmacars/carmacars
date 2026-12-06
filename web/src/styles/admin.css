@@ -161,6 +161,7 @@ a.ad-tile:hover { border-color: var(--black); }
 .ad-err { font-size: var(--fs-xs); color: var(--red-700); margin-left: var(--s-2); }
 .ad-btn--danger { background: var(--red-600); border-color: var(--red-600); }
 .ad-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
+.ad-more .ad-actions .btn { white-space: nowrap; } /* a staff row's actions in a narrow table cell: one line each, the table scrolls (squish scan, Dec 6) */
 .ad-inline { display: grid; gap: var(--s-2); }
 
 /* booking review */

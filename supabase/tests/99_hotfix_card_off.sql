@@ -177,3 +177,6 @@ select test.eq('every function of 3650 runs with pg_temp last on its search_path
              'renter_etransfer_state', 'etransfer_report_renter', 'etransfer_decide', 'door', 'api_call'))
         or (n.nspname = 'public' and p.proname like 'server_card%') or (n.nspname = 'public' and p.proname like 'server_renter_etransfer%'))
       and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')), 0::bigint);
+
+-- leave the processor as the migration set it: 99_req741_airwallex (and any later file) reads the row in force
+update program_settings set card_provider = 'airwallex';
