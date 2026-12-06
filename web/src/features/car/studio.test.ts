@@ -119,7 +119,7 @@ test('r38: a long model name fits the wall panel: smaller, or two lines, never w
   for (const m of svg.matchAll(/textLength="(\d+)"/g)) assert.ok(Number(m[1]) <= LETTER_MAX);
 });
 
-// REQ-446 (6080): the word behind a car's first photo: the Admin's own word wins; an AMG GT with a trim letter reads GTC
+// REQ-446 (6120): the word behind a car's first photo: the Admin's own word wins; an AMG GT with a trim letter reads GTC
 test('coverName: an own word wins; the trim letter of an AMG GT joins it; other trims stay out', () => {
   assert.equal(coverName({ override: ' gtc ', model: 'AMG GT', trim: 'C' }), 'GTC');
   assert.equal(coverName({ model: 'AMG GT', trim: 'C' }), 'GTC');

@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     await kickDriveImportIfDue().catch(() => false);
     // r48 O (3080): the cutouts of real cars for the decorative sections and the home hero (a couple a run, made once)
     const k = await runSiteCutoutsNow({ max: 2, deadlineMs: 15_000 }).catch((e) => ({ made: 0, failed: 0, skipped: undefined, errors: [String(e).slice(0, 200)] }));
-    // REQ-446 (6080): the existing covers drawn again with their model's name behind the car (a couple a run)
+    // REQ-446 (6120): the existing covers drawn again with their model's name behind the car (a couple a run)
     const cn = await runCoverNamesNow({ max: 2, deadlineMs: 15_000 }).catch((e) => ({ checked: 0, redrawn: 0, failed: 0, errors: [String(e).slice(0, 200)] }));
     // REQ-367 (5813): a few listing originals kept as 2000 px WebP (sharp on our server)
     const sh = await runPhotoShrinkNow({ max: 4, deadlineMs: 10_000 }).catch((e) => ({ shrunk: 0, failed: 0, saved_bytes: 0, skipped: undefined, errors: [String(e).slice(0, 200)] }));

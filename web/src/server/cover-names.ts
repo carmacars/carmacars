@@ -9,7 +9,7 @@ import { cleanAdjust, recomposeStudio } from '@/features/listing/recompose';
 import { VARIANT_WIDTHS } from '@/features/listing/worker';
 import { COVER_SHOT, r48CoverRoomPath } from '@/features/listing/r48';
 
-// REQ-446 (6080): every existing cover (the first photo, the side view) drawn again with its model's name behind the car. The cover
+// REQ-446 (6120): every existing cover (the first photo, the side view) drawn again with its model's name behind the car. The cover
 // is drawn from its kept car (the keyed car, else its cropped cutout) with no new image call, exactly as staff's "Move the car"
 // does (recompose.ts), and the car's own room becomes its plate, so the cards' matte (server/site-cutouts.ts) carries the name too.
 // Called by the listing worker's door every few minutes, a couple of covers a run. A cover whose word is already right is only marked.

@@ -131,7 +131,7 @@ export interface WorkerDeps {
   now?(): number;
   /** r41 (2530): the vision model's answer on where the plates are (plate-auto.ts prompt), behind the marks' gate (the
    *  day's free AI share); null: the model may not be asked now (the job waits an hour). */
-  /** REQ-446 (6080): the word and its sources for a car's cover lettering (Admin's own word, model, trim); null: the model alone. */
+  /** REQ-446 (6120): the word and its sources for a car's cover lettering (Admin's own word, model, trim); null: the model alone. */
   coverName?(vehicleId: string): Promise<string | null>;
   findPlates?(img: { bytes: Uint8Array; contentType: string; width: number; height: number; photoId: string }): Promise<{ data: unknown; model: string } | null>;
   /** r41 (2530): the automatic plate decision recorded (server_plate_auto_apply): applied, and the files a cover replaced. */

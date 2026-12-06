@@ -327,7 +327,7 @@ export function letteringName(model: string): string {
   while (words.length > 1 && words.join(' ').length > LETTER_NAME_MAX) words = words.slice(0, -1); // trailing words go first
   return words.join(' ').slice(0, LETTER_NAME_MAX).trim();
 }
-/** REQ-446 (6080): the word lettered behind a car's first photo. An Admin's own word wins (vehicles.lettering_name); else it is made
+/** REQ-446 (6120): the word lettered behind a car's first photo. An Admin's own word wins (vehicles.lettering_name); else it is made
  *  from the model, and the trim when the model alone is not enough (an AMG GT C is GTC, not AMG GT). */
 export function coverName(c: { override?: string | null; model?: string | null; trim?: string | null }): string {
   const own = (c.override ?? '').toUpperCase().replace(/[^A-Z0-9 &./+-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, LETTER_NAME_MAX);

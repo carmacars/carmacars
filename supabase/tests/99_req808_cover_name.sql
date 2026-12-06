@@ -1,7 +1,7 @@
--- 99: migration 6080 (REQ-446): the model's name behind the first photo. An Admin's own word (vehicles.lettering_name), the recompose
+-- 99: migration 6120 (REQ-446): the model's name behind the first photo. An Admin's own word (vehicles.lettering_name), the recompose
 -- door giving the cover's source and keeping its named room, and the cover redraw job's database side (due, save, mark).
 -- Fixtures start with "cvn"; no real names or plates.
-select test.suite('99 req446 cover name (6080)');
+select test.suite('99 req808 cover name (6120)');
 
 select test.mk_user('cvn_admin', 'admin');
 select test.mk_user('cvn_cs', 'va', 'cs');

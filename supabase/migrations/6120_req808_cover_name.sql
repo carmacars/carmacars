@@ -1,4 +1,4 @@
--- 6080 (REQ-446 follow-up, Abbas Dec 6): the model's name behind the first photo again, and fixed per car.
+-- 6120 (REQ-808, Abbas Dec 6): the model's name behind the first photo again, and fixed per car.
 -- The r48.4 studio composite (5080) drew every cover on one plain room, so the first photo lost its name (REQ-446: "the model
 -- of the car such as C CLASS is no longer in the background behind the car in the primary photo"). Now:
 --   1. vehicles.lettering_name: an Admin's own word for the car (the 2019 AMG GT C reads GTC); empty = from the model and trim.
@@ -8,7 +8,7 @@
 --   4. The cover redraw job (web server/cover-names.ts, from the listing door): public.cover_name_due / cover_name_save /
 --      cover_name_mark draw every existing cover again from its kept car (showroom.key, else its cropped cutout) with the name;
 --      a model, trim or lettering change clears the check (trigger), so the cover is drawn again within minutes.
--- Tests: supabase/tests/99_req446_cover_name.sql.
+-- Tests: supabase/tests/99_req808_cover_name.sql.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -24,7 +24,7 @@ end $$;
 -- ================================================================ 1. the car's own word
 alter table vehicles add column if not exists lettering_name text
   check (lettering_name is null or (btrim(lettering_name) <> '' and length(lettering_name) <= 18 and lettering_name ~ '^[A-Za-z0-9 &./+-]+$'));
-comment on column vehicles.lettering_name is 'REQ-446 (6080): the word lettered behind the car on its first photo, set by an Admin (GTC for an AMG GT C); null: made from the model and trim (web features/car/studio.ts coverName).';
+comment on column vehicles.lettering_name is 'REQ-446 (6120): the word lettered behind the car on its first photo, set by an Admin (GTC for an AMG GT C); null: made from the model and trim (web features/car/studio.ts coverName).';
 
 create function app.vehicle_cover_check_clear() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -84,13 +84,13 @@ begin
     'is_cover', ph.is_cover, 'lettering', jsonb_build_object('override', v.lettering_name, 'model', v.model, 'trim', v.trim));
 end $$;
 
-alter function app.photo_recompose_save(uuid, jsonb) rename to photo_recompose_save_pre6080;
+alter function app.photo_recompose_save(uuid, jsonb) rename to photo_recompose_save_pre6120;
 create function app.photo_recompose_save(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r jsonb; v_bg text := nullif(p ->> 'background', '');
 begin
   if v_bg is not null and v_bg !~ '^site/cutouts/room-[a-z0-9.-]+\.jpg$' then raise exception 'Unknown file' using errcode = '22023'; end if;
-  r := app.photo_recompose_save_pre6080(p_by, p);
+  r := app.photo_recompose_save_pre6120(p_by, p);
   if p ? 'named' then
     update vehicle_photos set showroom = coalesce(showroom, '{}'::jsonb) || jsonb_build_object('named', nullif(p ->> 'named', ''), 'named_checked', now())
                                          || case when v_bg is not null then jsonb_build_object('background', v_bg) else '{}'::jsonb end
@@ -98,9 +98,9 @@ begin
   end if;
   return r;
 end $$;
-select pg_temp.copy_grants('app.photo_recompose_save(uuid, jsonb)'::regprocedure, 'app.photo_recompose_save_pre6080(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.photo_recompose_save(uuid, jsonb)'::regprocedure, 'app.photo_recompose_save_pre6120(uuid, jsonb)'::regprocedure);
 
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6080;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6120;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare p_ jsonb := coalesce(p, '{}'::jsonb) - '_va';
@@ -110,9 +110,9 @@ begin
     perform app.door_begin(p_user, p_aal);
     return case p_name when 'vehicle_lettering_get' then app.vehicle_lettering_get(p_user, p_) else app.vehicle_lettering_set(p_user, p_) end;
   end if;
-  return app.door_pre6080(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6120(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6080(uuid, text, text, text, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6120(uuid, text, text, text, jsonb)'::regprocedure);
 
 -- ================================================================ 3. every existing cover drawn again with its name
 -- Due: a current side-view cover whose car is kept (the keyed car, else its cropped cutout) and that was not checked in the last day
@@ -171,13 +171,13 @@ begin
   perform app.listing_cache_refresh(array[ph.vehicle_id]);
   return jsonb_build_object('photo', ph.id, 'processed_path', v_path);
 end $$;
-comment on function public.cover_name_save(jsonb) is 'REQ-446 (6080): a cover drawn again with its model name on our server: the new file, the version before kept, the car''s own room as its plate (the cards'' matte is made again because the file changed).';
+comment on function public.cover_name_save(jsonb) is 'REQ-446 (6120): a cover drawn again with its model name on our server: the new file, the version before kept, the car''s own room as its plate (the cards'' matte is made again because the file changed).';
 
 do $$
 declare f text;
 begin
   foreach f in array array['public.cover_name_due(integer)', 'public.cover_name_get(uuid)', 'public.cover_name_mark(uuid, text)', 'public.cover_name_save(jsonb)', 'app.vehicle_lettering_get(uuid, jsonb)',
-                           'app.vehicle_lettering_set(uuid, jsonb)', 'app.photo_recompose_save_pre6080(uuid, jsonb)', 'app.door_pre6080(uuid, text, text, text, jsonb)'] loop
+                           'app.vehicle_lettering_set(uuid, jsonb)', 'app.photo_recompose_save_pre6120(uuid, jsonb)', 'app.door_pre6120(uuid, text, text, text, jsonb)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
