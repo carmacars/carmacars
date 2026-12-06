@@ -8964,7 +8964,7 @@
     "test": "web/tests/e2e/account-tools.spec.ts, top-bar.spec.ts (need the e2e server); web/src/features/guides/upkeep.test.ts"
   },
   {
-    "id": "REQ-799",
+    "id": "REQ-813",
     "title": "The bottom buttons stay pinned to the bottom of the screen on a phone",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
     "status": "in progress",

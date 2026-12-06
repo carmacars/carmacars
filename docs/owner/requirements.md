@@ -7147,7 +7147,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the top bar shows only the page buttons, the alerts bell and one Menu button. Sound, the assistant, Guide (the written guide and the Guide me walk-throughs as one button), Report a bug, Profile, Academy and Sign out are inside the Menu. What's new appears only while there is a release the person has not seen. Built once in the shared AccountMenu, so every portal gets it.
 - Done when: at 375 and 1440 wide, every portal's top bar has the Menu button and no Sound, What's new, Guide me or Sign out button of its own.
 
-### REQ-799 The bottom buttons stay pinned to the bottom of the screen on a phone
+### REQ-813 The bottom buttons stay pinned to the bottom of the screen on a phone
 - Status: in progress
 - Proof: web/src/styles/stuck.css (the Call button, the Stuck? prompt and the page's bottom room on a phone)
 - Test: GAP (browser check at 375 wide)
