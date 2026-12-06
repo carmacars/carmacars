@@ -53,3 +53,24 @@
   ::view-transition-group(mo-car-hero) { animation-duration: 280ms; animation-timing-function: var(--mo-ease); }
   ::view-transition-old(mo-car-hero), ::view-transition-new(mo-car-hero) { animation-duration: 280ms; animation-timing-function: var(--mo-ease); height: 100%; object-fit: cover; }
 }
+/* ---------------------------------------------------------------- the button reel (UI LAB 005): spotlight, magnetic pull, 3D press, progress, line draw.
+   Fine pointers and full motion only; Effects.tsx sets --mx and --my and the magnetic pull (translate, not transform). */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-motion="reduced"]) .btn:not(.btn--quiet)::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(7rem circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.28), transparent 70%); transition: opacity var(--mo-base) var(--mo-ease); }
+  html:not([data-motion="reduced"]) .btn--ghost:not(.on-dark *)::before { background: radial-gradient(7rem circle at var(--mx, 50%) var(--my, 50%), rgb(0 0 0 / 0.07), transparent 70%); }
+  html:not([data-motion="reduced"]) .btn:hover:not([disabled]):not([aria-disabled="true"])::before { opacity: 1; }
+  html:not([data-motion="reduced"]) .btn--primary { translate: var(--mag-x, 0) var(--mag-y, 0); }
+  /* the quiet button draws its underline in from the left */
+  html:not([data-motion="reduced"]) .btn--quiet { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0.75rem calc(100% - 0.55rem); background-size: 0 1.5px; transition: background-size var(--mo-base) var(--mo-ease), background var(--t-1), color var(--t-1), transform 160ms var(--ease-out); }
+  html:not([data-motion="reduced"]) .btn--quiet:hover:not([disabled]) { background-size: calc(100% - 1.5rem) 1.5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 3D press: a solid ledge under the primary button that the press squashes */
+  html:not([data-motion="reduced"]) .btn--primary:not([disabled]):not([aria-disabled="true"]):not(.btn--sm) { box-shadow: 0 3px 0 var(--red-800, #8f0d14); }
+  html:not([data-motion="reduced"]) .btn--primary:active:not([disabled]):not([aria-disabled="true"]):not(.btn--sm) { box-shadow: 0 0 0 var(--red-800, #8f0d14); translate: 0 3px; }
+  /* a working button: a thin bar sweeps along its foot (the spinner stays) */
+  html:not([data-motion="reduced"]) .btn[aria-busy="true"]::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 3px; opacity: 1; pointer-events: none;
+    background: linear-gradient(90deg, transparent, currentColor, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: mo-bar 1s linear infinite; }
+}
+@keyframes mo-bar { from { background-position: -50% 0; } to { background-position: 150% 0; } }

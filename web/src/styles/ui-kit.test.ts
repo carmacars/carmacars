@@ -18,7 +18,7 @@ function files(dir: string, ext: string, out: string[] = []): string[] {
 }
 
 // the rules allowed to shape a button by themselves: the round +/- steppers of the field portal and the ripple's dot
-const ALLOWED = [/\.fd-stepper \.btn\b/, /\.btn::after\b/];
+const ALLOWED = [/\.fd-stepper \.btn\b/, /\.btn::after\b/, /\.btn:not\(\.btn--quiet\)::before\b/];
 
 test('no stylesheet gives .btn its own corners (one button shape: styles/ui-kit.css)', () => {
   const bad: string[] = [];
