@@ -1,19 +1,12 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
+import { fail, me } from './common';
 
 // The Admin actions of the legal review (migration 0053): the Owners of the Title Schedule who sign with their own link,
 // and the signing officer's countersignature of an investment agreement. The database checks every one again.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 export async function addCosigner(ownerId: string, form: FormData): Promise<R<null>> {
   const name = String(form.get('name') ?? '').trim();

@@ -25,8 +25,6 @@ export interface SlotScene { slot: string; wide: SceneFrame; tall: SceneFrame; c
  *  the section stand-ins of slot-cars-data.ts are all drawn as side profiles; only the facing differs, and a cutout facing
  *  the other way is mirrored). A real car stands in only with its render of this angle, never another angle. */
 export const SAMPLE_SLOT_SHOT = 'left';
-/** The angle of the sample car of one section, or null for a slot with no sample car. */
-export const slotShot = (slot: string): string | null => (SLOT_CARS[slot] ? SAMPLE_SLOT_SHOT : null);
 
 /** The most cars the hero shows in turn. */
 export const HERO_MAX = 6;

@@ -284,9 +284,6 @@ export function studioLettering(name: string): { lines: Array<{ text: string; si
   const top = 300 + size; // below the logo, as the one line of 150 (its top at 300)
   return { lines: [{ text: a, size, length: len(a, size), y: top }, { text: b, size, length: len(b, size), y: top + Math.round(size * 1.08) }] };
 }
-
-/** The shot keys, in gallery order, with the listing shot type each stands for (as the sample cars use them). */
-export const STUDIO_SHOT_TYPE: Record<string, string> = { side: 'left', lead: 'front_left', rear34: 'rear_left', front: 'front', rear: 'rear', dash: 'dashboard', seats: 'front_seats', wheel: 'wheel' };
 /** The lettering behind the car: the model's name, as the sample cars show it (letters, digits, spaces and - & . / only). */
 export const studioName = (s: string) => s.toUpperCase().replace(/[^A-Z0-9 &./-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
 /** The longest name lettered behind a car (characters), so it stays big enough to read and fits the wall. */

@@ -103,6 +103,9 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -165,6 +168,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
+      - name: No new near-duplicate code (REQ-791, build a feature once; scripts/duplicates-allow.json only shrinks)
+        run: node ../scripts/check-duplicates.mjs
       - name: Poppler for the rasterized agreement test (blindspot/raster.test.ts)
         # Nov 11: apt-get update failed (exit 100) on the runners because of a broken third-party package list; only the
         # Ubuntu archive is used for this install, and it is retried
@@ -200,6 +205,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       - name: PostgreSQL 16 (preinstalled on the runner image; installed only if missing)
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
@@ -263,6 +271,9 @@ jobs:
         slice: [1, 2, 3, 4, 5, 6]   # slices
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       - name: PostgreSQL 16 (preinstalled on the runner image; installed only if missing)
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
@@ -296,6 +307,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       - uses: actions/download-artifact@v4
         with:
           pattern: db-results-*
@@ -344,6 +358,9 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       - uses: ./.github/actions/full-stack
         with:
           save-caches: ${{ matrix.project == 'phone-375' && matrix.shard == 1 }}
@@ -387,6 +404,9 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -423,6 +443,9 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       - uses: ./.github/actions/full-stack
       - name: Lighthouse (mobile; recorded)
         run: |
@@ -697,6 +720,9 @@ jobs:
       RUN: ${{ github.workspace }}/.github/ci-run.sh
     steps:
       - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
       # r36: the deploy's secrets from secrets/deploy.sops.yaml (SOPS, age) with the one secret SOPS_AGE_KEY; a GitHub secret
       # still set keeps its value until it is deleted (docs/runbooks/sops-secrets.md). No key or no file: nothing changes.
       - name: Secrets from the SOPS file

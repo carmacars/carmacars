@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
@@ -14,13 +14,13 @@ import { openAgreement } from '@/server/portal/agreement';
 import { submitDisputePack } from '@/server/agreements/dispute-pack';
 import { sha256Hex } from '@/server/links';
 import { proofKind } from '@/features/money/etransfer';
+import { fail } from './common';
 
 // The Agreement card of a booking (migration 0154): fill what the agreements are missing, an Admin's override of the
 // check-in check, resend the links of a version waiting, make the agreements again, the dispute evidence pack; and the
 // signer's signature on a new version (their link). The database checks who may do each.
 type R<T = null> = ActionResult<T>;
 const SR = { role: 'service_role' as const };
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 async function staff() {
   const user = await currentUser();

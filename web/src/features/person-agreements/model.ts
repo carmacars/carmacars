@@ -8,7 +8,6 @@ import { money, phone } from '../../lib/format.ts';
 import { FIELD_MD, INVESTMENT_MD, PERSON_AGREEMENTS_VERSION, VA_MD } from './source.generated.ts';
 
 export { PERSON_AGREEMENTS_VERSION };
-export type PersonKind = 'investment_agreement' | 'va_agreement' | 'field_agreement';
 export interface Company { legal_name: string | null; brand: string; address: string | null; email: string | null; phone: string | null; signing_officer_name: string | null; signing_officer_title: string | null }
 export interface InvestorFacts {
   investor: { id: string; legal_name: string; investor_type: string | null; address: string | null; email: string | null; phone: string | null; tax_resident_canada: boolean | null; tax_country: string | null; has_portal: boolean };

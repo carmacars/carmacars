@@ -1,21 +1,14 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { mergeParsed, parseClaimText, type Parsed } from '@/features/insurance/model';
+import { fail, me } from './common';
 
 // Insurance replacements (migration 5120), through the staff door (ops_do). The database decides who may do what (an
 // Admin, Finance or customer service; money: Finance or an Admin) and checks everything again; its refusal is shown as
 // written.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const PAGES = ['/admin/insurance-replacements', '/staff/insurance-replacements', '/admin/insurers', '/admin/bookings', '/staff/bookings'];
 
 export type InsuranceAction = 'insurer_rental_create' | 'insurer_rental_update' | 'insurer_rental_extend' | 'insurer_invoice_save' | 'insurer_invoice_send' | 'insurer_money' | 'draft_restore';

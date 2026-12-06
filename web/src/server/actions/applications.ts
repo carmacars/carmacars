@@ -1,19 +1,14 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
+import { fail, me } from './common';
 
 // The owner applications inbox (migration 0054): checks, notes, ask for something, approve, decline; and the owner's
 // answer from the owner portal. The database checks every one again.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 const refresh = (id: string) => { revalidatePath('/admin/applications'); revalidatePath(`/admin/applications/${id}`); revalidatePath('/admin'); };
 
 async function act(name: string, id: string, p: Record<string, unknown>): Promise<R<Record<string, unknown>>> {

@@ -64,6 +64,7 @@ export function check(root = ROOT) {
   const hits = [];
   const note = (rel, line, s) => hits.push(`${rel}:${line}: ${s.replace(/\s+/g, ' ').trim().slice(0, 140)}`);
   // 1. the emails as sent
+  if (root === ROOT && !existsSync(join(root, 'emails/catalogue.json'))) note('emails', 0, 'the emails are not built: run node emails/build.mjs first');
   for (const f of walk(join(root, 'emails/templates'), (n) => /\.(html|txt)$/.test(n))) {
     const rel = relative(root, f);
     if (allowed(rel)) continue;
