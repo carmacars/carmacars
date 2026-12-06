@@ -12,8 +12,13 @@ if (!num) {
   const local = (p.j.phone_number_prices ?? []).find((x) => x.number_type === 'local');
   console.log('price', JSON.stringify({ http: p.s, local }));
   if (!local || Number(local.current_price ?? local.base_price) > 3) { console.log('REFUSED: price unknown or above 3 a month'); process.exit(1); }
-  const av = (await j(`${api}/AvailablePhoneNumbers/CA/Local.json?AreaCode=647&VoiceEnabled=true&PageSize=5`)).j.available_phone_numbers ?? [];
-  console.log('available', av.length);
+  let av = [];
+  for (const q of ['AreaCode=647', 'AreaCode=416', 'AreaCode=437', 'AreaCode=289', 'AreaCode=905', 'InRegion=ON', '']) {
+    const r0 = await j(`${api}/AvailablePhoneNumbers/CA/Local.json?${q}&PageSize=5`);
+    av = r0.j.available_phone_numbers ?? [];
+    console.log('available', q || 'any', r0.s, av.length, r0.j.message ?? '');
+    if (av.length) break;
+  }
   if (!av.length) process.exit(1);
   const r = await j(`${api}/IncomingPhoneNumbers.json`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ PhoneNumber: av[0].phone_number, VoiceUrl: voice, VoiceMethod: 'POST', FriendlyName: 'CarmaCars extensions line' }) });
   console.log('buy', r.s, r.j.message ?? 'ok');
