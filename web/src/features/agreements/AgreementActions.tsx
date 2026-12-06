@@ -3,7 +3,7 @@ import { VinScan } from '@/features/vin/VinScan';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { InsurerSelect } from '@/features/insurers/InsurerSelect';
-import { agreementFill, agreementOverride, agreementRegenerate, agreementResend, disputePackBuild, disputePackSubmit } from '@/server/actions/agreements';
+import { agreementFill, agreementOverride, agreementRegenerate, agreementResend, disputePackBuild } from '@/server/actions/agreements';
 import { TypedInput } from '@/components/DateInput';
 import { MoreMenu, ToolItem, useTool } from '@/features/admin/MoreMenu';
 
@@ -104,7 +104,6 @@ export function AgreementActions({ booking, refresh, waiting, finance, disputes,
       </div>
       {disputes.map((d) => <p key={d.id} className="small" data-testid="dispute-pack">Dispute evidence pack: {d.status}{d.built_at ? `, built ${d.built_at.slice(0, 16).replace('T', ' ')}` : ''}{d.submitted_at ? `, submitted ${d.submitted_at.slice(0, 10)}` : ''}.
         {docBase && d.document_id && <> <a className="link" href={`${docBase}/${d.document_id}`} target="_blank" rel="noreferrer">Download</a></>}
-        {finance && d.status === 'staged' && <> <button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={() => act(() => disputePackSubmit(booking, d.id, refresh), 'Submitted to Stripe.')} data-testid="dispute-pack-submit">Submit to Stripe</button></>}
         {d.error && <span className="error"> {d.error}</span>}</p>)}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
     </div>

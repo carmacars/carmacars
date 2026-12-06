@@ -13,8 +13,8 @@ export function newNonce(): string {
 
 // Browser uploads straight to R2.
 const R2_UPLOADS = 'https://*.r2.cloudflarestorage.com';
-// REQ-689 (Dec 2026): Stripe (account closed) and Helcim (rejected) are off every live payment path, so their scripts and
-// frames are no longer allowed; past Stripe payments are read by our server only.
+// REQ-689 (Dec 2026): the old card processors are off every live payment path, so their scripts and
+// frames are no longer allowed.
 // REQ-741: Airwallex (the card processor since Dec 2026). Airwallex.js loads from static.airwallex.com and runs its Drop-in
 // (card, Apple Pay, Google Pay) in frames from checkout.airwallex.com; the sandbox hosts for a demo key. The browser never
 // calls api.airwallex.com with our key (our server does).
@@ -38,9 +38,10 @@ export interface CspOptions {
   calls?: string[];
 }
 
-/** The pages with a call in the site (r50, 5010): the staff and Admin portals, and a candidate's interview call. */
+/** The pages with a call in the site (r50, 5010): the staff and Admin portals, a candidate's interview call, and an
+ *  owner lead's call page (REQ-787, 6040: /meet/<token>). */
 export function callPage(path: string): boolean {
-  return /^\/(staff|admin)(\/|$)/.test(path) || /^\/call\//.test(path);
+  return /^\/(staff|admin)(\/|$)/.test(path) || /^\/call\//.test(path) || /^\/meet\//.test(path);
 }
 
 /** The origins of the media server's URL (wss://meet.example.ca -> wss and https of that host); none when unset or not secure. */
@@ -86,7 +87,7 @@ export function cspHeader(nonce: string, o: CspOptions = {}): string {
     `frame-ancestors ${o.frameAncestors ?? "'none'"}`,
     // phone alerts (migration 0300): the alerts service worker (/push-sw.js) and the web app manifest come from this
     // origin only. Both were already allowed (worker-src falls back to script-src, manifest-src to default-src); naming
-    // them keeps a future script-src origin (Stripe, Turnstile) from ever running a worker here.
+    // them keeps a future script-src origin (a card processor, Turnstile) from ever running a worker here.
     `worker-src 'self'`,
     `manifest-src 'self'`,
     `form-action 'self'`,

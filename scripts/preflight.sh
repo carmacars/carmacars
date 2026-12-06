@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# One command that gives a thread the result CI will give (REQ-783).
+#
+#   scripts/preflight.sh [--train <branch>] [--no-e2e] [--keep] [--db-only] [--files "99_a.sql 99_b.sql"]
+#
+# Run it before you send a branch head. What makes it match CI (Dec 5: tests passed on the branches and failed in CI):
+#   1. It tests the branch MERGED with the train (origin/<train>, default the newest release/* branch, else main), in a
+#      throwaway worktree. A branch is only ever tested alone otherwise, and run 9 broke where two branches meet
+#      (one branch's test, another branch's code). A merge conflict stops here, as it will in the train.
+#   2. Fresh database from every migration of the merged tree, then the base files (00_ to 98_), the way CI's db-base does
+#      (scripts/test.sh, timezone UTC, same Postgres 16). Never an older dump.
+#   3. The release files (99_) that the branch's changes touch (scripts/affected-tests.mjs, measured against the train, so
+#      the tests of OTHER branches that name what you changed run too), plus any you name with --files.
+#   4. The same cheap gates as CI's fast job (text, migrations, date-safe, notification map, services, requirements,
+#      release notes, guides, lint, types, unit tests).
+#   5. The browser tests those changes touch, at 375 and 1440, against the real Worker build and a local stack
+#      (the same web/scripts/local-db.sh, cf:build and serve.mjs the full-suite jobs use), not the dev server.
+# Output: PREFLIGHT PASSED or PREFLIGHT FAILED with the failing assertions and the log directory. Nothing is pushed.
+# The date: tests that read the clock are caught by check-date-safe; this script prints today's date so a failure that
+# differs from CI is read with it in mind (CI runs on the real date too).
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TRAIN=""; E2E=1; KEEP=0; DBONLY=0; EXTRA=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --train) TRAIN="$2"; shift 2 ;;
+    --no-e2e) E2E=0; shift ;;
+    --db-only) DBONLY=1; E2E=0; shift ;;
+    --keep) KEEP=1; shift ;;
+    --files) EXTRA="$2"; shift 2 ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+cd "$ROOT"
+git fetch -q origin 2>/dev/null || echo "warning: git fetch failed; using the refs you have"
+if [ -z "$TRAIN" ]; then
+  TRAIN="$(git for-each-ref --sort=-committerdate --format='%(refname:short)' 'refs/remotes/origin/release/*' | head -1 | sed 's|^origin/||')"
+  TRAIN="${TRAIN:-main}"
+fi
+BASEREF="origin/$TRAIN"
+git rev-parse --verify -q "$BASEREF" >/dev/null || { echo "no such train branch: $BASEREF" >&2; exit 2; }
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "commit your changes first: preflight tests what is committed" >&2; exit 2; }
+
+LOGS="${PREFLIGHT_LOGS:-/tmp/preflight-$$}"; mkdir -p "$LOGS"
+WT="$LOGS/tree"
+git worktree add -q --detach "$WT" HEAD || exit 2
+cleanup() { cd "$ROOT"; pkill -f "$WT/web/scripts/serve.mjs" 2>/dev/null; [ "$KEEP" = 1 ] || git worktree remove --force "$WT" 2>/dev/null; }
+trap cleanup EXIT
+
+echo "== preflight: $(git rev-parse --short HEAD) merged with $BASEREF ($(git rev-parse --short "$BASEREF")), $(date -u +%F\ %H:%M) UTC, logs in $LOGS"
+cd "$WT"
+if ! git merge --no-edit -q "$BASEREF" > "$LOGS/merge.log" 2>&1; then
+  echo "PREFLIGHT FAILED: merging $BASEREF conflicts. Merge it into your branch and resolve first."; git diff --name-only --diff-filter=U; exit 1
+fi
+FAIL=0
+step() { local name="$1"; shift; if "$@" > "$LOGS/$name.log" 2>&1; then echo "  ok    $name"; else echo "  FAIL  $name  (tail of $LOGS/$name.log)"; tail -n 12 "$LOGS/$name.log" | sed 's/^/        /'; FAIL=1; fi; }
+
+echo "== gates (CI: fast)"
+step text scripts/check-text.sh
+step migrations node scripts/check-migrations.mjs
+step date-safe node scripts/check-date-safe.mjs --base "$BASEREF"
+step notification-map node scripts/check-notification-map.mjs
+step services node scripts/check-services.mjs
+step requirements node scripts/check-requirements.mjs
+step release-notes node scripts/check-release-notes.mjs
+step change-guides node scripts/check-change-guides.mjs
+step guides-accuracy node scripts/check-guides-accuracy.mjs
+if [ "$DBONLY" = 0 ]; then
+  ( cd web && npm ci --no-audit --no-fund > "$LOGS/npm-ci.log" 2>&1 ) || { echo "  FAIL  npm ci"; FAIL=1; }
+  step lint bash -c 'cd web && npm run lint'
+  step typecheck bash -c 'cd web && npm run typecheck'
+  step unit bash -c 'cd web && npm run test:unit'
+fi
+
+PLAN="$LOGS/plan.json"
+node scripts/affected-tests.mjs --base "$BASEREF" > "$PLAN"
+DBF="$(node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(p.db.join(" "))' "$PLAN") $EXTRA"
+E2EF="$(node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(p.e2e.join(" "))' "$PLAN")"
+FULL="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).full)' "$PLAN")"
+[ "$FULL" = true ] && echo "NOTE: shared files changed ($(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).reasons.slice(0,3).join("; "))' "$PLAN")): also run ci.yml with full=true"
+
+echo "== database: fresh from every migration, base files, then ${DBF:-no} release files"
+export CARMACARS_TEST_TMP="$LOGS/pg"; mkdir -p "$CARMACARS_TEST_TMP"; chmod 777 "$LOGS" "$CARMACARS_TEST_TMP" 2>/dev/null
+mkdir -p "$LOGS/db-base" "$LOGS/res"; chmod 777 "$LOGS/db-base" "$LOGS/res" 2>/dev/null
+# The base database depends only on the migrations, the base files and test.sh (CI's cache key, ci.yml db-base). The
+# 20 minutes are paid once per such state and kept in ~/.cache/carmacars-preflight (the dump is only reused when its
+# base files passed).
+KEY="$( (git ls-tree -r HEAD -- supabase/migrations supabase/tests scripts/test.sh | grep -vE 'supabase/tests/(99_|timings\.json)') | sha1sum | cut -c1-16)"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/carmacars-preflight/$KEY"
+if [ -f "$CACHE/base.dump" ]; then
+  cp "$CACHE"/base.dump* "$LOGS/db-base/"; echo "  ok    migrations and base files (same as an earlier run: cached $KEY)"
+else
+  CARMACARS_TEST_PHASE=base CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_RESULTS="$LOGS/res" scripts/test.sh > "$LOGS/db-base.log" 2>&1
+  if [ $? -ne 0 ]; then echo "  FAIL  base files"; grep -E "FAIL|FAILED|ERROR" "$LOGS/db-base.log" | head -20 | sed 's/^/        /'; FAIL=1
+  else echo "  ok    migrations and base files"; mkdir -p "$CACHE" && cp "$LOGS"/db-base/base.dump* "$CACHE/"; fi
+fi
+if [ -n "${DBF// /}" ] && [ -f "$LOGS/db-base/base.dump" ]; then
+  CARMACARS_TEST_PHASE=release CARMACARS_TEST_DUMP="$LOGS/db-base/base.dump" CARMACARS_TEST_ONLY="$DBF" scripts/test.sh > "$LOGS/db-release.log" 2>&1
+  if [ $? -ne 0 ]; then echo "  FAIL  release files"; grep -E "^FAILED|WARNING:  FAIL" "$LOGS/db-release.log" | head -30 | sed 's/^/        /'; FAIL=1; else echo "  ok    release files: $DBF"; fi
+fi
+
+if [ "$E2E" = 1 ] && [ -n "${E2EF// /}" ]; then
+  echo "== browser tests on the real build: $E2EF"
+  ( cd web && cp .env.example .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && npm run -s cf:build > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or Worker build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
+  if [ "$E2E" = 1 ]; then
+    ( cd web && (node scripts/serve.mjs > "$LOGS/serve.log" 2>&1 &) ; for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 1; done )
+    for proj in phone-375 desktop-1440; do
+      ( cd web && npx playwright test --project "$proj" --max-failures=20 $E2EF > "$LOGS/e2e-$proj.log" 2>&1 )
+      if [ $? -ne 0 ]; then echo "  FAIL  e2e $proj"; grep -E "^\s+[0-9]+\) |Error:" "$LOGS/e2e-$proj.log" | head -20 | sed 's/^/        /'; FAIL=1; else echo "  ok    e2e $proj"; fi
+    done
+  fi
+elif [ "$E2E" = 1 ]; then echo "== browser tests: none touched by this change"; fi
+
+if [ $FAIL = 0 ]; then echo "PREFLIGHT PASSED ($LOGS)"; else echo "PREFLIGHT FAILED ($LOGS)"; exit 1; fi

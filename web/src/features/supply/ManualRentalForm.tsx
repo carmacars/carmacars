@@ -536,7 +536,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
                 if (hit) set('vehicle_id')({ target: { value: hit.id } }); }} />
             <select className="select" id={id('vehicle_id')} value={f.vehicle_id} onChange={set('vehicle_id')} data-testid="mr-vehicle_id"><option value="">Choose the car</option>
               {cars.filter((c) => past || !c.retired || c.id === f.vehicle_id).map((c) => <option key={c.id} value={c.id}>{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''} · {c.supply_type === 'company' ? 'CarmaCars-owned' : c.supply_type === 'partner' ? 'partner' : 'owner'}{c.daily_rate_cents ? ` · ${fmt(c.daily_rate_cents)} a day` : ' · no rates yet'}{c.retired ? ' · retired' : !c.bookable ? ' · closed to new bookings' : c.listing_finished === false ? ' · Listing not finished' : ''}</option>)}</select>
-            {f.vehicle_id && <label className="check" htmlFor={id('hold')}><input id={id('hold')} type="checkbox" checked={hold} onChange={(e) => setHold(e.target.checked)} data-testid="mr-hold" /> <span>Hold the car while I finish (2 hours, renewed as I save)</span></label>}
+            {f.vehicle_id && <label className="check" htmlFor={id('hold')}><input id={id('hold')} type="checkbox" role="switch" className="switch" checked={hold} onChange={(e) => setHold(e.target.checked)} data-testid="mr-hold" /> <span>Hold the car while I finish (2 hours, renewed as I save)</span></label>}
             {car && !car.bookable && !car.retired && phase === 'upcoming' && <p className="hint" data-testid="mr-closed-car">This car is closed to new bookings: it takes a rental already underway (pickup in the past), not an upcoming one.</p>}
             {(() => { const c = cars.find((x) => x.id === f.vehicle_id); return c && c.listing_finished === false ? <p className="hint" data-testid="mr-unlisted-tag"><span className="ad-flag">Listing not finished</span> The car stays off the public site. {c.has_rates === false ? 'It has no rates yet: you type the rental charge with the reason. ' : ''}{c.needs_policy_confirm ? (isAdmin ? 'It is not on the fleet insurance policy yet: you confirm it is insured before adding the rental.' : 'It is not on the fleet insurance policy yet: only an Admin can add its rentals.') : ''}</p> : null; })()}</div>
           {text('pickup_at', 'Pickup date and time', { type: 'datetime-local', hint: 'In the past for a rental already underway' })}
@@ -558,7 +558,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
             onDrivers={(ds) => setDrivers((s) => [...s, ...ds.filter((x) => !s.some((y) => y.full_name.trim().toLowerCase() === x.full_name.trim().toLowerCase())).map((x) => ({ full_name: x.full_name, date_of_birth: x.date_of_birth ?? '', email: x.email ?? '' }))])} />
         </>) : (<>
           {field ? <p className="small muted">Type the renter&apos;s details. A renter already on file is found by their email.</p>
-            : <label className="check" htmlFor={id('new')}><input id={id('new')} type="checkbox" checked={flags.new_renter} onChange={flag('new_renter')} data-testid="mr-new-renter" /> <span>A new renter (not on file)</span></label>}
+            : <label className="check" htmlFor={id('new')}><input id={id('new')} type="checkbox" role="switch" className="switch" checked={flags.new_renter} onChange={flag('new_renter')} data-testid="mr-new-renter" /> <span>A new renter (not on file)</span></label>}
           {!flags.new_renter ? (
             <div className="stack">
               <div className="row"><label className="sr-only" htmlFor={id('q')}>Find a renter</label>
@@ -664,7 +664,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
                       {cents(f.rental_charge ?? '') !== undefined && <span className="small muted" data-testid="mr-rent-other">{rentMode === 'day' ? `= ${fmt(cents(f.rental_charge ?? '') ?? 0)} for ${days} days` : `= ${fmt(Math.round((cents(f.rental_charge ?? '') ?? 0) / days))} a day`}</span>}</span> : null}</td>}</tr>; })}
               {edit && pending.map((k) => <tr key={k} data-testid={`mr-line-${k}`}><td>{FEE_LABEL[k] ?? k}<Info text={lineHelp(k)} /></td><td className="num">{fmt(cents(fees[k] ?? '') ?? 0)}</td><td><span className="row">{box(k, FEE_LABEL[k] ?? k, 0)}<button className="btn btn--quiet btn--sm" type="button" onClick={() => setFees((x) => { const y = { ...x }; delete y[k]; return y; })}>Remove</button></span></td></tr>)}
               {edit && customs.map((c, i) => <tr key={`c${i}`} data-testid={`mr-custom-${i}`}><td><input className="input input--sm" aria-label="What the charge is for" placeholder="What it is for" value={c.label} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, label: e.target.value } : y)))} data-testid={`mr-custom-${i}-label`} /><Info text={lineHelp('custom_fee')} /></td>
-                <td className="num"><label className="check small"><input type="checkbox" checked={c.hst} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, hst: e.target.checked } : y)))} /> <span>+ HST</span></label></td>
+                <td className="num"><label className="check small"><input type="checkbox" role="switch" className="switch" checked={c.hst} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, hst: e.target.checked } : y)))} /> <span>+ HST</span></label></td>
                 <td><span className="row"><input className="input input--sm" inputMode="decimal" aria-label={`Amount ${c.hst && taxMode === 'after' ? 'with HST' : 'before HST'} ($)`} placeholder="0.00" value={c.amount} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} data-testid={`mr-custom-${i}-amount`} />
                   <button className="btn btn--quiet btn--sm" type="button" onClick={() => setCustoms((a) => a.filter((_, j) => j !== i))}>Remove</button></span></td></tr>)}
               {edit && <tr><td colSpan={3}>
@@ -728,11 +728,11 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
               {select('insurer_pays', 'The insurer pays', [['all', 'The rental and the fees'], ['rental', 'The rental only (the renter pays the other fees)']])}
               <InsurerFeesFields idPrefix="mr" value={insFees} onChange={(k, x) => setInsFees((y) => ({ ...y, [k]: x }))} days={quote?.quote.billable_days ?? 0} />
               {hasOwner && <div className="stack ad-field--wide" data-testid="mr-owner-revenue">
-                <label className="check" htmlFor={id('counts_owner')}><input id={id('counts_owner')} type="checkbox" checked={countsOwner} onChange={(e) => setCountsOwner(e.target.checked)} data-testid="mr-counts-owner" />
+                <label className="check" htmlFor={id('counts_owner')}><input id={id('counts_owner')} type="checkbox" role="switch" className="switch" checked={countsOwner} onChange={(e) => setCountsOwner(e.target.checked)} data-testid="mr-counts-owner" />
                   {' '}<span>Counts toward the owner&apos;s revenue</span></label>
                 <p className="hint">Off: left out of the car owner&apos;s statements, payouts and earnings (they see the car as unavailable). It stays company revenue and on the insurer invoice.</p>
                 {!countsOwner && text('counts_owner_reason', 'Why it does not count toward the owner\'s revenue (required)', { wide: true })}</div>}
-              <label className="check ad-field--wide" htmlFor={id('dates_provisional')}><input id={id('dates_provisional')} type="checkbox" checked={f.dates_provisional === 'yes'} onChange={(e) => setF((x) => ({ ...x, dates_provisional: e.target.checked ? 'yes' : '' }))} /> <span>The return date is provisional (the repair is not finished)</span></label>
+              <label className="check ad-field--wide" htmlFor={id('dates_provisional')}><input id={id('dates_provisional')} type="checkbox" role="switch" className="switch" checked={f.dates_provisional === 'yes'} onChange={(e) => setF((x) => ({ ...x, dates_provisional: e.target.checked ? 'yes' : '' }))} /> <span>The return date is provisional (the repair is not finished)</span></label>
             </div></fieldset>}
           {['e_transfer', 'cash', 'cheque', 'bank_transfer', 'platform_payout'].includes(paidBy) && <>
             {needsReference(paidBy) || paidBy === 'platform_payout' ? text('reference', paidBy === 'platform_payout' ? 'Trip or payout reference (optional)' : 'Reference (e-Transfer, cheque or transfer number)') : null}
@@ -758,12 +758,12 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
           <div className="field ad-field"><span className="label">The rental agreement</span>
             <p className="small" data-testid="mr-agreement-send">Sent to the renter to sign online (the e-signature). A rental agreement signed on paper is not accepted.{(contactFree || emailFree) && !renter && !(f.email ?? '').trim() ? ' With no email, nothing is sent now: add the renter\'s email when the dates are known.' : ''}</p></div>
           <div className="field ad-field"><span className="label">The calendar</span>
-            <label className="check" htmlFor={id('blocks')}><input type="checkbox" id={id('blocks')} checked={blocks && !placeholder} disabled={placeholder} onChange={(e) => setBlocks(e.target.checked)} data-testid="mr-blocks" /> <span>Blocks the car&apos;s calendar</span></label>
+            <label className="check" htmlFor={id('blocks')}><input type="checkbox" role="switch" className="switch" id={id('blocks')} checked={blocks && !placeholder} disabled={placeholder} onChange={(e) => setBlocks(e.target.checked)} data-testid="mr-blocks" /> <span>Blocks the car&apos;s calendar</span></label>
             {placeholder ? <p className="hint">A placeholder never blocks the calendar.</p> : !blocks && <p className="hint">For dates not known yet (an insurance replacement) or a trip another calendar holds.</p>}</div>
           {!blocks && !placeholder && text('blocks_reason', 'Why it does not block the calendar', { wide: true })}
           {placeholder && text('placeholder_reason', 'What the placeholder is for', { wide: true, hint: 'For example: the insurer asked for a booking on file. Empty: insurance or a hold.' })}
         </div>
-        <label className="check" htmlFor={id('dne')}><input id={id('dne')} type="checkbox" checked={flags.do_not_email} onChange={flag('do_not_email')} data-testid="mr-do-not-email" /> <span>Do not email the renter</span></label>
+        <label className="check" htmlFor={id('dne')}><input id={id('dne')} type="checkbox" role="switch" className="switch" checked={flags.do_not_email} onChange={flag('do_not_email')} data-testid="mr-do-not-email" /> <span>Do not email the renter</span></label>
       </fieldset>
 
       <fieldset className="stack"><legend className="d4">5. Who found this client</legend>

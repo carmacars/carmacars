@@ -1,12 +1,12 @@
 // REQ-037 (Nov 29 14:45): the dispute pack carries every signed agreement version with its certificate, and every
-// evidence class the platform holds, under Stripe's 4.5 MB.   npm run test:unit
+// evidence class the platform holds, under 4.5 MB.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
 import jpeg from 'jpeg-js';
 import { PDFArray, PDFDocument, StandardFonts, type PDFRawStream } from 'pdf-lib';
 import { encodePng } from '../listing/subject-frame.ts';
-import { renderDisputePack, renderWithinLimit, signerLines, STRIPE_LIMIT, type PackEvidence, type PackSigner } from './pack-pdf.ts';
+import { renderDisputePack, renderWithinLimit, signerLines, PACK_LIMIT, type PackEvidence, type PackSigner } from './pack-pdf.ts';
 
 /** The text drawn on every page: each content stream inflated, each hex string decoded (pdf-lib writes text as hex). */
 function pdfText(bytes: Uint8Array): string {
@@ -142,11 +142,11 @@ test('a signature with no drawing on record is "accepted by click"; missing fact
   assert.match(signerLines({ ...drawn, drawing: null }, { document: 'x', sha256: null, verifyUrl: 'v' })[1]!.text, /electronic acceptance \(click\)/);
 });
 
-test('under Stripe\'s 4.5 MB: large photos are made smaller, and any photo that still does not fit is listed', async () => {
+test('under 4.5 MB: large photos are made smaller, and any photo that still does not fit is listed', async () => {
   const ev = evidence();
   ev.reports[0]!.photos = Array.from({ length: 24 }, (_, i) => ({ shot: `angle_${i}`, bucket: 'photos', path: `big${i}.jpg`, taken_at: '2026-11-14T14:01:00Z', latitude: 43.7, longitude: -79.3 }));
   const out = await renderWithinLimit(ev, await files(24));
-  assert.ok(out.bytes.length <= STRIPE_LIMIT, `${out.bytes.length} bytes`);
+  assert.ok(out.bytes.length <= PACK_LIMIT, `${out.bytes.length} bytes`);
   assert.equal(Number(out.contents.photos) + out.notIncluded.filter((t) => t.startsWith('Photo ')).length, 24, 'every photo is in the pack or listed');
   assert.ok(Number(out.contents.photos_shrunk) > 0);
   assert.ok(pdfText(out.bytes).includes('SIGNED-AGREEMENT-PAGE-3'), 'the signed agreement is kept first');

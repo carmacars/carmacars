@@ -1,11 +1,10 @@
 // The dispute evidence pack as a PDF (REQ-037, REQ-301; migrations 0154, 3192, 5476). Pure: it reads the evidence of
 // public.server_dispute_evidence and files through io.get, and returns the bytes, so the unit tests run it directly
-// (relative imports with their extension). server/agreements/dispute-pack.ts loads the evidence, asks Stripe for the
-// card checks, stores the file and stages it.
+// (relative imports with their extension). server/agreements/dispute-pack.ts loads the evidence and stores the file.
 // Order: a table of contents first, then each evidence class. Every signed agreement version goes in as its signed PDF
 // with a certificate page from the record (the drawing, name, time, IP, place, device, ID check). A signature with no
 // drawing on record is printed as "accepted by click"; a fact not on record is printed as not recorded, never guessed.
-// Kept under Stripe's 4.5 MB: photos are made smaller to fit; anything that still does not fit, and every class with no
+// Kept under 4.5 MB: photos are made smaller to fit; anything that still does not fit, and every class with no
 // data, is listed on the contents page and at the end.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFImage } from 'pdf-lib';
 import { money } from '../../lib/format.ts';
@@ -16,8 +15,8 @@ import { coverLetter, reasonOf, type Letter, type LetterCharge, type Variant } f
 import { compressToFit, shareOf } from './compress.ts';
 import { evidenceLabel } from '../fee-evidence/model.ts';
 
-/** Stripe's file limit for all the evidence of a dispute is 4.5 MB; the pack aims below it. */
-export const STRIPE_LIMIT = 4_500_000;
+/** A card dispute's evidence files are capped (4.5 MB was the limit we built for); the pack aims below it. */
+export const PACK_LIMIT = 4_500_000;
 export const BUDGET = 4_300_000;
 
 export interface PackDoc { id: string; kind?: string; title: string; bucket: string; path: string; sha256: string | null; created_at?: string; mime: string | null }
@@ -81,10 +80,10 @@ export interface PackEvidence {
   card_charge?: string | null;
 }
 
-export interface StripeCharge { brand?: string; last4?: string; funding?: string; country?: string; cvc?: string | null; line1?: string | null; postal?: string | null; three_ds?: string | null; risk?: string | null;
+export interface CardChecks { brand?: string; last4?: string; funding?: string; country?: string; cvc?: string | null; line1?: string | null; postal?: string | null; three_ds?: string | null; risk?: string | null;
   billing_name?: string | null; network_tx?: string | null; wallet?: string | null; created?: number }
 
-export interface PackIO { get(bucket: string, path: string): Promise<Uint8Array | null>; charge: StripeCharge | null; appUrl: string; budget?: number }
+export interface PackIO { get(bucket: string, path: string): Promise<Uint8Array | null>; charge: CardChecks | null; appUrl: string; budget?: number }
 export interface PackSection { key: string; title: string; page: number | null; status: 'included' | 'partly' | 'no data'; note?: string }
 export interface PackResult { bytes: Uint8Array; sections: PackSection[]; notIncluded: string[]; contents: Record<string, unknown>; letter: Letter; signers: CertSigner[] }
 
@@ -296,8 +295,8 @@ export async function renderDisputePack(ev: PackEvidence, io: PackIO): Promise<P
   }
   contents.licence = ev.licence.length; contents.pickup_identity = checks.length;
 
-  // ---------------------------------------------------------------- 5. the card checks from Stripe
-  start('card', 'Card checks (from Stripe)', !!charge, 'Stripe gave no card checks here (not connected, or no card charge on the booking)');
+  // ---------------------------------------------------------------- 5. the card checks from the card processor
+  start('card', 'Card checks (from the card processor)', !!charge, 'The card processor gave no card checks here (none read, or no card charge on the booking)');
   if (charge) {
     w.line(`${(charge.brand ?? '').toUpperCase()} ending ${charge.last4 ?? ''}, ${charge.funding ?? ''}, issued in ${charge.country ?? ''}. Name on the card: ${charge.billing_name ?? 'not given'}. Wallet: ${charge.wallet ?? 'none'}.`);
     w.line(`CVC check: ${charge.cvc ?? 'not checked'}; address line 1 check: ${charge.line1 ?? 'not checked'}; postal code check: ${charge.postal ?? 'not checked'}; 3D Secure: ${charge.three_ds ?? 'not used'}; Stripe risk level: ${charge.risk ?? 'not given'}${charge.network_tx ? `; network transaction ${charge.network_tx}` : ''}${charge.created ? `; charged ${stamp(new Date(charge.created * 1000).toISOString())}` : ''}. Charge ${ev.card_charge ?? ev.dispute?.charge_id ?? ''}.`);
@@ -487,12 +486,12 @@ export async function renderDisputePack(ev: PackEvidence, io: PackIO): Promise<P
   return { bytes, sections, notIncluded, contents, letter, signers: sessions };
 }
 
-/** The pack under Stripe's limit: built again with a smaller budget for photos and documents while it is too large. */
+/** The pack under the size limit: built again with a smaller budget for photos and documents while it is too large. */
 export async function renderWithinLimit(ev: PackEvidence, io: PackIO): Promise<PackResult> {
   let budget = io.budget ?? BUDGET;
   let out = await renderDisputePack(ev, { ...io, budget });
-  for (let i = 0; i < 3 && out.bytes.length > STRIPE_LIMIT; i++) {
-    budget = Math.floor(budget * Math.min(0.85, (STRIPE_LIMIT * 0.95) / out.bytes.length));
+  for (let i = 0; i < 3 && out.bytes.length > PACK_LIMIT; i++) {
+    budget = Math.floor(budget * Math.min(0.85, (PACK_LIMIT * 0.95) / out.bytes.length));
     out = await renderDisputePack(ev, { ...io, budget });
   }
   return out;

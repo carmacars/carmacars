@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { browserRpc } from '@/lib/browser-rpc';
 import { emitTrack } from '@/lib/track/emit';
 import { clock, shortDate, torontoInstant } from '@/lib/dates';
-import { money, plural } from '@/lib/format';
+import { money } from '@/lib/format';
 import { deliveryWords } from '@/features/delivery/words';
 
 // PriceBreakdown (docs/blueprint/00-overview.md section 6): shows exactly the lines
@@ -153,5 +153,3 @@ export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labe
     </div>
   );
 }
-
-export const daysLabel = (n: number) => plural(n, 'day');

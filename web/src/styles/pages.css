@@ -88,7 +88,7 @@
 @media (min-width: 48rem) { .panel { padding: var(--s-6); } }
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 36px; padding: 0.3rem 0.5rem 0.3rem 0.75rem; border: 1px solid var(--grey-300); background: var(--white); border-radius: var(--ui-r-pill); font-size: var(--fs-xs); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 36px; padding: 0.3rem 0.5rem 0.3rem 0.75rem; border: 1px solid var(--grey-300); background: var(--white); color: var(--black); border-radius: var(--ui-r-pill); font-size: var(--fs-xs); font-weight: 600; }
 .chip i { font-style: normal; font-size: 1.1rem; line-height: 1; }
 .chip:hover { border-color: var(--black); }
 .chip--clear { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; padding-right: 0.75rem; }

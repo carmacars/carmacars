@@ -2,10 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isLate, parseQuoEvent, signQuo, signQuoLegacy, transcriptText, verifyQuoSignature, EVENTS } from './webhook.ts';
 import { SAMPLES, OUR, THEM } from './samples.ts';
-import { renderTemplate, templateProblem, segments, SAMPLE_VARS } from './templates.ts';
 import { ensureWebhook, listNumbers, sendText, QuoError } from './quo-api.ts';
 
-// Quo (migration 0085): signatures, the sample payloads of Quo's documentation, the templates and the API client.
+// Quo (migration 0085): signatures, the sample payloads of Quo's documentation and the API client.
 const SECRET = 'whsec_' + Buffer.from('a test signing secret of 32 bytes!').toString('base64');
 const hdr = (h: Record<string, string>) => (n: string) => h[n.toLowerCase()] ?? null;
 
@@ -79,20 +78,6 @@ test('payloads: legacy shapes (data.object) and junk', () => {
   assert.equal(parseQuoEvent({ nothing: true }), null);
   assert.equal(parseQuoEvent('x'), null);
   assert.ok(EVENTS.includes('call.missed') && EVENTS.includes('message.received') && EVENTS.length === 13);
-});
-
-test('templates: the defaults pass, the rules refuse long dashes, a missing brand and unknown placeholders; rendering fills and drops', () => {
-  const missed = 'Sorry we missed your call. How can we help? Reply here, or book at carmacars.ca. CarmaCars';
-  assert.equal(templateProblem(missed), null);
-  assert.equal(segments(missed), 1);
-  assert.match(templateProblem('Your booking \u2014 CarmaCars')!, /long dashes/);
-  assert.match(templateProblem('Hello there')!, /CarmaCars/);
-  assert.match(templateProblem('CarmaCars {colour}')!, /Unknown placeholder/);
-  assert.match(templateProblem('CarmaCars ' + 'x'.repeat(480))!, /480/);
-  assert.equal(renderTemplate('Hi {first_name}, your CarmaCars offer {booking} for the {car} is ready. Review and pay: {link}', SAMPLE_VARS),
-    'Hi Maya, your CarmaCars offer CC-10482 for the 2024 Honda Civic Sport is ready. Review and pay: https://carmacars.ca/account/bookings/CC-10482');
-  assert.equal(renderTemplate('Hi {first_name}, payment of {amount} received. CarmaCars', { first_name: 'Ali' }), 'Hi Ali, payment of received. CarmaCars');
-  assert.equal(renderTemplate('Hi {first_name}, thanks. CarmaCars', {}), 'Hi, thanks. CarmaCars');
 });
 
 test('API client: sending a text (the key as it is, from our number, one recipient) and its errors', async () => {

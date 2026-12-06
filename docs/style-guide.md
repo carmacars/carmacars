@@ -147,3 +147,13 @@ The search page kit (`web/src/styles/seo-kit.css`, `features/seo/kit`) draws eve
   signal), the caption above. The width is a token-free percentage in `--w`.
 - The luggage fit tool (`.sk-fit`): a 12px tile on grey, pill buttons for the counts, 16px fields, the result as a status line
   with its word ("Fits by volume" or "Too much by volume"), red only beside that word.
+
+## Button reel (owner's reel "12 Creative Button Interactions", UI LAB 005)
+
+Kept from before: ripple, band of light, pressed scale, success tick morph, error shake. Added in `motion-kit.css` and
+`Effects.tsx`: a spotlight under the pointer on every `.btn`, a small magnetic pull on `.btn--primary`, a 3D ledge that the
+press squashes on large primary buttons, a sweeping bar on a working button (`aria-busy`), and the quiet button's underline
+drawing in. Mouse and full motion only; reduced motion and phones keep the plain button. Skipped on purpose: liquid fill,
+border chase, split reveal (they fight the one-colour pill rule and the hover colours in `core.css`).
+
+Toggle reel (UI LAB 007): an on/off setting uses `<input type="checkbox" role="switch" className="switch">` (motion-kit.css): the knob springs across and stretches while pressed; reduced motion keeps the plain switch. A checkbox that picks items from a list stays a checkbox.

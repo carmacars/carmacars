@@ -120,7 +120,7 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
               <ul className="small tr-problems">{held.map((h, i) => <li key={i}>{h}</li>)}</ul>
               <label className="check"><input type="checkbox" checked={release} onChange={(e) => setRelease(e.target.checked)} data-testid="read-release" /> <span>I checked these against the statement</span></label>
             </div>}
-            <label className="check"><input type="checkbox" checked={charge} onChange={(e) => setCharge(e.target.checked)} data-testid="read-charge" /> <span>Charge renters matched with high confidence now (the notice and the administration fee){held.length > 0 && !release ? ': held until you check the items above' : ''}</span></label>
+            <label className="check"><input type="checkbox" role="switch" className="switch" checked={charge} onChange={(e) => setCharge(e.target.checked)} data-testid="read-charge" /> <span>Charge renters matched with high confidence now (the notice and the administration fee){held.length > 0 && !release ? ': held until you check the items above' : ''}</span></label>
             <p className="small muted">{goes.length} line(s) will be imported. {stays.length ? `${stays.length} line(s) with a problem not checked by a person stay here as exceptions.` : ''} Lines read at {read.min_confidence}% or more with nothing missing need no check.</p>
             <div className="row">
               <><button className="btn btn--primary btn--sm" type="button" disabled={pending || !read.lines.some((l) => l.status !== 'excluded') || Object.keys(drafts).length > 0} data-testid="read-confirm"
@@ -155,7 +155,7 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
                     <option value="">As the read</option>{KINDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
                 {F(l, 'authority', 'Issuer')}{F(l, 'notice_number', 'Notice number')}{F(l, 'plate', 'Plate', { autoCapitalize: 'characters' })}
                 {F(l, 'when', 'Date and time (Toronto)', { type: 'datetime-local' })}
-                <div className="field tr-f"><label className="check" htmlFor={`rl-${l.line_no}-tu`}><input id={`rl-${l.line_no}-tu`} type="checkbox" checked={d.time_unknown} disabled={!editable(l) || pending}
+                <div className="field tr-f"><label className="check" htmlFor={`rl-${l.line_no}-tu`}><input id={`rl-${l.line_no}-tu`} type="checkbox" role="switch" className="switch" checked={d.time_unknown} disabled={!editable(l) || pending}
                   onChange={(e) => setDrafts({ ...drafts, [l.id]: { ...d, time_unknown: e.target.checked } })} /> <span>Time not on the notice</span></label></div>
                 {F(l, 'amount', 'Amount ($)', { inputMode: 'decimal' })}{F(l, 'fees', 'Of which fees ($)', { inputMode: 'decimal' })}
                 {F(l, 'entry', 'Entry')}{F(l, 'exit', 'Exit')}{F(l, 'place', 'Location')}{F(l, 'transponder', 'Transponder')}{F(l, 'due_on', 'Due date', { type: 'date' })}

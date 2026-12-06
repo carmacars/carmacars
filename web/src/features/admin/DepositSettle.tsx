@@ -83,7 +83,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
     if (r.charged_to_card_cents > 0) parts.push(`${$(r.charged_to_card_cents)} charged to the card on file`);
     const failed = r.money.filter((m) => !m.ok);
     const bal = r.balance && r.balance.open_cents > 0 ? ` ${$(r.balance.open_cents)} is still owed: ${r.balance.action === 'pay_link' ? 'a pay link went to the renter by email and text' : r.balance.action === 'charge_card' ? 'the card on file is being charged' : 'Finance has a task to collect it'}.` : '';
-    return `Settled: ${parts.join(', ')}.${bal}${failed.length ? ' Stripe did not take one step yet: it is tried again by itself, and Finance gets a task if it keeps failing.' : ''}`;
+    return `Settled: ${parts.join(', ')}.${bal}${failed.length ? ' The card processor did not take one step yet: it is tried again by itself, and Finance gets a task if it keeps failing.' : ''}`;
   };
 
   const submit = () => start(async () => {
@@ -161,7 +161,7 @@ export function DepositSettle({ bookingId, bookingNumber, refresh = [] }: { book
                 <DateInput className="input" id={`${id}-u`} type="date" value={until} max={pv.hold_back_until_max ?? undefined} onChange={(e) => setUntil(e.target.value)} /></div>
             </>}
           </div>
-          {needsNow && <label className="check" data-testid="deposit-release-now"><input type="checkbox" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} /> <span>Release now anyway (a toll or ticket that comes in later is charged to the card on file)</span></label>}
+          {needsNow && <label className="check" data-testid="deposit-release-now"><input type="checkbox" role="switch" className="switch" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} /> <span>Release now anyway (a toll or ticket that comes in later is charged to the card on file)</span></label>}
           {needsOverride && g.is_admin && <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-o`}>Release part of it anyway: the reason (Admin, recorded)</label>
             <input className="input" id={`${id}-o`} value={override} onChange={(e) => setOverride(e.target.value)} data-testid="deposit-override" /></div>}
           <p className="ad-tie" data-testid="deposit-release"><b>Back to the renter: {$(release)}</b>{!pv.may_release_without_approval && release > 0 ? ' (an amount above your limit goes to an Admin to approve)' : ''}</p>

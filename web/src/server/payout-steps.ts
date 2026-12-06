@@ -1,0 +1,63 @@
+// REQ-793: the Airwallex payout steps, pure (unit tested in payout-steps.test.ts). The database decides whether a payout
+// may go (public.server_payout_claim, under a row lock); these only shape what Airwallex is sent and read its answers.
+
+export interface PayoutBank { account_table: string; id: string; account_holder: string; institution_no: string; transit_no: string; account_no: string; account_last4: string; beneficiary_id: string | null }
+export interface PayoutPayee { name?: string; company?: boolean; first_name?: string; last_name?: string | null; email?: string | null; street?: string | null; city?: string | null; province?: string | null; postal_code?: string | null }
+export interface PayoutClaim { ok: true; payout_id: string; request_id: string; recover: boolean; amount_cents: number; reason: string; reference: string; bank: PayoutBank; payee: PayoutPayee }
+export type ClaimAnswer = PayoutClaim | { ok: false; reason: string };
+
+const PROVINCES: Record<string, string> = { ontario: 'ON', quebec: 'QC', 'british columbia': 'BC', alberta: 'AB', manitoba: 'MB', saskatchewan: 'SK', 'nova scotia': 'NS',
+  'new brunswick': 'NB', 'newfoundland and labrador': 'NL', 'prince edward island': 'PE', yukon: 'YT', 'northwest territories': 'NT', nunavut: 'NU' };
+const province = (p: string | null | undefined): string | null => {
+  const t = (p ?? '').trim();
+  if (/^[A-Za-z]{2}$/.test(t)) return t.toUpperCase();
+  return PROVINCES[t.toLowerCase()] ?? null;
+};
+
+/** The beneficiary for one verified Canadian bank account (Local EFT). The address goes only when it is complete. */
+export function beneficiaryBody(c: PayoutClaim, accountNumber: string): Record<string, unknown> {
+  const p = c.payee;
+  const digits = accountNumber.replace(/\D/g, '');
+  if (!/^\d{7,21}$/.test(digits)) throw new Error('The account number on file is not 7 to 21 digits');
+  const prov = province(p.province);
+  const address = p.street && p.city && prov && p.postal_code
+    ? { street_address: p.street.trim(), city: p.city.trim(), state: prov, postcode: p.postal_code.replace(/\s/g, '').toUpperCase(), country_code: 'CA' } : null;
+  const names = p.company ? { company_name: (p.name ?? c.bank.account_holder).trim() }
+    : { first_name: (p.first_name || c.bank.account_holder.split(' ')[0] || '').trim(), last_name: (p.last_name || c.bank.account_holder.split(' ').slice(1).join(' ') || p.first_name || '').trim() };
+  return {
+    beneficiary: {
+      type: 'BANK_ACCOUNT',
+      entity_type: p.company ? 'COMPANY' : 'PERSONAL',
+      ...names,
+      ...(address ? { address } : {}),
+      bank_details: {
+        account_currency: 'CAD', account_name: c.bank.account_holder.trim(), account_number: digits, bank_country_code: 'CA', local_clearing_system: 'EFT',
+        account_routing_type1: 'institution_number', account_routing_value1: c.bank.institution_no,
+        account_routing_type2: 'transit_number', account_routing_value2: c.bank.transit_no
+      }
+    },
+    nickname: `${(p.name ?? c.bank.account_holder).trim()} ${c.bank.account_last4}`.slice(0, 100),
+    transfer_methods: ['LOCAL']
+  };
+}
+
+/** The transfer: CAD to CAD, local, in dollars; the request id is the payout's own (set once by the database). */
+export function transferBody(c: PayoutClaim, beneficiaryId: string): Record<string, unknown> {
+  if (!Number.isInteger(c.amount_cents) || c.amount_cents <= 0) throw new Error('No amount');
+  return {
+    request_id: c.request_id, beneficiary_id: beneficiaryId, transfer_amount: (c.amount_cents / 100).toFixed(2), transfer_currency: 'CAD',
+    source_currency: 'CAD', transfer_method: 'LOCAL', reason: c.reason, reference: c.reference
+  };
+}
+
+/** Whether Airwallex's refusal is final (the request itself is wrong: the payout fails and goes back to the next run), or
+ *  worth another try on the next tick (a lost connection, Airwallex down, the key refused, too many calls). A duplicate
+ *  request id is never final: the transfer exists and is looked up by its request id. */
+export function refusalIsFinal(e: unknown): boolean {
+  const status = Number((e as { status?: number })?.status ?? 0);
+  const code = String((e as { code?: string })?.code ?? '');
+  if (code === 'request_id_duplicate') return false;
+  return status >= 400 && status < 500 && ![401, 403, 404, 408, 409, 429].includes(status);
+}
+
+export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 300);

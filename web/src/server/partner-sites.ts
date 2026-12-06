@@ -6,10 +6,10 @@ import { importRow, planSite, siteCars, type FleetCar, type ShopifyProduct } fro
 
 // Partner websites as a source of cars and photos (migration 5702, REQ-706). Once a day per partner with a site_kind: a Shopify
 // store's collections are read and the cars not on file are added (the same add path as a price sheet); then the photos still to
-// copy (their site's, or the addresses staff listed) go into the public bucket, 24 a run, by the CRM job's own photo copier.
+// copy (their site's, or the addresses staff listed) go into the public bucket, 120 a run, by the CRM job's own photo copier.
 // A run that fills its 24 leaves the site due, so the next tick carries on.
 const SR = { role: 'service_role' as const };
-const PHOTOS_PER_RUN = 24;
+const PHOTOS_PER_RUN = 120;
 
 type Site = { id: string; name: string; site_url: string; kind: 'shopify' | 'static' };
 

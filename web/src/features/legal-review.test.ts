@@ -55,15 +55,13 @@ const terms: DebitTerms = {
   payee: { name: '18122211 Canada Inc., operating as CarmaCars', address: '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2', phone: '647-555-0100', email: 'billing@carmacars.ca' }
 };
 
-test('the invoice page: the one-time box (required, with the waiver) and the recurring agreement with the payee and the rule', () => {
+test('the debit agreement: the one-time text (with the waiver) and the recurring agreement with the payee and the rule', () => {
   assert.equal(oneTimeText(terms, '$536.75', 'INV-1042'), 'I authorize 18122211 Canada Inc., operating as CarmaCars, to debit $536.75 for invoice INV-1042 from the bank account I give now. I waive pre-notification and any waiting period for this one-time debit.');
   const recurring = mandateText('personal', terms);
   assert.match(recurring[0]!, /^You authorize 18122211 Canada Inc\., operating as CarmaCars, to debit/);
   assert.equal(recurring[1], rule);
-  const form = read('web/src/features/owner/OwnerPayForm.tsx');
-  assert.match(form, /useState\(true\)/, 'the recurring box is ticked to start with');
-  assert.match(form, /One-time debit \(required\)/);
-  assert.match(form, /Untick to pay this invoice only/);
+  // REQ-689: the invoice page takes cards only until the debit is rebuilt on Airwallex; the agreement shows on Banking
+  assert.match(read('web/src/features/owner/MandateBlock.tsx'), /mandateText\(kind, terms\)/);
 });
 
 test('signatures: the owner statement, the amendment section 4 and refund line, the witness statement, the rental added by staff', () => {
@@ -110,10 +108,9 @@ test('string search: no bare "CarmaCars" payee in the PAD agreement, the confirm
   assert.ok(sql.includes("format('%s o/a %s: fees on your %s invoices on the %s of each month, with notice %s days before.'"), 'the Stripe mandate description');
   assert.match(read('web/src/features/owner/mandate.ts'), /`I authorize \$\{t\.payee\.name\}/);
   assert.match(read('emails/src/emails/owner_pad_confirmed.mjs'), /\['Payee', '\{\{payee_name\}\}'\]/);
-  for (const f of ['web/src/features/owner/mandate.ts', 'web/src/features/owner/OwnerPayForm.tsx', 'web/src/features/owner/DebitSetupForm.tsx', 'emails/src/emails/owner_pad_confirmed.mjs']) {
+  for (const f of ['web/src/features/owner/mandate.ts', 'web/src/features/owner/MandateBlock.tsx', 'emails/src/emails/owner_pad_confirmed.mjs']) {
     assert.doesNotMatch(read(f), /(You authorize|I authorize|Payee[^\n]{0,8}) CarmaCars\b/, f);
   }
-  assert.doesNotMatch(read('web/src/integrations/payments/stripe.ts'), /interval_description\]'\] = 'CarmaCars/);
 });
 
 test('string search: the renter Protection Plan is never called insurance or coverage, and the provider is never named', () => {

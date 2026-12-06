@@ -2,7 +2,6 @@
 import { cardOffMessage } from '@/server/card-provider';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
-import { env } from '@/lib/env';
 import { payments, fakeOnly } from '@/integrations/payments';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
@@ -24,7 +23,7 @@ export interface GiftInput {
   kind: 'purchased' | 'gifted_rental'; amount_cents?: number | null; vehicle_id?: string | null; days?: number | null;
   recipient_name: string; recipient_email: string; message?: string; send_on?: string; buyer_name?: string;
 }
-export interface StartedGift { id: string; provider: 'airwallex' | 'stripe' | 'fake' | 'helcim' | 'off'; intentId: string; clientSecret: string; amountCents: number; publishableKey: string | null; rentalText: string | null }
+export interface StartedGift { id: string; provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number; rentalText: string | null }
 
 /** The gifted rental's price for a car and a number of days (the site's own quote). */
 export async function giftRentalPrice(vehicleId: string, days: number): Promise<R<{ amount_cents: number | null; car: string; days: number } | null>> {
@@ -57,7 +56,7 @@ export async function startGiftPurchase(input: GiftInput): Promise<R<StartedGift
     } }, SR)) as unknown as GiftOrder;
     const i = await giftIntent(o, user.id);
     const p = await payments();
-    return { ok: true, data: { id: o.id, provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, publishableKey: env().NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null, rentalText: o.rental_text } };
+    return { ok: true, data: { id: o.id, provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, rentalText: o.rental_text } };
   } catch (e) { return fail(dbMessage(e)); }
 }
 
