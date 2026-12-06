@@ -452,7 +452,10 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
   .ad .ad__who .hd-tools .hd-act { min-height: 48px; font-size: var(--fs-2xs); }
 }
 /* Guide me's list opens over the page, never clipped by the rail (it scrolls); a phone keeps its own sheet (guide-me.css) */
-@media (min-width: 40.01rem) { .ad .ad__who .hd-tools .gm-menu { position: fixed; top: var(--s-6); left: max(16px, calc(50vw - 11rem)); right: auto; } }
+@media (min-width: 40.01rem) { .ad .ad__who .hd-tools .gm-menu { position: fixed; top: var(--s-6); left: max(16px, calc(50vw - 11rem)); right: auto; }
+  /* REQ-797: in the Menu the Guide list opens in place (a pop-up inside the rail slid under the page) */
+  .ad .ad__who .hd-more__panel .gm-anchor { display: block; width: 100%; }
+  .ad .ad__who .hd-more__panel .gm-menu { position: static; width: 100%; max-height: none; margin-top: var(--s-2); box-shadow: none; } }
 @media (max-width: 47.99rem) {
   dialog, .popover, .cpop, .toasts, .ad-toasts, .mo-toasts, .stk, .stk-panel, .vd, .ccg, .ccw-panel, .fp-sheet, .mcal__panel, .as-toast { overflow-wrap: break-word; }
   dialog :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }

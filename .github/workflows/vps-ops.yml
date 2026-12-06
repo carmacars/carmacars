@@ -34,6 +34,8 @@ name: vps-ops
 #   ai-rewrite           REQ-675: the SEO write-ups' reused sentences reworded by the server's own model (scripts/seo/ai-text-rewrite.mjs),
 #                        through an SSH tunnel to carmacars-llm. Refused while the server's load is 8 or more. The report before and after
 #                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
+#   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page, rent_vs_own_inputs, vehicle_specs_for)
+#                        with the plan of every statement inside them, the table sizes they read, and the mean time per call. Plans and counts only.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -41,7 +43,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, crawl-report, load-test, map-tiles, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, reboot, ai-rewrite]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -367,6 +369,47 @@ jobs:
           tot = sum(c['hits'] for c in day.values()); e = sum(c['5xx'] for c in day.values())
           print(f'::notice title=crawl-report::verified Googlebot {tot} requests, {e} 5xx ({round(100 * e / max(tot, 1), 2)}%), {sum(c["over5s"] for c in day.values())} over 5 s, from {fmt(first)} to {fmt(last)} UTC')
           PY
+          REMOTE
+
+  db-explain:
+    if: inputs.action == 'db-explain'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: EXPLAIN of the rent-vs-own page calls (read only, plans and counts only)
+        continue-on-error: true
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
+          echo "== plans (a read only transaction, 60 s limit, the plan of every statement inside each function)"
+          Q <<'SQL'
+          \timing on
+          begin read only;
+          set local statement_timeout = '60s';
+          load 'auto_explain';
+          set local auto_explain.log_min_duration = 0;
+          set local auto_explain.log_nested_statements = on;
+          set local auto_explain.log_analyze = on;
+          set local auto_explain.log_timing = on;
+          set local client_min_messages = log;
+          explain (analyze, summary on) select public.rent_vs_own_page('bmw', 'x3', 2024, null);
+          explain (analyze, summary on) select public.rent_vs_own_inputs('BMW', 'X3', 2024, null);
+          explain (analyze, summary on) select public.vehicle_specs_for('BMW', 'X3', 2024);
+          rollback;
+          SQL
+          echo "== table sizes"
+          Q <<'SQL'
+          select relname, n_live_tup, n_dead_tup, last_autovacuum, last_autoanalyze from pg_stat_user_tables
+           where relname in ('vehicle_catalog_makes', 'vehicle_catalog_models', 'vehicle_catalog_years', 'vehicle_specs', 'ownership_costs') order by relname;
+          SQL
+          echo "== mean time per call (pg_stat_statements)"
+          Q <<'SQL'
+          select calls, round(mean_exec_time) as mean_ms, round(max_exec_time) as max_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 90) as q from pg_stat_statements
+           where query ~ 'rent_vs_own_(page|inputs)|vehicle_specs_for' order by total_exec_time desc limit 8;
+          SQL
           REMOTE
 
   ai-rewrite:

@@ -1,4 +1,4 @@
--- 6130: two reads that every Admin page pays for, with the same answers and less work (Dec 5 profile of /admin: the Admin To do
+-- 6142: two reads that every Admin page pays for, with the same answers and less work (Dec 5 profile of /admin: the Admin To do
 -- read took about 140 ms and Overview about 140 ms in the database; now about 105 and 90).
 -- listing_basics_missing: ran once a car on the To do (91 times); it read the settings row (1,051 columns, 0.4 ms to read) before
 --   it looked for a confirmed duplicate flag. Now the flag is looked for first, and the settings row is read only for a car that has one.

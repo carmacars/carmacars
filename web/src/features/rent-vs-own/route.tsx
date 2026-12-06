@@ -14,7 +14,8 @@ type Page = OwnInputs & { make: string; model: string; year: number; make_slug: 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const load = cache(async (make: string, model: string, year: string, city: string | null): Promise<Page | null> => {
   if (![make, model].every((x) => SLUG.test(x)) || !/^(19|20)\d\d$/.test(year) || (city !== null && !SLUG.test(city))) return null;
-  try { return ((await rpc('rent_vs_own_page', { p_make: make, p_model: model, p_year: Number(year), p_city: city as string })) ?? null) as unknown as Page | null; } catch { return null; }
+  // a database error is a server error (5xx, the crawler retries), never a 404: Googlebot drops a page it is told is gone (Dec 6: every page here answered 404 after the 5 s timeout)
+  return ((await rpc('rent_vs_own_page', { p_make: make, p_model: model, p_year: Number(year), p_city: city as string })) ?? null) as unknown as Page | null;
 });
 const pathOf = (p: Page) => `/rent-vs-own/${p.make_slug}/${p.model_slug}/${p.year}${p.city ? `/${p.city.slug}` : ''}`;
 

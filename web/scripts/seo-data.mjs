@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { chunks, complaintRows, curatedSpecRows, fuelEconomyRows, gtfsStops, osmHotels, osmParking, parseCsv, ratingRows, recallItemRows, recallRow, tcRecallRows, vpicCanadaRows, wikidataMakeQuery, wikidataRows } from '../src/features/seo/seo-data.ts';
 
 const OUT = process.env.OUT ?? 'seo-data-out';
-const UA = 'CarmaCars seo-data import (github actions)';
+const UA = 'Mozilla/5.0 (compatible; CarmaCarsDataImport/1.0; +https://carmacars.ca)';
 const NOW = new Date().toISOString();
 fs.mkdirSync(OUT, { recursive: true });
 let n = 0;
@@ -27,8 +27,20 @@ const write = (kind, rows, prune) => {
   parts.forEach((c, i) => { fs.writeFileSync(path.join(OUT, `${String(++n).padStart(4, '0')}-${kind}.json`), JSON.stringify({ kind, rows: c, ...(prune && i === parts.length - 1 ? { prune } : {}) })); });
   console.log(`::notice title=seo-data::${kind}: ${rows.length} rows in ${parts.length} files`);
 };
+// A busy or rate-limiting server (403, 429, 5xx) is retried with a growing pause, four tries: NHTSA's gateway answered 403
+// to a run that sent many calls at once (Dec 6: recalls and ratings of 9 models were skipped), and the answer is temporary.
+const RETRY = new Set([403, 429, 500, 502, 503, 504]);
+const send = async (url, opt = {}) => {
+  let r;
+  for (let i = 0; i < 4; i++) {
+    r = await fetch(url, { ...opt, headers: { 'user-agent': UA, accept: 'application/json, text/plain, */*', ...(opt.headers ?? {}) }, signal: AbortSignal.timeout(180_000) });
+    if (r.ok || !RETRY.has(r.status) || i === 3) return r;
+    await new Promise((res) => setTimeout(res, [3_000, 10_000, 30_000][i] + Math.random() * 2_000));
+  }
+  return r;
+};
 const get = async (url, opt = {}) => {
-  const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers ?? {}) }, signal: AbortSignal.timeout(180_000) });
+  const r = await send(url, opt);
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r;
 };
@@ -36,7 +48,7 @@ const get = async (url, opt = {}) => {
 // NHTSA answers HTTP 400 with a valid body (Count 0, empty results) when a model year has no recalls or complaints.
 // That is data, not a failure (REQ-678, Dec 5: the 2025 feed was listed as failed for this reason).
 const getData = async (url, opt = {}) => {
-  const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers ?? {}) }, signal: AbortSignal.timeout(180_000) });
+  const r = await send(url, opt);
   if (r.ok) return r.json();
   if (r.status === 400) { try { const j = await r.json(); if (j && (Array.isArray(j.results) || Array.isArray(j.Results) || j.Count === 0)) return j; } catch { /* not JSON */ } }
   throw new Error(`${r.status} ${url}`);
