@@ -1,5 +1,8 @@
 name: twilio-sub-check
-on: workflow_dispatch
+on:
+  push:
+    branches: [claude/project-thread-2v4rw0]
+    paths: [scripts/diag/twilio-subaccounts.mjs, .github/workflows/twilio-sub-check.yml]
 permissions:
   contents: read
 jobs:
