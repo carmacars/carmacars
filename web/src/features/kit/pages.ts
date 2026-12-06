@@ -70,9 +70,6 @@ export function vehicleKit(x: VehiclePageIn, tokens: Record<string, string>): Ki
   return { kind, path: x.path, values, tags, tokens: kitTokens(tokens) };
 }
 
-/** The Spec rows of content.ts as the kit reads them (the most efficient first, as the specs table orders them). */
-export const specIn = (s: SpecIn) => s;
-
 // ---------------------------------------------------------------- the vehicle pages' reads, as the kit's input
 type Inv = { exact: Array<{ seats: number | null; daily_rate_cents: number; is_sample?: boolean }>; same_model: unknown[]; similar: unknown[] };
 type City = { name: string; kind: string; parent: string | null; km: number | null; delivery: { fee_cents: number | null; airport_name?: string | null } | null; nearby: Array<{ name: string }> };

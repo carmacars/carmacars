@@ -153,8 +153,8 @@ begin
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from public, anon, authenticated', t);
     execute format('grant all on %I to service_role', t);
-    execute format('drop policy if exists admin_read on %I', t);
-    execute format('create policy admin_read on %I for select to authenticated using (app.is_admin())', t);
+    execute format('drop policy if exists admin_all on %I', t);
+    execute format('create policy admin_all on %I for select to authenticated using (app.is_admin())', t);
     execute format('drop trigger if exists %I on %I', 'audit_' || t, t);
     execute format('create trigger %I after insert or update or delete on %I for each row execute function app.audit_row()', 'audit_' || t, t);
   end loop;

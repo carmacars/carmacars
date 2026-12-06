@@ -1,0 +1,107 @@
+"""Chapters for what release train 3 changed (REQ-795). Each function adds chapters to one guide, before its Quick reference.
+
+Meetings (REQ-787), the academy's practice runs (REQ-786), the on/off switches (REQ-788). Text only: no screenshots.
+Button and menu names are copied from the code (web/src); web/src/features/guides/upkeep.test.ts fails when one is not on a
+screen. The same calls build the PDFs (lib.Guide) and the Markdown the portals store (export.MdGuide).
+"""
+from lib import B, P
+
+
+def _meetings(g, admin):
+    where = (f'Open {P("People", "Meetings and Academy", "Meetings")}.' if admin
+             else f'Open {P("Me", "Meetings")}.')
+    g.chapter('Meetings with the team and owner leads',
+              'Book a video call or a phone call with colleagues or with an owner lead, on the platform. Everyone gets an email with a calendar invite, and the video call opens in the site with screen sharing.',
+              blurb='Book, move and cancel meetings, set your meeting hours, join the call, and meet an owner lead.')
+    g.task('Book a meeting')
+    g.steps([
+        where + f' {B("My meetings ahead")} lists what is booked.' if not admin else where + f' {B("My meetings ahead")} lists what is booked; {B("Everyone\'s")} shows every meeting.',
+        f'In {B("Book a meeting")}, type a title. Under Call, choose {B("Video call in the site, with screen sharing")} or {B("Phone call")}, then the length.',
+        f'Tick the people in {B("Who to meet")} (use {B("Find a person")} to narrow the list) and press {B("Show free times")}. Only times when everyone is inside their meeting hours and free are shown. Pick a day, then a time.',
+        f'Add a note if you want and press {B("Book the meeting")}. Everyone in it gets an email with the calendar invite, and an alert in the portal.',
+    ])
+    if admin:
+        g.tip('An Admin can book outside someone\'s hours: open "Admin: book outside their hours", tick the box and type the day and time. A clash with another meeting is still refused.')
+    g.task('Move or cancel a meeting')
+    g.steps([
+        f'On the meeting, press {B("Move")}, pick another free time and press {B("Move it there")}. Everyone gets the updated invite: the old one is replaced, not doubled.',
+        f'Press {B("Cancel")}, type why (everyone in it sees the reason) and press {B("Cancel the meeting")}. Everyone gets the cancellation for their calendar.',
+    ])
+    g.task('Your meeting hours')
+    g.para(f'In {B("My meeting hours")}, tick the days you take meetings and set from and to (Toronto time), then press {B("Save my hours")}. Not set yet: people can book you Monday to Friday, 9 am to 5 pm. A day left unticked has no meetings.')
+    g.task('Join the call')
+    g.steps([
+        f'Fifteen minutes before the time, the meeting shows {B("Join")} (before that it shows {B("Open")}). Press it.',
+        'The call opens in the site: camera, microphone and screen sharing. A phone meeting between colleagues uses the same room with the camera off.',
+        'Calls in the site can be off: the page then says so. Call each other on the browser phone instead.',
+    ])
+    g.task('Meet an owner lead')
+    g.steps([
+        f'Open the owner lead. In its Owner steps, the step {B("Book a meeting")} has two buttons.',
+        f'{B("Book in Meetings")} opens the form with the lead filled in. Pick video or phone, a free time of yours, and press {B("Book the meeting")}. The owner gets a branded email with the invite and a page of their own to move, cancel or join.',
+        f'{B("Email the booking page")} sends the owner a page where they pick a free time themselves. The step shows "Booking page emailed" until they do, then the time and the kind of call.',
+        'A phone meeting with a lead is not made in the meeting page. At the time, open the lead and press Call: the browser phone calls the owner.',
+    ])
+    g.warn('The owner never sees your email address or your phone number. Do not type either in the note or the title.')
+    g.tip('Meetings are Toronto time everywhere. A booking page, an invite and an alert all show the same time.', label='Good to know')
+
+
+def admin(g):
+    _meetings(g, True)
+
+    g.chapter('Practice runs in the academy',
+              'Before their portal opens, staff do the real jobs of their role on a copy of the real screens, with a sample customer and car. Nothing is saved or sent.',
+              blurb='What staff practise, what holds a portal closed, and where you see each person\'s runs.')
+    g.task('What staff do')
+    g.bullets([
+        'On the academy home, the card "Practice: learn by doing" lists the runs of their role: Send an offer, Answer a booking request, Add a rental, Follow up a lead, Pickup handover (Check in), Return handover (Check out), Log a field expense, Record an e-Transfer, Review a deposit, Approve field expenses and Car maintenance.',
+        'Each run copies a real screen with the same labels and order. They choose "Show me each step" (it points at the next button) or "Try it on my own" (a hint only after a mistake).',
+        'A run is done when they press the last button. Finishing in under 15 seconds is refused. They can do it again as often as they like.',
+        'No offer, booking, payment, email, text or notice is made by a run. The only thing saved is one row: which run, how, the mistakes and the seconds.',
+    ])
+    g.task('What it holds closed')
+    g.para('The rest of the portal opens once the person passes the basics of their path and finishes every run marked Required. The academy home says how many are left ("Training first"). Staff who had already passed the academy when practice began are not held. Admins and the role agents are never held: the Admin path has no runs.')
+    g.task('Where you see it')
+    g.steps([
+        f'Open {P("People", "Academy")} and a person, or their candidate page in Hiring: the card {B("Academy gate")} lists their practice runs: done (how many times, mistakes last time, shown or on their own), "to do (required)" or "not done".',
+        'You get an academy alert when a person finishes a run.',
+        f'{B("Waive the academy")} on that card also opens the portal without the runs.',
+    ])
+    g.tip('A run that does not match a real screen any more is a bug: tell the owner. The guide names the same buttons as the run.', label='Good to know')
+
+    g.chapter('On/off switches',
+              'A setting that is only on or off is now a sliding switch, not a tick box.',
+              blurb='What the switches are and which controls stayed tick boxes.')
+    g.task('Switches')
+    g.steps([
+        'Click or tap the switch to flip it. With the keyboard, press Space on it. The knob slides and the colour changes.',
+        'It does exactly what the tick box did: the same setting, saved the same way.',
+        'A list where you choose several things (people for a meeting, days of the week, items to include) keeps its tick boxes.',
+    ])
+
+
+def va(g):
+    _meetings(g, False)
+    _practice(g, 'Customer service, Sales, Fleet, Finance and Growth')
+
+
+def field(g):
+    _meetings(g, False)
+    _practice(g, 'Field work')
+
+
+def _practice(g, who):
+    g.chapter('Practice runs before your portal opens',
+              'In the academy you also do the real jobs of your role on a copy of the real screens, with a sample customer and car. Nothing you do there is saved or sent.',
+              blurb='What the practice runs are, how to do one, and how they open your portal.')
+    g.task('Do a run')
+    g.steps([
+        f'Open {P("Me", "Academy")}. The card "Practice: learn by doing" lists the runs of your role, each marked Required, then Done or To do.',
+        f'Press a run. Choose {B("Show me each step")} (it points at what to press next) or {B("Try it on my own")} (it gives a hint only after a mistake).',
+        'Read the sample customer, then press the buttons and fill the boxes as you would on the real screen. A wrong choice says what it would have done. Nothing is made: no offer, booking, payment, email or text.',
+        f'At the last step the page says Practice done with your mistakes. Press {B("Back to the academy")}, or {B("Do it again")}.',
+    ])
+    g.tip('Do the runs before the lessons, between them or after: whichever way you learn best. Finishing in under 15 seconds does not count.')
+    g.task('What it opens')
+    g.para('The rest of the portal opens once you pass the basics of your path and finish every run marked Required. The academy home says how many are left. An Admin sees each run you finish. If you had passed the academy before practice began, you are not held.')
+    g.para(f'Runs by role: {who} each have their own. The offer, request, rental and lead runs are for customer service and Sales; pickup, return and expense for Field work; payment, deposit and approve for Finance; maintenance for Fleet.')

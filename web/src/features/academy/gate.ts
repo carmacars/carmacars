@@ -34,7 +34,7 @@ export function areaOf(pattern: string): string {
 
 export type StepKey = 'welcome' | 'profile' | 'availability' | 'academy' | 'agreement' | 'team' | 'approval' | 'pay' | 'tasks' | 'birthday';
 export interface WelcomeTask { id: string; title: string; detail: string | null; done: boolean }
-export interface WelcomeStep { key: StepKey; done: boolean; phone?: boolean; phone_verified?: boolean; address?: boolean; passed?: number; sections?: number; /** 5170: the whole academy */ full_passed?: number; full_sections?: number; waived?: boolean; tasks?: WelcomeTask[];
+export interface WelcomeStep { key: StepKey; done: boolean; phone?: boolean; phone_verified?: boolean; address?: boolean; passed?: number; sections?: number; /** 5170: the whole academy */ full_passed?: number; full_sections?: number; /** REQ-786: practice runs left of the ones required */ practice_left?: number; practice_total?: number; waived?: boolean; tasks?: WelcomeTask[];
   /** 1060 */ preferred_name?: string | null; /** 1067 */ location?: string | null; state?: 'signed' | 'waived' | 'sent' | 'none'; request_id?: string | null; waiting_for_academy?: boolean; /** 3198: the academy opens once the agreement is signed */ waiting_for_agreement?: boolean; missing?: string[]; open?: boolean; groups?: Array<{ key: string; name: string; url: string; /** 1151 */ joined?: boolean; /** 3191 */ required?: boolean; member_tag?: string; tag_set?: boolean }>; /** 1151: one checkbox a group */ confirm?: boolean;
   /** 1154: step 4, approved by an Admin or a Fleet team member */ asked_at?: string | null; rejected_at?: string | null; reject_reason?: string | null; approved_by?: string | null;
   /** 1770: field staff, when they can usually work (open from the start; required for the portal) */ slots?: string[]; note?: string | null; required?: boolean;
@@ -98,7 +98,7 @@ export function stepWords(s: WelcomeStep): string {
       : `Join ${s.groups.map((g) => g.name).join(' and ')} on WhatsApp, then tick each group you joined. Your portal opens once every group is ticked.`;
     case 'academy': return s.waived ? 'An Admin waived the academy for you.' : s.waiting_for_agreement && !s.done ? 'Opens once your staff agreement is signed.'
       : s.done ? `Basics passed. The rest of your portal is open. Finish the other sections (${s.full_passed ?? 0} of ${s.full_sections ?? 0} passed) before held pay is paid out (commission, bonuses, referral fees, and pay for hours for Field, customer service, Fleet and Finance).`
-      : `The basics: ${s.passed ?? 0} of ${s.sections ?? 0} sections passed. Passing them opens your portal and work. If a quiz is below the pass mark, fix the wrong answers once; after a failed fix, wait 1 minute.`;
+      : `The basics: ${s.passed ?? 0} of ${s.sections ?? 0} sections passed${s.practice_total ? `, ${(s.practice_total ?? 0) - (s.practice_left ?? 0)} of ${s.practice_total} practice runs done` : ''}. Passing them${s.practice_total ? ' and finishing the practice runs' : ''} opens your portal and work. If a quiz is below the pass mark, fix the wrong answers once; after a failed fix, wait 1 minute.`;
     case 'approval': return s.done ? `Approved${s.approved_by ? ` by ${s.approved_by}` : ''}.` : !s.open ? 'Opens once you confirm the WhatsApp groups.'
       : s.reject_reason ? `Not approved yet: ${s.reject_reason}. Fix it, then ask again.` : 'Waiting for approval: an Admin or a Fleet team member checks your onboarding and opens your portal.';
     case 'birthday': return s.done ? 'Saved. The team celebrates it at the townhall.' : 'Add the month and day of your birthday (no year). It is part of your onboarding: you enter it yourself, and the team celebrates it at the townhall.';
@@ -110,13 +110,16 @@ export function stepWords(s: WelcomeStep): string {
 /** The gate of one person for Admin (app.academy_gate_state). */
 export interface GateState { user_id: string; locked: boolean; done: boolean; passed: number; sections: number; lock_from: string | null; waiver: { reason: string; at: string; by: string | null } | null;
   /** 5170: the whole academy, and why payouts are held */ full_passed?: number; full_sections?: number; pay_hold?: string | null;
-  /** 5171: sections to pass before continuing an area */ required?: Array<{ id: string; area: string; title: string; href: string; reason: string; at: string }> }
+  /** 5171: sections to pass before continuing an area */ required?: Array<{ id: string; area: string; title: string; href: string; reason: string; at: string }>;
+  /** REQ-786: the practice runs of their paths */ practice?: { left: number; exempt: boolean; runs: Array<{ code: string; title: string; required: boolean; done: boolean; mistakes: number | null; mode: 'show' | 'own' | null; times: number | null; done_at: string | null }> } }
 
 export function gateWords(g: GateState): string {
   if (g.waiver) return `Waived by ${g.waiver.by ?? 'an Admin'}: ${g.waiver.reason}. Their portal is open (${g.passed} of ${g.sections} sections passed).`;
   const full = g.full_sections !== undefined ? ` Whole academy: ${g.full_passed ?? 0} of ${g.full_sections}${g.pay_hold ? ', so their pay is held' : ''}.` : '';
+  const req = g.practice?.runs.filter((r) => r.required) ?? [];
+  const pr = req.length ? ` Practice: ${req.filter((r) => r.done).length} of ${req.length} runs done.` : '';
   if (g.done) return `Basics passed: ${g.passed} of ${g.sections} sections. Their portal is open.${full}`;
-  if (g.locked) return `Held: ${g.passed} of ${g.sections} basics sections passed. Until they pass the basics, they open only the academy, the guide, their profile and Welcome.${full}`;
+  if (g.locked) return `Held: ${g.passed} of ${g.sections} basics sections passed.${pr} Until they pass the basics${req.length ? ' and finish the practice runs' : ''}, they open only the academy, the guide, their profile and Welcome.${full}`;
   return `${g.passed} of ${g.sections} sections passed. ${g.lock_from ? `Not held yet (the hold starts ${new Date(g.lock_from).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}).` : 'Not held: only a hire from one-step Hire or a person an Admin enrolled is held.'}`;
 }
 

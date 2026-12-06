@@ -1,7 +1,5 @@
 // The car card's photo and drive-off rules (release 50, 5030; src/lib/card-photos.ts). Pure, unit tested.
 
-/** The crossfade between photos under a moving mouse (car-card.css: 180 ms). */
-export const SCRUB_FADE_MS = 180;
 /** How long the mouse rests on a card before its photo list is read (a pass across the page reads nothing). */
 export const INTENT_MS = 60;
 /** The drive-off (car-card.css car-drive-*). */

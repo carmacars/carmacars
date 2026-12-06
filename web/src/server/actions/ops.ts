@@ -1,23 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { payments } from '@/integrations/payments';
 import { bookNowAgreement } from '@/server/book-now';
+import { fail, me } from './common';
 
 // The money screens of migration 0032 (through the door's ops calls): issue an approved refund through the
 // payments module, the guided Deposit settlement, a notice on a toll, the insurer invoice email. The
 // database checks the person (Finance or an Admin) and the rule; its refusal is shown as written.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 interface Begin { already?: boolean; refund_id: string; amount_cents: number; payment_intent: string | null; charge: string | null; idempotency_key: string; booking_id: string; status?: string }
 

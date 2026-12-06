@@ -812,7 +812,6 @@ export async function angleMake(d: WorkerDeps, j: JobContext): Promise<JobResult
  *  rear plate the CARMA Ontario plate. The sizes are made here too. The database keeps the new file only while the photo
  *  is still the one the job was made from. */
 export interface PlateRedoInput { photo_id: string; vehicle_id: string; source: string; prev_path: string | null; boxes: Array<{ x: number; y: number; w: number; h: number }>; end: PlateEnd; widths: number[] }
-export const FRONT_PLATE_PROMPT = 'Edit this photo: remove the front licence plate and its holder from the bumper so the car looks like it never had a front plate: continue the bumper\'s paint, shape, lines, grille and reflections where the plate was. Change nothing else at all: the same car, colour, angle, light, background and framing. Do not add any text, plate, badge or sticker.';
 async function plateRedo(d: WorkerDeps, j: JobContext): Promise<JobResult> {
   const m = (j.input as { plate?: PlateRedoInput }).plate;
   if (!m?.source || !m.boxes?.length) return { ok: false, error: 'The plate job is missing its photo', retryable: false };
