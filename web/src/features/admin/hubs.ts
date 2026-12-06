@@ -80,7 +80,7 @@ export const ADMIN_HUBS: Hub[] = [
   // the weekly townhall (1062), the weekly Admin call (5150) and the Academy
   // REQ-787 (6040): meetings with the team and owner leads, booked and held on the platform
   { key: 'meetings', label: 'Meetings and Academy', tabs: [{ href: '/admin/meetings', label: 'Meetings' }, { href: '/admin/townhall', label: 'Townhall' }, { href: '/admin/admin-call', label: 'Admin call' }, { href: '/admin/academy', label: 'Academy' }] },
-  { key: 'portals', label: 'Portals', tabs: [{ href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }] },
+  { key: 'portals', label: 'Portals', tabs: [{ href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }, { href: '/admin/agents', label: 'Agents' }] },
   // Release 50 (4800): Site health: the staff's bug reports and the self-healing engine's escalations
   { key: 'health', label: 'Site health', tabs: [{ href: '/admin/bug-reports', label: 'Bug reports' }, { href: '/admin/self-healing', label: 'Self-healing' }, { href: '/admin/progress', label: 'Progress board' }] },
   { key: 'ads', label: 'Ads', tabs: [
@@ -231,7 +231,7 @@ export const ADMIN_SECTIONS: Section[] = [
 // functions like tabs do; a person sees only their items. At most five items a role (r27 consolidation).
 const OFFICE = 'cs fleet finance sales';
 export const STAFF_SECTIONS: Section[] = [
-  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: `${OFFICE} growth` }, { href: '/staff/inbox', label: 'Inbox', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }] },
+  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: `${OFFICE} growth` }, { href: '/staff/inbox', label: 'Inbox', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }, { href: '/staff/agents', label: 'Ask an agent', fns: OFFICE }] },
   // REQ-152 (Nov 28): a role's section is its menu group (staff/nav.ts): every page of the role in at most seven links, by
   // the day's work, no "More" link and no page listed twice
   { key: 'cs', label: 'Customer service', items: ['requests', { href: '/staff/visitors', label: 'Visitors', fns: 'cs' }, 'renters', 'leads', 'owners', 'listings', 'visits'] },
