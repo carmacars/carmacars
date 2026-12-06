@@ -488,7 +488,8 @@ jobs:
           # the service has no first-build argument: the script is run by systemd-run with it, under the same low priority
           vps_ssh 'sudo systemd-run --unit carmacars-live-map-tiles-first --collect --nice 19 -p IOSchedulingClass=idle -p CPUWeight=10 /opt/carmacars/bin/live-map-tiles first' < /dev/null
           sleep 20
-          vps_ssh 'sudo systemctl is-active carmacars-live-map-tiles-first || true; sudo journalctl -u carmacars-live-map-tiles-first -n 15 --no-pager -o cat; uptime; free -m | head -2' < /dev/null
+          vps_ssh 'sudo systemctl is-active carmacars-live-map-tiles-first || echo BUILD-NOT-RUNNING; sudo journalctl -u carmacars-live-map-tiles-first -n 15 --no-pager -o cat; uptime; free -m | head -2' < /dev/null | tee /tmp/maptiles.out
+          if grep -q BUILD-NOT-RUNNING /tmp/maptiles.out; then echo "::error title=map-tiles::the build stopped within 20 s (journal above)"; exit 1; fi
           echo "::notice title=map-tiles::the first build runs in the background (about an hour). Watch: journalctl -u carmacars-live-map-tiles-first; done when /opt/carmacars/tiles/ontario.pmtiles exists and state/live-map-tiles.json is written"
 
   reboot:
