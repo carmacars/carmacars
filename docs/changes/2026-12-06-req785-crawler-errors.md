@@ -19,6 +19,11 @@ Search Console's bulk export to BigQuery holds only search performance (clicks, 
 ## Baseline (crawl-report, Dec 6 01:30 UTC)
 Caddy's log on the server only reaches back to Dec 5 23:37 UTC (about 2 hours), so there is no older history; that is why the count is now stored. In that window: 95 verified Googlebot requests, 0 server errors, 0 over 5 s, mean 51 ms. Requests Cloudflare answered from its cache, and errors Cloudflare made itself (520 to 524), never reach Caddy.
 
+## After train 3 went live (Dec 6, train 4 follow-up)
+- crawl-report 09:18 to 09:48 UTC: 323 verified Googlebot requests, 4 server errors (500), all on /rent-vs-own city pages. db-explain: every renting vs owning page took about 6 s in the database (its nearby-cities list checked 5,223 places one call at a time), past the 5 s limit. Migration 6022: app.near_cities reads the origin and reach once; the page, sitemap_families and tracker_install_places use it.
+- Search Console "Server error (5xx)": 21,060 pages, all last crawled Nov 6 to Dec 1; a live sample answered 200. Validation started Dec 6.
+- Migration 6021: Search Console's 410s (pages we retired on purpose) and 404s of retired places and old model years no longer open self-healing incidents; a 5xx counts only from a crawl in the last 3 days or from the site check. web/src/features/seo/coverage.ts goneOnPurpose.
+
 ## BigQuery (owner's last clicks)
 Per property: a billing-enabled Google Cloud project; BigQuery API and BigQuery Storage API on; dataset "searchconsole"; IAM for search-console-data-export@system.gserviceaccount.com: BigQuery Job User (project) and BigQuery Data Editor; Search Console > Settings > Bulk data export with the project ID. First export within 48 hours, no backfill. Partition expiry keeps storage inside the free 10 GB.
 
