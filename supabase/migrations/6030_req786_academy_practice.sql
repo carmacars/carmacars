@@ -45,7 +45,18 @@ insert into academy_practice_runs (code, title, paths, sort) values
   ('payment', 'Record an e-Transfer',        array['finance'], 8),
   ('deposit', 'Review a deposit',            array['finance', 'fleet'], 9),
   ('approve', 'Approve field expenses',      array['finance'], 10),
-  ('service', 'Car maintenance',             array['fleet'], 11);
+  ('service', 'Car maintenance',             array['fleet'], 11),
+  -- REQ-794 (Dec 6): the job, both sides (renter phone and staff portal): a booking per coverage type, then the work after it
+  ('book_card',     'A booking with credit card coverage', array['cs', 'sales_in_person', 'sales_remote'], 12),
+  ('book_opcf',     'A booking with OPCF 27',              array['cs', 'sales_in_person', 'sales_remote'], 13),
+  ('book_plan',     'A booking with the Protection Plan',  array['cs', 'sales_in_person', 'sales_remote'], 14),
+  ('edit_offer',    'Change an offer the renter asked about', array['cs', 'sales_in_person', 'sales_remote'], 15),
+  ('extension',     'An extension',                        array['cs'], 16),
+  ('late_return',   'A late return',                       array['cs', 'finance', 'field', 'fleet'], 17),
+  ('lead_call',     'Claim a lead and call through the site', array['cs', 'sales_in_person', 'sales_remote', 'growth'], 18),
+  ('chat_reply',    'Answer a live chat',                  array['cs'], 19),
+  ('tolls_tickets', 'Tolls and tickets',                   array['finance'], 20),
+  ('return_fees',   'Extra km, fuel, cleaning and smoking', array['finance'], 21);
 
 -- ================================================================ 2. what a run writes
 create table academy_practice_done (
@@ -68,8 +79,9 @@ create trigger audit_academy_practice_runs after insert or update or delete on a
 create trigger audit_academy_practice_done after insert or update or delete on academy_practice_done for each row execute function app.audit_row();
 
 alter table staff_profiles add column if not exists practice_exempt boolean not null default false;
-comment on column staff_profiles.practice_exempt is 'REQ-786 (6030): passed the academy before the practice runs existed, so the runs do not hold their portal (they can still do them).';
-update staff_profiles sp set practice_exempt = true where app.academy_done(sp.user_id);
+comment on column staff_profiles.practice_exempt is 'REQ-786 (6030): passed the academy or approved by an Admin before the practice runs existed, so the runs do not hold their portal (they can still do them).';
+-- already working when the runs came: passed the academy, or an Admin approved their onboarding (they may still owe sections)
+update staff_profiles sp set practice_exempt = true where app.academy_done(sp.user_id) or sp.onboarding_approved_at is not null;
 
 -- ================================================================ 3. the person's runs and the gate
 -- the paths whose runs a person must do: the same paths academy_done reads (a Field person's optional Sales path is not one)

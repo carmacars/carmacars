@@ -29,12 +29,12 @@ create function pg_temp.codes(p jsonb, p_required boolean default null) returns 
 $$ select string_agg(x ->> 'code', ',' order by ord) from jsonb_array_elements(p -> 'runs') with ordinality t(x, ord) where p_required is null or (x ->> 'required')::boolean = p_required $$;
 
 -- ================================================================ 1. each role's runs
-select test.eq('eleven runs', (select count(*)::int from academy_practice_runs), 11);
-select test.eq('customer service: offer, request, add a rental, lead', pg_temp.codes(pg_temp.dr('rp786_cs', 'ops_read', 'academy_practice'), true), 'offer,request,rental,lead');
-select test.eq('finance: payment, deposit, expense approval', pg_temp.codes(pg_temp.dr('rp786_fin', 'ops_read', 'academy_practice'), true), 'payment,deposit,approve');
-select test.eq('field: add a rental, pickup, return, expense', pg_temp.codes(pg_temp.dr('rp786_field', 'ops_read', 'academy_practice'), true), 'rental,pickup,return,expense');
+select test.eq('21 runs (REQ-786 screens, REQ-794 the job on both sides)', (select count(*)::int from academy_practice_runs), 21);
+select test.eq('customer service: the screens, a booking per coverage, a changed offer, an extension, a late return, a lead call, a chat', pg_temp.codes(pg_temp.dr('rp786_cs', 'ops_read', 'academy_practice'), true), 'offer,request,rental,lead,book_card,book_opcf,book_plan,edit_offer,extension,late_return,lead_call,chat_reply');
+select test.eq('finance: payment, deposit, expense approval, late return, tolls and tickets, return fees', pg_temp.codes(pg_temp.dr('rp786_fin', 'ops_read', 'academy_practice'), true), 'payment,deposit,approve,late_return,tolls_tickets,return_fees');
+select test.eq('field: add a rental, pickup, return, expense, late return', pg_temp.codes(pg_temp.dr('rp786_field', 'ops_read', 'academy_practice'), true), 'rental,pickup,return,expense,late_return');
 select test.eq('an Admin sees every run, none required, and is never held', (select jsonb_array_length(p -> 'runs') || '/' || coalesce(pg_temp.codes(p, true), '') || '/' || (p ->> 'all') || '/' || app.academy_practice_left(test.id('rp786_admin'))
-  from (select pg_temp.dr('rp786_admin', 'ops_read', 'academy_practice') p) x), '11//true/0');
+  from (select pg_temp.dr('rp786_admin', 'ops_read', 'academy_practice') p) x), '21//true/0');
 select test.eq('the Admin path (the role agents'' path) has no run', (select count(*)::int from academy_practice_runs where 'admin' = any (paths)), 0);
 select test.throws('a renter cannot read the runs', $$ select pg_temp.dr('rp786_renter', 'ops_read', 'academy_practice') $$, 'Not allowed');
 
@@ -42,9 +42,9 @@ select test.throws('a renter cannot read the runs', $$ select pg_temp.dr('rp786_
 select app.staff_onboarding_refresh(test.id('rp786_cs'));
 select test.eq('every section passed, runs not done: still held', app.academy_done_pre6030(test.id('rp786_cs')) || '/' || app.academy_done(test.id('rp786_cs')) || '/' || app.academy_locked(test.id('rp786_cs'))
   || '/' || (app.my_roles(test.id('rp786_cs')) ->> 'onboarding_locked'), 'true/false/true/true');
-select test.eq('the academy home carries the runs', (app.academy_home(test.id('rp786_cs')) #>> '{practice,left}'), '4');
-select test.eq('Welcome''s academy step counts the runs', (select (s ->> 'practice_left') || '/' || (s ->> 'practice_total') || '/' || (s ->> 'done') from jsonb_array_elements(app.staff_welcome(test.id('rp786_cs')) -> 'steps') s where s ->> 'key' = 'academy'), '4/4/false');
-select test.eq('Admin''s gate state carries the runs', jsonb_array_length(app.academy_gate_state(test.id('rp786_cs')) #> '{practice,runs}'), 4);
+select test.eq('the academy home carries the runs', (app.academy_home(test.id('rp786_cs')) #>> '{practice,left}'), '12');
+select test.eq('Welcome''s academy step counts the runs', (select (s ->> 'practice_left') || '/' || (s ->> 'practice_total') || '/' || (s ->> 'done') from jsonb_array_elements(app.staff_welcome(test.id('rp786_cs')) -> 'steps') s where s ->> 'key' = 'academy'), '12/12/false');
+select test.eq('Admin''s gate state carries the runs', jsonb_array_length(app.academy_gate_state(test.id('rp786_cs')) #> '{practice,runs}'), 12);
 select test.throws('a run of another role is refused', $$ select pg_temp.finish('rp786_cs', 'pickup') $$, 'not one of yours');
 select test.throws('an unknown run is refused', $$ select pg_temp.finish('rp786_cs', 'nope') $$, 'No such practice run');
 select test.throws('the mode is show or own', $$ select pg_temp.finish('rp786_cs', 'offer', 'fast') $$, 'mode must be');
@@ -53,11 +53,10 @@ select test.throws('a run finished faster than anyone can play it is refused', $
 select app.process_events(1000);
 create temp table rp786_before as select (select count(*) from bookings) b, (select count(*) from payments) p, (select count(*) from messages) m, (select count(*) from phone_outbox) t,
   (select count(*) from notification_outbox o where o.recipient_user_id is distinct from test.id('rp786_admin') and o.recipient_user_id is distinct from test.id('rp786_cs') and not exists (select 1 from user_roles r where r.user_id = o.recipient_user_id and r.role = 'admin')) o;
-select test.eq('a run done: three left', (pg_temp.finish('rp786_cs', 'offer', 'show', 3) ->> 'left'), '3');
+select test.eq('a run done: eleven left', (pg_temp.finish('rp786_cs', 'offer', 'show', 3) ->> 'left'), '11');
 select pg_temp.finish('rp786_cs', 'offer', 'own', 0);
 select test.eq('stored: twice, the last time on their own with no mistakes', (select times || '/' || mode || '/' || mistakes from academy_practice_done where user_id = test.id('rp786_cs') and run_code = 'offer'), '2/own/0');
-select pg_temp.finish('rp786_cs', 'request');
-select pg_temp.finish('rp786_cs', 'rental');
+select pg_temp.finish('rp786_cs', c) from unnest(array['request', 'rental', 'book_card', 'book_opcf', 'book_plan', 'edit_offer', 'extension', 'late_return', 'lead_call', 'chat_reply']) c;
 select test.eq('the last run opens the academy', (select (r ->> 'left') || '/' || (r ->> 'academy_done') || '/' || (r ->> 'opened') from (select pg_temp.finish('rp786_cs', 'lead') r) x), '0/true/true');
 select test.eq('the run moved onboarding on (as a passed quiz does): the portal is open', app.academy_locked(test.id('rp786_cs')) || '/' || app.staff_fully_onboarded(test.id('rp786_cs'))
   || '/' || (app.my_roles(test.id('rp786_cs')) ->> 'onboarding_locked'), 'false/true/false');
@@ -66,10 +65,10 @@ select test.eq('nothing else was written: no booking, payment, message, text, or
   || '/' || (m - (select count(*) from messages)) || '/' || (t - (select count(*) from phone_outbox))
   || '/' || (o - (select count(*) from notification_outbox x where x.recipient_user_id is distinct from test.id('rp786_admin') and x.recipient_user_id is distinct from test.id('rp786_cs') and not exists (select 1 from user_roles r where r.user_id = x.recipient_user_id and r.role = 'admin'))) from rp786_before), '0/0/0/0/0');
 select test.eq('Admin is told once a run (a line of the Admin digest, as a passed quiz), not again for a repeat',
-  (select count(*)::int from staff_digest_items where line like 'Practice done: %' and entity_id = test.id('rp786_cs')), 4);
+  (select count(*)::int from staff_digest_items where line like 'Practice done: %' and entity_id = test.id('rp786_cs')), 12);
 
 -- ================================================================ 3. who is not held
 update staff_profiles set practice_exempt = true where user_id = test.id('rp786_fin');
 select test.eq('passed before the runs existed: not held, runs still listed (not required)', app.academy_done(test.id('rp786_fin')) || '/' || coalesce(pg_temp.codes(app.academy_practice(test.id('rp786_fin')), true), '')
-  || '/' || pg_temp.codes(app.academy_practice(test.id('rp786_fin'))), 'true//payment,deposit,approve');
+  || '/' || pg_temp.codes(app.academy_practice(test.id('rp786_fin'))), 'true//payment,deposit,approve,late_return,tolls_tickets,return_fees');
 select test.eq('an Admin may play any run, with no alert', (pg_temp.finish('rp786_admin', 'pickup') ->> 'ok') || '/' || (select count(*) from notifications n where n.title = 'Practice done: ' || (select full_name from users where id = test.id('rp786_admin'))), 'true/0');

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { blocker, choiceWhy, hasContact, press, PRACTICE_PATHS, runsFor, widgetProblem, type Step, type Values, type Widget } from './model.ts';
+import { blocker, choiceWhy, hasContact, inboxAt, press, PRACTICE_PATHS, runsFor, sideOf, switched, widgetProblem, type Step, type Values, type Widget } from './model.ts';
 import { RUNS } from './runs.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -57,7 +57,7 @@ test('every run can be finished by doing it right, and nothing passes without it
     for (const s of r.steps) {
       const v = solve(s);
       const right = s.buttons.find((b) => b.right)?.label ?? null;
-      if (s.widgets.some((w) => w.kind !== 'info' && !(w.kind === 'text' && w.optional))) assert.equal(press(s, {}, right).ok, false, `${r.code}/${s.id}: empty does not pass`);
+      if (s.widgets.some((w) => !['info', 'price', 'changes'].includes(w.kind) && !(w.kind === 'text' && w.optional))) assert.equal(press(s, {}, right).ok, false, `${r.code}/${s.id}: empty does not pass`);
       assert.deepEqual(press(s, v, right).ok, true, `${r.code}/${s.id}: solved passes`);
       for (const b of s.buttons.filter((x) => !x.right)) { const p = press(s, v, b.label); assert.equal(p.ok, false); assert.equal(p.mistake, true); assert.equal(p.message, b.why); }
     }
@@ -83,6 +83,27 @@ test('the checks: typed values, dates, choices, photos and no contact details in
   assert.deepEqual(press(s, { p: ['a'] }, null), { ok: false, mistake: false, message: 'Not yet: all photos' }, 'Continue too early is not');
 });
 
+test('REQ-794: the job runs go back and forth, every code arrives on the phone that types it, every role has its job', () => {
+  for (const r of RUNS) {
+    const renter = r.steps.some((s) => sideOf(s) === 'renter');
+    if (renter) assert.ok(r.renter, `${r.code}: a run with renter steps names the renter`);
+    r.steps.forEach((s, i) => {
+      for (const w of s.widgets) if (w.kind === 'text' && w.expect && /^\d{6}$/.test(w.expect))
+        assert.ok(inboxAt(r.steps, i, sideOf(s)).some((m) => m.code === w.expect), `${r.code}/${s.id}: the code ${w.expect} pops up on that phone`);
+      for (const m of s.inbox ?? []) assert.ok(!hasContact(m.body), `${r.code}/${s.id}: no phone number or email address in a message`);
+    });
+  }
+  const has = (p: string, codes: string[]) => { const mine = runsFor(RUNS, [p]).map((r) => r.code); for (const c of codes) assert.ok(mine.includes(c), `${p}: ${c}`); };
+  for (const p of ['cs', 'sales_in_person', 'sales_remote']) has(p, ['book_card', 'book_opcf', 'book_plan', 'edit_offer', 'lead_call']);
+  has('cs', ['extension', 'late_return', 'chat_reply']);
+  has('finance', ['payment', 'deposit', 'tolls_tickets', 'return_fees', 'late_return', 'approve']);
+  has('field', ['pickup', 'return', 'expense', 'late_return']);
+  has('fleet', ['pickup', 'return', 'service', 'deposit', 'late_return']);
+  has('growth', ['lead', 'lead_call']);
+  const book = RUNS.find((r) => r.code === 'book_opcf')!;
+  assert.ok(book.steps.some((s, i) => switched(book.steps, i) && sideOf(s) === 'staff') && book.steps.some((s, i) => switched(book.steps, i) && sideOf(s) === 'renter'), 'both ways');
+});
+
 test('the player sends one thing to the server: the done of the run', () => {
   const src = readFileSync(join(HERE, 'Practice.tsx'), 'utf8');
   assert.deepEqual([...src.matchAll(/opsAct[^(]*\('([a-z_]+)'/g)].map((m) => m[1]), ['academy_practice_done']);
@@ -98,6 +119,7 @@ function solve(s: Step): Values {
     if (w.kind === 'choice') v[w.id] = String(w.answer);
     if (w.kind === 'check') v[w.id] = true;
     if (w.kind === 'photos') v[w.id] = [...w.shots];
+    if (w.kind === 'late') v[w.id] = JSON.stringify({ option: w.answer, days: '', amount: '', reason: '' });
   }
   return v;
 }

@@ -7548,5 +7548,15 @@
   "done_when": "CI fails on a new near-duplicate block, and the allow list of older pairs is empty after the refactor heads of REQ-790.",
   "reason": "",
   "test": "scripts/check-duplicates.mjs"
+ },
+ {
+  "id": "REQ-794",
+  "title": "Practice runs show both sides (renter and staff), each coverage type and every major action of each role",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 (23:23 and 23:25 Toronto Dec 5)",
+  "done_when": "a trainee of each role finishes runs that cover every major action of their portal, sees the renter's side after their own steps, and types every code from the sample phone, with nothing saved or sent.",
+  "reason": "branch claude/project-thread-8p3h3f: web/src/features/academy/practice/runs-job.ts (10 job runs), Practice.tsx (renter phone, staff portal, fake inbox and code pop-ups; the real PriceBreakdown and LateReturnChoice with sample data), seed rows in 6030_req786_academy_practice.sql",
+  "test": "web/src/features/academy/practice/practice.test.ts (labels still in the real files, every code reaches the phone that types it, each role has its major actions, every run solvable, one server call); supabase/tests/99_req786_academy_practice.sql"
  }
 ]
