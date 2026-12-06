@@ -6,6 +6,7 @@ import { storage, type Bucket } from '@/integrations/storage';
 import { decodeVin } from '@/integrations/vin';
 import { textGenerator } from '@/integrations/llm';
 import { photoProcessor } from '@/integrations/photos';
+import { coverName } from '@/features/car/studio';
 import { linkSecret } from '@/server/links';
 import { runListingWorker, type Claim, type RunSummary } from '@/features/listing/worker';
 import { visionModel } from '@/integrations/vision';
@@ -100,6 +101,10 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
     checkPhoto: null,
     findMarks,
     findPlates,
+    coverName: async (vehicleId) => {
+      const c = (await rpc('cover_name_get', { p_vehicle: vehicleId }, SR).catch(() => null)) as unknown as { override?: string | null; model?: string | null; trim?: string | null } | null;
+      return c ? coverName(c) : null;
+    },
     sortPhoto,
     plateAutoApply: async (p) => {
       const r = (await rpc('server_plate_auto_apply', { p: p as unknown as Json }, SR)) as unknown as { applied?: boolean; previous?: string[] } | null;

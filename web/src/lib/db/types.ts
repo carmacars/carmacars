@@ -37950,6 +37950,7 @@ export type Database = {
           make: string;
           model: string;
           trim: string | null;
+          lettering_name: string | null;
           colour: string | null;
           fuel: Database["public"]["Enums"]["fuel_type"];
           vin: string | null;
@@ -38045,6 +38046,7 @@ export type Database = {
           make: string;
           model: string;
           trim?: string | null;
+          lettering_name?: string | null;
           colour?: string | null;
           fuel?: Database["public"]["Enums"]["fuel_type"];
           vin?: string | null;
@@ -38140,6 +38142,7 @@ export type Database = {
           make?: string;
           model?: string;
           trim?: string | null;
+          lettering_name?: string | null;
           colour?: string | null;
           fuel?: Database["public"]["Enums"]["fuel_type"];
           vin?: string | null;
@@ -41101,6 +41104,10 @@ export type Database = {
       site_cutout_save: { Args: { p_vehicle: string; p_shot: string; p: Json }; Returns: Json };
       site_cutouts: { Args: { p_shot?: string; p_limit?: number }; Returns: Json };
       site_cutouts_due: { Args: { p_limit?: number; p_shot?: string }; Returns: Json };
+      cover_name_due: { Args: { p_limit?: number }; Returns: Json };
+      cover_name_get: { Args: { p_vehicle: string }; Returns: Json };
+      cover_name_mark: { Args: { p_photo: string; p_named: string }; Returns: undefined };
+      cover_name_save: { Args: { p: Json }; Returns: Json };
       site_facts: { Args: never; Returns: Json };
       site_file: { Args: { p_name: string }; Returns: string };
       site_hero_photos: { Args: { p_limit?: number }; Returns: Json };

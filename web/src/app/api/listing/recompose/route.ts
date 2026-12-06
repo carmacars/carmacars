@@ -6,6 +6,8 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 import { decodeImage, encodeJpeg } from '@/features/listing/showroom';
 import { scaleDown } from '@/integrations/photos/local';
 import { cleanAdjust, platesInFrame, recomposePlain, recomposeStudio } from '@/features/listing/recompose';
+import { coverName } from '@/features/car/studio';
+import { COVER_SHOT, r48CoverRoomPath } from '@/features/listing/r48';
 import type { FBox } from '@/features/listing/studio-gate';
 import type { Adjust } from '@/features/listing/subject-frame';
 
@@ -18,7 +20,8 @@ export const dynamic = 'force-dynamic';
 const WIDTHS = [480, 800, 1200] as const;
 
 type Got = { photo: string; vehicle_id: string; shot: string; file_base: string; key: string | null; plain: string | null; key_plates: FBox[] | null;
-  adjust: Adjust | null; enhance_off: boolean; enhance_setting: boolean };
+  adjust: Adjust | null; enhance_off: boolean; enhance_setting: boolean;
+  is_cover?: boolean; lettering?: { override: string | null; model: string | null; trim: string | null } };
 
 export async function POST(req: Request) {
   if (foreignOrigin(req.headers.get('origin'), req.headers.get('host'), req.headers.get('sec-fetch-site'))) return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403 });
@@ -46,11 +49,14 @@ export async function POST(req: Request) {
   const src = bytes ? await decodeImage(bytes).catch(() => null) : null;
   if (!src) return NextResponse.json({ ok: false, message: 'The kept file of this photo could not be read. Press Make again on its view.' }, { status: 409 });
   const enhance = g.enhance_setting && !enhanceOff;
-  let img, values, car: FBox | null = null;
+  let img, values, car: FBox | null = null, named: string | null = null, background: string | null = null;
   if (g.key) {
-    const c = recomposeStudio(src, g.shot, { adjust, enhance });
+    // REQ-446: the cover keeps its model's name, and its own room (the cards' plate) is drawn again with it
+    const word = g.is_cover && g.shot === COVER_SHOT && g.lettering ? coverName(g.lettering) : null;
+    const c = recomposeStudio(src, g.shot, { adjust, enhance, model: word || null });
     if (!c) return NextResponse.json({ ok: false, message: 'The car could not be placed. Try a smaller move.' }, { status: 422 });
     img = c.img; values = c.values; car = c.car;
+    if (word) { named = word; background = r48CoverRoomPath(g.vehicle_id); await s.put('vehicle-public', background, encodeJpeg(c.backdrop, 88), 'image/jpeg'); }
   } else ({ img, values } = recomposePlain(src, { enhance }));
   const tag = crypto.randomUUID().replace(/-/g, '').slice(0, 6);
   const path = `vehicles/${g.vehicle_id}/${g.file_base}-rc${tag}.jpg`;
@@ -65,7 +71,7 @@ export async function POST(req: Request) {
   const r4 = (v: number) => +v.toFixed(4);
   try {
     const r = await door<{ photo: string; processed_path: string }>(user.id, 'ops_do', 'photo_recompose_save', { photo, processed_path: path, variants, width: img.width, height: img.height,
-      enhance: values, enhance_off: enhanceOff, adjust, ...(car ? { car: { x: r4(car.x), y: r4(car.y), w: r4(car.w), h: r4(car.h) }, plates: platesInFrame(g.key_plates ?? [], car) } : {}) }, aal);
+      enhance: values, enhance_off: enhanceOff, adjust, ...(named ? { named, background } : {}), ...(car ? { car: { x: r4(car.x), y: r4(car.y), w: r4(car.w), h: r4(car.h) }, plates: platesInFrame(g.key_plates ?? [], car) } : {}) }, aal);
     return NextResponse.json({ ok: true, ...r });
   } catch (e) {
     await Promise.all([path, ...variants.map((v) => v.path)].map((p) => s.remove('vehicle-public', p).catch(() => undefined)));

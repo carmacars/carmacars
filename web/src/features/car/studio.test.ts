@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { carShot, LETTER_MAX, standInSvg, studioLettering, studioName, studioPaint, studioShape } from './studio.ts';
+import { carShot, coverName, LETTER_MAX, standInSvg, studioLettering, studioName, studioPaint, studioShape } from './studio.ts';
 
 // The 2023 Toyota Camry of the sample set (prototype/tools/src/data.mjs): shape sedan, paint black.
 const camry = { year: 2023, name: 'Toyota Camry', model: 'Camry', colour: 'Midnight Black', shape: 'sedan', paint: 'black' };
@@ -117,4 +117,16 @@ test('r38: a long model name fits the wall panel: smaller, or two lines, never w
   assert.equal(studioLettering('MERCEDES-BENZ GLA-CLASS').lines.length, 2);
   const svg = standInSvg({ shape: 'suv', paint: 'black', shot: 'lead', name: '4 Series Gran Coupe' })!;
   for (const m of svg.matchAll(/textLength="(\d+)"/g)) assert.ok(Number(m[1]) <= LETTER_MAX);
+});
+
+// REQ-446 (6120): the word behind a car's first photo: the Admin's own word wins; an AMG GT with a trim letter reads GTC
+test('coverName: an own word wins; the trim letter of an AMG GT joins it; other trims stay out', () => {
+  assert.equal(coverName({ override: ' gtc ', model: 'AMG GT', trim: 'C' }), 'GTC');
+  assert.equal(coverName({ model: 'AMG GT', trim: 'C' }), 'GTC');
+  assert.equal(coverName({ model: 'AMG GT', trim: 'S' }), 'GTS');
+  assert.equal(coverName({ model: 'AMG GT', trim: null }), 'AMG GT');
+  assert.equal(coverName({ model: 'AMG GT', trim: 'Roadster' }), 'AMG GT');
+  assert.equal(coverName({ model: 'C-Class', trim: 'C' }), 'C CLASS');
+  assert.equal(coverName({ model: 'Civic', trim: 'LX' }), 'CIVIC');
+  assert.equal(coverName({ override: 'x'.repeat(30), model: 'Civic' }).length, 18);
 });

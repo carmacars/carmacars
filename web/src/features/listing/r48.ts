@@ -47,6 +47,8 @@ export const COVER_SHOT = 'left';
 /** r48.4 (5080): the one dealership room every outside view stands in, stored once (the cards' plate behind a cutout). Under
  *  site/cutouts/ (site_cutouts.plate_path allows only that folder), named by the standard so a new drawing gets a new file. */
 export const R48_ROOM_PATH = `site/cutouts/room-${R48_SPEC}.jpg`;
+/** REQ-446 (6120): the cover's own room, with its model's name on the wall (the cards' plate behind its matte). */
+export const r48CoverRoomPath = (vehicleId: string) => `site/cutouts/room-${R48_SPEC}-${vehicleId}.jpg`;
 /** The preset recorded on a photo made to this standard. */
 export const R48_PRESET = 'gemini_r48';
 /** The car's real photos sent as references at most (each made at most R48_REF_SIDE on its long side). */
