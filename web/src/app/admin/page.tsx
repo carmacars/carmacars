@@ -74,7 +74,7 @@ export default async function AdminToDo() {
         <div className="ad-home__main">
           <section className="pt-card ad-card ad-needs" aria-labelledby="todo-h" data-testid="todo-list">
             <div className="pt-card__head"><h2 className="d4" id="todo-h">Needs you</h2>{need > 0 && <span className="ad-needs__count" aria-hidden="true">{need}</span>}</div>
-            <Prompts prompts={prompts} limit={8} />
+            <Prompts prompts={prompts} />
             {open.length ? (
               <ol className="todo">{open.map((i) => (
                 <li key={i.key} className="todo__item" data-testid={`todo-${i.key}`}>
@@ -95,9 +95,15 @@ export default async function AdminToDo() {
           {d.teams && d.teams.length > 0 && <Teams teams={d.teams} />}
           <HandoversToday userId={user.id} base="/admin" />
           <BookedBoard userId={user.id} base="/admin" />
-          <UsageCards userId={user.id} />
-          <DataHealthCard userId={user.id} />
-          {h && <SiteHealth h={h} />}
+          {/* REQ-816: usage, data checks and site health are one folded section (open when a site check fails), so
+              the page is the work first and the checks one tap away */}
+          <More summary={siteProblems ? `Usage, data checks and site health: ${siteProblems} site problem${siteProblems > 1 ? 's' : ''}` : 'Usage, data checks and site health'} open={siteProblems > 0} testId="today-health">
+            <div className="stack">
+              <UsageCards userId={user.id} />
+              <DataHealthCard userId={user.id} />
+              {h && <SiteHealth h={h} />}
+            </div>
+          </More>
         </div>
         <div className="ad-home__side">
           {/* 2590: the weekly townhall from the day before, and the day's interview calls */}

@@ -11,6 +11,8 @@ import { SpecsConfirm, TrimPick } from './CarFacts';
 import { TASK_PROMPTS } from './registry';
 import type { Prompt } from './types';
 import { groupPrompts, type PromptLine } from './group';
+import { byArea, countWords, type When } from './area';
+import { TodoAreas, type AreaSection } from './TodoAreas';
 import './todo.css';
 
 // Admin > Today as a list of prompts (migration 0078): each line says what to do and why, and its button opens a small
@@ -120,22 +122,15 @@ function Control({ p }: { p: Prompt }) {
 
 const WHEN: Record<number, string> = { 1: 'Now', 2: 'Today', 3: 'When you can' };
 
-/** 0320: the first `limit` lines (most urgent first); the rest one tap away, so a long day still reads as a short list. */
-export function Prompts({ prompts, limit }: { prompts: Prompt[]; limit?: number }) {
+/** REQ-816: every line in its area (area.ts), the most urgent area first and open, a filter by urgency on top.
+ *  0320's "first eight, the rest one tap away" is replaced: an area folds instead, so nothing urgent hides under "more". */
+export function Prompts({ prompts }: { prompts: Prompt[] }) {
   if (!prompts.length) return null;
-  const lines = groupPrompts(prompts);
-  const top = limit ? lines.slice(0, limit) : lines;
-  const more = limit ? lines.slice(limit) : [];
-  return (
-    <>
-      <ol className="gd-list" data-testid="todo-prompts">{top.map((l) => <Line key={l.key} l={l} />)}</ol>
-      {more.length > 0 && (
-        <details className="gd-more" data-testid="todo-prompts-more">
-          <summary className="small">{more.length} more, less urgent</summary>
-          <ol className="gd-list">{more.map((l) => <Line key={l.key} l={l} />)}</ol>
-        </details>)}
-    </>
-  );
+  const sections: AreaSection[] = byArea(groupPrompts(prompts)).map((g, i) => ({ area: g.area, label: g.label, counts: g.counts, summary: countWords(g.counts),
+    // the first area, and the one with booking requests (a renter waits on each), start open
+    open: i === 0 || g.lines.some((l) => 'one' in l && l.one.kind === 'requests'),
+    lines: g.lines.map((l) => ({ key: l.key, when: ('one' in l ? l.one.priority : l.priority) as When, node: <Line l={l} /> })) }));
+  return <TodoAreas sections={sections} />;
 }
 
 function Line({ l }: { l: PromptLine }) {

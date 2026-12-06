@@ -30,3 +30,17 @@
 /* 0320: the less urgent lines past the first eight, one tap away */
 .gd-more { border-top: 1px solid var(--grey-100); padding-top: var(--s-2); }
 .gd-more > summary { cursor: pointer; padding: var(--s-2) 0; color: var(--text-2); font-weight: 600; }
+/* REQ-816: Needs you in areas. The urgency filter (chips with counts), then one folding section per area with its
+   count on the heading; the most urgent area starts open. */
+.td-areas { display: flex; flex-direction: column; gap: var(--s-3); }
+.td-filter { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.td-filter .ui-chip:disabled { opacity: 0.5; cursor: default; }
+.td-chip__n { font-weight: 700; margin-left: 0.25rem; }
+.td-area { border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); padding: 0 var(--s-3); }
+.td-area__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label count" "sub count"; align-items: center; column-gap: var(--s-3); padding: var(--s-3) 0; cursor: pointer; list-style: none; }
+.td-area__head::-webkit-details-marker { display: none; }
+.td-area__label { grid-area: label; font-weight: 700; }
+.td-area__sub { grid-area: sub; }
+.td-area__count { grid-area: count; min-width: 2rem; padding: 0.125rem 0.5rem; border-radius: var(--r-pill); background: var(--grey-100); text-align: center; font-weight: 700; }
+.td-area__count.is-now { background: var(--red-600); color: var(--white); }
+.td-area[open] > .td-area__head { border-bottom: 1px solid var(--grey-100); }
