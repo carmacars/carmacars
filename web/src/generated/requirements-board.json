@@ -7480,6 +7480,26 @@
   "test": "scripts/check-test-budget.mjs; scripts/ai-guard.sh; the kept database suite and unit suite run locally; first live AI review and AI fix: GAP until the CLAUDE_CODE_OAUTH_TOKEN secret is added"
  },
  {
+  "id": "REQ-782",
+  "title": "The academy and every guide match what release train 2 changed",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 5",
+  "done_when": "each change on release/train2 that a staff member, Admin, field worker or owner sees has a guide chapter and an academy section with a quiz, and the academy and guide checks pass.",
+  "reason": "docs/guides/src/guides/train2.py, docs/guides/content/*.json, migrations/6000_req782_academy_train2.sql",
+  "test": "web/src/features/academy/r50.test.ts, web/src/features/guides/markdown.test.ts, supabase/tests/99_req782_academy_train2.sql"
+ },
+ {
+  "id": "REQ-795",
+  "title": "The guides and the academy match the screens after the combined release (train 3)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.",
+  "reason": "docs/guides/src/guides/train3.py, docs/guides/content/*.json, migrations/6070_req795_academy_train3.sql, migrations/6071_req795_guides.sql",
+  "test": "web/src/features/guides/upkeep.test.ts, supabase/tests/99_req795_academy_train3.sql"
+ },
+ {
   "id": "REQ-785",
   "title": "Googlebot never meets a server error",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
