@@ -419,7 +419,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
     setProblem(null); setDone(null);
     if (!fresh) { setProblem(`The price is still updating for what you changed: check it, then ${action === 'send_offer' ? 'send' : 'save'}.`); return; }
     if (action === 'booking_save' && !dirty && !payChanged && !changed('note')) { setProblem('Nothing changed yet.'); return; }
-    if (action === 'send_offer' && needChoice && !choice && va) { setProblem('Choose "I sourced this client" or "Entered for CarmaCars" (under More options).'); return; }
+    if (action === 'send_offer' && needChoice && !choice && va) { setProblem('Choose "I sourced this client" or "Entered for CarmaCars" (above Send the offer).'); return; }
     // how it is paid, kept before the save or the offer (the review screen's own action knows nothing of it)
     if (payChanged) {
       const p = await offersDo('offer_revise', { booking: b.id, changes: {}, ...pays() });
@@ -448,12 +448,14 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const quiet = (el?: HTMLElement | null) => { pressed.current = el ?? null; return out ? revise(false) : act('booking_save'); };
   const primaryLabel = pending ? (out ? 'Saving' : 'Sending') : doneLabel ? `${doneLabel} ✓` : out ? (tellRenter ? 'Send the update' : 'Save the update (not sent)') : 'Send the offer';
   const sendable = editable && (out || b.status === 'requested');
-  // REQ-818: a request a staff member can send starts with the form folded
+  // REQ-819: a request a staff member can send starts with the form folded
   const quick = editable && b.status === 'requested' && !out;
+  // opened by hand stays open (undoing a change must not fold the form shut under the person)
+  const [userOpened, setUserOpened] = useState(false);
   const moreInUse = v.bill_to !== 'renter' || !v.blocks_calendar || String(v.expires_hours) !== String(va ? Math.min(offerHours, 48) : offerHours) || ['booking_type', 'bill_to', 'blocks_calendar', 'by_email', 'by_text', 'note',
     'daily_rate_cents', 'weekend_rate_cents', 'weekly_rate_cents', 'monthly_rate_cents', 'overage_cents_per_km', 'staff_discount_cents', 'staff_discount_reason', 'lead_time_pct', 'price_limit_override'].some(changed) || bookNow || (!!choice && !va);
 
-  const changeOpen = !quick || !!revert || moreInUse || dirty || addonsChanged;
+  const changeOpen = !quick || !!revert || moreInUse || dirty || addonsChanged || userOpened;
   return (
     <Ctx.Provider value={{ v, set, changed, editable }}>
     <div className="ad-review" data-testid="booking-review" data-guide="review" id="booking-review">
@@ -467,10 +469,10 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
         {out && editable && <p className="pt-note small" data-testid="review-edit-in-place">{b.status === 'pending_payment' ? 'The renter approved this offer and has not paid yet.' : 'This offer is out with the renter.'} Change anything below, then press Send the update. No need to withdraw it.</p>}
         {!editable && <p className="pt-note small">You cannot change this offer. Ask customer service or an Admin.</p>}
 
-        {/* REQ-818 (Abbas, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
+        {/* REQ-819 (Abbas, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
             from the rate sheet, so the form starts folded. Check the price on the right, add a message, send. Change only
             what differs from the request; an offer that is out, a loaded old version or a change in progress opens it. */}
-        <details className="oc-disclose rv-change" data-testid="review-change" open={changeOpen || undefined}>
+        <details className="oc-disclose rv-change" data-testid="review-change" open={changeOpen || undefined} onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setUserOpened(true); }}>
           <summary>{quick ? 'Change the car, dates, price or extras (only if needed)' : 'Car, dates, price and extras'}{dirty || addonsChanged ? ' (changed)' : ''}</summary>
           <div className="stack">
           <h3 className="oc-phase rv-sec" id="rv-phase-1"><span className="d4">Car and dates</span></h3>

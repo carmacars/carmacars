@@ -64,7 +64,7 @@ export function ProtectionChange({ x, cards, proofUrl, admin }: { x: ProtectionO
         </div>)}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="protection-msg"><span>{msg.text}</span></p>}
 
-      {/* REQ-815 (staff, Dec 6: "switching protection plans is way too confusing"): one step. The three options side by side,
+      {/* REQ-816 (staff, Dec 6: "switching protection plans is way too confusing"): one step. The three options side by side,
           each with its price change and new total; pick one, then only what that option needs, the reason and one button. */}
       <dialog ref={ref} className="pt-card pc-dialog" aria-labelledby="pr-h" data-testid="protection-dialog">
         <div className="stack">

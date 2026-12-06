@@ -2156,7 +2156,7 @@
   "status": "in progress",
   "asked": "early Nov (chat turn 3725)",
   "done_when": "a new Sales user sends an offer in under one minute on a phone with no help, and the e2e test covers the flow.",
-  "reason": "",
+  "reason": "Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
   "test": ""
  },
  {
@@ -7698,5 +7698,45 @@
   "done_when": "a code text to the phone service line makes no lead, no unread count, no Sales inbox row and no AI answer; leads already made from such senders are closed as spam.",
   "reason": "migrations/6140_req814_automated_senders.sql, migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts",
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts"
+ },
+ {
+  "id": "REQ-816",
+  "title": "Switching protection is one clear step: the options side by side with the price change",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "a staff member switches a booking from the Protection Plan to OPCF 27 and back in one dialog without scrolling at 1440, the price change of each option is visible before choosing, and the same dialog shows in Admin and the staff portals.",
+  "reason": "web/src/features/protection/ProtectionChange.tsx and protection.css (the three options side by side at 1440, one under the other at 375, each with its price change and new total; only the chosen option's fields, the reason and one Switch to button), on the booking page of Admi...",
+  "test": "existing database rules for protection_change (2540, 2541) unchanged; screen checked at 375 and 1440 (layout, no new test under REQ-789)"
+ },
+ {
+  "id": "REQ-817",
+  "title": "Admin To do is short: areas, an urgency filter, counts, the rest folded",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and Mahad confirms it is short enough.",
+  "reason": "web/src/features/admin/todo/area.ts (each line's area), TodoAreas.tsx (urgency chips with counts, one folding section per area, the most urgent area and the one with booking requests open), Prompts.tsx, app/admin/page.tsx (usage, data checks and site health folded into one sec...",
+  "test": ""
+ },
+ {
+  "id": "REQ-818",
+  "title": "The booking Overview is short: one summary at the top, no repeats, the rest folded",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6",
+  "done_when": "the Overview of a request, an offer and a confirmed booking shows the car, dates, renter and total once, at 375 and 1440, in Admin and every staff role, and no section repeats another.",
+  "reason": "web/src/features/admin/BookingSummary.tsx and booking-summary.css (shown to every role at the top: dates and places, car, renter, days, total where the viewer sees money, bill to), web/src/features/booking-page/BookingPage.tsx (Trip card cut to Renter and sale; Price lines, Ed...",
+  "test": ""
+ },
+ {
+  "id": "REQ-819",
+  "title": "Sending back an offer to a request is a short guided flow",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 (earlier REQ-218, REQ-409)",
+  "done_when": "a staff member sends an offer for a request on a phone with one tap on Send (plus the sourced choice for Sales), the e2e tests cover it, and Admin and every offer-sending role see the same screen.",
+  "reason": "web/src/features/admin/BookingReview.tsx (a request opens with three steps, the offer already filled in from the request and the rate sheet, the change form folded under \"Change the car, dates, price or extras (only if needed)\", a line above Send that says what the renter gets...",
+  "test": "web/tests/e2e/admin.spec.ts (Admin changes the rate and sends), web/tests/e2e/staff.spec.ts (customer service sends with only a message)"
  }
 ]

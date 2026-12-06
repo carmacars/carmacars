@@ -30,7 +30,7 @@
 /* 0320: the less urgent lines past the first eight, one tap away */
 .gd-more { border-top: 1px solid var(--grey-100); padding-top: var(--s-2); }
 .gd-more > summary { cursor: pointer; padding: var(--s-2) 0; color: var(--text-2); font-weight: 600; }
-/* REQ-816: Needs you in areas. The urgency filter (chips with counts), then one folding section per area with its
+/* REQ-817: Needs you in areas. The urgency filter (chips with counts), then one folding section per area with its
    count on the heading; the most urgent area starts open. */
 .td-areas { display: flex; flex-direction: column; gap: var(--s-3); }
 .td-filter { display: flex; flex-wrap: wrap; gap: var(--s-2); }

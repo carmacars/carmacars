@@ -2,7 +2,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import type { Area, When } from './area';
 
-// Admin > To do in areas (REQ-816): a filter by urgency with counts, then one folding section per area. The most
+// Admin > To do in areas (REQ-817): a filter by urgency with counts, then one folding section per area. The most
 // urgent area (and the one holding booking requests) starts open; the rest start closed with their counts on the heading. The lines themselves come from the
 // server (Prompts), so every button keeps working as before.
 export interface AreaSection { area: Area; label: string; counts: Record<When, number>; summary: string; open: boolean; lines: Array<{ key: string; when: When; node: ReactNode }> }

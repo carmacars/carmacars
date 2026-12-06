@@ -652,7 +652,7 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 /* r48: the offer editor's parts (one form) and its one main action */
 .rv-sec { margin-top: var(--s-4); padding-top: var(--s-3); border-top-width: 1px; }
 .rv-send { margin-top: var(--s-4); padding-top: var(--s-4); border-top: 2px solid var(--black); scroll-margin-top: var(--s-6); }
-/* REQ-818: the three steps of answering a request, and the folded form (its summary at body size) */
+/* REQ-819: the three steps of answering a request, and the folded form (its summary at body size) */
 .rv-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s-1); color: var(--text-2); }
 .rv-change { margin-top: var(--s-3); }
 .rv-change > summary { min-height: 44px; font-size: var(--fs-base, 1rem); color: var(--text); }

@@ -95,7 +95,7 @@ export default async function AdminToDo() {
           {d.teams && d.teams.length > 0 && <Teams teams={d.teams} />}
           <HandoversToday userId={user.id} base="/admin" />
           <BookedBoard userId={user.id} base="/admin" />
-          {/* REQ-816: usage, data checks and site health are one folded section (open when a site check fails), so
+          {/* REQ-817: usage, data checks and site health are one folded section (open when a site check fails), so
               the page is the work first and the checks one tap away */}
           <More summary={siteProblems ? `Usage, data checks and site health: ${siteProblems} site problem${siteProblems > 1 ? 's' : ''}` : 'Usage, data checks and site health'} open={siteProblems > 0} testId="today-health">
             <div className="stack">

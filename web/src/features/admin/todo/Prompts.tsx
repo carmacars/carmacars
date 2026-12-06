@@ -122,7 +122,7 @@ function Control({ p }: { p: Prompt }) {
 
 const WHEN: Record<number, string> = { 1: 'Now', 2: 'Today', 3: 'When you can' };
 
-/** REQ-816: every line in its area (area.ts), the most urgent area first and open, a filter by urgency on top.
+/** REQ-817: every line in its area (area.ts), the most urgent area first and open, a filter by urgency on top.
  *  0320's "first eight, the rest one tap away" is replaced: an area folds instead, so nothing urgent hides under "more". */
 export function Prompts({ prompts }: { prompts: Prompt[] }) {
   if (!prompts.length) return null;

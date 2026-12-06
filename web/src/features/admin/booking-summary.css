@@ -1,5 +1,5 @@
 /* A booking at a glance (BookingSummary): moved out of admin-ui.css so the staff portals, which do not load that sheet,
-   draw it the same (REQ-817). */
+   draw it the same (REQ-818). */
 .ad-bsum { display: grid; gap: var(--s-4); background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); box-shadow: 0 1px 0 rgb(0 0 0 / 0.03), 0 10px 28px -22px rgb(0 0 0 / 0.35); padding: var(--s-4); }
 @media (min-width: 48rem) { .ad-bsum { padding: var(--s-4) var(--s-5); } }
 .ad-steps-line { list-style: none; margin: 0; padding: 0 0 1.4rem; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }

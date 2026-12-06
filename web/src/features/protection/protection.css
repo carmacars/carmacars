@@ -1,4 +1,4 @@
-/* Change protection (REQ-815): the three options side by side on a wide screen, one under the other on a phone. */
+/* Change protection (REQ-816): the three options side by side on a wide screen, one under the other on a phone. */
 .pc-dialog { width: min(56rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
 .pc-head { display: flex; flex-direction: column; gap: var(--s-1, 0.25rem); }
 .pc-opts { display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
