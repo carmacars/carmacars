@@ -7137,3 +7137,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: both partners sign one company document from the one shared Admin login, each with their own name and permission (the owner's words are in the dnevyf thread and docs/changes/2026-12-05-cosign-shared-login.md)
 - Rule: a company document can be signed by two people from one shared Admin login; each signature records its own name and permission.
 - Done when: both partners can sign one document from the shared login and the document shows both names.
+
+### REQ-792 Rebuild the owner pre-authorized bank debit on Airwallex
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Dec 6
+- Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
+- Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
+- Done when: an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.

@@ -8950,5 +8950,17 @@
     "done_when": "both partners can sign one document from the shared login and the document shows both names.",
     "proof": "supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents",
     "test": "supabase/tests/99_company_doc_cosign.sql"
+  },
+  {
+    "id": "REQ-792",
+    "title": "Rebuild the owner pre-authorized bank debit on Airwallex",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "not started",
+    "asked": "Dec 6",
+    "owner_quote": "\"have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex.\"",
+    "rule": "owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).",
+    "done_when": "an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.",
+    "proof": "not started",
+    "test": "to be added with the work"
   }
 ]
