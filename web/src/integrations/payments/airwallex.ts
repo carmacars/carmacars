@@ -4,11 +4,11 @@ import { holdWindowDays } from './provider.ts';
 import { dropInToken, type CaptureMode } from './airwallex-token.ts';
 export { dropInToken, readDropInToken, type CaptureMode, type DropInToken } from './airwallex-token.ts';
 
-// REQ-741: the Airwallex adapter, behind the same PaymentsAdapter as Stripe and Helcim, so every money flow of the site
+// REQ-741: the Airwallex adapter, behind the PaymentsAdapter the old processors used (REQ-689 removed them), so every money flow of the site
 // (the booking's pay step, pay links, the offer pay box, add-ons, gift cards, owner invoices by card, deposit holds,
 // later charges to the saved card, refunds) runs on Airwallex with no change to the callers:
 //   - Airwallex keeps real PaymentIntents (ids int_...), with our metadata (booking, purpose), so the settle code, the
-//     webhook and the Money tab read Airwallex as they read Stripe. Statuses are given in Stripe's words.
+//     webhook and the Money tab read Airwallex as they read the old processor. Statuses keep the PaymentIntent words.
 //   - The card form is Airwallex's Drop-in element (lib/card-js.ts): card, Apple Pay and Google Pay in Airwallex's own
 //     frames. The browser gets one token (clientSecret here) holding the intent id, its client secret and how it is
 //     captured; the result is always read again from Airwallex on our server before anything is recorded.
@@ -81,7 +81,6 @@ export function refundOf(r: AwxRefund): Refund {
   return { id: r.id, status: s === 'ACCEPTED' || s === 'SETTLED' ? 'succeeded' : s === 'FAILED' ? 'failed' : 'pending', amountCents: cents(r.amount), failureReason: s === 'FAILED' ? r.failure_details?.message ?? 'Airwallex could not refund it' : null };
 }
 
-const notOnAirwallex = (what: string) => new Error(`${what} is not available with Airwallex: pay by card or by Interac e-Transfer`);
 const orderId = (md: Record<string, string>, key: string) => (md.booking_number ? `${md.booking_number}-${md.purpose ?? 'pay'}` : `${md.purpose ?? 'pay'}-${key}`).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
 const str = (md: Record<string, string>) => Object.fromEntries(Object.entries(md).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k.slice(0, 50), String(v).slice(0, 500)]));
 
@@ -119,8 +118,8 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     return view(i);
   }
   async function must(id: string): Promise<AwxIntent> {
-    if (/^(pi|seti|ch)_/.test(id)) throw new Error(`${id} is a Stripe payment: Stripe closed the account. Look it up in the Stripe records, or give money back by e-Transfer`);
-    if (/^hc_/.test(id)) throw new Error(`${id} is a Helcim payment: Helcim never took live payments for us`);
+    if (/^(pi|seti|ch)_/.test(id)) throw new Error(`${id} is a payment of the old card processor (closed): give money back by e-Transfer`);
+    if (/^hc_/.test(id)) throw new Error(`${id} is not an Airwallex payment`);
     return api.intent(id);
   }
 
@@ -140,11 +139,8 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       }
     },
     async createInvoiceIntent(r) {
-      if (r.method !== 'card') throw notOnAirwallex('A pre-authorized bank debit');
       return create(r.idempotencyKey, r.amountCents, r.customerId || null, r.description, { owner_invoice_id: r.invoiceId, invoice_number: r.invoiceNumber, owner_id: r.ownerId, purpose: 'owner_invoice' }, 'auto', false);
     },
-    async createDebitSetup() { throw notOnAirwallex('A pre-authorized bank debit'); },
-    async retrieveDebitSetup() { throw notOnAirwallex('A pre-authorized bank debit'); },
     // the booking's payment: a hold captured once the database confirms the booking; the card becomes the Card on File
     createBookingIntent: (r) => create(r.idempotencyKey, r.amountCents, r.customerId || null, r.description,
       { booking_id: r.bookingId, booking_number: r.bookingNumber, offer_version: String(r.offerVersion), purpose: 'booking_total' }, 'manual', true),
@@ -201,7 +197,6 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       return refundOf(await api.refund({ request_id: await requestId(`refund:${r.idempotencyKey}`), payment_intent_id: id, amount: dollars(r.amountCents),
         reason: (r.metadata.reason ?? 'CarmaCars refund').slice(0, 128), metadata: str(r.metadata) }));
     },
-    async verifyWebhook() { throw new Error('Airwallex webhooks are received on /api/webhooks/airwallex (verifyAirwallexWebhook)'); },
     async lookup(id) { const raw = await must(id); return { intent: view(raw), raw }; }
   };
   return adapter;

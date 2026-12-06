@@ -89,10 +89,10 @@ export function CompanyDocSign({ document, version, request, sha, title, signerN
       {cosign && <div className="stack" data-testid="cdoc-cosign">
         <label className="field"><span className="label">Your personal email (not the shared Admin login): we send a code to it, and it is printed with your signature</span>
           <input className="input" type="email" inputMode="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => { setEmail(e.target.value); setConfirmed(null); }} data-testid="cdoc-personal-email" /></label>
-        <p className="ad-actions"><button type="button" className="btn btn--ghost btn--sm" disabled={!mailOk || busy} aria-busy={busy || undefined} onClick={sendCode} data-testid="cdoc-send-code">{codeFor ? 'Send a new code' : 'Send me a code'}</button></p>
+        <p className="ad-actions"><button type="button" className="btn btn--ghost btn--sm" disabled={!mailOk || busy} title={!mailOk ? 'Type your own email address first' : undefined} aria-busy={busy || undefined} onClick={sendCode} data-testid="cdoc-send-code">{codeFor ? 'Send a new code' : 'Send me a code'}</button></p>
         {codeFor && !emailOk && <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}>
           <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="cdoc-code" />
-          <button type="button" className="btn btn--primary btn--sm" disabled={code.length !== 6 || busy} onClick={checkCode} data-testid="cdoc-check-code">Confirm the code</button></div>}
+          <button type="button" className="btn btn--primary btn--sm" disabled={code.length !== 6 || busy} title={code.length !== 6 ? 'Type the 6-digit code from the email first' : undefined} onClick={checkCode} data-testid="cdoc-check-code">Confirm the code</button></div>}
         {cmsg && <p className={cmsg.ok ? 'small' : 'error'} role={cmsg.ok ? 'status' : 'alert'} data-testid="cdoc-code-msg">{cmsg.text}</p>}
       </div>}
       {ack && emailOk && <PackageSignForm docs={[{ key: request, title }]} signerName={signerName} button={`Sign as ${role}`} testId="cdoc-sign-form"
@@ -145,7 +145,7 @@ export function CompanyDocFill({ document, version, keys, values, slots }: {
             </>}
             <p className="ad-actions">
               <button type="button" className="btn btn--primary btn--sm" disabled={pending} aria-busy={pending || undefined} onClick={() => submit(s, false)} data-testid="cdoc-fill-save">{first ? 'Save my part' : own.length ? 'Save my part' : 'Save'}</button>
-              {!first && shared.length > 0 && <button type="button" className="btn btn--ghost btn--sm" disabled={pending || s.confirmed || shared.some((k) => !(values[k] ?? '').trim())} onClick={() => submit(s, true)} data-testid="cdoc-fill-confirm">{s.confirmed ? 'Confirmed' : 'Confirm the shared details'}</button>}
+              {!first && shared.length > 0 && <button type="button" className="btn btn--ghost btn--sm" disabled={pending || s.confirmed || shared.some((k) => !(values[k] ?? '').trim())} title={shared.some((k) => !(values[k] ?? '').trim()) ? 'Fill in every shared blank first' : undefined} onClick={() => submit(s, true)} data-testid="cdoc-fill-confirm">{s.confirmed ? 'Confirmed' : 'Confirm the shared details'}</button>}
             </p>
             {msg?.slot === s.slot_id && <p className={msg.ok ? 'small' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
           </section>

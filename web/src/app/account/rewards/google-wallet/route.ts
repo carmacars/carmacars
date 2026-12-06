@@ -15,6 +15,6 @@ export async function GET() {
   if (!user || !googleWalletReady()) return new NextResponse('Not found', { status: 404 });
   const f = await loyaltyFacts(user.id);
   if (!f) return new NextResponse('Not found', { status: 404 });
-  await rpc('server_wallet_register', { p_device: googleObjectId(env().GOOGLE_WALLET_ISSUER_ID!, user.id), p_type: 'google', p_serial: loyaltySerial(user.id), p_push: null }, { role: 'service_role' });
+  await rpc('server_wallet_register', { p_device: googleObjectId(env().GOOGLE_WALLET_ISSUER_ID!, user.id), p_type: 'google', p_serial: loyaltySerial(user.id), p_push: '' }, { role: 'service_role' });
   return NextResponse.redirect(await googleSaveUrl(user.id, f), { status: 302, headers: { 'cache-control': 'private, no-store' } });
 }

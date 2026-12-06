@@ -12,8 +12,8 @@
 // queue 241: receipt (a receipt prints out when the booking is confirmed), route (a route draws and the trip's stats count on
 // trip complete), vault (a vault dial turns and the door opens when the deposit is released).
 export type MomentKind = 'sent' | 'confirmed' | 'offer' | 'signed' | 'review' | 'tier' | 'receipt' | 'route' | 'vault';
-/** How long each scene lasts, in ms (it was 300 ms: too fast to read). The CSS fades the whole scene out at the end. */
-export const MOMENT_MS: Record<MomentKind, number> = { sent: 1100, confirmed: 2000, offer: 1500, signed: 1700, review: 1600, tier: 2000, receipt: 1500, route: 1500, vault: 1500 };
+/** How long each scene lasts, in ms (each move is 300 ms or less: the owner's design rules; the scene is held by this timer). playMoment adds .is-out 300 ms before the end and the CSS fades the scene. */
+export const MOMENT_MS: Record<MomentKind, number> = { sent: 800, confirmed: 1600, offer: 1300, signed: 1400, review: 1300, tier: 1600, receipt: 1300, route: 1300, vault: 1300 };
 
 /** The confetti: deterministic pieces (no randomness: the same every time), spread across the top of the screen. */
 export function confettiPieces(n = 40): Array<{ x: number; delay: number; rot: number; hue: 'red' | 'white' | 'grey'; drift: number }> {
@@ -47,7 +47,6 @@ export function playMoment(kind: MomentKind): void {
   const el = document.createElement('div');
   el.className = `mo mo--${kind}`;
   el.setAttribute('aria-hidden', 'true');
-  el.style.setProperty('--mo-dur', `${MOMENT_MS[kind]}ms`);
   if (kind === 'sent') el.innerHTML = `<span class="mo-plane">${SVG.plane}</span>`;
   if (kind === 'confirmed') {
     el.innerHTML = `<span class="mo-check">${SVG.check}</span><span class="mo-keys">${SVG.keys}</span><span class="mo-car">${SVG.car}</span>` +
@@ -68,6 +67,7 @@ export function playMoment(kind: MomentKind): void {
   if (kind === 'vault') el.innerHTML = `<span class="mo-vault">${SVG.vault}</span><span class="mo-check mo-check--late">${SVG.check}</span>`;
   if (kind === 'offer') el.innerHTML = `<span class="mo-ring"></span><span class="mo-check">${SVG.check}</span><span class="mo-mail">${SVG.mail}</span>`;
   document.body.appendChild(el);
+  setTimeout(() => el.classList.add('is-out'), MOMENT_MS[kind] - 300);
   setTimeout(() => el.remove(), MOMENT_MS[kind] + 100);
 }
 

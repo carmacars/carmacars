@@ -66,6 +66,13 @@ async function mockTwilio(page: Page) {
   return { calls, searches };
 }
 
+// REQ-638: on a phone a call starts as a bar (the portal stays usable); the test opens the full call screen to drive it
+async function openCallScreen(page: Page) {
+  const bar = page.getByTestId('voice-bar');
+  await page.getByTestId('voice-dock').or(bar).first().waitFor();
+  if (await bar.isVisible()) await page.getByTestId('voice-expand').click();
+}
+
 test('call screen: dial any number, connect, mute, hold, keypad, end; End while starting; pagehide keeps a connected call', async ({ page }) => {
   const sql = db();
   const id = randomUUID(); const email = `admin.vc.${Date.now()}.${randomBytes(3).toString('hex')}@example.test`;
@@ -93,6 +100,7 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await expect(page.getByTestId('voice-number')).toHaveValue('6475550123');
     await noOverflow(page);
     await page.getByTestId('voice-call').click();
+    await openCallScreen(page);
 
     // connected: the name, the number, the timer and the controls
     await expect(dock).toHaveAttribute('data-phase', 'in_call');
@@ -125,6 +133,7 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await page.getByTestId('voice-launch').click();
     await page.getByTestId('voice-number').fill('+16475550124');
     await page.getByTestId('voice-call').click();
+    await openCallScreen(page);
     await expect(page.getByTestId('voice-hangup')).toBeEnabled();
     await page.getByTestId('voice-hangup').click();
     await expect(page.getByTestId('voice-launch')).toBeVisible();
@@ -137,6 +146,7 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await page.getByTestId('voice-launch').click();
     await page.getByTestId('voice-number').fill('6475550125');
     await page.getByTestId('voice-call').click();
+    await openCallScreen(page);
     await expect(page.getByTestId('voice-dock')).toHaveAttribute('data-phase', 'in_call');
     const before = await page.evaluate(() => (window as unknown as { __voice: { disconnects: number } }).__voice.disconnects);
     await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
@@ -158,6 +168,7 @@ test('call screen: dial any number, connect, mute, hold, keypad, end; End while 
     await expect(page.getByTestId('voice-contact')).toHaveCount(1);
     await noOverflow(page);
     await page.getByTestId('voice-contact').click();
+    await openCallScreen(page);
     await expect(page.getByTestId('voice-dock')).toHaveAttribute('data-phase', 'in_call');
     expect(mock.calls.at(-1)).toMatchObject({ action: 'phone_call', via: 'browser', number: MASKED, lead: LEAD, name: 'Lee Lead' });
     await page.getByTestId('voice-hangup').click();

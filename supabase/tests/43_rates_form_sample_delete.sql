@@ -233,3 +233,8 @@ insert into s43 select 'r2', test.rf('manual_rental_create', jsonb_build_object(
 select test.eq('C an assistant adds a rental for a company car whose listing is not finished, with a payment link', (select status::text from bookings where id = (test.s43('r2') ->> 'booking_id')::uuid) in ('requested', 'offered', 'pending_payment'), true);
 update program_settings set car_defaults_rates_on_add = true;
 update program_settings set field_handover_requires_fleet_policy = false;
+
+-- the requests removed with the car above leave unprocessed events about bookings that no longer exist; a later suite's
+-- process_events must not build emails for them (REQ-789: 48_discount_games used to clear them, and it is retired)
+update app_events set processed_at = now()
+  where processed_at is null and entity_id in (select test.id('booking:' || n) from unnest(array['RF-10001', 'RF-10002', 'RF-10003']) n);

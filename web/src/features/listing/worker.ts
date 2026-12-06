@@ -10,7 +10,7 @@ import { LETTERING, LETTER_REAL_PHOTOS, LETTER_SHOTS, letterThis, letteringPath,
 import { WINDOW_SHOTS, readAlpha, windowPlan, type WindowPlan } from './window-check.ts';
 import { adjustPlace, decodePng, encodePng, frameRgba, frameSubject, placeSubject, type Adjust } from './subject-frame.ts';
 import { PHOTO_SPEC, SHOWROOM_FIT, SHOWROOM_PRESET, backgroundReplaced, backgroundSwapPrompt, coverModelPrompt, decodeImage, encodeJpeg, fitFrame, makeShowroom, marketingPrompt, photoRoomPrompt, sceneOf, showroomBackdrop, whiteStudio, type ShowroomOut, type ShowroomProvider } from './showroom.ts';
-import { letteringName } from '../car/studio.ts';
+import { coverName, letteringName } from '../car/studio.ts';
 import { lightMatch, maskQuality, photoPlace } from './photo-room.ts';
 import type { Rgba } from './subject-frame.ts';
 import { drawFlyer, type FlyerSpec } from './flyer.ts';
@@ -21,9 +21,10 @@ import { enhanceValues, statsOf, type Enhance } from './enhance.ts';
 import { cropAway, type MarkBox } from './photo-sort.ts';
 import { BACKGROUND_SAME, DEALERSHIP_PLACE, borderDiff, isDealership, type R48Scene } from './r48.ts';
 import { chromaKey, gateKey, keyFor, type FBox, type GateMeasures } from './studio-gate.ts';
-import { composeStudio, cropBox } from './studio-composite.ts';
+import { cropBox } from './studio-composite.ts';
+import { platesOnCar, recomposePlain, recomposeStudio } from './recompose.ts';
 import { STUDIO_MOVE_CHECK_SCHEMA, STUDIO_MOVE_CHECK_SYSTEM, judgeStudioMove, studioMoveCheckPrompt, studioMovePrompt } from './marketing-studio.ts';
-import { COVER_SHOT, R48_ROOM_PATH, r48Angle, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt, r48StudioPath, marketingStudioPath, type R48Verdict } from './r48.ts';
+import { COVER_SHOT, R48_ROOM_PATH, r48CoverRoomPath, r48Angle, R48_MAX_BYTES, R48_MAX_REFS, R48_PRESET, R48_REF_SIDE, R48_SPEC, R48_CHECK_SCHEMA, R48_CHECK_SYSTEM, judgeR48, r48CheckPrompt, r48ExtraPrompt, r48Prompt, r48StudioPath, marketingStudioPath, type R48Verdict } from './r48.ts';
 import { R45_PRESET, R45_SPEC, blurPlates, checkPrompt, CHECK_SCHEMA, CHECK_SYSTEM, isExterior, judgeCheck, promptFor, type CarFacts, type Verdict } from './r45.ts';
 import { imageSize } from '../drive-import/image-size.ts';
 
@@ -130,6 +131,8 @@ export interface WorkerDeps {
   now?(): number;
   /** r41 (2530): the vision model's answer on where the plates are (plate-auto.ts prompt), behind the marks' gate (the
    *  day's free AI share); null: the model may not be asked now (the job waits an hour). */
+  /** REQ-446 (6120): the word and its sources for a car's cover lettering (Admin's own word, model, trim); null: the model alone. */
+  coverName?(vehicleId: string): Promise<string | null>;
   findPlates?(img: { bytes: Uint8Array; contentType: string; width: number; height: number; photoId: string }): Promise<{ data: unknown; model: string } | null>;
   /** r41 (2530): the automatic plate decision recorded (server_plate_auto_apply): applied, and the files a cover replaced. */
   plateAutoApply?(p: Record<string, unknown>): Promise<{ applied: boolean; previous?: string[] }>;
@@ -811,7 +814,6 @@ export async function angleMake(d: WorkerDeps, j: JobContext): Promise<JobResult
  *  rear plate the CARMA Ontario plate. The sizes are made here too. The database keeps the new file only while the photo
  *  is still the one the job was made from. */
 export interface PlateRedoInput { photo_id: string; vehicle_id: string; source: string; prev_path: string | null; boxes: Array<{ x: number; y: number; w: number; h: number }>; end: PlateEnd; widths: number[] }
-export const FRONT_PLATE_PROMPT = 'Edit this photo: remove the front licence plate and its holder from the bumper so the car looks like it never had a front plate: continue the bumper\'s paint, shape, lines, grille and reflections where the plate was. Change nothing else at all: the same car, colour, angle, light, background and framing. Do not add any text, plate, badge or sticker.';
 async function plateRedo(d: WorkerDeps, j: JobContext): Promise<JobResult> {
   const m = (j.input as { plate?: PlateRedoInput }).plate;
   if (!m?.source || !m.boxes?.length) return { ok: false, error: 'The plate job is missing its photo', retryable: false };
@@ -1010,7 +1012,7 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const ai = await decodeImage(made.bytes).catch(() => null);
   if (!ai) return no('Gemini\'s photo could not be read');
   const size = ext ? R45_SIZES.exterior : R45_SIZES.interior;
-  const fitted = fitFrame(ai, size.width, size.height);
+  let fitted = fitFrame(ai, size.width, size.height);
   // the site's own check: the top and the side walls of the drawn room are dark (a photographed room has its own light)
   const edgesDark = ext && !room ? backgroundReplaced(fitted) : null;
   const seen = encodeJpeg(scaleDown(fitted, 1280, 1280), 85);
@@ -1023,6 +1025,11 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   // the plates: blurred by the site on top of Gemini's blur, so no character can be read whatever Gemini left
   blurPlates(fitted, v.plates);
   const tag = j.id.replace(/-/g, '').slice(0, 6);
+  // REQ-251 (5811): the plain photo kept privately (the "Use original colours" switch draws it again here), then the touch-up
+  const plainPath = `vehicles/${j.vehicle_id}/work/${p.file_base}-r45${tag}-plain.jpg`;
+  const kept = await d.files.putPrivate(plainPath, encodeJpeg(fitted, 92), 'image/jpeg').then(() => true, () => false);
+  const touched = recomposePlain(fitted, { enhance: !!p.enhance });
+  fitted = touched.img;
   const path = `vehicles/${j.vehicle_id}/${p.file_base}-r45${tag}.jpg`;
   await d.files.putPublic(path, encodeJpeg(fitted, 88), 'image/jpeg');
   // the sizes the site uses, made here (never the image service)
@@ -1036,8 +1043,8 @@ export async function makeR45(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const plates = v.plates.map((b) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) }));
   return { pass: true, why: '', output: {
     processed_path: path, width: size.width, height: size.height, variants, preset_version: R45_PRESET, flags: [],
-    showroom: { provider: 'ai', ...(made.model ? { model: made.model } : {}), note: null, reason: null, mode: generated ? 'generate' : 'edit', spec: R45_SPEC, ...(room ? { background: room.slug } : {}) },
-    ...(p.enhance !== undefined ? { enhance: null } : {}), ...(p.rebackground ? { lettered: false } : {}),
+    showroom: { provider: 'ai', ...(made.model ? { model: made.model } : {}), note: null, reason: null, mode: generated ? 'generate' : 'edit', spec: R45_SPEC, ...(room ? { background: room.slug } : {}), ...(kept ? { plain: plainPath } : {}) },
+    ...(p.enhance !== undefined ? { enhance: touched.values } : {}), ...(p.rebackground ? { lettered: false } : {}),
     r45: { pass: true, spec: R45_SPEC, generated, plates, ...base } } };
 }
 
@@ -1182,20 +1189,35 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let backdrop: Rgba | null = null, layer: Rgba | null = null, carBox: FBox | null = null;
   let measures: GateMeasures = gate.measures;
   let plates = v.plates;
+  const tag = j.id.replace(/-/g, '').slice(0, 6);
+  // REQ-251, REQ-445 (5811): the keyed car (plates blurred, before the touch-up) or the plain view is kept privately, so staff
+  // can move the car or switch the touch-up and the photo is drawn again on our server (recompose.ts), with no new image call
+  let keep: { key?: string; plain?: string; key_plates?: FBox[] } = {};
+  let enhance: Enhance | null = null;
+  let coverWord: string | null = null;
   if (keyed) {
     // a plate left on the car (a late try) blurred on the car itself, then the car put on the dealership
     blurPlates(keyed.cut, v.plates);
-    const c = composeStudio(keyed.cut, shot);
+    coverWord = p.is_cover && shot === COVER_SHOT ? ((await d.coverName?.(j.vehicle_id).catch(() => null)) ?? (p.model ? coverName({ model: p.model }) : null)) : null;
+    const c = recomposeStudio(keyed.cut, shot, { adjust: null, enhance: !!p.enhance, model: coverWord });
     if (!c) { await drop(); return no('the car could not be framed from its key', { ...base, reasons: [...base.reasons, 'gate_key_no_car'] }, byEye ? 'no_key' : null); }
-    img = c.img; backdrop = c.backdrop; layer = c.layer; carBox = c.car;
+    img = c.img; backdrop = c.backdrop; layer = c.layer; carBox = c.car; enhance = c.values;
+    const kp = `vehicles/${j.vehicle_id}/work/${p.file_base}-r48${tag}-key.png`;
+    if (await d.files.putPrivate(kp, await encodePng(keyed.cut), 'image/png').then(() => true, () => false)) keep = { key: kp };
     const r4 = (b: FBox) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) });
     // the plates where the car now stands (from its box in the render to its box in the composite)
     const kb = keyed.box!;
     plates = v.plates.map((b) => ({ x: c.car.x + ((b.x - kb.x) / kb.w) * c.car.w, y: c.car.y + ((b.y - kb.y) / kb.h) * c.car.h, w: (b.w / kb.w) * c.car.w, h: (b.h / kb.h) * c.car.h }));
     // the drive-off matte (5030) cuts the car against the empty room: the whole frame is the window, the car's box is known
     measures = { ...gate.measures, car: r4(c.car), win: { x: 0, y: 0, w: 1, h: 1 } };
-  } else blurPlates(img, v.plates);
-  const tag = j.id.replace(/-/g, '').slice(0, 6);
+    if (keep.key) keep.key_plates = platesOnCar(plates, c.car);
+  } else {
+    blurPlates(img, v.plates);
+    const pp = `vehicles/${j.vehicle_id}/work/${p.file_base}-r48${tag}-plain.jpg`;
+    if (await d.files.putPrivate(pp, encodeJpeg(img, 92), 'image/jpeg').then(() => true, () => false)) keep = { plain: pp };
+    const t = recomposePlain(img, { enhance: !!p.enhance });
+    img = t.img; enhance = t.values;
+  }
   const path = `vehicles/${j.vehicle_id}/${p.file_base}-r48${tag}.jpg`;
   await d.files.putPublic(path, encodeJpeg(img, 88), 'image/jpeg');
   const variants: Array<{ width: number; format: string; path: string }> = [];
@@ -1212,8 +1234,10 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   let cutout: { path: string; width: number; height: number; kind: 'matte' | 'cutout'; box?: FBox } | null = null;
   let crop: { path: string; width: number; height: number; kind: 'cutout' } | null = null;
   if (backdrop && layer && carBox) {
-    background = R48_ROOM_PATH;
-    if (!(await d.files.hasPublic?.(R48_ROOM_PATH))) await d.files.putPublic(R48_ROOM_PATH, encodeJpeg(backdrop, 88), 'image/jpeg');
+    // the cover's room carries its model's name (REQ-446), so it is the car's own file; every other room is the one shared file
+    const named = !!coverWord;
+    background = named ? r48CoverRoomPath(j.vehicle_id) : R48_ROOM_PATH;
+    if (named || !(await d.files.hasPublic?.(background))) await d.files.putPublic(background, encodeJpeg(backdrop, 88), 'image/jpeg');
     // REQ-003, REQ-144 (5270): the cover is the side profile: its full-frame matte (the cards and their drive-off) and the
     // same car cropped to its edges (the home sections and the hero, whose sample cars are side profiles: lib/slot-cars.ts SAMPLE_SLOT_SHOT)
     if (shot === COVER_SHOT) {
@@ -1230,6 +1254,7 @@ export async function makeR48(d: WorkerDeps, j: JobContext): Promise<R45Made> {
   const out = plates.map((b) => ({ x: +b.x.toFixed(4), y: +b.y.toFixed(4), w: +b.w.toFixed(4), h: +b.h.toFixed(4) }));
   return { pass: true, why: '', output: {
     processed_path: path, width: img.width, height: img.height, variants, preset_version: R48_PRESET, flags: [],
-    showroom: { provider: 'ai', ...(model ? { model } : {}), note: null, reason: null, mode: 'r48', spec: R48_SPEC, scene: 'showroom_dark', ...(background ? { background } : {}), ...(cutout ? { cutout } : {}), ...(crop ? { crop } : {}) },
+    showroom: { provider: 'ai', ...(model ? { model } : {}), note: null, reason: null, mode: 'r48', spec: R48_SPEC, scene: 'showroom_dark', ...(coverWord ? { named: coverWord } : {}), ...(background ? { background } : {}), ...(cutout ? { cutout } : {}), ...(crop ? { crop } : {}), ...keep },
+    ...(p.enhance !== undefined ? { enhance } : {}),
     r45: { pass: true, spec: R48_SPEC, generated: true, plates: out, ...base, gate: { pass: true, reasons: [], measures, spec: R48_SPEC } } } };
 }

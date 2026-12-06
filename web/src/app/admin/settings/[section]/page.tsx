@@ -1,3 +1,4 @@
+import { PhotoPages, type PhotoPagesData } from '@/features/vehicles/PhotoPages';
 import { AutoReplies } from '@/features/auto-reply/AutoReplies';
 import { isTestStaffEmail } from '@/features/staff/test-accounts';
 import { dayWords, resignBadge, type StaffResignation } from '@/features/staff/resign';
@@ -79,7 +80,7 @@ const SITE_GROUPS: Array<[string, string[]]> = [
   ['Social, reviews and search', ['social_links', 'google_place_id', 'review_source', 'reply_wording', 'seo_default_title', 'seo_title_suffix', 'seo_default_description', 'listing_time_promise', 'featured_mode']],
   ['Search engines', ['google_site_verification', 'google_verification_file', 'bing_site_verification']],
   ['Email limit', ['email_limit_texts', 'email_limit_text_codes']],
-  ['Deposit link by text', ['deposit_link_auto', 'deposit_link_hours']],
+  ['Deposit link before pickup', ['deposit_link_auto', 'deposit_link_hours']],
   ['Business name, address and phone', ['business_name', 'business_street', 'business_city', 'business_region', 'business_postal_code', 'business_latitude', 'business_longitude', 'business_categories', 'business_description']]
 ];
 // Settings of providers the site no longer uses (Dec 4 2026): Workers AI budgets (the site's AI runs on the server's own model),
@@ -110,6 +111,7 @@ const PROGRAM_GROUPS: Array<[string, (k: string) => boolean]> = [
   ['Deposits, refunds and money', (k) => /^(deposit_|refund_|statement_|holdback|insurer_|liability|deductible|kickback|shareholder|install_fee|owner_late|billing_day|retry_day|payout_day|fleet_report_day|investor_|buyout|take_deposit)/.test(k)],
   ['Delivery', (k) => k.startsWith('delivery_') || ['company_latitude', 'company_longitude'].includes(k)],
   ['Maintenance', (k) => k.startsWith('maint_')],
+  ['Close returned bookings (the nightly job)', (k) => k.startsWith('close_returned_')],
   ['Owners and fleet', (k) => /^(notice_period|free_retransfer|owner_|retransfer|total_loss|min_fleet|fleet_warning|safety_|fee_change|trackers_available|tracker_|plate_renewal|turo_|provisional_)/.test(k)],
   ['Field jobs and handovers', (k) => k.startsWith('field_') || k.startsWith('old_photos_')],
   ['Tolls and damage', (k) => /^(toll_|damage_|incident_)/.test(k)],
@@ -181,12 +183,13 @@ export default async function Section({ params, searchParams }: { params: Promis
   const meta = SECTIONS.find(([k]) => k === section);
   if (!meta) notFound();
   const { read, user } = await page(`/admin/settings/${section}`);
+  // Admin > Staff: each person's academy progress (Release 21b, item 9), asked at the same time as the settings (REQ-806: two reads one after the other)
+  const academyRead = section === 'staff' ? door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
   const s = await read<S>('settings');
   const back = <Link prefetch={false} className="link" href="/admin/settings">Settings</Link>;
   const head = <PageHead kicker={back} title={meta[1]} />;
   const classOpts = (s.classes as Array<{ code: string; label: string; is_active?: boolean }>).filter((c) => c.is_active !== false).map((c) => [c.code, c.label] as [string, string]);
-  // Admin > Staff: each person's academy progress (Release 21b, item 9)
-  const academy = section === 'staff' ? new Map(((await door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null))?.staff ?? []).map((x) => [x.id, x])) : null;
+  const academy = academyRead ? new Map(((await academyRead)?.staff ?? []).map((x) => [x.id, x])) : null;
 
   switch (section) {
   // release 28: API access (Claude connector and keys)
@@ -272,7 +275,9 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}<VehiclePagesAdmin d={await door<VpData>(user.id, 'admin_read', 'vehicle_pages')} program={s.program} />
       {/* 0149: the licensed stock photos (empty until the migration and the first run) */}
       <StockPhotosAdmin d={await door<StockData>(user.id, 'admin_read', 'stock_photos').catch(() => ({ coverage: { models: 0, models_checked: 0, models_with_photo: 0, model_years: 0, model_years_with_photo: 0,
-        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] }))} /></>);
+        generations: 0, model_only: 0, hidden: 0, pending: 0, failed: 0, generic: {}, popular: 0, popular_with_photo: 0, popular_missing: [], last_run: null }, photos: [] }))} />
+      {/* REQ-108 (5814): every published page and car without a real or licensed photo */}
+      {await door<PhotoPagesData>(user.id, 'admin_read', 'photo_pages').then((d) => <PhotoPages d={d} />, () => null)}</>);
   case 'search': {
     type Ov = { cars: R[]; pages: Array<PageRow & R>; articles: Array<ArticleRow & R>; indexnow: { waiting: number; sent_7d: number; last: { at: string | null; status: number | null };
       answer?: IxAnswer; sweep?: IxAnswer & { next_round: string | null; streak_429: number } };
@@ -343,7 +348,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     // the giveaway game (0069): on by default with the owner's settings; everything here is optional to change
     const r = await door<GameReport>(user.id, 'admin_read', 'game_report', { days: 30 });
     const keys = ['game_enabled', 'game_max_discount_cents', 'game_code_valid_days', 'game_trigger_car_pages', 'game_trigger_seconds', 'game_exit_intent', 'game_reshow_car_pages', 'game_reshow_seconds',
-      'game_max_per_visit', 'game_visit_gap_minutes', 'game_max_per_day', 'game_booking_offer', 'game_dismiss_days', 'game_replay_after_claim_days', 'game_saved_again_days', 'game_points_max_per_day', 'game_task_min_cars'];
+      'game_visit_gap_minutes', 'game_site_max_per_day', 'game_max_per_day', 'game_booking_offer', 'game_dismiss_days', 'game_replay_after_claim_days', 'game_saved_again_days', 'game_points_max_per_day', 'game_task_min_cars'];
     return (<>{head}
       <p className="small muted">Everyone, signed in or not, gets one quick game on their 2nd page view or after 30 seconds, whichever first: spin the wheel, scratch to reveal, quick blackjack, cup shuffle, Plinko, the card pack, coin flip, dice roll, slot machine, prize drop, mystery box or the gas pump. At most one game a visit (a setting), and it comes back on every new visit: a visit ends after 30 minutes away (a setting), also when they closed it without playing. With more than one a visit, another game (never the same one twice in a row) comes back on the 3rd page view after the close or 2 minutes later. After claiming a code, no game for the rest of that visit; a day later (a setting) the game comes back on their next visit and they can win another code. No games once a booking request is in progress, and never on booking, checkout or payment pages: the request-to-book form offers its own game to anyone who has not claimed in the last day, signed-in renters too. Every play but the gas pump wins a promo code for the rental charge, or another go (Play again: a second, different game that always ends in a code); the prize shows only as the game&apos;s outcome. The gas pump is a game of skill: the meter runs to $100.00 in under 5 seconds, jumps near the end, and only a stop on exactly $100.00 wins (the database checks the stop); any other amount ends that game with no prize. A prize won and not claimed shows as a small &quot;Your 5% off is saved&quot; badge, and pops up again once a visit as a small slide-in (&quot;Your 5% off is still waiting&quot;) with Get my code and Play again: a new game, and they keep the better of the two prizes (once a day, a setting), until it is claimed or the visitor&apos;s prize ends. To see the code they give a first name and an email (a mobile number is optional), and the code is emailed. It is on now; nothing needs setting up. Leads are under <Link prefetch={false} className="link" href="/admin/leads">Bookings &gt; Renter leads</Link>.</p>
       <Card title="See it yourself" testId="game-preview"><p className="small">Open the site with the game on screen at once, signed in or not. A preview plays a game through to a sample prize: no code is made and nothing is recorded or remembered.</p>
@@ -602,7 +607,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       })()}
       <GetForm className="row ad-filters" action="/admin/settings/staff" aria-label="Find staff" data-testid="staff-filter">
         <label className="field"><span className="field__label">Find a person</span><input className="input" type="search" name="q" defaultValue={tq} placeholder="Name, email, role or function" data-testid="staff-search" /></label>
-        <label className="check"><input type="checkbox" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
+        <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(tq || tall) && <Link prefetch={false} className="link small" href="/admin/settings/staff">Clear</Link>}
       </GetForm>
 
@@ -685,4 +690,4 @@ function ixLine(a: IxAnswer | undefined, t: (x: string) => string): string {
 }
 
 /** REQ-741: the card processor's name as staff read it. */
-function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p === 'helcim' ? 'Helcim' : p === 'stripe' ? 'Stripe' : p; }
+function processorName(p: string): string { return p === 'airwallex' ? 'Airwallex' : p; }

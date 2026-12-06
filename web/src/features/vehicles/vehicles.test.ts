@@ -207,6 +207,7 @@ test('city, colour and /buy pages: unique titles and descriptions across a sampl
   assert.ok(descs.every((d) => d.length <= 170), 'descriptions fit');
   assert.ok(titles.filter((x) => x.length > 70).length <= 6, 'almost every title fits 70 characters (an exotic long trim name may not)');
   assert.equal(shortPlace('Toronto Pearson Airport (YYZ)'), 'Pearson (YYZ)');
+  assert.equal(shortPlace('Toronto Pearson International Airport'), 'Pearson Airport'); assert.equal(shortPlace('Billy Bishop Toronto City Airport'), 'Billy Bishop Airport');
   assert.equal(fit(tierTitleOptions({ make: 'Volkswagen', model: 'Jetta', year: 2020, trim: 'Sportline', city: 'Mississauga', colour: 'Black' }), fill, 70), 'Rent a black 2020 Volkswagen Jetta Sportline in Mississauga');
   assert.ok(!/an? Orange/.test(fit(buyDescriptionOptions({ make: 'VW', model: 'Golf', year: 2020, colour: 'Orange', forSale: 0 }), fill, 170, 70)), 'colour in lower case after "an"');
 });

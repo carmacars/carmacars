@@ -1,6 +1,6 @@
-// REQ-483 (5675): the Admin's "Plan next week's shifts" screen. The database builds the plan (admin_read shift_plan);
+// REQ-483 (5675, 5852): the Admin's "Plan next week's shifts" screen. The database builds the plan (admin_read shift_plan);
 // this is its shape and the words the page needs. Pure: the page and the unit test share it.
-export interface PlanPerson { staff_id: string; name: string; draft: boolean }
+export interface PlanPerson { staff_id: string; name: string; draft: boolean; /** why the last Publish could not book them */ skipped_why?: string | null }
 export interface PlanSlot { id: string; starts_at: string; ends_at: string; capacity: number; note: string | null; published: boolean; people: PlanPerson[]; jobs: number }
 export interface PlanJob { id: string; kind: string; at: string; place: string | null; booking: string | null; car: string; slot_id: string | null; assigned: string | null }
 export interface Plan {
@@ -31,10 +31,15 @@ export const jobKindWords = (kind: string): string => KIND[kind] ?? kind;
 
 /** What the Publish button tells the Admin is waiting. */
 export function publishWords(s: Plan['state']): string {
-  if (s.slots === 0) return 'No shift planned yet.';
+  if (s.slots === 0) return 'Nothing planned for this week.';
   if (s.published) return 'Published: staff can see this week.';
   const parts = [s.drafts ? `${s.drafts} shift${s.drafts === 1 ? '' : 's'} not published` : '', s.staged ? `${s.staged} ${s.staged === 1 ? 'person' : 'people'} not published yet` : ''].filter(Boolean);
   return `Not published: ${parts.join(', ')}. Staff see nothing until you publish.`;
+}
+
+/** The people the last Publish could not book, with the shift and the reason: they stay staged until fixed. */
+export function skippedPeople(p: Pick<Plan, 'slots'>): Array<{ slot: PlanSlot; person: PlanPerson; why: string }> {
+  return p.slots.flatMap((slot) => slot.people.filter((x) => x.draft && x.skipped_why).map((person) => ({ slot, person, why: person.skipped_why as string })));
 }
 
 /** The people still free to put on a slot: not on it, not staged on it. */

@@ -26,13 +26,16 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(true, '/api/jobs/public-rebuild', '{"check":true}');
   // the monthly statement emails, once an hour: the first tick of each hour
   add(plan.minute < 5, '/api/jobs/statements');
-  // the stamp cards in Apple and Google Wallet (queue 240): the first tick of each hour; the route does nothing until a wallet is set up
-  add(plan.minute < 5, '/api/jobs/wallet');
+  // the stamp cards in Apple and Google Wallet (queue 240): the first tick of each hour; the booking passes (REQ-351, 5845)
+  // when a booking with a pass changed. The route does nothing until a wallet is set up.
+  add(plan.minute < 5 || due.wallet, '/api/jobs/wallet');
   add(due.pdf, '/api/jobs/pdf');
   add(due.turo, '/api/jobs/turo-rematch');
   add(due.agreements, '/api/jobs/agreements');
   add(due.crm, '/api/jobs/partner-crm');
   add(due.deposits, '/api/jobs/deposits');
+  // REQ-793 (6060): approved payouts sent through Airwallex and followed to paid or failed
+  add(due.payouts, '/api/jobs/payouts');
   // the retention purge once an hour on the second tick, the usage guard on the third
   add(plan.minute >= 5 && plan.minute < 10, '/api/jobs/purge');
   add(plan.minute >= 10 && plan.minute < 15, '/api/jobs/usage');

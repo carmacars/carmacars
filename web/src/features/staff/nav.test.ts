@@ -113,7 +113,7 @@ test('the rows on a page: the section, then the group\'s tabs; Finance\'s money 
   const at = (fns: string[], path: string, q = '') => placeOf(staffSections(fns), staffHubs(fns), path, q);
   const fin = at(['finance'], '/staff/money', 'tab=day');
   assert.equal(fin.section?.label, 'Finance');
-  assert.deepEqual(fin.hub?.hub.tabs.map((t) => t.label), ['To handle', 'Finance', 'By day', 'All payments', 'Refunds', 'Reconciliation', 'Unlinked Stripe', 'Gift cards', 'Partner invoices', 'Kickbacks and repairs', 'Field spending', 'Insurance replacements']);
+  assert.deepEqual(fin.hub?.hub.tabs.map((t) => t.label), ['To handle', 'Finance', 'By day', 'All payments', 'Refunds', 'Reconciliation', 'Gift cards', 'Partner invoices', 'Kickbacks and repairs', 'Field spending', 'Insurance replacements']);
   // REQ-152: the deposits are their own group on the same page, as in Admin
   assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').hub?.hub.key, 'deposits');
   assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').section?.current.label, 'Deposits');

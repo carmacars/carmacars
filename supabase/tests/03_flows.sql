@@ -389,6 +389,10 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- Drive photo import (0760): the folders and files a run walks, progress rows with no money, pricing or status
                             -- (the run itself, drive_imports, is audited)
                             'drive_import_folders', 'drive_import_files',
+                            -- gap batch Dec 4: the WhatsApp call ids already answered (5804, one row per call, a retry guard),
+                            -- the evidence log of the close-as-returned job (5831; the booking status it changes is audited),
+                            -- and the wallet pass state and devices (5845; no money, pricing or status of a booking)
+                            'whatsapp_call_replies', 'return_closures', 'wallet_passes', 'wallet_devices',
                             -- live visitors and chat (0060): high-volume visit and chat records, no money, pricing or status of a booking
                             'visitor_sessions', 'visitor_events', 'visitor_signals', 'vehicle_interest_daily', 'chat_conversations', 'chat_messages', 'chat_staff_prefs',
                             -- calendar sync, recovery and the site check (0062): sync state written every few minutes; adding, changing and removing a
@@ -414,6 +418,9 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'guide_reads',
                             -- the "What's new" pop-up (2730): who has seen which release, written by release_seen_mark only
                             'user_release_seen',
+                            -- meetings (6040): the owner lead booking page links hold a live token, so they are kept out of audit_log;
+                            -- each page sent is recorded on the lead (owner_steps.meeting.link_sent_at, link_by)
+                            'meeting_lead_links',
                             -- calls in the browser (2790): who has a staff page open, a beat every minute; no money, pricing or status (the calls are audited)
                             'voice_presence',
                             -- signed copies made after signing (0077): the server's work list; the signatures themselves are in signature_records
@@ -549,7 +556,13 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'insurer_money_requests',
                             -- a staff line's Twilio number (5200): never copied into audit_log (nobody may read it); the purchase
                             -- and the release are logged by the functions, and staff_phone_lines is audited
-                            'staff_phone_line_secrets')
+                            'staff_phone_line_secrets',
+                            -- the weekly web presence job (5825, REQ-665): its run rows and work log, written by the job and by
+                            -- app.web_presence_save, which logs each outcome in audit_log; no money, pricing or status (targets are audited)
+                            'web_presence_runs', 'web_presence_log',
+                            -- crawler answers per minute (6020, REQ-785): counts written only by app.heal_agent_crawl every minute; no
+                            -- money, pricing or status (the incidents they raise are audited by self-healing)
+                            'crawler_minutes')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

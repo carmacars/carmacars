@@ -68,7 +68,7 @@ function IssueForm({ i, done }: { i: DataIssue; done: (open: DataIssue[], refres
         {mode === 'confirm'
           ? <label className="field"><span className="label">Why it is correct</span><input className="input" value={why} onChange={(e) => setWhy(e.target.value)} data-testid={`data-check-why-${i.key}`} /></label>
           : inputs.map((x) => x.type === 'check'
-            ? <label key={x.name} className="check"><input type="checkbox" checked={Boolean(v[x.name])} onChange={(e) => setV({ ...v, [x.name]: e.target.checked })} /> <span>{x.label}</span></label>
+            ? <label key={x.name} className="check"><input type="checkbox" role="switch" className="switch" checked={Boolean(v[x.name])} onChange={(e) => setV({ ...v, [x.name]: e.target.checked })} /> <span>{x.label}</span></label>
             : x.type === 'address'
               ? <div key={x.name} className="field"><label className="label" htmlFor={`dc-${i.key}-${x.name}`}>{x.label}</label>
                   <AddressInput id={`dc-${i.key}-${x.name}`} name={x.name} anywhere value={{ label: String(v[x.name] ?? ''), placeId: '' }} onChange={(a) => setV({ ...v, [x.name]: a.label })} testId={`data-check-${i.key}-${x.name}`} /></div>

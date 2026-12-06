@@ -68,12 +68,7 @@ select test.eq('each car keeps the tier he chose, Managed, held by the corporati
 select test.eq('a car registered to his corporation: the lease forms only, pre-filled at once', test.q33forms('Q33A'), 'SR-LV-006,SR-LV-012|SR-LV-006:draft,SR-LV-012:draft');
 select test.eq('a car an officer moves into the corporation: the lease and the transfer forms, pre-filled at once', test.q33forms('Q33B'),
   'SR-LV-006,SR-LV-012,ON00453,013-0169,013-1155|013-0169:draft,013-1155:draft,ON00453:draft,SR-LV-006:draft,SR-LV-012:draft');
-select test.eq('SR-LV-006: his corporation is the registrant, signed by the signing officer; SR-LV-012: CarmaCars holds the plates (the lease)',
-  (select (g.field_values ->> 'form1[0].page1[0].body[0].personalInfo[0].#subform[0].lastName[2]') || ' / ' || (g.field_values ->> 'form1[0].page1[0].body[0].businessInfo7[0].esoName[0]')
-     from government_form_fills g join vehicles v on v.id = g.vehicle_id where v.plate = 'Q33A' and g.form_code = 'SR-LV-006' and g.superseded_at is null)
-  || ' | ' || ((select g.field_values ->> 'form1[0].page1[0].body[0].personalInfo[0].#subform[0].lastName[3]' from government_form_fills g join vehicles v on v.id = g.vehicle_id
-     where v.plate = 'Q33A' and g.form_code = 'SR-LV-012' and g.superseded_at is null) is not null),
-  'NORTHSHORE HOLDINGS LTD. / NORA EXAMPLE | true');
+-- REQ-789: the printed field values of the government lease forms are no longer checked here (form content, not a rule)
 select test.eq('013-1155: the officer (the current registered owner) to his corporation; the car from the VIN',
   (select concat_ws(' / ', g.field_values ->> 'nameDonor', g.field_values ->> 'nameRecipient', g.field_values ->> 'vehicleID', g.field_values ->> 'make') from government_form_fills g join vehicles v on v.id = g.vehicle_id
     where v.plate = 'Q33B' and g.form_code = '013-1155' and g.superseded_at is null), 'NORA EXAMPLE / NORTHSHORE HOLDINGS LTD. / 1HGCM82633A133002 / Toyota');

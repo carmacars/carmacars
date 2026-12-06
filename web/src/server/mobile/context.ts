@@ -23,5 +23,3 @@ export function asMobileCall<T>(token: string, fn: () => Promise<T>): Promise<T>
 export function mobileToken(): string | null {
   return store.getStore()?.token ?? null;
 }
-/** True while a call of the native app is running. */
-export const inMobileCall = (): boolean => store.getStore() !== undefined;

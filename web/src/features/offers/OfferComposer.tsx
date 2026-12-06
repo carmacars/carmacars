@@ -463,7 +463,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
                     <option value="">Every type</option>
                     {bodyTypes.length > 0 && <optgroup label="Body">{bodyTypes.map((x) => <option key={`b-${x}`} value={x}>{x}</option>)}</optgroup>}
                     {classes.length > 0 && <optgroup label="Class">{classes.map((x) => <option key={`c-${x}`} value={x}>{x[0]!.toUpperCase() + x.slice(1)}</option>)}</optgroup>}</select></div>
-                <div className="field ad-field oc-check"><label className="check" htmlFor="oc-free-only"><input id="oc-free-only" type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} data-testid="oc-free-only" /> <span>Only cars free for these dates</span></label></div>
+                <div className="field ad-field oc-check"><label className="check" htmlFor="oc-free-only"><input id="oc-free-only" type="checkbox" role="switch" className="switch" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} data-testid="oc-free-only" /> <span>Only cars free for these dates</span></label></div>
               </div>
             </div></details>
           {periods}
@@ -542,7 +542,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
                   <li key={`c${i}`} className="oc-charge oc-charge--own" data-testid={`oc-custom-${i}`}>
                     <span className="oc-charge__label"><input className="input input--sm" aria-label="What the charge is for" placeholder="What it is for" value={c.label} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, label: e.target.value } : y)))} /><Info text={lineHelp('custom_fee')} /></span>
                     <span className="oc-charge__do"><input className="input input--sm" inputMode="decimal" aria-label={`Amount ${c.hst && taxMode === 'after' ? 'with HST' : 'before HST'} ($)`} placeholder="Amount ($)" value={c.amount} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} />
-                      <label className="check small"><input type="checkbox" checked={c.hst} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, hst: e.target.checked } : y)))} /> <span>+ HST</span></label>
+                      <label className="check small"><input type="checkbox" role="switch" className="switch" checked={c.hst} onChange={(e) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, hst: e.target.checked } : y)))} /> <span>+ HST</span></label>
                       <button className="btn btn--quiet btn--sm" type="button" onClick={() => setCustoms((a) => a.filter((_, j) => j !== i))}>Remove</button></span>
                   </li>))}
               </ul></div>}
@@ -566,8 +566,8 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <textarea className="input ad-textarea" id="oc-message" maxLength={1000} value={f.message} onChange={(e) => set('message')(e.target.value)} data-testid="oc-message" /></div>
           <div className="field"><span className="label">Send the link by</span>
             <div className="oc-chips">
-              <label className="oc-chip" htmlFor="oc-by-text"><input id="oc-by-text" type="checkbox" checked={f.by_text} disabled={form ? !form.text_enabled : false} onChange={(e) => set('by_text')(e.target.checked)} data-testid="oc-by-text" /> <span>Text{form && !form.text_enabled ? ' (off in Program settings)' : ''}</span></label>
-              <label className="oc-chip" htmlFor="oc-by-email"><input id="oc-by-email" type="checkbox" checked={f.by_email} onChange={(e) => set('by_email')(e.target.checked)} data-testid="oc-by-email" /> <span>Email</span></label></div>
+              <label className="oc-chip" htmlFor="oc-by-text"><input id="oc-by-text" type="checkbox" role="switch" className="switch" checked={f.by_text} disabled={form ? !form.text_enabled : false} onChange={(e) => set('by_text')(e.target.checked)} data-testid="oc-by-text" /> <span>Text{form && !form.text_enabled ? ' (off in Program settings)' : ''}</span></label>
+              <label className="oc-chip" htmlFor="oc-by-email"><input id="oc-by-email" type="checkbox" role="switch" className="switch" checked={f.by_email} onChange={(e) => set('by_email')(e.target.checked)} data-testid="oc-by-email" /> <span>Email</span></label></div>
             {f.by_text && !hasMobile(f.mobile) && <p className="small ad-flag" role="note" data-testid="oc-no-mobile">No mobile number for this renter: the link goes by email instead.</p>}</div>
           {more('oc-send-more', 'More options: how long it is open, owner, internal note', !!f.note.trim() || (admin && !!f.choice) || f.hours !== String(form ? (admin ? form.offer_hours : Math.min(form.offer_hours, 48)) : 24), <>
             <div className="ad-fields">{select('hours', 'Offer open for', [...new Set([6, 12, 24, 48, 72, form?.offer_hours ?? 24])].filter((h) => admin || h <= 48).sort((a, z) => a - z).map((h) => [String(h), `${h} hours`]))}</div>
@@ -575,7 +575,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             {owner?.may && <OwnerChoice d={owner} value={ownerChoice} onChange={setOwnerChoice} testPrefix="oc" />}
             <div className="field"><label className="label" htmlFor="oc-note">Internal note (staff only)</label>
               <textarea className="input ad-textarea" id="oc-note" value={f.note} onChange={(e) => set('note')(e.target.value)} /></div></>)}
-          <div className="field" data-testid="oc-book-now-field"><label className="check" htmlFor="oc-book-now"><input id="oc-book-now" type="checkbox" checked={bookNow} onChange={(e) => setBookNow(e.target.checked)} data-testid="oc-book-now" /> <span>Book it now (no renter approval)</span></label>
+          <div className="field" data-testid="oc-book-now-field"><label className="check" htmlFor="oc-book-now"><input id="oc-book-now" type="checkbox" role="switch" className="switch" checked={bookNow} onChange={(e) => setBookNow(e.target.checked)} data-testid="oc-book-now" /> <span>Book it now (no renter approval)</span></label>
             <p className="hint">{admin ? 'The offer becomes the booking at once: the car is held, and the renter gets one link to sign and pay (or signs and pays on this device).' : 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.'}</p></div>
           <p className={`oc-ready${missingList.length ? ' is-missing' : ' is-ready'}`} role="status" aria-live="polite" data-testid="oc-ready" data-guide="offer-ready" data-missing={missingList.map((m) => m.field).join(' ')}>{missingList.length ? <>Missing: {missingList.map((m) => m.short).join(', ')}</> : <>Ready to send</>}</p>
           {err && <p className="alert alert--error" role="alert" data-testid="oc-error"><span>{err}</span></p>}

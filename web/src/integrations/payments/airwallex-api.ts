@@ -116,7 +116,8 @@ export interface AirwallexApi {
 
 export interface AirwallexCredentials { clientId: string; apiKey: string; env?: AirwallexEnv }
 
-export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now): AirwallexApi {
+/** The signed-in HTTP calls every Airwallex API here shares (payments, and the payouts of REQ-793): one token, reused. */
+export function airwallexHttp(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now) {
   const base = AIRWALLEX_HOSTS[c.env ?? 'prod'];
   let token: { value: string; until: number } | null = null;
   let signingIn: Promise<string> | null = null;
@@ -157,8 +158,13 @@ export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, n
     return { items: Array.isArray(x.items) ? x.items : [], has_more: x.has_more === true, ...(x.page_after ? { page_after: x.page_after } : {}) };
   };
 
+  return { call, list, async login() { await bearer(); return { expires_at: new Date(token?.until ?? now()).toISOString() }; } };
+}
+
+export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now): AirwallexApi {
+  const { call, list, login } = airwallexHttp(c, f, now);
   return {
-    async login() { await bearer(); return { expires_at: new Date(token?.until ?? now()).toISOString() }; },
+    login,
     createCustomer: (r) => call('POST', '/api/v1/pa/customers/create', r),
     async findCustomer(id) {
       const l = list<{ id: string }>(await call('GET', '/api/v1/pa/customers', undefined, { merchant_customer_id: id, page_size: 1 }));

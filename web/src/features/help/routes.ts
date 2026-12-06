@@ -78,9 +78,9 @@ const INVESTOR: Record<string, Spec> = {
 };
 
 // ---------------------------------------------------------------- outside the portals: never
-// the search pages of release 36: language versions (/<lang>/...), airports, events and rent-vs-own; release 48: the tracker pages and the services page
+// the search pages of release 36: language versions (/<lang>/...), airports, events and rent-vs-own; release 48: the tracker pages and the services page; REQ-669: the deal pages
 const PUBLIC = ['', '[lang]', 'about', 'airport-car-rental', 'body-shop', 'book', 'buy', 'call', 'cancellation-policy', 'car-rental', 'careers', 'cars', 'chauffeur', 'choose-portal', 'contact', 'create-account',
-  'credit-card-rental-coverage', 'delivery', 'detailing', 'events', 'faq', 'gift-cards', 'guides', 'how-it-works', 'investors', 'link-expired', 'list-your-car', 'makes', 'my-request', 'partners', 'compare', 'saved',
+  'credit-card-rental-coverage', 'deals', 'delivery', 'detailing', 'events', 'faq', 'gift-cards', 'guides', 'how-it-works', 'investors', 'link-expired', 'list-your-car', 'makes', 'meet', 'my-request', 'partners', 'compare', 'saved',
   'place-data', 'places', 'accident-help', 'turo-problems', 'privacy', 'read-only', 'rent', 'requirements', 'rent-vs-own', 'rental-software', 'reset-password', 'returned', 'review', 'services', 'sign-in', 'staff-restore', 't', 'terms', 'trackers', 'two-step', 'unsubscribe', 'update-password', 'verify'];
 
 type Row = { key: string[]; row: HelpRow & { tabs?: Record<string, HelpEntry> } };

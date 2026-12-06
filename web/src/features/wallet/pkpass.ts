@@ -4,7 +4,8 @@
 // This file builds every byte; the RSA signature itself comes from WebCrypto (src/server/wallet.ts).
 
 export interface PassFacts { number: string; car: string; pickup: string; ret: string; place: string; returnPlace: string | null; phone: string | null; site: string }
-export interface PassIds { passTypeId: string; teamId: string }
+/** webServiceURL and authenticationToken (REQ-351, 5845): the phone asks <webServiceURL>/v1/... for the pass again after a change. */
+export interface PassIds { passTypeId: string; teamId: string; webServiceURL?: string; authenticationToken?: string }
 
 const enc = new TextEncoder();
 export const bytes = (s: string) => enc.encode(s);
@@ -16,7 +17,8 @@ export function passJson(f: PassFacts, ids: PassIds): Record<string, unknown> {
   back.push({ key: 'manage', label: 'Your booking', value: `${f.site.replace(/\/$/, '')}/account/bookings/${f.number}` });
   return {
     formatVersion: 1, passTypeIdentifier: ids.passTypeId, teamIdentifier: ids.teamId, serialNumber: f.number,
-    organizationName: 'CarmaCars', description: `CarmaCars booking ${f.number}`, 
+    organizationName: 'CarmaCars', description: `CarmaCars booking ${f.number}`,
+    ...(ids.webServiceURL && ids.authenticationToken ? { webServiceURL: ids.webServiceURL, authenticationToken: ids.authenticationToken } : {}),
     foregroundColor: 'rgb(255, 255, 255)', backgroundColor: 'rgb(10, 10, 10)', labelColor: 'rgb(200, 200, 200)',
     relevantDate: f.pickup, expirationDate: new Date(new Date(f.ret).getTime() + 86400e3).toISOString(),
     barcodes: [{ format: 'PKBarcodeFormatQR', message: f.number, messageEncoding: 'iso-8859-1', altText: f.number }],

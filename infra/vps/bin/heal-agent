@@ -7,14 +7,15 @@
 #      self-healing engine queued (heal_requests);
 #   3. runs only the whitelisted commands below and writes each result back (app.heal_agent_done).
 # Without the database (Postgres down) it still keeps the site up on its own: a website unhealthy for 5 minutes is restarted
-# (at most once in 15 minutes), and one still unhealthy within 30 minutes of a deploy goes back to the previous build. What it
+# (at most once in 15 minutes), and one still unhealthy within 30 minutes of a deploy, while the database answers, goes back to
+# the previous build (never while the database is away: a short database blip must not roll the site back, REQ-288). What it
 # did alone is reported on the next tick that reaches the database.
 # It never touches the database's data, backups, uploaded files or money; it runs no command it was sent, only these names.
 set -uo pipefail
-D=/opt/carmacars
+D=${CARMACARS_DIR:-/opt/carmacars}   # only the test (heal-agent.test.sh) sets it
 W=$D/web
 ST=$D/state/heal
-L=/opt/carmacars/livekit
+L=$D/livekit
 mkdir -p "$ST"
 exec 9>"$ST/lock"
 flock -n 9 || exit 0
@@ -118,7 +119,9 @@ pending=$(cat "$ST/local-actions" 2>/dev/null || true)
 last_restart=$(cat "$ST/last-local-restart" 2>/dev/null || echo 1970-01-01T00:00:00Z)
 db_up=false; [ "$(dbq -c 'select 1' || true)" = 1 ] && db_up=true
 if [ "$bad" -ge 5 ]; then
-  if [ "$recent" = true ] && [ "$(minutes_since "$last_restart")" -lt 15 ] && [ -n "$prev" ]; then
+  # REQ-288: the site's health answer reads the database. With the database away (a busy blip, a restart) every build looks
+  # unhealthy, so the new build is never sent back then: only a build that stays unhealthy while the database answers is.
+  if [ "$recent" = true ] && [ "$db_up" = true ] && [ "$(minutes_since "$last_restart")" -lt 15 ] && [ -n "$prev" ]; then
     r=$(do_action rollback_web); ok=$?
     log "local rollback_web: $r"; echo "{\"at\":\"$(now)\",\"action\":\"rollback_web\",\"ok\":$([ $ok = 0 ] && echo true || echo false),\"result\":\"$(clean "$r")\"}" >> "$ST/local-actions"
   elif [ "$(minutes_since "$last_restart")" -ge 15 ] && { [ "$db_up" = false ] || [ "$bad" -ge 10 ]; }; then
@@ -128,6 +131,19 @@ if [ "$bad" -ge 5 ]; then
   fi
 fi
 [ "$db_up" = true ] || { log "the database does not answer: reported later"; exit 0; }
+
+# ---------------------------------------------------------------- 3a. REQ-785: what Google and Bing met
+# The website logs one "[web] crawl {json}" line a minute with crawler traffic (web/src/lib/platform/crawl-watch.ts). The last
+# 3 minutes are read (a minute read twice replaces itself); the database keeps them and answers the problems of the last 10
+# minutes (app.heal_agent_crawl), added to this report so the engine opens incidents and runs the fixes.
+crawl=$(docker logs --since 3m carmacars-web 2>/dev/null | grep -E '^\[web\] crawl \{"m":"[0-9TZ:.-]+","e":"(google|bing)",[^$;\\]*\}$' | sed 's/^\[web\] crawl //' | tail -n 20 | paste -sd, -)
+# the minutes go in as a psql variable (:'crawl'), never spliced into the SQL text
+cproblems=$(dbq -v crawl="[${crawl}]" <<'SQL'
+set role heal_agent;
+select coalesce((select string_agg(x::text, ',') from jsonb_array_elements(app.heal_agent_crawl(:'crawl'::jsonb) -> 'problems') x), '');
+SQL
+) || { log "the crawler minutes were refused"; cproblems=""; }
+[ -n "$cproblems" ] && problems+=("$cproblems")
 
 # ---------------------------------------------------------------- 3. report, claim, run, answer
 pending=$(cat "$ST/local-actions" 2>/dev/null || true)

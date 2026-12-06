@@ -74,6 +74,8 @@ let requestGuard = null;
 try { requestGuard = await import('../src/lib/security/request-guard.ts'); } catch { /* Node without type stripping: the app's own checks only */ }
 // r48 speed: the nonce added while the page streams (without type stripping: the whole page is read first, as before)
 let nonceStream = null;
+let scraperGuard = null;
+try { scraperGuard = await import('../src/lib/edge/scraper-guard.ts'); } catch { /* Node without type stripping: no 410 for a deleted place */ }
 try { nonceStream = await import('../src/lib/security/nonce-stream.ts'); } catch { /* the buffered path below */ }
 const staleStore = new Map();
 const staleCache = async () => ({ match: async (k) => staleStore.get(k)?.clone(), put: async (k, r) => { staleStore.set(k, new Response(await r.arrayBuffer(), r)); } });
@@ -141,7 +143,8 @@ async function sendResponse(req, res, out) {
 const STATIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.next', 'static');
 function staticFile(pathname) {
   let rel; try { rel = decodeURIComponent(pathname.slice('/_next/static/'.length)); } catch { return false; }
-  if (!rel || rel.includes('..')) return false;
+  // a '..' path segment only: the chunk of the /buy/[[...seg]] route has '...' in its name (Dec 5: its 404 broke every /buy page in CI)
+  if (!rel || rel.split(/[\\/]/).includes('..')) return false;
   try { return fs.statSync(path.join(STATIC_DIR, rel)).isFile(); } catch { return false; }
 }
 
@@ -150,6 +153,10 @@ http.createServer(async (req, res) => {
   const pathname = (req.url || '/').split('?')[0];
   // as the Worker (custom-worker.ts, 2026-11-06): a build file this build does not have is a plain 404, never the HTML page
   if (pathname.startsWith('/_next/static/') && !staticFile(pathname)) { res.writeHead(404, { ...security, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end('Not found'); return; }
+  // as the VPS server and the Worker (REQ-680): the page of a place deleted from the market (another region's code in its slug) is 410 Gone
+  if (scraperGuard && (req.method === 'GET' || req.method === 'HEAD') && scraperGuard.placeRegionBit(pathname) !== null && scraperGuard.deletedPlace(pathname)) {
+    const g = scraperGuard.outOfMarket(security); res.writeHead(g.status, Object.fromEntries(g.headers)); res.end(req.method === 'HEAD' ? undefined : await g.text()); return;
+  }
   if (pathname === '/__test/fault' && req.method === 'POST' && testing() && loopback(req)) { testFault(req, res); return; }
   // a public page or its RSC payload without a session: through the last good copy (0106)
   const webReq = { method: req.method, url: `http://${req.headers.host || 'localhost'}${req.url}`, headers: new Headers(Object.entries(req.headers).flatMap(([k, v]) => [].concat(v).map((x) => [k, String(x)]))) };

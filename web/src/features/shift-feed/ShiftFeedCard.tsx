@@ -16,7 +16,7 @@ export async function ShiftFeedCard({ userId, call, className = 'pt-card stack',
       <section key={f.scope} className={className} aria-labelledby={`shift-feed-h-${f.scope}`} data-testid={`shift-feed-${f.scope}`}>
         <h2 className="d4" id={`shift-feed-h-${f.scope}`}>{SCOPE_WORDS[f.scope].title}</h2>
         <p className="small">{SCOPE_WORDS[f.scope].lead} New and changed events arrive by themselves. Each shift or interview you are in also comes once as a calendar invite by email, and again only if its time changes.</p>
-        <ShiftFeedControls scope={f.scope} url={f.token ? feedUrl(site, f.token) : null} />
+        <ShiftFeedControls scope={f.scope} url={f.token ? feedUrl(site, f.token) : null} site={site} />
         <p className="small muted">Google and Outlook refresh a subscribed calendar on their own schedule, every few hours, so a change can take that long to show.</p>
       </section>
     ))}

@@ -10,7 +10,17 @@ import { cityFacts, ETR407 } from './local-data.ts';
 import { drivingScore, estimateFigures, ESTIMATE_DATE, kitRatings, kitSentences, kitTable, luggageFit, RATING_METHOD, renterTypes, SOURCE_LABEL } from './car-kit.ts';
 
 export interface DepthTable { head: string[]; rows: string[][] }
-export interface DepthSection { id: 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'events' | 'costs' | 'value' | 'estimates' | 'maintenance' | 'issues' | 'compare' | 'related'; heading: string; paras: string[]; table?: DepthTable; /** a bar chart: each bar is a value out of max (the ratings out of 10) */ bars?: Array<{ label: string; value: number; max: number }>; links?: Array<{ href: string; label: string }> }
+/** REQ-678: a bar chart of a section (every bar a sourced or computed figure, its text the value as shown; max: the scale's
+ *  top, as 10 for the ratings, else the largest bar) and the tools a section opens (the luggage fit tool). */
+export interface DepthChart { caption: string; bars: Array<{ label: string; value: number; text: string }>; max?: number }
+export interface DepthTool { kind: 'luggage'; litres: number; suitcases: number | null }
+export type DepthSectionId = 'cars' | 'logistics' | 'parking' | 'requirements' | 'car' | 'ratings' | 'maintenance' | 'issues' | 'compare' | 'related'
+  | 'driving-score' | 'luggage-fit' | 'who-for' | 'rivals' | 'costs' | 'estimates'
+  | 'performance' | 'fuel' | 'tires' | 'oil' | 'photos' | 'gas' | 'score' | 'places' | 'events' | 'colours' | 'generations' | 'value' | 'services' | 'travel'
+  | 'tolls' | 'production' | 'competitors' | 'renters' | 'trims' | 'features' | 'seats' | 'luggage' | 'ev' | 'transit' | 'addons';
+export interface DepthSection { id: DepthSectionId; heading: string; paras: string[]; table?: DepthTable; links?: Array<{ href: string; label: string }>;
+  /** REQ-678: the section's icon (the search page kit's set), its chart and its tool */
+  icon?: string; chart?: DepthChart; tool?: DepthTool }
 export interface DepthText { sections: DepthSection[]; faq: Array<{ question: string; answer: string }>; attributions: string[]; words: number }
 
 /** The site's facts every page shows (public.site_facts and the Program settings behind it). */
@@ -126,6 +136,17 @@ function carLine(c: DepthCar): string {
   const FUEL: Record<string, string> = { gasoline: 'gas', diesel: 'diesel', hybrid: 'hybrid', plug_in_hybrid: 'plug-in hybrid', electric: 'electric' };
   const spec = [c.className ? c.className.replace(/_/g, ' ') : '', c.seats ? `${c.seats} seats` : '', c.transmission ? c.transmission.toLowerCase() : '', c.fuel && FUEL[c.fuel] ? FUEL[c.fuel]! : ''].filter(Boolean).join(', ');
   return T(`${c.name}: ${list(bits)}${spec ? ` (${spec})` : ''}.`);
+}
+
+/** The value of a model from public.vehicle_cost_facts: Black Book against MSRP and against what we paid, and our asking
+ *  prices. One builder for every page that shows it (the value section here and on the year pages, vehicle-sections.ts). */
+export function valueParas(name: string, cv: CostFacts['value'] | null): string[] {
+  const paras: string[] = [];
+  if (!cv) return paras;
+  if (cv.black_book_cents) paras.push(T(`The Canadian Black Book average trade-in value of our ${name}${cv.n > 1 ? ` (${cv.n} cars)` : ''} is ${money(cv.black_book_cents)}${cv.msrp_cad ? `, ${Math.round((1 - cv.black_book_cents / cv.msrp_cad) * 100)}% ${cv.black_book_cents <= cv.msrp_cad ? 'below' : 'above'} its ${money(cv.msrp_cad)} CAD list price` : ''}.`));
+  if (cv.purchase_cents && cv.black_book_of_bought_cents) paras.push(T(`We paid ${money(cv.purchase_cents)} on average${cv.n_purchase && cv.n_purchase > 1 ? ` for ${cv.n_purchase} of these cars` : ''}, before HST. Their Canadian Black Book trade-in value today averages ${money(cv.black_book_of_bought_cents)}, ${Math.round((1 - cv.black_book_of_bought_cents / cv.purchase_cents) * 100)}% ${cv.black_book_of_bought_cents <= cv.purchase_cents ? 'below' : 'above'} what we paid.`));
+  if (cv.ask_min_cents) paras.push(T(`${cv.ask_max_cents && cv.ask_max_cents !== cv.ask_min_cents ? `Our cars of this model for sale are asking ${money(cv.ask_min_cents)} to ${money(cv.ask_max_cents)}` : `A car of this model for sale from us is asking ${money(cv.ask_min_cents)}`}.`));
+  return paras;
 }
 
 /** The depth text of one page. */
@@ -301,7 +322,7 @@ export function buildDepth(x: DepthInput): DepthText {
     }
     const ratings = kitRatings(v.specs);
     if (ratings.length) {
-      sections.push({ id: 'ratings', heading: `${v.name}: ratings out of 10`, paras: [RATING_METHOD], bars: ratings.map((r) => ({ label: r.label, value: r.score, max: 10 })), table: { head: ['Feature', 'Out of 10', 'From'], rows: ratings.map((r) => [r.label, String(r.score), r.basis]) } });
+      sections.push({ id: 'ratings', heading: `${v.name}: ratings out of 10`, paras: [RATING_METHOD], chart: { caption: `${v.name}: ratings out of 10`, max: 10, bars: ratings.map((r) => ({ label: r.label, value: r.score, text: `${r.score} of 10` })) }, table: { head: ['Feature', 'Out of 10', 'From'], rows: ratings.map((r) => [r.label, String(r.score), r.basis]) } });
       const ds = drivingScore(v.specs);
       if (ds) { sections.push({ id: 'driving-score', heading: `${v.name}: driving score`, paras: [T(`The ${v.name} scores ${ds.score} out of 10 as a rental to drive, ${ds.basis}.`)] }); faq.push({ question: `What is the driving score of the ${v.name}?`, answer: `${ds.score} out of 10, ${ds.basis}.` }); }
       const pk = ratings.find((r) => r.label === 'Parkability');
@@ -320,13 +341,8 @@ export function buildDepth(x: DepthInput): DepthText {
     const est = estimateFigures(v.specs, v.year ?? null, v.segment ?? null).filter((e) => !(e.item === 'Oil change' && have.has('oil')) && !(e.item.startsWith('Tires') && have.has('tires')) && !(e.item.startsWith('Rims') && have.has('rims')));
     if (est.length) sections.push({ id: 'estimates', heading: `${v.name}: estimated figures`, paras: [T(`CarmaCars' estimates for ${ESTIMATE_DATE}, worked out from the figures above with the rule shown. Prices are Ontario retail before HST. They are not quotes or measurements.`)], table: { head: ['Item', 'Estimate', 'How we worked it out'], rows: est.map((e) => [e.item, e.value, e.basis]) } });
     const cv = cf?.value;
-    if (cv && (cv.black_book_cents || cv.ask_min_cents || cv.purchase_cents)) {
-      const paras: string[] = [];
-      if (cv.black_book_cents) paras.push(T(`The Canadian Black Book average trade-in value of our ${v.name}${cv.n > 1 ? ` (${cv.n} cars)` : ''} is ${money(cv.black_book_cents)}${cv.msrp_cad ? `, ${Math.round((1 - cv.black_book_cents / cv.msrp_cad) * 100)}% ${cv.black_book_cents <= cv.msrp_cad ? 'below' : 'above'} its ${money(cv.msrp_cad)} CAD list price` : ''}.`));
-      if (cv.purchase_cents && cv.black_book_of_bought_cents) paras.push(T(`We paid ${money(cv.purchase_cents)} on average${cv.n_purchase && cv.n_purchase > 1 ? ` for ${cv.n_purchase} of these cars` : ''}, before HST. Their Canadian Black Book trade-in value today averages ${money(cv.black_book_of_bought_cents)}, ${Math.round((1 - cv.black_book_of_bought_cents / cv.purchase_cents) * 100)}% ${cv.black_book_of_bought_cents <= cv.purchase_cents ? 'below' : 'above'} what we paid.`));
-      if (cv.ask_min_cents) paras.push(T(`${cv.ask_max_cents && cv.ask_max_cents !== cv.ask_min_cents ? `Our cars of this model for sale are asking ${money(cv.ask_min_cents)} to ${money(cv.ask_max_cents)}` : `A car of this model for sale from us is asking ${money(cv.ask_min_cents)}`}.`));
-      sections.push({ id: 'value', heading: `${v.name}: value`, paras });
-    }
+    const vp = valueParas(v.name, cv ?? null);
+    if (vp.length) sections.push({ id: 'value', heading: `${v.name}: value`, paras: vp });
     const rv = x.rivals ?? [];
     if (rv.length) {
       const cls = rv[0]!.vclass;
@@ -355,7 +371,7 @@ export function buildDepth(x: DepthInput): DepthText {
     if (sf && (sf.recalls || sf.complaints)) {
       const rc = sf.recalls ?? [];
       const cm = sf.complaints;
-      const yr = sf.year ? `${sf.year} ` : '';
+      const yr = sf.year && !v.name.startsWith(String(sf.year)) ? `${sf.year} ` : '';
       const paras: string[] = [];
       let table: DepthTable | undefined;
       if (sf.recalls) paras.push(rc.length ? T(`NHTSA lists ${rc.length} recall ${rc.length === 1 ? 'campaign' : 'campaigns'} for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`) : T(`NHTSA lists no recall campaign for the ${yr}${v.name}${sf.year ? ' model year' : ''}.`));

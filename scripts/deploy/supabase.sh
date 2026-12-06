@@ -10,17 +10,13 @@
 #   scripts/deploy/supabase.sh outbox    deploy the send-outbox Edge Function and schedule it every minute
 #   scripts/deploy/supabase.sh alertcheck the Admin alert path after a deploy (REQ-541; its own last CI step): fails only
 #                                        when nothing can send an alert, warns on delays
-#   scripts/deploy/supabase.sh debit     deploy the owner-debit Edge Function (the automatic monthly owner debit) and
-#                                        schedule it hourly
 #   scripts/deploy/supabase.sh calsync   deploy the calendar-sync Edge Function (Turo and other calendar links) and
 #                                        schedule it every 5 minutes
-#   scripts/deploy/supabase.sh fnsync    the three Edge Functions and their secrets only: no pg_cron change and no call
+#   scripts/deploy/supabase.sh fnsync    the two Edge Functions and their secrets only: no pg_cron change and no call
 #                                        (infra/vps: the copy to the company's server, before its cutover)
 #   scripts/deploy/supabase.sh storage   the file buckets in Supabase Storage (used when the Cloudflare account
 #                                        has no R2: STORAGE_PROVIDER=supabase); vehicle-public is public
 #   scripts/deploy/supabase.sh photos    the stand-in photos into vehicle-public (once; a marker object records it)
-#   scripts/deploy/supabase.sh stripe    the Stripe webhook endpoint (test or live, by the secret key) and its
-#                                        signing secret in the vault (deploy_stripe_webhook_secret)
 #   scripts/deploy/supabase.sh quo       the Quo phone line (0085): the key (repository secret QUO_API_KEY, kept in the
 #                                        vault as deploy_quo_api_key), our webhook for the CarmaCars number (Site settings,
 #                                        phone) and its signing secret in the vault (deploy_quo_webhook_secret); exports
@@ -83,15 +79,11 @@ secrets() {
   local rows
   rows=$(sbq "select name, decrypted_secret as v from vault.decrypted_secrets where name like 'deploy\_%'")
   local pair name var val
-  for pair in stripe_secret_key:STRIPE_SECRET_KEY stripe_publishable_key:NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
-              resend_api_key:RESEND_API_KEY link_signing_key:LINK_SIGNING_KEY payout_encryption_key:PAYOUT_ENCRYPTION_KEY \
-              stripe_webhook_secret:STRIPE_WEBHOOK_SECRET; do
+  # REQ-689: the Stripe keys are no longer read (Stripe closed the account; cards are Airwallex)
+  for pair in resend_api_key:RESEND_API_KEY link_signing_key:LINK_SIGNING_KEY payout_encryption_key:PAYOUT_ENCRYPTION_KEY; do
     name="deploy_${pair%%:*}"; var="${pair##*:}"
     val=$(jq -r --arg n "$name" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
-    if [ -z "$val" ]; then
-      [ "$var" = STRIPE_WEBHOOK_SECRET ] && { log "no $name yet (the stripe step creates it)"; continue; }
-      die "Vault secret $name is missing"
-    fi
+    [ -n "$val" ] || die "Vault secret $name is missing"
     mask "$val"
     export_env "$var" "$val"
   done
@@ -382,7 +374,6 @@ fn_files() { # slug dir
   case "$1" in
     send-outbox) cp "$ROOT/supabase/functions/send-outbox/index.ts" "$2/index.ts"; cp "$ROOT/emails/src/engine.mjs" "$2/engine.mjs"; cp "$ROOT/web/src/lib/email-combine.ts" "$2/combine.ts"
                  cp "$ROOT/web/src/lib/email-ses.ts" "$2/ses.ts" ;;
-    owner-debit) cp "$ROOT/supabase/functions/owner-debit/index.ts" "$ROOT/supabase/functions/owner-debit/run.ts" "$2/" ;;
     calendar-sync) cp "$ROOT/supabase/functions/calendar-sync/index.ts" "$2/index.ts"
                    cp "$ROOT/web/src/features/calendar/ical.ts" "$2/ical.ts"
                    cp "$ROOT/web/src/features/calendar/sync-run.ts" "$2/run.ts" ;;
@@ -409,10 +400,6 @@ fn_secrets_json() { # slug
       fi
       jq -n --arg t "$token" --arg r "$RESEND_API_KEY" --arg u "$APP_URL" --arg l "$LINK_SIGNING_KEY" --argjson ses "$ses" \
         '[{name: "OUTBOX_JOB_TOKEN", value: $t}, {name: "RESEND_API_KEY", value: $r}, {name: "APP_URL", value: $u}, {name: "LINK_SIGNING_KEY", value: $l}] + $ses' ;;
-    owner-debit)
-      token=$(job_token debit_job_token "Bearer token pg_cron sends to the owner-debit Edge Function")
-      : "${STRIPE_SECRET_KEY:=$(vault_get deploy_stripe_secret_key)}"; mask "$STRIPE_SECRET_KEY"
-      jq -n --arg t "$token" --arg s "$STRIPE_SECRET_KEY" '[{name: "DEBIT_JOB_TOKEN", value: $t}, {name: "STRIPE_SECRET_KEY", value: $s}]' ;;
     calendar-sync)
       token=$(job_token calsync_job_token "Bearer token pg_cron sends to the calendar-sync Edge Function")
       jq -n --arg t "$token" '[{name: "CALSYNC_JOB_TOKEN", value: $t}]' ;;
@@ -482,10 +469,8 @@ ses_report() {
   fi
 }
 
-# The automatic monthly owner debit (docs/changes/2026-10-14-owner-debit.md): the owner-debit Edge Function, its
-# secrets (a job token in the vault, the Stripe key) and the hourly pg_cron call. The function decides itself whether
-# anything is due (the debit day and hour are Program settings), so an hourly call is safe.
-debit() { deploy_fn owner-debit carmacars-owner-debit '28 * * * *' 60000 debit_job_token "Owner debit"; }
+# The automatic monthly owner debit: REQ-689 removed the Stripe Edge Function. Until it is rebuilt on Airwallex, the
+# hourly pg_cron job runs app.owner_debit_no_processor (migration 6050) inside the database: no deploy step.
 
 # Calendar sync (docs/changes/2026-10-19-calendar-sync-recovery-uptime.md): the calendar-sync Edge Function with the
 # site's own reader (web/src/features/calendar/ical.ts and sync-run.ts, copied beside index.ts), its job token in the
@@ -497,14 +482,14 @@ calsync() { deploy_fn calendar-sync carmacars-calendar-sync '*/5 * * * *' 120000
 # the copied jobs stay paused until then).
 fnsync() {
   local slug dir out
-  for slug in send-outbox owner-debit calendar-sync; do
+  for slug in send-outbox calendar-sync; do
     sb_fn_secrets "$(fn_secrets_json "$slug")"
     dir=$(mktemp -d); fn_files "$slug" "$dir"
     out=$(sb_fn_deploy "$slug" "$dir") || die "$slug deploy failed"
     rm -rf "$dir"
     log "$slug deployed: $out; without a token it answers $(curl -sS -o /dev/null -w '%{http_code}' -X POST "$(sb_fn_test_url "$slug")") (403 expected)"
   done
-  notice "Edge Functions: send-outbox, owner-debit, calendar-sync and their secrets deployed ($DB_BACKEND); pg_cron unchanged"
+  notice "Edge Functions: send-outbox, calendar-sync and their secrets deployed ($DB_BACKEND); pg_cron unchanged"
 }
 
 service_key() {
@@ -567,43 +552,6 @@ photos() {
     -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H 'content-type: text/plain' -H 'x-upsert: true' --data-binary @-
   notice "Photos: $(wc -l < "$list") stand-in photos uploaded to Supabase Storage vehicle-public"
   rm -f "$list"
-}
-
-stripe() {
-  : "${STRIPE_SECRET_KEY:=$(vault_get deploy_stripe_secret_key)}"
-  mask "$STRIPE_SECRET_KEY"
-  local url="$APP_URL/api/webhooks/stripe" list id secret
-  # the PaymentIntent events of bookings and owner invoices, the debit settling days later (processing, canceled),
-  # a pre-authorized debit agreement set up from Banking (setup_intent) and one cancelled at the bank (mandate.updated);
-  # 0132: a charge the bank wants confirmed (requires_action), refunds settling or failing and one made in Stripe's
-  # dashboard (refund.*, charge.refunded), disputes (charge.dispute.*). web/src/server/stripe-events.ts keeps the same list.
-  local events=(payment_intent.amount_capturable_updated payment_intent.succeeded payment_intent.payment_failed
-                payment_intent.processing payment_intent.canceled payment_intent.requires_action setup_intent.succeeded setup_intent.setup_failed mandate.updated
-                charge.refunded refund.created refund.updated charge.dispute.created charge.dispute.updated charge.dispute.closed)
-  list=$(curl -sS -G https://api.stripe.com/v1/webhook_endpoints -u "$STRIPE_SECRET_KEY:" -d limit=100)
-  id=$(jq -r --arg u "$url" '[.data[]? | select(.url == $u)][0].id // empty' <<<"$list")
-  secret=$(vault_get deploy_stripe_webhook_secret)
-  local ev=() e
-  for e in "${events[@]}"; do ev+=(-d "enabled_events[]=$e"); done
-  if [ -n "$id" ] && [ -n "$secret" ]; then
-    curl -sS -f https://api.stripe.com/v1/webhook_endpoints/"$id" -u "$STRIPE_SECRET_KEY:" "${ev[@]}" -d disabled=false > /dev/null
-    log "stripe: webhook endpoint $id kept (events refreshed)"
-  else
-    if [ -n "$id" ]; then
-      curl -sS -f -X DELETE https://api.stripe.com/v1/webhook_endpoints/"$id" -u "$STRIPE_SECRET_KEY:" > /dev/null
-      log "stripe: endpoint $id had no stored signing secret; replaced"
-    fi
-    local created
-    created=$(curl -sS https://api.stripe.com/v1/webhook_endpoints -u "$STRIPE_SECRET_KEY:" -d url="$url" "${ev[@]}" \
-      -d description="CarmaCars site (created by the CI deploy job)")
-    id=$(jq -r '.id // empty' <<<"$created"); secret=$(jq -r '.secret // empty' <<<"$created")
-    [ -n "$id" ] && [ -n "$secret" ] || die "Stripe did not create the webhook endpoint: $(jq -c '.error.message // .' <<<"$created")"
-    mask "$secret"
-    vault_set deploy_stripe_webhook_secret "$secret" "Stripe webhook signing secret for $url"
-    notice "Stripe: webhook endpoint $id created for $url ($(jq -r '.livemode' <<<"$created" | sed 's/false/test mode/;s/true/live mode/'))"
-  fi
-  mask "$secret"
-  export_env STRIPE_WEBHOOK_SECRET "$secret"
 }
 
 quo() {

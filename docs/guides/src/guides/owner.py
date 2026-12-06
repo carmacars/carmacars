@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2
 
 
 def build():
@@ -96,9 +97,9 @@ def build():
     g.task('Take new listing photos', 'Good photos get more bookings. You can shoot them yourself with your phone.')
     g.steps([
         f'On the car\'s page, press {B("Add listing photos")} (or {B("Take new photos")} for a car already live).',
-        'Read the tips for each shot: daylight, a plain background, the phone held landscape.',
-        f'Press {B("Take photo")} for each shot in the list. Press {B("Retake")} if one is not right.',
-        'The bar shows how many required photos you have.',
+        'Read the tips: daylight, a plain background, the phone held landscape.',
+        f'Press {B("Add photos")} and choose up to 30 photos at once, in any order. No position is required: each photo is sorted to its angle. The count shows how many the car has, for example 12 of 30.',
+        f'Want a checklist? Open {B("Shot guide")} and press {B("Take photo")} for each angle. Press {B("Remove")} on a photo that is not right.',
         f'Press {B("Submit for listing")}. New photos replace the current ones once our team approves them.',
     ], shot=S('field/06-photo-shoot-capture-phone', 0, 1290, 390, 1900, hdr=False, pins=[(4, 360, 1555), (3, 300, 1718)]))
 
@@ -297,6 +298,7 @@ def build():
         f'Press {B("Give exit notice")}. The car\'s page then shows its exit date.',
     ])
 
+    train2.owner(g)
     g.reference(
         nav_rows=[('Home', 'Next thing to do, your cars, money, next debit'),
                   ('Vehicles', 'Each car: terms, checklist, uploads, photos, Leaving'),

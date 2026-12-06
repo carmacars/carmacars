@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { hasCardBox, loadCardJs } from '@/lib/card-js';
+import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { fakeConfirmCard, finalizePayment, startPayment, type StartedPayment } from '@/server/actions/portal';
@@ -9,16 +9,9 @@ import { reloadIfStale } from '@/lib/client-error/recover';
 import { coverageNetworkNotice, coverageNetworkProblem, networkFromNumber } from '@/features/coverage/card';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
-// The pay step (02 section 6). The card form is Stripe's Payment Element in Stripe's own frame (the card
-// number never touches our pages); locally the fake adapter stands in with Stripe's test card numbers.
+// The pay step (02 section 6). The card form is the processor's card form in its own frame (the card
+// number never touches our pages); locally the fake adapter stands in with the usual test card numbers.
 // The card is authorized here; the server confirms the booking and only then captures.
-interface StripeJs {
-  elements(o: { clientSecret: string; appearance?: unknown }): { create(type: 'payment', o?: unknown): { mount(el: HTMLElement): void; destroy(): void } };
-  /** Stripe.js: the card's brand before it is charged, when the Payment Element can tell */
-  createPaymentMethod?(o: { elements: unknown; params?: Record<string, unknown> }): Promise<{ error?: { message?: string }; paymentMethod?: { card?: { brand?: string } } }>;
-  confirmPayment(o: { elements: unknown; redirect: 'if_required'; confirmParams: Record<string, unknown> }): Promise<{ error?: { message?: string }; paymentIntent?: { id: string; status: string } }>;
-}
-declare global { interface Window { Stripe?: (key: string) => StripeJs } }
 
 export function PayForm({ number, amountCents, depositCents, coverageOption = null, debitOk = false }: { number: string; amountCents: number; depositCents: number; coverageOption?: number | null;
   /** 0093 and 0230: this booking takes a debit card (a car marked no credit card needed, an Admin's override or the site-wide setting) */ debitOk?: boolean }) {
@@ -30,7 +23,7 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: 'error' | 'wait' | 'pushed'; text: string; coverage?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const stripe = useRef<{ js: StripeJs; elements: unknown } | null>(null);
+  const box = useRef<{ js: CardJs; elements: unknown } | null>(null);
   const mount = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,12 +32,12 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
       if (!live) return;
       if (!r.ok) { setFatal({ code: r.code, message: r.message }); return; }
       setP(r.data);
-      if (hasCardBox(r.data.provider, r.data.publishableKey) && mount.current) {
-        // r50: Stripe's Payment Element, or HelcimPay.js (its card form opens in Helcim's modal on Pay)
-        const js = (await loadCardJs(r.data.provider, r.data.publishableKey)) as unknown as StripeJs;
-        const elements = js.elements({ clientSecret: r.data.clientSecret, appearance: { theme: 'stripe', variables: { colorPrimary: '#D0111B', colorText: '#000000', borderRadius: '6px', fontFamily: 'Inter, Helvetica, Arial, sans-serif' } } });
-        elements.create('payment', { layout: 'tabs', wallets: coverageOption === 2 ? { applePay: 'never', googlePay: 'never' } : { applePay: 'auto', googlePay: 'auto' }, fields: { billingDetails: { name: 'never' } }, defaultValues: { billingDetails: { address: { country: 'CA' } } } }).mount(mount.current);
-        stripe.current = { js, elements };
+      if (hasCardBox(r.data.provider) && mount.current) {
+        // REQ-741: Airwallex's Drop-in (it opens in a dialog on Pay)
+        const js = (await loadCardJs(r.data.provider)) as unknown as CardJs;
+        const elements = js.elements({ clientSecret: r.data.clientSecret });
+        elements.create('payment').mount(mount.current);
+        box.current = { js, elements };
       }
     }).catch((e) => !reloadIfStale(e) && live && setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' }));
     return () => { live = false; };
@@ -85,14 +78,8 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
         if (!c.ok) { setMsg({ kind: 'error', text: c.message }); setBusy(false); return; }
         if (c.data.status !== 'requires_capture') { setMsg({ kind: 'error', text: c.data.error ?? 'Your card was declined.' }); setBusy(false); return; }
         await finish(p.intentId);
-      } else if (stripe.current) {
-        // the brand of the card typed in Stripe's frame, when Stripe can tell before charging (otherwise the server checks it)
-        if (p.coverageNetwork && stripe.current.js.createPaymentMethod) {
-          const pm = await stripe.current.js.createPaymentMethod({ elements: stripe.current.elements, params: { billing_details: { name } } }).catch(() => null);
-          const bad = coverageNetworkProblem(p.coverageNetwork.brand, pm?.paymentMethod?.card?.brand, p.coverageNetwork.label);
-          if (bad) { setMsg({ kind: 'error', text: bad, coverage: true }); setBusy(false); return; }
-        }
-        const r = await stripe.current.js.confirmPayment({ elements: stripe.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}/account/bookings/${encodeURIComponent(number)}/checkout` } });
+      } else if (box.current) {
+        const r = await box.current.js.confirmPayment({ elements: box.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}/account/bookings/${encodeURIComponent(number)}/checkout` } });
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? 'Your card was declined.' }); setBusy(false); return; }
         await finish(r.paymentIntent?.id ?? p.intentId);
       }
@@ -140,7 +127,7 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
       </div>
       {p?.provider === 'fake' ? (
         <div className="pt-cardbox" data-testid="fake-card">
-          <p className="small muted">Test mode: use a Stripe test card, for example 4242 4242 4242 4242.</p>
+          <p className="small muted">Test mode: use a test card, for example 4242 4242 4242 4242.</p>
           {input('number', 'Card number', { inputMode: 'numeric', autoComplete: 'cc-number', placeholder: '1234 1234 1234 1234' })}
           <div className="field-row">
             {input('exp', 'Expiry (MM / YY)', { inputMode: 'numeric', autoComplete: 'cc-exp', placeholder: 'MM / YY' })}

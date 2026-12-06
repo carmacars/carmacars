@@ -93,7 +93,7 @@ const cancel: TuroPage = {
 
 const damage: TuroPage = {
   slug: 'damage-and-insurance-claims', h1: 'Turo damage and insurance claim disputes: records and steps',
-  title: 'Turo damage claim and insurance disputes: what to keep and do',
+  title: 'Turo damage claim and insurance disputes: what to do',
   description: 'Charged for damage after a Turo trip? What Turo’s help pages say, the records that matter, and how a local rental company handles damage.',
   lead: 'Turo’s help page says a guest is responsible for any eligible damage that occurs during a trip. If you disagree with a charge, the records you kept at pickup and return decide the outcome. We are a rental company, not a law firm: this is general information.',
   rows: [['Turo says', 'Guests are responsible for eligible damage during a trip'], ['Turo process', 'Turo publishes a page on what to expect during a damage claim'], ['Your best evidence', 'Dated photos at pickup and return, and the trip messages'], ['Insurance', 'Ask your own insurer and read Turo’s insurance page before you travel']],

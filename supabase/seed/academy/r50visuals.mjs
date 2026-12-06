@@ -516,6 +516,42 @@ function build() {
   add('manager-follow-up',
     S('See it: a follow-up', 'My team lists the follow-up. Call or text, agree one next step, then mark it followed up with a note.',
       flow('A follow-up', [['alert', 'A follow-up on My team'], ['phone', 'Call or text them'], ['check', 'Mark followed up, with the note']])));
+  // REQ-682 (5841): the Growth operator
+  add('growth-operator',
+    S('See it: a Growth week', 'Open Growth: read each car\'s views and bookings, follow up the leads, check the salespeople, then bring the numbers to the Admin call.',
+      flow('A Growth week', [['gauge', 'Each car: views and bookings'], ['userPlus', 'Leads followed up'], ['phone', 'Salespeople checked'], ['calendar', 'The town hall and Admin call']])));
+  // REQ-782 (6000): release train 2
+  add('r782-calls-texts',
+    S('See it: a call to your extension', 'A caller phones the CarmaCars number, picks the staff option, types your extension and your browser phone rings. No answer means one greeting and a voicemail.',
+      flow('A call to your extension', [['phone', 'The caller picks the staff option'], ['id', 'Types your extension'], ['chat', 'Your browser phone rings'], ['alert', 'No answer: voicemail and an alert']])));
+  add('r782-sounds-tabs',
+    S('See it: the four sounds', 'A chat, a lead, a notification and a visitor each have their own short sound. The speaker button mutes them.',
+      icons('The four sounds', [['chat', 'Chat: two quick notes'], ['userPlus', 'Lead: three notes up'], ['alert', 'Notification: two notes down'], ['star', 'Visitor: one soft note']])));
+  add('r782-find-a-car',
+    S('See it: finding a car', 'Open Find a car, filter by whose car it is, then send an offer.',
+      flow('Find a car', [['car', 'Open Find a car'], ['swap', 'Filter by whose car'], ['doc', 'Send an offer']])));
+  add('r782-finance-tickets',
+    S('See it: a ticket check', 'Read Next check, open the place, copy the RIN, upload the statement.',
+      flow('A ticket check', [['calendar', 'Read Next check'], ['route', 'Open the place'], ['id', 'Copy the RIN'], ['download', 'Upload the statement']])));
+  add('r782-insurer-edits',
+    S('See it: insurer edits', 'Fix the rental, view the latest PDF, send it, and fax by hand if needed.',
+      flow('Insurer edits', [['doc', 'Edit the rental'], ['receipt', 'View PDF (latest)'], ['arrowUpRight', 'Send the version'], ['check', 'Mark faxed']])));
+  add('r782-shifts-by-hand',
+    S('See it: the weekly plan', 'An Admin or Fleet plans next week, publishes it, and each person gets one notice.',
+      flow('Shifts by hand', [['calendar', 'Plan next week'], ['check', 'Publish'], ['alert', 'One notice a person']])));
+  add('r782-admin-cards-docs',
+    S('See it: Admin money and documents', 'Cards go through Airwallex, a PDF to sign gets its boxes found for you, and an override needs a reason.',
+      icons('Admin tools', [['card', 'Airwallex cards'], ['doc', 'A PDF to sign'], ['shield', 'An override with a reason']])));
+  add('r782-admin-growth',
+    S('See it: studio and growth tools', 'Gemini studio makes the views, social uses real pictures and footage, and the funnel shows the biggest drop.',
+      icons('Admin growth tools', [['camera', 'Gemini studio'], ['sparkle', 'Social pictures and filmed reels'], ['gauge', 'The funnel']])));
+  // REQ-795 (6070): release train 3
+  add('r795-meetings',
+    S('See it: a meeting', 'Open Meetings, pick video or phone and the people, show free times, book, then join 15 minutes before.',
+      flow('A meeting', [['calendar', 'Open Meetings'], ['userPlus', 'Pick the people'], ['check', 'Book a free time'], ['phone', 'Join the call']])));
+  add('r795-practice',
+    S('See it: a practice run', 'Open Academy, press a run, do the steps on the copy of the screen, then back to the academy.',
+      flow('A practice run', [['doc', 'Open a run'], ['check', 'Do each step'], ['star', 'Practice done']])));
   return V;
 }
 

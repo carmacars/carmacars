@@ -2,7 +2,6 @@
 import { cardOffMessage } from '@/server/card-provider';
 import { revalidatePath } from 'next/cache';
 import { DbError } from '@/lib/db/repo';
-import { env } from '@/lib/env';
 import { payments, fakeOnly } from '@/integrations/payments';
 import type { ActionResult } from '@/features/forms/schemas';
 import { bookingPath } from '@/features/portal/status';
@@ -21,7 +20,7 @@ async function mine(number: string) {
   return { userId: user.id, b };
 }
 
-export interface StartedAddonPayment { provider: 'airwallex' | 'stripe' | 'fake' | 'helcim' | 'off'; intentId: string; clientSecret: string; amountCents: number; publishableKey: string | null }
+export interface StartedAddonPayment { provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number }
 
 export async function startAddonPayment(number: string): Promise<R<StartedAddonPayment>> {
   try {
@@ -32,7 +31,7 @@ export async function startAddonPayment(number: string): Promise<R<StartedAddonP
     const off = await cardOffMessage('the add-ons'); if (off) return fail(off, 'card_off');
     const i = await addonIntent(u, userId);
     const p = await payments();
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, publishableKey: env().NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null } };
+    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents } };
   } catch (e) { return fail(dbMessage(e)); }
 }
 

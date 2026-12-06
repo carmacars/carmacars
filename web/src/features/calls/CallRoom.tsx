@@ -7,12 +7,12 @@ import './calls.css';
 // video, the townhall deck in sync with the presenter (anyone may browse on their own and come back), or the candidate's
 // details for an interview. The server gives the ticket (who, which room, as what) only when Join is pressed.
 export interface DeckSlide { key: string; title: string; points: Array<{ label: string; value: string }>; lines: string[] }
-type JoinAs = { room: 'townhall' } | { room: 'interview'; application_id: string } | { room: 'admin_call' };
+type JoinAs = { room: 'townhall' } | { room: 'interview'; application_id: string } | { room: 'admin_call' } | { room: 'meeting'; meeting_id: string };
 interface Chat { id: string; from: string; name: string; text: string; at: number }
 interface Live { in: Array<{ identity: string; name: string; role: string; since: string }>; left: Array<{ identity: string; name: string; minutes: number }>; not_joined: Array<{ user_id: string; name: string }> }
 
 export function CallRoom({ join, title, slides, side, sideTitle = 'Details', live = false, fallbackUrl, leaveHref }: {
-  join: { as?: JoinAs; guest?: boolean }; title: string; slides?: DeckSlide[]; side?: ReactNode; sideTitle?: string; live?: boolean; fallbackUrl?: string | null; leaveHref: string;
+  join: { as?: JoinAs; guest?: boolean; meetGuest?: boolean }; title: string; slides?: DeckSlide[]; side?: ReactNode; sideTitle?: string; live?: boolean; fallbackUrl?: string | null; leaveHref: string;
 }) {
   const [phase, setPhase] = useState<'lobby' | 'joining' | 'in' | 'left'>('lobby');
   const [error, setError] = useState<string | null>(null);
@@ -131,8 +131,8 @@ export function CallRoom({ join, title, slides, side, sideTitle = 'Details', liv
       <h2 className="d3">{title}</h2>
       <p className="small">Your camera and microphone open when you join. You can turn either off at any time.</p>
       <div className="call-lobby__opts">
-        <label className="call-check"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} data-testid="call-lobby-mic" /> <span>Microphone on</span></label>
-        <label className="call-check"><input type="checkbox" checked={cam} onChange={(e) => setCam(e.target.checked)} data-testid="call-lobby-cam" /> <span>Camera on</span></label>
+        <label className="call-check"><input type="checkbox" role="switch" className="switch" checked={mic} onChange={(e) => setMic(e.target.checked)} data-testid="call-lobby-mic" /> <span>Microphone on</span></label>
+        <label className="call-check"><input type="checkbox" role="switch" className="switch" checked={cam} onChange={(e) => setCam(e.target.checked)} data-testid="call-lobby-cam" /> <span>Camera on</span></label>
       </div>
       {error && <p className="alert alert--error" role="alert" data-testid="call-error"><span>{error}</span></p>}
       <div className="row">

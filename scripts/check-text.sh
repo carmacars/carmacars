@@ -35,6 +35,11 @@ node scripts/check-release-notes.mjs
 node scripts/check-test-fixtures.mjs
 # the SEO templates say what we do, never what we lack (release 36; web/src/features/seo/copy-lint.ts)
 node --experimental-strip-types --no-warnings scripts/check-seo-copy.mjs
+# no email, banner or screen text names Supabase, Resend or Cloudflare to customers or staff (REQ-198)
+node scripts/check-vendor-names.mjs
+node scripts/check-checkin-wording.mjs
 # the owner's standing requirements: ids, status, Done when, proof and test for done items
 node scripts/check-requirements.mjs
+# the Admin progress board lists every requirement of that file (REQ-530)
+node web/scripts/requirements-board.mjs --check
 echo "TEXT CHECK PASSED"

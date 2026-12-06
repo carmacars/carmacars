@@ -91,7 +91,7 @@ export const HANDLERS: Handlers = {
     const set = s as unknown as { brand_name?: string; phone?: string | null; email?: string | null };
     return ok({
       site_url: e.NEXT_PUBLIC_APP_URL.replace(/\/$/, ''), brand: set.brand_name ?? 'CarmaCars', phone: set.phone ?? null, email: set.email ?? null,
-      stripe_publishable_key: e.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null, payments: (await payments()).name,
+      payments: (await payments()).name,
       phone_sign_in: { enabled: !!p.enabled, us_allowed: !!p.us_allowed, code_length: p.code_length ?? 6 },
       passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
