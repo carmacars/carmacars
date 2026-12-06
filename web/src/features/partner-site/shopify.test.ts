@@ -10,6 +10,15 @@ test('a hotel listing is not a car of its own', () => {
   assert.equal(isHotelListing('Porsche Cayenne'), false);
   const plan = planSite([car('Porsche Cayenne - Hotel'), car('Range Rover Sport V8 - Hotel')], []);
   assert.equal(plan.create.length, 0);
+  assert.equal(isHotelListing('BMW X5 \u2013 Hotel'), true);
+  assert.equal(isHotelListing('BMW X5 - Hotel Rate'), true);
+});
+
+test('a hotel listing with no base listing matches the car on file by its stripped title', () => {
+  const fleet = [{ id: 'a', sheet: 'Audi S5', name: 'Audi S5' }];
+  const plan = planSite([car('Audi S5 - Hotel'), car('Dodge Viper - Hotel')], fleet);
+  assert.equal(plan.create.length, 0);
+  assert.deepEqual(plan.matches.map((m) => m.vehicle_id), ['a']);
 });
 
 test('the same model in two colours is two cars', () => {
