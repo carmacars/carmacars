@@ -21,8 +21,8 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 .tags .m{background:#D0111B;border-color:#D0111B;color:#fff}.tags .d{background:#000;color:#fff}
 .ln a{font-size:13px;font-weight:700;color:#111;margin-right:12px}
 </style></head><body>
-<header><div class="wm">Carma<b>Cars</b></div><p>319 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
-<nav><a href="#renter">Renter <span>121</span></a><a href="#owner">Owner <span>70</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>30</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>20</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
+<header><div class="wm">Carma<b>Cars</b></div><p>323 automated emails, rendered with sample values. Built by emails/build.mjs.</p></header>
+<nav><a href="#renter">Renter <span>121</span></a><a href="#owner">Owner <span>74</span></a><a href="#investor">Investor <span>4</span></a><a href="#staff_admin">Staff: admin <span>30</span></a><a href="#staff_va_finance">Staff: finance <span>18</span></a><a href="#staff_va_fleet">Staff: fleet <span>16</span></a><a href="#staff_va_cs">Staff: customer service <span>13</span></a><a href="#staff_va_sales">Staff: sales <span>8</span></a><a href="#staff_field">Staff: field <span>20</span></a><a href="#insurer">Insurer (billing contact) <span>3</span></a><a href="#applicant">Job applicant <span>15</span></a><a href="#partner">Partner (body shop, tow truck, storage) <span>1</span></a></nav>
 <main>
 <h2 id="renter">Renter (121)</h2>
 <div class="grid">
@@ -753,7 +753,7 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="ln"><a href="../dist/text_fell_back.html">HTML</a><a href="../dist/text_fell_back.txt">Text</a><a href="../shots/text_fell_back.desktop.png">Desktop</a><a href="../shots/text_fell_back.phone.png">Phone</a></div>
 </div></div>
 </div>
-<h2 id="owner">Owner (70)</h2>
+<h2 id="owner">Owner (74)</h2>
 <div class="grid">
 <div class="c"><a class="th" href="../dist/document_signing_code.html"><img loading="lazy" src="../shots/document_signing_code.desktop.png" alt="Screenshot of document_signing_code"></a><div class="b">
 <div class="code">document_signing_code</div><div class="sub">Your CarmaCars signing code: 482913</div>
@@ -988,6 +988,30 @@ h2{font-size:22px;letter-spacing:-.4px;margin:36px 0 16px;padding-top:12px;borde
 <div class="tags"><span>Transactional</span></div>
 <div class="tr">A rental of the owner's car is still out 2 hours (late_admin_minutes) after its return time with no paid extension (r49, app.job_r49_notices, every 5 minutes), once per return time. Sent only when the booking counts toward the owner's revenue (app.owner_mail_booking). Not for Owner Bookings, Turo trips or an insurer rental with no known end date. The return itself is told by owner_trip_completed.</div>
 <div class="ln"><a href="../dist/owner_late_return.html">HTML</a><a href="../dist/owner_late_return.txt">Text</a><a href="../shots/owner_late_return.desktop.png">Desktop</a><a href="../shots/owner_late_return.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_lead_meeting_booked.html"><img loading="lazy" src="../shots/owner_lead_meeting_booked.desktop.png" alt="Screenshot of owner_lead_meeting_booked"></a><div class="b">
+<div class="code">owner_lead_meeting_booked</div><div class="sub">Your call with CarmaCars, Tuesday, December 8, 2:00 pm</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-787 (6040): a call with an owner lead is booked (by the lead on their booking page, or by staff), and again when its time or call type changes. Carries the calendar invite (an .ics file, METHOD:REQUEST, Toronto time); an update is the same event with a higher SEQUENCE. No staff email address or phone number is in it (REQ-613). Sent by app.meeting_lead_sweep.</div>
+<div class="ln"><a href="../dist/owner_lead_meeting_booked.html">HTML</a><a href="../dist/owner_lead_meeting_booked.txt">Text</a><a href="../shots/owner_lead_meeting_booked.desktop.png">Desktop</a><a href="../shots/owner_lead_meeting_booked.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_lead_meeting_cancelled.html"><img loading="lazy" src="../shots/owner_lead_meeting_cancelled.desktop.png" alt="Screenshot of owner_lead_meeting_cancelled"></a><div class="b">
+<div class="code">owner_lead_meeting_cancelled</div><div class="sub">Cancelled: your call with CarmaCars, Tuesday, December 8</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-787 (6040): a call with an owner lead is cancelled (by the lead or by staff). Carries the calendar cancellation (an .ics file, METHOD:CANCEL) so the event comes off their calendar. Sent by app.meeting_lead_sweep.</div>
+<div class="ln"><a href="../dist/owner_lead_meeting_cancelled.html">HTML</a><a href="../dist/owner_lead_meeting_cancelled.txt">Text</a><a href="../shots/owner_lead_meeting_cancelled.desktop.png">Desktop</a><a href="../shots/owner_lead_meeting_cancelled.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_lead_meeting_link.html"><img loading="lazy" src="../shots/owner_lead_meeting_link.desktop.png" alt="Screenshot of owner_lead_meeting_link"></a><div class="b">
+<div class="code">owner_lead_meeting_link</div><div class="sub">Pick a time for your call with CarmaCars</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-787 (6040): Sales or an Admin presses Email the booking page on an owner lead. The page shows the free times of the person who sent it; the owner picks one, and a video call or a phone call. No staff email address or phone number is in it (REQ-613).</div>
+<div class="ln"><a href="../dist/owner_lead_meeting_link.html">HTML</a><a href="../dist/owner_lead_meeting_link.txt">Text</a><a href="../shots/owner_lead_meeting_link.desktop.png">Desktop</a><a href="../shots/owner_lead_meeting_link.phone.png">Phone</a></div>
+</div></div>
+<div class="c"><a class="th" href="../dist/owner_lead_meeting_reminder.html"><img loading="lazy" src="../shots/owner_lead_meeting_reminder.desktop.png" alt="Screenshot of owner_lead_meeting_reminder"></a><div class="b">
+<div class="code">owner_lead_meeting_reminder</div><div class="sub">Your call with CarmaCars is tomorrow</div>
+<div class="tags"><span>Transactional</span></div>
+<div class="tr">REQ-787 (6040): the day before a call with an owner lead (when it was booked more than a day ahead), and again an hour before. Sent by app.meeting_reminders (the townhall job, every 15 minutes).</div>
+<div class="ln"><a href="../dist/owner_lead_meeting_reminder.html">HTML</a><a href="../dist/owner_lead_meeting_reminder.txt">Text</a><a href="../shots/owner_lead_meeting_reminder.desktop.png">Desktop</a><a href="../shots/owner_lead_meeting_reminder.phone.png">Phone</a></div>
 </div></div>
 <div class="c"><a class="th" href="../dist/owner_master_agreement_ready.html"><img loading="lazy" src="../shots/owner_master_agreement_ready.desktop.png" alt="Screenshot of owner_master_agreement_ready"></a><div class="b">
 <div class="code">owner_master_agreement_ready</div><div class="sub">Sign your Fleet Supplier Lease Agreement: your first step with CarmaCars</div>

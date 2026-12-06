@@ -8998,5 +8998,17 @@
     "done_when": "a new hire of each role sees their practice runs in the academy, finishes them without any database write other than their own progress, and their portal opens only after the runs and the basics are done; Admin sees each person's runs and mistakes.",
     "proof": "branch claude/project-thread-8p3h3f: migration 6030_req786_academy_practice.sql; web/src/features/academy/practice (runs.ts, model.ts, Practice.tsx); /staff/academy/practice/[run] and /admin/academy/learn/practice/[run]",
     "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/academy/practice/practice.test.ts"
+  },
+  {
+    "id": "REQ-787",
+    "title": "Admin and staff book calls with each other and with owner leads, on the platform",
+    "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+    "status": "in progress",
+    "asked": "Dec 6 03:04 UTC (Dec 5 10:04 PM Toronto)",
+    "owner_quote": "\"You need to implement something where admin and staff can book calls with each other so that we have an platform as calendar and call tool to schedule meetings. And we should also be able to do it with owner leads.\" and \"video calls with screen sharing, as well as regular phone calls. And there should be options. And there should be iCal links emailed to people.\"",
+    "rule": "every Admin and staff member sets weekly hours; a booking with one or more of them checks their hours and every meeting they already have, and refuses a clash. Each booking is a video call with screen sharing (the company's own LiveKit media server on the VPS, no paid provider) or a phone call. Every person in it gets an email with an .ics invite; a moved meeting sends an update of the same event and a cancelled one sends the cancellation. Reminders go out before it (bell alert for staff, email for an owner lead). An owner lead gets a branded public booking link from the lead page: they pick a free time, video or phone, and move, cancel or join from the same link. No staff email address or phone number is ever shown to the lead (REQ-613). Later: port it to the Almash builds (after CarmaCars ships).",
+    "done_when": "an Admin books a video meeting with a staff member and an owner lead books a phone meeting from their link; both sides get the .ics, a clash is refused, a move sends the update and a cancel sends the cancellation, and the video call opens in the site with screen sharing.",
+    "proof": "supabase/migrations/6040_req787_meetings.sql, web/src/features/meetings, /admin/meetings, /staff/meetings, /meet/<token> (owner lead booking page), emails owner_lead_meeting_*, docs/changes/2026-12-06-req787-meetings.md",
+    "test": "supabase/tests/99_req787_meetings.sql, web/src/features/meetings/model.test.ts, web/src/lib/security/csp.test.ts"
   }
 ]
