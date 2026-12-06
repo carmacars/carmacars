@@ -2,9 +2,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { HOME_BOUNDS, REFRESH_MS, frameBounds } from '@/features/live-map/config';
 import { MapEngine, type EngineEvents, type PinSpec } from '@/features/live-map/engine';
+import { CanvasMap, hasWebGL } from '@/features/live-map/canvas';
 import { StatCard, StatGrid, Delta } from '@/components/portal-ui';
 import { bars, topLocations, ago, KIND, type Pulse, type PulseEvent } from './model';
 import './pulse.css';
+
+/** MapLibre (engine.ts) or Canvas 2D (canvas.ts, no WebGL): the canvas map has no arcs and no globe. */
+type Renderer = Pick<MapEngine, 'start' | 'destroy' | 'setPins' | 'setHq' | 'frame'> & Partial<Pick<MapEngine, 'setOrders' | 'setGlobe'>>;
 
 // REQ-676 and REQ-677: the live visitor map and the visitor totals on the home page of every portal that is not Admin's
 // Visitors page (owners, investors, every staff function). Anonymous: a dot is a city, the totals are unique browsers with
@@ -35,10 +39,11 @@ export function VisitorPulse() {
   const [d, setD] = useState<Pulse | null>(null);
   const [err, setErr] = useState(false);
   const [globe, setGlobe] = useState(false);
+  const [canvas, setCanvas] = useState(false);
   const [hide, setHide] = useState(false);
   const [mode, setMode] = useState<'loading' | 'map' | 'list'>('loading');
   const box = useRef<HTMLDivElement>(null);
-  const engine = useRef<MapEngine | null>(null);
+  const engine = useRef<Renderer | null>(null);
 
   useEffect(() => {
     let dead = false;
@@ -58,10 +63,23 @@ export function VisitorPulse() {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const e = new MapEngine(el, NONE, { tv: false, scale: 1 });
-    engine.current = e;
+    // as the Live map: MapLibre when the browser has WebGL, otherwise (hardware acceleration off) the same map in Canvas 2D
     let dead = false;
-    void e.start().then((m) => { if (!dead) setMode(m === 'map' ? 'map' : 'list'); });
+    let e: Renderer = new MapEngine(el, NONE, { tv: false, scale: 1 });
+    engine.current = e;
+    void (async () => {
+      let m = hasWebGL() ? await e.start() : 'nogl';
+      if (dead) return;
+      if (m !== 'map') {
+        e.destroy();
+        e = new CanvasMap(el, NONE, { tv: false, scale: 1 });
+        engine.current = e;
+        m = await e.start();
+        if (dead) return;
+        setCanvas(m === 'map');
+      }
+      setMode(m === 'map' ? 'map' : 'list');
+    })();
     return () => { dead = true; e.destroy(); engine.current = null; };
   }, []);
 
@@ -90,7 +108,7 @@ export function VisitorPulse() {
     const happened = d.events.filter((x) => x.kind !== 'booking' && x.lat !== null && x.lng !== null).map((x, i): PinSpec => ({ id: `e${i}`, lng: x.lng!, lat: x.lat!, colour: KIND[x.kind].colour, stage: x.kind, hot: true, live: false,
       fresh: fresh.has(evKey(x)), label: x.city ?? KIND[x.kind].label, who: x.city ?? KIND[x.kind].label, known: false, lead: false, score: 0 }));
     const pins = [...visitors, ...orders, ...happened];
-    e.setHq(d.hq); e.setOrders(d.hq ? d.orders.map((o): [number, number] => [o.lng, o.lat]) : []);
+    e.setHq(d.hq); e.setOrders?.(d.hq ? d.orders.map((o): [number, number] => [o.lng, o.lat]) : []);
     e.setPins(pins);
     // frame the pins near home: one far visitor (Ottawa, abroad) must not shrink the whole map
     const near = pins.filter((p) => Math.abs(p.lat - HOME_BOUNDS[1] - 0.57) < 1.6 && Math.abs(p.lng - (HOME_BOUNDS[0] + 0.5)) < 2.4);
@@ -100,7 +118,7 @@ export function VisitorPulse() {
   // read once after the first paint (the server cannot know it)
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { try { setHide(localStorage.getItem('cc-vp-hide') === '1'); } catch { /* private mode */ } }, []);
-  useEffect(() => { if (mode === 'map') engine.current?.setGlobe(globe); }, [globe, mode]);
+  useEffect(() => { if (mode === 'map') engine.current?.setGlobe?.(globe); }, [globe, mode]);
   const toggleHide = () => setHide((h) => { try { localStorage.setItem('cc-vp-hide', h ? '0' : '1'); } catch { /* private mode */ } return !h; });
   // the times in the list move on every minute without a new read
   const [now, setNow] = useState(() => Date.now());
@@ -112,7 +130,7 @@ export function VisitorPulse() {
         <h2 className="d4" id="vp-h">Visitors</h2>
         <div className="vp__acts">
           <button type="button" className="btn btn--sm btn--ghost" aria-pressed={hide} onClick={toggleHide} data-testid="vp-hide">{hide ? 'Show numbers' : 'Hide numbers'}</button>
-          {mode === 'map' && <button type="button" className="btn btn--sm btn--ghost" aria-pressed={globe} onClick={() => setGlobe((g) => !g)} data-testid="vp-globe">{globe ? 'Flat map' : 'Globe'}</button>}
+          {mode === 'map' && !canvas && <button type="button" className="btn btn--sm btn--ghost" aria-pressed={globe} onClick={() => setGlobe((g) => !g)} data-testid="vp-globe">{globe ? 'Flat map' : 'Globe'}</button>}
         </div>
       </div>
       <p className="vp__live" data-testid="vp-live"><span className="vp__dot" aria-hidden="true" /><span className="vp__num">{d ? `${d.live_now} on the site now` : 'Loading'}</span></p>
