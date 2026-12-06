@@ -833,7 +833,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 
 /* ---------- r49 polish (the reels' rules; docs/blueprint/00-overview.md section 11, rules 9 to 18) ---------- */
 /* headlines break evenly (no lone word on the last line); body copy avoids orphans */
-/* REQ-815 follow-up (Abbas Dec 6: text "floods off the side of the screen ... should never happen"): on the SEO and car pages a
+/* REQ-827 (the owner, Dec 6 08:02: text "floods off the side of the screen ... should never happen"): on the SEO and car pages a
    long word, web address or code breaks inside its box instead of widening it. `anywhere` also lowers the box's smallest width,
    so one long address can no longer widen a grid column past the screen (a 1fr column grows to its widest unbroken word: a
    sources line of web addresses pushed the 2025 Silverado page 31px past a phone). Scoped to these pages because portal flex

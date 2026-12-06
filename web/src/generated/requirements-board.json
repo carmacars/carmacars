@@ -7704,10 +7704,20 @@
   "title": "SEO pages are organized visual data layouts, not a wall of questions",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
   "status": "in progress",
-  "asked": "Dec 6 05:58; overflow rule Dec 6 08:02",
-  "done_when": "CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks. No SEO page puts text past the screen edge or cut off in its box at 375 or 1440, checked in CI and on the live site after each deploy.",
+  "asked": "Dec 6 05:58",
+  "done_when": "CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.",
   "reason": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections....",
-  "test": "web/tests/lint/seo-overflow.mjs (every SEO page shape from the sitemaps at 375 and 1440, also with a 90-letter word added to the text, and no table scrolling sideways on a phone): ci.yml e2e job and verify.yml against carmacars.ca after each deploy. The board look itself: screenshots (REQ-789)."
+  "test": ""
+ },
+ {
+  "id": "REQ-827",
+  "title": "SEO pages never put text past the side of the screen",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 08:02",
+  "done_when": "seo-overflow.mjs prints 0 problems in CI and against the live site, and every Almash brand runs almash-seo-overflow the same way.",
+  "reason": "web/src/styles/core.css (on the SEO and car pages long words and web addresses wrap; phone tables share the width, labelled tables of 3+ columns stack as one card per row), web/src/features/seo/viz/Viz.tsx VizSources (site names, not raw addresses), web/src/features/seo/kit/Ki...",
+  "test": "web/tests/lint/seo-overflow.mjs (every SEO page shape from the sitemaps at 375 and 1440, again with a 90-letter word added, and no table scrolling sideways on a phone), in the ci.yml e2e job and in verify.yml against carmacars.ca after each deploy"
  },
  {
   "id": "REQ-824",

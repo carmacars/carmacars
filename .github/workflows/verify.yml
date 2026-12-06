@@ -134,7 +134,7 @@ jobs:
           head -1 "$RUNNER_TEMP/seo.txt" | sed 's/^/::notice title=seo::/'
           tail -n 12 "$RUNNER_TEMP/seo.txt" | sed 's/^/::notice title=seo::/'
           if [ "$status" != 0 ]; then echo "::warning title=seo::the live SEO audit found problems (see the notices)"; fi
-      - name: No SEO page runs off the side of the screen, with live data (REQ-815; seo-overflow.mjs against carmacars.ca)
+      - name: No SEO page runs off the side of the screen, with live data (REQ-827; seo-overflow.mjs against carmacars.ca)
         if: always()
         continue-on-error: true
         run: |

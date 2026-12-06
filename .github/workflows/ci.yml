@@ -386,7 +386,7 @@ jobs:
         run: |
           set +e; ../.github/ci-run.sh "Emails" node tests/lint/emails-db.mjs --no-shots > /tmp/emails.log; s=$?
           tail -n 40 /tmp/emails.log; echo "::notice title=emails::$(grep -E '^emails' /tmp/emails.log | paste -sd ';' -)"; exit $s
-      - name: No SEO page runs off the side of the screen (REQ-815; every page shape, 375 and 1440, with a long word added)
+      - name: No SEO page runs off the side of the screen (REQ-827; every page shape, 375 and 1440, with a long word added)
         if: ${{ !cancelled() && inputs.e2e_grep == '' && matrix.project == 'phone-375' && matrix.shard == 1 }}
         env:
           BASE_URL: http://localhost:3000
