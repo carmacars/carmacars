@@ -7460,3 +7460,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Also review this and any other error that may be there"
 - Rule: a slow lead-page read is fixed at its cause (REQ-805), not by restarts; an error that means "the database is busy" has a known fix that frees the pool; a scheduled job never fails every minute on a duplicate; the self-heal keeps its known-fix list current.
 - Done when: after the deploy the lead page opens fast, no "busy" spike on /staff/sales-leads/[id], the job carmacars-promo-calendar passes, and site_errors lists no new error of these kinds.
+
