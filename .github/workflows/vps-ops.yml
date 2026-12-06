@@ -38,6 +38,8 @@ name: vps-ops
 #                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
 #   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page, rent_vs_own_inputs, vehicle_specs_for)
 #                        with the plan of every statement inside them, the table sizes they read, and the mean time per call. Plans and counts only.
+#   db-explain-onboarding read only (REQ-829): the Admin onboarding status (connector staff_onboarding_status) one piece at a time: the milliseconds of each
+#                        function it calls (staff list, approvals, Sales academy counts, WhatsApp links) with the number of staff and attempts. Timings and counts only.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -45,7 +47,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, db-explain-onboarding, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -411,6 +413,39 @@ jobs:
           Q <<'SQL'
           select calls, round(mean_exec_time) as mean_ms, round(max_exec_time) as max_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 90) as q from pg_stat_statements
            where query ~ 'rent_vs_own_(page|inputs)|vehicle_specs_for' order by total_exec_time desc limit 8;
+          SQL
+          REMOTE
+
+  db-explain-onboarding:
+    if: inputs.action == 'db-explain-onboarding'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Milliseconds of each piece of the onboarding status (read only, timings and counts only)
+        continue-on-error: true
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 200; }
+          Q <<'SQL'
+          \timing on
+          begin read only;
+          set local statement_timeout = '120s';
+          select 'staff profiles' as what, count(*) as n from staff_profiles union all select 'active staff', count(*) from staff_profiles where is_active
+            union all select 'academy attempts', count(*) from academy_attempts union all select 'academy sections', count(*) from academy_sections;
+          select 'staff_onboarding_list' as piece, jsonb_array_length(app.staff_onboarding_list((select user_id from user_roles where role = 'admin' limit 1), '{}'::jsonb)) as rows;
+          select 'staff_onboarding_approvals' as piece, jsonb_array_length(app.staff_onboarding_approvals((select user_id from user_roles where role = 'admin' limit 1), '{}'::jsonb)) as rows;
+          select 'staff_onboarding_list_pre3191' as piece, jsonb_array_length(app.staff_onboarding_list_pre3191((select user_id from user_roles where role = 'admin' limit 1), '{}'::jsonb)) as rows;
+          select 'sales_academy_counts' as piece, app.sales_academy_counts() ->> 'people' as people;
+          select 'whatsapp_links_missing' as piece, cardinality(app.whatsapp_links_missing()) as n;
+          select 'staff_academy_count (all staff)' as piece, count(app.staff_academy_count(user_id)) from staff_profiles where is_active;
+          select 'staff_onboarding_state (all staff)' as piece, count(app.staff_onboarding_state(user_id)) from staff_profiles where is_active;
+          select 'staff_fully_onboarded (all staff)' as piece, count(app.staff_fully_onboarded(user_id)) from staff_profiles where is_active;
+          select 'staff_member_tag (all staff)' as piece, count(app.staff_member_tag(user_id)) from staff_profiles where is_active;
+          select 'staff_group_list (all staff)' as piece, count(app.staff_group_list(user_id)) from staff_profiles where is_active;
+          rollback;
           SQL
           REMOTE
 
