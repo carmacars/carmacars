@@ -2059,7 +2059,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-218 Sending back an offer is simple
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Proof: Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
 - Test: GAP
 - Asked: early Nov (chat turn 3725)
 - Owner: "The thing to send back offers is still too complicated and cluttered for the average stupid sales person to figure out the process has to be made simpler and smoother because right now it feels very buggy"

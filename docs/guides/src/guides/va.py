@@ -122,8 +122,8 @@ def build():
         'Waiting shows how long the renter has waited. Open the booking number.',
     ], shot=S('va-cs/03-requests-desktop', 0, 60, 1440, 700, pins=[(1, 390, 172), (2, 760, 270)]))
     g.steps([
-        'On the Review tab, check the request: the car is free, the renter, the places.',
-        f'Change the car, dates, places, price or extras on the offer screen, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
+        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet.',
+        f'Only if something must change: open "Change the car, dates, price or extras (only if needed)", change it, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',
     ], shot=S('va-cs/04-booking-review-desktop', 0, 60, 1440, 1060, pins=[(3, 1000, 300), (4, 1380, 1040)]))
@@ -174,7 +174,7 @@ def build():
 
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
-        f'Overview, {B("Edit the booking")}: the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Tick {B("Email the renter what changed")}, or leave it off for a silent correction.',
+        f'Overview, open the folded {B("Edit the booking")} section: the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Tick {B("Email the renter what changed")}, or leave it off for a silent correction.',
         f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',
@@ -182,7 +182,7 @@ def build():
     ])
     g.tip('Each edit is recorded with your name, the time, the reason and the before and after.', label='Good to know')
     g.steps([
-        f'Changed it and need it back? Overview, {B("Versions of this booking")}: press {B("Restore this version")} on the one to go back to. The preview shows the new dates, car, rental charge and total, and what the renter would owe or be owed.',
+        f'Changed it and need it back? Overview, the {B("Edit the booking")} section, {B("Versions of this booking")}: press {B("Restore this version")} on the one to go back to. The preview shows the new dates, car, rental charge and total, and what the renter would owe or be owed.',
         f'Type why and press {B("Restore version")} with its number: the dates, the car, the rental charge and the fees go back exactly. Payments are not touched; a difference is a balance or a credit. Customer service and Sales can do it while Program settings let staff change bookings.',
     ])
 

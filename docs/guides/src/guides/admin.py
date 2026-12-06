@@ -32,12 +32,14 @@ def build():
               blurb='To do, the menu, search, keyboard shortcuts and your other portals.')
     g.task('To do', 'Start every shift here. Each line says what to do and why, and its button opens a small pop-up that does it, already filled in. Nothing to remember and no menu to search.')
     g.steps([
+        f'The lines sit in areas: Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks. Each area folds, with its count on the heading (how many Now, Today and When you can). The most urgent area, and the one with booking requests, start open. The chips {B("All")}, {B("Now")}, {B("Today")} and {B("When you can")} at the top show one urgency at a time.',
         'Each piece of work is its own line (work of one kind for several cars is one line, such as Add real photos (72 cars); its button opens the list), marked Now, Today or When you can: a car the insurer has not confirmed, a car not on the site, a renter\'s documents to check, a visitor waiting in live chat, a booking request, a change a renter asked for, an owner application, an owner invoice waiting for payment, the first and last month an owner paid after their invoices were voided, the terms agreed with an owner still on the standard grid, documents an owner has not signed, an official form to check, a plate to check, a car showing sample photos, and any task of the Admin.',
         'Press the line\'s button: Mark insured, Set rates and publish, Review documents, Record payment, Record what they paid, Enter the terms, Record paper signature, Checked: use for owners, Open the chat, and so on. A line you do not need has Not needed or These are correct. The pop-up is filled in; check it and confirm. The line disappears once the work is done.',
         'Under the lines, the counts with one button each (failed payments, agreements to countersign, tolls, listings, insurance, staff commissions, prices typed by hand, sales claims, Turo emails). A count with nothing waiting moves to the bottom, under "more with nothing waiting".',
         'While no assistant holds customer service, sales, finance or fleet (the live verification\'s test accounts do not count), their tasks come to To do too, and so do their emails, to rent@carmacars.ca.',
         'Beside the list (under it on a phone): today\'s pickups (ready or not ready), today\'s returns (due or late) and today\'s chauffeur bookings, by time.',
         f'Press {B("Overview")} for the money, fleet and queue figures, the alerts and the team\'s sales for the month.',
+        'Usage, data checks and site health are one folded section at the bottom, "Usage, data checks and site health". It opens by itself when a site check fails.',
         'The dark band at the top counts the day, each count one tap from its page: requests waiting (with how long the oldest has waited, red past the reply target), pickups and returns today, payments to chase, deposits to settle, staff tasks open and alerts. A count that needs you now is red and says so.',
     ], shot=S('admin/01-today-desktop', 0, 0, 1440, 900, pins=[(1, 330, 585), (2, 890, 590), (5, 1100, 505), (6, 1215, 222), (7, 840, 340)]))
     g.task('The menu', 'The current group is open, with its pages; press another group to open it. On a phone the whole menu sits behind one Menu button that says where you are.')
@@ -177,10 +179,10 @@ def build():
 
     g.task('Answer a request with an offer')
     g.steps([
-        'The Review and offer tab shows the request as the renter sent it.',
-        'Adjust the car, the dates, the rate type, the places, the rates and fees, the deposit and extras.',
-        'Price on the right updates as you change things.',
-        f'Add a message, then press {B("Send the offer")}, the one main button at the bottom (Send the offer under Next step takes you there). How long it stays open, Email or Text and Book it now are under More options.',
+        'The Review and offer tab shows the request as the renter sent it. The offer is already filled in from the request and the rate sheet: the price is on the right.',
+        'Nothing to change? Skip to the message. To change the car, the dates, the places, the price, fees, the deposit or extras, open "Change the car, dates, price or extras (only if needed)". The price on the right updates as you change things.',
+        'Above the button, one line says what the renter gets: the car, the dates and the total due at booking, and whether the car is free.',
+        f'Add a message, then press {B("Send the offer")}, the one main button at the bottom (Send the offer under Next step takes you there). How long it stays open, Email or Text and Book it now are under More options, inside the change section.',
     ], shot=S('admin/03-booking-review-desktop', 240, 527, 1440, 2077,
               pins=[(1, 300, 627), (2, 330, 1237), (3, 1130, 1187), (4, 1160, 2047)]))
     g.steps([
@@ -268,8 +270,9 @@ def build():
     g.task('A booking', f'Open {P("Bookings", "Bookings")}, then a booking number. Or type the number in the search box.')
     g.steps([
         'Tabs: Overview, Money, Changes, History, and Drivers and documents.',
-        'Overview shows the trip, the renter, what is still missing for the handover, and the price.',
-        'Open tasks for this booking, with the queue and the due time.',
+        'At the top, one summary: the dates and places, the car, the renter, the days, the total and who pays. Overview shows it once; the price lines are folded (the Money tab has the payments).',
+        'Edit the booking (with its versions), Renter details, the Billing schedule and the request with its offers are folded sections: open the one you need. Open tasks for this booking show only when there are some.',
+        f'The Protection card says how damage to the car is covered. {B("Change protection")} shows the three options side by side, each with its price change and the new total. Pick one, add what it needs (the card and the renter\'s confirmation, or the OPCF 27 confirmation) and the reason, then press the Switch to button.',
         f'Top right: {B("Email the renter")} and {B("More actions")}, the menu with {B("Edit the offer")}, {B("Stop blocking the calendar")}, {B("Cancel for the renter")}, {B("Cancel by CarmaCars")} and the rest.',
         f'Under the booking number: {B("Next step")}, what happens next and who does it, with one button for that step (for example {B("Send the offer")}, {B("Sign on this device")} or {B("Check in the car")}); then where the booking is on its way, from Request to Closed, with the dates, the days, the total and who pays.',
     ], shot=S('admin/04-booking-desktop', 0, 0, 1440, 960, pins=[(2, 720, 447), (4, 1230, 139), (5, 330, 257)]))

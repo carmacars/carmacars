@@ -51,6 +51,7 @@ import { ClaimBanner, ClaimGate, RequestClaim } from '@/features/offers/RequestC
 import { BookingConversation } from '@/features/messages/BookingConversation';
 import type { Conversation } from '@/features/messages/email-choices';
 import { MoreActions, NextStepPanel } from '@/features/admin/NextStep';
+import { More } from '@/features/portal/Chrome';
 import { nextStep } from '@/features/admin/next-step';
 import { DateConflicts, PlaceholderBanner, type Overlap } from '@/features/admin/DateConflicts';
 import { RollingCard } from '@/features/rolling-weekly/RollingCard';
@@ -163,7 +164,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const arranging = ARRANGING.includes(b.status) && can.offer;
   // the six sections (features/booking-sections); the old tab names open the section that holds them now
   const section = bookingSection(sp.tab);
-  // staff keep the trip cards under the review while an offer is arranged (they had both before)
+  // staff keep the overview's tools under the review while an offer is arranged (the Protection card, the e-Transfer line);
+  // REQ-818: only the trip cards are left out there, since the summary at the top holds those facts
   const on = (x: string) => (x === 'overview' && !can.admin ? section === 'overview' : shows(section, x, arranging));
   const P = { booking: b.id };
   const refresh = can.admin ? [base, '/admin/requests'] : [base];
@@ -371,6 +373,11 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {insurerBilled && b.insurer_adjuster_email && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages&to=adjuster`} data-testid="email-adjuster-link">Email the adjuster</Link>}
         </MoreActions>
       </PageHead>
+      {/* REQ-818: one compact summary at the top for every role: the car, the renter, the dates and places, the days,
+          the total and who pays. The trip card below no longer repeats it. */}
+      <BookingSummary status={b.status} pickupAt={b.pickup_at} returnAt={b.return_at} days={Number(b.billable_days)} totalCents={can.admin || can.money ? Number(b.total_due_at_booking_cents) : null} billTo={b.bill_to}
+        car={b.vehicle ? { name: `${b.vehicle.name}${b.vehicle.plate ? ` ${b.vehicle.plate}` : ''}`, href: carHref } : null} renter={b.renter?.legal_name ?? null}
+        pickupPlace={b.pickup_place ?? 'Our location'} returnPlace={b.return_place ?? 'Our location'} />
       {!!b.overlaps?.length && <OverlapNotice items={b.overlaps} portal={portal} />}
       {['requested', 'offered'].includes(b.status) && <PartnerCheck check={b.partner_check ?? null} partnerHref={b.partner_check ? `${can.admin ? '/admin' : '/staff'}/partners/${b.partner_check.partner_id}` : undefined} />}
       {depLine && <p className={`small ${depPending?.overdue ? 'ad-late' : 'muted'}`} data-testid="deposit-pending-line">{depLine}{can.money && <> <Link prefetch={false} className="link" href={`${base}?tab=money`}>Money tab</Link></>}</p>}
@@ -398,7 +405,6 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
 
       {late?.late && <LatePanel l={late} fleet={fn === 'fleet'} refresh={refresh} returning={can.returningNow} />}
       {can.photoReview && ['on_rent', 'returned', 'closed'].includes(b.status) && <p className="small"><Link prefetch={false} className="link" href={`/staff/review/${encodeURIComponent(n)}`} data-testid="photo-review-link">Photo review: pickup and return side by side</Link></p>}
-      {can.admin && <BookingSummary status={b.status} pickupAt={b.pickup_at} returnAt={b.return_at} days={Number(b.billable_days)} totalCents={Number(b.total_due_at_booking_cents)} billTo={b.bill_to} />}
       {/* the six sections right under the summary */}
       <Tabs current={`${base}?tab=${section}`} items={tabs} />
       {(section === 'overview' || section === 'car') && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <PickupIdentityMark booking={b.id} userId={user.id} />}
@@ -434,9 +440,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       <NameChangeCard items={corrections} refresh={[base]} />
       {section === 'car' && <OwnerVisibilityPanel userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={refresh} />}
       {section === 'car' && <BookingCarSection base={base} number={b.booking_number} vehicleId={b.vehicle_id} vehicleName={b.vehicle?.name ?? null} vehicleHref={carHref} status={b.status} canSign={can.sign} />}
-      {hist && near && <RequestHistory h={hist} base={base} />}
+      {hist && near && <More summary={`The request and its offers (${hist.offers?.length ?? 0} sent)`} testId="booking-history-fold"><RequestHistory h={hist} base={base} /></More>}
       {revert && 'error' in revert && <p className="alert alert--error" role="alert" data-testid="revert-error"><span>{revert.error}</span></p>}
-      {near && <div className={can.admin ? 'ad-cols ad-cols--2' : undefined}><SecondaryContactCard c={second ?? null} booking={b.booking_number} />{instant && <InstantBookCard s={instant} refresh={[base]} />}</div>}
+      {near && (second || instant) && <More summary="Secondary contact and instant booking" testId="booking-contact-fold"><div className={can.admin ? 'ad-cols ad-cols--2' : undefined}><SecondaryContactCard c={second ?? null} booking={b.booking_number} />{instant && <InstantBookCard s={instant} refresh={[base]} />}</div></More>}
       {ride && <RideshareStaffCard f={ride} lettersHref={`${base}/rideshare`} />}
       {on('review') && (
         <>
@@ -469,8 +475,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       )}
       {/* conflicting dates on this car (0284), once the booking is past the request */}
       {can.admin && on('overview') && b.competing.length > 0 && <Card title="Also on this car for these dates" testId="date-conflicts-card"><DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} /></Card>}
-      {on('overview') && editForm && <BookingEdit x={editForm} fees={fees} />}
-      {on('overview') && versions && <BookingVersions x={versions} />}
+      {on('overview') && editForm && <More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} testId="booking-edit-fold"><div className="stack"><BookingEdit x={editForm} fees={fees} />{versions && <BookingVersions x={versions} />}</div></More>}
       {(on('overview') || on('money')) && insurerCard?.billed_to_insurer && <BookingInsurer x={insurerCard} />}
       {adjusters && <InsurerClaimEdit compact={!['insurer', 'split'].includes(b.bill_to)} insurers={ins.rows} adjusters={adjusters} x={{
         booking: b.booking_number, bill_to: b.bill_to, insurer_id: b.insurer_id, claim_number: b.insurer_claim_number, adjuster_name: b.insurer_adjuster_name,
@@ -479,7 +484,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         authorized_daily_rate_cents: b.insurer_authorized_daily_rate_cents, adjuster_id: (b.insurer_adjuster_id as string | null) ?? null, days: Number(b.billable_days) || 0 }} />}
       {/* REQ-686: the payment plan, the long-term weekly choice and the check-in visits are one thing: one Billing schedule card */}
       {(pay || showRolling || showCheckins) && (
-        <Card title="Billing schedule" testId="billing-schedule">
+        <More summary="Billing schedule" open={!!rolling?.on || !!checkins?.on} testId="billing-schedule-fold"><div data-testid="billing-schedule">
           <div className="stack">
             {pay && <PayPlanCard bare booking={b.id} pay={pay} refresh={[base]} admin={viewer.role === 'admin'} />}
             {showRolling && rolling && <RollingCard bare booking={b.booking_number} x={rolling} refresh={[base]} />}
@@ -488,35 +493,33 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               may={{ plan: !!pay?.may_change && !['insurer', 'owner'].includes(pay?.plan ?? ''), rolling: showRolling && !!rolling?.may_change, checkins: showCheckins && !!checkins?.may_switch, fixed: viewer.role === 'admin' }} />
             {showCheckins && checkins && <BookingCheckins bare d={checkins} base={base.startsWith('/admin') ? '/admin' : '/staff'} refresh={[base]} />}
           </div>
-        </Card>)}
+        </div></More>)}
       {periods && <BookingPeriods booking={b.booking_number} rows={periods} />}
-      {(on('overview') || on('review')) && renterForm && <RenterEdit x={renterForm} />}
-      {duplicates && renterForm && <RenterMerge renterId={renterForm.renter_id} name={renterForm.now.full_name ?? 'this renter'} rows={duplicates} />}
-      {on('overview') && (
+      {(on('overview') || on('review')) && renterForm && <More summary={duplicates?.length ? `Renter details: ${duplicates.length} possible duplicate${duplicates.length > 1 ? 's' : ''}` : 'Renter details'} open={!!duplicates?.length} testId="renter-fold"><div className="stack"><RenterEdit x={renterForm} />{duplicates && <RenterMerge renterId={renterForm.renter_id} name={renterForm.now.full_name ?? 'this renter'} rows={duplicates} />}</div></More>}
+      {on('overview') && !on('review') && (
         <div className="ad-cols ad-cols--2">
           {b.vehicle_id && <Card title="Where the car is" testId="booking-car-location"><CarLocation d={loc} at={locAt} mapHref={can.admin ? '/admin/vehicles/tracking' : '/staff/fleet/map'} /></Card>}
-          <Card title="Trip">
-            <Kv rows={[['Car', carHref ? <Link prefetch={false} key="c" className="link" href={carHref}>{b.vehicle?.name} {b.vehicle?.plate}</Link> : `${b.vehicle?.name ?? ''} ${b.vehicle?.plate ?? ''}`],
-              ['Pickup', `${t(b.pickup_at)}, ${b.pickup_place ?? 'our location'}`], ['Return', `${t(b.return_at)}, ${b.return_place ?? 'our location'}`],
-              ...(can.admin ? [['Days', String(b.billable_days)], ['Bill to', `${label(b.bill_to)}${b.insurer_name ? `, ${b.insurer_name} claim ${b.insurer_claim_number ?? ''}` : ''}`]] as Array<[string, React.ReactNode]> : []),
+          {/* REQ-818: the car, dates, places, days and bill-to are in the summary at the top; readiness is the
+              "From sale to pickup" tracker. This card keeps only what is not shown elsewhere. */}
+          <Card title="Renter and sale" testId="booking-renter-sale">
+            <Kv rows={[...(b.insurer_name ? [['Insurer', `${b.insurer_name} claim ${b.insurer_claim_number ?? ''}`]] as Array<[string, React.ReactNode]> : []),
               ['Renter', renterContact ? renterContact('renter-phone-2') : b.renter?.legal_name ?? ''],
               ...(can.admin ? [['Identity', label(b.renter?.identity_status)]] as Array<[string, React.ReactNode]> : [['Deposit', b.deposit ? depositStatus(b.deposit.status) : 'not taken']] as Array<[string, React.ReactNode]>),
               ...(can.admin && b.added_by_staff ? [['Added by hand', <span key="a" data-testid="booking-added">{b.added_mode === 'past' ? 'A past rental recorded by staff' : b.added_mode === 'in_progress' ? 'Added by staff while already underway (recorded as on trip at the pickup)' : 'Added by staff'}; source {label(b.source)}; payment: {label(b.payment_mode)}{b.do_not_email ? '; renter not emailed' : ''}{b.clash_override_reason ? `; added over a clash: ${String(b.clash_override_reason)}` : ''}</span>] as [string, React.ReactNode]] : []),
               ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
                 ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]> : []),
-              ...helpedRow,
-              ['Ready for handover', b.readiness ? ((b.readiness.missing as string[] | undefined)?.length ? `missing: ${(b.readiness.missing as string[]).map(label).join(', ')}` : 'yes') : '']]} />
+              ...helpedRow]} />
           </Card>
           {/* once: a staff member's overview of a request or offer also holds the review view, which has the card already */}
           {can.renterDocs && !on('review') && ['pending_payment', 'confirmed', 'on_rent', 'requested', 'offered'].includes(b.status) && <RenterDocs b={b} refresh={[base]} admin={can.admin} />}
-          {can.admin && <Card title="Price">
+          {can.admin && <More summary="Price lines (the Money tab has the payments)" testId="booking-price-fold"><Card title="Price">
             <dl className="pt-dl pt-dl--money">{b.lines.map((l) => <div key={l.id}><dt>{l.description || label(l.charge_type)} <span className="muted small">{l.stage}</span></dt><dd>{$(l.amount_cents)}</dd></div>)}
               <div><dt><b>Total at booking</b></dt><dd><b>{$(b.total_due_at_booking_cents)}</b></dd></div></dl>
-          </Card>}
+          </Card></More>}
           <Card title="Add-ons" testId="booking-addons-card"><BookingAddons items={b.addons ?? []} status={b.status} refresh={[base]} canRemove={can.addonRemove} /></Card>
           {/* REQ-686/queue note: the winter tire fee form lives on the Money tab with the other fees; the overview shows one line */}
           {winterLine && <p className="small" data-testid="booking-winter-line">{winterLine}</p>}
-          <Card title="Open tasks"><Table rows={b.tasks} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap' }, { key: 'queue', label: 'Queue' }, { key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }]} /></Card>
+          {b.tasks.length > 0 && <Card title="Open tasks"><Table rows={b.tasks} empty="No open tasks." cols={[{ key: 'title', label: 'Task', className: 'wrap' }, { key: 'queue', label: 'Queue' }, { key: 'due_at', label: 'Due', render: (r) => t(r.due_at) }]} /></Card>}
         </div>
       )}
       {/* r49 (3610): the e-Transfer the renter sent; the overview says it waits, the Money tab holds the card */}

@@ -2588,7 +2588,7 @@
     "owner_quote": "\"The thing to send back offers is still too complicated and cluttered for the average stupid sales person to figure out the process has to be made simpler and smoother because right now it feels very buggy\"",
     "rule": "the send-back-offer flow has few fields, clear steps and no clutter, usable by a new Sales person without training.",
     "done_when": "a new Sales user sends an offer in under one minute on a phone with no help, and the e2e test covers the flow.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
+    "proof": "Dec 6: REQ-819 (the guided flow on BookingReview). Before that: none. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP"
   },
   {
