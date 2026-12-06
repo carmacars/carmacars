@@ -1584,10 +1584,6 @@
      {
       "question": "Can the Mercedes-Benz be delivered?",
       "answer": "Yes. Bringing it to your address costs $75. It costs nothing to collect it from us."
-     },
-     {
-      "question": "Is there a rear camera on the Mercedes-Benz?",
-      "answer": "Yes, a camera helps you back up."
      }
     ],
     "alt_texts": {
@@ -1633,7 +1629,7 @@
      }
     ],
     "alt_texts": {
-     "rear_right": "Mercedes-Benz E Class E43 AMG, rear right view"
+     "rear_right": "Mercedes-Benz E-Class E43 AMG, rear right view"
     }
    }
   },
@@ -2148,8 +2144,8 @@
       "answer": "No. Nothing is charged when you request a car. You pay after we confirm."
      },
      {
-      "question": "Is there an automatic emergency braking system?",
-      "answer": "Yes, automatic emergency braking is in its equipment list."
+      "question": "Is there a kilometre limit?",
+      "answer": "Each day includes 200 km. Extra kilometres are charged per kilometre."
      }
     ],
     "alt_texts": {}
@@ -2220,8 +2216,8 @@
       "answer": "Yes. A drop off at your address is $75. There is no charge if you collect it yourself."
      },
      {
-      "question": "Is there a rear camera on the Hyundai?",
-      "answer": "It does, there is a rear camera."
+      "question": "Is there a kilometre limit?",
+      "answer": "Each day includes 200 km. Extra kilometres are charged per kilometre."
      }
     ],
     "alt_texts": {}
@@ -2347,7 +2343,7 @@
    "kind": "car",
    "id": "8baf094e-da21-4d8f-9182-8f43417e6f0b",
    "copy": {
-    "intro": "Seven seats and a Lincoln badge for the family dinner, the airport run or the long weekend away.",
+    "intro": "Seven seats for the family dinner, the airport run or the long weekend away.",
     "highlights": [
      "Backup camera",
      "Bluetooth",
@@ -2364,12 +2360,12 @@
       "answer": "7 seats."
      },
      {
-      "question": "Is there a rear camera on the Lincoln?",
-      "answer": "Yes, a backup camera is fitted."
+      "question": "Is there a kilometre limit?",
+      "answer": "Each day includes 200 km. Extra kilometres are charged per kilometre."
      },
      {
-      "question": "Does the Lincoln have three rows?",
-      "answer": "Yes, third-row seating is listed."
+      "question": "Is Bluetooth included?",
+      "answer": "Yes, Bluetooth is listed."
      }
     ],
     "alt_texts": {}
