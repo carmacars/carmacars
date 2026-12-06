@@ -42,9 +42,9 @@ export function platesInFrame(rel: readonly FBox[], car: FBox): FBox[] {
 }
 
 /** A studio view drawn again from its keyed car: moved (adjust) and touched up when `enhance` is on. */
-export function recomposeStudio(cut: Rgba, shot: string, o: { adjust: Adjust | null; enhance: boolean }): (Composite & { values: Enhance | null }) | null {
+export function recomposeStudio(cut: Rgba, shot: string, o: { adjust: Adjust | null; enhance: boolean; model?: string | null }): (Composite & { values: Enhance | null }) | null {
   const t = o.enhance ? touchUpCar(cut) : { img: cut, values: null };
-  const c = composeStudio(t.img, shot, o.adjust);
+  const c = composeStudio(t.img, shot, o.adjust, o.model ?? null);
   return c ? { ...c, values: t.values } : null;
 }
 
