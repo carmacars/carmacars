@@ -1,0 +1,24 @@
+-- 6091 (REQ-804; Dec 6): the academy teaches checking a car in or out for a field person (Fleet and Admin). The guide chapter is
+-- va/fleet, task "Check in or out for a field person". Pickup (car handed to the renter) is the check-in; return is the check-out. Re-run safe.
+
+insert into academy_sections (slug, title, blurb, guide_refs) values ('r804-on-behalf', 'Check in or out for a field person',
+  'A field person sends you the photos and the selfie: enter the check-in or check-out for them, and they keep the credit.', array['va/fleet']::text[])
+on conflict (slug) do update set title = excluded.title, blurb = excluded.blurb, guide_refs = excluded.guide_refs, updated_at = now();
+insert into academy_path_sections (path_code, section_id, sort) select 'fleet', id, coalesce((select max(x.sort) from academy_path_sections x where x.path_code = 'fleet'), 0) + 1 from academy_sections where slug = 'r804-on-behalf' and exists (select 1 from academy_paths where code = 'fleet') on conflict (path_code, section_id) do nothing;
+insert into academy_path_sections (path_code, section_id, sort) select 'admin', id, coalesce((select max(x.sort) from academy_path_sections x where x.path_code = 'admin'), 0) + 1 from academy_sections where slug = 'r804-on-behalf' and exists (select 1 from academy_paths where code = 'admin') on conflict (path_code, section_id) do nothing;
+insert into academy_lessons (section_id, sort, title, scenes) values
+ ((select id from academy_sections where slug = 'r804-on-behalf'), 1, 'Enter it for them',
+  '[{"caption": "Pick the field person", "say": "A field person sends you the photos and the selfie, for example on WhatsApp. Open the booking and, under Check-in, check-out and signing, open Check in with photos already taken for a pickup, or Check out with photos already taken for a return. Under Entering this for a field person, pick their name.", "visual": {"kind": "steps", "heading": "Check in or out for a field person", "items": ["Open the booking", "Open the one-screen check-in or check-out", "Pick the field person", "Upload their photos, the dashboard photo and the selfie they sent", "Confirm the odometer and fuel, then press Check in on one screen or Check out on one screen"]}}, {"caption": "They keep the credit", "say": "The report names the field person as the one who did it and you as the one who entered it. They get a notice. The deposit, the renter''s signature and the tracker are checked as usual; only an Admin can go past the deposit or the signature, with a reason.", "visual": {"kind": "rule", "heading": "The credit stays with the field person", "text": "A job assigned to another field person cannot be entered for someone else: reassign the job first."}}]'::jsonb)
+on conflict (section_id, sort) do update set title = excluded.title, scenes = excluded.scenes, updated_at = now();
+insert into academy_questions (section_id, sort, prompt, options, answer, explain) values
+ ((select id from academy_sections where slug = 'r804-on-behalf'), 1, 'A field person sends you the check-out photos on WhatsApp. What do you pick on the one-screen form?',
+  '["Nothing: do it as yourself", "Their name under Entering this for a field person", "Another field person", "Only the renter"]'::jsonb, 1, 'Picking their name gives them the credit and records that you entered it.'),
+ ((select id from academy_sections where slug = 'r804-on-behalf'), 2, 'Who gets the credit for the job?',
+  '["You", "The field person", "Nobody", "The renter"]'::jsonb, 1, 'The field person is shown as the one who did it. You are shown as the one who entered it.'),
+ ((select id from academy_sections where slug = 'r804-on-behalf'), 3, 'The deposit is not taken. Can you check the car in (pickup) for the field person?',
+  '["Yes, always", "No: take the deposit first, or an Admin waives it with a reason", "Only on Fridays", "Only for video calls"]'::jsonb, 1, 'The same gates apply as when you do it yourself.'),
+ ((select id from academy_sections where slug = 'r804-on-behalf'), 4, 'The selfie the field person sent was not taken just now. What happens?',
+  '["It is refused", "It is accepted and marked as sent by them", "The booking is cancelled", "The renter is told"]'::jsonb, 1, 'The reading says the selfie was sent by the field person and uploaded by you.'),
+ ((select id from academy_sections where slug = 'r804-on-behalf'), 5, 'The job is assigned to another field person. What do you do?',
+  '["Enter it under the wrong name", "Reassign the job first, or pick the person it is assigned to", "Delete the job", "Skip the photos"]'::jsonb, 1, 'The credit never moves from one field person to another.')
+on conflict (section_id, sort) do update set prompt = excluded.prompt, options = excluded.options, answer = excluded.answer, explain = excluded.explain, updated_at = now();
