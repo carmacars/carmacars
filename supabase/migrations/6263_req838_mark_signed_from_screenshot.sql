@@ -36,6 +36,9 @@ create table agreement_signoff_evidence (
 create index agreement_signoff_evidence_booking_idx on agreement_signoff_evidence (booking_id);
 alter table agreement_signoff_evidence enable row level security;
 revoke all on agreement_signoff_evidence from public, anon, authenticated;
+grant all on agreement_signoff_evidence to service_role;
+create policy admin_all on agreement_signoff_evidence for all to authenticated using (app.is_admin()) with check (app.is_admin());
+create trigger audit_agreement_signoff_evidence after insert or update or delete on agreement_signoff_evidence for each row execute function app.audit_row();
 comment on table agreement_signoff_evidence is 'REQ-838 (6263): a rental agreement marked signed by an Admin from the renter''s screenshot: the file, who and when.';
 
 -- ================================================================ 2. the action
