@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { color, font, motion, radius, space, type } from '@/theme';
-import { Appear, Button, Card, useReducedMotion } from '@/ui/kit';
+import { Appear, Button, Card, Chip, useReducedMotion, Wrap } from '@/ui/kit';
 
 // The account and link screens' own parts (REQ-844 slice 1), in the kit's design: the portal page head, a titled card,
 // the definition rows, the one-of choices, a copy button and the site's moments (paid, signed, a new tier).
@@ -130,3 +131,14 @@ const s = StyleSheet.create({
   mark: { width: 112, height: 112, borderRadius: 56, borderWidth: 4, borderColor: color.white, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   tick: { color: color.white, fontSize: 56, lineHeight: 64, fontFamily: font.displayHeavy }
 });
+
+/** Account's two tabs (the site's PortalTabs on /account/profile): Profile and Notifications. */
+export function AccountTabs({ on }: { on: 'profile' | 'notifications' }) {
+  const router = useRouter();
+  return (
+    <Wrap style={{ marginBottom: space.md }}>
+      <Chip label="Profile" on={on === 'profile'} onPress={() => { if (on !== 'profile') router.replace('/account/profile' as never); }} testID="tab-profile" />
+      <Chip label="Notifications" on={on === 'notifications'} onPress={() => { if (on !== 'notifications') router.replace('/account/notifications' as never); }} testID="tab-notifications" />
+    </Wrap>
+  );
+}

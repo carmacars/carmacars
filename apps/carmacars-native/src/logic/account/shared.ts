@@ -12,6 +12,7 @@ export { MAX_PICKED_PHOTOS, reportNote } from '../../../../../web/src/features/r
 export { groupSlots, span } from '../../../../../web/src/features/meetings/model.ts';
 export { CHANNELS as REACH_CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, nowWords, quietWords, whyNotWords, type Channel as ReachChannel } from '../../../../../web/src/features/phone/alerts.ts';
 export { identityMode } from '../../../../../web/src/features/portal/identity.ts';
+export { noTags } from '../../../../../web/src/features/portal/pref-label.ts';
 export { cleanCode, formatPhone } from '../../../../../web/src/features/auth/phone.ts';
 export { sameName } from '../../../../../web/src/features/signing/names.ts';
 export { clearsPad } from '../../../../../web/src/features/signing/id-match.ts';
