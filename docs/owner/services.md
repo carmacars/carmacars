@@ -22,3 +22,4 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - The Claude or Anthropic API (a paid key; the CI review above uses the subscription), the Gemini API or any paid Google AI.
 - Stripe (account closed) and Helcim (rejected), and the Stripe card reader. Old payment records stay readable.
 - Telnyx and Twilio fax.
+- OCR (REQ-835): carmacars-ocr on the server (tesseract, infra/vps/ai/ocr), read before any model; photos never leave the server.

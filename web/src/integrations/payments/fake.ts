@@ -1,4 +1,4 @@
-import type { Intent, IntentCard, PaymentsAdapter, Refund } from './types';
+import type { DebitConsent, Intent, IntentCard, PaymentsAdapter, Refund } from './types';
 
 // For local work and tests: a PaymentIntent ledger that behaves like a card processor for the paths the app uses (manual
 // capture, cancel, off-session charges, idempotency keys). It lives on globalThis so the server actions of one server
@@ -28,6 +28,10 @@ function blank(amountCents: number, metadata: Record<string, string>, customerId
   return { id, status: 'requires_payment_method', amountCents, amountCapturableCents: 0, currency: 'cad', clientSecret: `${id}_secret_fake`,
     metadata, customerId, paymentMethodId: null, chargeId: null, card: null, lastError: null, methodType: null, bank: null, mandateId: null };
 }
+
+/** REQ-792: the owner's debit consents of the fake. Test accounts: institution 000, transit 11000: account ending 6789 verifies at
+ *  once; 4000 stays pending; 0002 fails verification; a verified account ending 9995 is returned for insufficient funds. */
+const consents = (): Map<string, DebitConsent & { account: string }> => ((g as unknown as { __ccFakeConsents?: Map<string, DebitConsent & { account: string }> }).__ccFakeConsents ??= new Map());
 
 export interface FakePayments extends PaymentsAdapter {
   /** What the processor's card frame does in the browser: confirms the intent with a card. */
@@ -158,6 +162,38 @@ export function fakePayments(): FakePayments {
       const out: Refund = { id: `re_fake_${++l.seq}_${Math.random().toString(36).slice(2, 8)}`, status: 'succeeded', amountCents: r.amountCents, failureReason: null };
       l.refunds.set(r.idempotencyKey, out);
       return { ...out };
+    },
+    async createDebitConsent(r) {
+      const l = ledger();
+      const id = `cst_fake_${r.idempotencyKey.replace(/[^a-z0-9]/gi, '').slice(-16)}`;
+      const hit = consents().get(id);
+      if (hit) return { ...hit };
+      const last4 = r.account.replace(/\D/g, '').slice(-4);
+      if (!/^\d{3}$/.test(r.institution) || !/^\d{5}$/.test(r.transit) || !/^\d{7,12}$/.test(r.account)) {
+        return { id, customerId: r.customerId, status: 'failed', bank: null, next: null, lastError: 'Check the institution, transit and account numbers.' };
+      }
+      void l;
+      const c = { id, customerId: r.customerId, bank: { name: 'Test Bank', last4 }, account: r.account,
+        status: last4 === '0002' ? 'failed' as const : last4 === '4000' ? 'pending' as const : 'verified' as const,
+        next: last4 === '4000' ? 'Test mode: two small deposits are on their way.' : null, lastError: last4 === '0002' ? 'The bank account could not be verified.' : null };
+      consents().set(id, c);
+      return { ...c };
+    },
+    async retrieveDebitConsent(id) {
+      const c = consents().get(id);
+      if (!c) throw new Error(`No such payment_consent: '${id}'`);
+      return { ...c };
+    },
+    async chargeDebit(r) {
+      return once(r.idempotencyKey, () => {
+        const i = blank(r.amountCents, r.metadata, r.customerId);
+        const c = consents().get(r.consentId);
+        i.paymentMethodId = r.consentId; i.mandateId = r.consentId; i.methodType = 'eft_debit'; i.clientSecret = null;
+        i.bank = c ? { name: c.bank?.name ?? null, last4: c.bank?.last4 ?? '' } : null;
+        if (c?.account.endsWith('9995')) { i.status = 'requires_payment_method'; i.lastError = 'Insufficient funds'; i.lastErrorCode = 'insufficient_funds'; }
+        else { i.status = 'processing'; i.chargeId = `att_fake_${i.id.slice(8)}`; }
+        return i;
+      });
     },
     intents: () => [...ledger().intents.values()]
   };

@@ -30,6 +30,8 @@ pull() { # key model digest
   state "$key" "failed: $model could not be downloaded"; return 1
 }
 
+# REQ-835: the OCR container is small and comes from the runner: started first, so reads work while the models download
+if docker image inspect "carmacars-ocr:${OCR_VERSION:-1}" > /dev/null 2>&1; then dca up -d ocr > /dev/null 2>&1 || log "carmacars-ocr did not start"; fi
 dca up -d llm > /dev/null 2>&1 || { state text "failed: carmacars-llm did not start"; state vision "failed: carmacars-llm did not start"; }
 for i in $(seq 1 30); do docker exec carmacars-llm ollama list > /dev/null 2>&1 && break; sleep 2; done
 pull text "$LOCAL_LLM_MODEL" "$LOCAL_LLM_DIGEST"

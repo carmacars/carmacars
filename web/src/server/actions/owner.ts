@@ -11,6 +11,8 @@ import { ownerHome, requireOwnerUser } from '@/server/owner/data';
 import { plateProblem } from '@/features/vehicles/plate';
 import { door } from '@/server/door';
 import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
+import { bankProblem, type DebitBank } from '@/features/owner/debit-rules';
+import { startDebitSetup } from '@/server/owner/debit';
 
 // Every owner action: a server action run for the signed-in user. The database checks again that
 // the user is the owner of what is touched (p_by); nothing is taken from the browser on trust.
@@ -76,6 +78,20 @@ export async function finalizeInvoicePayment(number: string, intentId: string): 
     revalidatePath(`/owner/invoices/${number}`); revalidatePath('/owner/money'); revalidatePath('/owner');
     return { ok: true, data: r };
   } catch (e) { return fail(dbMessage(e)); }
+}
+
+// ---------------------------------------------------------------- the pre-authorized debit for the monthly fees (REQ-792)
+/** Banking > Set up pre-authorized debit: the bank account goes to Airwallex once (never kept here) and is saved as the debit method. */
+export async function setUpDebit(bank: DebitBank): Promise<R<{ active: boolean; message: string }>> {
+  try {
+    const { user } = await owner();
+    const problem = bankProblem(bank);
+    if (problem) return invalid({}, problem);
+    const r = await startDebitSetup(user.id, bank);
+    if (!r.ok) return fail(r.message);
+    revalidatePath('/owner/account'); revalidatePath('/owner');
+    return { ok: true, data: { active: r.active, message: r.message } };
+  } catch (e) { return fail(dbMessage(e, 'The bank account could not be sent to Airwallex. Try again in a moment, or call us.')); }
 }
 
 // ---------------------------------------------------------------- banking, profile, exit, own booking

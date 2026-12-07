@@ -2,6 +2,7 @@ import { Dl } from '@/features/portal/Blocks';
 import { day } from '@/features/owner/Blocks';
 import { PayoutForm } from '@/features/owner/OwnerForms';
 import { MandateBlock } from '@/features/owner/MandateBlock';
+import { DebitSetupForm } from '@/features/owner/DebitSetupForm';
 import { money } from '@/lib/format';
 import type { OwnerCtx } from '@/features/owner/ctx';
 
@@ -27,13 +28,12 @@ export function BankingTab({ home }: OwnerCtx) {
                 ...(d.processing_cents > 0 ? [['Processing', money(d.processing_cents, { cents: true })] as [string, string]] : []),
                 ...(d.paused ? [['Status', 'Paused by CarmaCars. Pay your invoices from their page.'] as [string, string]] : [])]} />
             ) : null}
-            {d.mandate ? <p className="small muted" data-testid="debit-moving">Automatic debit is moving to a new payment processor. Until it is ready, a debit that comes due is taken from your next payout instead.</p> : (
-              <p className="small" data-testid="debit-missing">Automatic debit is moving to a new payment processor. Until it is ready, an invoice due by debit comes off your next payout, or you pay it by card or e-Transfer from its page.</p>
-            )}
+            {!d.mandate && <p className="small" data-testid="debit-missing">No pre-authorized debit is set up. Until it is, an invoice due by debit comes off your next payout, or you pay it by card from its page.</p>}
+            <DebitSetupForm ownerType={home.owner.owner_type} terms={d.terms} replace={!!d.mandate} holderName={home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name} />
             {d.mandate && (
               <details className="ow-agreement" id="agreement" data-testid="pad-in-force"><summary className="link">The pre-authorized debit agreement you accepted</summary>
                 <MandateBlock kind={home.owner.owner_type === 'corporation' ? 'business' : 'personal'} terms={d.terms} id="ow-inforce-h" />
-                <p className="small muted">We emailed you a confirmation of it when your bank account was set up.</p>
+                <p className="small muted">Airwallex emailed you a copy of it when your bank account was confirmed.</p>
               </details>
             )}
           </section>

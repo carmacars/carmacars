@@ -64,6 +64,8 @@ const schema = z.object({
   AI_TEXT_PRICE: z.string().optional(),
   AI_VISION_PRICE: z.string().optional(),
   AI_STT_PRICE: z.string().optional(),
+  /** REQ-835: the server's own OCR (carmacars-ocr, tesseract): licence fronts, VINs and plates are read here before any model. */
+  LOCAL_OCR_URL: z.string().optional(),
   /** r36 (2110): the Meta app's secret (checks the webhook's signature: Messenger, Instagram, WhatsApp) and the WhatsApp
    *  Cloud API token; unset: the Meta webhook answers nothing */
   META_APP_SECRET: z.string().optional(),

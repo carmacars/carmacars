@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/portal/data';
 import { rpc } from '@/lib/db/repo';
+import { ocrRead } from '@/integrations/ocr';
+import { permitAccepted, permitFromOcr } from '@/features/ocr/read';
 import { visionModel } from '@/integrations/vision';
 import { PERMIT_PROMPT, PERMIT_SCHEMA, PERMIT_SYSTEM, normalizePermit, permitScore } from '@/features/vehicles/permit-read';
 import { foreignOrigin } from '@/lib/security/same-origin';
@@ -33,6 +35,10 @@ async function handle(req: Request): Promise<Response> {
   if (!/^data:image\/(jpeg|png);base64,/.test(image) || image.length > MAX) {
     return NextResponse.json({ ok: false, message: 'Send a JPEG or PNG photo under 3 MB.' }, { status: 400 });
   }
+  // REQ-835: the server's OCR first; it counts only when the VIN and plate pass their checks and six of nine fields read and checked
+  const o = await ocrRead(image, { psm: 6 });
+  const coded = o ? permitFromOcr(o.text) : null;
+  if (permitAccepted(coded, torontoToday())) return NextResponse.json({ ok: true, model: 'ocr', read: normalizePermit(coded, torontoToday()) });
   let gate: { allowed: boolean; reason?: string; model: string; fallback_model: string | null };
   try { gate = (await rpc('server_permit_read_gate', { p_by: user.id }, SR)) as unknown as typeof gate; }
   catch (e) { return NextResponse.json({ ok: false, message: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Not permitted.' }, { status: 403 }); }

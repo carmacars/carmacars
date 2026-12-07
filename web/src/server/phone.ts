@@ -7,7 +7,7 @@ import { contactsBook, phoneLine, quoAccount, webhookSecrets } from '@/integrati
 import { listDeliveries, listWebhooks } from '@/features/phone/quo-api';
 import { WINDOW_MINUTES, findOurWebhook, judgeWebhook } from '@/features/phone/webhook-health';
 import { syncContacts, type Due, type SyncDb } from '@/features/phone/quo-contacts';
-import { textGenerator } from '@/integrations/llm';
+import { draftReply, summarizeCall } from '@/features/phone/rules';
 import { isLate, parseQuoEvent, transcriptText, verifyQuoSignature, type PhoneEvent } from '@/features/phone/webhook';
 
 // The business phone line (migration 0085): what the Worker does with Quo. The database decides (matching, the
@@ -79,8 +79,6 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
 }
 
 interface Budget { ok: boolean; drafts: boolean; summaries: boolean; model?: string }
-const SUMMARY_SCHEMA = { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'] };
-const DRAFT_SCHEMA = { type: 'object', properties: { reply: { type: 'string' } }, required: ['reply'] };
 const clean = (s: string, max: number) => s.replace(/\s+/g, ' ').replace(/\u2014/g, ',').replace(/\u2013/g, '-').trim().slice(0, max);
 
 /** The five-minute job: booking texts that are due, the AI one-liners of calls Quo did not summarise, and (0190) the
@@ -142,15 +140,10 @@ async function runTextsJob(): Promise<Record<string, unknown>> {
   let summaries = 0;
   for (const s of due.summaries) {
     const text = transcriptText(s.transcript);
-    if (!text || !due.ai.ok || !due.ai.summaries) { await rpc('server_phone_summary', { p: { id: s.id, summary: '', ok: false, neurons: 0, error: !text ? 'no transcript' : 'AI allowance used or off' } as unknown as Json }, SR); continue; }
-    const t0 = Date.now();
-    const gen = await textGenerator(due.ai.model);
-    const r = await gen.generate<{ summary: string }>({ task: 'phone_summary', maxOutputTokens: 80, temperature: 0.2, schema: SUMMARY_SCHEMA,
-      system: 'You summarise phone calls of CarmaCars, a car rental company in Toronto, for its staff. Answer in JSON {"summary": "..."}: one plain sentence of at most 20 words saying what the caller wanted and what was agreed. No names of insurers, no long dashes, nothing that is not in the transcript.',
-      prompt: `<transcript>\n${text}\n</transcript>` });
-    await rpc('server_phone_summary', { p: { id: s.id, summary: r.ok ? clean(r.data.summary ?? '', 200) : '', ok: r.ok, neurons: r.usage?.neurons ?? 0, error: r.ok ? null : r.message, duration_ms: Date.now() - t0 } as unknown as Json }, SR);
-    summaries++;
-    due.ai.ok = false; // one model call per run keeps the job light; the rest wait five minutes (the local queue is shared)
+    // REQ-835: plain code (features/phone/rules.ts), no model: every call with a transcript gets its sentence
+    const summary = text ? clean(summarizeCall(text), 200) : '';
+    await rpc('server_phone_summary', { p: { id: s.id, summary, ok: !!summary, neurons: 0, error: summary ? null : 'no transcript', duration_ms: 0 } as unknown as Json }, SR);
+    if (summary) summaries++;
   }
   return { ok: true, sent: sent.filter((x) => x.ok).length, failed: sent.filter((x) => !x.ok).length, summaries };
 }
@@ -199,16 +192,9 @@ export async function staffReply(d: Door, id: string, body: string): Promise<{ o
 /** A suggested reply (never sent): from the conversation, the booking and the site's facts. */
 export async function staffDraft(d: Door, id: string): Promise<{ ok: boolean; draft?: string; error?: string }> {
   const c = (await d('va_do', 'phone_draft', { id })) as { ai: Budget; who: string; booking: Record<string, unknown> | null; site: Record<string, unknown>; messages: Array<Record<string, unknown>> };
-  if (!c.ai.ok) return { ok: false, error: 'The AI is switched off. Write the reply yourself.' };
-  const t0 = Date.now();
-  const gen = await textGenerator(c.ai.model);
-  const r = await gen.generate<{ reply: string }>({ task: 'phone_draft', maxOutputTokens: 160, temperature: 0.3, schema: DRAFT_SCHEMA,
-    system: 'You draft text message replies for CarmaCars staff (car rental, Toronto). Answer in JSON {"reply": "..."}: one short, friendly text under 300 characters, signed "CarmaCars". Use only the facts given. Never quote a price, promise a car, a discount or a refund, or mention insurance or coverage; if they ask for any of that, say a team member will confirm. No long dashes. A person reviews and sends it.',
-    prompt: `<who>${c.who}</who>\n<site>${JSON.stringify(c.site)}</site>\n<booking>${JSON.stringify(c.booking)}</booking>\n<conversation>\n${c.messages.map((m) => `${m.from === 'customer' ? 'Customer' : 'CarmaCars'} (${String(m.at)}): ${String(m.text ?? '')}`).join('\n')}\n</conversation>` });
-  await rpc('server_phone_ai_log', { p: { purpose: 'phone_draft', ok: r.ok, neurons: r.usage?.neurons ?? 0, error: r.ok ? null : r.message, duration_ms: Date.now() - t0 } as unknown as Json }, SR);
-  if (!r.ok || !r.data.reply) return { ok: false, error: 'No suggestion this time. Write the reply yourself.' };
-  let draft = clean(r.data.reply, 480);
-  if (/insurance|coverage|\$\s?\d/i.test(draft)) return { ok: false, error: 'The suggestion mentioned prices or coverage, so it was dropped. Write the reply yourself.' };
-  if (!/CarmaCars/.test(draft)) draft = `${draft} CarmaCars`;
+  // REQ-835: plain code (features/phone/rules.ts), no model
+  const text = draftReply({ who: c.who, booking: c.booking, messages: c.messages });
+  if (!text) return { ok: false, error: 'No suggestion this time. Write the reply yourself.' };
+  const draft = clean(text, 480);
   return { ok: true, draft };
 }

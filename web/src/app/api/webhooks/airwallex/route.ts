@@ -6,6 +6,7 @@ import { airwallexStep } from '@/server/airwallex-events';
 import { recordAirwallexUntied } from '@/server/airwallex-untied';
 import { settleIntentEvent } from '@/server/intent-events';
 import { runMoneyAction } from '@/server/deposit-guard';
+import { settleDebitConsent } from '@/server/owner/debit';
 
 // REQ-741: Airwallex's webhook (Airwallex > Settings > Developer > Webhooks, notification URL
 // https://carmacars.ca/api/webhooks/airwallex; docs/ops/airwallex-setup.md). The signature is checked on the raw body
@@ -56,6 +57,8 @@ export async function POST(req: Request): Promise<Response> {
       result = await rpc('server_airwallex_refund_event' as never, { p: step.p } as never, SR);
     } else if (step.do === 'dispute') {
       result = await rpc('server_airwallex_dispute_event' as never, { p: step.p } as never, SR);
+    } else if (step.do === 'consent') {
+      result = await settleDebitConsent(step.consent);
     } else if (step.do === 'link_paid') {
       // payment_intent.succeeded of the same payment records it; this only notes the link
       result = { link_paid: step.link, intent: step.intent };

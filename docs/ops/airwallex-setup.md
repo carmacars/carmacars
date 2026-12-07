@@ -17,7 +17,8 @@ Each step ends at the last click, which the owner makes. Nobody types a key into
    version 2021-02-28 (the default), these events (the list in `web/src/server/airwallex-events.ts`, AIRWALLEX_EVENTS):
    payment_intent.capture_required, payment_intent.succeeded, payment_intent.cancelled, payment_intent.payment_failed,
    payment_intent.customer_action_required, payment_attempt.expired, refund.received, refund.processing,
-   refund.succeeded, refund.failed, every Dispute event (dispute.*), payment_link.paid. These are the names the
+   refund.succeeded, refund.failed, every Dispute event (dispute.*), payment_link.paid, and the owner debit's
+   payment_consent.verified, payment_consent.verification_failed, payment_consent.disabled (REQ-792). These are the names the
    dashboard offers (Dec 6 2026); the site also accepts the older payment_dispute.* and refund.accepted names.
    Copy the webhook secret into `AIRWALLEX_WEBHOOK_SECRET`.
 4. **Apple Pay domain.** Payments > Settings > Apple Pay: add `carmacars.ca` and download the domain association file.
@@ -83,3 +84,18 @@ from the wallet as the docs say (check the first transfer).
 - Whether a settlement's `amount` is net of fees. payoutOf() treats it as the paid-out amount and each record's fee
   separately; compare the first imported payout with the bank deposit.
 - Owner pre-authorized debits were Stripe only: Airwallex has no Canadian PAD here, so owners pay by e-Transfer.
+
+## Owner bank debit (REQ-792, migration 6260)
+
+Owners set up a pre-authorized debit under Account > Banking: a payment consent (EFT direct debit, Canada) that Airwallex
+verifies with two small deposits and the owner confirms from Airwallex's email. The site job `/api/jobs/owner-debit` (every
+5 minutes when the database says one is due) then debits each invoice on its debit day against the consent, follows it to paid or
+failed (it can take 4 business days to clear), and the database does the rest: a returned debit retries, ends in arrears, and comes
+off the next payout. An owner with no Airwallex consent, or a debit the job cannot send, is collected from the next payout
+(app.owner_debit_fallback, hourly). Stripe-era debit methods were revoked by 6260: each owner sets up a new one.
+
+Owner steps (the owner makes the last click):
+1. Airwallex web app > Payments > Settings > Payment methods: EFT Pre-Authorized Debit (Canada) must be on. The scoped key
+   "CarmaCars site" needs Payment Acceptance read and write (it covers payment consents).
+2. Add the three payment_consent events to the webhook (list above).
+3. First live proof: set up one real owner's account (small deposits, 1 to 3 business days), then watch its first debit clear.
