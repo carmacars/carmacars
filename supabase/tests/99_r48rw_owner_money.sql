@@ -1,4 +1,4 @@
--- 99: release 48 RW (3270, 3271): the charges of an owner-use booking billed to the owner by themselves (card on file,
+-- 99: release 48 RW (3270, 3271, 6266): the charges of an owner-use booking billed to the owner by themselves (Airwallex
 -- bank debit the same day, invoice due now, then the statement at whichever comes first of 7 days and the cut-off), and
 -- the Late Fee of 5% of the unpaid insurance. Fixtures start with "zrm"; every address is example.test.
 select test.suite('99 r48 RW: owner-use charges billed to the owner, the Late Fee on unpaid insurance (3270, 3271, 3272)');
@@ -18,7 +18,7 @@ insert into owner_payment_methods (id, owner_id, kind, last4, brand_or_bank, sta
 insert into owner_payment_method_secrets (owner_payment_method_id, processor_customer_id, processor_method_id, processor_mandate_id) values
   (test.id('opm:zrm_card'), 'cus_zrm_card', 'pm_zrm_card', null),
   (test.id('opm:zrm_card_pad'), 'cus_zrm_card', 'pm_zrm_card_pad', 'mandate_zrm_card'),
-  (test.id('opm:zrm_pad'), 'cus_zrm_pad', 'pm_zrm_pad', 'mandate_zrm_pad');
+  (test.id('opm:zrm_pad'), 'cus_zrm_pad', 'cst_zrm_pad', 'cst_zrm_pad');
 update program_settings set owner_debit_enabled = true, fee_evidence_gate = false where id = (app.settings()).id;
 -- The cut-off must not fall inside the 7 day window of the dates below, whatever day CI runs: pin it about 14 days ahead.
 update program_settings set statement_cutoff_day = ((extract(day from (now() at time zone 'America/Toronto'))::int + 13) % 28) + 1 where id = (app.settings()).id;
@@ -56,33 +56,31 @@ select test.eq('A both charges are lines of the invoice, with HST as on the book
   (select '2 8340 ' || sum(hst_cents) from booking_line_items where booking_id = test.id('booking:ZRM-C')));
 select test.eq('A the booking lines carry the invoice and no statement',
   (select count(*) filter (where owner_invoice_id = (pg_temp.rw_inv('ZRM-C')).id and statement_id is null) from booking_line_items where booking_id = test.id('booking:ZRM-C')), 2::bigint);
-select test.eq('A the card comes before the bank debit: one attempt, at once, on the card',
-  (select a.method_kind || ' ' || a.immediate || ' ' || a.status || ' ' || a.processor_method_id || ' ' || (a.debit_on = (pg_temp.rw_inv('ZRM-C')).billing_date)
-     from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-C')).id), 'card true scheduled pm_zrm_card true');
-select test.eq('A the invoice says how it is collected', (pg_temp.rw_inv('ZRM-C')).owner_use_state, 'card');
-select test.eq('A the owner is told, with each charge',
-  (select count(*) || ' ' || bool_and(payload ->> 'state' = 'card' and jsonb_array_length(payload -> 'charge_lines') = 2) from app_events
+-- 6266: a Stripe-era card and a Stripe-era debit on file are never used (Stripe closed, REQ-689): due now with the pay link
+select test.eq('A a Stripe card or debit on file is not charged: no attempt',
+  (select count(*) from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-C')).id), 0::bigint);
+select test.eq('A the invoice is due now with the pay link', (pg_temp.rw_inv('ZRM-C')).owner_use_state, 'pay_now');
+select test.eq('A the owner is told once, with each charge and the pay link',
+  (select count(*) || ' ' || bool_and(payload ->> 'state' = 'pay_now' and (payload ->> 'pay_now')::boolean and jsonb_array_length(payload -> 'charge_lines') = 2) from app_events
     where code = 'owner_use_charges' and entity_id = (pg_temp.rw_inv('ZRM-C')).id), '1 true');
 select test.eq('A the "invoice issued" email of a hand-made invoice is not sent as well',
   (select count(*) from app_events where code = 'owner_invoice_issued' and entity_id = (pg_temp.rw_inv('ZRM-C')).id), 0::bigint);
 select test.eq('A billing again adds nothing', (app.owner_use_bill(test.id('booking:ZRM-C')) ->> 'billed')::int, 0);
--- the runner claims it whatever the hour (the monthly run waits for its hour) and as a card charge
-create temp table zrm_claim as select app.owner_debit_claim((current_date::timestamp + interval '1 minute') at time zone 'America/Toronto', 25) as c;
-select test.eq('A the charge is claimed at once, as a card charge without a mandate',
-  (select x ->> 'method_kind' || ' ' || (x ->> 'amount_cents') || ' ' || (x ->> 'payment_method_id') from zrm_claim, jsonb_array_elements(c) x
-    where x ->> 'attempt_id' = (select a.id::text from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-C')).id)),
-  (select 'card ' || i.total_cents || ' pm_zrm_card' from pg_temp.rw_inv('ZRM-C') i));
-select app.owner_debit_submitted((select a.id from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-C')).id), '{"intent_id":"pi_zrm_c1","status":"processing"}');
-select test.eq('A the card charge succeeding pays the invoice', app.owner_debit_result('pi_zrm_c1', '{"status":"succeeded","charge_id":"ch_zrm_c1"}') ->> 'invoice_status', 'paid');
+select test.eq('A the job running again bills nothing twice: one invoice for the booking',
+  (select count(*) from (select app.job_owner_use_charges(now() + interval '20 minutes')) j, owner_invoices i where i.owner_use_booking_id = test.id('booking:ZRM-C')), 1::bigint);
+select test.throws('A staff cannot charge the driver''s card for the fees as well',
+  format('select app.card_charge_begin(%L, %L)', test.id('zrm_admin'), jsonb_build_object('booking', 'ZRM-C', 'covers', 'fees', 'amount_cents', 8340)), '%billed to the owner%');
+select test.throws('A nor send the driver a pay link for them',
+  format('select app.payreq_create(%L, %L)', test.id('zrm_admin'), jsonb_build_object('booking', 'ZRM-C', 'kind', 'charge', 'covers', 'later', 'reason', 'fuel', 'token_sha256', repeat('a', 64))), '%billed to the owner%');
 select test.eq('A charge_after_rental never charges a renter for an owner-use booking',
   app.charge_after_rental(test.id('booking:ZRM-C'), test.id('zrm_admin')) ? 'owner_use', true);
 
--- ================================================================ B. no card: the bank debit the same day; it fails; due now; reminders
+-- ================================================================ B. an Airwallex bank debit: the same day; it fails; due now; reminders
 select pg_temp.rw_line('ZRM-P', 'cleaning', 7500);
 select test.eq('B the job bills a charge once it has settled', (app.job_owner_use_charges(now() + interval '20 minutes') ->> 'billed')::int >= 1, true);
-select test.eq('B the pre-authorized debit starts the same day, not on the 15th',
+select test.eq('B the Airwallex pre-authorized debit starts the same day, not on the 15th',
   (select a.method_kind || ' ' || a.immediate || ' ' || a.processor_mandate_id || ' ' || (a.debit_on = i.billing_date) || ' ' || i.owner_use_state
-     from pg_temp.rw_inv('ZRM-P') i join owner_debit_attempts a on a.owner_invoice_id = i.id), 'pre_authorized_debit true mandate_zrm_pad true debit');
+     from pg_temp.rw_inv('ZRM-P') i join owner_debit_attempts a on a.owner_invoice_id = i.id), 'pre_authorized_debit true cst_zrm_pad true debit');
 select app.owner_debit_claim(now(), 25);
 select test.eq('B the bank returns it: no retry, the invoice is due now',
   app.owner_debit_fail((select a.id from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-P')).id), 'insufficient_funds', 'Insufficient funds') ->> 'invoice_status', 'issued');
