@@ -53,7 +53,7 @@ export async function runOwnerDebits(limit = 25): Promise<DebitRunSummary> {
   }
   // 2. debits still processing past the poll hours (a missed webhook)
   for (const x of (await call<Array<{ attempt_id: string; intent_id: string }> | null>('server_owner_debit_poll', { p_limit: limit })) ?? []) {
-    // a debit of the closed processor (Stripe era) is not Airwallex's to read: it waits for an Admin (Debits tab)
+    // a debit of the closed processor (the earlier card processor) is not Airwallex's to read: it waits for an Admin (Debits tab)
     if (!x.intent_id.startsWith('int_')) continue;
     try {
       const i = await p.retrieveIntent(x.intent_id);
