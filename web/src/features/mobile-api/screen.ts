@@ -5,7 +5,7 @@
 export type SNode =
   | { t: 'text'; v: string }
   | { t: 'el'; tag: string; a?: Record<string, string | number | boolean>; kids: SNode[] }
-  /** c: "<module under src>#<export>", e.g. "features/admin/Act#Act". In p, element props are { $nodes: SNode[] }
+  /** c: "<module under src>#<export>", e.g. "features/admin/Act.tsx#Act". In p, element props are { $nodes: SNode[] }
    *  and a server action is { $action: id }. */
   | { t: 'c'; c: string; p: Record<string, unknown>; kids?: SNode[] };
 

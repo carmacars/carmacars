@@ -1,6 +1,6 @@
 // REQ-842: the native counterparts of the website's client components. A portal page arrives as its own tree (the
 // mobile API's screen route, web/src/server/mobile/screen.ts); each client component in it is a node named
-// "<module under web/src>#<export>" with its props. A counterpart is registered once under that name and is used on
+// "<module file under web/src>#<export>", e.g. "features/admin/Act.tsx#Act" with its props. A counterpart is registered once under that name and is used on
 // every page, portal and role that shows the component (REQ-791). Counterparts live in src/ui/screen/c/, one file per
 // web module, and are loaded by src/ui/screen/c/index.ts.
 import type { ComponentType } from 'react';

@@ -26,16 +26,16 @@ const MAX_NODES = 40_000;
 type Ref = { $$typeof?: symbol; $$id?: string; name?: string };
 class TooBig extends Error {}
 
-/** The module and export of a client component: "features/admin/Act#Act". */
+/** The module and export of a client component: "features/admin/Act.tsx#Act". */
 export function clientId(t: unknown): string | null {
   const r = t as Ref | null;
   if (!r || (typeof r !== 'function' && typeof r !== 'object') || r.$$typeof !== CLIENT_REF || typeof r.$$id !== 'string') return null;
   return shortId(r.$$id);
 }
-/** "[project]/web/src/features/admin/Act.tsx#Act" or "file:///…/src/features/admin/Act.tsx#Act" -> "features/admin/Act#Act". */
+/** "[project]/web/src/features/admin/Act.tsx#Act" or "file:///.../src/features/admin/Act.tsx#Act" -> "features/admin/Act.tsx#Act". */
 export function shortId(id: string): string {
   const [file, exp = 'default'] = id.split('#');
-  const rel = (file ?? '').replace(/\\/g, '/').replace(/^.*?\/src\//, '').replace(/\.(tsx|ts|jsx|js|mjs)$/, '').replace(/\/index$/, '');
+  const rel = (file ?? '').replace(/\\/g, '/').replace(/^.*?\/src\//, '');
   return `${rel}#${exp || 'default'}`;
 }
 

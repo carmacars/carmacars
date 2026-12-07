@@ -21,4 +21,4 @@ const Link: Counterpart = ({ p, kids }) => {
   return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [{ marginBottom: space.sm }, pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 };
 Link.inline = (p, kids) => !blocky(p, kids);
-registerClient('components/Link#default', Link);
+registerClient('components/Link.tsx#default', Link);
