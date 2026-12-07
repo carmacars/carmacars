@@ -17,7 +17,7 @@ const ESCALATE: Array<[Escalation, RegExp]> = [
 
 /** Questions the assistant has no rule for (other provinces, one-way, licences from elsewhere, under 18, long terms): a person answers
  *  them, never a half answer from the FAQ, a price or a car list (REQ-835). */
-const OUT_OF_SCOPE = /\b(unlimited|mileage|kilomet\w*|outside (of )?(the )?(city|toronto|ontario|canada|gta)|montreal|quebec|ottawa|vancouver|calgary|new york|nyc|border|one[- ]way|drop(ping)?( it| the car)? off (in|at)|different (city|location)|us licen[sc]e|american|usa|u\.s\.|international|foreign|out of province|from the (us|states|united states)|g2|g1|n1|learner|lease|monthly|long[- ]term|uber|lyft|winter tires?|snow tires?|child seat|baby seat|gps|roadside|toll|407|ticket|fine|under 18|(i'?m|i am|im) 1[0-7]|\b1[0-7] ?(yo|y\/o|years? old))\b/i;
+const OUT_OF_SCOPE = /\b(unlimited|mileage|kilomet\w*|outside (of )?(the )?(city|toronto|ontario|canada|gta)|montreal|quebec|ottawa|vancouver|calgary|new york|nyc|border|one[- ]way|drop(ping)?( it| the car)? off (in|at)|different (city|location)|us licen[sc]e|american (licen[sc]e|license|driver)|usa|u\.s\.|international|foreign|out of province|from the (us|states|united states)|g2|g1|n1|learner|lease|monthly|long[- ]term|uber|lyft|winter tires?|snow tires?|child seat|baby seat|gps|roadside|toll|407|tickets?|speeding fine|parking fine|fines? (for|from)|under (18|21|25)|(i'?m|i am|im) (18|19|20)\b|\b(18|19|20) ?(yo|y\/o|years? old)|(i'?m|i am|im) 1[0-7]|\b1[0-7] ?(yo|y\/o|years? old))\b/i;
 export const needsPerson = (text: string) => OUT_OF_SCOPE.test(text);
 
 export const ESCALATION_WORDS: Record<Escalation, string> = {

@@ -43,7 +43,7 @@ async function handle(req: Request): Promise<Response> {
   if (purpose === 'receipt_read') {
     const o = await ocrRead(image, { psm: 6 });
     const raw = o ? receiptFromOcr(o.text) : null;
-    if (raw && receiptAccepted(raw, { cars: [], categories: [], today: new Date().toISOString().slice(0, 10) })) return NextResponse.json({ ok: true, model: 'ocr', neurons: 0, data: raw });
+    if (raw && receiptAccepted(raw, { cars: [], categories: [], today: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()) })) return NextResponse.json({ ok: true, model: 'ocr', neurons: 0, data: raw });
   }
   let gate: { allowed: boolean; reason?: string; model: string; fallback_model: string | null };
   try { gate = await door(user.id, 'ops_read', 'ai_vision_gate', { purpose }, aal); }

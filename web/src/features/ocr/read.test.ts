@@ -47,7 +47,13 @@ test('a receipt counts only when its amounts add up and a date and vendor were r
 });
 
 test('OCR look-alikes: a $ for the S of a licence number is mapped, a total that does not match its lines is refused', () => {
-  assert.equal(ontarioLicenceFromOcr('$1234-56780-50315\nSMITH,\nJANE ANNE\n2005/03/15\n2029/03/15')?.licence_number, 'S1234-56780-50315');
+  assert.equal(ontarioLicenceFromOcr('$1234-56780-50315\nSMITH,\nJANE ANNE\n2005/03/15\n2024/03/15\n2029/03/15')?.licence_number, 'S1234-56780-50315');
   const ctx = { cars: [], categories: [], today: '2026-12-07' };
   assert.equal(receiptAccepted(receiptFromOcr('ESSO\n2026-12-05\nSUBTOTA 60 00\nHST 7.80\nTOTAL 99.80'), ctx), false);
+});
+
+test('licence expiry: one stray date, a wrong birthday month or an address line goes to the model', () => {
+  assert.equal(ontarioLicenceFromOcr('S1234-56780-50315\nSMITH,\nJANE\n2005/03/15\n2029/03/15'), null);
+  assert.equal(ontarioLicenceFromOcr('S1234-56780-50315\nSMITH,\nJANE\n2005/03/15\n2024/03/15\n2037/03/16'), null);
+  assert.equal(ontarioLicenceFromOcr('S1234-56780-50315\nSMITH,\nJANE\nOAKVILLE\n2005/03/15\n2024/03/15\n2029/03/15'), null);
 });

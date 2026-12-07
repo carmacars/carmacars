@@ -45,14 +45,19 @@ export function ontarioLicenceFromOcr(text: string): LicenceFields | null {
   // the birth date: the date whose YYMMDD matches the number's tail (the month plus 50 on some cards)
   const dob = dates.find((d) => { const mm = Number(d.slice(5, 7)); return dobDigits === `${d.slice(2, 4)}${d.slice(5, 7)}${d.slice(8)}` || dobDigits === `${d.slice(2, 4)}${String(mm + 50).padStart(2, '0')}${d.slice(8)}`; });
   if (!dob) return null;
-  const rest = dates.filter((d) => d !== dob).sort();
-  const expires = rest.length ? rest[rest.length - 1]! : null;
-  const issued = rest.length > 1 ? rest[0]! : null;
+  // Ontario: two more dates (issued, expires), the licence expires on the birthday, and the expiry is after the issue date.
+  // Anything else (one date, a misread year, a stray date) is for the model.
+  const rest = [...new Set(dates.filter((d) => d !== dob))].sort();
+  if (rest.length !== 2) return null;
+  const [issued, expires] = [rest[0]!, rest[1]!];
+  if (expires.slice(5) !== dob.slice(5)) return null;
   // the family name: the capital-letter line with a comma
-  const names = t.split('\n').map((l) => l.trim()).filter((l) => /^[A-Z][A-Z' -]{1,40},?$/.test(l) && !/LICEN|ONTARIO|CLASS|EXPIR|ISSUE|BIRTH|HEIGHT|SEX|COND|CANADA|DRIVER/.test(l));
+  const names = t.split('\n').map((l) => l.trim()).filter((l) => /^[A-Z][A-Z' -]{1,40},?$/.test(l) && !/LICEN|ONTARIO|CLASS|EXPIR|ISSUE|BIRTH|HEIGHT|SEX|COND|CANADA|DRIVER|STREET|AVE|ROAD|DRIVE|BLVD|COURT|CRES|LANE/.test(l));
   // Ontario prints the family name first, with a comma ("SMITH,"); without a comma the first name line is taken
   const last = names.find((n) => n.endsWith(',')) ?? names[0];
   if (!last) return null;
+  // exactly two name lines (family, given): a third line is an address or a label, so the model reads it
+  if (names.length !== 2) return null;
   const first = names.find((n) => n !== last);
   if (!first) return null;
   const check = ontarioCheck(num, last, dob);

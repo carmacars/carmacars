@@ -89,11 +89,13 @@ export function contactIn(text: string): { email?: string; phone?: string } {
   return { ...(e ? { email: e.toLowerCase() } : {}), ...(p ? { phone: p.replace(/[^\d+]/g, '') } : {}) };
 }
 const NAMEWORD = /^[A-Za-zÀ-ÿ'’-]{2,24}$/;
-const NOT_NAME = new Set(['yes', 'no', 'ok', 'okay', 'sure', 'thanks', 'thank', 'hello', 'hi', 'hey', 'please', 'tomorrow', 'today', 'friday', 'monday', 'tuesday', 'wednesday', 'thursday', 'saturday', 'sunday']);
+const NOT_NAME = new Set(['yes', 'no', 'ok', 'okay', 'sure', 'thanks', 'thank', 'hello', 'hi', 'hey', 'please', 'tomorrow', 'today', 'looking', 'for', 'in', 'interested', 'good', 'fine', 'great', 'wondering', 'just', 'trying', 'not', 'a', 'the', 'new', 'here', 'back', 'from', 'to', 'at', 'on', 'next', 'this', 'that', 'also', 'still', 'only', 'ready', 'about', 'with', 'planning', 'needing', 'need', 'want', 'wanting', 'going', 'coming', 'booking', 'friday', 'monday', 'tuesday', 'wednesday', 'thursday', 'saturday', 'sunday']);
 /** A full name: "my name is Maya Chen", "I'm Maya Chen", or a bare "Maya Chen" when the assistant just asked for the name. */
 export function nameIn(text: string, asked: boolean): string | undefined {
   const t = text.replace(EMAIL, ' ').replace(PHONE, ' ').replace(/\s+/g, ' ').trim();
-  const m = t.match(/\b(?:my name is|name is|name's|i am|i'm|im|this is|it's|its)\s+([A-Za-zÀ-ÿ'’-]+(?:\s+[A-Za-zÀ-ÿ'’-]+){0,2})/i)
+  const SOFT = /\b(?:i am|i'm|im|this is|it's|its)\s+([A-Za-zÀ-ÿ'’-]+(?:\s+[A-Za-zÀ-ÿ'’-]+){0,2})/i;
+  const m = t.match(/\b(?:my name is|name is|name's)\s+([A-Za-zÀ-ÿ'’-]+(?:\s+[A-Za-zÀ-ÿ'’-]+){0,2})/i)
+    ?? (asked ? t.match(SOFT) : null)
     ?? t.match(/\bname\s*[:\-]\s*([A-Za-zÀ-ÿ'’-]+(?:\s+[A-Za-zÀ-ÿ'’-]+){0,2})/i);
   const cand = m ? m[1]! : asked ? t.replace(/[,.;]+$/g, '') : '';
   const parts = cand.split(' ').filter(Boolean).filter((w) => !/^(and|my|email|phone|number|is)$/i.test(w));
@@ -202,6 +204,9 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
     if (!slots.name) missing.push('your full name');
     if (!slots.email) missing.push('your email');
     if (!slots.phone) missing.push('your phone number');
+    if (!missing.length && slots.range!.from < f.today) {
+      return { action: 'reply', reply: 'That pickup date has already passed. What pickup and return dates would you like?' };
+    }
     if (!missing.length) {
       return { action: 'start_request', car: slots.car!.slug, pickup_date: slots.range!.from, return_date: slots.range!.to, name: slots.name, email: slots.email, phone: slots.phone };
     }
