@@ -114,6 +114,7 @@ export function Moment({ kind, play, label }: { kind: MomentKind; play: boolean;
   return (
     <Modal transparent visible animationType="none" onRequestClose={() => setOpen(false)}>
       <Animated.View style={[StyleSheet.absoluteFill, s.scrim, { opacity: scrim }]} accessibilityViewIsModal accessibilityLabel={label ?? MOMENT_WORDS[kind]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: color.black, opacity: 0.6 }]} />
         <Animated.View style={[s.mark, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
           <Text style={s.tick}>{kind === 'tier' ? '★' : '✓'}</Text>
         </Animated.View>
@@ -127,7 +128,7 @@ const s = StyleSheet.create({
   radio: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', padding: space.md, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, marginBottom: space.sm, backgroundColor: color.white },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.red },
-  scrim: { backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  scrim: { alignItems: 'center', justifyContent: 'center', padding: space.xl },
   mark: { width: 112, height: 112, borderRadius: 56, borderWidth: 4, borderColor: color.white, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   tick: { color: color.white, fontSize: 56, lineHeight: 64, fontFamily: font.displayHeavy }
 });
