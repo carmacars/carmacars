@@ -1,7 +1,7 @@
--- 99: REQ-792 (migrations 6270, 6271): the owner debit on Airwallex. An owner with an Airwallex mandate (a cst_ consent) is left to the
+-- 99: REQ-792 (migrations 6260, 6261): the owner debit on Airwallex. An owner with an Airwallex mandate (a cst_ consent) is left to the
 -- debit job, which claims, submits and settles through the database; an owner with no Airwallex mandate (none, or a method of the closed
 -- processor) has the invoice collected from the next payout, with no Late Fee, no arrears and no "returned" email (REQ-689, kept).
--- HST on an owner payout is counted once (6271). Fixtures "r792".
+-- HST on an owner payout is counted once (6261). Fixtures "r792".
 select test.suite('99 req792 owner debit on airwallex');
 select test.mk_owner('r792_a');
 select test.mk_vehicle('R792A', 'r792_a', 'managed', 45000, 2500, 3500, date '2026-08-01');
@@ -74,7 +74,7 @@ update owner_payment_methods set status = 'pending' where owner_id = test.id('ow
 select app.owner_debit_setup_failed('cst_r792_n');
 select test.eq('verification failed: the pending method is revoked', (select status from owner_payment_methods where owner_id = test.id('owner:r792_n')), 'revoked');
 
--- 6271: HST on a payout is part of its amount, never added to it
+-- 6261: HST on a payout is part of its amount, never added to it
 select test.eq('no app function still adds the HST of an owner payout to its amount',
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prokind = 'f'
     and (p.prosrc like '%po.amount_cents + po.hst_cents%' or p.prosrc like '%sum(p.amount_cents + p.hst_cents) amt%'

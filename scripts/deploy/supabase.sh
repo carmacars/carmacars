@@ -469,7 +469,7 @@ ses_report() {
   fi
 }
 
-# The automatic monthly owner debit (REQ-792, 6270): sent by the site's job /api/jobs/owner-debit through Airwallex; the hourly
+# The automatic monthly owner debit (REQ-792, 6260): sent by the site's job /api/jobs/owner-debit through Airwallex; the hourly
 # pg_cron job app.owner_debit_fallback moves what the job cannot send to the payout, inside the database: no deploy step.
 
 # Calendar sync (docs/changes/2026-10-19-calendar-sync-recovery-uptime.md): the calendar-sync Edge Function with the

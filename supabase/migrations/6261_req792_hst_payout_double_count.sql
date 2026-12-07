@@ -15,7 +15,7 @@ begin
     execute replace(pg_get_functiondef(r.sig), p_old, p_new);
     v_n := v_n + 1;
   end loop;
-  if v_n = 0 then raise exception '6271: the text to change was not found in any function: %', left(p_old, 160); end if;
+  if v_n = 0 then raise exception '6261: the text to change was not found in any function: %', left(p_old, 160); end if;
   return v_n;
 end $$;
 

@@ -167,14 +167,14 @@ begin
 end $$;
 
 -- ================================================================ 4. the debit job: when it is due, and what it calls
-alter function app.server_jobs_due() rename to server_jobs_due_pre6270;
+alter function app.server_jobs_due() rename to server_jobs_due_pre6260;
 create function app.server_jobs_due() returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   s program_settings := app.settings();
   v_day date := app.local_date(now());
 begin
-  return app.server_jobs_due_pre6270() || jsonb_build_object('owner_debit', s.owner_debit_enabled and (
+  return app.server_jobs_due_pre6260() || jsonb_build_object('owner_debit', s.owner_debit_enabled and (
     exists (select 1 from owner_debit_attempts a where a.immediate and a.status = 'scheduled' and a.method_kind <> 'card' and app.owner_debit_awx(a.owner_id))
     or (app.local_hour(now()) >= s.owner_debit_run_hour and exists (select 1 from owner_debit_attempts a
          where not a.immediate and ((a.status = 'scheduled' and a.debit_on <= v_day) or (a.status = 'submitting' and a.updated_at < now() - interval '30 minutes'))
@@ -183,7 +183,7 @@ begin
          and a.submitted_at < now() - make_interval(hours => s.owner_debit_poll_hours)
          and coalesce(a.last_checked_at, a.submitted_at) < now() - make_interval(hours => s.owner_debit_poll_hours))));
 end $$;
-select pg_temp.copy_grants('app.server_jobs_due()'::regprocedure, 'app.server_jobs_due_pre6270()'::regprocedure);
+select pg_temp.copy_grants('app.server_jobs_due()'::regprocedure, 'app.server_jobs_due_pre6260()'::regprocedure);
 
 create function public.server_owner_debit_claim(p_limit integer default 25) returns jsonb
 language sql security invoker set search_path = public, app as $$ select app.owner_debit_claim(now(), p_limit) $$;
@@ -233,7 +233,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '6270: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '6260: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 

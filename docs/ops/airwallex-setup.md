@@ -85,14 +85,14 @@ from the wallet as the docs say (check the first transfer).
   separately; compare the first imported payout with the bank deposit.
 - Owner pre-authorized debits were Stripe only: Airwallex has no Canadian PAD here, so owners pay by e-Transfer.
 
-## Owner bank debit (REQ-792, migration 6270)
+## Owner bank debit (REQ-792, migration 6260)
 
 Owners set up a pre-authorized debit under Account > Banking: a payment consent (EFT direct debit, Canada) that Airwallex
 verifies with two small deposits and the owner confirms from Airwallex's email. The site job `/api/jobs/owner-debit` (every
 5 minutes when the database says one is due) then debits each invoice on its debit day against the consent, follows it to paid or
 failed (it can take 4 business days to clear), and the database does the rest: a returned debit retries, ends in arrears, and comes
 off the next payout. An owner with no Airwallex consent, or a debit the job cannot send, is collected from the next payout
-(app.owner_debit_fallback, hourly). Stripe-era debit methods were revoked by 6270: each owner sets up a new one.
+(app.owner_debit_fallback, hourly). Stripe-era debit methods were revoked by 6260: each owner sets up a new one.
 
 Owner steps (the owner makes the last click):
 1. Airwallex web app > Payments > Settings > Payment methods: EFT Pre-Authorized Debit (Canada) must be on. The scoped key

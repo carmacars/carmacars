@@ -7275,7 +7275,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-792 Rebuild the owner pre-authorized bank debit on Airwallex
 - Status: done
-- Proof: supabase/migrations/6270_req792_owner_debit_airwallex.sql (fallback, jobs plan, Stripe-era methods revoked), web/src/server/owner-debit-run.ts and web/src/app/api/jobs/owner-debit/route.ts (the job), web/src/server/owner/debit.ts and web/src/features/owner/DebitSetupForm.tsx (Banking set-up), web/src/integrations/payments/airwallex.ts (createDebitConsent, chargeDebit), webhook events payment_consent.* (web/src/server/airwallex-events.ts); 6271 fixes the HST double count on owner payouts
+- Proof: supabase/migrations/6260_req792_owner_debit_airwallex.sql (fallback, jobs plan, Stripe-era methods revoked), web/src/server/owner-debit-run.ts and web/src/app/api/jobs/owner-debit/route.ts (the job), web/src/server/owner/debit.ts and web/src/features/owner/DebitSetupForm.tsx (Banking set-up), web/src/integrations/payments/airwallex.ts (createDebitConsent, chargeDebit), webhook events payment_consent.* (web/src/server/airwallex-events.ts); 6261 fixes the HST double count on owner payouts
 - Test: supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 6
 - Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
