@@ -6,7 +6,7 @@ import { closest, isQuestion, pickAnswer, type Channel, type FaqEntry } from '@/
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
 // answer (the channel on, the sender's answers of the day, a person not already talking with them, the AI switched on); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
-// question go to the server's own model (purpose faq_reply); the database records what was
+// question is picked in plain code (faq.ts pickAnswer, REQ-834, no model); the database records what was
 // done and decides the rest (a text held for the quiet hours, a To do for staff when the model is not sure). The caller
 // sends what comes back on its channel (sendSms, the email reply, the Meta message).
 const SR = { role: 'service_role' as const };
