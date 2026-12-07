@@ -258,8 +258,6 @@
 .ad-cmd__foot { display: flex; flex-wrap: wrap; gap: var(--s-4); margin: 0; padding: var(--s-2) var(--s-4); border-top: 1px solid var(--grey-200); font-size: var(--fs-2xs); color: var(--text-2); }
 .ad-cmd__foot span { display: inline-flex; align-items: center; gap: 0.3em; }
 
-  border-radius: var(--ui-r-card); font-size: var(--fs-sm); font-weight: 500; box-shadow: var(--shadow-float); }
-
 /* ---------------------------------------------------------------- Add a rental, the intro */
 .ad-intro { max-width: 60rem; margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55; }
 .ad-narrow { max-width: 60rem; min-width: 0; }
