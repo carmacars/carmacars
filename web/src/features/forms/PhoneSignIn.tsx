@@ -9,6 +9,7 @@ import { describedBy, Field } from './Field';
 import { Turnstile, freshTurnstileToken } from './Turnstile';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { SIGN_IN } from '@/features/app-words/owner-account';
 // Sign-in by phone (migration 0091): the number, then the 6-digit code from the text (autofilled on phones:
 // autocomplete one-time-code, numeric keypad), then, for a new account without a name on file, the name. Every answer
 // reads the same whether or not the number has an account.
@@ -17,7 +18,7 @@ const RESEND_SECONDS = 60;
 
 export function PhoneCodeInput({ id, value, onChange, error, autoFocus }: { id: string; value: string; onChange: (v: string) => void; error?: string; autoFocus?: boolean }) {
   return (
-    <Field id={id} label="6-digit code" error={error} hint="From the text we just sent. It works for 5 minutes.">
+    <Field id={id} label={SIGN_IN.code} error={error} hint={SIGN_IN.codeHint}>
       <input className="input input--code" id={id} name="code" value={value} autoFocus={autoFocus}
         inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={7} enterKeyHint="go" spellCheck={false}
         aria-invalid={!!error || undefined} aria-describedby={describedBy(id, error, true)}
@@ -28,7 +29,7 @@ export function PhoneCodeInput({ id, value, onChange, error, autoFocus }: { id: 
 
 export function PhoneNumberInput({ id, value, onChange, error, hint }: { id: string; value: string; onChange: (v: string) => void; error?: string; hint?: string }) {
   return (
-    <Field id={id} label="Mobile number" error={error} hint={hint ?? 'Canadian mobile numbers. We text you a 6-digit code.'}>
+    <Field id={id} label={SIGN_IN.mobile} error={error} hint={hint ?? SIGN_IN.hintCa}>
       <input className="input" id={id} name="phone" type="tel" inputMode="tel" autoComplete="tel" value={value} placeholder="647 555 1234"
         aria-invalid={!!error || undefined} aria-describedby={describedBy(id, error, true)} onChange={(e) => onChange(e.target.value)} data-testid="phone-number" />
     </Field>
