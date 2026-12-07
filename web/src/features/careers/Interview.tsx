@@ -3,6 +3,7 @@ import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { renewInterviewAction } from '@/server/actions/interview-renew';
+import { CAREER } from './token-words';
 import {
   AUDIO_BITS, AUDIO_TYPES_PREFERRED, cannotRecordWhy, clock, DEFAULT_ANSWER_SECONDS, LOW_SECONDS, MAX_VIDEO_BYTES, VIDEO_BITS, VIDEO_CONSTRAINTS, VIDEO_TYPES,
   type InterviewView, type NextQuestion
@@ -142,32 +143,32 @@ export function Interview({ token, initial }: { token: string; initial: Intervie
   const alert = msg && <p className={`alert${msg.tone === 'error' ? ' alert--error' : ''}`} role={msg.tone === 'error' ? 'alert' : 'status'} data-testid="iv-msg"><span>{msg.text}</span></p>;
   const mins = total % 60 ? clock(total) : `${total / 60} minute${total === 60 ? '' : 's'}`;
 
-  if (v.state === 'expired') return (<div className="stack-lg" data-testid="iv-expired">{head}<h1 className="d2">This interview link has expired</h1>
+  if (v.state === 'expired') return (<div className="stack-lg" data-testid="iv-expired">{head}<h1 className="d2">{CAREER.expiredTitle}</h1>
     {v.can_renew
-      ? <><p>No problem: open a new link and do the interview now. It takes about 10 minutes{v.answered > 0 ? ', and it picks up where you left off' : ''}.</p>
+      ? <><p>{CAREER.expiredRenew(v.answered > 0)}</p>
           <form action={renewInterviewAction}><input type="hidden" name="token" value={token} />
-            <button className="btn btn--primary btn--lg" type="submit" data-testid="iv-renew">Open a new link and start now</button></form></>
-      : <p>If you still want the role, reply to our email and we will send you a new one.</p>}
-    <p><Link prefetch={false} className="link" href="/careers">Open roles</Link></p></div>);
+            <button className="btn btn--primary btn--lg" type="submit" data-testid="iv-renew">{CAREER.renew}</button></form></>
+      : <p>{CAREER.expiredAsk}</p>}
+    <p><Link prefetch={false} className="link" href="/careers">{CAREER.openRoles}</Link></p></div>);
   if (done) return (<div className="stack-lg" data-testid="iv-done">{head}
-    <h1 className="d2" tabIndex={-1}>Thank you, {v.first_name}. Your interview is done.</h1>
-    <p className="lead">Your answers are scored against the role. We will write to you with the next step within two days.</p>
-    <p className="small muted">You can close this page.</p></div>);
+    <h1 className="d2" tabIndex={-1}>{CAREER.doneTitle(v.first_name)}</h1>
+    <p className="lead">{CAREER.doneLead}</p>
+    <p className="small muted">{CAREER.doneClose}</p></div>);
   if (v.state === 'sent' || v.consent_needed) return (
     <div className="stack-lg" data-testid="iv-intro">
       {head}
-      <h1 className="d2">Your interview, {v.first_name}</h1>
-      <p className="lead">{v.total} questions, about {Math.max(10, Math.round((v.total * total) / 60))} minutes, on video. Do it now or any time before {new Date(v.expires_at).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'America/Toronto' })}.</p>
-      <p data-testid="iv-prescreen">This interview is the pre-screen to our training academy, and the bar is high: give real examples with names, numbers and what you said. Pass it and your training starts right away.</p>
+      <h1 className="d2">{CAREER.introTitle(v.first_name)}</h1>
+      <p className="lead">{CAREER.introLead(v.total, Math.max(10, Math.round((v.total * total) / 60)), new Date(v.expires_at).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'America/Toronto' }))}</p>
+      <p data-testid="iv-prescreen">{CAREER.prescreen}</p>
       <ol className="iv-how">
-        <li>First we check your camera and microphone.</li>
+        <li>{CAREER.stepCheck}</li>
         <li>Each question is shown and read aloud. Then you have {mins} to answer: press <b>Record</b> when you are ready and speak to the camera, as you would on a video call.</li>
         <li>Recording stops by itself when the time is up, and your answer is sent. {allowed > 0 ? `You can record an answer again ${allowed === 1 ? 'once' : `${allowed} times`}.` : 'Each answer is recorded once, so take a moment to think before you press Record.'}</li>
       </ol>
-      <p className="small muted">Find a quiet, well lit place. Some answers get a short follow-up question. If you leave, open the same link to carry on where you stopped.</p>
+      <p className="small muted">{CAREER.quiet}</p>
       <div className="iv-consent" data-testid="iv-consent">
         <p className="small">{v.consent_text} <Link prefetch={false} className="link" href="/privacy">Privacy policy</Link></p>
-        <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="iv-agree" /> <span>I agree to the video recording</span></label>
+        <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="iv-agree" /> <span>{CAREER.agreeVideo}</span></label>
       </div>
       {alert}
       <p><><button type="button" className="btn btn--primary btn--lg" disabled={!agree || starting} onClick={start} data-testid="iv-start" aria-describedby="why-interview-167">{starting ? 'Starting' : 'Start the interview'}</button><WhyDisabled id="why-interview-167" why={((!agree)) ? 'Tick the box to agree first' : null} /></></p>
@@ -183,7 +184,7 @@ export function Interview({ token, initial }: { token: string; initial: Intervie
       {check.state === 'failed'
         ? <><p className="alert alert--error" role="alert" data-testid="iv-check-why"><span>{check.why}</span></p>
           <p className="row"><button type="button" className="btn btn--primary btn--lg" onClick={askDevices} data-testid="iv-check-retry">Try again</button></p>
-          <p className="small muted" data-testid="iv-check-switch">This interview is answered on video only. If it still does not work, switch to another phone, computer or browser and open the same link again: you carry on where you stopped.</p></>
+          <p className="small muted" data-testid="iv-check-switch">{CAREER.videoOnly}</p></>
         : check.state === 'ok'
           ? <>
             <div className="iv-cam"><video ref={live} muted playsInline autoPlay className="iv-video" aria-label="Your camera" data-testid="iv-preview" /></div>

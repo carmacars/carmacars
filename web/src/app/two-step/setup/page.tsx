@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { auth } from '@/lib/auth';
 import { TwoStepSetup } from '@/features/forms/TwoStep';
+import { AUTH } from '@/features/forms/auth-words';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Set up two-step sign-in', path: '/two-step/setup', noindex: true, description: 'Add an authenticator app.' });
@@ -16,8 +17,8 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const has = (await a.mfaFactors()).some((f) => f.verified);
   return (
     <div className="container" style={{ maxWidth: '28rem', paddingBlock: 'var(--s-7)' }}>
-      <h1 className="d2">Set up two-step sign-in</h1>
-      <p className="muted">{has ? 'Two-step sign-in is on for this account. Setting it up again replaces nothing until the new code is checked.' : 'After your password you will type a code from an authenticator app on your phone.'}</p>
+      <h1 className="d2">{AUTH.setupTitle}</h1>
+      <p className="muted">{has ? AUTH.setupOn : AUTH.setupOff}</p>
       <TwoStepSetup next={safe(next)} />
     </div>
   );

@@ -1,11 +1,13 @@
 import { BrandMark } from '@/components/BrandMark';
 import { PortalCardLink } from './PortalCardLink';
 import type { PortalKey, PortalLink } from '@/server/portals';
+import { CHOOSE_PORTAL } from './portal-list';
 
 // "Choose a portal" (0720, the owner's redesign of November 7): the brand mark, then one large card per portal the
 // person has, the one they used last first: an icon, the portal's name, one line of what is there and their role in it.
 // The card is one link (a large tap target on a phone); choosing it remembers the portal for next time (PortalCardLink).
 export { LAST_PORTAL_COOKIE } from './roles';
+export { orderCards } from './portal-list';
 import { LAST_PORTAL_COOKIE } from './roles';
 
 export interface PortalCard extends PortalLink { what: string; role: string; icon: PortalKey }
@@ -19,21 +21,6 @@ const ICONS: Record<PortalKey, React.ReactNode> = {
   account: <path d="M7 4h10v16l-5-3-5 3V4zM10 9h4" />
 };
 
-export const PORTAL_WHAT: Record<PortalKey, string> = {
-  admin: 'Bookings, fleet, owners, money and every setting.',
-  va: 'Your work queue, bookings and the tools of your function.',
-  field: 'Your field jobs: deliveries, returns and inspections.',
-  investor: 'Your statements, payments and updates.',
-  owner: 'Your cars, bookings, statements and payouts.',
-  account: 'Your bookings, documents and receipts.'
-};
-
-/** The cards, the last-used portal first (the rest keep their usual order). */
-export function orderCards(cards: PortalCard[], last: string | null | undefined): PortalCard[] {
-  const i = cards.findIndex((c) => c.key === last);
-  return i > 0 ? [cards[i]!, ...cards.slice(0, i), ...cards.slice(i + 1)] : cards;
-}
-
 export function PortalChooser({ cards, email, last, banner, footer }: { cards: PortalCard[]; email: string; last: string | null; banner?: React.ReactNode; footer?: React.ReactNode }) {
   return (
     <div className="cp" data-testid="choose-portal-page">
@@ -41,8 +28,8 @@ export function PortalChooser({ cards, email, last, banner, footer }: { cards: P
         <div className="cp__brand"><BrandMark size={44} /><span className="cp__word">CarmaCars</span></div>
         {banner}
         <header className="cp__head">
-          <h1 className="d2">Choose a portal</h1>
-          <p className="muted">Signed in as <b data-testid="account-email">{email}</b></p>
+          <h1 className="d2">{CHOOSE_PORTAL.title}</h1>
+          <p className="muted">{CHOOSE_PORTAL.signedInAs} <b data-testid="account-email">{email}</b></p>
         </header>
         <ul className="cp__list" data-testid="choose-portal">
           {cards.map((c) => (
@@ -52,7 +39,7 @@ export function PortalChooser({ cards, email, last, banner, footer }: { cards: P
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ICONS[c.icon]}</svg>
                 </span>
                 <span className="cp-card__body">
-                  <span className="cp-card__name">{c.label}{c.key === last && <span className="cp-card__last">Last used</span>}</span>
+                  <span className="cp-card__name">{c.label}{c.key === last && <span className="cp-card__last">{CHOOSE_PORTAL.lastUsed}</span>}</span>
                   <span className="cp-card__what">{c.what}</span>
                   <span className="cp-card__role">{c.role}</span>
                 </span>

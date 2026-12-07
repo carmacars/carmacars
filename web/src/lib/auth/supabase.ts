@@ -69,11 +69,11 @@ function failure(e: { message?: string; code?: string; status?: number } | null 
 }
 
 // Supabase Auth over plain HTTP, for the calls that need no session (no client, no cookies written).
-async function gotrue(path: string, body: unknown, opts: { service?: boolean; query?: Record<string, string>; method?: string } = {}) {
+async function gotrue(path: string, body: unknown, opts: { service?: boolean; query?: Record<string, string>; method?: string; bearer?: string } = {}) {
   const url = new URL(`${required('NEXT_PUBLIC_SUPABASE_URL').replace(/\/$/, '')}/auth/v1${path}`);
   for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
   const key = opts.service ? required('SUPABASE_SERVICE_ROLE_KEY') : required('NEXT_PUBLIC_SUPABASE_ANON_KEY');
-  const r = await fetch(url, { method: opts.method ?? 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+  const r = await fetch(url, { method: opts.method ?? 'POST', headers: { apikey: key, authorization: `Bearer ${opts.bearer ?? key}`, 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await r.text();
   let data: Record<string, unknown> = {};
@@ -215,8 +215,11 @@ export function supabaseAuth(): AuthAdapter {
       await gotrue(`/admin/users/${encodeURIComponent(userId)}`, undefined, { service: true, method: 'DELETE' }).catch(() => undefined);
     },
     async updatePassword(password) {
-      const s = await supabaseServer();
-      const { data, error } = await s.auth.updateUser({ password });
+      // the native app (REQ-844): the password link's session is its bearer token, not a cookie
+      const bearer = mobileToken();
+      const { data, error } = bearer
+        ? await gotrue('/user', { password }, { bearer, method: 'PUT' }).then((r) => ({ data: { user: r.ok ? (r.data as { id: string; email?: string }) : null }, error: r.err }))
+        : await (await supabaseServer()).auth.updateUser({ password });
       if (error || !data.user) {
         if (/same.*password|different from the old/i.test(error?.message ?? '')) return { ok: false, message: 'Choose a password different from the one you had.' };
         if (/weak|at least|characters/i.test(error?.message ?? '')) return { ok: false, message: error!.message };
