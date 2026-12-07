@@ -3,7 +3,7 @@ import { VinScan } from '@/features/vin/VinScan';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { InsurerSelect } from '@/features/insurers/InsurerSelect';
-import { agreementFill, agreementOverride, agreementRegenerate, agreementResend, disputePackBuild } from '@/server/actions/agreements';
+import { agreementFill, agreementMarkSignedScreenshot, agreementOverride, agreementRegenerate, agreementResend, disputePackBuild } from '@/server/actions/agreements';
 import { TypedInput } from '@/components/DateInput';
 import { MoreMenu, ToolItem, useTool } from '@/features/admin/MoreMenu';
 
@@ -181,5 +181,26 @@ export function AgreementEditAll({ booking, current, refresh, isAdmin }: { booki
       <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="agreement-edit-save">{pending ? 'Saving' : 'Save the agreement'}</button>
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setVals(init); setOpen(false); setMsg(null); }}>Cancel</button></div>
     </div>
+  );
+}
+
+// REQ-838 (6263): an Admin marks the renter's agreement signed from the renter's screenshot (the signing page failed, or
+// they sent the signed agreement). The screenshot is kept as evidence; nothing is sent to the renter.
+export function MarkSignedFromScreenshot({ booking, refresh }: { booking: string; refresh: string[] }) {
+  const router = useRouter();
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <details data-testid="mark-signed-screenshot"><summary className="link small">Mark signed from the renter&apos;s screenshot (Admin)</summary>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); fd.set('booking', booking); fd.set('refresh', refresh.join(','));
+        start(async () => { const r = await agreementMarkSignedScreenshot(fd); setMsg(r.ok ? { ok: true, text: 'Marked signed. The screenshot is on the booking\'s history; nothing was sent to the renter.' } : { ok: false, text: r.message }); if (r.ok) router.refresh(); }); }}>
+        <p className="xs muted">Only when the renter showed the signed agreement, or the signing page failing, in a screenshot. It is kept with your name and the date.</p>
+        <label className="field" style={{ margin: 0 }}><span className="label">The screenshot</span><input className="input" type="file" name="screenshot" accept="image/png,image/jpeg" required data-testid="mark-signed-file" /></label>
+        <label className="field" style={{ margin: 0 }}><span className="label">What it shows</span><input className="input" name="note" value={note} minLength={5} onChange={(e) => setNote(e.target.value)} data-testid="mark-signed-note" /></label>
+        {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+        <div><button className="btn btn--ghost btn--sm" type="submit" disabled={pending || note.trim().length < 5} data-testid="mark-signed-submit">{pending ? 'Saving' : 'Mark signed'}</button></div>
+      </form>
+    </details>
   );
 }

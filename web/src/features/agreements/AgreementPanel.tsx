@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { when } from '@/features/agreement/model';
-import { AgreementActions, AgreementEditAll, MissingFields, type AgreementCurrent, type Missing } from './AgreementActions';
+import { AgreementActions, AgreementEditAll, MarkSignedFromScreenshot, MissingFields, type AgreementCurrent, type Missing } from './AgreementActions';
 import { AgreementWording, type WordingChange } from './AgreementWording';
 import { CLAUSES, standardText } from '@/features/agreement/wording';
 import { blindSpotBoxes } from './BlindSpotBoxes';
@@ -84,6 +84,7 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
         {bsBoxes && <ToolPane id="blindspot"><BlindSpotBoxesForm booking={s.booking_id} boxes={bsBoxes.boxes} log={bsBoxes.log} refresh={refresh} /></ToolPane>}
         <AgreementActions booking={s.booking_id} refresh={refresh} waiting={!!s.waiting} finance={finance || s.is_admin} disputes={s.disputes} docBase={openDocs ? docBase : ''}
           edit={!!s.current} wording={!!s.wording?.is_admin} blindspot={!!bsBoxes} />
+        {s.is_admin && ['pending_payment', 'confirmed'].includes(s.status) && <MarkSignedFromScreenshot booking={s.booking_id} refresh={refresh} />}
         {pack && (pack.pack ? <DisputePack v={pack} refresh={refresh} docBase={openDocs ? docBase : ''} />
           : <details data-testid="dispute-pack-closed"><summary className="link small">Dispute evidence pack (deadline, IDs)</summary><DisputePack v={pack} refresh={refresh} docBase={openDocs ? docBase : ''} /></details>)}
         </div></details>
