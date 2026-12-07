@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { useApp } from '@/app-state';
 import { TAB_LABEL, tabsFor, type Tab } from '@/logic/roles';
 import { color, font } from '@/theme';
+import { useChosenPortal } from '@/ui/auth/portal-choice';
 
 // One app for every role: the tabs are the parts this account holds (src/logic/roles.ts). A tab the account does not
 // hold is not there at all (href: null), and the database refuses its data anyway.
@@ -12,7 +13,7 @@ const ALL: Tab[] = ['home', 'field', 'inbox', 'leads', 'owner', 'explore', 'trip
 
 export default function TabsLayout() {
   const { me } = useApp();
-  const mine = tabsFor(me?.roles ?? null);
+  const mine = tabsFor(me?.roles ?? null, useChosenPortal(me?.user.id));
   return (
     <Tabs screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display },
       tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line }, tabBarLabelStyle: { fontSize: 12, fontFamily: font.semi } }}>

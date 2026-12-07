@@ -19,6 +19,16 @@ export const PORTAL_WHAT: Record<PortalKey, string> = {
   account: 'Your bookings, documents and receipts.'
 };
 
+/** Each portal's line icon (24 by 24, stroked), drawn by the web cards and the app's. */
+export const PORTAL_ICON: Record<PortalKey, string> = {
+  admin: 'M12 3l7 3v5c0 4.5-3 8.3-7 9.5-4-1.2-7-5-7-9.5V6l7-3zM9 12l2 2 4-4',
+  va: 'M4 7h16v12H4zM9 7V5h6v2M4 12h16',
+  field: 'M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21zM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  investor: 'M4 19h16M6 16V11M10 16V7M14 16v-5M18 16V5',
+  owner: 'M5 16h14l-1.4-5.2A2 2 0 0 0 15.7 9H8.3a2 2 0 0 0-1.9 1.8L5 16zM5 16v2.5M19 16v2.5M8 13h.01M16 13h.01',
+  account: 'M7 4h10v16l-5-3-5 3V4zM10 9h4'
+};
+
 /** Every portal the person has, in this order: Admin, staff (every function, field work included), investor, owner, rentals
  *  (never for an Admin). */
 export function portalsFor(r: PortalRoles): PortalLink[] {
