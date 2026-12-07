@@ -16,7 +16,7 @@ import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate, useGatePassed } from '@/features/phone-gate/usePhoneGate';
 import { RequestNotice } from '@/features/booking/RequestNotice';
 import { BookChoice, useInstantOffer, type BookHow } from '@/features/booking/BookChoice';
-import { BOOKING as W } from './car-copy';
+import { BOOKING as W } from './booking-copy';
 
 export interface CarBookingProps {
   vehicleId: string; slug: string; name: string; deliveryFee: number; pickupFee: number;
@@ -235,11 +235,11 @@ export function BookBar({ name, daily, slug }: { name: string; daily: number; sl
       <div className="wrap bookbar__in">
         <div className="bookbar__car"><b>{name}</b></div>
         <div className="bookbar__price">
-          {ready ? <Tween className="num" cents={state.total!} /> : <b className="num">{`From ${money(daily)}`}</b>}
-          <span className="xs muted">{ready ? `${state.days} ${state.days === 1 ? 'day' : 'days'}, ${shortDate(state.from).split(', ')[1]} to ${shortDate(state.to).split(', ')[1]}, with HST` : 'a day. Pick dates for a total'}</span>
+          {ready ? <Tween className="num" cents={state.total!} /> : <b className="num">{W.barFrom(money(daily))}</b>}
+          <span className="xs muted">{ready ? `${state.days} ${state.days === 1 ? 'day' : 'days'}, ${shortDate(state.from).split(', ')[1]} to ${shortDate(state.to).split(', ')[1]}, with HST` : W.barPick}</span>
         </div>
-        <a className="btn btn--quiet btn--sm bookbar__dates" href="#dates">Change dates</a>
-        <Link className="btn btn--primary" href={state.href}>{state.href.includes('how=instant') ? 'Book instantly' : 'Request to book'}</Link>
+        <a className="btn btn--quiet btn--sm bookbar__dates" href="#dates">{W.changeDates}</a>
+        <Link className="btn btn--primary" href={state.href}>{state.href.includes('how=instant') ? W.instant : W.request}</Link>
       </div>
     </div>
   );

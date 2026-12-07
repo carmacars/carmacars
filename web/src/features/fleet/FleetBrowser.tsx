@@ -15,8 +15,8 @@ import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity'
 // The fleet (docs/blueprint/01-public-site.md 4.2, prototype fleet page). The list of cars is in the
 // static HTML; filters apply in the browser, and chosen dates ask public.search_available which cars
 // are free for the whole stretch, with the rental charge from the database.
-type Avail = { vehicle_id: string; billable_days: number; rental_charge_cents: number; total_cents: number };
 import { FLEET as W, SEATS, SORTS, TRANS } from './fleet-copy';
+import { fleetRows, priceRange, type Avail } from './fleet-filter';
 
 type Props = { cars: CarRow[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null };
 
@@ -34,8 +34,7 @@ export function FleetBrowser(props: Props) {
 function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p: URLSearchParams; sync: boolean }) {
   const router = useRouter();
   const today = torontoToday();
-  const prices = cars.map((c) => c.daily_rate_cents / 100);
-  const minP = Math.floor(Math.min(...prices) / 10) * 10; const maxP = Math.ceil(Math.max(...prices) / 10) * 10;
+  const { minP, maxP } = priceRange(cars);
 
   const [dates, setDates] = useState(() => {
     const f = p.get('from'); const t = p.get('to');
@@ -153,32 +152,9 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     return () => { window.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf); };
   }, []);
 
-  const rows = useMemo(() => {
-    const list = cars.map((c, i) => {
-      let ok = true;
-      if (cls.length && !cls.some((k) => c.classes.includes(k))) ok = false;
-      const st = c.seats ?? 0;
-      if (seats === '2' && st !== 2) ok = false; if (seats === '5' && st < 5) ok = false; if (seats === '7' && st < 7) ok = false;
-      if (trans !== 'any' && c.transmission !== trans) ok = false;
-      if (inst && !c.instant_book) ok = false;
-      if (make && makeOf(c) !== make) ok = false;
-      if (modelOk && famOf(c).model !== modelOk) ok = false;
-      if (col.length && !col.includes(colourOf(c))) ok = false;
-      if (c.daily_rate_cents / 100 > max) ok = false;
-      if (words.length) { const hay = [c.year, c.make, c.model, c.trim, c.body_style, c.fuel, ...c.classes.map((k) => labels[k] ?? k)].join(' ').toLowerCase(); if (!words.every((w) => hay.includes(w))) ok = false; }
-      const a = avail?.get(c.vehicle_id);
-      const busy = ok && hasDates && avail !== null && !a;
-      const sortPrice = a ? a.rental_charge_cents : c.daily_rate_cents;
-      return { c, i, ok, busy, a, sortPrice };
-    });
-    const by: Record<string, (x: typeof list[number], y: typeof list[number]) => number> = {
-      'price-asc': (x, y) => x.sortPrice - y.sortPrice, 'price-desc': (x, y) => y.sortPrice - x.sortPrice,
-      name: (x, y) => `${x.c.make} ${x.c.model}`.localeCompare(`${y.c.make} ${y.c.model}`),
-      seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => x.i - y.i
-    };
-    // real cars always before the sample cars (0104), whatever the sort
-    return list.sort((x, y) => Number(x.busy) - Number(y.busy) || Number(!!x.c.is_sample) - Number(!!y.c.is_sample) || (by[sort] ?? by.featured!)(x, y));
-  }, [cars, cls, seats, trans, inst, make, modelOk, col, max, avail, hasDates, sort, words, labels]);
+  const rows = useMemo(() => fleetRows(cars, { cls, seats, trans, inst, make, model: modelOk, col, maxDollars: max, words },
+    { avail, hasDates, sort, labels, makeOf, familyOf: (c) => famOf(c).model, colourOf }),
+  [cars, cls, seats, trans, inst, make, modelOk, col, max, avail, hasDates, sort, words, labels]);
 
   const shown = rows.filter((r) => r.ok && (!r.busy || showBooked));
   const free = shown.filter((r) => !r.busy).length;

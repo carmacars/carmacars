@@ -4,6 +4,7 @@ import Link from '@/components/Link';
 import { useEffect, useState } from 'react';
 import { instantOffer } from '@/server/actions/booking';
 import { instantWhyNot, type BookHow } from './book-choice-rules';
+import { CHOICE as W } from '@/features/car/booking-copy';
 export type { BookHow };
 
 // r50 (3900): the renter chooses how to book, on the car page and in the booking flow: Book instantly (pay now and it is
@@ -49,19 +50,18 @@ export function BookChoice({ value, onChange, canBookNow, cardsOn, carOk = true,
   const name = `${idPrefix}-how`;
   return (
     <fieldset className="bkc stack" data-testid={`${idPrefix}-book-choice`}>
-      <legend className="label">How do you want to book?</legend>
+      <legend className="label">{W.legend}</legend>
       <label className="option bkc__opt" data-testid={`${idPrefix}-how-request`}>
         <input type="radio" name={name} value="request" checked={value === 'request'} onChange={() => onChange('request')} />
-        <span className="option__title">Request to book</span>
-        <span className="option__body">No charge now. We check the car and send you a pay link or an offer to approve.</span>
+        <span className="option__title">{W.request}</span>
+        <span className="option__body">{W.requestBody}</span>
       </label>
       <label className={`option bkc__opt${why ? ' is-off' : ''}`} data-testid={`${idPrefix}-how-instant`}>
         <input type="radio" name={name} value="instant" checked={value === 'instant' && !why} disabled={!!why} onChange={() => onChange('instant')} aria-describedby={`${name}-i`} />
-        <span className="option__title">Book instantly</span>
+        <span className="option__title">{W.instant}</span>
         <span className="option__body" id={`${name}-i`}>{why
-          ? <>{why}{!canBookNow && <> <Link prefetch={false} className="link" href="/account/rewards">Rewards</Link></>}</>
-          : cardsOn ? 'Pay now and the car is yours: confirmed at the website price.'
-            : 'Pay now by Interac e-Transfer (card payments are paused): confirmed once we see it.'}</span>
+          ? <>{why}{!canBookNow && <> <Link prefetch={false} className="link" href="/account/rewards">{W.rewards}</Link></>}</>
+          : cardsOn ? W.cardsOn : W.cardsOff}</span>
       </label>
     </fieldset>
   );
