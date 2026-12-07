@@ -54,4 +54,4 @@ create function public.server_ai_spend() returns jsonb
 language sql volatile security definer set search_path = public, app, pg_temp as $$ select app.ai_spend() $$;
 
 revoke all on function app.ai_spend(timestamptz), public.server_ai_spend() from public, anon, authenticated;
-grant execute on function public.server_ai_spend() to service_role;
+grant execute on function public.server_ai_spend(), app.ai_spend(timestamptz) to service_role;
