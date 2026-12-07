@@ -7,7 +7,7 @@ import { gmailConfirmation, parseMime, parseTuroEmail, plainAddress, redact, typ
 // Turo by email (migrations 0063, 0088). Turo emails arrive here as raw MIME: from an Apps Script in rent@'s Gmail
 // (scripts/turo-gmail.gs, its own token, this route only) or from the Worker's email handler (custom-worker.ts,
 // trips@in.carmacars.ca, the jobs' token). The email is read in memory (web/src/features/turo/email.ts and match.ts:
-// rules only since REQ-834; the car scored on every active real car with what was learned) and only the parsed fields go to the database (app.turo_email_receive, which
+// rules only since REQ-835; the car scored on every active real car with what was learned) and only the parsed fields go to the database (app.turo_email_receive, which
 // learns the car's Turo identifiers and keeps the guest). The message itself is never stored.
 export const dynamic = 'force-dynamic';
 const SR = { role: 'service_role' as const };
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   const keys = (await rpc('turo_match_keys', {}, SR)) as unknown as Keys;
   const cars = keys.cars ?? [];
   const p = parseTuroEmail(m, cars, new Date(), keys.trips ?? []);
-  // REQ-834: rules only. A Turo email the rules cannot finish, or a car they cannot tell apart, goes to staff ("Which car is this?").
+  // REQ-835: rules only. A Turo email the rules cannot finish, or a car they cannot tell apart, goes to staff ("Which car is this?").
   const method = 'rules';
   const neurons = 0;
   const r = await rpc('turo_email_receive', { p: {

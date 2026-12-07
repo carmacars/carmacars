@@ -37,7 +37,7 @@ export async function staffNote(token: string, note: string): Promise<void> {
 export async function answer(token: string, st: VisitorMessageState, text: string): Promise<AgentResult> {
   const facts = await chatFacts();
   const t0 = Date.now();
-  // REQ-834: no model. The planner is plain code (features/chat/rules.ts); the price tools and the reply rules are unchanged.
+  // REQ-835: no model. The planner is plain code (features/chat/rules.ts); the price tools and the reply rules are unchanged.
   const result = await runAgent({
     facts,
     plan: planStep,

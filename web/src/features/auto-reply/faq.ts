@@ -1,4 +1,4 @@
-// Auto-replies (release 36, migration 2110; plain code since REQ-834): the pure part. A question that came in by text, email,
+// Auto-replies (release 36, migration 2110; plain code since REQ-835): the pure part. A question that came in by text, email,
 // WhatsApp, Messenger or Instagram is answered only from the site's FAQ (the FAQ page's questions and answers with their
 // {{tokens}} filled, and the owners' FAQ). pickAnswer chooses the entry that clearly answers it; anything it is not sure of
 // goes to staff. Nothing here calls the database (server/auto-reply.ts does).
@@ -72,7 +72,7 @@ export function replyMime(o: { from: string; to: string; subject: string; text: 
   ].join('\r\n');
 }
 
-/** REQ-834: the FAQ entry that answers a question, chosen in plain code (no model). An entry answers it only when it clearly
+/** REQ-835: the FAQ entry that answers a question, chosen in plain code (no model). An entry answers it only when it clearly
  *  leads: at least half of the question's meaningful words are in the entry, it scores at least 3, and the next entry
  *  scores at least 2 less. Anything else is "not sure" and goes to staff. The answer is the entry's own text. */
 export function pickAnswer(question: string, faq: FaqEntry[], channel: Channel): ModelAnswer {

@@ -71,7 +71,7 @@ function rotate90(lum: Uint8ClampedArray, w: number, h: number): Uint8ClampedArr
 }
 
 /** The PDF417 text on the photo, or null. Tries 2400, 1600 and 1000 pixels, each turned 0, 90, 180 and 270 degrees (a photo taken
- *  upright or upside down, REQ-834: the barcode read is the licence check, so it gets every plain-code attempt before a model). */
+ *  upright or upside down, REQ-835: the barcode read is the licence check, so it gets every plain-code attempt before a model). */
 export function readPdf417(img: Rgba): string | null {
   const hints = new Map<ZX.DecodeHintType, unknown>([[DecodeHintType.TRY_HARDER, true]]);
   const reader = new PDF417Reader();

@@ -33,9 +33,9 @@ export interface SearchRow { slug: string; make: string; model: string; vehicle_
 export interface Usage { inputTokens: number; outputTokens: number; neurons: number }
 export type ModelCall = (system: string, prompt: string) => Promise<{ ok: true; data: Step; usage: Usage; model: string } | { ok: false; reason: string; message: string; usage?: Usage }>;
 export interface AgentDeps {
-  /** The model (tests only since REQ-834): when absent, `plan` chooses each step. */
+  /** The model (tests only since REQ-835): when absent, `plan` chooses each step. */
   model?: ModelCall;
-  /** REQ-834: the step chosen in plain code (rules.ts planStep), given what the tools returned this turn. */
+  /** REQ-835: the step chosen in plain code (rules.ts planStep), given what the tools returned this turn. */
   plan?: (f: ChatFacts, input: AgentInput, tools: { quote?: { car: FleetCar; q: QuoteResult; from: string; to: string }; quoteFailed?: { car: FleetCar; message: string }; rows?: { rows: SearchRow[]; from: string; to: string } }) => Step;
   facts: ChatFacts;
   quote(vehicleId: string, pickupIso: string, returnIso: string): Promise<QuoteResult>;

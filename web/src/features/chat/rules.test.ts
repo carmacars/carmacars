@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
 import { datesIn, planStep, rangeIn } from './rules.ts';
 
-// REQ-834: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
+// REQ-835: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
 const FACTS: ChatFacts = {
   today: '2026-10-19', weekday: 'Monday',
   site: { brand: 'CarmaCars', city: 'Toronto', hours: 'Open 24 hours', reply: 'within 2 hours' },

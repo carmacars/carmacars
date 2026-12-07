@@ -15,7 +15,7 @@ test('the closest entries share the question\'s words; nothing for small talk', 
   assert.deepEqual(words('Deposits, please'), ['deposit']);
 });
 
-test('REQ-834: plain code picks the FAQ entry that clearly answers, else not sure', () => {
+test('REQ-835: plain code picks the FAQ entry that clearly answers, else not sure', () => {
   const a = pickAnswer('How old must I be to rent a car?', FAQ, 'email');
   assert.deepEqual(a.faq, ['f1']);
   assert.equal(a.confident, true);

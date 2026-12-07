@@ -1,4 +1,4 @@
-# AI inventory (REQ-834, Dec 7 2026)
+# AI inventory (REQ-835, Dec 7 2026)
 
 Rule: code first. A model runs only where plain code cannot do the job. Only the server's own model exists (REQ-732).
 
