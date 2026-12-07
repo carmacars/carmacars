@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (!/^data:image\/jpeg;base64,/.test(image) || image.length > MAX) return NextResponse.json({ ok: false, message: 'Send a small JPEG.' }, { status: 400, headers: H });
   // REQ-835: the server's OCR first (one plate of an Ontario shape in the text), else the model
   const o = await ocrRead(image, { psm: 11 });
-  const coded = o ? plateFromOcr(o.text) : null;
+  const coded = o && o.conf >= 85 ? plateFromOcr(o.text) : null; // a misread O/0 or B/8 is still a valid shape, so only a sure read counts
   if (coded) return NextResponse.json({ ok: true, plate: coded }, { headers: H });
   let gate: { allowed: boolean; model?: string; fallback_model?: string | null };
   try { gate = await door(user.id, 'ops_read', 'old_photo_plate_gate', {}); } catch { return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403, headers: H }); }

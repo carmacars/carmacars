@@ -16,12 +16,15 @@ http.createServer(async (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (req.method === 'GET') return send(200, { ok: true });
   if (req.method !== 'POST' || u.pathname !== '/ocr') return send(404, { error: 'not found' });
+  // the body is read first, with a 15 s limit, and only then does the request take a slot: a slow upload never holds one
+  let chunks = [], n = 0;
+  const cut = setTimeout(() => req.destroy(), 15000);
+  try { for await (const c of req) { n += c.length; if (n > MAX) { clearTimeout(cut); return send(413, { error: 'too large' }); } chunks.push(c); } }
+  catch { return; } finally { clearTimeout(cut); }
   if (busy >= SLOTS) return send(503, { error: 'busy' });
   busy++;
   let dir;
   try {
-    const chunks = []; let n = 0;
-    for await (const c of req) { n += c.length; if (n > MAX) return send(413, { error: 'too large' }); chunks.push(c); }
     dir = await mkdtemp(join(tmpdir(), 'ocr-'));
     const f = join(dir, 'in');
     await writeFile(f, Buffer.concat(chunks));
