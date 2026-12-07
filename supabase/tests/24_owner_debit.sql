@@ -62,12 +62,12 @@ select test.eq('notice day: the invoices carry the debit day',
 select test.eq('notice day: the owner_debit_notice email is queued for Olga',
   (select count(*) from app_events e join owner_debit_notices n on n.id = e.entity_id where e.code = 'owner_debit_notice' and n.owner_id = test.id('owner:od_olga')), 1::bigint);
 select test.eq('no mandate: nothing is scheduled for Nina', (select count(*) from owner_debit_attempts where owner_id = test.id('owner:od_nina')), 0::bigint);
-select test.eq('no mandate: the notice is recorded as missing, no set-up email (REQ-689, 6050: no debit can be set up until Airwallex), an Admin gets the exception and a task',
+select test.eq('no mandate: the notice is recorded as missing, Nina is asked to set up banking (REQ-792, 6270: the set-up is on Airwallex again), an Admin gets the exception and a task',
   (select n.mandate_missing || '/' ||
           (select count(*) from app_events e where e.entity_id = n.id and e.code = 'owner_debit_setup_needed') || '/' ||
           (select count(*) from app_events e where e.entity_id = n.id and e.code = 'staff_owner_debit_exception') || '/' ||
           (select count(*) from tasks t where t.owner_id = n.owner_id and t.task_type = 'owner_debit_no_mandate' and t.status = 'open')
-     from owner_debit_notices n where n.owner_id = test.id('owner:od_nina')), 'true/0/1/1');
+     from owner_debit_notices n where n.owner_id = test.id('owner:od_nina')), 'true/1/1/1');
 select test.eq('run log: the notice run counts the notices, the owners without a mandate and the scheduled debits (every owner of this database)',
   (select notices_sent >= 1 and no_mandate >= 1 and scheduled >= 2 and status = 'succeeded' from owner_debit_runs where run_on = '2027-01-05' and kind = 'notice'), true);
 -- from here on only Olga and Nina are debited (the other owners of this database are paused)
@@ -80,9 +80,9 @@ select test.eq('emails: the notice carries the invoices, the total and the accou
 select test.eq('emails: the monthly invoice says it will be debited, and when',
   (select payload ->> 'bank_last4' like 'By pre-authorized debit on Fri, Jan 15, 2027 from your account ending 6789%' from notification_outbox
     where code = 'owner_fee_invoice' and entity_id = test.odv('iA') limit 1), true);
-select test.eq('emails: Nina is not asked to set up banking (REQ-689, 6050)',
-  (select count(*) from notification_outbox o join owner_debit_notices n on n.id = o.entity_id
-    where o.code = 'owner_debit_setup_needed' and n.owner_id = test.id('owner:od_nina')), 0::bigint);
+select test.eq('emails: Nina is asked to set up banking, with her invoice listed',
+  (select (o.payload ->> 'debit_date') || '/' || jsonb_array_length(o.payload -> 'debit_items') from notification_outbox o join owner_debit_notices n on n.id = o.entity_id
+    where o.code = 'owner_debit_setup_needed' and n.owner_id = test.id('owner:od_nina')), 'Fri, Jan 15, 2027/1');
 select test.throws('schedule: a debit closer than the notice days is refused',
   format('select app.owner_debit_schedule(%L, %L::date, null, null, %L::date)', test.id('owner:od_olga'), '2027-01-15', '2027-01-08'), 'needs its notice 10 days before');
 

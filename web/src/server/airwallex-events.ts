@@ -8,6 +8,7 @@
 //   refund.succeeded / failed (received and processing wait for these)       -> the refund settles or fails
 //   dispute.* (object: dispute_id, dispute_amount, status, stage)             -> the dispute is recorded and kept current
 //   payment_link.paid                                                         -> the payment of an Airwallex payment link
+//   payment_consent.verified / verification_failed / disabled                 -> the owner's pre-authorized debit (REQ-792)
 type Obj = Record<string, unknown>;
 const s = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -19,6 +20,7 @@ export type AirwallexStep =
   | { do: 'refund'; p: { refund_id: string | null; status: 'succeeded' | 'failed' | 'pending'; amount_cents: number | null; intent_id: string | null; site_refund_id: string | null; failure_reason: string | null } }
   | { do: 'dispute'; p: { dispute_id: string | null; status: string; amount_cents: number | null; reason: string | null; intent_id: string | null; evidence_due_at: string | null } }
   | { do: 'link_paid'; link: string; intent: string | null }
+  | { do: 'consent'; consent: string }
   | { do: 'ignore' };
 
 const INTENT_TYPES: Record<string, string> = {
@@ -65,6 +67,8 @@ export function airwallexStep(name: string, o: Obj): AirwallexStep {
     return { do: 'dispute', p: { dispute_id: s(o.dispute_id) ?? s(o.id), status: DISPUTE_BY_EVENT[ev] ?? disputeStatus(s(o.status)), amount_cents: centsOf(o.dispute_amount ?? o.amount),
       reason: s(o.dispute_reason_type) ?? s(o.dispute_original_reason_code), intent_id: s(o.payment_intent_id), evidence_due_at: s(o.due_at) ?? s(o.respond_by) } };
   }
+  // REQ-792: the owner's debit consent was verified, failed its verification or was disabled: the consent is read again
+  if (/^payment_consent\.(verified|verification_failed|disabled)$/.test(name) && s(o.id)) return { do: 'consent', consent: String(o.id) };
   if (name === 'payment_link.paid' && s(o.id)) return { do: 'link_paid', link: String(o.id), intent: s(o.latest_successful_payment_intent_id) };
   return { do: 'ignore' };
 }
@@ -74,4 +78,5 @@ export const AIRWALLEX_EVENTS = ['payment_intent.capture_required', 'payment_int
   'payment_intent.customer_action_required', 'payment_attempt.expired', 'refund.received', 'refund.processing', 'refund.succeeded', 'refund.failed',
   'dispute.accepted', 'dispute.dispute_received_by_merchant', 'dispute.dispute_responded_by_merchant', 'dispute.dispute_reversed', 'dispute.lost',
   'dispute.pre_chargeback_accepted', 'dispute.pre_chargeback_received_by_merchant', 'dispute.rfi_received_by_merchant', 'dispute.rfi_responded_by_merchant',
-  'dispute.won', 'dispute.pre_arbitration_received_by_merchant', 'dispute.arbitration_escalate_received_by_merchant', 'payment_link.paid'] as const;
+  'dispute.won', 'dispute.pre_arbitration_received_by_merchant', 'dispute.arbitration_escalate_received_by_merchant', 'payment_link.paid',
+  'payment_consent.verified', 'payment_consent.verification_failed', 'payment_consent.disabled'] as const;

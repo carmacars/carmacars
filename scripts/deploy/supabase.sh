@@ -469,8 +469,8 @@ ses_report() {
   fi
 }
 
-# The automatic monthly owner debit: REQ-689 removed the Stripe Edge Function. Until it is rebuilt on Airwallex, the
-# hourly pg_cron job runs app.owner_debit_no_processor (migration 6050) inside the database: no deploy step.
+# The automatic monthly owner debit (REQ-792, 6270): sent by the site's job /api/jobs/owner-debit through Airwallex; the hourly
+# pg_cron job app.owner_debit_fallback moves what the job cannot send to the payout, inside the database: no deploy step.
 
 # Calendar sync (docs/changes/2026-10-19-calendar-sync-recovery-uptime.md): the calendar-sync Edge Function with the
 # site's own reader (web/src/features/calendar/ical.ts and sync-run.ts, copied beside index.ts), its job token in the
