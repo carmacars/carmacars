@@ -8,9 +8,8 @@ import { currentLink } from './current-link';
 // groups with plain names, the current group open with its pages and the current page highlighted, the others one
 // tap away. On a phone the whole menu folds behind one "Menu" button that names where you are. Keyboard: "g" then a
 // letter goes to a page; "/" focuses the search.
-export interface NavLink { href: string; label: string; key?: string; /** a small heading above this link: a long group in a few labelled parts */ section?: string;
-  /** the other addresses of a page group (r27, src/features/admin/hubs.ts): the link is current on each of them */ also?: string[] }
-export interface NavGroup { key: string; label: string; links: NavLink[] }
+import type { NavGroup } from './nav-groups';
+export type { NavGroup, NavLink } from './nav-groups';
 
 export { currentLink } from './current-link';
 

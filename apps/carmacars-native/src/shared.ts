@@ -14,3 +14,6 @@ export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, r
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
 export { COLOR, FONT_SIZE, FONTS, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
+// the Admin menu (REQ-842 slice 2): the website's own groups, sections and page groups   web/src/features/admin/nav-groups.ts, hubs.ts
+export { GROUPS as ADMIN_GROUPS, type NavGroup, type NavLink } from '../../../web/src/features/admin/nav-groups.ts';
+export { ADMIN_HUBS, ADMIN_SECTIONS, sectionItems, type Hub, type HubTab, type Section } from '../../../web/src/features/admin/hubs.ts';
