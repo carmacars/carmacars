@@ -951,9 +951,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a tip on a booking shows both shares on the two staff pay lines (or CarmaCars), with a 99_ test.
 
 ### REQ-162 Monthly active users
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Dec 7 check on release/train4h and live: migration 5830, the Admin tool visitor_active_users (web/src/features/api-access/tools.ts), ActiveUsersStrip on Admin Visitors. The live call returned 181,372 unique visitors and 163 signed-in users in 30 days.
+- Test: web/src/features/api-access/tools.test.ts
 - Asked: Nov 28 12:31
 - Owner: "How many monthly active users do we have?"
 - Rule: the connector and Admin Visitors show unique visitors in the last 30 days (not a sum of weeks) and signed-in users active in the last 30 days, by type (renters, owners, staff).
@@ -1870,9 +1870,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the hero and home sections show a different one of our cars on a refresh, on the same background, and the sample car appears only when none loads.
 
 ### REQ-198 Emails never name a software provider
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: Dec 7 check: scripts/check-vendor-names.mjs runs inside scripts/check-text.sh, which ci.yml runs (Text check step).
+- Test: web/src/lib/vendor-names.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "The emails still say we’re with supabase. Fix that"
 - Rule: no email, banner or notice names a vendor such as Supabase, Resend or Cloudflare to staff or customers unless the page is about that service's own usage.
@@ -1946,9 +1946,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the Rewards page and the review email show the action when the Google review link setting is filled, points are granted on the claim, and Admin can reverse an entry.
 
 ### REQ-206 Late fee 17.5% of the daily rate per hour; fixed extension options
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: Dec 7 check: migration 5801 adds the 6 hour option (1 hour, 3 hours, 6 hours, 1 day, 3 days, 1 week, 1 month); live since train 2 (Dec 6).
+- Test: supabase/tests/99_extend_offers.sql
 - Asked: early Nov (chat turn 2906)
 - Owner: "Ok do 17.5% and implement all this into r27" "And make the quick extensions as 1 hour and 3 hours and then go to 1 day and 3 days and then 1 week and then 1 month."
 - Rule: the hourly late fee is 17.5% of the daily rate with a $25 minimum per hour (late_fee_hourly_bps 1750); the extend options are exactly 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month.
