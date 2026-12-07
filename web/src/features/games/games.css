@@ -227,3 +227,7 @@
 @media (prefers-reduced-motion: no-preference) { .ccg { animation: ccg-in 260ms cubic-bezier(.2,.8,.2,1); } }
 @media (prefers-reduced-motion: reduce) { .ccg-cup, .ccg-cup__shape, .ccg-plinko__disc, .ccg-scratch canvas, .ccg-coin, .ccg-reel__strip, .ccg-drop__handle, .ccg-drop__top, .ccg-drop__bottom, .ccg-box__lid { transition: none !important; } }
 @keyframes ccg-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* An open chat panel and the game card never share the screen (Almash REQ-087: the discount game popup and the chat popup
+   overlapped). The card is only hidden, so the game keeps its state and returns when the chat closes. */
+body:has(.ccw-panel) .ccg { display: none; }
