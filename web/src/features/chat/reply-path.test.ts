@@ -97,10 +97,11 @@ describe('answers from the facts (no model call)', () => {
     assert.match(faqReply(FACTS, 'what is your cancellation policy')!.reply, /75%/);
     assert.equal(faqReply(FACTS, 'what are your hours?')!.topic, 'hours');
   });
-  it('leaves dates, a named car or two topics to the model', () => {
+  it('leaves dates, a named car or three topics to a person; two topics are both answered (REQ-835)', () => {
     assert.equal(faqReply(FACTS, 'Deposit for the Corolla?'), null);
     assert.equal(faqReply(FACTS, 'deposit for 2026-11-02 to 2026-11-04'), null);
-    assert.equal(faqReply(FACTS, 'deposit and cancellation?'), null);
+    assert.equal(faqReply(FACTS, 'deposit and cancellation?')!.topic, 'deposit+cancellation');
+    assert.equal(faqReply(FACTS, 'deposit, cancellation and delivery?'), null);
   });
   it('runs with no neurons and no model call', async () => {
     const prompts: string[] = [];

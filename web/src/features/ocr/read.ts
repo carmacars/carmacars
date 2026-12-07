@@ -35,21 +35,29 @@ const title = (s: string) => s.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, a
  *  three agreeing is strong proof the text was read right. Returns the fields (names title-cased) or null. */
 export function ontarioLicenceFromOcr(text: string): LicenceFields | null {
   const t = text.toUpperCase().replace(/[|]/g, '1');
-  const num = ontarioFormat(t.match(/[A-Z]\s?\d{4}[\s-]?\d{5}[\s-]?\d{5}/)?.[0]?.replace(/\s/g, ''));
+  // OCR often reads the letter as a look-alike ($ for S, 5 for S, 0 for O, 8 for B, 1 for I): mapped here, and the letter must
+  // still equal the family name's first letter (ontarioCheck below), so a wrong guess is refused
+  const found = t.match(/[A-Z$5801]\s?\d{4}[\s-]?\d{5}[\s-]?\d{5}/)?.[0]?.replace(/\s/g, '');
+  const num = ontarioFormat(found ? found.replace(/^[$5801]/, (c) => ({ $: 'S', 5: 'S', 0: 'O', 8: 'B', 1: 'I' } as Record<string, string>)[c]!) : null);
   if (!num) return null;
   const dates = [...t.matchAll(/\b(\d{4})[\s/.-](\d{2})[\s/.-](\d{2})\b/g)].map((m) => MONTHDAY(m[1]!, m[2]!, m[3]!)).filter((d): d is string => !!d);
   const dobDigits = num.replace(/-/g, '').slice(9);
   // the birth date: the date whose YYMMDD matches the number's tail (the month plus 50 on some cards)
   const dob = dates.find((d) => { const mm = Number(d.slice(5, 7)); return dobDigits === `${d.slice(2, 4)}${d.slice(5, 7)}${d.slice(8)}` || dobDigits === `${d.slice(2, 4)}${String(mm + 50).padStart(2, '0')}${d.slice(8)}`; });
   if (!dob) return null;
-  const rest = dates.filter((d) => d !== dob).sort();
-  const expires = rest.length ? rest[rest.length - 1]! : null;
-  const issued = rest.length > 1 ? rest[0]! : null;
+  // Ontario: two more dates (issued, expires), the licence expires on the birthday, and the expiry is after the issue date.
+  // Anything else (one date, a misread year, a stray date) is for the model.
+  const rest = [...new Set(dates.filter((d) => d !== dob))].sort();
+  if (rest.length !== 2) return null;
+  const [issued, expires] = [rest[0]!, rest[1]!];
+  if (expires.slice(5) !== dob.slice(5)) return null;
   // the family name: the capital-letter line with a comma
-  const names = t.split('\n').map((l) => l.trim()).filter((l) => /^[A-Z][A-Z' -]{1,40},?$/.test(l) && !/LICEN|ONTARIO|CLASS|EXPIR|ISSUE|BIRTH|HEIGHT|SEX|COND|CANADA|DRIVER/.test(l));
+  const names = t.split('\n').map((l) => l.trim()).filter((l) => /^[A-Z][A-Z' -]{1,40},?$/.test(l) && !/LICEN|ONTARIO|CLASS|EXPIR|ISSUE|BIRTH|HEIGHT|SEX|COND|CANADA|DRIVER|STREET|AVE|ROAD|DRIVE|BLVD|COURT|CRES|LANE/.test(l));
   // Ontario prints the family name first, with a comma ("SMITH,"); without a comma the first name line is taken
   const last = names.find((n) => n.endsWith(',')) ?? names[0];
   if (!last) return null;
+  // exactly two name lines (family, given): a third line is an address or a label, so the model reads it
+  if (names.length !== 2) return null;
   const first = names.find((n) => n !== last);
   if (!first) return null;
   const check = ontarioCheck(num, last, dob);
@@ -128,5 +136,8 @@ export function receiptFromOcr(text: string): Record<string, unknown> {
 export function receiptAccepted(raw: Record<string, unknown>, ctx: { cars: ReceiptCar[]; categories: string[]; today: string }): boolean {
   const r = normalizeReceipt(raw, ctx);
   const bad = r.problems.some((p) => /add up|No amount|No date|ahead of today|more than the amount/.test(p));
-  return raw.total != null && raw.date != null && raw.vendor != null && !bad && !r.problems.some((p) => /No tax/.test(p));
+  // subtotal, tax and total must all be read and add up to the cent: a misread line is never repaired by the others
+  const n = (v: unknown) => (typeof v === 'number' ? v : NaN);
+  const adds = Math.abs(n(raw.subtotal) + n(raw.tax) - n(raw.total)) < 0.005;
+  return adds && raw.date != null && raw.vendor != null && !bad;
 }

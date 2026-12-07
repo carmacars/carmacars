@@ -188,7 +188,9 @@ side_images() {
     if docker build -q -t "carmacars-rembg:$rt" "$ROOT/infra/vps/web/rembg" > /dev/null; then docker save "carmacars-rembg:$rt" | gzip -1 > "$stage/rembg-image.tgz"
     else warn_ "the background remover's image did not build on the runner: the sections keep their photos"; fi
   fi
-  ov=$(grep -m1 '^OCR_VERSION=' "$ROOT/infra/vps/ai/models.env" | cut -d= -f2)
+  # the OCR image is tagged by a hash of its files (like rembg), so an edit always ships; models.env gets that tag
+  ov=$(cat "$ROOT/infra/vps/ai/ocr/Dockerfile" "$ROOT/infra/vps/ai/ocr/server.mjs" | sha256sum | cut -c1-12)
+  if [ -s "$stage/ai-models.env" ]; then sed -i "s/^OCR_VERSION=.*/OCR_VERSION=$ov/" "$stage/ai-models.env"; fi
   if ! vps_ssh "sudo docker image inspect carmacars-ocr:$ov > /dev/null 2>&1" 2>/dev/null; then
     say "building carmacars-ocr:$ov on the runner"
     if docker build -q -t "carmacars-ocr:$ov" "$ROOT/infra/vps/ai/ocr" > /dev/null; then docker save "carmacars-ocr:$ov" | gzip -1 > "$stage/ocr-image.tgz"
