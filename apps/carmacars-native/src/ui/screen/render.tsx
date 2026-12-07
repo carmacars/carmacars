@@ -5,6 +5,12 @@ import type { SNode } from '../../shared.ts';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
+import { SLICE2_CLIENTS } from '@/ui/clients';
+import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
+import type { ClientComp } from '@/ui/clients/types';
+
+/** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
+const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE5_CLIENTS };
 
 // REQ-842: draws a portal page of the website from its own tree (ScreenDoc nodes). HTML elements are drawn by their tag
 // and the design kit's classes (the same names as web/src/styles: ad-head, pt-card, ad-tiles, ad-kv, ad-filters, ad-b,
@@ -79,6 +85,9 @@ function Block({ n }: { n: SNode }) {
   if (n.t === 'c') {
     const C = clientFor(n.c);
     if (C) return <C p={n.p} kids={n.kids} ctx={ctx} />;
+    // the area maps of the Admin slices (src/ui/clients): children arrive already drawn
+    const A = AREA_CLIENTS[n.c];
+    if (A) return <>{A({ p: n.p, kids: n.kids?.length ? <Nodes nodes={n.kids} /> : undefined, ctx })}</>;
     return <Missing id={n.c} kids={n.kids} />;
   }
   const c = classes(n);
