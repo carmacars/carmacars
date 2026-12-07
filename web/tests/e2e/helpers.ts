@@ -19,6 +19,12 @@ export function watch(page: Page) {
   return errors;
 }
 
+/** REQ-840: no sentence of 6+ words is shown twice on one page (a notice must be said once). */
+export async function noRepeatedCopy(page: Page, allow: readonly string[] = []) {
+  const { repeatedSentences } = await import('../../src/lib/repeated-copy');
+  const text = await page.locator('main').first().innerText().catch(() => '');
+  expect(repeatedSentences(text, allow), `${page.url()}: the same sentence is shown more than once`).toEqual([]);
+}
 export async function noOverflow(page: Page) {
   // the stylesheet's safety net (html, body { overflow-x: clip }) would hide an overflow from scrollWidth: lifted while measuring
   const net = await page.addStyleTag({ content: 'html, body { overflow-x: visible !important; }' });

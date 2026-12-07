@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { acceptCookies, db, noOverflow, watch } from './helpers';
+import { acceptCookies, db, noOverflow, noRepeatedCopy, watch } from './helpers';
 
 // The admin portal end to end. At 375 and 1440: the dashboard, the request review (adjust, live
 // re-pricing, the renter's view, send the offer, the renter sees it) and the calendar (blocks; at 1440
@@ -19,6 +19,7 @@ mkdirSync(SHOTS, { recursive: true });
 
 async function check(page: Page, where: string) {
   await noOverflow(page);
+  await noRepeatedCopy(page);
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.html.slice(0, 160)} ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 200)}`).join(', ')}`)).toEqual([]);

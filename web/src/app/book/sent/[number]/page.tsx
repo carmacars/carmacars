@@ -4,7 +4,6 @@ import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { ConfCoverage, ConfEmail, ConfInstantNo, ConfName, ConfRows } from '@/features/booking/Confirmation';
 import { pageMeta } from '@/features/seo/meta';
-import { RequestNotice } from '@/features/booking/RequestNotice';
 import { REQUEST_NEXT } from '@/features/booking/request-copy';
 import { Moment } from '@/features/motion/Moment';
 import { fill, getFacts, getSettings, getTokens } from '@/lib/site';
@@ -74,11 +73,10 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
             {/* REQ-697: the licence is optional with the request; the offer cannot be accepted without it */}
             <section className="panel stack" aria-labelledby="sent-lic" data-testid="sent-licence" style={{ border: '2px solid var(--red-600)' }}>
               <h2 className="d3" id="sent-lic">Optional: upload your driver&apos;s licence now</h2>
-              <p><b>No payment is needed yet.</b> You can send the request without it. If you send it now, we check it with your request and you can accept the offer at once: the front and back of your licence and a selfie holding it. It is needed before you can accept the offer. A licence already on file from an earlier rental counts while it is valid.</p>
+              <p>You can send the request without it. If you send it now, we check it with your request and you can accept the offer at once: the front and back of your licence and a selfie holding it. It is needed before you can accept the offer. A licence already on file from an earlier rental counts while it is valid.</p>
               <p><Link className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}/verify`} data-testid="sent-licence-link">Upload your licence</Link></p>
               <p className="small muted">Not signed in on this device? Open the link in the email we just sent you: it signs you in and brings you here.</p>
             </section>
-            <RequestNotice testId="sent-request-notice" />
             <h2 className="d2">What happens next</h2>
             <ol className="seq">
               {REQUEST_NEXT.map(([h, t], i) => <li key={i}><div><h3>{h}</h3><p>{t}{i === 0 && F(' {{reply}}, day or night.')}{i === 1 && <> By email<ConfEmail number={number} />. {F('The offer stays open for {{offerHours}} hours and does not hold the car.')}</>}{i === 2 && ' If someone else pays for the same car and dates first, we tell you and offer another car or other dates.'}</p><span className="seq__who">{i === 2 ? 'You' : s.brand_name}</span></div></li>)}
@@ -88,7 +86,7 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
           </div>
           <aside className="c-4 s-8 stack-lg" aria-label="Your request">
             <ConfRows number={number} depLead={t.depLead!} />
-            <div className="stack"><h2 className="d4">Need to change something?</h2><p className="small">{bookings && <>Email <a className="link" href={`mailto:${bookings}`}>{bookings}</a> with your request number</>}{s.phone && <>, or call <a className="link" href={`tel:${s.phone}`}>{s.phone_display}</a></>}. Nothing is locked in until you sign and pay.</p></div>
+            <div className="stack"><h2 className="d4">Need to change something?</h2><p className="small">{bookings && <>Email <a className="link" href={`mailto:${bookings}`}>{bookings}</a> with your request number</>}{s.phone && <>, or call <a className="link" href={`tel:${s.phone}`}>{s.phone_display}</a></>}.</p></div>
             <p className="row"><Link className="btn" href="/cars">Back to the fleet</Link><Link className="btn btn--ghost" href="/how-it-works">How it works</Link></p>
           </aside>
         </div>

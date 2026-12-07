@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
-import { acceptCookies, db, noOverflow, watch, giveLicence, strongSign, completeAgreementDetails , chooseCardCoverage } from './helpers';
+import { acceptCookies, db, noOverflow, noRepeatedCopy, watch, giveLicence, strongSign, completeAgreementDetails , chooseCardCoverage } from './helpers';
 
 // The renter portal end to end, at 375 and 1440: request (the wizard, signed in), the staff step seeded
 // through app.send_offer, approve, details, sign by drawing on the canvas, pay with the fake adapter
@@ -65,7 +65,10 @@ test('renter portal: offer, approve, sign, pay, confirmed, documents, uploads, s
   await seedRenter(sql, email, 'Morgan Payer');
   await signIn(page, email, '/account');
   await page.waitForURL(/\/account$/);
+  await page.goto(`/cars/${slug}?from=${range.from}&to=${range.to}`, { waitUntil: 'networkidle' });
+  await noRepeatedCopy(page); // REQ-840: "request, not a booking" is said once on the car page
   await page.goto(`/book/${slug}?from=${range.from}&to=${range.to}&tf=10:00&tt=10:00`, { waitUntil: 'networkidle' });
+  await noRepeatedCopy(page);
   await page.getByRole('button', { name: 'Continue to driver details' }).click();
   await page.locator('#rq-first').fill('Morgan');
   await page.locator('#rq-last').fill('Payer');

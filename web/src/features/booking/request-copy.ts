@@ -7,6 +7,7 @@ export const REQUEST_POINTS = [
   'The price shown is an estimate. Your final price may be higher or lower.',
   'A salesperson will contact you and send an offer to accept.',
 ] as const;
+export const REQUEST_SHORT = 'The price is an estimate. Your final price comes in the offer.';
 export const REQUEST_ONE_LINE = 'The price is an estimate and may go up or down. A salesperson sends you an offer to accept. Nothing is booked until you accept it.';
 export const REQUEST_NEXT = [
   ['We review your request', 'We check the car, the dates and the price.'],
