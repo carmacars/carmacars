@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { MAKES } from '@/features/site-pages/seo-copy';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
@@ -19,9 +20,9 @@ export default async function Makes() {
   return (
     <div className="p-legal" data-page="make-index">
       <JsonLd graph={[breadcrumbLd(trail, '/makes')]} />
-      <PageHead trail={trail} h1="Every make and model" lead="Each model has a page for every year and Canadian trim, with the figures from public sources and the cars we rent." />
+      <PageHead trail={trail} h1={MAKES.h1} lead={MAKES.lead} />
       <section className="section"><div className="wrap stack-lg">
-        {makes.length === 0 && <p className="muted">The catalog is not loaded yet.</p>}
+        {makes.length === 0 && <p className="muted">{MAKES.empty}</p>}
         {makes.map((m) => (
           <section key={m.slug} className="stack" aria-labelledby={`mk-${m.slug}`}>
             <h2 className="d4" id={`mk-${m.slug}`}><Link prefetch={false} className="link" href={`/cars/${m.slug}`}>{m.name}</Link></h2>

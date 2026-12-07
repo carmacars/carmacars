@@ -89,7 +89,8 @@ export async function modelMeta(p: ModelPage): Promise<Metadata> {
     image: standIn({ path: p.path, group: p.body_group, vclass: p.model.vclass, model: p.model.name }), imageAlt: `${p.make.name} ${p.model.name} studio image` });
 }
 
-export async function ModelView({ p }: { p: ModelPage }) {
+/** ModelView's data and words (the website's page and the app's native page, REQ-844). */
+export async function modelData({ p }: { p: ModelPage }) {
   const [t, labels, photo] = await Promise.all([getTokens(), labelsOf(), stockPhoto(p.make.slug, p.model.slug)]);
   const name = `${p.make.name} ${p.model.name}`;
   const trail: Trail = [['Home', '/'], ['Fleet', '/cars'], [p.make.name, `/cars/${p.make.slug}`], [p.model.name]];
@@ -116,6 +117,10 @@ export async function ModelView({ p }: { p: ModelPage }) {
   const shown = newest ?? depth;
   faq.push(...shown.faq);
   const F = (x: string) => fill(x, t);
+  return { t, labels, photo, name, trail, img, ys, rated, bestYear, trimNames, lead, price, latest, cost, faq, depth, newest, shown, F };
+}
+export async function ModelView({ p }: { p: ModelPage }) {
+  const { t, labels, photo, name, trail, img, ys, lead, price, faq, shown, F } = await modelData({ p });
   return (
     <div className="p-vehicle" data-page="vehicle-model">
       <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name, make: p.make.name, model: p.model.name, path: p.path, image: img, description: lead, inv: p.inventory, photo }),
@@ -149,7 +154,8 @@ export async function yearMeta(p: YearPage): Promise<Metadata> {
     image: standIn({ path: p.path, group: p.body_group, vclass: p.vclass, model: p.model.name }), imageAlt: `${p.year} ${p.make.name} ${p.model.name} studio image` });
 }
 
-export async function YearView({ p }: { p: YearPage }) {
+/** YearView's data and words (the website's page and the app's native page, REQ-844). */
+export async function yearData({ p }: { p: YearPage }) {
   const [t, labels, photo] = await Promise.all([getTokens(), labelsOf(), stockPhoto(p.make.slug, p.model.slug, p.year)]);
   const name = `${p.year} ${p.make.name} ${p.model.name}`;
   const modelPath = `/cars/${p.make.slug}/${p.model.slug}`;
@@ -171,6 +177,10 @@ export async function YearView({ p }: { p: YearPage }) {
   const faq = [...rentalFaq({ name, cars: p.inventory.exact.length, similar: p.inventory.similar.length, ev: cheapest?.fuel === 'electric',
     cost100: cheapest ? dollars(cheapest.cost100) : null, cheapestUse: cheapest ? `${ratingText(cheapest)} (${ptName(cheapest)})` : undefined, basis: cheapest ? priceBasis(cheapest, p.settings) : undefined }), ...depth.faq];
   const F = (x: string) => fill(x, t);
+  return { t, labels, photo, name, modelPath, trail, img, sp, prevSp, changes, cheapest, lead, seats, nhtsa, tiers, depth, places, faq, F };
+}
+export async function YearView({ p }: { p: YearPage }) {
+  const { t, labels, photo, name, trail, img, sp, changes, lead, seats, depth, places, faq, F } = await yearData({ p });
   return (
     <div className="p-vehicle" data-page="vehicle-year">
       <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, path: p.path, image: img, description: lead, inv: p.inventory,

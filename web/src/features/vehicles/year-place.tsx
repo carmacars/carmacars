@@ -81,7 +81,8 @@ export async function matrixMeta(p: YearPlacePage, tree: PageTree = CARS_TREE): 
     image: standIn({ path: p.year_path, group: p.body_group, vclass: p.vclass, model: p.model.name }), imageAlt: `${p.year} ${p.make.name} ${p.model.name} studio image` });
 }
 
-export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tree?: PageTree }) {
+/** MatrixView's data and words (the website's page and the app's native page, REQ-844). */
+export async function matrixData({ p, tree = CARS_TREE }: { p: YearPlacePage; tree?: PageTree }) {
   const [t, labels, tiers, photo, nhtsa] = await Promise.all([getTokens(), getClasses().then((cs) => Object.fromEntries(cs.map((c) => [c.code, c.label]))), getTiers(),
     stockPhoto(p.make.slug, p.model.slug, p.year), extras(p.make.slug, p.model.slug, p.year, null).catch(() => null)]);
   const name = `${p.year} ${p.make.name} ${p.model.name}`;
@@ -105,6 +106,10 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
   const text = term || tree.base === '/buy' ? chooseText(p.written, writeKit(vehicleKit(vehicleInput(p as never, { sp, dims: dimsFor(p.dims, p.model.name), path, mode: tree.base === '/buy' ? 'sale' : kind.mode,
     term: term ? { slug: term.slug, name: term.name, phrase: term.phrase ?? null, kind: term.kind, lead: term.lead ?? null } : null,
     x: { recalls: nhtsa?.recalls ? nhtsa.recalls.length : null, complaints: nhtsa?.complaints ?? null, forSale: nhtsa?.for_sale.length ?? 0 } }), t))) : null;
+  return { t, labels, tiers, photo, nhtsa, name, where, path, label, mk, trail, img, sp, depth, h, use, lead, F, kind, faq, term, text };
+}
+export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tree?: PageTree }) {
+  const { labels, tiers, photo, nhtsa, name, where, path, trail, img, sp, depth, h, use, lead, F, faq, text } = await matrixData({ p, tree });
   return (
     <div className="p-vehicle" data-page="vehicle-year-place" data-tree={tree.base}>
       <JsonLd graph={[breadcrumbLd(trail, path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, path, image: img, description: lead, inv: p.inventory,

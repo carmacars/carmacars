@@ -238,7 +238,8 @@ export async function TermIndex({ tree }: { tree: Tree }) {
   );
 }
 
-export async function TwinView(tw: Twin) {
+/** TwinView's data and words (the website's page and the app's native page, REQ-844). */
+export async function twinData(tw: Twin) {
   const { p, x, tree } = tw;
   const [t, tiers, labels, photo] = await Promise.all([getTokens(), getTiers(), labelsOf(), twinPhoto(p)]);
   const F = (s: string) => fill(s, t);
@@ -282,7 +283,7 @@ export async function TwinView(tw: Twin) {
   // the renting term for an insurance replacement rental (place_terms: insurance-replacement-rental; the default list: insurance-replacement)
   const ir = tiers.terms.find((x2) => x2.kind === 'rental' && /^insurance-replacement/.test(x2.slug));
   const rentReplacement = ir ? `/t/${ir.slug}${p.path.slice(5)}` : p.path;
-  const kindForm = mode === 'sale' ? (finance ? 'finance' : 'buyer') : mode === 'detailing' ? 'detailing' : auto ? 'auto_service' : 'bodyshop';
+  const kindForm: Parameters<typeof LeadForm>[0]['kind'] = mode === 'sale' ? (finance ? 'finance' : 'buyer') : mode === 'detailing' ? 'detailing' : auto ? 'auto_service' : 'bodyshop';
   const shop = tiers.terms.find((x2) => x2.kind === 'rental' && x2.slug === 'rental-car-while-car-is-in-the-shop');
   const rentShop = shop ? `/t/${shop.slug}${p.path.slice(5)}` : p.path;
   const drows = dimRows(dims);
@@ -295,6 +296,10 @@ export async function TwinView(tw: Twin) {
     segment: 'vclass' in p ? p.vclass : null, inv, safety: o.year ? { year: o.year, recalls: x.recalls, complaints: x.complaints } : null,
     compare: tree.term && /-alternative$/.test(tree.term.slug) ? { company: tree.term.name.replace(/ alternative.*$/i, ''), versus: false } : null }) : null;
   if (depth) faq.push(...depth.faq);
+  return { p, x, tree, t, tiers, labels, photo, F, o, name, full, path, sp, trimPath, img, mode, svc, auto, label, trail, cap1, h1, dims, where, inv, finance, disclaimer, lead, cheapest, faqRaw, faq, offers, ld, rentPath, ir, rentReplacement, kindForm, shop, rentShop, drows, text, depth };
+}
+export async function TwinView(tw: Twin) {
+  const { p, x, tree, tiers, labels, photo, o, name, full, path, sp, trimPath, img, mode, svc, auto, trail, h1, dims, inv, finance, disclaimer, lead, faq, ld, rentPath, rentReplacement, kindForm, rentShop, drows, text, depth } = await twinData(tw);
   return (
     <div className="p-vehicle" data-page={`${tree.term ? `term-${mode}` : 'buy'}-${p.level.replace('_', '-')}`}>
       <JsonLd graph={[breadcrumbLd(trail, path), ...(ld ? [ld] : []), ...(faq.length ? [faqLd(faq)] : [])]} />
