@@ -8,6 +8,10 @@ const HOSTS = ['carmacars.ca', 'www.carmacars.ca'];
 const PAGES = ['how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides', 'terms', 'privacy', 'cancellation-policy'];
 const NUMBER = '[A-Za-z]{1,4}-[0-9A-Za-z]{1,12}';
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+/** The portals the screen route draws (web/src/server/mobile/routes.ts checks the same list). */
+export const PORTAL = /^\/(staff|staff-restore|admin|owner|investor|account|partners)(\/|$)/;
+/** The app's screen of a portal page: its path and query, without the #part. */
+export const screenHref = (full: string): string => `/s?path=${encodeURIComponent(full.split('#')[0] ?? full)}`;
 const TRIP_PAGES: Record<string, string> = { checkout: 'sign', sign: 'sign', pay: 'pay', verify: 'verify', pickup: 'checkin', returned: 'checkout', extend: 'extend' };
 
 /** A path of the site from a link, or null for anything else (another site, a script URL, a path with odd characters). */
@@ -62,5 +66,8 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
   if (path === '/owner/bookings') return { kind: 'screen', href: '/owner/bookings' };
   if ((m = /^\/owner\/statements\/([0-9A-Za-z-]{1,40})$/.exec(path))) return { kind: 'screen', href: `/owner/statement/${m[1]}` };
   if (path === '/sign-in') return { kind: 'screen', href: '/sign-in' };
+  // REQ-842: every other portal page (staff, Admin, owner, investor, account, partners) is the page itself, drawn natively
+  // from its own tree (the mobile API's screen route; app/s.tsx)
+  if (PORTAL.test(path)) return { kind: 'screen', href: screenHref(full) };
   return { kind: 'web', path: full };
 }

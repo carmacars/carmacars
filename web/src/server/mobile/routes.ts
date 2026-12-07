@@ -132,6 +132,11 @@ export const HANDLERS: Handlers = {
     const doc = id ? await (await import('./content')).contentPage(id) : null;
     return doc ? ok(doc) : fail('not_found', 'This page is not in the app.', 404);
   },
+  screen: async ({ query }) => {
+    const path = query.get('path') ?? '';
+    if (!/^\/(staff|staff-restore|admin|owner|investor|account|partners)(\/|\?|$)/.test(path) || path.length > 2000) return fail('not_found', 'No such page.', 404);
+    return ok(await (await import('./screen')).screenOf(path));
+  },
   'content.deal': async ({ params }) => {
     const doc = await (await import('./content')).dealPage(params.slug ?? '');
     return doc ? ok(doc) : fail('not_found', 'This deal has ended.', 404);

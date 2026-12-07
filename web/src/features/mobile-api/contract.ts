@@ -8,6 +8,8 @@
 // database. A new route is added here first; the route file will not compile until it has a handler.
 import { arr, bag, bool, num, obj, oneOf, opt, str, type Shape } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
+import type { ScreenDoc } from './screen.ts';
+export type { ScreenDoc, SNode } from './screen.ts';
 
 export const API_PREFIX = '/api/m/v1';
 /** Sent by the app with every call ("<app version> <ios|android>"), so the server can tell an app too old to work. */
@@ -76,6 +78,8 @@ export const ROUTES = {
   // REQ-842: a public page of the site as blocks the app draws natively (src/server/mobile/content.ts; PAGES below)
   content: get('/content/:page', 'public'),
   'content.deal': get('/content/deals/:slug', 'public'),
+  // REQ-842: a portal page (staff, Admin, owner, investor, account) drawn natively from the page itself (src/server/mobile/screen.ts); ?path=/staff/tolls?bucket=x
+  screen: get('/screen'),
   // the contact form (the site's submitContact: the same checks, the same lead)
   'contact.send': send('POST', '/contact', obj({ topic: oneOf('car', 'booking', 'dates', 'owner', 'billing', 'other'), name: str({ min: 2, max: 100, what: 'Your name' }),
     email: opt(str({ max: 200 })), phone: opt(str({ max: 30 })), ref: opt(str({ max: 40 })), message: str({ min: 10, max: 2000, what: 'Your message' }), turnstile: opt(str({ max: 4000 })) }), 'public'),
@@ -288,7 +292,7 @@ export interface PageDoc { page: string; title: string; eyebrow?: string; h1: st
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
 export interface Responses {
-  config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
+  config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; screen: ScreenDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
