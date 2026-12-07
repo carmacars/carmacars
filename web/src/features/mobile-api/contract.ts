@@ -8,6 +8,12 @@
 // database. A new route is added here first; the route file will not compile until it has a handler.
 import { arr, bag, bool, num, obj, oneOf, opt, str, type Shape } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
+import { bare, get, photo, send, type RouteDef } from './route-def.ts';
+import { OWNER_CARS } from './routes/owner-cars.ts';
+import { OWNER_MONEY } from './routes/owner-money.ts';
+import { OWNER_DOCS } from './routes/owner-docs.ts';
+import { OWNER_ACCOUNT } from './routes/owner-account.ts';
+import { INVESTOR } from './routes/investor.ts';
 
 export const API_PREFIX = '/api/m/v1';
 /** Sent by the app with every call ("<app version> <ios|android>"), so the server can tell an app too old to work. */
@@ -50,22 +56,7 @@ const photoRef = obj({ bucket: str({ max: 60 }), path: str({ max: 300 }), angle:
 const location = obj({ lat: num({ min: -90, max: 90 }), lng: num({ min: -180, max: 180 }), accuracy: num({ min: 0, max: 100_000 }), located_at: str({ max: 40 }) });
 
 // ---------------------------------------------------------------- the routes
-export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
-export interface RouteDef<B = undefined> {
-  method: Method;
-  /** Under API_PREFIX; ":name" is a path parameter. */
-  path: string;
-  /** public: no session needed. user: a signed-in account (the database then decides what it may do). */
-  auth: 'public' | 'user';
-  body?: Shape<B>;
-  /** The body is a form with one file (a photo), not JSON. */
-  multipart?: boolean;
-}
-const get = (path: string, auth: RouteDef['auth'] = 'user'): RouteDef => ({ method: 'GET', path, auth });
-const send = <B = undefined>(method: Exclude<Method, 'GET'>, path: string, body?: Shape<B>, auth: RouteDef['auth'] = 'user'): RouteDef<B> => ({ method, path, auth, body });
-/** A write that takes no body. */
-const bare = (method: Exclude<Method, 'GET'>, path: string, auth: RouteDef['auth'] = 'user'): RouteDef => ({ method, path, auth });
-const photo = (path: string): RouteDef => ({ method: 'POST', path, auth: 'user', multipart: true });
+export type { Method, RouteDef } from './route-def.ts';
 
 export const ROUTES = {
   // ---- anyone
@@ -173,7 +164,13 @@ export const ROUTES = {
   // ---- owner
   'owner.home': get('/owner'),
   'owner.bookings': get('/owner/bookings'),
-  'owner.statement': get('/owner/statements/:id')
+  'owner.statement': get('/owner/statements/:id'),
+  // ---- slice 4 (REQ-844): each area keeps its routes in routes/<area>.ts
+  ...OWNER_CARS,
+  ...OWNER_MONEY,
+  ...OWNER_DOCS,
+  ...OWNER_ACCOUNT,
+  ...INVESTOR
 } as const satisfies Record<string, RouteDef<never> | RouteDef<unknown>>;
 
 export type RouteId = keyof typeof ROUTES;

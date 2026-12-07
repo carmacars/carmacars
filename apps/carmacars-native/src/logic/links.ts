@@ -1,6 +1,13 @@
 // Where a link opens in the app: a universal link or app link to carmacars.ca, a tapped alert's page, or where a server
 // action says the site would go next. Pages the app has natively open as screens; every other page of the site (the
-// Admin portal's long tail, guides, terms) opens in the in-app browser. No imports.
+// Admin portal's long tail, guides, terms) opens in the in-app browser. Imports only the pure path lists of native-paths/.
+import { OWNER_CARS_PATHS } from './native-paths/owner-cars.ts';
+import { OWNER_MONEY_PATHS } from './native-paths/owner-money.ts';
+import { OWNER_DOCS_PATHS } from './native-paths/owner-docs.ts';
+import { OWNER_ACCOUNT_PATHS } from './native-paths/owner-account.ts';
+import { INVESTOR_PATHS } from './native-paths/investor.ts';
+/** REQ-844 slice 4: the owner and investor screens live at the site's own paths. */
+const SAME_PATH: RegExp[] = [...OWNER_CARS_PATHS, ...OWNER_MONEY_PATHS, ...OWNER_DOCS_PATHS, ...OWNER_ACCOUNT_PATHS, ...INVESTOR_PATHS];
 export type Target = { kind: 'screen'; href: string } | { kind: 'web'; path: string } | null;
 
 const HOSTS = ['carmacars.ca', 'www.carmacars.ca'];
@@ -58,9 +65,7 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
   if ((m = new RegExp(`^/staff/field/jobs/(${UUID})$`).exec(path))) return { kind: 'screen', href: `/field/job/${m[1]}` };
   if (path === '/staff/sales-leads' || path === '/staff/leads') return { kind: 'screen', href: '/leads' };
   if ((m = new RegExp(`^/staff/sales-leads/(${UUID})$`).exec(path))) return { kind: 'screen', href: `/sales/lead/${m[1]}` };
-  if (path === '/owner') return { kind: 'screen', href: '/owner' };
-  if (path === '/owner/bookings') return { kind: 'screen', href: '/owner/bookings' };
-  if ((m = /^\/owner\/statements\/([0-9A-Za-z-]{1,40})$/.exec(path))) return { kind: 'screen', href: `/owner/statement/${m[1]}` };
+  if (SAME_PATH.some((r) => r.test(path))) return { kind: 'screen', href: path };
   if (path === '/sign-in') return { kind: 'screen', href: '/sign-in' };
   return { kind: 'web', path: full };
 }

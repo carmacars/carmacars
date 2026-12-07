@@ -57,7 +57,7 @@ export default function OwnerTab() {
       <H2>Statements</H2>
       {!home.statements.length ? <Small>Your first statement shows here after your first month.</Small> : null}
       {home.statements.slice(0, 12).map((st) => (
-        <Card key={st.id} onPress={() => router.push(`/owner/statement/${st.id}` as never)} label={`Statement ${month(st.statement_month)}`}>
+        <Card key={st.id} onPress={() => router.push(`/owner/statements/${st.id}` as never)} label={`Statement ${month(st.statement_month)}`}>
           <Row style={{ justifyContent: 'space-between' }}>
             <View><Text style={type.h3}>{month(st.statement_month)}</Text><Small>{st.statement_number} · paid {when(st.payout_date, false)}</Small></View>
             <Text style={type.h3}>{money(st.payout_cents)}</Text>

@@ -17,7 +17,7 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/account/bookings/CC-1042/pickup'), screen('/trip/CC-1042/checkin'));
   assert.deepEqual(targetFor(`/staff/field/jobs/${J}`), screen(`/field/job/${J}`));
   assert.deepEqual(targetFor(`https://carmacars.ca/staff/sales-leads/${J}?from=alert`), screen(`/sales/lead/${J}`));
-  assert.deepEqual(targetFor('/owner/statements/ST-1029'), screen('/owner/statement/ST-1029'));
+  assert.deepEqual(targetFor('/owner/statements/ST-1029'), screen('/owner/statements/ST-1029'));
   assert.deepEqual(targetFor('carmacars://account'), screen('/trips'));
   assert.deepEqual(targetFor('https://carmacars.ca/'), screen('/'));
   // REQ-842: the public pages and deals open as native screens; /cars keeps valid dates only
