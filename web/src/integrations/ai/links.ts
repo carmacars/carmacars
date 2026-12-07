@@ -40,8 +40,19 @@ export async function localNow(): Promise<LocalReady> {
   return v;
 }
 
+/** REQ-836: this month's paid API spend against its stop line (server_ai_spend, which also opens the Admin To do at the
+ *  alert line). Read at most once a minute; unreadable is not stopped (chat never depends on it anyway). */
+let spend: { at: number; stopped: boolean } | null = null;
+export async function apiStopped(): Promise<boolean> {
+  if (spend && Date.now() - spend.at < 60_000) return spend.stopped;
+  const r = (await rpc('server_ai_spend' as never, {} as never, SR).catch(() => null)) as unknown as { stopped?: boolean } | null;
+  spend = { at: Date.now(), stopped: r?.stopped === true };
+  return spend.stopped;
+}
+
 export function chainDeps(): ChainDeps {
   return {
+    apiStopped,
     // the API is recorded as its provider (workers_ai: the only one app.ai_served knows today besides local)
     served: (s: Served) => {
       const p = s.provider === 'api' ? { ...s, provider: apiConf()?.provider ?? 'api' } : s;

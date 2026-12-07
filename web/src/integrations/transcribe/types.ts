@@ -11,7 +11,7 @@ export interface TranscribeRequest {
   model?: string;
 }
 export type TranscribeResult =
-  | { ok: true; text: string; model: string; neurons: number }
+  | { ok: true; text: string; model: string; neurons: number; usd?: number }
   | { ok: false; reason: 'timeout' | 'quota' | 'unavailable' | 'invalid_output'; message: string; model?: string; neurons?: number };
 export interface Transcriber {
   readonly name: 'api' | 'local' | 'fake';

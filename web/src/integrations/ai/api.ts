@@ -24,10 +24,19 @@ export interface ApiConf {
   sttModel: string;
   /** 'workers_ai' when the base is Cloudflare's, else 'api' (recorded with each call) */
   provider: 'workers_ai' | 'api';
+  /** US$ per million tokens in and out (text model, vision model) and per audio minute: each call's cost for the spend guard */
+  price: { text: [number, number]; vision: [number, number]; sttMinute: number };
 }
 
-/** Cloudflare Workers AI (decision Dec 7, docs/owner/ai-provider.md): Llama 4 Scout reads text and images; Whisper large v3 turbo for speech. */
-export const API_DEFAULTS = { text: '@cf/meta/llama-4-scout-17b-16e-instruct', vision: '@cf/meta/llama-4-scout-17b-16e-instruct', stt: '@cf/openai/whisper-large-v3-turbo' } as const;
+/** Cloudflare Workers AI (decision Dec 7, docs/owner/ai-provider.md): DeepSeek V4.1 Flash writes and judges, Qwen 3.8 27B
+ *  reads images, Whisper large v3 turbo for speech. Prices from developers.cloudflare.com/workers-ai/platform/pricing (Dec 6). */
+export const API_DEFAULTS = {
+  text: '@cf/deepseek-ai/deepseek-v4.1-flash-1017', vision: '@cf/qwen/qwen3.8-27b', stt: '@cf/openai/whisper-large-v3-turbo',
+  price: { text: [0.30, 1.20] as [number, number], vision: [0.45, 3.20] as [number, number], sttMinute: 0.000513 }
+} as const;
+
+const num = (v: string | undefined) => { const n = Number(v); return v?.trim() && Number.isFinite(n) && n >= 0 ? n : null; };
+const pair = (v: string | undefined): [number, number] | null => { const [a, b] = (v ?? '').split(',').map((x) => num(x)); return a != null && b != null ? [a, b] : null; };
 
 /** The settings, or null when no key is set (no paid AI on this host). Without AI_API_BASE the base is Workers AI on CLOUDFLARE_ACCOUNT_ID. */
 export function apiConfFrom(e: Record<string, string | undefined>): ApiConf | null {
@@ -39,7 +48,9 @@ export function apiConfFrom(e: Record<string, string | undefined>): ApiConf | nu
     base, key, provider: /api\.cloudflare\.com\/client\/v4\/accounts\/[^/]+\/ai\/v1$/.test(base) ? 'workers_ai' : 'api',
     textModel: e.AI_TEXT_MODEL?.trim() || API_DEFAULTS.text,
     visionModel: e.AI_VISION_MODEL?.trim() || API_DEFAULTS.vision,
-    sttModel: e.AI_STT_MODEL?.trim() || API_DEFAULTS.stt
+    sttModel: e.AI_STT_MODEL?.trim() || API_DEFAULTS.stt,
+    // another model or provider: its prices as "in,out" per million tokens (AI_TEXT_PRICE, AI_VISION_PRICE) and per minute (AI_STT_PRICE)
+    price: { text: pair(e.AI_TEXT_PRICE) ?? [...API_DEFAULTS.price.text], vision: pair(e.AI_VISION_PRICE) ?? [...API_DEFAULTS.price.vision], sttMinute: num(e.AI_STT_PRICE) ?? API_DEFAULTS.price.sttMinute }
   };
 }
 
@@ -120,7 +131,7 @@ export function apiText(conf: ApiConf, timeoutMs = 0, f: Fetch = fetch): TextGen
         maxTokens: req.maxOutputTokens, temperature: req.temperature ?? 0.4, priority: priorityOf(TASK_PURPOSE[req.task] ?? req.task)
       }, wait, f);
       if (!r.ok) return r;
-      const usage = { inputTokens: r.promptTokens, outputTokens: r.outputTokens, neurons: 0 };
+      const usage = { inputTokens: r.promptTokens, outputTokens: r.outputTokens, neurons: 0, usd: usdOf(conf.price.text, r.promptTokens, r.outputTokens) };
       const data = jsonIn(r.content);
       if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, reason: 'invalid_output', message: 'The AI did not answer one JSON object', usage };
       return { ok: true, data: data as T, model: r.model, usage };
@@ -142,13 +153,16 @@ export function apiVision(conf: ApiConf, o: { timeoutMs?: number; fetch?: Fetch 
         maxTokens: req.maxOutputTokens, temperature: 0, priority: priorityOf(req.purpose)
       }, wait, o.fetch ?? fetch);
       if (!r.ok) return { ...r, model: tag, tried };
-      const usage = { inputTokens: r.promptTokens, outputTokens: r.outputTokens, neurons: 0 };
+      const usage = { inputTokens: r.promptTokens, outputTokens: r.outputTokens, neurons: 0, usd: usdOf(conf.price.vision, r.promptTokens, r.outputTokens) };
       const data = jsonFrom(r.content);
       if (!data || typeof data !== 'object') return { ok: false, reason: 'invalid_output', message: 'The AI did not answer in JSON', model: r.model, usage, tried };
       return { ok: true, data, model: r.model, usage, tried };
     }
   };
 }
+
+/** What a call cost in US$, from its token counts. */
+export const usdOf = (p: [number, number], inTok: number, outTok: number) => Math.round(((inTok * p[0] + outTok * p[1]) / 1e6) * 1e6) / 1e6;
 
 /** A JSON schema the API can enforce (an object with properties), else plain JSON mode. */
 export function schemaOf(schema: Record<string, unknown> | undefined): Record<string, unknown> | 'json' {
@@ -199,7 +213,7 @@ async function transcribeNow(conf: ApiConf, f: Fetch, req: TranscribeRequest, si
     if (!r.ok) return { ok: false, reason: 'unavailable', message: `Speech to text answered ${r.status}${j?.errors?.[0]?.message ? `: ${j.errors[0].message.slice(0, 160)}` : ''}`, model, neurons: 0 };
     const text = j?.result?.text ?? j?.text;
     if (typeof text !== 'string') return { ok: false, reason: 'invalid_output', message: 'Speech to text returned no text', model, neurons: 0 };
-    return { ok: true, text: text.replace(/\s+/g, ' ').trim(), model, neurons: 0 };
+    return { ok: true, text: text.replace(/\s+/g, ' ').trim(), model, neurons: 0, usd: Math.round((Math.max(req.seconds, 1) / 60) * conf.price.sttMinute * 1e6) / 1e6 };
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') return { ok: false, reason: 'timeout', message: `Speech to text did not answer within ${Math.round(timeoutMs / 1000)} seconds`, model, neurons: 0 };
     return { ok: false, reason: 'unavailable', message: 'Speech to text is not reachable', model, neurons: 0 };

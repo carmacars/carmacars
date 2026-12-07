@@ -14,7 +14,7 @@ export interface GenerateRequest {
   temperature?: number;
 }
 
-export interface Usage { inputTokens: number; outputTokens: number; neurons: number }
+export interface Usage { inputTokens: number; outputTokens: number; neurons: number; /** REQ-836: the paid API's cost of the call */ usd?: number }
 
 export type GenerateResult<T> =
   | { ok: true; data: T; model: string; usage: Usage }

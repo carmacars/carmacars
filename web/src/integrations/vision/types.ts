@@ -1,7 +1,7 @@
 // The vision module (migration 0042): a model that reads an image and answers in JSON. It reads scanned toll
 // notices and suggests where the plate is on a listing photo. Launch adapter: Cloudflare Workers AI through the
 // Worker's AI binding (the same free daily neurons as the listing copy); a fake for local work and tests.
-export interface VisionUsage { inputTokens: number; outputTokens: number; neurons: number }
+export interface VisionUsage { inputTokens: number; outputTokens: number; neurons: number; /** REQ-836: the paid API's cost of the call */ usd?: number }
 
 export interface VisionRequest {
   system: string;

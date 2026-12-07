@@ -23,8 +23,23 @@ const fail = (reason: 'quota' | 'unavailable' | 'timeout' | 'invalid_output', me
 const deps = () => { const served: Served[] = []; return { served, d: { served: (s: Served) => served.push(s), now: () => 0 } }; };
 const chatReq = { task: 'chat' as const, system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 };
 
-test('the paid API is asked first, the server\'s own model after it', () => {
-  assert.deepEqual(providerOrder(), ['api', 'local']);
+test('the paid API is asked first, the server\'s own model after it; photo work never goes to the API (Gemini subscription)', () => {
+  assert.deepEqual(providerOrder('seo_car'), ['api', 'local']);
+  for (const p of ['photo_sort', 'plate_detect', 'colour_read', 'photo_check']) assert.deepEqual(providerOrder(p), ['local']);
+});
+
+test('spend guard: past the stop line background work skips the API, a person\'s call does not', async () => {
+  const { served, d } = deps();
+  const calls: string[] = [];
+  const apiOk: TextGenerator = { name: 'api', model: 'workers_ai:x', generate: async <T>() => { calls.push('api'); return { ok: true, data: {}, model: 'workers_ai:x', usage: { ...usage, usd: 0.001 } } as GenerateResult<T>; } };
+  const stopped = { ...d, apiStopped: async () => true };
+  const bg = await chainText({ api: apiOk }, stopped).generate({ ...chatReq, task: 'car_copy' });
+  assert.ok(!bg.ok && bg.reason === 'quota');
+  assert.deepEqual(calls, []);
+  const person = await chainText({ api: apiOk }, stopped).generate(chatReq);
+  assert.ok(person.ok);
+  assert.deepEqual(calls, ['api']);
+  assert.equal(served.at(-1)!.usd, 0.001);
 });
 
 test('the server\'s model answers: the call is recorded as local with its purpose', async () => {
@@ -225,8 +240,9 @@ test('API text: chat completions with the key and the schema, JSON read back; a 
   const r = await apiText(conf, 0, f).generate<{ reply: string }>({ ...chatReq, schema: { type: 'object', properties: { reply: { type: 'string' } } } });
   assert.ok(r.ok);
   assert.equal(r.data.reply, 'Hi');
-  assert.equal(r.model, 'workers_ai:@cf/meta/llama-4-scout-17b-16e-instruct');
+  assert.equal(r.model, 'workers_ai:@cf/deepseek-ai/deepseek-v4.1-flash-1017');
   assert.deepEqual([r.usage.inputTokens, r.usage.outputTokens, r.usage.neurons], [30, 4, 0]);
+  assert.equal(r.usage.usd, 0.000014); // 30 x 0.30 + 4 x 1.20 per million
   assert.equal(seen.length, 2);
   assert.equal(seen[0]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1/chat/completions');
   assert.equal(seen[0]!.auth, 'Bearer key1');

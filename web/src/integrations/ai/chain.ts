@@ -1,7 +1,7 @@
 import type { GenerateRequest, GenerateResult, TextGenerator } from '../llm/types.ts';
 import type { VisionModel, VisionRequest, VisionResult } from '../vision/types.ts';
 import type { Transcriber, TranscribeRequest, TranscribeResult } from '../transcribe/types.ts';
-import { TASK_PURPOSE } from './purposes.ts';
+import { PERSON_PURPOSES, TASK_PURPOSE } from './purposes.ts';
 
 // REQ-836 (Dec 7, reverses REQ-732): the paid AI API (api.ts: any OpenAI-compatible provider; Workers AI today) answers
 // every AI call. The server's own model (Ollama, whisper.cpp) is asked only where it is still configured, until it is
@@ -10,15 +10,23 @@ import { TASK_PURPOSE } from './purposes.ts';
 
 export type Provider = 'api' | 'local';
 
-/** The providers a purpose is asked, in order: the API first. */
-export function providerOrder(): Provider[] { return ['api', 'local']; }
+/** Abbas, Dec 7: car and listing photo work (sorting, marks, plates, colour, checks) goes through the Gemini subscription in
+ *  the CarmaCars Chrome (Admin > Listings > Gemini studio), never the paid API. */
+export const PHOTO_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'plate_detect', 'colour_read']);
 
-/** One served (or failed) call, for Admin > Settings > Usage (server_ai_served). provider 'none': no link could answer. */
-export interface Served { purpose: string; provider: Provider | 'none'; ok: boolean; reason?: string | null; ms: number; model?: string | null }
+/** The providers a purpose is asked, in order: the API first, never for photo work. */
+export function providerOrder(purpose = ''): Provider[] { return PHOTO_PURPOSES.has(purpose) ? ['local'] : ['api', 'local']; }
+
+/** One served (or failed) call, for Admin > Settings > Usage (server_ai_served). provider 'none': no link could answer.
+ *  usd: what the paid API charged for it (the spend guard adds these up). */
+export interface Served { purpose: string; provider: Provider | 'none'; ok: boolean; reason?: string | null; ms: number; model?: string | null; usd?: number }
 
 export interface ChainDeps {
   /** Records a call; never awaited by the caller's answer, never throws. */
   served(s: Served): void;
+  /** REQ-836 spend guard: true when this month's API spend reached the stop line; background work then skips the API
+   *  (a person's call never does). Missing or failing: not stopped. */
+  apiStopped?: () => Promise<boolean>;
   now?: () => number;
 }
 
@@ -29,14 +37,21 @@ const PASS_ON = new Set(['quota', 'unavailable', 'timeout', 'invalid_output']);
  *  (callers then wait for the allowance, nothing is counted), else the last failure. */
 async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null): Promise<R> {
   const now = deps.now ?? Date.now;
-  const order = providerOrder().filter((p) => links[p]);
+  const order = providerOrder(purpose).filter((p) => links[p]);
   let last: R | null = null, quota: R | null = null;
   for (const p of order) {
+    if (p === 'api' && !PERSON_PURPOSES.has(purpose) && deps.apiStopped && (await deps.apiStopped().catch(() => false))) {
+      const stop = { ok: false, reason: 'quota', message: 'This month\'s AI spend reached its stop line (Admin To do): background AI work waits for next month' } as unknown as R;
+      try { deps.served({ purpose, provider: p, ok: false, reason: 'quota', ms: 0 }); } catch { /* ignore */ }
+      last = stop; quota = quota ?? stop;
+      continue;
+    }
     const t0 = now();
     let r: R;
     try { r = await call(p); } catch (e) { r = { ok: false, reason: 'unavailable', message: e instanceof Error ? e.message.slice(0, 200) : 'failed' } as unknown as R; }
     const f = r as unknown as Fail;
-    try { deps.served({ purpose, provider: p, ok: r.ok, reason: r.ok ? null : f.reason, ms: Math.max(0, now() - t0), model: modelOf(r) }); } catch { /* the record never stops a call */ }
+    const usd = (r as { usage?: { usd?: number }; usd?: number }).usage?.usd ?? (r as { usd?: number }).usd;
+    try { deps.served({ purpose, provider: p, ok: r.ok, reason: r.ok ? null : f.reason, ms: Math.max(0, now() - t0), model: modelOf(r), ...(usd ? { usd } : {}) }); } catch { /* the record never stops a call */ }
     if (r.ok) return r;
     last = r;
     if (f.reason === 'quota' && !quota) quota = r;

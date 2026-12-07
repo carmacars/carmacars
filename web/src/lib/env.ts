@@ -60,6 +60,10 @@ const schema = z.object({
   AI_TEXT_MODEL: z.string().optional(),
   AI_VISION_MODEL: z.string().optional(),
   AI_STT_MODEL: z.string().optional(),
+  /** another model's prices for the spend guard: "in,out" US$ per million tokens; speech US$ per minute */
+  AI_TEXT_PRICE: z.string().optional(),
+  AI_VISION_PRICE: z.string().optional(),
+  AI_STT_PRICE: z.string().optional(),
   /** r36 (2110): the Meta app's secret (checks the webhook's signature: Messenger, Instagram, WhatsApp) and the WhatsApp
    *  Cloud API token; unset: the Meta webhook answers nothing */
   META_APP_SECRET: z.string().optional(),

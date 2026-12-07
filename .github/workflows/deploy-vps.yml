@@ -232,6 +232,9 @@ jobs:
           AI_TEXT_MODEL: ${{ vars.AI_TEXT_MODEL }}
           AI_VISION_MODEL: ${{ vars.AI_VISION_MODEL }}
           AI_STT_MODEL: ${{ vars.AI_STT_MODEL }}
+          AI_TEXT_PRICE: ${{ vars.AI_TEXT_PRICE }}
+          AI_VISION_PRICE: ${{ vars.AI_VISION_PRICE }}
+          AI_STT_PRICE: ${{ vars.AI_STT_PRICE }}
         run: |
           set -euo pipefail
           export APP_ENV=production DATA_BACKEND=supabase NEXT_PUBLIC_APP_URL="$APP_URL" PAYMENTS_PROVIDER=airwallex VIN_DECODER=vpic QUO_PROVIDER=quo AUTH_OAUTH_PROVIDERS=google
@@ -253,7 +256,7 @@ jobs:
               # one tiny call (a few tokens) proves the key and the model before the site relies on them
               base="${AI_API_BASE:-https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1}"
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -H "Authorization: Bearer $AI_API_KEY" -H 'content-type: application/json' \
-                -d "{\"model\":\"${AI_TEXT_MODEL:-@cf/meta/llama-4-scout-17b-16e-instruct}\",\"max_tokens\":3,\"messages\":[{\"role\":\"user\",\"content\":\"Say OK\"}]}" "${base%/}/chat/completions" || echo 000)
+                -d "{\"model\":\"${AI_TEXT_MODEL:-@cf/deepseek-ai/deepseek-v4.1-flash-1017}\",\"max_tokens\":3,\"messages\":[{\"role\":\"user\",\"content\":\"Say OK\"}]}" "${base%/}/chat/completions" || echo 000)
               if [ "$code" = 200 ]; then echo "- Paid AI API: on and answering (${AI_API_BASE:-Workers AI}). The server's own models answer only if it fails."
               else echo "- Paid AI API: the test call answered HTTP $code"; ai_warn="the AI API test call answered HTTP $code: check the AI_API_KEY secret (REQ-836)"; fi
             else echo "- Paid AI API: OFF (the secret AI_API_KEY is not set). The server's own models answer every AI call."; ai_warn="AI_API_KEY is not set: the site's AI runs on the server's CPU model (REQ-836)"; fi
