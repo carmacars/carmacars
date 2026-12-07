@@ -215,9 +215,9 @@ export function supabaseAuth(): AuthAdapter {
       await gotrue(`/admin/users/${encodeURIComponent(userId)}`, undefined, { service: true, method: 'DELETE' }).catch(() => undefined);
     },
     async updatePassword(password) {
-      // the native app (REQ-844): the password link's session is its bearer token, not a cookie
+      // the native app (REQ-844): the password link's session is its bearer token, never a cookie ('' when it sent none)
       const bearer = mobileToken();
-      const { data, error } = bearer
+      const { data, error } = bearer !== null
         ? await gotrue('/user', { password }, { bearer, method: 'PUT' }).then((r) => ({ data: { user: r.ok ? (r.data as { id: string; email?: string }) : null }, error: r.err }))
         : await (await supabaseServer()).auth.updateUser({ password });
       if (error || !data.user) {
