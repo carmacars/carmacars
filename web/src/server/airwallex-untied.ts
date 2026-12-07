@@ -13,6 +13,11 @@ const SR = { role: 'service_role' as const };
 export const verifiedOf = (i: Intent) => ({ intent_id: i.id, charge_id: i.chargeId, status: i.status, amount_cents: i.amountCents, capturable_cents: i.amountCapturableCents,
   currency: i.currency, last4: i.card?.last4 ?? null, brand: i.card?.brand ?? null, fingerprint: i.card?.fingerprint ?? null, capture_before: i.captureBefore ?? null });
 
+// Bookings are kept in CAD only. An Airwallex dashboard link defaults to USD (Dec 6: CC-10832's $1,000 deposit link was
+// made in USD), so a payment in any other currency is never recorded as if it were CAD: it goes to Finance with the reason.
+export const notCad = (i: Intent) => String(i.currency ?? '').toLowerCase() !== 'cad';
+export const notCadWhy = (i: Intent) => `Paid in ${String(i.currency ?? '?').toUpperCase()}, not CAD: the site records CAD only. Record the CAD amount that settled by hand, or refund it and send a CAD link.`;
+
 export async function recordAirwallexUntied(a: AirwallexAdapter, i: Intent, linkId: string | null): Promise<unknown> {
   if (i.status !== 'succeeded') return { ignored: `untied payment ${i.status}` };
   let md: Record<string, string> = {};
@@ -22,7 +27,7 @@ export async function recordAirwallexUntied(a: AirwallexAdapter, i: Intent, link
     md = { ...(link?.metadata ?? {}) };
     title = link?.title ?? link?.reference ?? null;
   }
-  if (md.booking_id && md.created_by) {
+  if (md.booking_id && md.created_by && !notCad(i)) {
     try {
       const out = await rpc('server_stripe_link_untied' as never, { p_by: md.created_by, p_booking: md.booking_id, p_verified: verifiedOf(i) } as never, SR);
       return { recorded: i.id, booking_number: md.booking_number ?? null, link: linkId, out };
@@ -32,6 +37,6 @@ export async function recordAirwallexUntied(a: AirwallexAdapter, i: Intent, link
         card: i.card ? `${i.card.brand} ${i.card.last4}` : null } } as never, SR);
     }
   }
-  return rpc('server_airwallex_untied' as never, { p: { intent_id: i.id, amount_cents: i.amountCents, link_id: linkId, title, booking_id: md.booking_id ?? null, why: null,
+  return rpc('server_airwallex_untied' as never, { p: { intent_id: i.id, amount_cents: i.amountCents, link_id: linkId, title, booking_id: md.booking_id ?? null, why: notCad(i) ? notCadWhy(i) : null,
     card: i.card ? `${i.card.brand} ${i.card.last4}` : null } } as never, SR);
 }

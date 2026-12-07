@@ -7,7 +7,7 @@ import { storage } from '@/integrations/storage';
 import { MAX_PHOTO_BYTES } from '@/features/returns/claim';
 import { airwallexOnly, payments } from '@/integrations/payments';
 import { accountView as airwallexAccountView, findAirwallexPayments, payoutOf, untiedWillDo, type AirwallexKnown, type PlanAnswer } from '@/features/api-access/airwallex-inspect';
-import { verifiedOf } from '@/server/airwallex-untied';
+import { verifiedOf, notCad, notCadWhy } from '@/server/airwallex-untied';
 import { settleIntentEvent } from '@/server/intent-events';
 import { setupEmail } from '@/server/owner-setup-email';
 import { env } from '@/lib/env';
@@ -345,7 +345,8 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
     // only a payment Airwallex shows succeeded: recording a hold could capture it, and this tool never moves money
     const refuse = i.status === 'requires_capture' ? 'This is a hold waiting to be captured, not a payment: settle it from the booking (Settle the deposit), never from here'
       : i.status !== 'succeeded' ? `Airwallex shows this payment ${i.status}: nothing is recorded`
-      : tiedTo && tiedTo !== bookingId ? `This Airwallex payment belongs to booking ${i.metadata.booking_number ?? tiedTo}, not ${String(p.booking_number)}` : null;
+      : tiedTo && tiedTo !== bookingId ? `This Airwallex payment belongs to booking ${i.metadata.booking_number ?? tiedTo}, not ${String(p.booking_number)}`
+      : notCad(i) ? notCadWhy(i) : null;
     const base = { ...rest, airwallex_status: i.status, amount_cents: i.amountCents, card: i.card ? `${i.card.brand} ${i.card.last4}` : null, payment_link: found.raw.payment_link_id ?? null };
     if (run === 'airwallex_record_preview') {
       if (refuse) return { ok: true, result: { ...base, can_confirm: false, warning: refuse } };
