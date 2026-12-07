@@ -7573,6 +7573,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 08:15 UTC, Abbas sent only the link https://www.instagram.com/p/DgRqoGtk8qH/ (60fps.design, "1 gesture. 10 different responses": pulling down on a list runs different actions in 10 iOS apps, for example new task in Clear, search in Bear). Coordinator read it as "build our own version of this", as with the earlier reel link.
 - Owner: one shared PullActions component (build-once rule), spec at /mnt/project-files/pull-down-actions/spec.md
 - Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
+- Abbas Dec 7 08:19 UTC: "But it also shows nicer and more appealing pull down to refresh". So the refresh itself gets a branded animation: a car cutout drives in as you pull, idles while loading, drives off when done (like the drive-off, REQ-823); 60fps (transform and opacity only); reduced motion gets a plain spinner; Almash brands pass their own mover through the kit.
 - Proof: none yet
-- Done when: PullActions is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
+- Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
 - Test: GAP
