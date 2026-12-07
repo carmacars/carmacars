@@ -556,6 +556,10 @@ function build() {
   add('r833-partner-signups',
     S('See it: a partner sign-up', 'A rental company applies on the website, Sales replies, and an Admin approves or declines it under Rental partners.',
       flow('A partner sign-up', [['doc', 'Application arrives'], ['phone', 'Sales replies'], ['check', 'Admin approves or declines']])));
+  // REQ-837 (6254): role agents
+  add('r837-ask-an-agent',
+    S('See it: ask an agent', 'Open Ask an agent, choose the agent, write the job with details, send it, and read the answer.',
+      flow('Ask an agent', [['doc', 'Open Ask an agent'], ['userPlus', 'Choose the agent'], ['phone', 'Send the job'], ['check', 'Read the answer']])));
   // REQ-804 (6091): a field person's check-in or check-out entered by Fleet or an Admin
   add('r804-on-behalf',
     S('See it: check in or out for a field person', 'Open the booking, pick the field person, upload the photos and the selfie they sent, then save. They keep the credit.',

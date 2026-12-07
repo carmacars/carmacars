@@ -7541,3 +7541,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: code first. The live chat has no model: a rules planner reads dates, car, price or availability questions, the booking request details and hand-over words; price and search still come from the database tools and every reply passes checkReply. FAQ auto-replies (text, email, WhatsApp, Meta) pick the FAQ entry in code and send its own text; unsure goes to staff. Turo email reading, the Turo car tie-break, insurer notice reading and the lead intent top-up lost their model step (rules only; the unsure case goes to staff). The licence PDF417 barcode read tries 3 sizes x 4 turns before any model. Every AI use left is listed with its reason in docs/owner/ai-inventory.md.
 - Done when: a chat on the live site answers a price, availability, booking-request and FAQ question in under a second with no model running; an unmatched question reaches staff; the inventory lists each remaining AI use with why code cannot do it.
 - Test: features/chat/rules.test.ts, features/auto-reply/faq.test.ts.
+
+## REQ-837 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
+- Asked: Dec 7 2026 01:30 UTC (Abbas asked whether more is owed); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
+- Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
+- Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r837-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
+- Done when: migrations 6254 and 6255 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.
