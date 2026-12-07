@@ -1491,9 +1491,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: Owner agreement and statement code match these rules.
 
 ### REQ-094 Public car code, not fleet size
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/about/page.tsx no longer prints "Cars listed" or a per-class car count (Dec 7); llms.txt (web/src/features/seo/llms.ts) already lists prices only; car codes CC-xxxx stay.
+- Test: web/src/features/seo/no-fleet-size.test.ts
 - Asked: ~Oct 24 (T1000)
 - Owner: "Fleet numbers or codes r good for when a renter is describing a car they r looking at to us."
 - Rule: The public site shows the car code CC-xxxx, never the fleet size. Staff AI assistant with usage alerts at 80%, investor deck, VIN-first car entry, native apps after the website.
@@ -1702,9 +1702,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: The cleanup runs and none of the protected data is deleted.
 
 ### REQ-116 Email and To do organiser
-- Status: not started
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: in progress
+- Proof: scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access.
+- Test: GAP
 - Asked: Oct 21 (T1010)
 - Owner: "i need ur help with an automatic organizer for the emails and with everything in my to do list"
 - Owner (Oct 25, chat turn 1906, narrows scope): "Just rent@carmacars.ca. Any way to do it without the connection? I run multiple businesses and I don't want to commit to only connecting u to one of them"
@@ -4924,9 +4924,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Done when: a test over 1 to 60 days shows a non-decreasing offer equal to the quote; a renter edits their details; an incomplete booking lists what is needed.
 
 ### REQ-515 A renter can check in at any time, even after the trip has started
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Built in 0844 (self check-in before, at and after pickup, photos join the pickup report); checked Dec 4 in docs/changes/2026-12-04-six-leftover-items.md.
+- Test: supabase/tests/99_r48ops_checkin_id.sql
 - Asked: Nov 11 (chat turn 3749; date inferred)
 - Owner: "The renter should be able to check in even after the trip has started. They should always be able to check in."
 - Rule: Self check-in is offered before, at and after pickup. Photos added later join the pickup report.
