@@ -1702,9 +1702,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: The cleanup runs and none of the protected data is deleted.
 
 ### REQ-116 Email and To do organiser
-- Status: not started
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: in progress
+- Proof: scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access.
+- Test: GAP
 - Asked: Oct 21 (T1010)
 - Owner: "i need ur help with an automatic organizer for the emails and with everything in my to do list"
 - Owner (Oct 25, chat turn 1906, narrows scope): "Just rent@carmacars.ca. Any way to do it without the connection? I run multiple businesses and I don't want to commit to only connecting u to one of them"

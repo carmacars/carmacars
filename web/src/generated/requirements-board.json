@@ -1783,11 +1783,11 @@
   "id": "REQ-116",
   "title": "Email and To do organiser",
   "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Oct 21 (T1010)",
   "done_when": "Incoming mail is sorted and tasks are tracked automatically.",
-  "reason": "not yet verified against the code (earlier release); verification pass pending",
-  "test": "to be added with the work"
+  "reason": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.search-engine.com as rent@, Run setup, accept search engine access.",
+  "test": ""
  },
  {
   "id": "REQ-180",
