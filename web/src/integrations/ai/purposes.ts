@@ -11,4 +11,4 @@ export const TASK_PURPOSE: Record<GenerateRequest['task'], string> = {
 /** REQ-732: purposes a person is waiting for (a visitor, staff, a renter at a screen). They go first in the local model's
  *  queue; everything else (listing photos, summaries, scoring, copy, guides) is background work and waits its turn. */
 export const PERSON_PURPOSES: ReadonlySet<string> = new Set(['chat', 'faq_reply', 'staff_assistant', 'phone_draft', 'dash_read', 'licence_read', 'permit_read',
-  'vin_read', 'plate_detect', 'toll_read', 'claim_read', 'receipt_read', 'agreement_fields', 'interview_followup', 'colour_read', 'guide_review']);
+  'vin_read', 'plate_detect', 'toll_read', 'claim_read', 'receipt_read', 'agreement_fields', 'interview_followup', 'colour_read', 'guide_review', 'bug_report_transcribe']);

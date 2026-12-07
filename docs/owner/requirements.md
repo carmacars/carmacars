@@ -5251,9 +5251,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
 
 ### REQ-732 Every AI feature of the site runs only on the server's own model
-- Status: in progress
+- Status: done
+- Superseded: by REQ-836 (Dec 7, the paid AI API answers first; the local model goes once the API is live)
 - Proof: web/src/integrations/ai/chain.ts (one link, local), web/src/integrations/ai/queue.ts (people first, breaker), migration 5910
-- Test: web/src/integrations/ai/chain.test.ts, retired by REQ-789 (99_ai_chain.sql)
+- Test: web/src/integrations/ai/chain.test.ts
 - Asked: Dec 4 (16:54 and 20:36 Toronto)
 - Owner: "Please make sure that the AI model that is used across the entire website is the model that is local on the server. It doesn't matter how long it takes, just make sure it's usable. And no other model, that's the only one."
 - Rule: Text, vision and speech use Ollama (carmacars-llm) and whisper.cpp (carmacars-stt) only. No Workers AI, Gemini, Claude or other provider in code or deploy config. A person's request goes first in the queue, calls have minutes not seconds, a breaker stops a dead container from stalling calls, and webhook auto-replies run after the webhook has answered. The Gemini photo studio in the Gemini app (manual, no API) stays.
@@ -7535,3 +7536,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: guide chapter "Partner sign-ups from the website" for Admin and Sales (admin.json, va.json); academy section r833-partner-signups on the admin, sales_in_person and sales_remote paths; staff who finished their path are grandfathered, never held (6230)
 - Done when: migrations 6252 (academy) and 6253 (guides) are live and a finished Admin or Sales person is still open.
 - REQ-831 hotfix (Abbas Dec 6 23:51 Toronto-adjacent: "Did you fix it? a lot of people haven't been able to submit requests"): chats LC-1656 and LC-1657 failed after train 4c with "model not reachable" after exactly 5 minutes (fetch header timeout on a non-streamed answer). The model answer now streams; a header or body timeout is a timeout (slow), not "not reachable". Done when: a chat sent while background photo work runs gets an AI answer, and no chat shows "container is not running".
+
+## REQ-836 Site AI on a paid API instead of the server's own model (Dec 7 2026)
+- Status: in progress
+- Proof: web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, local after while configured), docs/owner/ai-provider.md (the choice and the cost)
+- Test: web/src/integrations/ai/chain.test.ts (REQ-836 cases)
+- Asked: Dec 7 2026 01:24 UTC; earlier "It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the Cloudflare $5 a month workers plan"
+- Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
+- Rule: every AI feature (text, image reads, speech) asks the paid API first, through the same queue (people first) and record (Settings > Usage). Chosen: Cloudflare Workers AI on the Workers Paid plan (docs/owner/ai-provider.md). The provider is a setting (AI_API_BASE, AI_API_KEY, AI_*_MODEL), never code: no lock-in. Reverses REQ-732. Once the API answers live, Ollama and whisper.cpp leave the server and the deploy scripts.
+- Done when: a live chat, a photo read and a speech clip are answered by the API (app.ai_served provider workers_ai), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.

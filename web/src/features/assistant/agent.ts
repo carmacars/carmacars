@@ -37,7 +37,7 @@ export const STEP_SCHEMA = {
 export interface ModelUsage { units: number; unit: 'neurons' | 'microusd' }
 export type ModelResult = { ok: true; step: Step; usage: ModelUsage; model: string } | { ok: false; reason: 'quota' | 'unavailable' | 'timeout' | 'invalid_output'; message: string; usage?: ModelUsage; model?: string };
 export interface AssistantModel {
-  readonly name: 'local' | 'fake';
+  readonly name: 'api' | 'local' | 'fake';
   readonly service: 'local';
   step(system: string, turns: Turn[], tools: ToolName[]): Promise<ModelResult>;
 }

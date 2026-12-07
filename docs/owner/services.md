@@ -1,11 +1,11 @@
 # Services we use and do not use
 
-Owner rules, Dec 4 and Dec 5 2026 (REQ-689, REQ-732, REQ-741, REQ-743; WhatsApp stays, Abbas Dec 4 18:26). Read before touching any provider.
+Owner rules, Dec 4 to Dec 7 2026 (REQ-689, REQ-741, REQ-743, REQ-836; WhatsApp stays, Abbas Dec 4 18:26). Read before touching any provider.
 CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow.json`, it only shrinks).
 
 ## Used
 - Hosting: our own VPS (self-hosted Supabase and Postgres, Caddy) behind Cloudflare. Every Almash brand deploys the same way.
-- AI: only the server's own local model (Ollama, carmacars-llm; whisper.cpp for speech). Slow is fine, no time limits.
+- AI: Cloudflare Workers AI on the Workers Paid plan (REQ-836, Dec 7; reverses REQ-732), through one OpenAI-compatible adapter so the provider is a setting (docs/owner/ai-provider.md). The server's own model (Ollama, whisper.cpp) is removed once the API is live.
 - Gemini: only the manual subscription photo studio in the CarmaCars Chrome (/admin/gemini-studio, REQ-743). No Gemini API, no key.
 - Phones: Quo main line (menu, an option goes to the Twilio extension line); Twilio for staff extensions and browser phones.
 - Cards: Airwallex. Renters also pay by e-Transfer to rent@.
@@ -19,6 +19,6 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 
 ## Not used (remove, never add)
 - Vercel, for any brand.
-- Cloudflare Workers AI, the Claude or Anthropic API (a paid key; the CI review above uses the subscription), the Gemini API or any paid Google AI.
+- The Claude or Anthropic API (a paid key; the CI review above uses the subscription), the Gemini API or any paid Google AI.
 - Stripe (account closed) and Helcim (rejected), and the Stripe card reader. Old payment records stay readable.
 - Telnyx and Twilio fax.

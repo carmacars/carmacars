@@ -6507,13 +6507,13 @@
     "id": "REQ-732",
     "title": "Every AI feature of the site runs only on the server's own model",
     "area": "One-off actions from the audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 4 (16:54 and 20:36 Toronto)",
     "owner_quote": "\"Please make sure that the AI model that is used across the entire website is the model that is local on the server. It doesn't matter how long it takes, just make sure it's usable. And no other model, that's the only one.\"",
     "rule": "Text, vision and speech use Ollama (carmacars-llm) and whisper.cpp (carmacars-stt) only. No Workers AI, Gemini, Claude or other provider in code or deploy config. A person's request goes first in the queue, calls have minutes not seconds, a breaker stops a dead container from stalling calls, and webhook auto-replies run after the webhook has answered. The Gemini photo studio in the Gemini app (manual, no API) stays.",
     "done_when": "no code path calls another AI provider, every AI purpose records provider \"local\", and a slow model still answers.",
     "proof": "web/src/integrations/ai/chain.ts (one link, local), web/src/integrations/ai/queue.ts (people first, breaker), migration 5910",
-    "test": "web/src/integrations/ai/chain.test.ts, retired by REQ-789 (99_ai_chain.sql)"
+    "test": "web/src/integrations/ai/chain.test.ts"
   },
   {
     "id": "REQ-743",

@@ -226,6 +226,12 @@ jobs:
           APP_APPLE_TEAM_ID: ${{ vars.APP_APPLE_TEAM_ID }}
           APP_ANDROID_CERT_SHA256: ${{ vars.APP_ANDROID_CERT_SHA256 }}
           RENTALCOVER_API_BASE: ${{ vars.RENTALCOVER_API_BASE }}
+          # REQ-836: the paid AI API (Workers AI on CLOUDFLARE_ACCOUNT_ID unless AI_API_BASE says another provider)
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_API_BASE: ${{ vars.AI_API_BASE }}
+          AI_TEXT_MODEL: ${{ vars.AI_TEXT_MODEL }}
+          AI_VISION_MODEL: ${{ vars.AI_VISION_MODEL }}
+          AI_STT_MODEL: ${{ vars.AI_STT_MODEL }}
         run: |
           set -euo pipefail
           export APP_ENV=production DATA_BACKEND=supabase NEXT_PUBLIC_APP_URL="$APP_URL" PAYMENTS_PROVIDER=airwallex VIN_DECODER=vpic QUO_PROVIDER=quo AUTH_OAUTH_PROVIDERS=google
@@ -238,10 +244,11 @@ jobs:
             export STORAGE_PROVIDER=r2 R2_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" R2_BUCKET_PREFIX=carmacars-prod-
           fi
           export NEXT_PUBLIC_VEHICLE_PHOTOS_URL="${PHOTOS_URL:-$NEXT_PUBLIC_SUPABASE_URL/storage/v1/object/public/vehicle-public}"
-          # AI (REQ-732): the server's own models only (infra/vps/ai); no Workers AI, Gemini or Claude is configured
+          # AI (REQ-836): the paid AI API first (AI_API_KEY); the server's own models (infra/vps/ai) only answer what it cannot
           {
-            echo "### AI on the server"
-            echo "- The server's own models (infra/vps/ai/models.env): warming up in the background after the deploy, then on. Nothing else answers AI calls."
+            echo "### AI"
+            if [ -n "${AI_API_KEY:-}" ]; then echo "- Paid AI API: on (${AI_API_BASE:-Workers AI}). The server's own models answer only if it fails."
+            else echo "- Paid AI API: OFF (the secret AI_API_KEY is not set). The server's own models answer every AI call."; echo "::warning title=deploy-vps::AI_API_KEY is not set: the site's AI runs on the server's CPU model (REQ-836)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
           # the server's own models (infra/vps/ai): the containers on the Supabase stack's network, the pinned names and digests
           set -a; . infra/vps/ai/models.env; set +a

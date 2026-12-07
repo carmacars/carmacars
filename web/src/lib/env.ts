@@ -53,6 +53,13 @@ const schema = z.object({
   LOCAL_VISION_MODEL: z.string().optional(),
   LOCAL_VISION_DIGEST: z.string().optional(),
   LOCAL_STT_URL: z.string().optional(),
+  /** REQ-836 (Dec 7): the paid AI API (src/integrations/ai/api.ts), asked first for text, images and speech. Any provider with
+   *  the OpenAI Chat Completions shape; without AI_API_BASE it is Cloudflare Workers AI on CLOUDFLARE_ACCOUNT_ID. Unset key: no API. */
+  AI_API_KEY: z.string().optional(),
+  AI_API_BASE: z.string().optional(),
+  AI_TEXT_MODEL: z.string().optional(),
+  AI_VISION_MODEL: z.string().optional(),
+  AI_STT_MODEL: z.string().optional(),
   /** r36 (2110): the Meta app's secret (checks the webhook's signature: Messenger, Instagram, WhatsApp) and the WhatsApp
    *  Cloud API token; unset: the Meta webhook answers nothing */
   META_APP_SECRET: z.string().optional(),
@@ -65,7 +72,7 @@ const schema = z.object({
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
   VIN_DECODER: z.enum(['vpic', 'fake']).default('fake'),
-  /** REQ-732: all AI is the server's own model (LOCAL_LLM_URL, LOCAL_STT_URL); `fake` turns it off (tests, local work). Any other value, an old `workers-ai` too, means the server's model. */
+  /** REQ-836: AI is the paid API (AI_API_KEY), then the server's own model while configured; `fake` turns it off (tests, local work). Any other value means the real ones. */
   LLM_PROVIDER: z.string().default('fake'),
   PHOTO_PROVIDER: z.enum(['cloudflare', 'fake']).default('fake'),
   PHOTO_FAKE_MODE: z.enum(['ok', 'not_enabled']).default('ok'),

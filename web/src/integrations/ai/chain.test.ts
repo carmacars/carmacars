@@ -6,13 +6,14 @@ import { formatFor, localReady, ollamaChat } from './ollama.ts';
 import { localText } from '../llm/local.ts';
 import { localVision } from '../vision/local.ts';
 import { localTranscriber } from '../transcribe/local.ts';
-import { localModel } from '../../features/assistant/models.ts';
+import { apiModel, localModel } from '../../features/assistant/models.ts';
+import { apiConfFrom, apiText, apiTranscriber, apiVision } from './api.ts';
 import type { GenerateResult, TextGenerator } from '../llm/types.ts';
 import type { VisionModel, VisionResult } from '../vision/types.ts';
 import type { Transcriber, TranscribeResult } from '../transcribe/types.ts';
 
-// REQ-732: the chain has one link, the server's own model; every call is recorded; people go before background work; a
-// down container opens a breaker. The local adapters run against a stand-in of Ollama and whisper.cpp.
+// REQ-836: the paid AI API is asked first, the server's own model after it while configured; every call is recorded; people
+// go before background work; a down provider opens a breaker. The adapters run against stand-ins of the API, Ollama and whisper.cpp.
 
 const usage = { inputTokens: 1, outputTokens: 1, neurons: 0 };
 const text = (r: GenerateResult<unknown>, calls: string[]): TextGenerator =>
@@ -22,8 +23,8 @@ const fail = (reason: 'quota' | 'unavailable' | 'timeout' | 'invalid_output', me
 const deps = () => { const served: Served[] = []; return { served, d: { served: (s: Served) => served.push(s), now: () => 0 } }; };
 const chatReq = { task: 'chat' as const, system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 };
 
-test('the only provider is the server\'s own model, for every purpose', () => {
-  assert.deepEqual(providerOrder(), ['local']);
+test('the paid API is asked first, the server\'s own model after it', () => {
+  assert.deepEqual(providerOrder(), ['api', 'local']);
 });
 
 test('the server\'s model answers: the call is recorded as local with its purpose', async () => {
@@ -194,4 +195,82 @@ test('the staff assistant: the local model takes the step, with no neurons', asy
   assert.equal(r.ok && r.step.action, 'reply');
   assert.equal(r.ok && r.model, 'local:qwen2.5:3b');
   assert.deepEqual(r.ok && r.usage, { units: 0, unit: 'neurons' });
+});
+
+// ------------------------------------------------------------------ REQ-836: the paid AI API (OpenAI-compatible) against a stand-in
+test('API settings: Workers AI on the account by default, any OpenAI-compatible base by setting, none without a key', () => {
+  assert.equal(apiConfFrom({ CLOUDFLARE_ACCOUNT_ID: 'acct' }), null);
+  const cf = apiConfFrom({ AI_API_KEY: 'k', CLOUDFLARE_ACCOUNT_ID: 'acct' })!;
+  assert.equal(cf.base, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1');
+  assert.equal(cf.provider, 'workers_ai');
+  assert.match(cf.visionModel, /^@cf\//);
+  const kimi = apiConfFrom({ AI_API_KEY: 'k', AI_API_BASE: 'https://api.moonshot.ai/v1/', AI_TEXT_MODEL: 'kimi-k3' })!;
+  assert.deepEqual([kimi.base, kimi.provider, kimi.textModel], ['https://api.moonshot.ai/v1', 'api', 'kimi-k3']);
+});
+
+const conf = apiConfFrom({ AI_API_KEY: 'key1', CLOUDFLARE_ACCOUNT_ID: 'acct' })!;
+function api(answer: (body: Record<string, unknown>, n: number) => { status?: number; json: unknown }, seen: Array<Seen & { auth: string | null }> = []): typeof fetch {
+  let n = 0;
+  return (async (u: string | URL, init?: RequestInit) => {
+    const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : null;
+    seen.push({ url: String(u), body, auth: new Headers(init?.headers).get('authorization') });
+    const a = answer(body ?? {}, ++n);
+    return new Response(JSON.stringify(a.json), { status: a.status ?? 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+}
+
+test('API text: chat completions with the key and the schema, JSON read back; a refused schema is asked again without one', async () => {
+  const seen: Array<Seen & { auth: string | null }> = [];
+  const f = api((b) => (b.response_format ? { status: 400, json: { errors: [{ message: 'bad schema' }] } } : { json: { choices: [{ message: { content: 'Sure: {"reply":"Hi"}' } }], usage: { prompt_tokens: 30, completion_tokens: 4 } } }), seen);
+  const r = await apiText(conf, 0, f).generate<{ reply: string }>({ ...chatReq, schema: { type: 'object', properties: { reply: { type: 'string' } } } });
+  assert.ok(r.ok);
+  assert.equal(r.data.reply, 'Hi');
+  assert.equal(r.model, 'workers_ai:@cf/meta/llama-4-scout-17b-16e-instruct');
+  assert.deepEqual([r.usage.inputTokens, r.usage.outputTokens, r.usage.neurons], [30, 4, 0]);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1/chat/completions');
+  assert.equal(seen[0]!.auth, 'Bearer key1');
+  assert.equal((seen[0]!.body as { response_format: { type: string } }).response_format.type, 'json_schema');
+});
+
+test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {
+  process.env.AI_API_RETRY_WAIT_MS = '1';
+  const bad = await apiText(conf, 0, api(() => ({ status: 401, json: { errors: [{ message: 'auth' }] } }))).generate(chatReq);
+  assert.ok(!bad.ok && bad.reason === 'unavailable' && /AI_API_KEY/.test(bad.message));
+  let n = 0;
+  const busy = await apiText(conf, 0, api((_b, i) => { n = i; return i < 2 ? { status: 429, json: {} } : { json: { choices: [{ message: { content: '{"a":1}' } }] } }; })).generate(chatReq);
+  assert.ok(busy.ok);
+  assert.equal(n, 2);
+  const down = await apiText(conf, 0, (async () => { throw new TypeError('fetch failed'); }) as typeof fetch).generate(chatReq);
+  assert.ok(!down.ok && down.reason === 'unavailable');
+});
+
+test('API vision: the image goes as an image_url data URL; API speech: Workers AI run endpoint with base64 audio', async () => {
+  const seen: Array<Seen & { auth: string | null }> = [];
+  const v = await apiVision(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: '{"plate_visible":true}' } }] } }), seen) })
+    .read({ system: 's', prompt: 'p', imageDataUrl: 'data:image/jpeg;base64,QUJD', maxOutputTokens: 50, purpose: 'plate_detect' }, []);
+  assert.ok(v.ok);
+  const msg = (seen[0]!.body as { messages: Array<{ content: unknown }> }).messages[1]!.content as Array<{ type: string; image_url?: { url: string } }>;
+  assert.equal(msg[1]!.image_url!.url, 'data:image/jpeg;base64,QUJD');
+  const t = await apiTranscriber(conf, api(() => ({ json: { success: true, result: { text: '  the car   is free ' } } }), seen)).transcribe({ audio: new Uint8Array([1, 2, 3]), type: 'audio/webm', seconds: 3 });
+  assert.ok(t.ok);
+  assert.equal(t.text, 'the car is free');
+  assert.equal(seen[1]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/run/@cf/openai/whisper-large-v3-turbo');
+  assert.equal((seen[1]!.body as { audio: string }).audio, 'AQID');
+});
+
+test('API staff assistant: one step from the API', async () => {
+  const m = apiModel(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: '{"action":"reply","reply":"3 pickups today"}' } }] } })) });
+  const r = await m.step('s', [{ role: 'user', text: 'today?' }], []);
+  assert.ok(r.ok && r.step.action === 'reply');
+});
+
+test('chain: the API answers first; when it is down the server\'s model answers; both recorded', async () => {
+  const { served, d } = deps();
+  const calls: string[] = [];
+  const apiDown: TextGenerator = { name: 'api', model: 'workers_ai:x', generate: async <T>() => { calls.push('api'); return fail('unavailable') as GenerateResult<T>; } };
+  const r = await chainText({ api: apiDown, local: text(okText('local:q'), calls) }, d).generate(chatReq);
+  assert.ok(r.ok);
+  assert.deepEqual(calls, ['api', 'local']);
+  assert.deepEqual(served.map((s) => [s.provider, s.ok]), [['api', false], ['local', true]]);
 });

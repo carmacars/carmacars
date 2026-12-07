@@ -42,7 +42,7 @@ export async function answer(token: string, st: VisitorMessageState, text: strin
   // Abbas, Dec 4 16:54: the server's own model is free, so it gets the time it needs (CHAT_MODEL_WAIT_MS only stops a hung call)
   const gen = await textGenerator(st.model, CHAT_MODEL_WAIT_MS);
   // production with no model connected would answer with the stand-in: say so
-  if (gen.name === 'fake' && env().APP_ENV === 'production') throw new Error('No AI model is connected: the server\'s model (LOCAL_LLM_URL) is not ready');
+  if (gen.name === 'fake' && env().APP_ENV === 'production') throw new Error('No AI model is connected: AI_API_KEY is not set');
   const result = await runAgent({
     facts,
     model: async (system, prompt) => {

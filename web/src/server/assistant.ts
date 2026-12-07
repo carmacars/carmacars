@@ -5,7 +5,7 @@ import { door } from '@/server/door';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { ask, type AssistantModel, type Deps, type Details, type Out, type Turn } from '@/features/assistant/agent';
-import { fakeModel, localModel } from '@/features/assistant/models';
+import { apiModel, fakeModel, localModel } from '@/features/assistant/models';
 import type { Portal, VaFn, Who } from '@/features/assistant/tools';
 import type { FieldList } from '@/features/field/types';
 import type { Todo } from '@/features/admin/todo/types';
@@ -17,13 +17,13 @@ import { groupPrompts } from '@/features/admin/todo/group';
 // for the screens. The model's own use is recorded for the usage guard (the only call made as the service role).
 const SR = { role: 'service_role' as const };
 
-/** REQ-732: the assistant runs only on the server's own model (Ollama, carmacars-llm), after the queue (a person's request goes
- *  first) and with minutes to answer; no Workers AI, no Claude. The stub serves local work and the tests. */
+/** REQ-836: the assistant runs on the paid AI API (AI_API_KEY), else the server's own model while it is configured; a
+ *  person's request goes first in the lane. The stub serves local work and the tests. */
 export async function localAssistant(): Promise<AssistantModel> {
   if (env().LLM_PROVIDER === 'fake' || process.env.ASSISTANT_PROVIDER === 'fake') return fakeModel();
-  const { localConf } = await import('@/integrations/ai/links');
-  const c = localConf();
-  return c.llmUrl ? localModel(c.llmUrl, c.textModel) : fakeModel();
+  const { apiConf, localConf } = await import('@/integrations/ai/links');
+  const a = apiConf(), c = localConf();
+  return a ? apiModel(a) : c.llmUrl ? localModel(c.llmUrl, c.textModel) : fakeModel();
 }
 
 const todayToronto = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());

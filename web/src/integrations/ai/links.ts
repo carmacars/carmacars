@@ -4,12 +4,18 @@ import type { Json } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import type { ChainDeps, Served } from './chain';
 import { localReady, type LocalReady } from './ollama';
+import { apiConfFrom, type ApiConf } from './api';
 
-// r48 part AI (3095), REQ-732: what the chain (chain.ts) needs on the site: the record of each call (server_ai_served, never
-// awaited) and the server's local models (infra/vps/ai), whose readiness Settings > Usage shows.
+// r48 part AI (3095), REQ-836: what the chain (chain.ts) needs on the site: the record of each call (server_ai_served, never
+// awaited), the paid AI API's settings (api.ts) and the server's local models (infra/vps/ai) while they are still configured.
 const SR = { role: 'service_role' as const };
 
 export const LOCAL_DEFAULTS = { text: 'qwen2.5:3b', vision: 'qwen2.5vl:3b' } as const;
+
+/** The paid AI API's settings (AI_API_KEY and friends), or null when this host has none. */
+export function apiConf(): ApiConf | null {
+  return apiConfFrom(env() as unknown as Record<string, string | undefined>);
+}
 
 export function localConf() {
   const e = env();
@@ -36,6 +42,10 @@ export async function localNow(): Promise<LocalReady> {
 
 export function chainDeps(): ChainDeps {
   return {
-    served: (s: Served) => { void rpc('server_ai_served' as never, { p: s as unknown as Json } as never, SR).catch(() => undefined); }
+    // the API is recorded as its provider (workers_ai: the only one app.ai_served knows today besides local)
+    served: (s: Served) => {
+      const p = s.provider === 'api' ? { ...s, provider: apiConf()?.provider ?? 'api' } : s;
+      void rpc('server_ai_served' as never, { p: p as unknown as Json } as never, SR).catch(() => undefined);
+    }
   };
 }

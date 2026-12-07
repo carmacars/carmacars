@@ -3,15 +3,15 @@ import type { VisionModel, VisionRequest, VisionResult } from '../vision/types.t
 import type { Transcriber, TranscribeRequest, TranscribeResult } from '../transcribe/types.ts';
 import { TASK_PURPOSE } from './purposes.ts';
 
-// REQ-732: the server's own model (Ollama carmacars-llm for text and images, whisper.cpp carmacars-stt for speech) is the only
-// AI of the site: no Workers AI, no Gemini, no Claude or any other provider. Every AI call goes through one chain so each
-// is recorded (server_ai_served, shown in Admin > Settings > Usage) and waits in the local queue (queue.ts) behind people's requests.
-// Old rows may still say workers_ai or gemini: the type keeps them readable, nothing writes them.
+// REQ-836 (Dec 7, reverses REQ-732): the paid AI API (api.ts: any OpenAI-compatible provider; Workers AI today) answers
+// every AI call. The server's own model (Ollama, whisper.cpp) is asked only where it is still configured, until it is
+// removed. Every call goes through one chain so each is recorded (server_ai_served, Admin > Settings > Usage) and waits in
+// its lane (queue.ts) behind people's requests.
 
-export type Provider = 'local';
+export type Provider = 'api' | 'local';
 
-/** The only provider a purpose is asked. */
-export function providerOrder(): Provider[] { return ['local']; }
+/** The providers a purpose is asked, in order: the API first. */
+export function providerOrder(): Provider[] { return ['api', 'local']; }
 
 /** One served (or failed) call, for Admin > Settings > Usage (server_ai_served). provider 'none': no link could answer. */
 export interface Served { purpose: string; provider: Provider | 'none'; ok: boolean; reason?: string | null; ms: number; model?: string | null }
@@ -46,10 +46,10 @@ async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Re
   return quota ?? last ?? none();
 }
 
-const NONE_MSG = 'The server\'s local AI model is not connected on this host';
+const NONE_MSG = 'No AI is connected on this host (AI_API_KEY is not set)';
 
 export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps: ChainDeps): TextGenerator {
-  const first = links.local;
+  const first = links.api ?? links.local;
   return {
     name: first?.name ?? 'fake',
     model: first?.model ?? 'none',
@@ -61,7 +61,7 @@ export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps:
 }
 
 export function chainVision(links: Partial<Record<Provider, VisionModel>>, deps: ChainDeps): VisionModel {
-  const first = links.local;
+  const first = links.api ?? links.local;
   return {
     name: first?.name ?? 'fake',
     read(req: VisionRequest, models: string[]): Promise<VisionResult> {
@@ -76,13 +76,13 @@ export function chainVision(links: Partial<Record<Provider, VisionModel>>, deps:
 }
 
 export function chainTranscriber(links: Partial<Record<Provider, Transcriber>>, deps: ChainDeps, purpose: string): Transcriber {
-  const first = links.local;
+  const first = links.api ?? links.local;
   const safe = links;
   return {
     name: first?.name ?? 'fake',
     transcribe(req: TranscribeRequest): Promise<TranscribeResult> {
       return run<TranscribeResult>(purpose, safe, deps, (p) => safe[p]!.transcribe(req),
-        () => ({ ok: false, reason: 'unavailable', message: 'Speech to text is not connected on this server (the local speech model is not set up)' }), (r) => r.model ?? null);
+        () => ({ ok: false, reason: 'unavailable', message: 'Speech to text is not connected on this host (AI_API_KEY is not set)' }), (r) => r.model ?? null);
     }
   };
 }
