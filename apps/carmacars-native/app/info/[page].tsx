@@ -5,7 +5,7 @@ import { PageBlocks, PageHead } from '@/ui/page';
 import { publicSlots } from '@/ui/public';
 
 // A public page of the site (how it works, FAQ, contact, about, requirements, delivery, list your car, deals, airports,
-// careers, guides, terms, privacy, cancellation), drawn natively from its blocks (REQ-842).
+// careers, guides, terms, privacy, cancellation), drawn natively from its blocks (REQ-844).
 export default function InfoPage() {
   const { page } = useLocalSearchParams<{ page: string }>();
   const { api } = useApp();

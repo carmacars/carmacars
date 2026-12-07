@@ -75,7 +75,7 @@ export const ROUTES = {
   cars: get('/cars', 'public'),
   'cars.available': send('POST', '/cars/available', obj({ from: str({ re: DAY, what: 'the pickup date' }), to: str({ re: DAY, what: 'the return date' }), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })) }), 'public'),
   car: get('/cars/:slug', 'public'),
-  // REQ-842: a public page of the site as blocks the app draws natively (src/server/mobile/content.ts; PAGES below)
+  // REQ-844: a public page of the site as blocks the app draws natively (src/server/mobile/content.ts; PAGES below)
   content: get('/content/:page', 'public'),
   'content.deal': get('/content/deals/:slug', 'public'),
   // REQ-842: a portal page (staff, Admin, owner, investor, account) drawn natively from the page itself (src/server/mobile/screen.ts); ?path=/staff/tolls?bucket=x
@@ -263,7 +263,7 @@ export interface AgreementView { sha: string; companionSha: string | null; statu
   /** the key terms the signer initials, by the code the signing session asks for */
   terms: Array<{ code: string; title: string; text: string }> }
 
-// ---------------------------------------------------------------- public pages (REQ-842)
+// ---------------------------------------------------------------- public pages (REQ-844)
 /** The public pages the app draws from blocks, by the site's path (without the slash). */
 export const PAGES = ['home', 'how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides',
   'terms', 'privacy', 'cancellation-policy'] as const;

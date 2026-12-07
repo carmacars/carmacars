@@ -42,7 +42,7 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
     const from = q.get('from'); const to = q.get('to');
     return { kind: 'screen', href: from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) ? `/cars?from=${from}&to=${to}` : '/cars' };
   }
-  // REQ-842: the public pages are native screens drawn from the site's own blocks
+  // REQ-844: the public pages are native screens drawn from the site's own blocks
   if (PAGES.includes(path.slice(1))) return { kind: 'screen', href: `/info/${path.slice(1)}` };
   if ((m = /^\/deals\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path))) return { kind: 'screen', href: `/deal/${m[1]}` };
   if ((m = new RegExp(`^/cars/([a-z0-9-]{1,120})$`).exec(path))) return { kind: 'screen', href: `/car/${m[1]}` };
