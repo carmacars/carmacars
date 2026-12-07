@@ -100,3 +100,13 @@ describe('review fixes (names, young drivers, ordinary words)', () => {
     assert.equal(needsPerson("that's fine thanks"), false);
   });
 });
+
+describe('a type the fleet does not have', () => {
+  it('says so and offers the closest cars', async () => {
+    const r = await runAgent(deps(), { history: [], text: "I'm looking for a minivan" });
+    assert.match(r.reply ?? '', /no minivan available right now\. The closest we have: /);
+    assert.match(r.reply ?? '', /Corolla|Model 3/);
+    const s7 = await runAgent(deps(), { history: [], text: 'I need a 7 seater' });
+    assert.match(s7.reply ?? '', /no 7-seat available/);
+  });
+});

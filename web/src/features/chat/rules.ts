@@ -228,9 +228,13 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
     let pool = open;
     if (slots.seats) pool = pool.filter((c) => c.seats >= slots.seats!);
     if (slots.cls) pool = pool.filter((c) => c.class.toLowerCase().includes(slots.cls!) || c.name.toLowerCase().includes(slots.cls!));
-    if (!pool.length) pool = open;
-    const shown = [...pool].sort((a, b) => a.daily_rate_cents - b.daily_rate_cents).filter((c) => !c.sample).slice(0, 4);
-    if (shown.length) return { action: 'reply', reply: `${shown.map(carLine).join('; ')}. What are your pickup and return dates? I will check which are free and give you the total with HST.` };
+    // nothing of that type or size: say so plainly and offer the closest (the most seats, then the lowest price)
+    const none = !pool.length && !!(slots.seats || slots.cls);
+    if (none) pool = [...open].sort((a, b) => b.seats - a.seats || a.daily_rate_cents - b.daily_rate_cents);
+    else if (!pool.length) pool = open;
+    const shown = (none ? pool : [...pool].sort((a, b) => a.daily_rate_cents - b.daily_rate_cents)).filter((c) => !c.sample).slice(0, 4);
+    const sorry = none ? `We have no ${slots.seats ? `${slots.seats}-seat` : slots.cls} available right now. The closest we have: ` : '';
+    if (shown.length) return { action: 'reply', reply: `${sorry}${shown.map(carLine).join('; ')}. What are your pickup and return dates? I will check which are free and give you the total with HST.` };
   }
 
   if (THANKS.test(text)) return { action: 'reply', reply: 'You are welcome. Ask here any time, or send a booking request on the car\'s page.' };
