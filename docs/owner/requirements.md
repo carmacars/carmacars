@@ -7566,3 +7566,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
 - Done when: migrations 6264 and 6265 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.
+- REQ-839 addendum (coordinator Dec 7 08:04 UTC, REQ-836 settled: paid Workers AI, US$20 alert, US$40 stop): migration 6266 rewrites the guide lines that said "free allowance" (live chat, phone transcripts, hiring, settings auto-replies, assistant tip, Usage chapter) and the REQ-835 rules wording. Unchecked: the Usage chapter's "by feature" and "Change the shares" lines.
