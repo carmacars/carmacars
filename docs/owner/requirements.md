@@ -7566,3 +7566,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
 - Done when: migrations 6264 and 6265 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.
+
+## REQ-843 Shrink the cookie banner (Dec 7 2026)
+- Status: built
+- Proof: web/src/components/CookieBanner.tsx, web/src/styles/core.css (compact cookie bar, cookie chip)
+- Test: web/tests/e2e/cookie-bar.spec.ts
+- Asked: Dec 7 2026 08:00 UTC
+- Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
+- Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
+- Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.

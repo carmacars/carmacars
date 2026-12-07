@@ -885,7 +885,7 @@ td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
 .launch[data-out] { opacity: 0; transition: opacity 300ms var(--ease); pointer-events: none; }
 dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index: 60; box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25); } /* REQ-598: the gallery's box sits at the bottom, not modal */
 
-/* REQ-830 compact cookie bar: one short line, OK first, opt-out a small text link */
+/* REQ-843 compact cookie bar: one short line, OK first, opt-out a small text link */
 .cookie--compact { padding: var(--s-2) var(--s-3); gap: var(--s-1) var(--s-3); max-width: 30rem; border-left-width: 3px; }
 .cookie--compact .cookie__line { -webkit-line-clamp: 2; font-size: 0.8125rem; line-height: 1.35; }
 .cookie--compact .cookie__accept { min-height: 40px; font-size: 0.9375rem; }

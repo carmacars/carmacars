@@ -65,7 +65,7 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
     return () => window.removeEventListener('cc:cookie-prefs', open);
   }, [w]);
 
-  // REQ-830: the bar never lingers. Notice regions: scrolling, moving to another page or a few seconds
+  // REQ-843: the bar never lingers. Notice regions: scrolling, moving to another page or a few seconds
   // count as implied consent (already recorded above) and close it. Ask-first regions: no choice is
   // assumed; after a few seconds it shrinks to a small chip that reopens it.
   useEffect(() => {
