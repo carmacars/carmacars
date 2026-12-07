@@ -12,7 +12,6 @@
   "web/src/app/api/webhooks/meta/route.ts",
   "web/src/features/admin/fields.ts",
   "web/src/features/assistant/models.ts",
-  "web/src/features/auto-reply/faq.ts",
   "web/src/features/careers/ai-interview.ts",
   "web/src/features/guides/upkeep.ts",
   "web/src/features/seo/CarCopyPanel.tsx",
