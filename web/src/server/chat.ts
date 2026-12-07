@@ -2,7 +2,6 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { torontoInstant } from '@/lib/dates';
-import { env } from '@/lib/env';
 import { PAUSE } from '@/features/usage/model';
 import { runAgent, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
 import { planStep } from '@/features/chat/rules';
