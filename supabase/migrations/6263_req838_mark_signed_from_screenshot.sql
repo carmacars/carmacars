@@ -34,6 +34,8 @@ create table agreement_signoff_evidence (
   marked_at           timestamptz not null default now()
 );
 create index agreement_signoff_evidence_booking_idx on agreement_signoff_evidence (booking_id);
+create index agreement_signoff_evidence_agreement_idx on agreement_signoff_evidence (agreement_id);
+create index agreement_signoff_evidence_signature_idx on agreement_signoff_evidence (signature_record_id);
 alter table agreement_signoff_evidence enable row level security;
 revoke all on agreement_signoff_evidence from public, anon, authenticated;
 grant all on agreement_signoff_evidence to service_role;

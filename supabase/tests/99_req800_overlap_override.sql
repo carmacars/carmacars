@@ -139,6 +139,8 @@ begin
     'coverage_option', 1, 'sales_choice', 'sourced', 'channels', jsonb_build_object('email', true, 'text', false), 'notify', true, 'book_now', true)) ->> 'booking_id')::uuid;
   insert into test.rq_ids values ('r838A', v_id);
 end $$;
+select app.open_rental_agreement(b.id, r.user_id, 'rental-v2-2026-10', repeat('d', 64), 'bookings/' || b.id || '/agreement-1-a.pdf')
+  from bookings b join renters r on r.id = b.renter_id where b.id = test.b('r838A');
 
 select test.throws('customer service does not mark an agreement signed from a screenshot',
   format($$select test.r838_do('r838_cs', jsonb_build_object('booking', %L, 'note', 'Shows the signed page',
