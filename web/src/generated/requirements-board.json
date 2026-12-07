@@ -1003,11 +1003,11 @@
   "id": "REQ-162",
   "title": "Monthly active users",
   "area": "10. Staff portals and academy",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 28 12:31",
   "done_when": "one call gives both 30-day counts, matching the visitor records.",
   "reason": "",
-  "test": ""
+  "test": "web/src/features/api-access/tools.test.ts"
  },
  {
   "id": "REQ-163",
@@ -1953,11 +1953,11 @@
   "id": "REQ-198",
   "title": "Emails never name a software provider",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "a build check fails when an email template contains a vendor name, and the live emails show none.",
   "reason": "",
-  "test": ""
+  "test": "web/src/lib/vendor-names.test.ts"
  },
  {
   "id": "REQ-199",
@@ -2033,11 +2033,11 @@
   "id": "REQ-206",
   "title": "Late fee 17.5% of the daily rate per hour; fixed extension options",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 2906)",
   "done_when": "an $850 per day car shows $148.75 per hour late, an $80 per day car shows the $25 minimum, and the extend panel lists the six options.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_extend_offers.sql"
  },
  {
   "id": "REQ-207",
@@ -6927,7 +6927,7 @@
   "asked": "Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)",
   "done_when": "A sweep finds no card processor, second card processor or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.",
   "reason": "",
-  "test": "supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
+  "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
  },
  {
   "id": "REQ-690",
@@ -7613,11 +7613,11 @@
   "id": "REQ-792",
   "title": "Rebuild the owner pre-authorized bank debit on the payment account provider",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 6",
   "done_when": "an owner can set up a pre-authorized debit on the payment account provider from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
  },
  {
   "id": "REQ-809",

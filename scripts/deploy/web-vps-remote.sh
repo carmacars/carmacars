@@ -225,6 +225,11 @@ ai_local() {
   install -m 755 "$T/ai-stt-entrypoint.sh" "$A/stt/entrypoint.sh"
   # r50 hotfix2: the speech image comes built from the runner; the warm-up never builds on this server
   if [ -s "$T/stt-image.tgz" ]; then gunzip -c "$T/stt-image.tgz" | docker load > /dev/null && say "AI models: the speech image loaded (built on the runner)"; fi
+  if [ -s "$T/ocr-image.tgz" ]; then gunzip -c "$T/ocr-image.tgz" | docker load > /dev/null && say "AI models: the OCR image loaded (built on the runner)"; fi
+  # the OCR container is small: (re)started here even when a warm-up is running, so a new image always takes over
+  if docker image inspect "carmacars-ocr:$(grep -m1 '^OCR_VERSION=' "$A/models.env" | cut -d= -f2)" > /dev/null 2>&1; then
+    docker compose --project-directory "$A" --env-file "$A/models.env" -f "$A/docker-compose.yml" up -d ocr > /dev/null 2>&1 || say "AI models: the OCR container did not start"
+  fi
   if systemctl is-active --quiet carmacars-ai-warm 2>/dev/null; then say "AI models: a warm-up is already running"
   elif command -v systemd-run > /dev/null 2>&1 && systemd-run --unit carmacars-ai-warm --collect --nice 19 -p IOSchedulingClass=idle bash "$A/warm.sh" > /dev/null 2>&1; then
     say "AI models: warm-up started in the background (journalctl -u carmacars-ai-warm)"

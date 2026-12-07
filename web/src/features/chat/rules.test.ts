@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
-import { datesIn, planStep, rangeIn } from './rules.ts';
+import { datesIn, nameIn, planStep, rangeIn } from './rules.ts';
 
 // REQ-835: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
 const FACTS: ChatFacts = {
@@ -70,5 +70,33 @@ describe('chat in plain code', () => {
     assert.equal(a.handoff?.retry, true);
     const b = await runAgent(deps(), { history: [], text: 'this is a scam, I want my refund' });
     assert.ok(b.handoff?.escalation);
+  });
+});
+
+describe('real visitor questions (Nov 14 to Dec 6) the assistant must hand to a person, never half-answer', () => {
+  const toStaff = [
+    'I have German Nummer', 'i’m flying into toronto from the US. can i rent a car in toronto?',
+    'is unlimited mileage included and can I take it to Montreal, Quebec? what is the total price?',
+    'I want to rent a car in Ottawa and drop it off in Toronto.', 'Send location and address numbers', 'I am waiting for confirmation',
+    'my South Korean card keeps getting declined', 'How much is a deposit and can I rent a car if I’m 17 with a valid g2', 'Extra insurance for 19 yo'
+  ];
+  for (const t of toStaff) it(`hands over: ${t.slice(0, 50)}`, async () => {
+    const r = await runAgent(deps(), { history: [], text: t });
+    assert.equal(r.reply, undefined);
+  });
+});
+
+describe('review fixes (names, young drivers, ordinary words)', () => {
+  it('never invents a name from I\'m or it\'s unless a name was asked', () => {
+    for (const t of ["I'm looking for a minivan", "it's for next week", "I'm good thanks", 'I am interested in the corolla']) assert.equal(nameIn(t, false), undefined);
+    assert.equal(nameIn("I'm looking for a minivan", true), undefined);
+    assert.equal(nameIn('my name is Maya Chen', false), 'Maya Chen');
+    assert.equal(nameIn("I'm Maya Chen", true), 'Maya Chen');
+  });
+  it('sends under-21 drivers to a person but not ordinary words', async () => {
+    const { needsPerson } = await import('./guardrails.ts');
+    assert.equal(needsPerson("I'm 19, need an SUV"), true);
+    assert.equal(needsPerson('under 21 can I rent'), true);
+    assert.equal(needsPerson("that's fine thanks"), false);
   });
 });

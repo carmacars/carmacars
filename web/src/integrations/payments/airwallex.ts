@@ -1,5 +1,5 @@
-import type { Intent, IntentCard, IntentStatus, PaymentsAdapter, Refund } from './types';
-import { AirwallexError, cents, dollars, requestId, type AirwallexApi, type AwxCard, type AwxIntent, type AwxRefund } from './airwallex-api.ts';
+import type { DebitConsent, Intent, IntentCard, IntentStatus, PaymentsAdapter, Refund } from './types';
+import { AirwallexError, cents, dollars, requestId, type AirwallexApi, type AwxCard, type AwxConsent, type AwxIntent, type AwxRefund } from './airwallex-api.ts';
 import { holdWindowDays } from './provider.ts';
 import { dropInToken, type CaptureMode } from './airwallex-token.ts';
 export { dropInToken, readDropInToken, type CaptureMode, type DropInToken } from './airwallex-token.ts';
@@ -63,6 +63,7 @@ export function toIntent(i: AwxIntent, env: 'prod' | 'demo', now = Date.now()): 
   const placed = Date.parse(String((a as { created_at?: string } | undefined)?.created_at ?? ''));
   const fresh = Date.parse(String(i.created_at ?? '')) > now - SECRET_LIFE_MS;
   const open = status === 'requires_payment_method' || status === 'requires_action';
+  const eft = a?.payment_method?.type === 'eft_direct_debit' || (i.metadata?.purpose === 'owner_invoice' && !!i.metadata?.debit_attempt_id);
   return {
     id: i.id, status, amountCents: amount, amountCapturableCents: status === 'requires_capture' ? amount - cents(i.captured_amount) : 0, currency: String(i.currency ?? 'CAD').toLowerCase(),
     // a client secret Airwallex no longer takes is none at all: the pages make a new intent (index: replaceStale)
@@ -70,9 +71,28 @@ export function toIntent(i: AwxIntent, env: 'prod' | 'demo', now = Date.now()): 
       ? dropInToken({ env, intent: i.id, secret: i.client_secret, currency: String(i.currency ?? 'CAD'), mode: modeOf(md), save: md.save_card === 'true', customer: i.customer_id ?? null })
       : null,
     metadata: md, customerId: i.customer_id ?? null, paymentMethodId: i.payment_consent_id ?? a?.payment_consent_id ?? null, chargeId: a?.id ?? null, card: cardOf(i),
-    lastError: open && a?.failure_code ? FAILURES[a.failure_code] ?? 'Your card was declined.' : null, lastErrorCode: a?.failure_code ?? null, methodType: 'card',
+    lastError: open && a?.failure_code ? FAILURES[a.failure_code] ?? (eft ? 'The bank did not accept the debit.' : 'Your card was declined.') : null,
+    lastErrorCode: a?.failure_code ?? null, methodType: eft ? 'eft_debit' : 'card',
     captureBefore: status === 'requires_capture' && Number.isFinite(placed) ? Math.floor((placed + holdWindowDays('airwallex', preauth) * DAY) / 1000) - 3600 : null,
     extendedAuth: preauth, bank: null, mandateId: null
+  };
+}
+
+/** REQ-792: the owner's debit consent in the words of the site. */
+export function consentOf(c: AwxConsent): DebitConsent {
+  const st = String(c.status ?? '').toUpperCase();
+  const failed = (!!c.failure_reason?.code || !!c.failure_reason?.message) && !c.next_action;
+  const eft = c.payment_method?.eft_direct_debit;
+  const last4 = String(eft?.last4 ?? eft?.account_number ?? '').replace(/\D/g, '').slice(-4);
+  const n = c.next_action;
+  return {
+    id: c.id, customerId: c.customer_id ?? null,
+    status: st === 'VERIFIED' ? 'verified' : st === 'DISABLED' ? 'disabled' : failed ? 'failed' : 'pending',
+    bank: last4.length === 4 ? { name: eft?.bank_name ? String(eft.bank_name) : null, last4 } : null,
+    next: n?.type === 'notify_micro_deposits'
+      ? `Airwallex sent ${n.micro_deposit_count ?? 2} small deposits to your account${n.email ? ` and an email to ${n.email}` : ''} with a link to confirm the amounts. This takes 1 to 3 business days.`
+      : null,
+    lastError: failed ? c.failure_reason?.message ?? 'The bank account could not be verified.' : null
   };
 }
 
@@ -218,6 +238,25 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       if (r.amountCents > left) throw new Error('Refund amount is greater than the charge.');
       return refundOf(await api.refund({ request_id: await requestId(`refund:${r.idempotencyKey}`), payment_intent_id: id, amount: dollars(r.amountCents),
         reason: (r.metadata.reason ?? 'CarmaCars refund').slice(0, 128), metadata: str(r.metadata) }));
+    },
+    // REQ-792: the owner's pre-authorized debit. One consent per set-up (merchant initiated, unscheduled: the amount changes with
+    // the fees), verified by small deposits. The account numbers go to Airwallex in this one call.
+    async createDebitConsent(r) {
+      const c = await api.createConsent({ request_id: await requestId(`consent:${r.idempotencyKey}`), customer_id: r.customerId, next_triggered_by: 'merchant',
+        merchant_trigger_reason: 'unscheduled', metadata: { owner_id: r.ownerId, purpose: 'owner_debit_setup' } });
+      const v = await api.verifyConsent(c.id, { request_id: await requestId(`verify:${r.idempotencyKey}`),
+        payment_method: { type: 'eft_direct_debit', eft_direct_debit: { account_number: r.account, institution_number: r.institution, transit_number: r.transit,
+          owner_name: r.accountHolder, owner_email: r.ownerEmail, business_account: r.business } },
+        verification_options: { eft_direct_debit: { method: 'micro_deposit' } } });
+      return consentOf({ ...c, ...v, customer_id: v.customer_id ?? c.customer_id ?? r.customerId });
+    },
+    async retrieveDebitConsent(id) { return consentOf(await api.consent(id)); },
+    // a debit: one intent per attempt (its key), confirmed with the consent. Never renewed: a second intent could debit twice.
+    async chargeDebit(r) {
+      const i0 = await create(r.idempotencyKey, r.amountCents, r.customerId, r.description, { ...r.metadata, purpose: r.metadata.purpose ?? 'owner_invoice' }, 'auto', false, false);
+      if (i0.status !== 'requires_payment_method') return i0;
+      // every refusal is thrown: the job decides which are final (permanentRefusal); a key or request problem is ours, never the owner's failed debit
+      return view(await api.confirm(i0.id, { request_id: await requestId(`confirm:${r.idempotencyKey}`), payment_consent_reference: { id: r.consentId } }));
     },
     async lookup(id) { const raw = await must(id); return { intent: view(raw), raw }; }
   };

@@ -155,15 +155,14 @@ def build():
     g.task('Set up the automatic debit', 'Do this once. Without it, we email you on each notice day to set it up.')
     g.steps([
         f'Open {P("Account", "Banking")}. Under Automatic debit of your fees, press {B("Set up pre-authorized debit")}.',
-        f'Read the agreement and press {B("Continue to my bank details")}.',
-        f'Enter your bank details and press {B("Save the bank account")}. Banking then shows the account and the next debit.',
+        f'Enter the name on the account, your institution, transit and account numbers. Read the agreement, tick the box and press {B("Save the bank account")}.',
+        'Airwallex, our payment processor, sends two small deposits to your account and emails you a link to confirm them. This takes 1 to 3 business days. Banking shows the account as being confirmed, then shows the next debit.',
     ], shot=S('owner/07-banking-desktop', 0, 280, 1440, 960, pins=[(1, 1385, 485)]))
 
     g.task('Pay an invoice now')
     g.steps([
         'Open Invoices, then the invoice. It lists what it covers and the balance.',
         f'Choose Card (paid at once) and press {B("Pay $...")}.',
-        f'Or choose Pre-authorized debit (from a Canadian bank account, clears in 3 to 5 business days) and press {B("Authorize debit of $...")}.',
         'Prefer Interac e-Transfer? Send the amount to billing@carmacars.ca with the invoice number in the message.',
     ], shot=S('owner/06-invoice-desktop', 0, 330, 1440, 1000, pins=[(2, 100, 648), (3, 550, 648), (4, 165, 855)]))
 

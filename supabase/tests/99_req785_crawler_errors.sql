@@ -110,5 +110,13 @@ select test.eq('7 anon and signed-in users cannot call app.near_cities',
   has_function_privilege('anon', 'app.near_cities(integer)', 'execute') or has_function_privilege('authenticated', 'app.near_cities(integer)', 'execute'), false);
 delete from places where slug like 'req785-c%';
 
+-- ================================================================ 8. a model plus a body word answers 301 to the model (6025)
+insert into vehicle_catalog_makes (slug, name) values ('req785make', 'Req785 Make');
+insert into vehicle_catalog_models (make_slug, slug, name, key) values ('req785make', 'hummer-ev', 'Hummer EV', 'hummerev');
+insert into vehicle_catalog_years (make_slug, model_slug, year) values ('req785make', 'hummer-ev', 2024);
+select test.eq('8 hummer-ev-pickup answers 301 to the hummer-ev page', app.vehicle_model_page('req785make', 'hummer-ev-pickup') ->> 'redirect', '/cars/req785make/hummer-ev');
+select test.eq('8 a model that is not in the catalog with or without body words stays 404', app.vehicle_model_page('req785make', 'nothing-pickup'), null::jsonb);
+delete from vehicle_catalog_makes where slug = 'req785make';
+
 -- leave nothing for later files
 delete from crawler_minutes;

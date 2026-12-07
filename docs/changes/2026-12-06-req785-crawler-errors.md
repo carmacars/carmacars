@@ -26,6 +26,7 @@ Caddy's log on the server only reaches back to Dec 5 23:37 UTC (about 2 hours), 
 
 - Migration 6023 (train 4b): 6022 still took 4 s live (the planner ran app.settings() per row); app.near_cities reads it once. Live 13:55 UTC: pages 76 to 121 ms, Googlebot 453 requests and 0 server errors.
 - Migration 6024: the site check no longer stores 404s of term pages of places we do not serve (/car-rental/<term>/manitoba, /car-rental/<term>/ywg-airport, /body-shop/<term>/puerto-rico).
+- Migration 6025: a model address that is a catalog model plus body or drive words (hummer-ev-pickup, the catalog has hummer-ev) answers 301 to the model's page in /cars, /buy and /t/<term>, instead of 404.
 
 ## BigQuery (owner's last clicks)
 Per property: a billing-enabled Google Cloud project; BigQuery API and BigQuery Storage API on; dataset "searchconsole"; IAM for search-console-data-export@system.gserviceaccount.com: BigQuery Job User (project) and BigQuery Data Editor; Search Console > Settings > Bulk data export with the project ID. First export within 48 hours, no backfill. Partition expiry keeps storage inside the free 10 GB.

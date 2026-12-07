@@ -951,9 +951,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a tip on a booking shows both shares on the two staff pay lines (or CarmaCars), with a 99_ test.
 
 ### REQ-162 Monthly active users
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Dec 7 check on release/train4h and live: migration 5830, the Admin tool visitor_active_users (web/src/features/api-access/tools.ts), ActiveUsersStrip on Admin Visitors. The live call returned 181,372 unique visitors and 163 signed-in users in 30 days.
+- Test: web/src/features/api-access/tools.test.ts
 - Asked: Nov 28 12:31
 - Owner: "How many monthly active users do we have?"
 - Rule: the connector and Admin Visitors show unique visitors in the last 30 days (not a sum of weeks) and signed-in users active in the last 30 days, by type (renters, owners, staff).
@@ -1870,9 +1870,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the hero and home sections show a different one of our cars on a refresh, on the same background, and the sample car appears only when none loads.
 
 ### REQ-198 Emails never name a software provider
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: Dec 7 check: scripts/check-vendor-names.mjs runs inside scripts/check-text.sh, which ci.yml runs (Text check step).
+- Test: web/src/lib/vendor-names.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "The emails still say we’re with supabase. Fix that"
 - Rule: no email, banner or notice names a vendor such as Supabase, Resend or Cloudflare to staff or customers unless the page is about that service's own usage.
@@ -1946,9 +1946,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the Rewards page and the review email show the action when the Google review link setting is filled, points are granted on the claim, and Admin can reverse an entry.
 
 ### REQ-206 Late fee 17.5% of the daily rate per hour; fixed extension options
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: Dec 7 check: migration 5801 adds the 6 hour option (1 hour, 3 hours, 6 hours, 1 day, 3 days, 1 week, 1 month); live since train 2 (Dec 6).
+- Test: supabase/tests/99_extend_offers.sql
 - Asked: early Nov (chat turn 2906)
 - Owner: "Ok do 17.5% and implement all this into r27" "And make the quick extensions as 1 hour and 3 hours and then go to 1 day and 3 days and then 1 week and then 1 month."
 - Rule: the hourly late fee is 17.5% of the daily rate with a $25 minimum per hour (late_fee_hourly_bps 1750); the extend options are exactly 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month.
@@ -6646,7 +6646,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-689 Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off
 - Status: done
 - Proof: Dec 6 branch claude/project-thread-4vmu7x: Stripe, Helcim, S700 reader and Telnyx fax adapters, webhooks, card scripts, connector tools, Finance tiles, Unlinked Stripe, dispute staging, deploy steps and the native Stripe sheet removed; Airwallex is the only card processor. Owner bank debit (Stripe only) falls back to the next payout until it is rebuilt on Airwallex (migration 6050). scripts/services-allow.json shrunk (Stripe 128 to 64 files, mostly kept DB function names; Helcim 33 to 1; Telnyx 7 to 0).
-- Test: supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts
+- Test: supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts
 - Asked: Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification"
 - Rule: Stripe, Helcim and every other service no longer used are removed from the site, portals, settings, guides and connector. Past Stripe records stay readable. While card payments are off, no card charge buttons (Collect, Record card payment) show.
@@ -7201,7 +7201,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-785 Googlebot never meets a server error
 - Status: in progress
-- Proof: monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6024 and coverage.ts offMarketHub (term pages of provinces, territories and airports outside Ontario answer 404 on purpose, incident #457), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card "Search engine crawlers" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)
+- Proof: monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6025 (a model address with a body word, /t/<term>/gmc/hummer-ev-pickup, answers 301 to the catalog model), migration 6024 and coverage.ts offMarketHub (term pages of provinces, territories and airports outside Ontario answer 404 on purpose, incident #457), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card "Search engine crawlers" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)
 - Test: web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh
 - Asked: Dec 6
 - Owner: "Monitoring google bigquery is very important so that u can make sure that the Google bots r never hitting server errors so that their bot traffic for our sites increases"
@@ -7274,9 +7274,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a payout run is built before the call, approving it in the call sends it through Airwallex, the payee gets the paid email and the Admin sees the status; approving outside the call is refused; a second send of the same payout or pay line is refused by the database.
 
 ### REQ-792 Rebuild the owner pre-authorized bank debit on Airwallex
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/6260_req792_owner_debit_airwallex.sql (fallback, jobs plan, Stripe-era methods revoked), web/src/server/owner-debit-run.ts and web/src/app/api/jobs/owner-debit/route.ts (the job), web/src/server/owner/debit.ts and web/src/features/owner/DebitSetupForm.tsx (Banking set-up), web/src/integrations/payments/airwallex.ts (createDebitConsent, chargeDebit), webhook events payment_consent.* (web/src/server/airwallex-events.ts); 6261 fixes the HST double count on owner payouts
+- Test: supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 6
 - Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
 - Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
@@ -7542,8 +7542,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a chat on the live site answers a price, availability, booking-request and FAQ question in under a second with no model running; an unmatched question reaches staff; the inventory lists each remaining AI use with why code cannot do it.
 - Test: features/chat/rules.test.ts, features/auto-reply/faq.test.ts.
 
-## REQ-837 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
+## REQ-838 Mark a renter's agreement signed from their screenshot (Dec 7 2026)
+- Asked: Abbas Dec 6 04:36 Toronto-adjacent: renters who could not finish signing (REQ-671) sent Quo screenshots instead; "I hope you also marked it as signed." Coordinator Dec 7 01:43Z: build an Admin-only "mark signed from screenshot" button that attaches the screenshot as evidence and logs who marked it.
+- Owner: supabase/migrations/6263_req838_mark_signed_from_screenshot.sql (app.agreement_mark_signed_screenshot, table agreement_signoff_evidence), web/src/server/actions/agreements.ts, features/agreements/AgreementActions.tsx (MarkSignedFromScreenshot, in the booking's Agreement panel).
+- Rule: Admin only; the booking must be pending payment or confirmed with an open agreement and an unsigned renter; the screenshot (PNG or JPEG, under 10 MB) is stored privately with its SHA-256, a note says what it shows, and the booking history and audit log say who and when. The signature record has method staff_screenshot (never drawn or typed). Nothing is sent to the renter. A booking already paid before signing is countersigned now (0185).
+- Done when: an Admin attaches a screenshot on an expired-then-revived booking, the agreement shows signed with the evidence on the history, and no message went to the renter.
+- Test: supabase/tests/99_req800_overlap_override.sql.
+- REQ-835 step 2 (coordinator Dec 7): OCR service on the server for licence, VIN, plate and similar photos, model only as fallback. Built: carmacars-ocr container (infra/vps/ai/ocr, OCR_VERSION in models.env, built on the runner like the speech image), integrations/ocr client, features/ocr/read.ts accept rules (VIN check digit, Ontario number rule, one Ontario-shaped plate), wired into licence-read, pickup identity, /api/vin/read and old-photos plate. Not done: odometer, permit, receipt, toll, agreement fields, plate boxes on listing photos (no checkable rule). Test: features/ocr/read.test.ts. Open: first deploy builds the image; confirm carmacars-ocr is healthy and a real licence front reads.
+- REQ-835 step 3 (Abbas Dec 6 20:47 Toronto: "im sure most of the ai stuff could be done with code though"): done in code: call summaries and suggested text replies (features/phone/rules.ts), permit and receipt photos through OCR first (features/ocr/read.ts). Listing copy and search copy were already code or off. Kept on the model, one reason each, in docs/owner/ai-inventory.md (interview scoring kept on purpose: it decides hires). Test: features/phone/rules.test.ts, features/ocr/read.test.ts.
+
+## REQ-839 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
 - Asked: Dec 7 2026 01:30 UTC (Abbas asked whether more is owed); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
-- Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r837-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
-- Done when: migrations 6254 and 6255 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.
+- Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
+- Done when: migrations 6264 and 6265 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.

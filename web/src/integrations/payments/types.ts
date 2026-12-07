@@ -36,8 +36,8 @@ export interface Intent {
   lastError: string | null;
   /** The processor's code for that failure (insufficient_funds, account_closed, ...): a returned debit is retried only for insufficient funds (0053). */
   lastErrorCode?: string | null;
-  /** card; acss_debit and card_present are past Stripe payments (pre-authorized debit, a card reader), read only. */
-  methodType: 'card' | 'acss_debit' | 'card_present' | null;
+  /** card, or eft_debit (REQ-792: the owner's pre-authorized bank debit at Airwallex); acss_debit and card_present are past Stripe payments, read only. */
+  methodType: 'card' | 'eft_debit' | 'acss_debit' | 'card_present' | null;
   /** When an uncaptured card hold lapses (seconds since 1970), when the processor says (0201). */
   captureBefore?: number | null;
   /** 0541: the bank gave an extended authorization (payment_method_details.card.extended_authorization.status enabled) */
@@ -137,6 +137,39 @@ export interface Refund {
   failureReason: string | null;
 }
 
+/** REQ-792: an owner sets up the pre-authorized debit of their fees: a Canadian bank account the processor keeps for later
+ *  debits (a payment consent). The numbers pass through the server once, to the processor, and are never stored or logged. */
+export interface DebitSetupRequest {
+  ownerId: string;
+  customerId: string;
+  accountHolder: string;
+  ownerEmail: string;
+  business: boolean;
+  institution: string;
+  transit: string;
+  account: string;
+  idempotencyKey: string;
+}
+export interface DebitConsent {
+  id: string;
+  customerId: string | null;
+  /** pending: the bank account is being verified (small deposits); verified: usable; failed: verification refused; disabled: cancelled */
+  status: 'pending' | 'verified' | 'failed' | 'disabled';
+  bank: { name: string | null; last4: string } | null;
+  /** What the owner does next, in plain words (the small deposits to confirm), or null. */
+  next: string | null;
+  lastError: string | null;
+}
+/** One debit of an owner invoice against a verified consent (merchant initiated). */
+export interface DebitChargeRequest {
+  customerId: string;
+  consentId: string;
+  amountCents: number;
+  description: string;
+  metadata: Record<string, string>;
+  idempotencyKey: string;
+}
+
 export interface PaymentsAdapter {
   /** airwallex (REQ-741), off (no card payments: the e-Transfer fallback), fake (local work and tests) */
   readonly name: 'airwallex' | 'fake' | 'off';
@@ -167,4 +200,9 @@ export interface PaymentsAdapter {
   chargeOffSession(r: OffSessionChargeRequest): Promise<Intent>;
   /** Refunds a card payment; a repeated call with the same key returns the same refund. */
   refund(r: RefundRequest): Promise<Refund>;
+  /** REQ-792: saves an owner's bank account for the pre-authorized debit (verification by small deposits). */
+  createDebitConsent(r: DebitSetupRequest): Promise<DebitConsent>;
+  retrieveDebitConsent(id: string): Promise<DebitConsent>;
+  /** REQ-792: debits an owner invoice from a verified consent. The result may be pending for days (the bank's clearing). */
+  chargeDebit(r: DebitChargeRequest): Promise<Intent>;
 }
