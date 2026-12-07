@@ -141,6 +141,8 @@ test('the deposit is held for the toll window, kept whole while a toll is open, 
   await ad.getByTestId('deposit-submit').click();
   await expect(ad.getByTestId('deposit-error')).toContainText('reason');
   await ad.getByTestId('deposit-keep').click();
+  // the reason the deposit is kept is chosen first (damage), then what was damaged
+  await ad.getByTestId('keep-reason').selectOption('damage');
   await ad.getByTestId('damage-reason').fill('Dent in the rear door, left side');
   await ad.getByTestId('damage-photos').fill('Return report photo 7\nClose-up 21');
   await check(ad, 'keep the whole deposit');

@@ -2,8 +2,10 @@
 // each takes what a page answered. Tested by src/lib/selfqa-checks.test.ts.
 
 /** A server failure: any 5xx, or Cloudflare's "Error 1101" (the Worker threw) on a page that otherwise answered. */
-export function serverFailure(status, body) {
-  if (status >= 500) return `answered ${status}`;
+export function serverFailure(status, body, headers) {
+  // REQ-148: the site's own reason for a 503 (x-carmacars-reason: timeout, database or error), when it gives one
+  const why = headers && typeof headers.get === 'function' ? headers.get('x-carmacars-reason') : null;
+  if (status >= 500) return `answered ${status}${why ? ` (reason: ${why})` : ''}`;
   if (/Error 1101|Worker threw exception/i.test(String(body ?? '').slice(0, 20000))) return 'Error 1101 (the Worker threw)';
   return null;
 }
@@ -58,6 +60,14 @@ export function noindex(html, headers) {
     if (/name=["'](robots|googlebot)["']/i.test(m[0]) && /content=["'][^"']*noindex/i.test(m[0])) return true;
   }
   return false;
+}
+
+/** 5430 (REQ-148): why a sitemap read past the CDN fails the deploy, or null: not 200 (404 allowed where the file may not
+ *  exist, an index part on a small site) or slower than the limit. /sitemap.xml and every index part timed out on Nov 29. */
+export function sitemapSlow(status, ms, { limitMs = 5000, allow404 = false } = {}) {
+  if (status === 404 && allow404) return null;
+  if (status !== 200) return status === 0 ? 'did not answer' : `answered ${status}`;
+  return ms > limitMs ? `took ${Math.round(ms)} ms (limit ${limitMs} ms)` : null;
 }
 
 /** A sitemap's addresses (<loc>) and whether it is an index of other sitemaps. */

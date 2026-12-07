@@ -24,6 +24,7 @@
 //   ENV_FILE=.env.local                          optional: NAME=value lines read into the environment (names already set win)
 import fs from 'node:fs';
 import http from 'node:http';
+import dns from 'node:dns/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -37,8 +38,8 @@ import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '..
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { ORIGIN_WAIT_MS, STALE_HEADER, hasSession, isProbe, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
-import { checkPage, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
+import { EDGE_HEADER, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { checkPage, deletedPlace, fromEngine, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
@@ -47,8 +48,9 @@ import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { cronEnabled, jobsForTick } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
 import { INBOUND_PATH, MAX_INBOUND_BYTES, SIGNATURE_HEADER, inboundSecret, routeInbound, verifyInbound } from '../src/lib/platform/inbound-email.ts';
-import { WindowLimiter, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
+import { RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
+import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
 
 if (process.env.ENV_FILE) {
   for (const line of fs.readFileSync(process.env.ENV_FILE, 'utf8').split('\n')) {
@@ -68,12 +70,16 @@ const log = (m) => console.log(`[web] ${m}`);
 const app = spawn(process.execPath, [path.join(STANDALONE, 'server.js')], { cwd: STANDALONE, stdio: 'inherit', env: { ...env, PORT: String(INNER), HOSTNAME: '127.0.0.1' } });
 app.on('exit', (code) => { log(`the app stopped (${code}); stopping`); process.exit(code || 1); });
 let ready = false;
+// r50 hotfix 2 (Nov 25: the container "unhealthy" for over 40 minutes while it served pages, restarted 5 times by the heal
+// agent, each restart emptying the shared reads' memory): ready asked for /robots.txt, which reads the whole sitemap (4 to
+// 8 s, longer while crawlers keep the database busy) within 5 s, and gave up after 240 tries, after which /healthz said
+// 503 for good. Ready now means the app answers at all: a static file, no database; it is asked until it answers.
 async function waitReady() {
-  for (let i = 0; i < 240 && !ready; i++) {
-    try { const r = await fetch(`http://127.0.0.1:${INNER}/robots.txt`, { signal: AbortSignal.timeout(5000) }); await r.arrayBuffer(); ready = r.status < 500; } catch { /* starting */ }
-    if (!ready) await new Promise((r) => setTimeout(r, 500));
+  for (let i = 0; !ready; i++) {
+    try { const r = await fetch(`http://127.0.0.1:${INNER}/favicon.ico`, { signal: AbortSignal.timeout(5000) }); await r.arrayBuffer(); ready = r.status < 500; } catch { /* starting */ }
+    if (!ready) { if (i === 240) log('the app has not answered for 2 minutes'); await new Promise((r) => setTimeout(r, 500)); }
   }
-  log(ready ? `ready on :${PORT} (the app on 127.0.0.1:${INNER})` : 'the app did not answer in 2 minutes');
+  log(`ready on :${PORT} (the app on 127.0.0.1:${INNER})`);
 }
 
 // ------------------------------------------------------------------ what the tick learns (the Worker keeps these in KV or D1)
@@ -98,12 +104,14 @@ const jobSecret = typeof env.LINK_SIGNING_KEY === 'string' ? env.LINK_SIGNING_KE
 const jobToken = jobSecret ? createHmac('sha256', jobSecret).update('carmacars-listing-worker-v1').digest('hex') : '';
 const appUrl = (() => { try { return new URL(env.NEXT_PUBLIC_APP_URL ?? ''); } catch { return null; } })();
 const running = new Set();
+// REQ-732: the AI interviews' job scores with the server's own model, one step per answer, as long as it needs (a 3 hour stuck guard)
+const JOB_WAIT = { '/api/jobs/interviews': 3 * 3600_000 };
 /** POSTs one of the app's protected job routes, straight to the app; a job still running is not started again. */
 async function runJob(pathname, body) {
   if (!jobToken || running.has(pathname)) return;
   running.add(pathname);
   try {
-    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: body ?? undefined, signal: AbortSignal.timeout(280_000),
+    const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: body ?? undefined, signal: AbortSignal.timeout(JOB_WAIT[pathname] ?? 280_000),
       headers: { authorization: `Bearer ${jobToken}`, 'content-type': 'application/json', ...(appUrl ? { 'x-forwarded-host': appUrl.host, 'x-forwarded-proto': appUrl.protocol.replace(':', '') } : {}) } });
     await r.arrayBuffer();
     if (r.status >= 500) log(`job ${pathname}: ${r.status}`);
@@ -138,13 +146,46 @@ async function inbound(req, res, head) {
 
 // ------------------------------------------------------------------ crawl pacing, the scraper guard, last good copies
 const crawlLimiter = new WindowLimiter(60, 60_000);
+// r50 hotfix 2: renders of the long-tail pages for visitors without a session, at most LONGTAIL_RENDERS at once
+// (src/lib/platform/node-edge.ts RenderGate); a visitor from a search engine or an answer engine never waits here
+const tailGate = new RenderGate(Number(env.LONGTAIL_RENDERS) || 6, 60);
+const TAIL_WAIT_MS = 3_000;
+// REQ-667 (Dec 4): a verified Google or Bing crawler never meets the visitors' gate: it gets the page's kept copy (up to a
+// week old) or a turn in its own lane, waiting up to 20 s, so Search Console stops seeing "Busy" 503 on the pages we keep
+const crawlGate = new RenderGate(Number(env.CRAWLER_RENDERS) || 2, 100);
+const CRAWL_WAIT_MS = 20_000;
+const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), lookup: (h, o) => dns.lookup(h, o) });
+// REQ-785: every answer to a verified Google or Bing crawler counted per minute and logged as "[web] crawl {json}" for the heal
+// agent (src/lib/platform/crawl-watch.ts). A public page that failed a crawler is rendered again 2 minutes later, as a
+// visitor, so the crawler's retry gets its kept copy instead of the same error.
+const crawlWatch = new CrawlWatch();
+const rewarm = new Rewarm();
+setInterval(() => {
+  try { for (const row of crawlWatch.flush()) log(`crawl ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
+  for (const k of rewarm.take(3)) {
+    try {
+      const [h, p] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/'))];
+      const r = http.get({ host: '127.0.0.1', port: PORT, path: p, headers: { host: h, 'x-forwarded-proto': 'https', 'user-agent': 'CarmaCars rewarm', accept: 'text/html' }, timeout: 60_000 },
+        (a) => { a.resume(); if ((a.statusCode || 0) >= 500) log(`rewarm ${a.statusCode} ${safePath(p).slice(0, 120)}`); });
+      r.on('timeout', () => r.destroy()); r.on('error', () => undefined);
+    } catch { /* a path Node refuses to send is dropped */ }
+  }
+}, 30_000).unref();
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
+let sitemaps = null;
+// r50 hotfix 2 (dbbusy): only copies kept by this process answer as fresh (page-cache.ts keptCopyFresh)
+const STARTED_AT = Date.now();
 if (env.KEPT_COPIES !== '0') {
   keptCopies(env.COPIES_DIR || path.join(os.tmpdir(), 'carmacars-copies')).then((c) => {
     copies = c;
     setInterval(() => { c.prune().then((n) => { if (n) log(`last good copies: ${n} removed`); }); }, 3_600_000).unref();
   }).catch((e) => log(`last good copies: off (${e instanceof Error ? e.message.slice(0, 120) : 'error'})`));
+  // REQ-561: the sitemap files, in their own folder and count so they never push out the pages' copies
+  keptCopies(path.join(env.COPIES_DIR || path.join(os.tmpdir(), 'carmacars-copies'), 'sitemaps'), { maxFiles: 15_000 }).then((c) => {
+    sitemaps = c;
+    setInterval(() => { c.prune().catch(() => undefined); }, 3_600_000).unref();
+  }).catch((e) => log(`sitemap copies: off (${e instanceof Error ? e.message.slice(0, 120) : 'error'})`));
 }
 
 /** An HTML page sent with a fresh nonce on every <script> and the matching policy; never reused by the browser without
@@ -155,6 +196,8 @@ function sendHtml(res, o) {
   const body = Buffer.from(addNonce(raw.toString('utf8'), nonce));
   htmlHeaders(h, o, nonce);
   h['content-length'] = String(body.length);
+  // REQ-785: a kept copy sent because the app failed or was slow (not the crawler lane's routine copy)
+  if (h[STALE_HEADER] === 'busy' || h[STALE_HEADER] === 'slow' || h[STALE_HEADER] === 'error') res.crawlCopy = true;
   res.writeHead(status, h); res.end(method === 'HEAD' ? undefined : body);
 }
 
@@ -163,7 +206,7 @@ function htmlHeaders(h, o, nonce) {
   const { pathname, proto, cookieHeader, geo } = o;
   const framed = embeddable(pathname);
   // a signed-in page is the visitor's own: marked private, so no proxy between here and the browser keeps it
-  h['cache-control'] = hasSession(cookieHeader) ? 'private, no-cache' : 'no-cache';
+  h['cache-control'] = hasSession(cookieHeader) ? 'private, no-cache, no-transform' : 'no-cache';
   h['content-security-policy'] = cspHeader(nonce, { turnstile: true, connectOrigins: supabaseOrigin(), frameAncestors: framed ? 'https:' : undefined, upgrade: proto === 'https', voice: voicePage(pathname), calls: callPage(pathname) ? mediaOrigins(process.env.LIVEKIT_URL) : undefined });
   // where the visitor is browsing from (country-region, e.g. CA-ON), for the cookie notice; not stored
   const g = geoCookie(geo, cookieHeader, proto === 'https');
@@ -261,7 +304,7 @@ async function handle(req, res) {
   const altHost = hostWhat.kind === 'noindex';
   const ua = head('user-agent');
   if (method === 'GET' || method === 'HEAD') {
-    if (placeRegionBit(pathname) !== null && offMarketPlace(pathname, marketOf(flags.placeMarket))) return sendWeb(res, outOfMarket(secHeaders()));
+    if (placeRegionBit(pathname) !== null && (deletedPlace(pathname) || offMarketPlace(pathname, marketOf(flags.placeMarket)))) return sendWeb(res, outOfMarket(secHeaders()));
     if (vehiclePageYear(pathname) !== null && oldModelYear(pathname, flags.vpageMinYear)) return sendWeb(res, oldYearGone(secHeaders()));
   }
   const core = await keptToScope(ua, pathname, async () => flags.searchCore, async () => flags.cpuGuard);
@@ -281,6 +324,27 @@ async function handle(req, res) {
     const c = sKey ? await copies.get(sKey) : null;
     if (c) return htmlOut(200, copyHeaders('guard'), c.body);
     return sendWeb(res, checkPage(secHeaders()));
+  }
+  // REQ-561: a sitemap file kept by this process within SITEMAP_TTL_S answers from the copy, with no database call
+  const smKey = sitemaps && (method === 'GET' || method === 'HEAD') && keptSitemap(pathname) ? `${host}${pathname}` : null;
+  if (smKey) {
+    const c = await sitemaps.get(smKey);
+    if (c && sitemapCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
+      req.resume();
+      res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_BROWSER_CC, 'content-length': String(c.body.length), [EDGE_HEADER]: 'HIT', ...secHeaders(), ...(altHost ? { 'x-robots-tag': 'noindex' } : {}) });
+      res.end(method === 'HEAD' ? undefined : c.body);
+      return;
+    }
+  }
+  // r50 hotfix 2 (dbbusy): a long-tail page kept by this build within its time answers from the copy, as the Worker's
+  // edge copy did, with no render and no database call
+  if (sKey) {
+    const c = await copies.get(sKey);
+    if (c && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
+      req.resume();
+      const h = copyHeaders('fresh'); delete h[STALE_HEADER]; h[EDGE_HEADER] = 'HIT';
+      return htmlOut(200, h, c.body);
+    }
   }
   if (crossSiteWriteRefused(method, url.toString(), head('origin'), head('sec-fetch-site'))) { req.resume(); return sendWeb(res, crossSiteRefusal(secHeaders())); }
   if (viewAsWriteRefused(method, pathname, head('cookie'))) { req.resume(); return sendWeb(res, viewAsRefusal(req.headers['next-action'] !== undefined, secHeaders())); }
@@ -319,6 +383,25 @@ async function handle(req, res) {
     htmlOut(200, copyHeaders(why), c.body);
     return true;
   };
+  if ((method === 'GET' || method === 'HEAD') && head('rsc') !== '1' && !hasSession(head('cookie')) && !fromEngine(head('referer')) && longTail(pathname)) {
+    const crawler = await isSearchCrawler(head('cf-connecting-ip'), ua);
+    if (crawler && sKey) {
+      const c = await copies.get(sKey);
+      if (c) { req.resume(); return htmlOut(200, copyHeaders('crawler'), c.body); }
+    }
+    const leave = crawler ? await crawlGate.enter(CRAWL_WAIT_MS) : await tailGate.enter(TAIL_WAIT_MS);
+    if (!leave) {
+      req.resume();
+      if (await serveCopy('busy')) return;
+      res.crawlCause = 'busy';
+      res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '120', ...secHeaders() });
+      res.end('Busy: try again in a couple of minutes.');
+      return;
+    }
+    // the visitor may have gone while it waited for a turn: 'close' has then fired, so the turn is given back here
+    if (res.destroyed || !res.socket || res.socket.destroyed) { leave(); req.resume(); return; }
+    res.on('close', leave);
+  }
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
   const up = http.request({ host: '127.0.0.1', port: INNER, method, path: req.url, headers }, (r) => {
     if (slow) clearTimeout(slow);
@@ -347,7 +430,18 @@ async function handle(req, res) {
       });
       return;
     }
-    if (!html) { answered = true; res.writeHead(status, h); r.pipe(res); return; }
+    if (!html) {
+      answered = true; res.writeHead(status, h);
+      // REQ-561: a good sitemap file is kept as it streams (sent on at once, stored when it ends)
+      if (smKey && method === 'GET' && status === 200 && /xml/.test(String(r.headers['content-type'] || '')) && !r.headers['set-cookie']) {
+        const chunks = []; let ok = true;
+        r.on('data', (c) => chunks.push(c)); r.on('error', () => { ok = false; }); res.on('close', () => { if (!res.writableFinished) ok = false; });
+        r.on('aborted', () => { ok = false; });
+        // only a whole file (it ends with its closing tag): a file cut short by a failed read is never kept
+        r.on('end', () => { const b = Buffer.concat(chunks); if (ok && /<\/(urlset|sitemapindex)>\s*$/.test(b.subarray(-40).toString('utf8'))) sitemaps.put(smKey, b).catch(() => undefined); });
+      }
+      r.pipe(res); return;
+    }
     if (answered || res.headersSent) { r.resume(); return; }
     answered = true;
     streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) copies.put(sKey, raw); });
@@ -357,6 +451,7 @@ async function handle(req, res) {
     const starting = () => {
       if (answered || res.headersSent) return;
       answered = true;
+      res.crawlCause = 'down';
       res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '5', ...secHeaders() });
       res.end('Starting');
     };
@@ -365,7 +460,32 @@ async function handle(req, res) {
   req.pipe(up);
 }
 
+const PRIVATE_PREFIX = /^\/(api|admin|staff|account|owner|investor|book|sign|auth|partners\/portal|_next|files|d|r|go)(\/|$)/;
+const publicPage = (p) => !PRIVATE_PREFIX.test(p) && /^\/[A-Za-z0-9/._~%-]*$/.test(p);
+/** REQ-785: what a verified crawler got, counted when the answer ends or the crawler hangs up. */
+function watchCrawler(req, res) {
+  const ua = String(req.headers['user-agent'] || '');
+  const engine = crawlEngine(ua);
+  if (!engine) return;
+  const t0 = Date.now();
+  res.on('close', () => {
+    const ms = Date.now() - t0;
+    const ip = String(req.headers['cf-connecting-ip'] || '');
+    isSearchCrawler(ip, ua).then((ok) => {
+      if (!ok) return;
+      const status = res.statusCode || 0;
+      const aborted = !res.writableFinished;
+      const host = String(req.headers.host || '');
+      const p = String(req.url || '/').split('?')[0];
+      crawlWatch.record({ engine, status, ms, path: p, aborted, cause: status >= 500 ? (res.crawlCause ?? 'app') : null, copy: res.crawlCopy === true });
+      // only a public page a crawler may read (the long-tail and core pages), never the API, portals or sign-in
+      if ((status >= 500 || aborted) && req.method === 'GET' && !String(req.url || '').includes('?') && host && !host.includes('/') && publicPage(p)) rewarm.add(`${host}${p}`);
+    }, () => undefined);
+  });
+}
+
 const server = http.createServer((req, res) => {
+  watchCrawler(req, res);
   handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(500, secHeaders()); res.end(); });
 });
 server.listen(PORT, () => { waitReady().then(startCron); });

@@ -34,14 +34,43 @@ rembg_up() {
   local tag
   if [ -f "$W/rembg/Dockerfile" ]; then
     tag=$(cat "$W/rembg/Dockerfile" "$W/rembg/server.py" | sha256sum | cut -c1-12)
+    # r50 hotfix2: never built here; the deploy builds it on the runner and sends it when this server lacks it
     if ! docker image inspect "carmacars-rembg:$tag" > /dev/null 2>&1; then
-      say "building carmacars-rembg:$tag (a few minutes the first time: the model is downloaded into the image)"
-      docker build -q -t "carmacars-rembg:$tag" "$W/rembg" > /dev/null || { say "WARNING: the background remover's image did not build; the sections keep their photos"; return 0; }
+      [ -s "$T/rembg-image.tgz" ] && gunzip -c "$T/rembg-image.tgz" | docker load > /dev/null
+      docker image inspect "carmacars-rembg:$tag" > /dev/null 2>&1 || { say "WARNING: no carmacars-rembg:$tag image was sent; the sections keep their photos"; return 0; }
+      say "carmacars-rembg:$tag loaded (built on the runner)"
     fi
     echo "$tag" > "$W/rembg.tag"; sed -i '/^REMBG_IMAGE_TAG=/d' "$W/.env"; printf 'REMBG_IMAGE_TAG=%s\n' "$tag" >> "$W/.env"
     docker images carmacars-rembg --format '{{.CreatedAt}}\t{{.Tag}}' | sort -r | awk -F'\t' 'NR>2 {print $2}' | xargs -r -I{} docker rmi "carmacars-rembg:{}" > /dev/null 2>&1 || true
   fi
   dcw up -d rembg > /dev/null 2>&1 && say "the background remover is running" || say "WARNING: the background remover did not start; the sections keep their photos"
+  return 0
+}
+
+# REQ-561 (Dec 4): the staff pool, a second PostgREST next to the site (docker-compose.yml rest-staff). Its settings are the
+# Supabase stack's own PostgREST's (the database address, the keys it checks tokens with), copied from the running
+# supabase-rest into rest-staff.env (mode 600); its pool size is in the compose file. The site uses it only once it is
+# ready (DB_STAFF_REST_URL in web.env), else everything stays on the public API: nothing here fails the deploy.
+rest_staff_up() {
+  sed -i '/^DB_STAFF_REST_URL=/d' "$W/web.env"
+  # the compose file names rest-staff.env: it must exist (empty when off) or no service of the file starts
+  [ -f "$W/rest-staff.env" ] || (umask 077; : > "$W/rest-staff.env")
+  local envs
+  envs=$(docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \
+    | grep -E '^PGRST_(DB_URI|DB_SCHEMAS|DB_MAX_ROWS|DB_EXTRA_SEARCH_PATH|DB_ANON_ROLE|JWT_SECRET|DB_USE_LEGACY_GUCS|APP_SETTINGS_JWT_EXP)=' || true)
+  if ! grep -q '^PGRST_DB_URI=' <<<"$envs" || ! grep -q '^PGRST_JWT_SECRET=' <<<"$envs"; then say "staff pool: off (supabase-rest's settings could not be read)"; return 0; fi
+  if grep -q "'" <<<"$envs"; then say "staff pool: off (a setting holds a quote)"; return 0; fi
+  (umask 077; sed -E "s/^([A-Z_]+)=(.*)$/\1='\2'/" <<<"$envs" > "$W/rest-staff.env")
+  dcw up -d rest-staff > /dev/null 2>&1 || { say "WARNING: staff pool: did not start; staff calls use the public API"; return 0; }
+  local i
+  for i in $(seq 1 20); do
+    if docker exec carmacars-rest-staff postgrest --ready > /dev/null 2>&1; then
+      printf "DB_STAFF_REST_URL='http://carmacars-rest-staff:3000'\n" >> "$W/web.env"
+      say "staff pool: on (carmacars-rest-staff)"; return 0
+    fi
+    sleep 3
+  done
+  say "WARNING: staff pool: not ready after a minute; staff calls use the public API"
   return 0
 }
 
@@ -138,8 +167,9 @@ caddy_site() {
   local old=""
   [ -f "$S/caddy/sites/web.caddy" ] && old="$(mktemp)" && cp "$S/caddy/sites/web.caddy" "$old"
   install -m 644 "$T/web.caddy" "$S/caddy/sites/web.caddy"
-  # a reload Caddy refuses leaves the running configuration as it was; the file is then put back
-  if ! docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
+  # a reload Caddy refuses leaves the running configuration as it was; the file is then put back. --force: a new certificate
+  # at the same path leaves the config text unchanged, and without it Caddy skips the reload (r50 hotfix2, below)
+  if ! docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force; then
     if [ -n "$old" ]; then install -m 644 "$old" "$S/caddy/sites/web.caddy"; else rm -f "$S/caddy/sites/web.caddy"; fi
     say "Caddy refused the site file; it keeps serving what it served"; return 1
   fi
@@ -147,9 +177,43 @@ caddy_site() {
   say "Caddy serves: $(sed -n 's/ {$//p' "$S/caddy/sites/web.caddy" | grep -v '^[[:space:]#]' | head -1)"
 }
 
+# r50 hotfix2: Caddy must hand out the certificate on disk. A reload whose config text is unchanged is skipped, and a
+# certificate loaded from a file stays in Caddy's memory: after the Origin CA certificate lost *.carmacars.ca (f4df37d3)
+# Caddy 2.10.2 still served the old wildcard one for api. and meet. (deploy-vps 45956912204, tls-report), which browsers,
+# the web container (/api/health 503) and vps-health refuse. When the web host's certificate differs from the file, or
+# a DNS-only host (the API, the media server) gets an Origin CA certificate, Caddy is restarted: it then loads the file
+# and manages the Let's Encrypt certificates of the other hosts again (kept in its data volume).
+served() { echo | timeout 10 openssl s_client -connect 127.0.0.1:443 -servername "$1" 2>/dev/null | openssl x509 -noout "${@:2}" 2>/dev/null; }
+caddy_cert_sync() {
+  # review (r50 hotfix2): a restart only when a served certificate differs from the expected one (the web host: the file's
+  # fingerprint; a DNS-only host: anything but a Cloudflare Origin CA certificate); a host that answers nothing is not a
+  # reason; no API_HOSTNAME means no API wait; a failed restart warns and leaves the running deploy as it is
+  local O="$S/caddy/sites/origin/cert.pem" web api h why="" i fp want
+  web=$(sed -n 's/ {$//p' "$S/caddy/sites/web.caddy" 2>/dev/null | grep -v '^[[:space:]#]' | head -1 | cut -d, -f1 | tr -d ' ')
+  api=$(grep -m1 '^API_HOSTNAME=' "$S/defaults.env" 2>/dev/null | cut -d= -f2)
+  if [ -n "$web" ] && [ -s "$O" ] && grep -q 'sites/origin/cert.pem' "$S/caddy/sites/web.caddy"; then
+    want=$(openssl x509 -in "$O" -noout -fingerprint -sha256 2>/dev/null); fp=$(served "$web" -fingerprint -sha256)
+    [ -n "$fp" ] && [ -n "$want" ] && [ "$fp" != "$want" ] && why="$web is not served the certificate on disk"
+  fi
+  for h in "$api" $(sed -n 's/ {$//p' "$S/caddy/sites/meet.caddy" 2>/dev/null | grep -v '^[[:space:]#]' | head -1); do
+    [ -n "$h" ] && served "$h" -issuer | grep -qi 'CloudFlare Origin' && why="${why:+$why; }$h is served a Cloudflare Origin CA certificate" || true
+  done
+  [ -n "$why" ] || return 0
+  say "Caddy restarted: $why"
+  if ! docker restart supabase-caddy > /dev/null 2>&1; then say "WARNING: Caddy could not be restarted ($why); it keeps serving what it served"; return 0; fi
+  for i in $(seq 1 30); do docker exec supabase-caddy wget -qO /dev/null http://localhost:2019/config/ 2>/dev/null && break; sleep 2; done
+  [ -n "$api" ] || return 0
+  # Let's Encrypt for the DNS-only hosts: up to 3 minutes (HTTP-01 or TLS-ALPN-01, straight to Caddy)
+  for i in $(seq 1 36); do
+    served "$api" -issuer | grep -qi 'CloudFlare Origin' || break
+    sleep 5
+  done
+  say "Caddy now serves $api a certificate from: $(served "$api" -issuer | sed 's/.*O = //; s/,.*//')"
+}
+
 # r48 part AI: the server's own AI models (infra/vps/ai). Installed with each deploy and warmed up in the background (a
 # systemd unit at low priority: the downloads and the whisper build never hold the deploy). Never fails the deploy: until
-# the models are ready the site's chain uses Workers AI and Gemini, and Settings > Usage says "warming up".
+# the models are ready AI calls wait in the queue, and Settings > Usage says "warming up".
 ai_local() {
   local A=/opt/carmacars/ai k v line=""
   [ -s "$T/ai-compose.yml" ] || { say "AI models: not part of this deploy"; return 0; }
@@ -159,6 +223,13 @@ ai_local() {
   install -m 755 "$T/ai-warm.sh" "$A/warm.sh"
   install -m 644 "$T/ai-stt.Dockerfile" "$A/stt/Dockerfile"
   install -m 755 "$T/ai-stt-entrypoint.sh" "$A/stt/entrypoint.sh"
+  # r50 hotfix2: the speech image comes built from the runner; the warm-up never builds on this server
+  if [ -s "$T/stt-image.tgz" ]; then gunzip -c "$T/stt-image.tgz" | docker load > /dev/null && say "AI models: the speech image loaded (built on the runner)"; fi
+  if [ -s "$T/ocr-image.tgz" ]; then gunzip -c "$T/ocr-image.tgz" | docker load > /dev/null && say "AI models: the OCR image loaded (built on the runner)"; fi
+  # the OCR container is small: (re)started here even when a warm-up is running, so a new image always takes over
+  if docker image inspect "carmacars-ocr:$(grep -m1 '^OCR_VERSION=' "$A/models.env" | cut -d= -f2)" > /dev/null 2>&1; then
+    docker compose --project-directory "$A" --env-file "$A/models.env" -f "$A/docker-compose.yml" up -d ocr > /dev/null 2>&1 || say "AI models: the OCR container did not start"
+  fi
   if systemctl is-active --quiet carmacars-ai-warm 2>/dev/null; then say "AI models: a warm-up is already running"
   elif command -v systemd-run > /dev/null 2>&1 && systemd-run --unit carmacars-ai-warm --collect --nice 19 -p IOSchedulingClass=idle bash "$A/warm.sh" > /dev/null 2>&1; then
     say "AI models: warm-up started in the background (journalctl -u carmacars-ai-warm)"
@@ -194,7 +265,7 @@ livekit_up() {
   [[ "$gw" =~ ^[0-9.]+$ ]] || { say "WARNING: media server: the Docker gateway of $net was not found; the calls use the outside link"; return 0; }
   [ -f "$S/caddy/sites/meet.caddy" ] && old="$(mktemp)" && cp "$S/caddy/sites/meet.caddy" "$old"
   sed "s/__LIVEKIT_UPSTREAM__/$gw:7880/" "$T/meet.caddy" > "$S/caddy/sites/meet.caddy"; chmod 644 "$S/caddy/sites/meet.caddy"
-  if ! docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile > /dev/null 2>&1; then
+  if ! docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force > /dev/null 2>&1; then
     if [ -n "$old" ]; then install -m 644 "$old" "$S/caddy/sites/meet.caddy"; else rm -f "$S/caddy/sites/meet.caddy"; fi
     say "WARNING: Caddy refused the media server's site file; it keeps serving what it served"; return 0
   fi
@@ -220,14 +291,29 @@ heal_agent_up() {
   else say "WARNING: the heal agent's timer did not start"; fi
 }
 
+# REQ-676: the Live map's own street tiles: the build script and its monthly timer are installed, but a build never starts from
+# a deploy (it needs about 4 GB and an hour: the production server is busy). An ops person starts the first one (workflow vps-ops,
+# action map-tiles); the timer only refreshes a file that exists. Until then the map uses OpenFreeMap's tiles. Never fails the deploy.
+tiles_up() {
+  [ -f "$T/live-map-tiles" ] || return 0
+  install -d -m 755 /opt/carmacars/bin /opt/carmacars/tiles
+  install -m 755 "$T/live-map-tiles" /opt/carmacars/bin/live-map-tiles
+  install -m 644 "$T/carmacars-live-map-tiles.service" /etc/systemd/system/carmacars-live-map-tiles.service
+  install -m 644 "$T/carmacars-live-map-tiles.timer" /etc/systemd/system/carmacars-live-map-tiles.timer
+  if systemctl daemon-reload && systemctl enable --now carmacars-live-map-tiles.timer > /dev/null 2>&1; then say "map tiles: monthly refresh on; the first build is started by hand (vps-ops, action map-tiles)"
+  else say "WARNING: the map tiles timer did not start"; fi
+}
+
 case "${1:-}" in
   deploy)
     install -d -m 750 "$W"
+    install -d -m 755 /opt/carmacars/tiles
     gunzip -c "$T/image.tgz" | docker load
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
     rembg_env
     listen_env
+    rest_staff_up
     prev=$(docker inspect -f '{{.Config.Image}}' carmacars-web 2>/dev/null | sed 's/^carmacars-web://' || true)
     if [ -n "$prev" ] && [ "$prev" != "$TAG" ]; then echo "$prev" > "$W/previous-tag"; fi
     # r50 (4800): a build that never gets healthy goes straight back to the one before it (kept on the server), and the
@@ -245,9 +331,11 @@ case "${1:-}" in
     date -u +%Y-%m-%dT%H:%M:%SZ > /opt/carmacars/state/web-deployed-at
     rm -f "$W/rolled-back-from"
     heal_agent_up
+    tiles_up
     caddy_site
-    ai_local || say "AI models: the warm-up could not be started (the site uses Workers AI and Gemini meanwhile)"
+    ai_local || say "AI models: the warm-up could not be started (AI calls wait until it is ready)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"
+    caddy_cert_sync
     # the last four images are kept (a rollback needs the one before)
     docker images carmacars-web --format '{{.CreatedAt}}\t{{.Tag}}' | sort -r | awk -F'\t' 'NR>4 {print $2}' | xargs -r -I{} docker rmi "carmacars-web:{}" > /dev/null 2>&1 || true
     ;;

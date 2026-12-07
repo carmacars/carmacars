@@ -28,7 +28,7 @@ export default {
     small('One email per pause. The To do on Today stays until cards work again.'),
   ],
   sample: {
-    card_provider_name: 'Stripe', card_pause_reason: 'rejected.other', card_paused_at: 'Tue, Nov 24, 2026 at 2:10 pm',
+    card_provider_name: 'Airwallex', card_pause_reason: 'rejected.other', card_paused_at: 'Tue, Nov 24, 2026 at 2:10 pm',
     card_payments_text: 'Off', card_payouts_text: 'Off',
   },
 };

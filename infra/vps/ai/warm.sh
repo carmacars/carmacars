@@ -30,6 +30,8 @@ pull() { # key model digest
   state "$key" "failed: $model could not be downloaded"; return 1
 }
 
+# REQ-835: the OCR container is small and comes from the runner: started first, so reads work while the models download
+if docker image inspect "carmacars-ocr:${OCR_VERSION:-1}" > /dev/null 2>&1; then dca up -d ocr > /dev/null 2>&1 || log "carmacars-ocr did not start"; fi
 dca up -d llm > /dev/null 2>&1 || { state text "failed: carmacars-llm did not start"; state vision "failed: carmacars-llm did not start"; }
 for i in $(seq 1 30); do docker exec carmacars-llm ollama list > /dev/null 2>&1 && break; sleep 2; done
 pull text "$LOCAL_LLM_MODEL" "$LOCAL_LLM_DIGEST"
@@ -40,10 +42,9 @@ docker exec carmacars-llm ollama list 2>/dev/null | awk 'NR > 1 {print $1}' | wh
   [ "$m" = "$LOCAL_LLM_MODEL" ] || [ "$m" = "$LOCAL_VISION_MODEL" ] || { log "removing $m (not pinned)"; docker exec carmacars-llm ollama rm "$m" > /dev/null 2>&1 || true; }
 done
 
+# r50 hotfix2: never built on this server (the owner keeps its CPU for the site): deploy-vps builds it on the runner
 if ! docker image inspect "carmacars-stt:$WHISPER_VERSION" > /dev/null 2>&1; then
-  state speech warming
-  log "building whisper.cpp $WHISPER_VERSION"
-  nice -n 19 dca build stt > "$A/stt-build.log" 2>&1 || { state speech "failed: the whisper image did not build (see $A/stt-build.log)"; exit 0; }
+  state speech "waiting: the next deploy sends the whisper image (built on the runner)"; exit 0
 fi
 dca up -d stt > /dev/null 2>&1 || { state speech "failed: carmacars-stt did not start"; exit 0; }
 for i in $(seq 1 90); do

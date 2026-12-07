@@ -58,7 +58,7 @@ export function OwnerChoice({ d, value, onChange, withDeductions = false, testPr
             <input className="input" id={`${id}-sh`} inputMode="decimal" value={value.share} onChange={(e) => set('share', e.target.value)} /></div>
           {value.share.trim() && <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`${id}-sr`}>Why (the owner reads it)</label>
             <input className="input" id={`${id}-sr`} value={value.share_reason} onChange={(e) => set('share_reason', e.target.value)} /></div>}
-          {value.share.trim() && d.may_override && <label className="check" htmlFor={`${id}-ab`}><input type="checkbox" id={`${id}-ab`} checked={value.above} onChange={(e) => set('above', e.target.checked)} /> <span>Above the car&apos;s signed terms (an Admin only)</span></label>}
+          {value.share.trim() && d.may_override && <label className="check" htmlFor={`${id}-ab`}><input type="checkbox" role="switch" className="switch" id={`${id}-ab`} checked={value.above} onChange={(e) => set('above', e.target.checked)} /> <span>Above the car&apos;s signed terms (an Admin only)</span></label>}
         </div></details>}
     </div>
   );

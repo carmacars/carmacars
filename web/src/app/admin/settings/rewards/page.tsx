@@ -22,7 +22,7 @@ type Data = { settings: Settings; google_review_link: string | null; social_link
   /** r48 (3001): the birthday and holiday rewards */
   occasions?: { birthday_enabled: boolean; holiday_enabled: boolean; birthday_window_days: number; birthday_notice_days: number; holiday_notice_days: number; bookings_30d: number;
     tiers: Array<{ code: string; name: string; birthday_bps: number; holiday_bps: number; enabled: boolean }>;
-    holidays: Array<HolidayRule & { code: string; name: string; enabled: boolean; next: { on: string; from: string; to: string } | null } & Record<string, unknown>> } };
+    holidays: Array<HolidayRule & { code: string; name: string; enabled: boolean; uplift_bps?: number; uplift_only?: boolean; next: { on: string; from: string; to: string } | null } & Record<string, unknown>> } };
 type Preview = { subject: string; category: string; timing: string; html: string };
 const PREVIEWS = previews as Record<string, Preview>;
 const KINDS: Array<[string, string]> = [['fixed', 'A date every year'], ['nth_weekday', 'The nth weekday of a month'], ['weekday_before', 'The weekday before a date'], ['easter', 'Easter Sunday, with days before or after']];
@@ -107,7 +107,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       aside={<Link prefetch={false} className="link small" href="/admin/settings/rewards">Close</Link>}>
       <p className="small muted">{noticeKind(pv.category)}. {pv.timing}. Sample values; a renter sees their own.</p>
       <iframe title={`Preview of ${pv.subject}`} srcDoc={pv.html} sandbox="" loading="lazy"
-        style={{ width: '100%', minHeight: 720, border: '1px solid var(--line, #ddd)', borderRadius: 8, background: '#fff' }} />
+        style={{ width: '100%', minHeight: 720, border: '1px solid var(--ui-line)', borderRadius: 'var(--ui-r-tile)', background: 'var(--white)' }} />
     </Card>}
     {a.occasions && <Card title="Birthday and holiday rewards" testId="rw-occasions">
       <p className="small">A Rewards tier gets a percent off the rental charge for a pickup near the renter&apos;s birthday or on a holiday weekend. The price shows it as its own line. The bigger one applies, never both; never below the car&apos;s lowest daily price, never on insurer or Owner Bookings.</p>
@@ -130,8 +130,11 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       <Table<NonNullable<Data['occasions']>['holidays'][number]> rows={a.occasions.holidays} rowKey={(x) => x.code} sort={false} testId="rw-holidays" cols={[
         { key: 'name', label: 'Holiday' }, { key: 'kind', label: 'Date', render: (x) => holidayRule(x) },
         { key: 'next', label: 'Next weekend', render: (x) => (x.next ? `${day(x.next.from)} to ${day(x.next.to)}` : '') },
+        { key: 'uplift_bps', label: 'Price increase', num: true, render: (x) => pct(x.uplift_bps ?? 0) },
         { key: 'enabled', label: 'On', render: (x) => (x.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>) },
         { key: 'act', label: '', render: (x) => <span className="row" style={{ gap: 'var(--s-2)' }}>
+          <Act action="rewards_holiday_save" payload={{ code: x.code }} label="Price" variant="quiet" refresh={refresh} done="Saved." testId={`rw-holiday-uplift-${x.code}`}
+            fields={[{ name: 'uplift_bps', label: 'Price increase for a pickup in this holiday window (0 to 50%)', type: 'percent', value: x.uplift_bps ?? 0 }]} />
           <Act action="rewards_holiday_save" payload={{ code: x.code, enabled: !x.enabled }} label={x.enabled ? 'Turn off' : 'Turn on'} variant="quiet" refresh={refresh} done="Saved." testId={`rw-holiday-${x.code}`} />
           <Act action="rewards_holiday_save" payload={{ code: x.code, remove: true }} label="Remove" variant="quiet" refresh={refresh} done="Removed." testId={`rw-holiday-remove-${x.code}`} /></span> }]} />
       <Act action="rewards_holiday_save" label="Add a holiday" refresh={refresh} done="Added." testId="rw-holiday-add"

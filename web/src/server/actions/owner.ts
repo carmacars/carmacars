@@ -5,12 +5,14 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { fakeOnly, payments } from '@/integrations/payments';
 import { storage } from '@/integrations/storage';
 import type { ActionResult } from '@/features/forms/schemas';
-import type { PacketKey } from '@/features/owner-agreement/model';
 import { readToken, sha256Hex, signToken } from '@/server/links';
 import { encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import { ownerHome, requireOwnerUser } from '@/server/owner/data';
-import { openOwnerPacket } from '@/server/owner/agreements';
-import { finishDebitSetup, invoiceFacts, invoiceIdFor, invoiceIntent, publishableKey, settleInvoiceIntent, startDebitSetup, type InvoiceSettle, type StartedDebitSetup, type StartedInvoicePayment } from '@/server/owner/payment';
+import { plateProblem } from '@/features/vehicles/plate';
+import { door } from '@/server/door';
+import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
+import { bankProblem, type DebitBank } from '@/features/owner/debit-rules';
+import { startDebitSetup } from '@/server/owner/debit';
 
 // Every owner action: a server action run for the signed-in user. The database checks again that
 // the user is the owner of what is touched (p_by); nothing is taken from the browser on trust.
@@ -34,7 +36,7 @@ async function myInvoice(number: string, userId: string) {
   return invoiceFacts(id, userId);
 }
 
-export async function startInvoicePayment(number: string, method: 'card' | 'acss_debit', recurring = true): Promise<R<StartedInvoicePayment>> {
+export async function startInvoicePayment(number: string): Promise<R<StartedInvoicePayment>> {
   try {
     const { user, home } = await owner();
     const f = await myInvoice(number, user.id);
@@ -42,10 +44,9 @@ export async function startInvoicePayment(number: string, method: 'card' | 'acss
     if (f.status === 'paid') return fail('This invoice is paid. Thank you.', 'paid');
     if (f.pending) return fail('A payment for this invoice is already processing. We will email you when it clears.', 'pending');
     if (!f.payable) return fail('This invoice cannot be paid online. Call us and we will help.', 'not_payable');
-    if (method !== 'card' && method !== 'acss_debit') return fail('Choose card or pre-authorized debit.');
-    const i = await invoiceIntent(f, method, home.owner.owner_type, method === 'card' || recurring !== false);
+    const i = await invoiceIntent(f);
     const p = await payments();
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, method, publishableKey: publishableKey(), ownerName: home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name, ownerEmail: home.owner.email ?? user.email } };
+    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, ownerName: home.owner.owner_type === 'corporation' ? home.owner.corporation_name ?? home.owner.legal_name : home.owner.legal_name, ownerEmail: home.owner.email ?? user.email } };
   } catch (e) { return fail(dbMessage(e)); }
 }
 
@@ -57,7 +58,7 @@ async function ownIntent(number: string, intentId: string) {
   return { user, f };
 }
 
-/** Fake adapter only: what Stripe's card frame does in the browser. */
+/** Fake adapter only: what the processor's card frame does in the browser. */
 export async function fakeConfirmInvoiceCard(number: string, intentId: string, card: { number: string; name: string; exp: string }): Promise<R<{ status: string; error: string | null }>> {
   const fake = await fakeOnly();
   if (!fake) return fail('Not available.');
@@ -66,17 +67,6 @@ export async function fakeConfirmInvoiceCard(number: string, intentId: string, c
     const [mm, yy] = (card.exp ?? '').split('/').map((x) => Number(x.trim()));
     if (!mm || mm > 12 || !yy) return invalid({ exp: 'Use MM / YY.' }, 'Check the expiry date (MM / YY).');
     const r = await fake.confirm(intentId, { number: card.number, name: card.name, expMonth: mm, expYear: 2000 + (yy % 100) });
-    return { ok: true, data: { status: r.status, error: r.lastError } };
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
-/** Fake adapter only: what Stripe's bank form does for a pre-authorized debit (the mandate is accepted, the debit submitted). */
-export async function fakeConfirmInvoiceDebit(number: string, intentId: string, bank: { name: string; institution: string; transit: string; account: string }): Promise<R<{ status: string; error: string | null }>> {
-  const fake = await fakeOnly();
-  if (!fake) return fail('Not available.');
-  try {
-    await ownIntent(number, intentId);
-    const r = await fake.confirmDebit(intentId, { name: bank.name, institution: bank.institution.trim(), transit: bank.transit.trim(), account: bank.account.replace(/\s/g, '') });
     return { ok: true, data: { status: r.status, error: r.lastError } };
   } catch (e) { return fail(dbMessage(e)); }
 }
@@ -90,43 +80,18 @@ export async function finalizeInvoicePayment(number: string, intentId: string): 
   } catch (e) { return fail(dbMessage(e)); }
 }
 
-// ---------------------------------------------------------------- the pre-authorized debit for the monthly fees (0037)
-/** Banking > Set up pre-authorized debit: a SetupIntent the browser confirms in Stripe's bank form. */
-export async function beginDebitSetup(): Promise<R<StartedDebitSetup>> {
+// ---------------------------------------------------------------- the pre-authorized debit for the monthly fees (REQ-792)
+/** Banking > Set up pre-authorized debit: the bank account goes to Airwallex once (never kept here) and is saved as the debit method. */
+export async function setUpDebit(bank: DebitBank): Promise<R<{ active: boolean; message: string }>> {
   try {
     const { user } = await owner();
-    return { ok: true, data: await startDebitSetup(user.id) };
-  } catch (e) { return fail(dbMessage(e, 'The bank form did not load. Reload the page.')); }
-}
-
-/** Fake adapter only: what Stripe's bank form does for a debit setup. */
-export async function fakeConfirmDebitSetup(setupId: string, bank: { name: string; institution: string; transit: string; account: string }): Promise<R<{ status: string; error: string | null }>> {
-  const fake = await fakeOnly();
-  if (!fake) return fail('Not available.');
-  try {
-    await owner();
-    const r = await fake.confirmDebitSetup(setupId, { name: bank.name, institution: bank.institution.trim(), transit: bank.transit.trim(), account: bank.account.replace(/\s/g, '') });
-    return { ok: true, data: { status: r.status, error: r.lastError } };
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
-/** After the bank form: the setup is read again from Stripe and saved as the owner's debit method. */
-export async function completeDebitSetup(setupId: string): Promise<R<{ active: boolean }>> {
-  try {
-    const { user } = await owner();
-    const r = await finishDebitSetup(user.id, setupId);
+    const problem = bankProblem(bank);
+    if (problem) return invalid({}, problem);
+    const r = await startDebitSetup(user.id, bank);
+    if (!r.ok) return fail(r.message);
     revalidatePath('/owner/account'); revalidatePath('/owner');
-    return r.ok ? { ok: true, data: { active: r.active } } : fail(r.message ?? 'The bank setup did not finish.');
-  } catch (e) { return fail(dbMessage(e)); }
-}
-
-// ---------------------------------------------------------------- agreements
-export async function prepareOwnerAgreements(): Promise<R<{ docs: Array<{ key: PacketKey; sha: string }> }>> {
-  try {
-    const { user, home } = await owner();
-    const { docs } = await openOwnerPacket(home.owner.id, user.id);
-    return { ok: true, data: { docs: docs.map((d) => ({ key: d.key, sha: d.sha })) } };
-  } catch (e) { return fail(dbMessage(e)); }
+    return { ok: true, data: { active: r.active, message: r.message } };
+  } catch (e) { return fail(dbMessage(e, 'The bank account could not be sent to Airwallex. Try again in a moment, or call us.')); }
 }
 
 // ---------------------------------------------------------------- banking, profile, exit, own booking
@@ -181,13 +146,30 @@ export async function giveExitNotice(vehicleId: string, reason: string, returnTo
   } catch (e) { return fail(dbMessage(e)); }
 }
 
-export async function withdrawExitNotice(exitId: string): Promise<R> {
+/** REQ-172 (5322): the owner asks CarmaCars to buy one of their cars; the database checks the car is theirs, starts the
+ *  2-month notice, raises the Admin To do and sends both emails. */
+export async function requestBuyout(vehicleId: string, note: string, confirmed: boolean): Promise<R<{ closes_by: string }>> {
+  if (!confirmed) return invalid({ confirm: 'Tick the box to confirm.' });
   try {
     const { user, home } = await owner();
-    if (!home.exits.some((x) => x.id === exitId)) return fail('Notice not found');
-    await rpc('owner_withdraw_exit_notice', { p_by: user.id, p_exit: exitId }, SR);
-    revalidatePath('/owner');
-    return { ok: true, data: null };
+    if (!home.vehicles.some((v) => v.vehicle_id === vehicleId)) return fail('Vehicle not found');
+    const r = await door<{ closes_by: string }>(user.id, 'ops_do', 'owner_buyout_request', { vehicle_id: vehicleId, note: note.trim().slice(0, 500) });
+    revalidatePath('/owner'); revalidatePath(`/owner/vehicles/${vehicleId}`);
+    return { ok: true, data: r };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
+/** REQ-141 (5212): the owner adds the plate of their car once it is registered (the database checks the car is theirs
+ *  and that no real plate is on file yet). */
+export async function addOwnerPlate(vehicleId: string, plate: string): Promise<R<{ plate: string }>> {
+  const why = plateProblem(plate);
+  if (why) return invalid({ plate: why });
+  try {
+    const { user, home } = await owner();
+    if (!home.vehicles.some((v) => v.vehicle_id === vehicleId)) return fail('Vehicle not found');
+    const r = await door<{ plate: string }>(user.id, 'ops_do', 'vehicle_plate_set', { vehicle_id: vehicleId, plate });
+    revalidatePath('/owner'); revalidatePath(`/owner/vehicles/${vehicleId}`);
+    return { ok: true, data: r };
   } catch (e) { return fail(dbMessage(e)); }
 }
 

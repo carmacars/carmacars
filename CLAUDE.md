@@ -2,6 +2,28 @@
 
 This file is read at the start of every Claude Code session and by every helper in this repo. The engineering rules are in docs/engineering-rules.md, the definition of done in docs/blueprint/00-overview.md section 11 and the design rules in docs/style-guide.md: follow them. Output is final, not a brainstorm.
 
+## Services (read before touching any provider)
+
+Read `docs/owner/services.md` before you add, keep or mention any provider, vendor, API or card/phone/AI/hosting service. It lists what we use and what we do NOT use (Vercel, Workers AI, Claude/Anthropic API, Gemini API, Stripe, Helcim, Telnyx, paid fax). `node scripts/check-services.mjs` fails CI when a file outside `scripts/services-allow.json` mentions one; remove a file from that list when you clean it, never add to it (Dec 5: threads kept building for services the owner had retired).
+
+## Owner requirements (read first)
+
+1. Before any work, read `docs/owner/requirements.md`. It holds every owner instruction as a standing rule (REQ-###, status, proof, Done when).
+2. Any new or changed owner instruction is added to that file BEFORE work on it starts, with his words, the date and a Done when line. Then run `node scripts/check-requirements.mjs --export`. A helper takes the next free REQ number only after fetching origin/r50-hotfix2, and checks again before pushing (Nov 28: two helpers both used REQ-166, then REQ-177).
+3. Every helper brief quotes the relevant REQ items verbatim (id, quote, Done when). Every commit message names the REQ ids it touches.
+4. Update status, Proof and Test in the same commit as the work. "done" needs a Proof and a Test; a missing test is recorded as `Test: GAP` and counts as an open item.
+5. The not-done items feed the weekly Admin call deck through `docs/owner/requirements.json`.
+6. A chat audit (Nov 28: SEO page content was asked many times and never recorded) is a search of every claude.ai chat since Oct 1 (conversation_search, read_conversation), each owner instruction checked against this file; anything not recorded is added before the audit is reported. Never report an audit from memory of the current session alone.
+7. Any change that alters a screen (a button name, a menu path, a flow, a new page) updates its guide chapter (docs/guides/src/guides, then docs/guides/content) and its academy section (and practice run, if it has one) in the same branch, for every role that sees the screen. `web/src/features/guides/upkeep.test.ts` fails when a guide names a button or path that no screen has (Dec 6: Stripe, the crawler card and Pipeline.tsx replacing StaffOnboarding left stale names).
+
+## CI (REQ-117, Nov 27)
+
+CI runs only on the integration branch (main, r50-hotfix2, release/**); helpers test locally; never push onto a red base. A helper runs the suites its change touches locally (scripts/test.sh, npm run test:unit, the node checks) and pushes with [skip ci]. If the integration branch is red, it is fixed first, then helpers branch from it. A 99_ database test never depends on data or settings another 99_ test leaves. After resolving a merge conflict, run `git diff --cached --check` and grep the staged files for `^<<<<<<<|^=======$|^>>>>>>>` before the commit (Nov 28: a sed fix left conflict lines in schema-marker.ts and they were pushed). Before pushing, a helper also runs `npm run lint` in web (Nov 29: an unused import failed the fast checks), and a new notice, email or text updates the catalogue counts in supabase/tests/07_notifications.sql in the same commit. Stop only your own test run (its PID, or the sessions of your own database name), never `pkill -f scripts/test.sh` or `pkill psql`: helpers share the machine (Nov 29: h63n's pkill stopped h64p's base run). Before redefining a database function, start from its live definition (pg_get_functiondef on a database built from every migration), never from the migration that first created it: later pg_temp.patch_fn patches are not visible there (Nov 29: a draft of 5390 dropped 3030's sitemap photo patch). A helper that adds a migration runs the base suite (00_ to 98_) on a database built after the migration exists, not on an earlier dump (Dec 4: 5491 passed its 99_ files on a dump made before it, and 61_local_seo_places failed in the train). A test of a job queue claims with the production batch (the listing worker asks for 4) and with other due work in the queue, never with a larger limit on an empty queue (Nov 29: 5370's test claimed 50 and missed that other steps filled every claim of 4).
+
+Any redeploy or rerun first folds in every ready, locally green branch head, and test or CI speed improvements ship in the first release after they are ready (REQ-798, Abbas Dec 6: he should not have to ask; see docs/release-process.md).
+
+Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scripts/serve.mjs`, never `npm run build` (Turbopack): the two name chunks differently (Dec 5: `serve.mjs` refused the `/buy/[[...seg]]` chunk because of its `...`, so every /buy page broke in CI and passed locally).
+
 ## Working rules (Nov 25: what makes the biggest difference)
 
 1. **Read once, edit once, test once.** Before changing anything, list every file the change needs and read them in one pass. Then make all the edits, then run the checks once. No read, edit, read, edit loops.
@@ -14,3 +36,22 @@ This file is read at the start of every Claude Code session and by every helper 
 8. **Say the next action.** Every status update ends with the one next action being taken, so the owner can redirect early.
 9. **Plain, short, active.** Brief reports in plain active English (Simplified Technical English); no filler, no "load-bearing", no narration of steps. No em dash characters in code, comments, commit messages or site copy; use a colon, a comma or two sentences.
 10. **Be honest, not agreeable.** Challenge a plan or an assumption when the evidence says it is wrong, say the cost of a shortcut, and never soften a result (a failed check is reported as failed).
+11. **Every helper uses its own scratch directory and database name prefix.**
+12. **Never write account, card or ID numbers in the repo.**
+13. **DB tests always run on a database built fresh from migrations.**
+
+## Tests and AI review (REQ-789, Dec 6)
+
+16. **Only mandatory tests.** A test guards money, security or privacy, migrations and data, sign-in and roles, an owner rule, or a critical flow (book, pay, sign, staff call). Nothing else gets a test: not wording, layout, SEO, games, academy or marketing. docs/testing.md has the list. scripts/check-test-budget.mjs fails when a suite grows past its budget: merge or remove before adding, never raise the budget.
+17. **The AI review and AI fix in ci.yml are the first responders.** On an integration branch a red run is fixed by the ai-fix job (up to 3 AI commits in a row) and the run starts again by itself. A thread does not loop on the same red: it reads the AI fix summary and acts only on what it lists as not fixed or as an owner rule conflict.
+
+## Releases (REQ-783, Dec 5): keep them fast
+
+Full rules and the measurements are in docs/release-process.md. Short form:
+
+11. **Small trains, shipped daily.** At most 12 branches in a train (scripts/check-train-size.mjs). Ship what is green; the rest goes in the next train. A deploy hold never stops the next train being built.
+12. **Run `scripts/preflight.sh` before you send a head, and send the head only if it prints PREFLIGHT PASSED.** It tests your branch merged with the train, on a database built fresh from every migration, with the gates CI runs, the database tests and browser tests your change touches (browser tests on the real Worker build), in CI's timezone. Run 9 failed in CI because branches were tested alone (or not at all in a browser) and the failures sit where two branches meet; the same failures reproduce locally with this script. Then run branch-check.yml on the branch. Shared files (package.json, global styles, seed, test helpers, workflows) also need ci.yml with full=true. The release thread merges a head only if scripts/head-accepted.sh says accepted, and runs preflight after each merge into the train.
+13. **Search before renaming.** A changed label, heading or button text updates every test that reads it (search web/tests and supabase/tests).
+14. **Tests never depend on today.** Fixed dates at 10:00 America/Toronto; no current_date, now() or new Date() for a due date or a day count (scripts/check-date-safe.mjs).
+15. **The full suite stays green before a production deploy.** Nightly.yml runs it every night on the newest release branch, so a break shows up the morning after it was merged.
+14. **Build a feature once, use it everywhere (REQ-791).** A feature, screen part, action or rule is built in one module and reused by every portal and role that needs it, never rebuilt per portal or role. Before adding code, search for the owner of that concern and extend it. CI (`scripts/check-duplicates.mjs`) fails on a new near-duplicate block.

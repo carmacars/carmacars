@@ -36,11 +36,23 @@ export interface SectionView { id: string; slug: string; title: string; blurb: s
 /** 1154: may the quiz start now, and if not, why and until when. */
 export interface QuizWait { ok: boolean; reason?: 'reading' | 'daily' | 'cooldown'; until?: string; message?: string; read_seconds?: number; tries_left?: number }
 /** 1154: a started quiz: questions and options in a random order; keys[i] is the shown option i's index in the question. */
-export interface QuizStart { section: string; started_at: string; tries_left?: number; questions: Array<{ id: string; prompt: string; options: string[]; keys: number[]; joke?: number | null }> }
-export interface SectionRow { id: string; slug: string; title: string; blurb: string; sort: number; open: boolean; passed: boolean; unlocked_early: boolean; best_bps: number | null; attempts: number; lessons: number; viewed: number; questions: number; /** 1154 */ flagged?: number; reset_at?: string | null }
-export interface PathRow { code: string; title: string; blurb: string; passed: boolean; sections: SectionRow[] }
+export interface QuizStart { section: string; started_at: string; tries_left?: number; questions: Array<{ id: string; prompt: string; options: string[]; keys: number[]; joke?: number | null }>;
+  /** 5070: a first try below the pass mark waiting for its one fix: the wrong questions and the first answers */ fix?: QuizFix }
+/** 5070 (fix once): the questions the first check marked wrong (never the right answers) and the answers given then. */
+export interface QuizFix { wrong: string[]; given: Record<string, number> }
+/** 5070: the first check below the pass mark: no attempt recorded, the wrong questions to fix once. */
+export interface QuizFixResult { fix: true; passed: false; wrong: string[]; correct: number; total: number; score_bps: number; pass_bps: number; message: string }
+export interface SectionRow { id: string; slug: string; title: string; blurb: string; sort: number; open: boolean; passed: boolean; /** 5170: one of the path's basics */ core?: boolean; unlocked_early: boolean; best_bps: number | null; attempts: number; lessons: number; viewed: number; questions: number; /** 1154 */ flagged?: number; reset_at?: string | null }
+export interface PathRow { code: string; title: string; blurb: string; passed: boolean; sections: SectionRow[]; /** 5170 */ core_count?: number; core_passed?: boolean }
+/** 5170: the basics (open the portal) and the whole academy (opens the payouts), each section once. */
+export interface AcademyCounts { core_passed: number; core_total: number; passed: number; total: number }
+/** 5171: a section to pass before continuing an area of the portal (stuck there). */
+export interface Required { id: string; area: string; path: string; section: string; title: string; href: string; reason: string; at: string }
 export interface QuizResult { correct: number; total: number; score_bps: number; passed: boolean; pass_bps: number; results: Array<{ id: string; given: number | null; answer: number | null; right: boolean; explain: string }>;
-  /** 1154 */ quiz?: QuizWait; flagged?: boolean }
+  /** 1154 */ quiz?: QuizWait; flagged?: boolean; /** 5070: graded after the one fix */ fixed?: boolean }
+
+/** 5199 (REQ-130): a submit voided for an automation or cheating signal: never graded, kept with its reasons, Admin told. */
+export interface QuizVoided { voided: true; passed: false; message: string; reasons: string[]; reason_words: string; quiz?: QuizWait }
 
 /** 4200: the funny wrong answers every question carries (jokes.json): the option text and the playful line for picking it. */
 export interface Joke { text: string; quip: string }
@@ -124,3 +136,17 @@ export function wrapLabel(text: string, max: number): string[] {
   return out;
 }
 
+
+/** REQ-155 (5261): one section of a person, for Admin: lessons watched, skipped (not watched although the quiz was taken),
+ *  tries and the last 5 attempts with their wrong answers as shown that day. */
+export interface DetailSection { id: string; slug: string; title: string; lessons: number; viewed: number; skipped: number; tries: number; best_bps: number | null; passed: boolean;
+  attempts: Array<{ at: string; score_bps: number; correct: number; total: number; passed: boolean; voided: boolean; wrong: Array<{ q: string; prompt: string; given: string | null; right: string }> }> }
+export interface DetailPath { code: string; title: string; sections: DetailSection[] }
+
+/** REQ-155: the one line of a section: "lessons 3 of 5, 2 skipped · passed, best 90%, 2 tries". */
+export function sectionLine(s: Pick<DetailSection, 'lessons' | 'viewed' | 'skipped' | 'tries' | 'best_bps' | 'passed'>): string {
+  const lessons = `lessons ${s.viewed} of ${s.lessons}${s.skipped ? `, ${s.skipped} skipped` : ''}`;
+  const tries = `${s.tries} ${s.tries === 1 ? 'try' : 'tries'}`;
+  const quiz = s.passed ? `passed, best ${pct(s.best_bps)}${s.tries ? `, ${tries}` : ''}` : s.tries ? `not passed, best ${pct(s.best_bps)}, ${tries}` : 'no quiz yet';
+  return `${lessons} · ${quiz}`;
+}

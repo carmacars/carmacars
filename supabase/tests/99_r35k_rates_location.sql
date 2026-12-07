@@ -84,14 +84,23 @@ select test.eq('a Sales hire in the GTA keeps the mode they were hired in', test
 select test.ok('Welcome asks where they live', (select s ? 'location' from jsonb_array_elements(app.staff_welcome(test.id('r35m_sales')) -> 'steps') s where s ->> 'key' = 'profile'));
 
 -- ================================================================ 4. field calls before the townhall (item 15)
-select test.eq('the townhall is fixed: Wednesday at 1:00 pm Toronto, every week', (app.settings()).townhall_weekday || ' ' || (app.settings()).townhall_time
-  || ' ' || extract(isodow from app.townhall_next(now()) at time zone 'America/Toronto') || ' ' || to_char(app.townhall_next(now()) at time zone 'America/Toronto', 'HH24:MI'), '3 13:00 3 13:00');
+-- the time is the owner's setting (18:30 since 5072, Nov 25): read from program_settings, never hard-coded here
+select test.eq('the townhall follows its settings: the configured weekday and time, Toronto, every week',
+  extract(isodow from app.townhall_next(now()) at time zone 'America/Toronto') || ' ' || to_char(app.townhall_next(now()) at time zone 'America/Toronto', 'HH24:MI'),
+  (app.settings()).townhall_weekday || ' ' || to_char((app.settings()).townhall_time::time, 'HH24:MI'));
 select test.ok('the next one is the coming Wednesday (or today''s, until it is over)', app.townhall_next(now()) between now() - interval '2 hours' and now() + interval '7 days');
 -- the slots open more than 2 hours ahead: a Wednesday 3 days or more away when today is too close
 update program_settings set townhall_weekday = case when app.townhall_next(now()) < now() + interval '1 day' then extract(isodow from app.today() + 3)::int else 3 end;
+-- field-call days other files or 5072 made for that date (at another townhall time) are not this suite's: only the day
+-- this call makes is checked (a 99_ file never depends on another's data, REQ-117)
+delete from interview_slots s using interview_days d where s.day_id = d.id and d.note like 'Field calls in the hour before the weekly townhall%'
+   and d.day = app.local_date(app.townhall_next(now())) and not exists (select 1 from job_applications a where a.slot_id = s.id);
+delete from interview_days d where d.note like 'Field calls in the hour before the weekly townhall%' and d.day = app.local_date(app.townhall_next(now()))
+   and not exists (select 1 from interview_slots s where s.day_id = d.id);
 select app.townhall_field_slots(now());
-select test.eq('Wednesday''s field calls: 12:00 to 13:00, six 10-minute slots', (select to_char(min(s.starts_at) at time zone 'America/Toronto', 'HH24:MI') || '-' || to_char(max(s.ends_at) at time zone 'America/Toronto', 'HH24:MI')
-  from interview_slots s join interview_days d on d.id = s.day_id where d.note like 'Field calls in the hour before the weekly townhall%' and d.day = app.local_date(app.townhall_next(now()))), '12:00-13:00');
+select test.eq('the townhall day''s field calls: the hour before the configured townhall time', (select to_char(min(s.starts_at) at time zone 'America/Toronto', 'HH24:MI') || '-' || to_char(max(s.ends_at) at time zone 'America/Toronto', 'HH24:MI')
+  from interview_slots s join interview_days d on d.id = s.day_id where d.note like 'Field calls in the hour before the weekly townhall%' and d.day = app.local_date(app.townhall_next(now()))),
+  to_char((app.settings()).townhall_time::time - interval '1 hour', 'HH24:MI') || '-' || to_char((app.settings()).townhall_time::time, 'HH24:MI'));
 select test.eq('six 10-minute slots in the hour before the townhall', (select count(*) || '/' || min(extract(epoch from s.ends_at - s.starts_at) / 60)::int || '/' || (max(s.ends_at) = app.townhall_next(now()))
   from interview_slots s join interview_days d on d.id = s.day_id where d.note like 'Field calls in the hour before the weekly townhall%' and d.day = app.local_date(app.townhall_next(now()))), '6/10/true');
 select test.ok('Fleet sees them', jsonb_array_length(test.r35m('r35m_fleet', 'ops_read', 'field_call_slots')) >= 6);
@@ -120,6 +129,7 @@ select test.eq('the shout-out is on the tile', (select p ->> 'shoutout' from jso
   where p ->> 'user_id' = test.id('r35m_cs')::text), 'Fastest replies of the week');
 -- a meeting over: the absences recorded, the Admins alerted
 update program_settings set townhall_weekday = extract(isodow from app.today() - 1)::int, townhall_minutes = 45;
+update program_settings set townhall_min_attendees = 1;   -- (5670) the minimum of 4 is tested in 99_req556_559
 insert into townhall_attendance (meeting_at, user_id, method) select app.townhall_next(now() - interval '2 days'), test.id('r35m_cs'), 'checkin';
 select app.job_townhall(now());
 select test.ok('the meeting is closed with who missed it (not who checked in)', exists (select 1 from townhall_meetings m where test.id('r35m_fleet') = any (m.absent) and not test.id('r35m_cs') = any (m.absent)));
@@ -130,3 +140,4 @@ select test.ok('the staff list counts the townhalls missed', (test.r35m('r35m_ad
 update bookings set confirmed_at = now(), sales_staff_id = test.id('r35m_sales'), sales_source = 'offer', sales_attributed_at = now() where id = test.id('booking:CC-R35M1');
 select test.eq('a booking confirmed now is celebrated with the car and the Sales credit',
   (select c ->> 'sales' from jsonb_array_elements(app.live_map_pre0470(test.id('r35m_admin'), '{"part": "kpi"}') -> 'celebrations') c where c ->> 'booking_number' = 'CC-R35M1'), 'R35m');
+update program_settings set townhall_min_attendees = 4;   -- back to the default (5670) for the files after this one

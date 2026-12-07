@@ -107,7 +107,7 @@ Reject any application that missed the post's hidden instruction.
 
 | Booking | Vehicle | Facts |
 | --- | --- | --- |
-| C1 | 1 | Ended Nov 6. Rental Charge $840. Delivery $100. Drove 1,600 km; allowance 1,400 km; overage $0.35 a km |
+| C1 | 1 | Ended Nov 6. Rental Charge $840. Delivery $100. Drove 1,600 km; allowance 1,400 km; daily rate $100, so the overage is 0.75% of it, $0.75 a km |
 | C2 | 1 | Ended Nov 14. Rental Charge $540 after the non-refundable discount. New renter's first rental, referred by field staff. Young driver fee $100 |
 | C3 | 1 | Ended Nov 22. Rental Charge $400. New renter's first rental, referred by this Owner. Cleaning $75 |
 | D1 | 2 | Ended Nov 9, three hours late. Rental Charge $1,100. Extra day $90. Late return fee $75. Fuel $60. Toll $22 plus $15 fee |
@@ -121,15 +121,15 @@ Answer key:
 
 | Line | Vehicle 1 | Vehicle 2 |
 | --- | --- | --- |
-| Owner Revenue | $910 + $432 + $400 = $1,742.00 | $1,190 + $100 = $1,290.00 |
-| Revenue Share, 35% | −$609.70 | −$451.50 |
-| Net earnings | $1,132.30 | $838.50 |
+| Owner Revenue | $990 + $432 + $400 = $1,822.00 | $1,190 + $100 = $1,290.00 |
+| Revenue Share, 35% | −$637.70 | −$451.50 |
+| Net earnings | $1,184.30 | $838.50 |
 | Unpaid Fees ($475 + HST $61.75) | | −$536.75 |
 | Late Fee | | −$50.00 |
 | Owner cost, plate renewal | −$120.00 | |
-| Vehicle payable | $1,012.30 | $251.75 |
+| Vehicle payable | $1,064.30 | $251.75 |
 
-Referral Kickback earned on E9: $100.00. **Payout on December 10: $1,364.05.**
+Referral Kickback earned on E9: $100.00. **Payout on December 10: $1,416.05.**
 
 Traps: C2's $108 kickback comes off first. C3 carries none (Owner's own vehicle). D2 keeps $100 of Rental Charge, counted in November. D3 belongs to December. The $425 of company-only fees never enters.
 
@@ -141,12 +141,12 @@ Traps: C2's $108 kickback comes off first. C3 carries none (Owner's own vehicle)
 | Company-only fees left out | 2 |
 | Revenue Share per vehicle | 2 |
 | Fees, Late Fee and plate renewal on the right vehicle | 3 |
-| Payout $1,364.05, dated December 10 | 2 |
+| Payout $1,416.05, dated December 10 | 2 |
 | Clear layout, one block per vehicle | 2 |
 
-**Fleet: review a return.** Booking 1042, four days, allowance 200 km a day, overage $0.35. Pickup column: 41,250 km, fuel full, two keys, clean, one rear bumper scratch. Return column: 42,310 km, fuel three-quarters (12 litres short at $1.60), one key, dog hair on the rear seats, the bumper scratch, a new dent on the left rear door, 20 minutes late. The return photos lack the roof and instrument cluster. Write T7 and list each charge or action.
+**Fleet: review a return.** Booking 1042, four days, allowance 200 km a day, daily rate $100, so the overage is 0.75% of it, $0.75 a km. Pickup column: 41,250 km, fuel full, two keys, clean, one rear bumper scratch. Return column: 42,310 km, fuel three-quarters (12 litres short at $1.60), one key, dog hair on the rear seats, the bumper scratch, a new dent on the left rear door, 20 minutes late. The return photos lack the roof and instrument cluster. Write T7 and list each charge or action.
 
-Answer: extra kilometres 260 × $0.35 = $91.00. Fuel $19.20 + 25% + $25 = $49.00. Pet cleaning $150, not $75 as well. Key: replacement cost plus $50, quote needed. Dent: tell Admin now; approved shop estimate; billed at cost plus $50. Scratch and lateness: no charge (there at pickup; under 30 minutes). Photos: Field re-shoots today. Known total $290.00 before HST.
+Answer: extra kilometres 260 × $0.75 = $195.00. Fuel $19.20 + 25% + $25 = $49.00. Pet cleaning $150, not $75 as well. Key: replacement cost plus $50, quote needed. Dent: tell Admin now; approved shop estimate; billed at cost plus $50. Scratch and lateness: no charge (there at pickup; under 30 minutes). Photos: Field re-shoots today. Known total $394.00 before HST.
 
 | Fleet scoring | Points |
 | --- | --- |

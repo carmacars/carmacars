@@ -10,6 +10,7 @@
 // reviews shown, the IndexNow key file and the footer's location links. Fails on any problem; writes reports/seo.json.
 //   BASE_URL=http://localhost:3000 node tests/lint/seo-audit.mjs [--site https://carmacars.ca]
 import fs from 'node:fs';
+import { privateName } from './private-names.mjs';
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const i = process.argv.indexOf('--site');
@@ -82,7 +83,7 @@ if (/<sitemapindex/.test(sm)) {
         const u = blk.match(/<loc>([^<]+)<\/loc>/)?.[1];
         if (!u) continue;
         const pg = await get(new URL(u).pathname);
-        if (pg.status === 200 && !/Representative photo|Sample photo|Photos coming soon/.test(pg.body)) bad('sitemap', `${new URL(u).pathname} has real photos but no image entry (image sitemap)`);
+        if (pg.status === 200 && /Rendered photos\./.test(pg.body)) bad('sitemap', `${new URL(u).pathname} has real photos but no image entry (image sitemap)`);
       }
     }
     for (const m of part.body.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) if (Number.isNaN(Date.parse(m[1]))) bad('sitemap', `unreadable lastmod ${m[1]} in ${loc}`);
@@ -96,10 +97,10 @@ if (/<sitemapindex/.test(sm)) {
   smUrls.push(...[...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
 }
 const paths = smUrls.map((u) => new URL(u).pathname);
-// The city and colour pages and the /buy twins (0097) are tens of thousands of addresses of a few templates: every
+// The year-in-place pages (REQ-678: /cars/<make>/<model>/<year>/<place>) and the /buy and /t twins (0097) are tens of thousands of addresses of a few templates: every
 // address is checked in the sitemaps (on the site, no duplicates, lastmod), and an even sample of each kind is audited
 // as a page (title, description, canonical, JSON-LD, uniqueness among the sample and with every other page).
-const heavy = (p) => /^\/(buy|t)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+\/.+/.test(p);
+const heavy = (p) => /^\/(buy|t)\//.test(p) || /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p);
 const SAMPLE = Number(process.env.SEO_SAMPLE ?? 12);
 const sampleOf = (xs) => xs.length <= SAMPLE ? xs : Array.from({ length: SAMPLE }, (_, i) => xs[Math.floor((i * xs.length) / SAMPLE)]);
 const kinds = new Map();
@@ -190,6 +191,7 @@ for (const p of [...new Set([...auditPaths, ...extra, ...cars, ...hubs, ...landi
     else if (!/id="h-rv"/.test(h) || Number(n.aggregateRating?.reviewCount ?? 0) < 1) bad(p, 'Car rating without the reviews shown on the page');
   }
   if (/18122211|Canada Inc\b/i.test(h)) bad(p, 'numbered company name in the page');
+  { const hit = privateName(decode(h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' '))); if (hit) bad(p, `an owner's name in the page or its JSON-LD (REQ-181): "${hit}"`); }
   if (p === '/' && !types.includes('AutoRental')) bad(p, 'no AutoRental (business) node');
   // one name, address and phone everywhere (0095): the business node, the footer and the contact page agree
   const bizNode = nodes.find((n) => [].concat(n['@type']).includes('AutoRental'));
@@ -252,7 +254,9 @@ for (const p of [...new Set([...auditPaths, ...extra, ...cars, ...hubs, ...landi
   const programmatic = vehiclePaths.has(p) || heavy(p) || /^\/(car-rental|detailing|body-shop|buy)\/[^/]+\/[^/]+$/.test(p) || placeSample.has(p);
   if (programmatic) {
     const kit = /<div class="kit-text"[^>]*>([\s\S]*?)<\/div>/.exec(h)?.[1];
-    const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : 0;
+    // the year-in-place pages (REQ-678) carry their text in depth sections, not in a kit-text block: count the words of the main text
+    const mainText = /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p) ? decode((/<main\b[\s\S]*?<\/main>/.exec(h)?.[0] ?? '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ')) : '';
+    const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : mainText.split(/\s+/).filter(Boolean).length;
     rec.kitWords = words;
     if (words < 200) bad(p, `programmatic page with ${words} words of kit text (want 200 or more)`);
   }
@@ -265,7 +269,7 @@ for (const p of auditPaths.filter(heavy)) {
   const links = new Set(report.pages[p]?.links ?? []);
   if (!report.pages[p] || report.pages[p].status !== 200) continue;
   if (p.startsWith('/buy/') && buyMakes.has(p.split('/')[2]) && !links.has('/cars/' + p.slice(5))) bad('linking', `${p} does not link to its rental twin`);
-  if (p.startsWith('/cars/') && ![...links].some((l) => p.startsWith(l + '/') && l.split('/').length === 6)) bad('linking', `${p} does not link to its trim page`);
+  if (p.startsWith('/cars/') && p.split('/').length > 6 && ![...links].some((l) => p.startsWith(l + '/') && l.split('/').length === 6)) bad('linking', `${p} does not link to its trim page`);
 }
 for (const [x, ps] of h1s) if (ps.length > 1) bad('h1', `"${x}" on ${ps.join(', ')}`);
 for (const [, ps] of bodies) if (ps.length > 1) bad('bodies', `the same main body on ${ps.join(', ')}`);
@@ -316,6 +320,11 @@ if (!process.env.NO_DB) {
   } catch { /* no local database */ }
 }
 if ((await get('/0123456789abcdef0123456789abcdef.txt')).status !== 404) bad('indexnow', 'a wrong key file does not answer 404');
+
+// REQ-181: no owner's name in the files crawlers and AI assistants read (robots, sitemaps, llms files)
+for (const [where, body] of [['robots.txt', robots], ['sitemap.xml', sm], ['llms.txt', (await get('/llms.txt')).body], ['llms-full.txt', (await get('/llms-full.txt')).body]]) {
+  const hit = privateName(body); if (hit) bad(where, `an owner's name (REQ-181): "${hit}"`);
+}
 
 // ------------------------------------------------------------------ 404 and removed cars
 const nf = await get('/no-such-page-' + Date.now());

@@ -6,6 +6,10 @@ import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
+import { noteSitemapRows } from '@/server/notes';
+import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
+import { trackerOn } from '@/features/services/data';
+import { PARTNER_PLACES_PER_FILE, partnerFileCount, partnerFileUrls } from '@/features/partner-pages/content';
 
 // The sitemaps read as the server (public paths only), not as a visitor: a file walks thousands of pages, which the
 // visitor's 2.5 s limit (0106) cut off (/sitemap.xml and /sitemap-vehicles/makes.xml answered 500, Oct 22).
@@ -14,7 +18,6 @@ const SR = { role: 'service_role' as const };
 // The sitemaps (docs/blueprint/14-seo.md section 9, migration 0061): an index, then the fixed pages with the model
 // pages, the cars with their photos, the landing pages and the guides. lastmod only where the date is the content's
 // own (Google uses it only when it is reliably accurate); no priority or changefreq (Google ignores them).
-export const FIXED = ['/', '/cars', '/car-rental', '/guides', '/how-it-works', '/requirements', '/credit-card-rental-coverage', '/delivery', '/chauffeur', '/faq', '/contact', '/about', '/list-your-car', '/services', '/detailing', '/body-shop', '/partners/body-shops', '/partners/tow-trucks', '/place-data', '/places', '/makes', '/terms', '/privacy', '/cancellation-policy', '/gift-cards'];
 type Row = { path: string; kind: string; lastmod: string | null; images: Array<{ loc: string; title: string | null }> | null };
 // 0102: 'hubs', the model pages of the cars on the site (/cars/<make>/<model>, sitemap_all's model_hub rows). They were left
 // to the vehicle sitemaps of 0097, which list nothing while the vehicle catalog is not loaded (live, Oct 22: none), so the
@@ -24,7 +27,7 @@ type Row = { path: string; kind: string; lastmod: string | null; images: Array<{
 // 0128: without the cars and landing pages, which are in their own files (each address in one sitemap file).
 // release 36 (2004): 'families', the new page families (events, airports, the GPS tracker, renting vs owning), and
 // 'languages', each ready language's versions with their hreflang alternates (xhtml:link), both with their own dates.
-export const SITEMAPS = ['priority', 'pages', 'cars', 'landing', 'guides', 'hubs', 'families', 'languages'] as const;
+export const SITEMAPS = ['priority', 'pages', 'cars', 'landing', 'guides', 'notes', 'hubs', 'families', 'languages'] as const;
 export type SitemapName = (typeof SITEMAPS)[number];
 
 // 1100: the content epoch, when every programmatic page's content last changed together (the facts all pages show, the
@@ -45,13 +48,29 @@ const own = (d: string | null) => (d ? new Date(d).toISOString() : null);
 // reads already do (src/lib/db/repo.ts), so an Admin switch shows in the sitemaps at once; the database's own stored
 // lists follow a switch at once too (0119).
 const memo = (key: string, load: () => Promise<unknown>) => (env().DATA_BACKEND === 'local' ? load() : sharedRead(key, load));
+// 5430 (REQ-148): the lists the job stores every 10 minutes with the rows (app.sitemap_rows_refresh), one keyed read each.
+// sitemap_families read every Ontario city's distance on each call (over the 8 s limit on production volume: the
+// timeouts of /sitemap.xml and every /sitemap-index-<n>.xml on Nov 29). Not stored yet (the migration stores them, so only
+// if the store is emptied): the fallback, which is cheap for the index (a file listed with no date, or none); a single
+// file reads its list live where that is fast, and the families file answers 503 at once (its live read takes seconds).
+// The local stack reads live.
+async function storedOr<T>(name: string, live: () => Promise<T>, fallback: () => Promise<T> = live): Promise<T> {
+  if (env().DATA_BACKEND === 'local') return live();
+  const v = (await (memo(`stored_${name}`, () => rpc('sitemap_read', { p_name: name }, SR)) as Promise<unknown>).catch(() => null)) as T | null;
+  return v != null ? v : fallback();
+}
 async function rows(): Promise<Row[]> {
   await loadEpoch();
-  const all = ((await memo('sitemap_all', () => rpc('sitemap_all', {}, SR))) ?? []) as unknown as Row[];
+  // 5321 (REQ-148): the rows the job stores every 10 minutes, not sitemap_all, which builds every car's photos on each call
+  // (1.5 to 3.1 s, past the 8 s limit when many Workers start at once after a deploy); live on the local stack and while
+  // 5321 is not applied yet
+  const all = ((await memo('sitemap_all', () => (env().DATA_BACKEND === 'local' ? rpc('sitemap_all', {}, SR) : rpc('sitemap_all_stored', {}, SR).catch(() => rpc('sitemap_all', {}, SR))))) ?? []) as unknown as Row[];
   // 0173: the careers page and each open role, only while a role is open (in the pages file)
   const roles = ((await memo('hiring_roles_public', () => rpc('hiring_roles_public', {}, SR)).catch(() => [])) ?? []) as unknown as Array<{ slug: string; posted_on: string | null }>;
   const careers: Row[] = roles.length ? [{ path: '/careers', kind: 'careers', lastmod: null, images: null }, ...roles.map((r) => ({ path: `/careers/${r.slug}`, kind: 'careers', lastmod: r.posted_on, images: null }))] : [];
-  return [...all, ...careers];
+  // REQ-824: the quiet blog's posts (kind 'note'; they are in their own file, sitemap-notes.xml)
+  const notes = await memo('notes_rows', () => noteSitemapRows()).catch(() => []) as unknown as Row[];
+  return [...all, ...careers, ...notes];
 }
 
 /** R23: the search scope (program_settings.search_scope, the owner's switch): full, every page as before; core, the crawl
@@ -77,26 +96,30 @@ async function priorityRows(): Promise<Prio> {
 }
 // 0128: the hubs file is the model pages of the fleet's cars the vehicle sitemaps do not list, and the make pages of the
 // fleet's makes the catalog does not cover (/cars/bmw); before 0128 is applied, the model pages as sitemap_all lists them
-async function hubRows(all: Row[]): Promise<Prio> {
-  try { return ((await memo('sitemap_hubs', () => rpc('sitemap_hubs', {}, SR))) ?? []) as unknown as Prio; }
-  catch { return all.filter((r) => r.kind === 'model_hub'); }
+async function hubRows(all: Row[], index = false): Promise<Prio> {
+  const fromRows = all.filter((r) => r.kind === 'model_hub');
+  try { return ((await storedOr<unknown>('sitemap_hubs', () => memo('sitemap_hubs', () => rpc('sitemap_hubs', {}, SR)), index ? async () => fromRows : undefined)) ?? []) as unknown as Prio; }
+  catch { return fromRows; }
 }
 
 type Entry = { loc: string; lastmod: string | null; images?: string[]; alternates?: Array<[string, string]> };
 type Fam = Prio;
 type Langs = { languages: Array<{ code: string; hreflang: string }>; pages: Prio };
-async function familyRows(): Promise<Fam> {
-  // r48 (3231): the tracker's intent pages and its install pages of the Ontario cities we reach join the families file
-  // (the product page itself is in the database's list while the product is on)
-  try {
-    const fam = ((await memo('sitemap_families', () => rpc('sitemap_families', {}, SR))) ?? []) as unknown as Fam;
-    if (!fam.some((r) => r.path === '/trackers')) return fam;
-    const places = ((await memo('tracker_install_places', () => rpc('tracker_install_places', { p_limit: 200 }, SR)).catch(() => [])) ?? []) as unknown as Array<{ slug: string }>;
-    return [...fam, ...TRACKER_PATHS.filter((p) => p !== '/trackers').map((path) => ({ path, lastmod: null })), ...places.map((x) => ({ path: `/trackers/install/${x.slug}`, lastmod: null }))];
-  } catch { return []; }
+// r50 hotfix 2: a failed read throws (guarded answers 503 with Retry-After, and Google tries again). It answered an
+// empty file before: Search Console showed /sitemap-families.xml with an error and 0 addresses (Nov 26), so the tracker
+// pages were in no sitemap. The tracker's own pages are in the pages file now (familiesOf), only its install pages here.
+async function familyRows(index = false): Promise<Fam> {
+  const fam = ((await storedOr<unknown>('sitemap_families', () => memo('sitemap_families', () => rpc('sitemap_families', {}, SR)),
+    async () => { if (index) return []; throw new Error('sitemap_families is not stored yet (5430)'); })) ?? []) as unknown as Fam;
+  if (!fam.some((r) => r.path === '/trackers')) return fam;
+  // not stored yet: no install pages for now (the live read takes seconds)
+  const places = ((await storedOr<unknown>('tracker_install_places', () => memo('tracker_install_places', () => rpc('tracker_install_places', { p_limit: 200 }, SR)), async () => []).catch(() => [])) ?? []) as unknown as Array<{ slug: string }>;
+  return familiesOf(fam, places);
 }
-async function languageRows(): Promise<Langs> {
-  try { return ((await memo('sitemap_languages', () => rpc('sitemap_languages', {}, SR))) ?? { languages: [], pages: [] }) as unknown as Langs; } catch { return { languages: [], pages: [] }; }
+const NO_LANGS: Langs = { languages: [], pages: [] };
+const languagesRead = (index = false) => storedOr<unknown>('sitemap_languages', () => memo('sitemap_languages', () => rpc('sitemap_languages', {}, SR)), index ? async () => NO_LANGS : undefined) as Promise<Langs>;
+async function languageRows(index = false): Promise<Langs> {
+  try { return (await languagesRead(index)) ?? NO_LANGS; } catch { return NO_LANGS; }
 }
 /** The language versions: each ready language's page, with every version (English, x-default and each language) as its alternates. */
 export function languageEntries(l: Langs, base: string, lastmod: (d: string | null) => string | null): Entry[] {
@@ -107,17 +130,18 @@ export function languageEntries(l: Langs, base: string, lastmod: (d: string | nu
   }).slice(0, 50_000);
 }
 
-function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = [], core = false, fam: Fam = [], langs: Langs = { languages: [], pages: [] }): Entry[] {
+function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = [], core = false, fam: Fam = [], langs: Langs = { languages: [], pages: [] }, trackers = false): Entry[] {
   const base = siteUrl();
   const url = (p: string) => base + (p === '/' ? '' : p);
   switch (name) {
     // the model pages are in the vehicle sitemaps (0097: /cars/<make>/<model> replaced the model hubs)
-    case 'pages': return [...FIXED.map((p) => ({ loc: url(p), lastmod: null })), ...all.filter((r) => r.kind === 'careers').map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }))];
+    case 'pages': { const careers = all.filter((r) => r.kind === 'careers');
+      return [...pagePaths({ trackers, careers: [] }).map((p) => ({ loc: url(p), lastmod: null })), ...careers.map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }))]; }
     // 0128: each address in one sitemap file. The priority list leaves out the addresses of the site's own files (the
     // fleet's cars, the landing pages, the fixed pages, the guides and the hubs: listed right after it, at the top of
     // the index); it keeps its own selection (the makes, the popular models, the place pages nearest us).
     case 'priority': {
-      const seen = new Set<string>([...FIXED, ...all.filter((r) => r.kind !== 'model_hub').map((r) => r.path), ...hubs.map((r) => r.path)]);
+      const seen = new Set<string>([...FIXED, ...TRACKER_PATHS, SOFTWARE_PATH, ...all.filter((r) => r.kind !== 'model_hub').map((r) => r.path), ...hubs.map((r) => r.path)]);
       // R23, Core: only addresses in the crawl scope (the place pages and the trees below the trim are out)
       const landing = new Set(all.filter((r) => r.kind === 'landing').map((r) => r.path));
       return prio.filter((r) => (!core || inCrawlScope(r.path, landing)) && !seen.has(r.path) && !!seen.add(r.path)).slice(0, 50_000).map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
@@ -125,6 +149,7 @@ function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = []
     case 'cars': return all.filter((r) => r.kind === 'car').map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod), images: (r.images ?? []).map((i) => absUrl(i.loc)) }));
     case 'landing': return all.filter((r) => r.kind === 'landing').map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     case 'guides': return all.filter((r) => r.kind === 'article').map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
+    case 'notes': return all.filter((r) => r.kind === 'note').map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
     case 'hubs': return hubs.filter((r) => !core || inCrawlScope(r.path, new Set())).map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     case 'families': return fam.map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
     case 'languages': return languageEntries(langs, base, own);
@@ -146,18 +171,28 @@ export const sitemapUrl = {
   index: (n: number) => `${siteUrl()}${n <= 1 ? '/sitemap.xml' : `/sitemap-index-${n}.xml`}`,
   priority: (n: number) => `${siteUrl()}/sitemap-priority-${n}.xml`,
   vehicles: (file: string) => `${siteUrl()}/sitemap-vehicles-${file}.xml`,
-  places: (file: string) => `${siteUrl()}/sitemap-places-${file}.xml`
+  places: (file: string) => `${siteUrl()}/sitemap-places-${file}.xml`,
+  // REQ-825: the partner pages of every province, state and larger city
+  partners: (n: number) => `${siteUrl()}/sitemap-partners-${n}.xml`
 };
 /** 0124: the priority sitemap in files of 10,000 addresses (fetched and reported one by one in Search Console). */
 export const PRIORITY_CHUNK = 10_000;
 
 /** A sitemap that cannot be read now (the database busy): 503 with Retry-After, never a 500 (a crawler slows down and
  *  comes back; a 500 counts against the site's crawl rate and is reported as an error). */
-export function busyXml(retryAfter = 120): Response {
-  return new Response('Busy, try again shortly', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': String(retryAfter) } });
+export function busyXml(retryAfter = 120, reason?: string): Response {
+  return new Response('Busy, try again shortly', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': String(retryAfter),
+    ...(reason ? { 'x-carmacars-reason': reason } : {}) } });
 }
-export async function guarded(make: () => Promise<Response>): Promise<Response> {
-  try { return await make(); } catch { return busyXml(); }
+// REQ-148: a sitemap that cannot be made answers 503 (Google tries again) and is logged with its reason in the site's
+// errors (server_error_log, as instrumentation.ts logs a page): before, the 503 of /sitemap.xml left no trace.
+export async function guarded(make: () => Promise<Response>, path = '/sitemap'): Promise<Response> {
+  try { return await make(); } catch (e) {
+    const reason = busyReason(e);
+    await rpc('server_error_log', { p: { path: path.slice(0, 200), message: `GET sitemap ${path}: ${reason}: ${String((e as Error)?.message ?? e)}`.replace(/\s+/g, ' ').slice(0, 500) } }, { ...SR, skipViewAs: true })
+      .catch(() => {});
+    return busyXml(120, reason);
+  }
 }
 /** An old sitemap address (before 0124), moved for good to its root name. */
 export const moved = (to: string) => new Response(null, { status: 301, headers: { location: to, 'cache-control': 'public, max-age=86400' } });
@@ -196,8 +231,19 @@ const vIndex = async (offset: number, limit: number): Promise<VIndex> => numberF
 
 // the place pages (0095): one file per term and range of places, listed by the database without reading the pages
 type PlaceFile = { file: string; vertical: string; term: string; page: number; lastmod: string | null };
-async function placeFiles(): Promise<PlaceFile[]> {
-  try { return ((await memo('place_sitemap_files', () => rpc('place_sitemap_files', {}, SR))) ?? []) as unknown as PlaceFile[]; } catch { return []; }
+const placeFilesRead = (index = false) => storedOr<unknown>('place_sitemap_files', () => memo('place_sitemap_files', () => rpc('place_sitemap_files', {}, SR)), index ? async () => [] : undefined);
+async function placeFiles(index = false): Promise<PlaceFile[]> {
+  try { return ((await placeFilesRead(index)) ?? []) as unknown as PlaceFile[]; } catch { return []; }
+}
+// REQ-825: the partner place pages, PARTNER_PLACES_PER_FILE places (times every intent) to a file
+const partnerFiles = async (): Promise<number> => { try { return partnerFileCount(Number(await memo('partner_place_count', () => rpc('server_partner_place_count', {}, SR)))); } catch { return 0; } };
+export async function partnerSitemapFile(n: number): Promise<Response> {
+  if (!Number.isInteger(n) || n < 1 || n > (await partnerFiles())) return NOT_FOUND();
+  await loadEpoch();
+  const places = ((await rpc('server_partner_places', { p_page: n, p_size: PARTNER_PLACES_PER_FILE }, SR)) ?? []) as unknown as Array<{ slug: string; lastmod: string | null }>;
+  const base = siteUrl();
+  const body = partnerFileUrls(places).map((x) => `<url><loc>${esc(base + x.path)}</loc>${iso(x.lastmod) ? `<lastmod>${iso(x.lastmod)!.slice(0, 10)}</lastmod>` : ''}</url>`).join('\n');
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`, { headers: XML });
 }
 const lastOf = (e: Array<{ lastmod: string | null }>) => e.map((x) => x.lastmod).filter(Boolean).sort().pop();
 const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${esc(loc)}</loc>${last ? `<lastmod>${last}</lastmod>` : ''}</sitemap>`;
@@ -206,14 +252,15 @@ const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${es
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
   const core = await coreScope();
-  const [all, places, prio, fam, langs] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(), priorityRows(), familyRows(), languageRows()]);
-  const hubs = await hubRows(all);
+  const [all, places, prio, fam, langs, partners] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles()]);
+  const hubs = await hubRows(all, true);
   return [...SITEMAPS.flatMap((name) => {
     const e = entries(name, all, prio, hubs, core, fam, langs);
     if (name === 'languages' && !e.length) return [];
     if (name === 'priority') return chunk(e, PRIORITY_CHUNK).map((c, i) => sm(sitemapUrl.priority(i + 1), lastOf(c)));
     return [sm(`${siteUrl()}/sitemap-${name}.xml`, lastOf(e))];
-  }), ...places.slice(0, 49_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod)))];
+  }), ...places.slice(0, 49_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod))),
+    ...Array.from({ length: Math.min(partners, 1000) }, (_, i) => sm(sitemapUrl.partners(i + 1), null))];
 }
 /** The list in parts of n (at least one part, so an empty priority list is still one valid, empty file). */
 export function chunk<T>(list: T[], n: number): T[][] {
@@ -249,8 +296,13 @@ export async function sitemapIndex(n = 1): Promise<Response> {
 
 export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promise<Response> {
   const all = await rows();
-  const [fam, langs] = await Promise.all([name === 'families' ? familyRows() : Promise.resolve([]), name === 'languages' ? languageRows() : Promise.resolve(undefined)]);
-  return urlset(entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs), name === 'cars');
+  // REQ-167: the languages file answers 404 only when the read worked and no language is ready (the index leaves it out
+  // too); a failed read throws, and guarded answers 503 so Google comes back (a 404 is kept by the CDN for 10 minutes)
+  const langs = name === 'languages' ? await languagesFile(() => languagesRead(),
+    (l) => languageEntries(l ?? { languages: [], pages: [] }, siteUrl(), own).length) : undefined;
+  if (langs === null) return NOT_FOUND();
+  const fam = name === 'families' ? await familyRows() : [];
+  return urlset(entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn()), name === 'cars');
 }
 /** Part n of the priority sitemap (/sitemap-priority-<n>.xml, 0124); 404 past the last part. */
 export async function prioritySitemapFile(n: number): Promise<Response> {
@@ -322,6 +374,11 @@ export async function vehicleSitemapFile(file: string): Promise<Response> {
 export async function placeSitemapFile(file: string): Promise<Response> {
   const m = /^(rental|sale|detailing|bodyshop)\.([a-z0-9-]+)\.(\d{1,6})\.xml$/.exec(file);
   if (!m || (await coreScope())) return NOT_FOUND();
+  // REQ-167: a file the index no longer lists (a term or vertical switched off, a range of places in regions that are off)
+  // answers 404, so Google drops it, instead of an empty list it keeps reading
+  // (a failed read of the list checks nothing: the database busy is not a reason to drop a file)
+  const listed = await (placeFilesRead() as Promise<unknown>).catch(() => null) as Array<{ file: string }> | null;
+  if (listed && !listedPlaceFile(listed, file)) return NOT_FOUND();
   await loadEpoch();
   const rowsP = ((await rpc('place_sitemap', { p_vertical: m[1]!, p_term: m[2]!, p_page: Number(m[3]) }, SR)) ?? []) as unknown as Array<{ path: string; lastmod: string | null }>;
   const base = siteUrl();

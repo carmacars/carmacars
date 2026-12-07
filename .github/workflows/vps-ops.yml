@@ -13,10 +13,31 @@ name: vps-ops
 #                        encrypted, deleted or replaced files kept 30 days under storage/trash/<day>/) and run once now
 #   copy-backups-bucket  the hosted project's Storage bucket `backups` (skipped by the copy: its rows are on the server
 #                        without their files) copied file by file through the Storage API, then every row checked
+#   pause-check          read only (REQ-437): the server keys present or missing, the hosted project's pg_cron jobs and newest
+#                        writes, the hosted backups bucket against the server's rows and its copy on R2
+#   db-load              read only (REQ-561): why the database API runs out of connections. Aggregates only, no rows,
+#                        no query values (public logs): the slowest functions, connections by role and state, PostgREST
+#                        and Postgres errors per hour, slow statements by function, requests per minute and crawler share
+#   load-test            (REQ-561, REQ-247; confirm: LOAD) 90 s of load on the live database API from inside the website's
+#                        container: 20 staff gate readers alone, then with 60 crawler-style readers; counts and milliseconds
+#                        only; PASS when no staff call is refused and the staff p95 is under 3 s. Reads only.
+#   map-tiles            REQ-676: the bin/ and systemd units installed, then the Live map's own street tiles built now,
+#                        by hand and off peak (Planetiler, about an hour, 4 GB, lowest priority; the script refuses to start
+#                        on a busy server). Not part of a deploy. The map uses OpenFreeMap's tiles until the file exists.
+#   map-tiles-status     read only (REQ-676): the tile build's state: journal tail, the tiles folder, the website container's mount
+#                        and LIVE_MAP_TILES_DIR, the Planetiler process, free disk and memory. Aggregates only.
 #   reboot               a clean reboot of the server (confirm: REBOOT), refused while a ci deploy or a backup runs:
 #                        docker-compose.yml and bin/ installed from this commit, the stack back by itself, the db
 #                        container recreated (log_min_messages=error), the public API and health-local checked, the
 #                        downtime measured from outside. Nothing is made read-only.
+#   crawl-report         read only (Googlebot errors): every request that names Googlebot in Caddy's log (up to 14 days), the
+#                        address checked by reverse and forward DNS (googlebot.com or google.com); per day the requests, the 5xx,
+#                        the answers over 5 s and the mean time, and the paths that got a 5xx. Aggregates and public paths only
+#   ai-rewrite           REQ-675: the SEO write-ups' reused sentences reworded by the server's own model (scripts/seo/ai-text-rewrite.mjs),
+#                        through an SSH tunnel to carmacars-llm. Refused while the server's load is 8 or more. The report before and after
+#                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
+#   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page with and without a city, rent_vs_own_inputs,
+#                        vehicle_specs_for) with the plan of every statement inside them over 20 ms, the table sizes they read, and the mean time per call. Plans and counts only.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -24,10 +45,10 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, reboot]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
         default: backup-report
       confirm:
-        description: reboot only - type REBOOT
+        description: reboot - type REBOOT; load-test - type LOAD
         type: string
         default: ''
 
@@ -167,6 +188,325 @@ jobs:
       - name: Remove the work folder
         if: always()
         run: rm -rf "$RUNNER_TEMP/copy"
+
+  pause-check:
+    if: inputs.action == 'pause-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Server keys (present or missing, never the value)
+        env:
+          RESEND_REPO_SECRET: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          source scripts/deploy/vps.sh
+          pm() { [ -n "$1" ] && echo present || echo MISSING; }
+          for n in deploy_gsc_client_id deploy_gsc_client_secret deploy_gsc_refresh_token deploy_resend_api_key; do
+            v=$(scripts/deploy/sb.sh vault "$n" 2>/dev/null || true)
+            echo "::notice title=server vault::$n: $(pm "$v")"
+          done
+          v=$(vps_secret RESEND_API_KEY 2>/dev/null || true)
+          echo "::notice title=server functions.env::RESEND_API_KEY: $(pm "$v")"
+          echo "::notice title=repository secret::RESEND_API_KEY: $(pm "$RESEND_REPO_SECRET")"
+      - name: Hosted project, read only (pg_cron, newest writes, backups bucket)
+        run: |
+          q() { curl -sS -f --max-time 120 -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+                  -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'content-type: application/json' --data "$(jq -nc --arg q "$1" '{query: $q}')"; }
+          cron=$(q "select jobname, active from cron.job order by jobid") || { echo "::error title=hosted::cron.job could not be read"; exit 1; }
+          echo "::notice title=hosted pg_cron::$(jq -r 'length' <<<"$cron") jobs, $(jq -r '[.[] | select(.active)] | length' <<<"$cron") active: $(jq -r '[.[] | select(.active) | .jobname] | join(", ")' <<<"$cron")"
+          run=$(q "select max(start_time)::text as m from cron.job_run_details" || true)
+          echo "::notice title=hosted pg_cron::newest job run: $(jq -r '.[0].m // "none"' <<<"$run")"
+          W=$(q "select s.table_schema||'.'||s.table_name as t, s.column_name as c, (xpath('/row/m/text()', query_to_xml(format('select max(%I)::text as m from %I.%I', s.column_name, s.table_schema, s.table_name), false, true, '')))[1]::text as m from information_schema.columns s join information_schema.tables t on t.table_schema = s.table_schema and t.table_name = s.table_name and t.table_type = 'BASE TABLE' where s.table_schema in ('public','auth','storage') and s.column_name in ('created_at','updated_at','last_sign_in_at')") || { echo "::error title=hosted::the newest-write query failed"; exit 1; }
+          echo "::notice title=hosted newest rows::$(jq -r '[.[] | select(.m != null)] | sort_by(.m) | reverse | .[:12] | map("\(.t).\(.c) \(.m[:19])") | join("; ")' <<<"$W")"
+          echo "::notice title=hosted rows after 2026-10-30::$(jq -r '[.[] | select(.m != null and .m > "2026-10-30")] | map("\(.t).\(.c) \(.m[:19])") | join("; ") | if . == "" then "none" else . end' <<<"$W")"
+          h=$(q "select count(*)::int as n, coalesce(sum((metadata->>'size')::bigint), 0)::bigint as bytes, max(created_at)::text as newest from storage.objects where bucket_id = 'backups'")
+          echo "::notice title=hosted backups bucket::$(jq -r '.[0] | "\(.n) objects, \(.bytes | tonumber / 1e6 | floor) MB, newest \(.newest // "none")"' <<<"$h")"
+      - name: Server backups bucket and its copy on R2
+        run: |
+          source scripts/deploy/vps.sh
+          v=$(vps_sql "select count(*)::int as n, coalesce(sum((metadata->>'size')::bigint), 0)::bigint as bytes, max(created_at)::text as newest from storage.objects where bucket_id = 'backups'")
+          echo "::notice title=server backups bucket::$(jq -r '.[0] | "\(.n) rows, \(.bytes | tonumber / 1e6 | floor) MB, newest \(.newest // "none")"' <<<"$v")"
+          vps_ssh 'sudo cat /opt/carmacars/state/storage-backup.json; echo; D=/opt/carmacars/supabase/volumes/storage; echo "on the server disk, backups bucket files: $(sudo find $D -type f -path "*/backups/*" | wc -l)"' < /dev/null | sed 's/^/::notice title=server storage copy::/'
+          # rclone (as bin/storage-backup does): the same files in R2 (storage/current, names decrypted)
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | sed 's/^/::notice title=R2 backups files::/' || echo "::warning title=R2::the R2 listing failed"
+          set -euo pipefail
+          D=/opt/carmacars; set -a; . $D/backup/walg.env; set +a
+          bucket="${WALG_S3_PREFIX#s3://}"; bucket="${bucket%%/*}"; IMAGE="${RCLONE_IMAGE:-rclone/rclone:1.68.2}"
+          provider=Other; [[ "$AWS_ENDPOINT" == *r2.cloudflarestorage.com* ]] && provider=Cloudflare
+          obscured=$(printf '%s' "$WALG_LIBSODIUM_KEY" | docker run --rm -i "$IMAGE" obscure -)
+          export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER="$provider" RCLONE_CONFIG_R2_ENDPOINT="$AWS_ENDPOINT" RCLONE_CONFIG_R2_REGION="${AWS_REGION:-auto}" RCLONE_CONFIG_R2_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true RCLONE_CONFIG_SC_TYPE=crypt RCLONE_CONFIG_SC_REMOTE="r2:$bucket/storage" RCLONE_CONFIG_SC_PASSWORD="$obscured" RCLONE_CONFIG_SC_FILENAME_ENCRYPTION=standard RCLONE_CONFIG_SC_DIRECTORY_NAME_ENCRYPTION=false
+          envs=(); for v in $(env | grep -oE '^RCLONE_CONFIG_[A-Z0-9_]+' | sort -u); do envs+=(-e "$v"); done
+          docker run --rm "${envs[@]}" "$IMAGE" size sc:current --include '**/backups/**' < /dev/null
+          REMOTE
+
+  db-load:
+    if: inputs.action == 'db-load'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Database load (read only, aggregates only)
+        continue-on-error: true
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 60; }
+          echo "== host"; nproc; uptime; free -m | head -2
+          docker stats --no-stream --format '{{.Name}} cpu {{.CPUPerc}} mem {{.MemUsage}}' | sort
+          echo "== settings"
+          P "select name, setting from pg_settings where name in ('max_connections','statement_timeout','shared_buffers','work_mem','idle_in_transaction_session_timeout')"
+          P "select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated','service_role','authenticator')"
+          docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^PGRST_DB_(POOL|POOL_ACQUISITION_TIMEOUT|POOL_MAX_LIFETIME|POOL_MAX_IDLETIME)=' || true
+          echo "== connections now (by user, app, state)"
+          P "select usename, left(coalesce(application_name,''),30), state, count(*) from pg_stat_activity where backend_type = 'client backend' group by 1,2,3 order by 4 desc"
+          P "select usename, count(*) filter (where state = 'active' and now() - query_start > interval '5 seconds') as active_over_5s, max(now() - query_start) filter (where state = 'active') as longest from pg_stat_activity where backend_type = 'client backend' group by 1"
+          echo "== pg_stat_statements: top 25 by total time (function name only)"
+          P "select stats_reset from pg_stat_statements_info"
+          P "with s as (select coalesce(substring(query from '\"public\"\.\"?([a-z0-9_]+)'), substring(query from 'app\.([a-z0-9_]+)\('), left(regexp_replace(query, '\s+', ' ', 'g'), 50)) as fn, r.rolname, calls, total_exec_time, mean_exec_time, max_exec_time from pg_stat_statements p join pg_roles r on r.oid = p.userid) select fn, rolname, sum(calls)::bigint as calls, round(sum(total_exec_time)/1000) as total_s, round((sum(total_exec_time)/nullif(sum(calls),0))::numeric) as mean_ms, round(max(max_exec_time)::numeric) as max_ms from s group by 1,2 order by total_s desc limit 25"
+          echo "== top 15 by mean (at least 20 calls)"
+          P "with s as (select coalesce(substring(query from '\"public\"\.\"?([a-z0-9_]+)'), substring(query from 'app\.([a-z0-9_]+)\('), left(regexp_replace(query, '\s+', ' ', 'g'), 50)) as fn, calls, total_exec_time, max_exec_time from pg_stat_statements) select fn, sum(calls)::bigint, round((sum(total_exec_time)/sum(calls))::numeric) as mean_ms, round(max(max_exec_time)::numeric) as max_ms from s group by 1 having sum(calls) >= 20 order by 3 desc limit 15"
+          echo "== PostgREST: pool timeouts and 5xx per hour (96 h)"
+          docker logs --since 96h supabase-rest 2>&1 | grep -iE 'acquiring|PGRST003| 50[0-9] ' | grep -oE '[0-9]{2}/[A-Za-z]{3}/[0-9]{4}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}' | sort | uniq -c | tail -n 60
+          echo "== PostgREST: minutes with the most 5xx (96 h)"
+          docker logs --since 96h supabase-rest 2>&1 | grep -E '" 50[0-9] ' | grep -oE '[0-9]{2}/[A-Za-z]{3}/[0-9]{4}:[0-9]{2}:[0-9]{2}' | sort | uniq -c | sort -rn | head -n 20
+          echo "== PostgREST: functions in 5xx lines (96 h)"
+          docker logs --since 96h supabase-rest 2>&1 | grep -E '" 50[0-9] ' | grep -oE 'rpc/[a-z0-9_]+' | sort | uniq -c | sort -rn | head -n 20
+          echo "== Postgres: slow statements (over 2 s) by function, 96 h"
+          docker logs --since 96h supabase-db 2>&1 | grep -E 'duration: [0-9]{4,}' > /tmp/slow.txt || true
+          wc -l < /tmp/slow.txt
+          grep -oE '"public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\(' /tmp/slow.txt | sort | uniq -c | sort -rn | head -n 25
+          echo "== slow door calls (over 2 s) by call and name, 96 h (identifiers only)"
+          docker logs --since 96h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | grep -oE '\\?"p_call\\?": ?\\?"[a-z_]+\\?", ?\\?"p_name\\?": ?\\?"[a-z_]*' | tr -d '\\"' | sed -E 's/p_call: ?//; s/, ?p_name: ?/ /' | sort | uniq -c | sort -rn | head -n 30
+          echo "door slow lines: $(docker logs --since 96h supabase-db 2>&1 | grep -cE 'duration: [0-9]{4,}.*"public"\."?door' || true), with parameters after: $(docker logs --since 96h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | grep -c 'parameters:' || true)"
+          echo "== slow statements per hour"
+          grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}' /tmp/slow.txt | sort | uniq -c | tail -n 96
+          echo "== Postgres errors by kind (96 h)"
+          for k in 'statement timeout' 'acquiring connection' 'too many clients' 'remaining connection slots' 'deadlock detected' 'out of memory' 'could not serialize'; do printf '%6s %s\n' "$(docker logs --since 96h supabase-db 2>&1 | grep -cF "$k" || true)" "$k"; done
+          echo "== AI calls by feature and provider (96 h; app.ai_served)"
+          P "select purpose, provider, ok, coalesce(reason,'') as reason, count(*) as n, round(avg(ms)) as avg_ms, max(at)::text as last from app.ai_served where at > now() - interval '96 hours' group by 1,2,3,4 order by n desc limit 30"
+          echo "== local AI model: requests per hour (96 h)"
+          docker logs --since 96h carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | grep -oE '[0-9]{4}/[0-9]{2}/[0-9]{2} - [0-9]{2}' | sort | uniq -c | tail -n 96
+          docker logs --since 96h carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | grep -oE '\| +[0-9]{3} +\|' | sort | uniq -c
+          echo "== Caddy: requests per hour by kind (bot or person), 96 h"
+          docker logs --since 96h supabase-caddy 2>&1 | grep -F '"request"' > /tmp/caddy.txt || true
+          python3 - <<'PY'
+          import json, re, collections, datetime
+          per = collections.Counter(); ua = collections.Counter(); hosts = collections.Counter(); slow = collections.Counter(); st = collections.Counter()
+          for line in open('/tmp/caddy.txt', errors='ignore'):
+              try: j = json.loads(line[line.index('{'):])
+              except Exception: continue
+              r = j.get('request', {}); h = r.get('headers', {}); a = (h.get('User-Agent') or [''])[0]
+              bot = 'bot' if re.search(r'bot|crawl|spider|slurp|GPT|Claude|Bytespider|facebookexternalhit|python|curl|Go-http', a, re.I) else 'person'
+              t = datetime.datetime.utcfromtimestamp(j.get('ts', 0)).strftime('%m-%d %H')
+              host = r.get('host', ''); per[(t, host.split('.')[0], bot)] += 1
+              if bot == 'bot': ua[re.split(r'[/ ;]', re.sub(r'^Mozilla/5.0 \(compatible; ', '', a))[0][:30]] += 1
+              seg = '/' + (r.get('uri', '/').split('?')[0].split('/')[1:2] or [''])[0]
+              if j.get('duration', 0) > 4: slow[(host.split('.')[0], seg)] += 1
+              st[(host.split('.')[0], j.get('status'))] += 1
+          print('status by host:', sorted(st.items(), key=lambda x: -x[1])[:20])
+          print('bots:', ua.most_common(15))
+          print('requests over 4 s by host and first path part:', slow.most_common(20))
+          hours = sorted({k[0] for k in per})
+          for t in hours[-96:]:
+              print(t, {f'{k[1]}:{k[2]}': v for k, v in per.items() if k[0] == t})
+          PY
+          REMOTE
+
+  crawl-report:
+    if: inputs.action == 'crawl-report'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Googlebot answers from Caddy's log (read only, aggregates only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          docker logs --since 336h supabase-caddy 2>&1 | grep -F '"request"' | grep -iE 'Googlebot|Google-InspectionTool' > /tmp/gb.txt || true
+          echo "lines naming Googlebot: $(wc -l < /tmp/gb.txt)"
+          echo "Caddy log kept from: $(docker logs supabase-caddy 2>&1 | grep -m1 -oE '^[0-9]{4}[/-][0-9]{2}[/-][0-9]{2}[ T][0-9:]{5}') (container started $(docker inspect -f '{{.State.StartedAt}}' supabase-caddy))"
+          python3 - <<'PY'
+          import json, socket, collections, datetime
+          socket.setdefaulttimeout(3)
+          seen = {}
+          def verified(ip):
+              if not ip: return False
+              if ip in seen: return seen[ip]
+              ok = False
+              try:
+                  name = socket.gethostbyaddr(ip)[0]
+                  if name.endswith(('.googlebot.com', '.google.com')):
+                      ok = ip in [a[4][0] for a in socket.getaddrinfo(name, None)]
+              except Exception: ok = False
+              seen[ip] = ok
+              return ok
+          day = collections.defaultdict(lambda: collections.Counter()); ms = collections.defaultdict(float)
+          bad = collections.Counter(); codes = collections.Counter(); fake = 0; first = last = None
+          for line in open('/tmp/gb.txt', errors='ignore'):
+              try: j = json.loads(line[line.index('{'):])
+              except Exception: continue
+              r = j.get('request', {}); h = r.get('headers', {})
+              ip = (h.get('Cf-Connecting-Ip') or h.get('CF-Connecting-IP') or [r.get('client_ip') or r.get('remote_ip') or ''])[0]
+              if not verified(ip): fake += 1; continue
+              ts = j.get('ts') or 0
+              if not ts:
+                  try: ts = datetime.datetime.strptime(line[:19].replace('/', '-').replace('T', ' '), '%Y-%m-%d %H:%M:%S').replace(tzinfo=datetime.timezone.utc).timestamp()
+                  except Exception: ts = 0
+              first = ts if first is None else min(first, ts); last = ts if last is None else max(last, ts)
+              d = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime('%Y-%m-%d'); st = int(j.get('status') or 0); du = float(j.get('duration') or 0)
+              c = day[d]; c['hits'] += 1; ms[d] += du
+              if st >= 500 or st == 0: c['5xx'] += 1; codes[st] += 1; bad[(st, r.get('host', '').split('.')[0], r.get('uri', '').split('?')[0][:90])] += 1
+              if st == 429: c['429'] += 1
+              if du > 5: c['over5s'] += 1
+          fmt = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M') if t else '-'
+          print(f'verified Googlebot from {fmt(first)} to {fmt(last)} UTC; unverified lines (fake Googlebot) skipped: {fake}; addresses checked: {len(seen)}')
+          print('day        hits   5xx  429 over5s mean_ms')
+          for d in sorted(day):
+              c = day[d]; print(f"{d} {c['hits']:6} {c['5xx']:5} {c['429']:4} {c['over5s']:6} {round(1000 * ms[d] / max(c['hits'], 1)):7}")
+          print('5xx by status:', dict(codes))
+          print('paths that got a 5xx (status, host, path, count):')
+          for (st, host, p), n in bad.most_common(40): print(f'  {st} {host} {p} {n}')
+          tot = sum(c['hits'] for c in day.values()); e = sum(c['5xx'] for c in day.values())
+          print(f'::notice title=crawl-report::verified Googlebot {tot} requests, {e} 5xx ({round(100 * e / max(tot, 1), 2)}%), {sum(c["over5s"] for c in day.values())} over 5 s, from {fmt(first)} to {fmt(last)} UTC')
+          PY
+          REMOTE
+
+  db-explain:
+    if: inputs.action == 'db-explain'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: EXPLAIN of the rent-vs-own page calls (read only, plans and counts only)
+        continue-on-error: true
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
+          echo "== plans (a read only transaction, 60 s limit, the plan of every statement inside each function)"
+          Q <<'SQL'
+          \timing on
+          begin read only;
+          set local statement_timeout = '60s';
+          load 'auto_explain';
+          set local auto_explain.log_min_duration = 20;
+          set local auto_explain.log_nested_statements = on;
+          set local auto_explain.log_analyze = on;
+          set local auto_explain.log_timing = on;
+          set local client_min_messages = log;
+          explain (analyze, summary on) select public.rent_vs_own_page('bmw', 'x3', 2024, null);
+          explain (analyze, summary on) select public.rent_vs_own_page('kia', 'sorento', 2024, 'stouffville-on');
+          explain (analyze, summary on) select public.rent_vs_own_page('hyundai', 'kona', 2024, 'thornhill-on');
+          select count(*) as city_places from public.places where kind = 5;
+          explain (analyze, summary on) select public.rent_vs_own_inputs('BMW', 'X3', 2024, null);
+          explain (analyze, summary on) select public.vehicle_specs_for('BMW', 'X3', 2024);
+          rollback;
+          SQL
+          echo "== table sizes"
+          Q <<'SQL'
+          select relname, n_live_tup, n_dead_tup, last_autovacuum, last_autoanalyze from pg_stat_user_tables
+           where relname in ('vehicle_catalog_makes', 'vehicle_catalog_models', 'vehicle_catalog_years', 'vehicle_specs', 'ownership_costs') order by relname;
+          SQL
+          echo "== mean time per call (pg_stat_statements)"
+          Q <<'SQL'
+          select calls, round(mean_exec_time) as mean_ms, round(max_exec_time) as max_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 90) as q from pg_stat_statements
+           where query ~ 'rent_vs_own_(page|inputs)|vehicle_specs_for' order by total_exec_time desc limit 8;
+          SQL
+          REMOTE
+
+  ai-rewrite:
+    if: inputs.action == 'ai-rewrite'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # a busy server or a model that is not up is no failure of this repository: the run says why and ends green
+      # (Dec 5: three red runs, each one an email); run it again when the load is lower
+      - name: Server load is under 8 and the model is up, then the tunnel to carmacars-llm
+        id: up
+        run: |
+          source scripts/deploy/vps.sh
+          skip() { echo "::warning title=ai-rewrite::skipped: $1"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          load=$(vps_ssh "cut -d' ' -f1 /proc/loadavg")
+          echo "::notice title=ai-rewrite::server load $load"
+          awk -v l="$load" 'BEGIN { exit !(l < 8) }' || skip "the server's load is $load (8 or more): run again when it is lower"
+          ip=$(vps_ssh "sudo docker inspect carmacars-llm --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}'" | awk '{print $1}')
+          [ -n "$ip" ] || skip "carmacars-llm is not running"
+          vps_tunnel
+          ssh "${VPS_SSH_OPTS[@]}" -O forward -L "127.0.0.1:11434:$ip:11434" "$VPS_USER@$(vps_host)"
+          curl -sf --max-time 10 http://127.0.0.1:11434/api/tags | grep -q "$(grep ^LOCAL_LLM_MODEL= infra/vps/ai/models.env | cut -d= -f2)" || skip "the text model is not loaded on the server yet"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+      - name: Report, rewrite, report again
+        if: steps.up.outputs.ok == 'true'
+        env:
+          LOCAL_LLM_URL: http://127.0.0.1:11434
+        run: |
+          cd web   # not working-directory: the default shell wrapper is .github/ci-run.sh, a path from the repository root
+          set -a; . ../infra/vps/ai/models.env; set +a
+          node --experimental-strip-types --no-warnings scripts/seo/ai-text-report.mjs --out /tmp/before.md
+          node --experimental-strip-types --no-warnings scripts/seo/ai-text-rewrite.mjs --limit 1000 | tee /tmp/rewrite.txt
+          node --experimental-strip-types --no-warnings scripts/seo/ai-text-report.mjs --out /tmp/after.md
+          echo "::notice title=ai-rewrite::$(tail -n 2 /tmp/rewrite.txt | tr '\n' ' '); reused sentences left: $(sed -n '/^## Sentences reused/,$p' /tmp/after.md | grep -c '^- (')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-rewrite
+          path: |
+            seo/batches/*-ai-rewrite.json
+            /tmp/before.md
+            /tmp/after.md
+            /tmp/rewrite.txt
+  load-test:
+    if: inputs.action == 'load-test' && inputs.confirm == 'LOAD'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Staff-peak load test (reads only)
+        run: |
+          source scripts/deploy/vps.sh
+          aid=$(vps_ssh "sudo docker exec supabase-db psql -U supabase_admin -d postgres -XAtc \"select r.user_id from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1\"" < /dev/null)
+          [[ "$aid" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::no active Admin found"; exit 1; }
+          set +e
+          vps_ssh "sudo docker exec -i -e ADMIN_ID=$aid carmacars-web node -" < scripts/diag/staff-load.mjs | tee /tmp/load.txt
+          rc=${PIPESTATUS[0]}
+          echo "::notice title=load test::$(grep -E '^(staff target|RESULT)' /tmp/load.txt | tr '\n' ' ')"
+          exit $rc
+  map-tiles-status:
+    if: inputs.action == 'map-tiles-status'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the tile build state (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'echo "== unit"; sudo systemctl is-active carmacars-live-map-tiles-first || true; sudo systemctl status carmacars-live-map-tiles-first --no-pager -n 0 2>&1 | head -8; echo "== journal"; sudo journalctl -u carmacars-live-map-tiles-first -n 25 --no-pager -o cat; echo "== tiles folder"; ls -la /opt/carmacars/tiles 2>&1; echo "== state"; cat /opt/carmacars/state/live-map-tiles.json 2>&1 | head -5; echo "== web container"; sudo docker inspect carmacars-web --format "{{range .Mounts}}{{.Source}} -> {{.Destination}} ({{.Mode}}){{println}}{{end}}" 2>&1 | grep -i tiles || echo "NO TILES MOUNT"; sudo docker exec carmacars-web printenv LIVE_MAP_TILES_DIR 2>&1 | head -1; sudo docker exec carmacars-web ls -la /data/tiles 2>&1 | head -5; echo "== planetiler"; sudo docker ps --filter ancestor=ghcr.io/onthegomap/planetiler --format "{{.Names}} {{.Status}}"; echo "== resources"; df -h /opt/carmacars | tail -1; free -m | head -2; uptime' < /dev/null | tee /tmp/tilesstate.txt
+          echo "::notice title=map-tiles-status::$(grep -cE 'NO TILES MOUNT' /tmp/tilesstate.txt) mount problem(s); file present: $(grep -c 'ontario.pmtiles' /tmp/tilesstate.txt)"
+  map-tiles:
+    if: inputs.action == 'map-tiles'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the script and units, start the build in the background, report the state
+        run: |
+          source scripts/deploy/vps.sh
+          tar -C infra/vps -czf "$RUNNER_TEMP/bin.tgz" bin systemd
+          vps_scp "$RUNNER_TEMP/bin.tgz" /tmp/carmacars-bin.tgz
+          vps_ssh 'set -e; t=$(mktemp -d); tar -C "$t" -xzf /tmp/carmacars-bin.tgz; sudo install -m 755 "$t/bin/live-map-tiles" /opt/carmacars/bin/live-map-tiles; for u in "$t"/systemd/carmacars-live-map-tiles.*; do sudo install -m 644 "$u" "/etc/systemd/system/$(basename "$u")"; done; sudo systemctl daemon-reload; sudo systemctl enable --now carmacars-live-map-tiles.timer; rm -rf "$t" /tmp/carmacars-bin.tgz' < /dev/null
+          # the service has no first-build argument: the script is run by systemd-run with it, under the same low priority
+          vps_ssh 'sudo systemd-run --unit carmacars-live-map-tiles-first --collect --nice 19 -p IOSchedulingClass=idle -p CPUWeight=10 /opt/carmacars/bin/live-map-tiles first' < /dev/null
+          sleep 20
+          vps_ssh 'sudo systemctl is-active carmacars-live-map-tiles-first || echo BUILD-NOT-RUNNING; sudo journalctl -u carmacars-live-map-tiles-first -n 15 --no-pager -o cat; uptime; free -m | head -2' < /dev/null | tee /tmp/maptiles.out
+          if grep -q BUILD-NOT-RUNNING /tmp/maptiles.out; then echo "::error title=map-tiles::the build stopped within 20 s (journal above)"; exit 1; fi
+          echo "::notice title=map-tiles::the first build runs in the background (about an hour). Watch: journalctl -u carmacars-live-map-tiles-first; done when /opt/carmacars/tiles/ontario.pmtiles exists and state/live-map-tiles.json is written"
 
   reboot:
     if: inputs.action == 'reboot'

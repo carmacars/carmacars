@@ -16,13 +16,13 @@ All amounts are before HST (13%). Change: D = admin default, V = per vehicle, B 
 | Deposit | $500 economy and standard; $1,000 premium and SUV; $2,500 luxury and exotic | D, V, B | Pickup | No | Yes, less Charges | Not revenue |
 | Delivery | $75 to $200 by vehicle | V, B | Booking | Yes | Tiers | Company |
 | Pickup | $75 to $200 by vehicle | V, B | Booking | Yes | Tiers | Company |
-| Young driver, 18 to 20 | $35 per day, max $350 per rental, per driver | D, B | Booking | Yes | Tiers | Company |
-| Young driver, 21 to 25 | $20 per day, max $200 per rental, per driver | D, B | Booking | Yes | Tiers | Company |
-| Additional driver | $10 per day, max $70 per rental, per driver | D, B | Booking | Yes | Tiers | Company* |
+| Young driver, 18 to 20 | $30 per day, per driver | D, B | Booking | Yes | Tiers | Company |
+| Young driver, 21 to 25 | $15 per day, per driver | D, B | Booking | Yes | Tiers | Company |
+| Additional driver | 25% of the daily rate per day, per driver | D, B | Booking | Yes | Tiers | Company* |
 | Winter tire | $15 per day, max $150 per rental | D, B | Booking | Yes | Tiers | Company* |
 | Baby seat | $12 per day, max $70 per rental, per seat | D, B | Booking | Yes | Tiers | Company* |
 | Coverage sold (Option 3) | [●] (price not set) | D, V, B | Booking | Yes | Tiers | Company |
-| Mileage overage | $0.35 per km; $0.75 to $1.50 luxury and exotic | D, V, B | Check-in | Yes | No | Owner Revenue |
+| Mileage overage | 0.75% of the daily rate per km | D, V, B | Check-in | Yes | No | Owner Revenue |
 | Late return | Once over 30 minutes late: 17.5% of the booking's daily rate per started hour from the return time (at least $25; bookings made before November 7, 2026 keep $25), max 1.5 × daily rate per 24 hours, plus the rental charge for each extra billable day | D, B | Check-in | Yes | No | Fee: Company. Extra days: Owner Revenue |
 | Fuel or recharging | Pump price + 25%, or $10 per 10% of battery; plus $25 service fee | D, B | Check-in | Yes | No | Company |
 | Cleaning | $75; $250 heavy soiling or odour | D, B | Check-in | Yes | No | Company |

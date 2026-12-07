@@ -1,6 +1,6 @@
 // r43 (2690): which photo of a car is its first. One rule, the same as the database's app.photo_rank (migration 2690):
-// the exterior front three-quarter shot (front_left, the standard angle on the showroom background) first; a car without it
-// gets its best other exterior; an interior or detail photo is never first while an exterior photo exists. A made cover
+// REQ-003, REQ-144 (5270): the side profile (left) first, then the rest of the sample photos' order (features/car/studio.ts
+// SHOTS, features/listing/r48.ts R48_ANGLES); a car without it gets its best other exterior; an interior or detail photo is never first while an exterior photo exists. A made cover
 // (cover_model, cover_flyer: shot "cover_...") is the exterior cover with a model or a flyer on it and stays first.
 // The database orders every list the site, the cards, the feeds and the channels read (app.public_listing_photos,
 // app.cover_photo); this file is for code that holds a list of photos and must still pick a first one (the OG image, the
@@ -8,13 +8,14 @@
 
 /** Rank of each exterior shot, the best first. */
 const EXTERIOR: Record<string, number> = {
-  // r45 (2841): the standard set first in its order (features/listing/r45.ts STANDARD_ANGLES), then the other outside views
-  front_left: 0, front: 1, left: 2, rear_left: 3, rear: 4, front_right: 5, right: 6, rear_right: 7, exterior_more: 8
+  // REQ-144 (5270): the sample photos' order (side profile, front three-quarter, rear three-quarter, front, rear), then the
+  // other outside views
+  left: 0, front_left: 1, rear_left: 2, front: 3, rear: 4, front_right: 5, right: 6, rear_right: 7, exterior_more: 8
 };
 /** Rank of anything that is not an exterior shot (dashboard, seats, trunk, wheel, other detail): always after every exterior. */
 export const NOT_EXTERIOR_RANK = 20;
-/** r45 (2841): the inside photos in the standard order (dashboard, front seats, rear seats, trunk), then any other detail. */
-const INTERIOR: Record<string, number> = { dashboard: 20, front_seats: 21, rear_seats: 22, trunk: 23, wheel: 24 };
+/** REQ-144 (5270): the inside photos in the sample order (dashboard, front seats, wheel), then rear seats and trunk. */
+const INTERIOR: Record<string, number> = { dashboard: 20, front_seats: 21, wheel: 22, rear_seats: 23, trunk: 24 };
 const OTHER_RANK = 30;
 /** A made cover is the first photo whatever the rest says. */
 export const MADE_COVER_RANK = -1;

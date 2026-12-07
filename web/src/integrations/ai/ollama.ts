@@ -1,9 +1,14 @@
 // r48 part AI (migration 3095): the server's own models (infra/vps/ai): Ollama in the container carmacars-llm (a small text
 // model and a small vision model, pinned by digest) and whisper.cpp in carmacars-stt. Free, private (nothing leaves the
-// server) and slow (CPU only): the chain (chain.ts) asks them after Workers AI. Every failure is an answer, never a throw.
+// server) and slow (CPU only). REQ-732: the only AI of the site. A call with a priority waits in the shared lane (queue.ts):
+// people first, one at a time, and a breaker while the container is down. Every failure is an answer, never a throw.
 // Pure (fetch is passed in): the unit tests run it against a stand-in.
 
+import { createLane, type Priority } from './queue.ts';
+
 type Fetch = typeof fetch;
+/** One lane for text and vision: Ollama runs one model at a time on this CPU. LOCAL_AI_CONCURRENCY (default 1) raises it on a bigger host. */
+export const llmLane = createLane({ concurrency: Math.max(1, Number(process.env.LOCAL_AI_CONCURRENCY) || 1) });
 export type LocalFail = { ok: false; reason: 'timeout' | 'unavailable' | 'invalid_output'; message: string };
 export type ChatOut = { ok: true; content: string; promptTokens: number; outputTokens: number; model: string } | LocalFail;
 
@@ -18,6 +23,8 @@ export interface OllamaChat {
   format: Record<string, unknown> | 'json';
   maxTokens: number;
   temperature: number;
+  /** Waits in the shared lane behind earlier calls, people first; without it the call runs at once (tests, the status check). */
+  priority?: Priority;
 }
 
 const WARMING = 'The server\'s local model is warming up (it is still downloading or loading): try again in a few minutes';
@@ -28,25 +35,53 @@ export function formatFor(schema: Record<string, unknown> | undefined): Record<s
 }
 
 /** One chat turn on Ollama (/api/chat, no streaming). A schema Ollama refuses is asked again in plain JSON mode. */
-export async function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
-  const ask = async (format: OllamaChat['format']): Promise<ChatOut | { refused: true }> => {
+export function ollamaChat(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
+  if (!c.priority) return ollamaNow(base, model, c, timeoutMs, f);
+  return llmLane.run(c.priority, (signal) => ollamaNow(base, model, c, timeoutMs, f, signal), (message): ChatOut => ({ ok: false, reason: 'unavailable', message }), `${model}|${c.images?.length ? 'image' : 'text'}`);
+}
+
+/** Ollama answers 503 "server busy, maximum pending requests exceeded" when its own line is full (Dec 6: every visitor got
+ *  "Our team is away"). Busy is slow, not down: wait and ask again, a person up to 10 minutes, background work 3 times. */
+const BUSY_WAIT_MS = Number(process.env.LOCAL_AI_BUSY_WAIT_MS) || 15_000;
+const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((done) => { const t = setTimeout(done, ms); signal?.addEventListener('abort', () => { clearTimeout(t); done(); }, { once: true }); });
+
+async function ollamaNow(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut> {
+  const tries = c.priority === 'person' ? 40 : 3;
+  let r = await ollamaOnce(base, model, c, timeoutMs, f, signal);
+  for (let i = 1; i < tries && !r.ok && 'busy' in r && !signal?.aborted; i++) { await sleep(BUSY_WAIT_MS, signal); r = await ollamaOnce(base, model, c, timeoutMs, f, signal); }
+  if (r.ok || !('busy' in r)) return r;
+  return { ok: false, reason: 'timeout', message: `The local model stayed busy: ${r.message}` };
+}
+
+async function ollamaOnce(base: string, model: string, c: OllamaChat, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut | (LocalFail & { busy?: true })> {
+  const ask = async (format: OllamaChat['format']): Promise<ChatOut | (LocalFail & { busy?: true }) | { refused: true }> => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeoutMs);
+    signal?.addEventListener('abort', () => ctl.abort(), { once: true });
     try {
       const r = await f(`${base.replace(/\/$/, '')}/api/chat`, {
         method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          model, stream: false, keep_alive: '30m', format,
+          model, stream: true, keep_alive: '30m', format,
           messages: [{ role: 'system', content: c.system }, ...(c.turns?.length ? c.turns : [{ role: 'user', content: c.user, ...(c.images?.length ? { images: c.images } : {}) }])],
           options: { temperature: c.temperature, num_predict: c.maxTokens, num_ctx: 8192 }
         })
       });
-      const j = (await r.json().catch(() => null)) as { message?: { content?: string }; prompt_eval_count?: number; eval_count?: number; error?: string } | null;
+      // REQ-831 (Dec 6): the answer streams, because fetch gives up on a plain answer that takes over 5 minutes before its
+      // first byte ("fetch failed", which this file reported as "container is not running": visitors at 20:13 and 20:22 got
+      // "Our team is away" after exactly 5 minutes). Streamed, the first byte comes as soon as the model starts; one JSON
+      // object per line, the last one holds the counts. A plain JSON answer (a stand-in, an error body) is one line too.
+      const raw = await r.text();
+      const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l) as { message?: { content?: string }; prompt_eval_count?: number; eval_count?: number; error?: string }]; } catch { return []; } });
+      const j = lines.length ? { message: { content: lines.map((l) => l.message?.content ?? '').join('') }, prompt_eval_count: lines.find((l) => l.prompt_eval_count)?.prompt_eval_count, eval_count: lines.find((l) => l.eval_count)?.eval_count, error: lines.find((l) => l.error)?.error } : null;
       if (r.status === 404 || /not found|pull/i.test(j?.error ?? '')) return { ok: false, reason: 'unavailable', message: WARMING };
+      if (r.status === 503) return { ok: false, reason: 'unavailable', busy: true, message: `The local model answered 503${j?.error ? `: ${j.error.slice(0, 160)}` : ''}` } as LocalFail & { busy: true };
       if (!r.ok) return format !== 'json' && r.status >= 400 && r.status < 500 ? { refused: true } : { ok: false, reason: 'unavailable', message: `The local model answered ${r.status}${j?.error ? `: ${j.error.slice(0, 160)}` : ''}` };
       const content = j?.message?.content ?? '';
       return { ok: true, content, promptTokens: j?.prompt_eval_count ?? Math.ceil((c.system.length + c.user.length) / 4), outputTokens: j?.eval_count ?? Math.ceil(content.length / 4), model: `local:${model}` };
     } catch (e) {
+      const code = (e as { cause?: { code?: string } } | null)?.cause?.code;
+      if (code === 'UND_ERR_HEADERS_TIMEOUT' || code === 'UND_ERR_BODY_TIMEOUT') return { ok: false, reason: 'timeout', message: 'The local model did not answer for 5 minutes (it is busy)' };
       if (e instanceof Error && e.name === 'AbortError') return { ok: false, reason: 'timeout', message: `The local model did not answer within ${Math.round(timeoutMs / 1000)} seconds` };
       return { ok: false, reason: 'unavailable', message: 'The local model is not reachable (its container is not running yet)' };
     } finally { clearTimeout(t); }

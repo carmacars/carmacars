@@ -6,5 +6,5 @@ type P = { params: Promise<{ file: string }> };
 export async function GET(_req: Request, { params }: P) {
   const m = /^sitemap-index-([2-9]|[1-9]\d+)\.xml$/.exec((await params).file);
   if (!m) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-  return guarded(() => sitemapIndex(Number(m[1])));
+  return guarded(() => sitemapIndex(Number(m[1])), `/${m[0]}`);
 }

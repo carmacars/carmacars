@@ -184,6 +184,12 @@ export async function submitApplication(state: ApplyState, password: string, tur
       const t = await readToken<{ s?: string; l?: string }>('owner-invite', state.invite);
       if (t?.s) await rpc('server_owner_sales_credit', { p_application: res.application_id, p_staff: t.s, p_lead: t.l ?? undefined }, SR).catch(() => null);
     }
+    // REQ-699 (5691): an owner's or a salesperson's link (/r/<code>?to=owner) made this application their lead right away
+    // (the first credit stands; it never fails the application)
+    const refCookie = (await cookies()).get('cc-ref')?.value;
+    if (!state.invite && res.application_id && refCookie && /^[A-Za-z0-9]{4,12}$/.test(refCookie)) {
+      await rpc('server_owner_referral_link', { p_application: res.application_id, p_code: refCookie }, SR).catch(() => null);
+    }
     (await cookies()).delete(DRAFT_COOKIE);
     if (confirmEmail || onRecord) await rememberEmail(user.email);
     if (!accountOnly) { const { afterCarAdded } = await import('@/server/car-added'); afterCarAdded(); }   // each car's copy at once (0082)

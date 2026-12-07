@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { VisitorPulse } from '@/features/pulse/VisitorPulse';
 import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -21,6 +22,7 @@ import { FleetLeaseCard } from '@/features/owner/FleetLeaseCard';
 import { OwnerPathCard } from '@/features/owner-path/OwnerPath';
 import { ownerPath, type SignStatus } from '@/features/owner-path/path';
 import { StageTracker } from '@/features/owner-stages/StageTracker';
+import { plateMissing } from '@/features/vehicles/plate';
 import type { Stages } from '@/features/owner-stages/model';
 import { ActionTiles, PortalHero, Sparkline, StatCard, Timeline, TimelineItem, type ActionTileItem } from '@/components/portal-ui';
 
@@ -85,13 +87,11 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
           : `${formsCar.forms.to_sign} of ${formsCar.forms.needed} form${formsCar.forms.needed === 1 ? '' : 's'} to sign on screen. Each is the official form, filled in from your application and your car; check it, then sign it.`,
         href: `/owner/sign/forms/${formsCar.vehicle_id}`, cta: 'Check and sign' }
     : due.length
-      ? { title: due.length === 1 ? `Pay invoice ${due[0]!.invoice_number}` : `Pay ${due.length} invoices`, note: `${money(due.reduce((s, i) => s + i.balance_cents, 0), { cents: true })} due: ${due.map((i) => i.vehicle_name).join(', ')}. Pay by card or pre-authorized debit.`, href: due.length === 1 ? `/owner/invoices/${due[0]!.invoice_number}` : '/owner/money?tab=invoices', cta: due.length === 1 ? 'Pay now' : 'See invoices' }
+      ? { title: due.length === 1 ? `Pay invoice ${due[0]!.invoice_number}` : `Pay ${due.length} invoices`, note: `${money(due.reduce((s, i) => s + i.balance_cents, 0), { cents: true })} due: ${due.map((i) => i.vehicle_name).join(', ')}. Pay by card or e-Transfer.`, href: due.length === 1 ? `/owner/invoices/${due[0]!.invoice_number}` : '/owner/money?tab=invoices', cta: due.length === 1 ? 'Pay now' : 'See invoices' }
       : null;
   const attention: ActionTileItem[] = [
     ...(!next && pending.length ? [{ key: 'processing', title: 'Your payment is processing', note: 'A pre-authorized debit takes 3 to 5 business days to clear. We email you when it does.', href: '/owner/money?tab=invoices', cta: 'See invoices', testId: 'owner-next-step', icon: 'clock' as const }] : []),
-    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', title: 'Add the bank account we pay you into', note: 'Payouts need it.', href: '/owner/account?tab=banking', cta: 'Banking', icon: 'bank' as const, urgent: true }] : []),
-    ...(home.auto_debit.enabled && !home.auto_debit.mandate && !home.auto_debit.pending_setup && home.invoices.some((i) => i.payable)
-      ? [{ key: 'debit', title: 'Set up a pre-authorized debit', note: 'Your fees are debited automatically once it is set up.', href: '/owner/account?tab=banking', cta: 'Banking', testId: 'owner-debit-missing', icon: 'pay' as const }] : [])
+    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', title: 'Add the bank account we pay you into', note: 'Payouts need it.', href: '/owner/account?tab=banking', cta: 'Banking', icon: 'bank' as const, urgent: true }] : [])
   ];
   const { months, live, photo, bookings } = view;
   const payout = nextPayout(home);
@@ -163,7 +163,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
                   <CarPhoto photo={photo[v.vehicle_id]} name={v.name} eager={i === 0} />
                   <span className="ow-hero-car__shade" aria-hidden="true" />
                   <span className={`pu-pill pu-pill--${live[v.vehicle_id]?.tone ?? 'muted'}`}>{live[v.vehicle_id]?.label}</span>
-                  <span className="ow-hero-car__name">{v.name}<small>{v.plate ?? 'Plate to come'}</small></span>
+                  <span className="ow-hero-car__name">{v.name}<small>{plateMissing(v.plate) ? 'Plate to come' : v.plate}</small></span>
                 </Link>
               </li>
             ))}
@@ -171,6 +171,8 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
           </ul>
         } />
       <ActionTiles items={attention} title={next ? 'Also needs you' : 'Needs your attention'} />
+      {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
+      <VisitorPulse />
       {home.fleet_lease && <FleetLeaseCard lease={home.fleet_lease} />}
       <div className="pu-grid-2 pu-grid-2--wide">
         <section className="pu-panel" aria-labelledby="ow-coming" data-testid="owner-coming-up">

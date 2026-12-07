@@ -4,8 +4,8 @@ import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
 import type { Consent } from '@/features/agreement/model';
 import type { Clause } from '@/features/agreement/extra';
-import { EsignFlow } from '@/features/signing/EsignFlow';
-import type { EsignReady } from '@/features/signing/types';
+import { EsignFlow, showMissing } from '@/features/signing/EsignFlow';
+import type { EsignMissing, EsignReady } from '@/features/signing/types';
 import { ID_PHOTO, shrinkImage } from '@/lib/image-shrink';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
@@ -103,12 +103,14 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
   onCancel: () => void; onSigned: (declined: string | null) => void }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [sig, setSig] = useState<EsignReady | null>(null);
+  const [missing, setMissing] = useState<EsignMissing | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const all = consents.every((c) => ticked.has(c.code));
   const submit = () => {
     if (!all) { setErr(`Tick the ${consents.length === 4 ? 'four' : 'three'} statements.`); return; }
-    if (!sig) { setErr('Finish the steps: the code, the initials, the consents and the signature.'); return; }
+    // REQ-671: the error names the first step still missing and the page scrolls to it
+    if (!sig) { setErr(missing?.text ?? 'Finish the signing steps above.'); showMissing(missing); return; }
     setErr(null);
     start(async () => {
       const r = await signInPerson({ booking: s.booking_id, signer: who.id, sha: s.agreement!.document_sha256, companionSha: who.role === 'renter' && s.companion?.status === 'open' ? s.companion.document_sha256 : null,
@@ -124,6 +126,7 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
         <p className="muted">{who.role === 'renter' ? 'Your rental agreement, filled in with your booking and your details.' : 'You are an additional driver on this booking. Read the agreement and accept it.'}</p></header>
       <details className="sg-docs" open><summary>Read the full rental agreement</summary>{agreement}</details>
       {who.role === 'renter' && s.companion && <p className="small" data-testid="sn-companion">We rent under Blind Spot Car Rental&apos;s insurance, so your rental also has their agreement, filled in with the same booking and details. Your one signature below signs both agreements.</p>}
+      {who.role === 'renter' && (s.partners ?? []).some((p) => p.status === 'open') && <p className="small" data-testid="sn-partner">Your rental also has the car owner&apos;s own agreement: {(s.partners ?? []).filter((p) => p.status === 'open').map((p) => p.title).join(', ')}. It is in your documents to read, and your one signature below signs it too.</p>}
       <fieldset className="pt-consents">
         <legend>Before you sign</legend>
         <label className="check pk-all"><input type="checkbox" checked={all} onChange={(e) => setTicked(e.target.checked ? new Set(consents.map((c) => c.code)) : new Set())} data-testid="sn-consents-all" />
@@ -132,7 +135,7 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
           <label key={c.code} className="check"><input type="checkbox" checked={ticked.has(c.code)} onChange={(e) => { const n = new Set(ticked); if (e.target.checked) n.add(c.code); else n.delete(c.code); setTicked(n); }} />
             <span><b>{c.n}. {c.title}.</b> {c.text}</span></label>))}</div>
       </fieldset>
-      <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} onReady={setSig} docsLabel={who.role === 'renter' && s.companion ? 'both agreements' : 'the agreement'} />
+      <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} onReady={(v, m) => { setSig(v); setMissing(m ?? null); }} docsLabel={who.role === 'renter' && (s.companion || (s.partners ?? []).some((p) => p.status === 'open')) ? 'all the agreements' : 'the agreement'} />
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         <button className="btn btn--primary btn--lg" type="button" disabled={pending} onClick={submit} data-testid="sn-sign">{pending ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'}</button>

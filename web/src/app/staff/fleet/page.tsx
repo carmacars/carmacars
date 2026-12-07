@@ -45,13 +45,15 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   // 1068: the live calls of field applicants who passed the AI interview, in the hour before the townhall
   const [wl, prep, calls] = await Promise.all([door<WorkLists>(user.id, 'ops_read', 'field_work_lists', {}, aal).catch(() => null), door<PrepList>(user.id, 'ops_read', 'field_prep', {}, aal).catch(() => null),
     door<FieldCall[]>(user.id, 'ops_read', 'field_call_slots', {}, aal).catch(() => [] as FieldCall[])]);
-  // 1154: onboarding step 4, the staff waiting for an Admin or a Fleet VA to approve
+  // 1154: onboarding step 4, the staff waiting for an Admin or a Fleet team member to approve
   const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}, aal).catch(() => [] as ApprovalRow[]);
   // r43: the same pipeline as the Admin's (staff stages only), when this role may read the list; else the approvals alone
   const onboarding = await door<OnboardingRow[]>(user.id, 'ops_read', 'staff_onboarding_list', {}, aal).catch(() => [] as OnboardingRow[]);
   return (
     <>
       {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Close past trips</Link></span></p>}
+      {/* REQ-483 (5852): Fleet plans next week's shifts by hand, as an Admin does */}
+      <p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/fleet/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p>
       {wl && <WorkListsPanel w={wl} />}
       <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} />
       {prep && <PrepPanel p={prep} />}

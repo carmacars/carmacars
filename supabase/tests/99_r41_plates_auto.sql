@@ -40,8 +40,9 @@ select test.eq('the job knows the file, the smaller size to show the model, the 
 select test.eq('an inside shot is queued as one', (test.rpa_job((select dash from rpap))).input #>> '{plate,inside}', 'true');
 select test.ok('a shot never published (the odometer) is not', (test.rpa_job((select odo from rpap))).id is null);
 select test.eq('queuing again adds nothing (one open job a photo)', app.plate_auto_queue(null, test.id('vehicle:rpa_car')), 0);
+-- 5370 moved the claim body to worker_claim_listing_jobs_pre5370 (the wrapper only stamps the claim)
 select test.ok('the check comes after every other step',
-  (select position('when ''plate_auto'' then 4' in prosrc) > 0 from pg_proc where oid = 'app.worker_claim_listing_jobs(text, integer, timestamptz)'::regprocedure));
+  (select position('when ''plate_auto'' then 4' in prosrc) > 0 from pg_proc where oid = 'app.worker_claim_listing_jobs_pre5370(text, integer, timestamptz)'::regprocedure));
 select test.ok('the review says the check runs and how many photos wait for it',
   (select (r ->> 'auto')::boolean and (r ->> 'auto_waiting')::integer >= 3 from (select app.listing_plates(test.id('rpa_admin'), test.id('vehicle:rpa_car')) r) x));
 

@@ -166,7 +166,7 @@ select test.eq('today: the staff Today list reads the check-outs and check-ins; 
 select test.throws('check-out: Finance does not check cars out',
   format($$select public.door(%L, null, 'ops_do', 'handover_open', jsonb_build_object('booking', %L, 'kind', 'pickup'))$$, test.id('ho_fin'), test.b('hoA')), 'check a car out or in');
 select test.throws('check-out: a confirmed booking is not checked in',
-  format($$select public.door(%L, null, 'ops_do', 'handover_open', jsonb_build_object('booking', %L, 'kind', 'return'))$$, test.id('ho_sales'), test.b('hoA')), 'checked in while it is on rent');
+  format($$select public.door(%L, null, 'ops_do', 'handover_open', jsonb_build_object('booking', %L, 'kind', 'return'))$$, test.id('ho_sales'), test.b('hoA')), 'checked out while it is on rent');
 create temp table ho_job as select (public.door(test.id('ho_sales'), null, 'ops_do', 'handover_open', jsonb_build_object('booking', test.b('hoA'), 'kind', 'pickup')) ->> 'job')::uuid as id;
 select test.eq('check-out: Sales takes the field job of the booking, started now, and the history says so',
   (select (j.id = (select id from ho_fj))::text || '/' || (j.assigned_to = test.id('ho_sales'))::text || '/' || j.status from field_jobs j where j.id = (select id from ho_job))
@@ -211,7 +211,7 @@ select test.eq('check-in: returned, with the minutes late against the due-back t
 select test.eq('check-in: the kilometre and fuel charges are in the settlement at once, and the late fee chosen on the return screen (2710)',
   (select string_agg(assessment_key, ',' order by assessment_key) from booking_line_items where booking_id = test.b('hoA') and voided_at is null and assessment_key is not null and amount_cents > 0),
   'fuel,fuel_service_fee,late_return_fee,mileage_overage');
-select test.eq('check-in: the kilometres over at the booking''s rate', test.op_line('hoA', 'mileage_overage') like (50 * 35)::text || '+%', true);
+select test.eq('check-in: the kilometres over at the booking''s rate', test.op_line('hoA', 'mileage_overage') like (50 * (select overage_cents_per_km from bookings where id = test.b('hoA')))::text || '+%', true);
 -- 1402: no receipt: the tank x the fuel missing x the pump price x the multiplier (the line keeps the working), no pump cost
 select test.eq('check-in: no receipt yet: the fuel shortfall formula, with its working kept on the line',
   (select (supporting_refs ->> 'pump_cost_cents') is null and amount_cents = (supporting_refs #>> '{shortfall,energy_cents}')::bigint and amount_cents > 0

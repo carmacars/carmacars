@@ -236,6 +236,15 @@ export function startMotion(hooks: MotionHooks = {}): () => void {
     if (t === 'number' && !el.hasAttribute('inputmode')) el.setAttribute('inputmode', step && step !== '1' ? 'decimal' : 'numeric');
     if (/(otp|one-time-code|sign-?in[-_ ]?code|sms[-_ ]?code|verify[-_ ]?code)/.test(name) && t !== 'hidden' && !el.hasAttribute('inputmode')) { el.setAttribute('inputmode', 'numeric'); if (!el.hasAttribute('autocomplete')) el.setAttribute('autocomplete', 'one-time-code'); }
     if (el.closest('[data-chat], .ccw-panel, .chat, [aria-label*="message" i]') && !el.hasAttribute('enterkeyhint')) el.setAttribute('enterkeyhint', 'send');
+    // the phone keyboard's key: Next from field to field, Done on the last one (REQ-243); a textarea keeps Return
+    if (!el.hasAttribute('enterkeyhint') && el instanceof HTMLInputElement && /^(text|email|tel|url|number|password)$/.test(t)) {
+      const form = el.form;
+      if (form) {
+        const fields = [...form.elements].filter((f): f is HTMLInputElement => f instanceof HTMLInputElement && /^(text|email|tel|url|number|password)$/.test(f.type) && !f.disabled && !f.readOnly);
+        const lastText = fields[fields.length - 1] === el && !form.querySelector('textarea');
+        el.setAttribute('enterkeyhint', lastText ? 'done' : 'next');
+      }
+    }
   });
 
   // what the app adds later: statuses, list items, counters, tab bars, cars

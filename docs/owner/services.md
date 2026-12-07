@@ -1,0 +1,25 @@
+# Services we use and do not use
+
+Owner rules, Dec 4 to Dec 7 2026 (REQ-689, REQ-741, REQ-743, REQ-836; WhatsApp stays, Abbas Dec 4 18:26). Read before touching any provider.
+CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow.json`, it only shrinks).
+
+## Used
+- Hosting: our own VPS (self-hosted Supabase and Postgres, Caddy) behind Cloudflare. Every Almash brand deploys the same way.
+- AI: Cloudflare Workers AI on the Workers Paid plan (REQ-836, Dec 7; reverses REQ-732), through one OpenAI-compatible adapter so the provider is a setting (docs/owner/ai-provider.md). The server's own model (Ollama, whisper.cpp) is removed once the API is live.
+- Gemini: only the manual subscription photo studio in the CarmaCars Chrome (/admin/gemini-studio, REQ-743). No Gemini API, no key.
+- Phones: Quo main line (menu, an option goes to the Twilio extension line); Twilio for staff extensions and browser phones.
+- Cards: Airwallex. Renters also pay by e-Transfer to rent@.
+- Fax: the free fax site link with copy fields and "Mark faxed". No paid fax.
+- WhatsApp: contact page, footer, Site settings, auto-replies. Staff messages go through web.whatsapp.com on the CarmaCars number only.
+- Social: Meta (Facebook and Instagram) auto-posting once a post is approved. TikTok only after its app audit.
+- Email: Amazon SES for all email, marketing included (REQ-776); Resend only as the fallback within its free daily budget.
+- CI and backups: GitHub Actions; R2 for backups.
+- CI code review and fixes: Claude Code (GitHub Action) on the owner's Claude subscription through the CLAUDE_CODE_OAUTH_TOKEN secret (REQ-789). CI only: no API key, and nothing on the site calls it.
+- Google Search Console (API, sitemaps, URL inspection) and its bulk data export to BigQuery (REQ-785): clicks and impressions only, inside BigQuery's free tier (10 GB storage, 1 TB queries a month). Crawler errors come from our own server count, not from Google.
+
+## Not used (remove, never add)
+- Vercel, for any brand.
+- The Claude or Anthropic API (a paid key; the CI review above uses the subscription), the Gemini API or any paid Google AI.
+- Stripe (account closed) and Helcim (rejected), and the Stripe card reader. Old payment records stay readable.
+- Telnyx and Twilio fax.
+- OCR (REQ-835): carmacars-ocr on the server (tesseract, infra/vps/ai/ocr), read before any model; photos never leave the server.

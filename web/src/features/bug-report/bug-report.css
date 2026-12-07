@@ -6,13 +6,13 @@
 .br-sev__opt { display: inline-flex; align-items: center; gap: .35rem; }
 .br-pics { list-style: none; padding: 0; margin: var(--s-2, .5rem) 0; display: flex; flex-wrap: wrap; gap: var(--s-2, .5rem); }
 .br-pics li { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
-.br-pics img { width: 8rem; height: 5rem; object-fit: cover; border: 1px solid var(--line, #ddd); border-radius: var(--r-1, 4px); }
+.br-pics img { width: 8rem; height: 5rem; object-fit: cover; border: 1px solid var(--line); border-radius: var(--r-1); }
 .br-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2, .5rem); }
 .br-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--s-3, .75rem); }
-.br-shots img { width: 100%; height: auto; border: 1px solid var(--line, #ddd); border-radius: var(--r-1, 4px); }
+.br-shots img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-1); }
 .br-pre { white-space: pre-wrap; word-break: break-word; font-size: .85rem; max-height: 24rem; overflow: auto; margin: 0; }
 .br-logs { width: 100%; font-size: .85rem; border-collapse: collapse; }
-.br-logs td, .br-logs th { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--line, #eee); vertical-align: top; word-break: break-word; }
+.br-logs td, .br-logs th { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; word-break: break-word; }
 /* r50 (3900): Report a bug while a pop-up is open: a copy of the button inside the pop-up (a native modal dialog) or above it */
 .br-float { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 2147483000;
   display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .35rem .75rem; margin: 0; white-space: nowrap; touch-action: manipulation;
@@ -23,9 +23,13 @@
 @media (hover: hover) { .br-float:hover { border-color: var(--black); } }
 .br-float:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; }
 @media (max-width: 22rem) { .br-float { padding: .35rem .6rem; font-size: var(--fs-xs); } }
-/* on a phone the copy above a pop-up would sit on the pop-up's own buttons at the bottom (Save, Send): a slim tab on the
-   left edge instead, its words kept for screen readers */
-@media (max-width: 48rem) {
-  .br-float { left: 0; bottom: auto; top: 38%; min-height: 44px; padding: .45rem .45rem .45rem .35rem; border-left: 0; border-radius: 0 999px 999px 0; }
-  .br-float span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-}
+/* r50 hotfix2: on a phone the copy is inside the pop-up, in its flow after the pop-up's own content and buttons: it never
+   floats over a sheet (BugReport.tsx renders .br-inline there) */
+.br-inline { position: static; display: flex; align-items: center; gap: .4rem; width: auto; max-width: 100%; min-height: 44px; margin: var(--s-3, .75rem) 0 0 auto; white-space: nowrap; }
+.br-inline svg { width: 18px; height: 18px; flex: none; }
+
+/* REQ-745: speak the description */
+.br-voice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2, .5rem); }
+.br-mic { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; }
+@media (pointer: coarse) { .br-mic { min-height: 48px; } }
+.br-mic--on { background: var(--red-600); color: var(--white); border-color: var(--red-600); }
