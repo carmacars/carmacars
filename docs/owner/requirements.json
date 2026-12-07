@@ -8313,7 +8313,7 @@
     "rule": "Stripe, Helcim and every other service no longer used are removed from the site, portals, settings, guides and connector. Past Stripe records stay readable. While card payments are off, no card charge buttons (Collect, Record card payment) show.",
     "done_when": "A sweep finds no Stripe, Helcim or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.",
     "proof": "Dec 6 branch claude/project-thread-4vmu7x: Stripe, Helcim, S700 reader and Telnyx fax adapters, webhooks, card scripts, connector tools, Finance tiles, Unlinked Stripe, dispute staging, deploy steps and the native Stripe sheet removed; Airwallex is the only card processor. Owner bank debit (Stripe only) falls back to the next payout until it is rebuilt on Airwallex (migration 6050). scripts/services-allow.json shrunk (Stripe 128 to 64 files, mostly kept DB function names; Helcim 33 to 1; Telnyx 7 to 0).",
-    "test": "supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
+    "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
   },
   {
     "id": "REQ-690",
@@ -9135,13 +9135,13 @@
     "id": "REQ-792",
     "title": "Rebuild the owner pre-authorized bank debit on Airwallex",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 6",
     "owner_quote": "\"have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex.\"",
     "rule": "owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).",
     "done_when": "an owner can set up a pre-authorized debit on Airwallex from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "supabase/migrations/6260_req792_owner_debit_airwallex.sql (fallback, jobs plan, Stripe-era methods revoked), web/src/server/owner-debit-run.ts and web/src/app/api/jobs/owner-debit/route.ts (the job), web/src/server/owner/debit.ts and web/src/features/owner/DebitSetupForm.tsx (Banking set-up), web/src/integrations/payments/airwallex.ts (createDebitConsent, chargeDebit), webhook events payment_consent.* (web/src/server/airwallex-events.ts); 6261 fixes the HST double count on owner payouts",
+    "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
   },
   {
     "id": "REQ-809",

@@ -6927,7 +6927,7 @@
   "asked": "Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)",
   "done_when": "A sweep finds no card processor, second card processor or old-service UI or setting; old bookings still show their history; a booking with cards off shows no card buttons.",
   "reason": "",
-  "test": "supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
+  "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts"
  },
  {
   "id": "REQ-690",
@@ -7613,11 +7613,11 @@
   "id": "REQ-792",
   "title": "Rebuild the owner pre-authorized bank debit on the payment account provider",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 6",
   "done_when": "an owner can set up a pre-authorized debit on the payment account provider from Banking, a due invoice is debited on the debit day, and a failed debit is deducted from the next payout.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/integrations/payments/airwallex.test.ts"
  },
  {
   "id": "REQ-809",

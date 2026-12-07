@@ -3,6 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { settleIntent } from '@/server/portal/payment';
 import { settleAddonIntent } from '@/server/portal/addon-payment';
 import { settleInvoiceIntent } from '@/server/owner/payment';
+import { settleDebitIntent } from '@/server/owner/debit';
 import { settlePayreq } from '@/server/paylink';
 import { settleGiftIntent } from '@/server/gift-cards';
 import { isHoldLapse } from '@/server/money-steps';
@@ -11,7 +12,7 @@ import { runMoneyAction } from '@/server/deposit-guard';
 // What a processor's event about one payment does, by the payment's purpose (its metadata): the booking's payment, a pay
 // link, a gift card, add-ons or an owner invoice. The Airwallex webhook calls it with the event named in Stripe's words
 // (airwallex-events.ts); each step reads the payment again from the processor (never the event body) and the database
-// makes a second call a repeat. REQ-689: the Stripe-only owner debit and its mandate events are removed.
+// makes a second call a repeat. REQ-792: an owner debit (its metadata names the attempt) settles through its attempt, not as a card payment.
 const SR = { role: 'service_role' as const };
 
 export async function settleIntentEvent(eventId: string, type: string, obj: { id?: string; object?: string; metadata?: Record<string, string> } & Record<string, unknown>): Promise<unknown> {
@@ -41,8 +42,10 @@ export async function settleIntentEvent(eventId: string, type: string, obj: { id
     // add-ons paid on the booking's add-on pay page (0079), when the browser did not finish
     if (type === 'payment_intent.succeeded') result = await settleAddonIntent(obj.id, null);
   } else if (obj.object === 'payment_intent' && obj.id && obj.metadata?.purpose === 'owner_invoice') {
-    // an owner invoice paid by card
-    if (['payment_intent.succeeded', 'payment_intent.processing', 'payment_intent.payment_failed', 'payment_intent.canceled'].includes(type)) {
+    // an owner invoice paid by card, or (debit_attempt_id) by the automatic bank debit (REQ-792): the debit settles through its attempt
+    if (['payment_intent.succeeded', 'payment_intent.processing', 'payment_intent.payment_failed', 'payment_intent.canceled'].includes(type) && obj.metadata?.debit_attempt_id) {
+      result = await settleDebitIntent(obj.id);
+    } else if (['payment_intent.succeeded', 'payment_intent.processing', 'payment_intent.payment_failed', 'payment_intent.canceled'].includes(type)) {
       result = await settleInvoiceIntent(obj.id, null, { failedEvent: type === 'payment_intent.payment_failed' || type === 'payment_intent.canceled' });
     }
   }

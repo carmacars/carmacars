@@ -48,6 +48,14 @@ export interface AwxSettlementRecord {
   transaction_id?: string; transaction_type?: string; payment_intent_id?: string; gross_amount?: number; fees?: number; net_amount?: number; settlement_batch_id?: string;
   settled_at?: string; payment_created_time?: string; payment_link_reference?: string; order_id?: string;
 }
+/** REQ-792: a payment consent, the saved bank account (EFT direct debit) of an owner's pre-authorized debit. */
+export interface AwxConsent {
+  id: string; request_id?: string; customer_id?: string; status: string; next_triggered_by?: string; merchant_trigger_reason?: string;
+  payment_method?: { type?: string; eft_direct_debit?: { last4?: string; account_number?: string; bank_name?: string; institution_number?: string } };
+  mandate?: { accepted_at?: string; type?: string; version?: string };
+  next_action?: { type?: string; email?: string; remaining_attempts?: number; micro_deposit_count?: number; url?: string };
+  failure_reason?: { code?: string; details?: string; message?: string }; disable_reason?: string; metadata?: Record<string, string>;
+}
 export interface AwxList<T> { items: T[]; has_more: boolean; page_after?: string }
 
 /** Dollars as Airwallex takes them, from our cents. */
@@ -110,6 +118,11 @@ export interface AirwallexApi {
   paymentLink(id: string): Promise<AwxPaymentLink>;
   paymentLinks(q: { page_num?: number; page_size?: number }): Promise<AwxList<AwxPaymentLink>>;
   deactivatePaymentLink(id: string): Promise<AwxPaymentLink>;
+  /** REQ-792: the owner's pre-authorized debit (payment consents; docs: api/payments/payment_consents) */
+  createConsent(r: Json): Promise<AwxConsent>;
+  verifyConsent(id: string, r: Json): Promise<AwxConsent>;
+  consent(id: string): Promise<AwxConsent>;
+  disableConsent(id: string, r: { request_id: string }): Promise<AwxConsent>;
   settlements(q: { from_settled_at: string; to_settled_at: string; status: string; currency?: string; page_num?: number; page_size?: number }): Promise<AwxList<AwxSettlement>>;
   settlementRecords(q: { settlement_id?: string; payment_intent_id?: string; page?: string; page_size?: number }): Promise<AwxList<AwxSettlementRecord>>;
 }
@@ -183,6 +196,10 @@ export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, n
     paymentLink: (id) => call('GET', `/api/v1/pa/payment_links/${encodeURIComponent(id)}`),
     paymentLinks: async (q) => list<AwxPaymentLink>(await call('GET', '/api/v1/pa/payment_links', undefined, q)),
     deactivatePaymentLink: (id) => call('POST', `/api/v1/pa/payment_links/${encodeURIComponent(id)}/deactivate`, {}),
+    createConsent: (r) => call('POST', '/api/v1/pa/payment_consents/create', r),
+    verifyConsent: (id, r) => call('POST', `/api/v1/pa/payment_consents/${encodeURIComponent(id)}/verify`, r),
+    consent: (id) => call('GET', `/api/v1/pa/payment_consents/${encodeURIComponent(id)}`),
+    disableConsent: (id, r) => call('POST', `/api/v1/pa/payment_consents/${encodeURIComponent(id)}/disable`, r),
     settlements: async (q) => list<AwxSettlement>(await call('GET', '/api/v1/pa/financial/settlements', undefined, q)),
     settlementRecords: async (q) => list<AwxSettlementRecord>(await call('GET', '/api/v1/pa/settlement_records', undefined, q))
   };

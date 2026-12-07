@@ -28,8 +28,9 @@ export interface StartedInvoicePayment { provider: 'airwallex' | 'fake' | 'off';
 /** One PaymentIntent per invoice, amount and attempt (the idempotency key), so a reload reuses it. */
 export async function invoiceIntent(f: InvoiceFacts): Promise<Intent> {
   const p = await payments();
-  const customerId = f.customer_id ?? f.saved.find((s) => s.customer_id)?.customer_id
-    ?? (await p.createCustomer({ email: f.owner_email ?? '', name: f.owner_name, ownerId: f.owner_id, idempotencyKey: `owner-customer:${f.owner_id}` })).id;
+  // never the customer id on file (f.customer_id, f.saved): it may belong to the closed processor (REQ-792). createCustomer finds
+  // the owner's Airwallex customer or makes it.
+  const customerId = (await p.createCustomer({ email: f.owner_email ?? '', name: f.owner_name, ownerId: f.owner_id, idempotencyKey: `owner-customer:${f.owner_id}` })).id;
   const attempt = f.payments.filter((x) => x.status === 'failed').length;
   const i = await p.createInvoiceIntent({
     invoiceId: f.id, invoiceNumber: f.invoice_number, ownerId: f.owner_id, amountCents: f.balance_cents, customerId,

@@ -6646,7 +6646,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-689 Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off
 - Status: done
 - Proof: Dec 6 branch claude/project-thread-4vmu7x: Stripe, Helcim, S700 reader and Telnyx fax adapters, webhooks, card scripts, connector tools, Finance tiles, Unlinked Stripe, dispute staging, deploy steps and the native Stripe sheet removed; Airwallex is the only card processor. Owner bank debit (Stripe only) falls back to the next payout until it is rebuilt on Airwallex (migration 6050). scripts/services-allow.json shrunk (Stripe 128 to 64 files, mostly kept DB function names; Helcim 33 to 1; Telnyx 7 to 0).
-- Test: supabase/tests/99_req689_owner_debit_to_payout.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts
+- Test: supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts
 - Asked: Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification"
 - Rule: Stripe, Helcim and every other service no longer used are removed from the site, portals, settings, guides and connector. Past Stripe records stay readable. While card payments are off, no card charge buttons (Collect, Record card payment) show.
@@ -7274,9 +7274,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a payout run is built before the call, approving it in the call sends it through Airwallex, the payee gets the paid email and the Admin sees the status; approving outside the call is refused; a second send of the same payout or pay line is refused by the database.
 
 ### REQ-792 Rebuild the owner pre-authorized bank debit on Airwallex
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/6260_req792_owner_debit_airwallex.sql (fallback, jobs plan, Stripe-era methods revoked), web/src/server/owner-debit-run.ts and web/src/app/api/jobs/owner-debit/route.ts (the job), web/src/server/owner/debit.ts and web/src/features/owner/DebitSetupForm.tsx (Banking set-up), web/src/integrations/payments/airwallex.ts (createDebitConsent, chargeDebit), webhook events payment_consent.* (web/src/server/airwallex-events.ts); 6261 fixes the HST double count on owner payouts
+- Test: supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/integrations/payments/airwallex.test.ts
 - Asked: Dec 6
 - Owner: "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex."
 - Rule: owner fees stay on bank debit, now through Airwallex (the Stripe debit is gone, REQ-689). A debit that finally fails ends in arrears and comes off the next payout. Until this ships, a due debit comes off the next payout (migration 6050).
