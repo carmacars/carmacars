@@ -7539,7 +7539,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-836 Site AI on a paid API instead of the server's own model (Dec 7 2026)
 - Status: in progress
-- Proof: web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, never for photo work), migration 6260 (spend guard: Admin To do at US$20 a month, background AI stops at US$40), docs/owner/ai-provider.md (the choice and the cost)
+- Proof: web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, never for photo work), migration 6254 (spend guard: Admin To do at US$20 a month, background AI stops at US$40), docs/owner/ai-provider.md (the choice and the cost)
 - Test: web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)
 - Asked: Dec 7 2026 01:24 UTC; 01:46 "the photos should be happening through the gemini subscription on my laptop"; 01:54 "if we already have that plan then ya just do that" and "and get rid of the local model"; earlier "It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the Cloudflare $5 a month workers plan"
 - Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"

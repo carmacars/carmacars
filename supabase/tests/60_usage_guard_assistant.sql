@@ -204,7 +204,7 @@ select test.eq('nothing to retry while paused or without fallbacks', app.usage_r
 select test.eq('the hourly job reports every state', (select count(*) from jsonb_object_keys(app.job_usage_refresh() -> 'states')), 16::bigint);  -- 0222, 0229, 5234 (ses_day, server_disk)
 update usage_services set enabled = false where service = 'workers_ai';  -- as 5940 leaves it
 
--- ================================================================ 11. REQ-836: the paid AI API's monthly spend guard (6260)
+-- ================================================================ 11. REQ-836: the paid AI API's monthly spend guard (6254)
 delete from app.ai_served;
 select test.lives('a paid call is recorded with its cost', $$select public.server_ai_served('{"purpose": "seo_car", "provider": "workers_ai", "ok": true, "ms": 900, "usd": "0.0012"}')$$);
 select test.eq('its cost is kept', (select usd from app.ai_served where purpose = 'seo_car'), 0.0012::numeric(12,6));
