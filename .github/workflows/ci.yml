@@ -95,7 +95,7 @@ jobs:
   # ---------------------------------------------------------------- the fast gates (every push)
   fast:
     if: github.event_name != 'workflow_dispatch' || inputs.checks
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     # the database suite (35 of this job's 41 minutes in November) runs beside this job, in the db jobs below
     timeout-minutes: 30
     defaults:
@@ -204,7 +204,7 @@ jobs:
   db-base:
     name: db base (migrations, base tests)
     if: github.event_name != 'workflow_dispatch' || inputs.checks
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -266,7 +266,7 @@ jobs:
     name: db ${{ matrix.slice }}/6
     needs: db-base
     if: ${{ !cancelled() && needs.db-base.result == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -306,7 +306,7 @@ jobs:
     name: Database suite (every migration, every test)
     needs: [db-base, db]
     if: ${{ !cancelled() && needs.db-base.result != 'skipped' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -349,7 +349,7 @@ jobs:
     # minutes each. The cheap gates stop the expensive ones before they start (REQ-783).
     needs: fast
     if: github.event_name == 'workflow_dispatch' && inputs.checks && (inputs.deploy || inputs.full)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -405,7 +405,7 @@ jobs:
   e2e-report:
     needs: e2e
     if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 10
     defaults:
       run:
@@ -443,7 +443,7 @@ jobs:
   lighthouse:
     name: Lighthouse (mobile; recorded)
     if: github.event_name == 'workflow_dispatch' && inputs.checks && (inputs.deploy || inputs.full) && inputs.lighthouse
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 30
     continue-on-error: true   # recorded, not gated (full does not wait for it)
     defaults:
