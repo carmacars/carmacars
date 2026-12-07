@@ -6,6 +6,8 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const web = path.resolve(__dirname, '../../web/src/features');
 const config = getDefaultConfig(__dirname);
-config.watchFolders = [...(config.watchFolders ?? []), ...['mobile-api', 'vin', 'handover', 'notifications', 'live-map', 'design'].map((d) => path.join(web, d))];
+config.watchFolders = [...(config.watchFolders ?? []), ...['mobile-api', 'vin', 'handover', 'notifications', 'live-map', 'design',
+  // REQ-844 slice 1, account group: the account and link pages' pure rules
+  'gift-cards', 'rewards', 'incident-cards', 'accident-card', 'reviews', 'returns', 'meetings', 'phone', 'portal', 'auth', 'signing'].map((d) => path.join(web, d))];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;
