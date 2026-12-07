@@ -240,3 +240,16 @@ end $$;
 select pg_temp.patch_fn('app.owner_debit_schedule(uuid,date,uuid,uuid,date)'::regprocedure,
   $o$-- REQ-689 (6050): no set-up email while bank debit cannot be set up (Stripe removed; Airwallex rebuild pending)$o$,
   $n$perform app.ntf_emit('owner_debit_setup_needed', 'owner_debit_notice', v_notice, 'sent', jsonb_build_object('owner_id', p_owner));$n$);
+
+-- Every security definer function this migration made names pg_temp last in its search_path (99_r48sec_security).
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig, coalesce((select substring(c from 'search_path=(.*)$') from unnest(p.proconfig) c where c like 'search_path=%'), 'public, app') as sp
+             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname in ('public', 'app') and p.prosecdef and p.proname like 'owner_debit%'
+              and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%' and c like '%pg_temp')
+  loop
+    execute format('alter function %s set search_path = %s, pg_temp', f.sig, f.sp);
+  end loop;
+end $$;
