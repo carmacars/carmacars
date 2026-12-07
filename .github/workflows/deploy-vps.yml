@@ -245,7 +245,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           # the server's own models (infra/vps/ai): the containers on the Supabase stack's network, the pinned names and digests
           set -a; . infra/vps/ai/models.env; set +a
-          export LOCAL_LLM_URL=http://carmacars-llm:11434 LOCAL_STT_URL=http://carmacars-stt:8080
+          export LOCAL_LLM_URL=http://carmacars-llm:11434 LOCAL_STT_URL=http://carmacars-stt:8080 LOCAL_OCR_URL=http://carmacars-ocr:8080
           # never the fake on the server: every AI call goes to the local models
           export LLM_PROVIDER=local
           export PHOTO_PROVIDER=cloudflare

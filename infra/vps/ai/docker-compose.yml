@@ -8,6 +8,7 @@
 #   carmacars-llm    6 GB, at most 4 CPUs, CPU weight 256 (a quarter of the default 1024): one model loaded at a time
 #                    (the text model about 2.5 GB, the vision model about 4.5 GB with its buffers), two calls at once
 #   carmacars-stt    1.5 GB, at most 2 CPUs, CPU weight 128 (small.en about 1 GB)
+#   carmacars-ocr    0.5 GB, at most 2 CPUs (tesseract, REQ-835): reads licence fronts, VINs and plates before any model
 #   Both AI containers are the first the kernel stops if memory ever runs out (oom_score_adj 800), never the database.
 name: carmacars-ai
 
@@ -78,6 +79,37 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  ocr:
+    container_name: carmacars-ocr
+    image: carmacars-ocr:${OCR_VERSION:-1}
+    restart: unless-stopped
+    init: true
+    environment:
+      OCR_SLOTS: "2"
+    networks:
+      - supabase
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    cpu_shares: 256
+    oom_score_adj: 800
+    pids_limit: 64
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }

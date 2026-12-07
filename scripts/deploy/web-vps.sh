@@ -27,7 +27,7 @@ die() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=deploy-vps::$*
 NAMES="APP_ENV DATA_BACKEND NEXT_PUBLIC_APP_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_SUPABASE_AUTH_COOKIE
 NEXT_PUBLIC_VEHICLE_PHOTOS_URL TURNSTILE_PROVIDER NEXT_PUBLIC_TURNSTILE_SITE_KEY PAYMENTS_PROVIDER
 STORAGE_PROVIDER MAPS_PROVIDER VIN_DECODER LLM_PROVIDER PHOTO_PROVIDER QUO_PROVIDER RENTALCOVER_API_BASE APP_APPLE_TEAM_ID APP_ANDROID_CERT_SHA256
-AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID LOCAL_LLM_URL LOCAL_LLM_MODEL LOCAL_LLM_DIGEST LOCAL_VISION_MODEL LOCAL_VISION_DIGEST LOCAL_STT_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
+AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID LOCAL_LLM_URL LOCAL_LLM_MODEL LOCAL_LLM_DIGEST LOCAL_VISION_MODEL LOCAL_VISION_DIGEST LOCAL_STT_URL LOCAL_OCR_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
 SUPABASE_SERVICE_ROLE_KEY SUPABASE_JWT_SECRET LINK_SIGNING_KEY PAYOUT_ENCRYPTION_KEY TURNSTILE_SECRET_KEY
 GOOGLE_MAPS_API_KEY GOOGLE_REVIEWS_CLIENT_ID GOOGLE_REVIEWS_CLIENT_SECRET QUO_API_KEY QUO_WEBHOOK_SECRET AIRWALLEX_CLIENT_ID AIRWALLEX_API_KEY AIRWALLEX_WEBHOOK_SECRET AIRWALLEX_ENV META_APP_SECRET WHATSAPP_TOKEN
 RENTALCOVER_API_KEY TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_CALLER_ID TWILIO_AUTH_TOKEN TWILIO_TWIML_APP_SID AUTH_SMS_HOOK_SECRET VAPID_PUBLIC_KEY
@@ -184,7 +184,7 @@ ai_state() {
 # remover's and the speech model's images are built here on the runner, only when the server lacks that version, and sent
 # as files the server loads (rembg-image.tgz, stt-image.tgz). Never fails the deploy: without them those two stay off.
 side_images() {
-  local stage="$1" rt wv have arch
+  local stage="$1" rt wv ov have arch
   rt=$(cat "$ROOT/infra/vps/web/rembg/Dockerfile" "$ROOT/infra/vps/web/rembg/server.py" | sha256sum | cut -c1-12)
   wv=$(grep -m1 '^WHISPER_VERSION=' "$ROOT/infra/vps/ai/models.env" | cut -d= -f2)
   have=$(vps_ssh "uname -m; sudo docker image inspect carmacars-rembg:$rt > /dev/null 2>&1 && echo rembg; sudo docker image inspect carmacars-stt:$wv > /dev/null 2>&1 && echo stt; true" 2>/dev/null || true)
@@ -194,6 +194,12 @@ side_images() {
     say "building carmacars-rembg:$rt on the runner"
     if docker build -q -t "carmacars-rembg:$rt" "$ROOT/infra/vps/web/rembg" > /dev/null; then docker save "carmacars-rembg:$rt" | gzip -1 > "$stage/rembg-image.tgz"
     else warn_ "the background remover's image did not build on the runner: the sections keep their photos"; fi
+  fi
+  ov=$(grep -m1 '^OCR_VERSION=' "$ROOT/infra/vps/ai/models.env" | cut -d= -f2)
+  if ! vps_ssh "sudo docker image inspect carmacars-ocr:$ov > /dev/null 2>&1" 2>/dev/null; then
+    say "building carmacars-ocr:$ov on the runner"
+    if docker build -q -t "carmacars-ocr:$ov" "$ROOT/infra/vps/ai/ocr" > /dev/null; then docker save "carmacars-ocr:$ov" | gzip -1 > "$stage/ocr-image.tgz"
+    else warn_ "the OCR image did not build on the runner: photos are read by the model until it is built"; fi
   fi
   if ! grep -qx stt <<<"$have"; then
     say "building carmacars-stt:$wv on the runner"

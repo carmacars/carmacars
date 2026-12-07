@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/portal/data';
 import { rpc } from '@/lib/db/repo';
+import { ocrRead } from '@/integrations/ocr';
+import { vinFromOcr } from '@/features/ocr/read';
 import { visionModel } from '@/integrations/vision';
 import { VIN_PROMPT, VIN_SYSTEM, vinsFromModel } from '@/features/vin/vin-read';
 import { foreignOrigin } from '@/lib/security/same-origin';
@@ -39,6 +41,10 @@ async function handle(req: Request): Promise<Response> {
   if (!/^data:image\/(jpeg|png);base64,/.test(image) || image.length > MAX) {
     return NextResponse.json({ ok: false, message: 'Send a JPEG or PNG photo under 3 MB.' }, { status: 400 });
   }
+  // REQ-835: the server's OCR first; a VIN counts only when its check digit adds up, else the model reads the photo
+  const o = await ocrRead(image, { psm: 6, whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -' });
+  const coded = o ? vinFromOcr(o.text) : null;
+  if (coded) return NextResponse.json({ ok: true, vins: [coded] });
   const user = await currentUser().catch(() => null);
   const client = await clientKey(req);
   const gate = (await rpc('server_vin_read_gate', { p_by: user?.id ?? undefined, p_client: client }, SR)) as unknown as { allowed: boolean; reason?: string; model: string; fallback_model: string | null };
