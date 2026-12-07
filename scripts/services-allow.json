@@ -7,7 +7,6 @@
   "web/src/app/admin/settings/[section]/page.tsx",
   "web/src/app/admin/settings/usage/page.tsx",
   "web/src/app/api/bug-report/transcribe/route.ts",
-  "web/src/app/api/inbound/turo/route.ts",
   "web/src/app/api/jobs/translate/route.ts",
   "web/src/app/api/webhooks/meta/route.ts",
   "web/src/features/admin/fields.ts",
