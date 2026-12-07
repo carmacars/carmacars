@@ -41376,10 +41376,17 @@ export type Database = {
       server_owner_car_terms: { Args: { p_by: string }; Returns: Json };
       server_owner_cosigner_facts: { Args: { p_token: string }; Returns: Json };
       server_owner_cosigner_sign: { Args: { p_token: string; p: Json }; Returns: Json };
+      server_owner_debit_claim: { Args: { p_limit?: number }; Returns: Json };
+      server_owner_debit_poll: { Args: { p_limit?: number }; Returns: Json };
       server_owner_debit_result: { Args: { p_intent: string; p: Json }; Returns: Json };
+      server_owner_debit_run_close: { Args: never; Returns: Json };
       server_owner_debit_setup_facts: { Args: { p_by: string }; Returns: Json };
+      server_owner_debit_setup_failed: { Args: { p_method: string }; Returns: Json };
       server_owner_debit_setup_verified: { Args: { p_method: string; p_mandate: string }; Returns: Json };
+      server_owner_debit_submit_error: { Args: { p_attempt: string; p_code: string; p_message: string; p_permanent: boolean }; Returns: Json };
+      server_owner_debit_submitted: { Args: { p_attempt: string; p: Json }; Returns: Json };
       server_owner_debit_terms: { Args: never; Returns: Json };
+      server_owner_debit_to_payout: { Args: { p_attempt: string; p_code: string; p_message: string }; Returns: boolean };
       server_owner_fee_audit: { Args: { p_month?: string }; Returns: Json };
       server_owner_form_ab_facts: { Args: { p_by: string; p_code: string }; Returns: Json };
       server_owner_handoffs: { Args: { p_by: string; p_vehicle: string }; Returns: Json };
