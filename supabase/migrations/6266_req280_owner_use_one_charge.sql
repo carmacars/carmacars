@@ -39,6 +39,11 @@ select pg_temp.patch_fn('app.owner_use_bill(uuid, uuid, timestamptz)'::regproced
   $o$and m is not null and s.owner_debit_enabled then$o$,
   $n$and m is not null and s.owner_debit_enabled and app.owner_debit_awx(i.owner_id) then$n$);
 
+-- the first notice of an invoice due now claims no attempt that was never made (with no debit on file, pay_now is the first state)
+select pg_temp.patch_fn('app.owner_use_notify(uuid, text, text)'::regprocedure,
+  $o$format('We could not take it from a payment method on file. Please pay invoice %s now from the link.$o$,
+  $n$format(case when p_key like 'failed:%' then 'The automatic bank debit did not go through. ' else '' end || 'Please pay invoice %s now from the link: by card, or by e-Transfer with the invoice number.$n$);
+
 update notification_catalogue
    set trigger_text = 'Owner-use charges (3270, 6266): the charges of a booking the owner made for themselves or for someone else were billed to the owner (a bank debit started on Airwallex, or due now with the pay link); a reminder while unpaid; and when the unpaid invoice moves to the next statement.'
  where code = 'owner_use_charges';

@@ -60,6 +60,7 @@ select test.eq('A the booking lines carry the invoice and no statement',
 select test.eq('A a Stripe card or debit on file is not charged: no attempt',
   (select count(*) from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-C')).id), 0::bigint);
 select test.eq('A the invoice is due now with the pay link', (pg_temp.rw_inv('ZRM-C')).owner_use_state, 'pay_now');
+select test.ok('A the first notice claims no failed attempt', (select bool_and(payload ->> 'charge_how' like 'Please pay invoice%') from app_events where code = 'owner_use_charges' and entity_id = (pg_temp.rw_inv('ZRM-C')).id));
 select test.eq('A the owner is told once, with each charge and the pay link',
   (select count(*) || ' ' || bool_and(payload ->> 'state' = 'pay_now' and (payload ->> 'pay_now')::boolean and jsonb_array_length(payload -> 'charge_lines') = 2) from app_events
     where code = 'owner_use_charges' and entity_id = (pg_temp.rw_inv('ZRM-C')).id), '1 true');
@@ -87,6 +88,7 @@ select test.eq('B the bank returns it: no retry, the invoice is due now',
 select test.eq('B no Late Fee and no second attempt for an owner-use charge',
   (select count(*) from owner_invoice_lines where owner_invoice_id = (pg_temp.rw_inv('ZRM-P')).id and kind = 'late_fee')
   + (select count(*) from owner_debit_attempts where owner_invoice_id = (pg_temp.rw_inv('ZRM-P')).id and status = 'scheduled'), 0::bigint);
+select test.ok('B the owner is told the debit did not go through', (select bool_or(payload ->> 'charge_how' like 'The automatic bank debit did not go through.%') from app_events where code = 'owner_use_charges' and entity_id = (pg_temp.rw_inv('ZRM-P')).id));
 select test.eq('B the owner gets the pay link and Admins the exception',
   (select (pg_temp.rw_inv('ZRM-P')).owner_use_state || ' ' || count(*) filter (where e.code = 'owner_use_charges' and e.payload ->> 'state' = 'pay_now' and (e.payload ->> 'pay_now')::boolean)
           || ' ' || count(*) filter (where e.code = 'staff_owner_debit_exception')
