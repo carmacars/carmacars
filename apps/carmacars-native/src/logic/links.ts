@@ -1,6 +1,12 @@
 // Where a link opens in the app: a universal link or app link to carmacars.ca, a tapped alert's page, or where a server
 // action says the site would go next. Pages the app has natively open as screens; every other page of the site (the
-// Admin portal's long tail, guides, terms) opens in the in-app browser. No imports.
+// Admin portal's long tail, guides, terms) opens in the in-app browser. Imports only the slice files beside it (REQ-844:
+// each screen group maps its own paths in links-<group>.ts; they import nothing).
+import { pagesTarget } from './links-pages.ts';
+import { bookTarget } from './links-book.ts';
+import { renterTarget } from './links-renter.ts';
+import { accountTarget } from './links-account.ts';
+import { authTarget } from './links-auth.ts';
 export type Target = { kind: 'screen'; href: string } | { kind: 'web'; path: string } | null;
 
 const HOSTS = ['carmacars.ca', 'www.carmacars.ca'];
@@ -32,6 +38,9 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
   const path = (full.split(/[?#]/)[0] ?? '/').replace(/\/+$/, '') || '/';
   const hash = full.includes('#') ? full.slice(full.indexOf('#') + 1) : '';
   let m: RegExpExecArray | null;
+  // REQ-844 slice 1: each screen group's own paths first
+  const slice = renterTarget(path, full, hash) ?? bookTarget(path, full, hash) ?? accountTarget(path, full, hash) ?? authTarget(path, full, hash) ?? pagesTarget(path, full, hash);
+  if (slice) return { kind: 'screen', href: slice };
   if (path === '/' || path === '/app') return { kind: 'screen', href: '/' };
   if (path === '/cars') {
     const q = new URLSearchParams(full.includes('?') ? full.slice(full.indexOf('?') + 1).split('#')[0] : '');

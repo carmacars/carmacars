@@ -6,7 +6,7 @@
 // The API adds no rule of its own. Each route runs an existing server action or database function as the signed-in
 // person (the same accounts as the website), so what a person may read or do is decided where it always was: in the
 // database. A new route is added here first; the route file will not compile until it has a handler.
-import { arr, bag, bool, num, obj, oneOf, opt, str, type Shape } from './shape.ts';
+import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
 
 export const API_PREFIX = '/api/m/v1';
@@ -50,22 +50,15 @@ const photoRef = obj({ bucket: str({ max: 60 }), path: str({ max: 300 }), angle:
 const location = obj({ lat: num({ min: -90, max: 90 }), lng: num({ min: -180, max: 180 }), accuracy: num({ min: 0, max: 100_000 }), located_at: str({ max: 40 }) });
 
 // ---------------------------------------------------------------- the routes
-export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
-export interface RouteDef<B = undefined> {
-  method: Method;
-  /** Under API_PREFIX; ":name" is a path parameter. */
-  path: string;
-  /** public: no session needed. user: a signed-in account (the database then decides what it may do). */
-  auth: 'public' | 'user';
-  body?: Shape<B>;
-  /** The body is a form with one file (a photo), not JSON. */
-  multipart?: boolean;
-}
-const get = (path: string, auth: RouteDef['auth'] = 'user'): RouteDef => ({ method: 'GET', path, auth });
-const send = <B = undefined>(method: Exclude<Method, 'GET'>, path: string, body?: Shape<B>, auth: RouteDef['auth'] = 'user'): RouteDef<B> => ({ method, path, auth, body });
-/** A write that takes no body. */
-const bare = (method: Exclude<Method, 'GET'>, path: string, auth: RouteDef['auth'] = 'user'): RouteDef => ({ method, path, auth });
-const photo = (path: string): RouteDef => ({ method: 'POST', path, auth: 'user', multipart: true });
+// The route helpers live in route-def.ts so each slice's own table (routes-*.ts, REQ-844) uses the same ones.
+export { type Method, type RouteDef } from './route-def.ts';
+import { bare, get, photo, send, type RouteDef } from './route-def.ts';
+// REQ-844 slice 1 (renter and public app screens): each screen group keeps its routes in its own file.
+import { PAGES_ROUTES, type PagesResponses } from './routes-pages.ts';
+import { BOOK_ROUTES, type BookResponses } from './routes-book.ts';
+import { RENTER_ROUTES, type RenterResponses } from './routes-renter.ts';
+import { ACCOUNT_ROUTES, type AccountResponses } from './routes-account.ts';
+import { AUTH_ROUTES, type AuthResponses } from './routes-auth.ts';
 
 export const ROUTES = {
   // ---- anyone
@@ -173,7 +166,12 @@ export const ROUTES = {
   // ---- owner
   'owner.home': get('/owner'),
   'owner.bookings': get('/owner/bookings'),
-  'owner.statement': get('/owner/statements/:id')
+  'owner.statement': get('/owner/statements/:id'),
+  ...PAGES_ROUTES,
+  ...BOOK_ROUTES,
+  ...RENTER_ROUTES,
+  ...ACCOUNT_ROUTES,
+  ...AUTH_ROUTES
 } as const satisfies Record<string, RouteDef<never> | RouteDef<unknown>>;
 
 export type RouteId = keyof typeof ROUTES;
@@ -287,7 +285,7 @@ export type PageBlock =
 export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
-export interface Responses {
+export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses {
   config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;

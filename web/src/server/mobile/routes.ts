@@ -14,6 +14,11 @@ import { cleanCode, toE164 } from '@/features/auth/phone';
 import { normalEmail } from '@/features/forms/email';
 import { maskPersonal } from '@/lib/db/friendly';
 import { endSession, passwordSession, phoneSession, refreshSession, twoStepSession } from './auth';
+import { PAGES_HANDLERS } from './handlers-pages';
+import { BOOK_HANDLERS } from './handlers-book';
+import { RENTER_HANDLERS } from './handlers-renter';
+import { ACCOUNT_HANDLERS } from './handlers-account';
+import { AUTH_HANDLERS } from './handlers-auth';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
 
 // The handlers of the mobile API (release 48; the table is src/features/mobile-api/contract.ts). Each one is a thin call
@@ -31,14 +36,11 @@ export interface Ctx<I extends RouteId> {
 }
 /** A handler answers with the envelope, with a plain value (wrapped as ok), or with a Response of an existing route. */
 type Out<I extends RouteId> = ApiResult<ResponseOf<I>> | Response | (ResponseOf<I> extends object | null ? ResponseOf<I> : never);
-type Handler<I extends RouteId> = (c: Ctx<I>) => Promise<Out<I> | unknown>;
+export type Handler<I extends RouteId> = (c: Ctx<I>) => Promise<Out<I> | unknown>;
 type Handlers = { [I in RouteId]: Handler<I> };
 
-const SR = { role: 'service_role' as const };
-const ok = <T>(data: T) => ({ ok: true as const, data });
-const fail = (code: string, message: string, status?: number) => ({ ok: false as const, code, message, ...(status ? { status } : {}) });
+import { asUser, fail, ok, SR } from './reply';
 const me = <I extends RouteId>(c: Ctx<I>) => c.user!;
-const asUser = (id: string) => ({ userId: id, role: 'authenticated' as const });
 
 async function rolesAndGate(userId: string, aal: 'aal1' | 'aal2'): Promise<{ roles: Roles; twoStep: boolean }> {
   const roles = (await rolesOf(userId)) as unknown as Roles;
@@ -460,5 +462,11 @@ export const HANDLERS: Handlers = {
     if (!(await d.ownerHome({ id: u.id, email: u.email }))) return fail('not_owner', 'This account is not an owner account.', 403);
     return ok(await d.ownerBookings({ id: u.id, email: u.email }, c.query.get('from') ?? undefined, c.query.get('to') ?? undefined));
   },
-  'owner.statement': async (c) => { const u = me(c); return ok(await (await import('@/server/owner/data')).ownerStatement({ id: u.id, email: u.email }, c.params.id!)); }
+  'owner.statement': async (c) => { const u = me(c); return ok(await (await import('@/server/owner/data')).ownerStatement({ id: u.id, email: u.email }, c.params.id!)); },
+  // REQ-844 slice 1: each screen group's handlers in their own file
+  ...PAGES_HANDLERS,
+  ...BOOK_HANDLERS,
+  ...RENTER_HANDLERS,
+  ...ACCOUNT_HANDLERS,
+  ...AUTH_HANDLERS
 };
