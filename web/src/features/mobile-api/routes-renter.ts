@@ -42,6 +42,7 @@ export const RENTER_ROUTES = {
   'renter.extendLink': bare('POST', '/renter/trips/:number/extension/:id/link'),
   'renter.balancePay': bare('POST', '/renter/trips/:number/balance'),
   'renter.tipAdd': send('POST', '/renter/trips/:number/tip', obj({ cents: num({ int: true, min: 100, max: 1_000_000 }), percent: opt(num({ int: true, min: 0, max: 10_000 })), source: oneOf('checkout', 'receipt', 'link') })),
+  'renter.reviewHelper': send('POST', '/renter/trips/:number/review/helper', obj({ act: oneOf('opened', 'copied', 'google', 'reviewed', 'unhappy') })),
   'renter.reviewSend': send('POST', '/renter/trips/:number/review', obj({ rating: num({ int: true, min: 0, max: 5 }), title: opt(str({ max: 120 })), body: opt(str({ max: 2000 })), consent: bool })),
   'renter.rideshareMake': send('POST', '/renter/trips/:number/rideshare', obj({ platforms: arr(oneOf(...PLATFORMS), { max: 6 }), other: opt(str({ max: 80 })) })),
   'renter.walkGot': send('POST', '/renter/trips/:number/walkthrough', obj({ step: str({ min: 2, max: 40 }) })),

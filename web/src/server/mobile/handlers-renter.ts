@@ -68,6 +68,12 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
     return o?.card === false ? t.pledgeTip(params.number!, body.cents, body.percent ?? null, body.source) : t.addTip(params.number!, body.cents, body.percent ?? null, body.source);
   },
   'renter.reviewSend': async ({ params, body }) => (await portal()).submitReview(params.number!, { rating: body.rating, title: body.title ?? '', body: body.body ?? '', consent: body.consent }),
+  // the review helper's counters and "I already left a review", by the booking's own review token (as the site's page reads it)
+  'renter.reviewHelper': async ({ params, body }) => {
+    const { user, b } = await mine(params.number!);
+    const token = await (await import('@/lib/db/repo')).rpc('renter_review_token', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null) as string | null;
+    return (await import('@/server/actions/review-helper')).reviewHelperAct(token ?? '', body.act);
+  },
   'renter.rideshareMake': async ({ params, body }) => (await import('@/server/actions/renter-extras')).requestRideshareDocs(params.number!, body.platforms, body.other ?? ''),
   'renter.walkGot': async ({ params, body }) => (await import('@/server/actions/walkthrough')).walkthroughGotIt(params.number!, body.step),
   'renter.checkinBook': async ({ params, body }) => (await import('@/server/actions/checkins')).bookCheckin(params.number!, { slot_at: body.slot_at, place: body.place, note: body.note, cancel: body.cancel }),
