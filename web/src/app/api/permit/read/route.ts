@@ -37,7 +37,7 @@ async function handle(req: Request): Promise<Response> {
   }
   // REQ-835: the server's OCR first; it counts only when the VIN and plate pass their checks and six of nine fields read and checked
   const o = await ocrRead(image, { psm: 6 });
-  const coded = o ? permitFromOcr(o.text) : null;
+  const coded = o && o.conf >= 80 ? permitFromOcr(o.text) : null;
   if (permitAccepted(coded, torontoToday())) return NextResponse.json({ ok: true, model: 'ocr', read: normalizePermit(coded, torontoToday()) });
   let gate: { allowed: boolean; reason?: string; model: string; fallback_model: string | null };
   try { gate = (await rpc('server_permit_read_gate', { p_by: user.id }, SR)) as unknown as typeof gate; }

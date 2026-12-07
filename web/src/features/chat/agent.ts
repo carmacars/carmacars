@@ -3,7 +3,7 @@
 // database's own pricing functions, and its reply may only repeat amounts those calls returned (guardrails.ts). It
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
-import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
@@ -141,8 +141,9 @@ export function faqReply(f: ChatFacts, text: string): { topic: string; reply: st
     ['delivery', /\b(deliver|delivery|airport|drop off|pick ?up location|where do i pick)\b/, () => `Pick up at our location, or we deliver for a fee shown in your quote${(r.airports ?? []).length ? `, including ${(r.airports ?? []).map((a) => a.name).join(' and ')}` : ''}.`]
   ];
   const hits = topics.filter(([, re]) => re.test(t));
-  if (hits.length !== 1) return null;
-  return { topic: hits[0]![0], reply: hits[0]![2]() };
+  // one topic, or two asked together ("how much is a deposit and can I rent at 17"): each answered from the facts
+  if (hits.length < 1 || hits.length > 2) return null;
+  return { topic: hits.map((h) => h[0]).join('+'), reply: hits.map((h) => h[2]()).join(' ') };
 }
 
 /** The question the assistant adds to its first answer when we have no phone or email yet (0370). */
@@ -212,6 +213,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const why = escalationFor(input.text);
   if (why) return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS[why], escalation: why }, meta };
 
+  if (deps.plan && needsPerson(input.text)) return { ok: true, neurons: 0, handoff: { reason: 'a question the rules do not cover', retry: true }, meta };
   const f = deps.facts;
   // a common question: answered from the facts, no model call
   const faq = faqReply(f, input.text);
