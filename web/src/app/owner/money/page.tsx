@@ -8,6 +8,7 @@ import { StatementsTab } from './StatementsTab';
 import { PayoutsTab } from './PayoutsTab';
 import { InvoicesTab } from './InvoicesTab';
 import { FleetLeaseCard } from '@/features/owner/FleetLeaseCard';
+import { MONEY } from '@/features/app-words/owner-money';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Money', path: '/owner/money', noindex: true, description: 'Your statements, payouts and invoices.' });
@@ -23,8 +24,8 @@ export default async function OwnerMoney({ searchParams }: { searchParams: Promi
   const due = ctx.home.invoices.filter((i) => i.payable).length;
   return (
     <>
-      <PageHeader title="Money" />
-      <PortalTabs label="Money" tabs={tabs} current={tab.key} counts={{ invoices: due }} />
+      <PageHeader title={MONEY.title} />
+      <PortalTabs label={MONEY.title} tabs={tabs} current={tab.key} counts={{ invoices: due }} />
       {ctx.home.fleet_lease && tab.key === 'statements' && <FleetLeaseCard lease={ctx.home.fleet_lease} />}
       {tab.key === 'payouts' ? <PayoutsTab {...ctx} /> : tab.key === 'invoices' ? <InvoicesTab {...ctx} /> : <StatementsTab {...ctx} />}
     </>
