@@ -1491,9 +1491,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: Owner agreement and statement code match these rules.
 
 ### REQ-094 Public car code, not fleet size
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/about/page.tsx no longer prints "Cars listed" or a per-class car count (Dec 7); llms.txt (web/src/features/seo/llms.ts) already lists prices only; car codes CC-xxxx stay.
+- Test: web/src/features/seo/no-fleet-size.test.ts
 - Asked: ~Oct 24 (T1000)
 - Owner: "Fleet numbers or codes r good for when a renter is describing a car they r looking at to us."
 - Rule: The public site shows the car code CC-xxxx, never the fleet size. Staff AI assistant with usage alerts at 80%, investor deck, VIN-first car entry, native apps after the website.
@@ -1702,9 +1702,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: The cleanup runs and none of the protected data is deleted.
 
 ### REQ-116 Email and To do organiser
-- Status: not started
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: in progress
+- Proof: scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access.
+- Test: GAP
 - Asked: Oct 21 (T1010)
 - Owner: "i need ur help with an automatic organizer for the emails and with everything in my to do list"
 - Owner (Oct 25, chat turn 1906, narrows scope): "Just rent@carmacars.ca. Any way to do it without the connection? I run multiple businesses and I don't want to commit to only connecting u to one of them"
@@ -2603,7 +2603,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: The registry file exists and a check fails a build that adds an event with no entry.
 ### REQ-280 Fees on an owner's own booking are billed at once, then invoiced, then deducted
 - Status: done
-- Proof: Release 48 RW (3270, 3271): a fee on an owner's own booking is charged to the card or debit on file at once, then falls back to an owner invoice due now, then is deducted from the statement at the earlier of 7 days and the cut-off; the invoice carries the evidence lines and the owner notices go out (app.job_owner_use_charges, app.owner_use_fallback). Dec 4: verified against the live functions.
+- Proof: Release 48 RW (3270, 3271): a fee on an owner's own booking is charged to the card or debit on file at once, then falls back to an owner invoice due now, then is deducted from the statement at the earlier of 7 days and the cut-off; the invoice carries the evidence lines and the owner notices go out (app.job_owner_use_charges, app.owner_use_fallback). Dec 4: verified against the live functions. Dec 7 (6266): after Stripe closed, collected at once only by the Airwallex bank debit (REQ-792), otherwise due now with the pay link; Stripe-era cards are never charged; staff cannot also charge the driver's card or send a pay link for an owner-use booking (one charge per charge).
 - Test: supabase/tests/99_r48rw_owner_money.sql
 - Asked: Nov 20 (chat turn 5643, 5645 and 5647)
 - Owner: "The owner should be billed automatically. Why make us do it manually? | It shouldn't come off their next statement. It should be due instantly. And if they can't pay with whatever payment method they left on file, then they get an invoice. If they don't pay the invoice, then it gets taken out of the next statement. | 7 days or next statement date, whichever one comes sooner."
@@ -4924,9 +4924,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Done when: a test over 1 to 60 days shows a non-decreasing offer equal to the quote; a renter edits their details; an incomplete booking lists what is needed.
 
 ### REQ-515 A renter can check in at any time, even after the trip has started
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Built in 0844 (self check-in before, at and after pickup, photos join the pickup report); checked Dec 4 in docs/changes/2026-12-04-six-leftover-items.md.
+- Test: supabase/tests/99_r48ops_checkin_id.sql
 - Asked: Nov 11 (chat turn 3749; date inferred)
 - Owner: "The renter should be able to check in even after the trip has started. They should always be able to check in."
 - Rule: Self check-in is offered before, at and after pickup. Photos added later join the pickup report.
@@ -7566,7 +7566,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
 - Done when: migrations 6264 and 6265 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.
-## REQ-842 The app is fully native and does everything the website does (Dec 7 2026)
+
+## REQ-841 Listing photos: sample angles and order, every view, no plates (Dec 7 2026)
+- Status: in progress
+- Proof: GAP until the first full car is checked live; web/src/server/gemini-studio.ts and the studio prompt (REQ-743) already send a composition guide per view
+- Test: GAP
+- Asked: Dec 7 2026 07:51 to 07:53 UTC (Abbas, with the coordinator)
+- Owner: "And then the photos are getting input onto our system after right and the photos are all facing the same directions and in the same angles and in the same order and have metadata and are being used on the homepage hero's and on their listing photos and marketplace listings and wherever else" / "No d I'm being very specific, the listing photos must be in the exact same angles as the sample photos and same order and the cars are almost always not in the exact same angles so they need to be put into those angles" / "Using a few real photos of a car, Gemini should be able to give u all of the angles" / "Make sure I never need to repeat these instructions again" (earlier: cutouts at the exact sample-car angle, licence plates removed)
+- Rule: every listing gets every sample view, in the sample order, at the sample's exact camera angle, height and framing, the same on every car. The source photos are almost never at those angles, so Gemini re-renders the car into each angle from a few real photos (never skip a view because the source lacks it). Each view is a cutout (flat key colour, then the dealership backdrop), shows no plate, and is rejected and made again when its angle, colour, wheels or plate are wrong. Each slot carries alt text and the car name. An approved view shows on the homepage hero, the listing page, the Marketplace and social kits and every other place a car photo shows. Made on the Gemini subscription in the CarmaCars Chrome (/admin/gemini-studio), never the API. Approve a view that meets all of this without asking the owner per photo.
+- Done when: a car's every standard view is made and approved in the standard order at the sample angles with no plate, and the same renders show on the hero, the listing page and the Marketplace kit; the studio page lists these rules above the views.
+
+## REQ-844 The app is fully native and does everything the website does (Dec 7 2026)
 - Asked: Dec 7 2026 08:06 to 08:17 UTC. Abbas: "The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has." "And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows." On a WebView shell: "No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps." "It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after." "We already made the website amazing so just mimic it page by page, every text and word and image and button." "All animations and ui and ux and functionalities and portals and everything should be in the app builds too."
 - Owner: the app (apps/carmacars-native) and the website change together from now on (APP+WEB rule, docs/engineering-rules.md)
 - Rule: every public page and every portal (renter, owner, investor, every staff role, Admin) has native screens with the website's words, images, buttons, design kit, animations and workflows; nothing opens the website in a browser. Shared once: page words in web/src/features/site-pages/copy.ts, design tokens in web/src/features/design/tokens.ts (checked against tokens.css by the app's npm run check), data through the mobile API (web/src/server/mobile). Public pages are blocks from the content route drawn by apps/carmacars-native/src/ui/page.tsx. Parity map: docs/apps/parity.md.

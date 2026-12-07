@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { money } from '@/lib/format';
 import { getFacts } from '@/lib/site';
 
-// The cancellation policy with its worked examples, for the page (/cancellation-policy) and the app (REQ-842).
+// The cancellation policy with its worked examples, for the page (/cancellation-policy) and the app (REQ-844).
 // Worked examples are computed by the cancellation rule itself (public.calc_cancellation).
 async function example(label: string, bookedH: number, receivedH: number, startH: number, paid: number) {
   const t0 = Date.UTC(2026, 10, 2, 15); const iso = (h: number) => new Date(t0 + h * 3600e3).toISOString();
