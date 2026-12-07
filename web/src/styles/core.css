@@ -884,3 +884,13 @@ td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
 @keyframes launch-turn { 0% { transform: rotate(-70deg) scale(.7); opacity: 0; } 40% { opacity: 1; } 100% { transform: rotate(0) scale(1); opacity: 1; } }
 .launch[data-out] { opacity: 0; transition: opacity 300ms var(--ease); pointer-events: none; }
 dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index: 60; box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25); } /* REQ-598: the gallery's box sits at the bottom, not modal */
+
+/* REQ-830 compact cookie bar: one short line, OK first, opt-out a small text link */
+.cookie--compact { padding: var(--s-2) var(--s-3); gap: var(--s-1) var(--s-3); max-width: 30rem; border-left-width: 3px; }
+.cookie--compact .cookie__line { -webkit-line-clamp: 2; font-size: 0.8125rem; line-height: 1.35; }
+.cookie--compact .cookie__accept { min-height: 40px; font-size: 0.9375rem; }
+.cookie--compact .cookie__more { text-align: left; }
+.cookie--notice .btn--sm { min-height: 36px; padding-inline: var(--s-5); }
+.cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
+@media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
+.cookie-chip { position: fixed; z-index: 90; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: 999px; padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
