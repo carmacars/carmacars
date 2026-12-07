@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { color, motion, radius, space, TOUCH, type } from '@/theme';
+import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 
-// The app's own controls: plain native views in the brand's red, black and white. Every control is at least 48 high,
+// The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
+// a soft shadow, bordered chips black when chosen, status badges as words; REQ-842). Every control is at least 48 high,
 // carries its role and state for VoiceOver and TalkBack, and moves only when the phone allows motion.
 
 /** True when the phone asks for reduced motion (Settings > Accessibility). */
@@ -146,7 +147,7 @@ export function Chip({ label, on, onPress, testID }: { label: string; on: boolea
 export function Check({ label, on, onChange, error, testID }: { label: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={s.check}>
-      <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Text style={{ color: color.white, fontWeight: '800' }}>✓</Text> : null}</View>
+      <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Text style={{ color: color.white, fontFamily: font.displayHeavy }}>✓</Text> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
@@ -160,12 +161,12 @@ export const Line = () => <View style={{ height: StyleSheet.hairlineWidth, backg
 export const Pair = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 5 }}>
     <Text style={[type.body, { color: color.muted, flexShrink: 1 }]}>{k}</Text>
-    <Text style={[type.body, { color: color.ink, fontWeight: strong ? '800' : '500', textAlign: 'right', flexShrink: 1, fontVariant: ['tabular-nums'] }]}>{v}</Text>
+    <Text style={[type.body, { color: color.ink, fontFamily: strong ? font.displayHeavy : font.medium, textAlign: 'right', flexShrink: 1, fontVariant: ['tabular-nums'] }]}>{v}</Text>
   </View>
 );
 export const Badge = ({ label, tone = 'dark' }: { label: string; tone?: 'dark' | 'red' | 'ok' | 'muted' }) => (
   <View style={[s.badge, { backgroundColor: tone === 'red' ? color.red : tone === 'ok' ? color.ok : tone === 'muted' ? color.line : color.black }]}>
-    <Text style={{ fontSize: 12, fontWeight: '700', color: tone === 'muted' ? color.ink : color.white }}>{label}</Text>
+    <Text style={{ fontSize: 12, fontFamily: font.semi, color: tone === 'muted' ? color.ink : color.white }}>{label}</Text>
   </View>
 );
 /** r49 (reel 10): loading is a skeleton in the shape of what is coming (lines, or car cards with their photo), gently
@@ -210,9 +211,9 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   pad: { padding: space.lg, paddingBottom: space.xxl },
   footer: { padding: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
-  button: { minHeight: TOUCH + 4, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
-  input: { minHeight: TOUCH + 2, borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
-  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md },
+  button: { minHeight: TOUCH + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
+  input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
   notice: { borderRadius: radius.md, padding: space.md, marginBottom: space.md },
   chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },

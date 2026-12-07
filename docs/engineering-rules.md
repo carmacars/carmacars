@@ -51,6 +51,7 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 | Fake adapters (payments, email, phone) load only where they are used, by a dynamic `import()`, so they never reach the production Worker. | Review |
 | Keep components small enough to read: a file over about 600 lines is split by screen or section when it is next changed. | Review |
 | Commits are one change each, with a message that says what and why; no unrelated refactor inside a fix. | Review |
+| APP+WEB (REQ-842, Dec 7): a change to a page or a portal screen changes the native app (apps/carmacars-native) in the same branch, and the words live once (web/src/features/site-pages/copy.ts or the mobile API) for both. The app never opens the website for a screen it should have. | docs/apps/parity.md, review |
 
 ## Tests
 

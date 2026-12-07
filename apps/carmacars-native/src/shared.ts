@@ -4,6 +4,7 @@
 //   the angles of a check-in and the odometer, fuel and selfie reading   web/src/features/handover
 //   notification preferences: the page's words and sums (r48)   web/src/features/notifications/prefs.ts
 //   the live map: Location on the live map, its words and the good-fix rule (r48)   web/src/features/live-map/people.ts
+//   the design tokens (colours, corners, spaces, type sizes; REQ-842)   web/src/features/design/tokens.ts
 // Those files import nothing, so the bundler (metro.config.js), TypeScript and the unit tests all read them as they are.
 export * from '../../../web/src/features/mobile-api/contract.ts';
 export { parse, ShapeError, type Shape } from '../../../web/src/features/mobile-api/shape.ts';
@@ -12,3 +13,4 @@ export { ANGLES, angleLabel, anglesDone } from '../../../web/src/features/handov
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
+export { COLOR, FONT_SIZE, FONTS, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';

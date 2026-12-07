@@ -2,8 +2,10 @@
 // besides the shared types.
 import type { Roles } from '../shared.ts';
 
-export type Tab = 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'profile';
-export const TAB_LABEL: Record<Tab, string> = { explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', profile: 'Profile' };
+export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'more' | 'profile';
+export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', more: 'More', profile: 'Account' };
+/** At most five tabs, as on every phone app; the rest sits in More or Account. */
+const MAX_TABS = 5;
 
 export function holdsSales(r: Roles): boolean {
   const fns = r.va_functions ?? [];
@@ -12,17 +14,19 @@ export function holdsSales(r: Roles): boolean {
 /** The tabs, in order. Signed out: the cars and the profile (where sign-in is). Staff who are held (onboarding, the
  *  academy, the agreement, or locked) get no work tabs: the site finishes those steps. */
 export function tabsFor(r: Roles | null): Tab[] {
-  if (!r) return ['explore', 'profile'];
+  if (!r) return ['home', 'explore', 'more', 'profile'];
   const held = !!(r.onboarding_locked || r.academy_locked || r.agreement_locked || r.inactive_locked);
   const t: Tab[] = [];
   if (r.field && !held) t.push('field');
   if ((r.va || r.field || r.admin) && !held) t.push('inbox');
   if (holdsSales(r) && !held) t.push('leads');
   if (r.owner) t.push('owner');
+  // REQ-842: renters open on the website's home page; staff and owners open on their work
+  if (!t.length) t.push('home');
   t.push('explore');
   if (r.renter || (!r.staff && !r.owner && !r.admin)) t.push('trips');
-  t.push('profile');
-  return t;
+  if (t.length < MAX_TABS - 1) t.push('more');
+  return [...t.slice(0, MAX_TABS - 1), 'profile'];
 }
 /** Where the app opens for this person. */
 export const homeTab = (r: Roles | null): Tab => tabsFor(r)[0]!;

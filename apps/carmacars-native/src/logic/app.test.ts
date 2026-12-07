@@ -20,11 +20,16 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/owner/statements/ST-1029'), screen('/owner/statement/ST-1029'));
   assert.deepEqual(targetFor('carmacars://account'), screen('/trips'));
   assert.deepEqual(targetFor('https://carmacars.ca/'), screen('/'));
+  // REQ-842: the public pages and deals open as native screens; /cars keeps valid dates only
+  assert.deepEqual(targetFor('/terms'), screen('/info/terms'));
+  assert.deepEqual(targetFor('https://carmacars.ca/contact#form'), screen('/info/contact'));
+  assert.deepEqual(targetFor('/deals/boxing-day'), screen('/deal/boxing-day'));
+  assert.deepEqual(targetFor('/cars?from=2026-12-20&to=2026-12-22'), screen('/cars?from=2026-12-20&to=2026-12-22'));
+  assert.deepEqual(targetFor('/cars?from=x&to=y'), screen('/cars'));
 });
 test('links: every other page of the site opens in the in-app browser, with its query', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'web', path: '/admin/bookings?status=on_rent' });
   assert.deepEqual(targetFor('/account/bookings/CC-1042/cancel'), { kind: 'web', path: '/account/bookings/CC-1042/cancel' });
-  assert.deepEqual(targetFor('/terms'), { kind: 'web', path: '/terms' });
   assert.deepEqual(targetFor('/account/profile'), { kind: 'web', path: '/account/profile' });
   assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
 });
