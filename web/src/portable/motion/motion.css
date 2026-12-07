@@ -28,8 +28,6 @@
   html:not([data-motion="reduced"]) [data-mo-saved]::before { animation: mo-tick var(--mo-slow) var(--mo-spring) both; }
   /* tabs: the sliding pill (runtime) */
   html:not([data-motion="reduced"]) [data-mo-tabs="on"]:not([data-mo-tabs-still])::before { transition: transform var(--mo-base) var(--mo-ease), width var(--mo-base) var(--mo-ease), height var(--mo-base) var(--mo-ease); }
-  /* toasts slide in */
-  html:not([data-motion="reduced"]) :where(.mo-toast, .toast) { animation: mo-toast-in var(--mo-slow) var(--mo-ease-out) backwards; }
   /* lists stagger in (runtime sets --mo-i) */
   html:not([data-motion="reduced"]) .mo-stagger-in { animation: mo-rise var(--mo-slow) var(--mo-ease-out) backwards; animation-delay: calc(var(--mo-i, 0) * var(--mo-stagger)); }
   /* skeleton to content */
@@ -97,7 +95,6 @@ html[data-mo-draw="play"] .mo-draw__fill { opacity: 0; animation: mo-fade var(--
 @keyframes mo-pop { 0% { scale: 0.82; } 100% { scale: 1; } }
 @keyframes mo-tick { from { scale: 0.4; opacity: 0; } }
 @keyframes mo-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes mo-toast-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes mo-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mo-drive-out { 0% { transform: none; } 18% { transform: translateX(3%); } 100% { transform: translate(-125%, -1.5%); } }

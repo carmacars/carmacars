@@ -1,4 +1,5 @@
 'use client';
+import { showPill } from '@/lib/pill';
 import '@/styles/app-shell.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -19,7 +20,6 @@ import { BrandMark } from '@/components/BrandMark';
 //   - a bar when the phone loses its connection (a page that cannot load shows the app's own offline screen);
 //   - an alert that arrives while the app is open shows as a banner here (Android shows none by itself in front).
 
-type Toast = { title: string; body: string; url: string | null };
 
 function go(path: string) {
   if (path === location.pathname + location.search + location.hash) return;
@@ -32,7 +32,6 @@ export default function AppShell() {
   const [lock, setLock] = useState<'off' | 'veil' | 'ask'>('off');
   const [label, setLabel] = useState('Face ID');
   const [offline, setOffline] = useState(false);
-  const [toast, setToast] = useState<Toast | null>(null);
   const awayAt = useRef<number | null>(null);
   const enabled = useRef(false);
   const unlockBtn = useRef<HTMLButtonElement | null>(null);
@@ -81,7 +80,8 @@ export default function AppShell() {
       const n = e?.notification;
       if (!n?.title) return;
       haptic('light');
-      setToast({ title: n.title, body: n.body ?? '', url: appPathOf(n.data?.url ?? null) });
+      const u = appPathOf(n.data?.url ?? null);
+      showPill({ message: n.title, detail: n.body || undefined, tone: 'info', ms: 8000, action: u ? { label: 'Open', run: () => go(u) } : undefined });
       router.refresh();
     }));
     stops.push(listen<{ token?: string }>('FirebaseMessaging', 'tokenReceived', (e) => { if (e?.token) void refreshAppToken(e.token); }));
@@ -130,25 +130,9 @@ export default function AppShell() {
     return () => { for (const n of others) n.inert = false; };
   }, [lock]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 8000);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   return (
     <>
       {offline && <div className="as-offline" role="status" data-testid="app-offline">No connection. You are seeing the last page that loaded.</div>}
-      {toast && (
-        <div className="as-toast" role="status" data-testid="app-toast">
-          <p className="as-toast__title">{toast.title}</p>
-          {toast.body && <p className="as-toast__body">{toast.body}</p>}
-          <div className="as-toast__actions">
-            {toast.url && <button type="button" className="btn btn--primary btn--sm" onClick={() => { const u = toast.url!; setToast(null); go(u); }}>Open</button>}
-            <button type="button" className="btn btn--quiet btn--sm as-toast__close" onClick={() => setToast(null)}>Close</button>
-          </div>
-        </div>
-      )}
       {lock !== 'off' && (
         <div className={`as-lock${lock === 'veil' ? ' as-lock--veil' : ''}`} data-app-lock role="dialog" aria-modal="true" aria-labelledby="as-lock-t" data-testid="app-lock">
           <div className="as-lock__in">

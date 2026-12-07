@@ -9,6 +9,7 @@
 // signature line and the check pops; review (a review sent): a ring and stars burst out from the check; tier (a new
 // Rewards tier): the ring and the check with the confetti.
 // Pure DOM (no library), so a server page plays one with <Moment kind="..."/> and an action handler calls playMoment().
+import { showPill } from '@/lib/pill';
 export type MomentKind = 'sent' | 'confirmed' | 'offer' | 'signed' | 'review' | 'tier';
 export const MOMENT_MS = 600;
 
@@ -61,25 +62,8 @@ export function playMoment(kind: MomentKind): void {
   setTimeout(() => el.remove(), MOMENT_MS + 150);
 }
 
-/** Staff and Admin: a new request came in. A toast with a pulsing dot, its words and a link; gone after a few seconds. */
+/** Staff and Admin: a new request came in. Shown in the notification pill (lib/pill.ts) with a link; gone after a few seconds. */
 export function pulseToast(title: string, href: string | null): void {
   if (typeof document === 'undefined' || !title) return;
-  let box = document.querySelector<HTMLDivElement>('.mo-toasts');
-  if (!box) {
-    box = document.createElement('div');
-    box.className = 'mo-toasts';
-    box.setAttribute('aria-live', 'polite');
-    document.body.appendChild(box);
-  }
-  const t = document.createElement(href ? 'a' : 'div');
-  t.className = 'mo-toast';
-  if (href) (t as HTMLAnchorElement).href = href;
-  const dot = document.createElement('span');
-  dot.className = 'mo-toast__dot';
-  dot.setAttribute('aria-hidden', 'true');
-  const span = document.createElement('span');
-  span.textContent = title;
-  t.append(dot, span);
-  box.appendChild(t);
-  setTimeout(() => { t.classList.add('is-out'); setTimeout(() => t.remove(), 250); }, 6000);
+  showPill({ message: title, tone: 'info', href, ms: 6000 });
 }
