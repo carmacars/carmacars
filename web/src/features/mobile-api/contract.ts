@@ -34,6 +34,8 @@ export const FIELD_ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_h
 export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
 export const OFFER_READS = ['offer_form', 'offer_preview', 'find_customers'] as const;
 export const OFFER_ACTIONS = ['offer_create', 'offer_revise'] as const;
+/** REQ-842: which website action a portal button runs: opsAct, adminAct, adminSaveRow, adminPreview, opsRead, or a named one. */
+export const PORTAL_KINDS = ['ops', 'admin', 'save', 'preview', 'opsread', 'fn'] as const;
 
 /** What a passkey prompt answers (WebAuthn's JSON form, as the phone's own passkey sheet returns it). */
 const passkeyCreated = obj({ id: b64u('the passkey', 1400), response: obj({ clientDataJSON: b64u('the passkey'), attestationObject: b64u('the passkey', 20000) }) });
@@ -170,6 +172,9 @@ export const ROUTES = {
     booking_number: opt(str({ max: 20 })), name: opt(str({ max: 120 })), key: opt(str({ max: 64 })) })),
   'sales.offerRead': send('POST', '/sales/offers/read', obj({ what: oneOf(...OFFER_READS), p: bag({ maxBytes: 20_000 }) })),
   'sales.offer': send('POST', '/sales/offers', obj({ action: oneOf(...OFFER_ACTIONS), p: bag({ maxBytes: 60_000 }) })),
+  // ---- portal pages (REQ-842): a button of a portal page runs the website's own action (the page itself: the screen route)
+  'portal.act': send('POST', '/portal/act', obj({ kind: oneOf(...PORTAL_KINDS), action: str({ re: /^[a-z_][a-zA-Z0-9_.]{1,60}$/, what: 'the step' }), p: opt(bag({ maxBytes: 60_000 })),
+    key: opt(str({ max: 200 })), extra: opt(bag({ maxBytes: 4000 })) })),
   // ---- owner
   'owner.home': get('/owner'),
   'owner.bookings': get('/owner/bookings'),

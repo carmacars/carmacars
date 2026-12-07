@@ -2,8 +2,9 @@
 // besides the shared types.
 import type { Roles } from '../shared.ts';
 
-export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'more' | 'profile';
-export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', more: 'More', profile: 'Account' };
+export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'more' | 'profile' | 'todo' | 'bookings' | 'fleet';
+export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', more: 'More', profile: 'Account',
+  todo: 'To do', bookings: 'Bookings', fleet: 'Cars' };
 /** At most five tabs, as on every phone app; the rest sits in More or Account. */
 const MAX_TABS = 5;
 
@@ -16,6 +17,9 @@ export function holdsSales(r: Roles): boolean {
 export function tabsFor(r: Roles | null): Tab[] {
   if (!r) return ['home', 'explore', 'more', 'profile'];
   const held = !!(r.onboarding_locked || r.academy_locked || r.agreement_locked || r.inactive_locked);
+  // REQ-842 slice 2: an Admin works the whole business from the app, as from /admin: To do, Bookings, Cars, Inbox and
+  // More (every other Admin page, the public pages and Account)
+  if (r.admin && !held) return ['todo', 'bookings', 'fleet', 'inbox', 'more'];
   const t: Tab[] = [];
   if (r.field && !held) t.push('field');
   if ((r.va || r.field || r.admin) && !held) t.push('inbox');
