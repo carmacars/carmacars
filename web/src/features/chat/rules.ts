@@ -3,7 +3,7 @@
 // busy server model can never leave a visitor waiting. Every price still comes from the database's pricing functions through the
 // same tools, and every reply still passes checkReply (guardrails.ts). A message no rule understands is handed to a person.
 import { carByCode, carsNamed, codesIn, CONTACT_ASK, type AgentInput, type ChatFacts, type FleetCar, type QuoteResult, type SearchRow, type Step, type Turn } from './agent.ts';
-import { money } from './guardrails.ts';
+import { money, needsPerson } from './guardrails.ts';
 
 export interface ToolState {
   quote?: { car: FleetCar; q: QuoteResult; from: string; to: string };
@@ -187,6 +187,7 @@ export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): S
     return { action: 'reply', reply: `Free from ${from} to ${to}: ${list}${rows.length > 4 ? `; and ${rows.length - 4} more` : ''}. These are estimates, not final prices. Tell me which car you want and I can start a booking request (it is not a booking).` };
   }
 
+  if (needsPerson(text)) return { action: 'handoff', reason: 'a question the rules do not cover', retry: true, reply: 'A team member will answer that.' };
   const lastBody = lastAi(input.history)?.body ?? '';
   const offered = /start a booking request|booking request/i.test(lastBody);
   const wantsBook = BOOK.test(text) || (offered && YES.test(text)) || (offered && !!contactIn(text).email);

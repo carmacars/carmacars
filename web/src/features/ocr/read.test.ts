@@ -45,3 +45,9 @@ test('a receipt counts only when its amounts add up and a date and vendor were r
   assert.equal(receiptAccepted(receiptFromOcr('ESSO\n2026-12-05\nSUBTOTAL 60.00\nHST 7.80\nTOTAL 99.80'), ctx), false);
   assert.equal(receiptAccepted(receiptFromOcr('blurry'), ctx), false);
 });
+
+test('OCR look-alikes: a $ for the S of a licence number is mapped, a total that does not match its lines is refused', () => {
+  assert.equal(ontarioLicenceFromOcr('$1234-56780-50315\nSMITH,\nJANE ANNE\n2005/03/15\n2029/03/15')?.licence_number, 'S1234-56780-50315');
+  const ctx = { cars: [], categories: [], today: '2026-12-07' };
+  assert.equal(receiptAccepted(receiptFromOcr('ESSO\n2026-12-05\nSUBTOTA 60 00\nHST 7.80\nTOTAL 99.80'), ctx), false);
+});

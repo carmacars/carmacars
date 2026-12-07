@@ -72,3 +72,16 @@ describe('chat in plain code', () => {
     assert.ok(b.handoff?.escalation);
   });
 });
+
+describe('real visitor questions (Nov 14 to Dec 6) the assistant must hand to a person, never half-answer', () => {
+  const toStaff = [
+    'I have German Nummer', 'i’m flying into toronto from the US. can i rent a car in toronto?',
+    'is unlimited mileage included and can I take it to Montreal, Quebec? what is the total price?',
+    'I want to rent a car in Ottawa and drop it off in Toronto.', 'Send location and address numbers', 'I am waiting for confirmation',
+    'my South Korean card keeps getting declined', 'How much is a deposit and can I rent a car if I’m 17 with a valid g2', 'Extra insurance for 19 yo'
+  ];
+  for (const t of toStaff) it(`hands over: ${t.slice(0, 50)}`, async () => {
+    const r = await runAgent(deps(), { history: [], text: t });
+    assert.equal(r.reply, undefined);
+  });
+});

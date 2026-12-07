@@ -35,7 +35,10 @@ const title = (s: string) => s.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, a
  *  three agreeing is strong proof the text was read right. Returns the fields (names title-cased) or null. */
 export function ontarioLicenceFromOcr(text: string): LicenceFields | null {
   const t = text.toUpperCase().replace(/[|]/g, '1');
-  const num = ontarioFormat(t.match(/[A-Z]\s?\d{4}[\s-]?\d{5}[\s-]?\d{5}/)?.[0]?.replace(/\s/g, ''));
+  // OCR often reads the letter as a look-alike ($ for S, 5 for S, 0 for O, 8 for B, 1 for I): mapped here, and the letter must
+  // still equal the family name's first letter (ontarioCheck below), so a wrong guess is refused
+  const found = t.match(/[A-Z$5801]\s?\d{4}[\s-]?\d{5}[\s-]?\d{5}/)?.[0]?.replace(/\s/g, '');
+  const num = ontarioFormat(found ? found.replace(/^[$5801]/, (c) => ({ $: 'S', 5: 'S', 0: 'O', 8: 'B', 1: 'I' } as Record<string, string>)[c]!) : null);
   if (!num) return null;
   const dates = [...t.matchAll(/\b(\d{4})[\s/.-](\d{2})[\s/.-](\d{2})\b/g)].map((m) => MONTHDAY(m[1]!, m[2]!, m[3]!)).filter((d): d is string => !!d);
   const dobDigits = num.replace(/-/g, '').slice(9);
@@ -128,5 +131,8 @@ export function receiptFromOcr(text: string): Record<string, unknown> {
 export function receiptAccepted(raw: Record<string, unknown>, ctx: { cars: ReceiptCar[]; categories: string[]; today: string }): boolean {
   const r = normalizeReceipt(raw, ctx);
   const bad = r.problems.some((p) => /add up|No amount|No date|ahead of today|more than the amount/.test(p));
-  return raw.total != null && raw.date != null && raw.vendor != null && !bad && !r.problems.some((p) => /No tax/.test(p));
+  // subtotal, tax and total must all be read and add up to the cent: a misread line is never repaired by the others
+  const n = (v: unknown) => (typeof v === 'number' ? v : NaN);
+  const adds = Math.abs(n(raw.subtotal) + n(raw.tax) - n(raw.total)) < 0.005;
+  return adds && raw.date != null && raw.vendor != null && !bad;
 }

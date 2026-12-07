@@ -9,11 +9,16 @@ const ESCALATE: Array<[Escalation, RegExp]> = [
   // 0370: not "a person" or "manager" alone ("a car for a person under 25" is a question for the assistant)
   ['person', /\b(human|real person|an agent|live agent|representative|someone real|(talk|chat) (to|with) (someone|somebody|staff|a person|a human|an agent|a manager|the manager)|speak (to|with) (someone|somebody|a person|staff|a human|an agent|a manager|the manager)|call me|your manager)\b/i],
   ['damage', /\b(accident|crash(ed)?|collision|damaged?|dent(ed)?|scratch(ed)?|broke down|breakdown|tow(ed)?|stolen|theft|police|injur(y|ed)|hit (a|another|my))\b/i],
-  ['payment', /\b(was charged|been charged|double charged|charged twice|overcharg\w*|refunds?|chargeback|dispute|payment (failed|didn'?t go|declined|issue|problem)|card (was )?declined|charge on my card|my deposit (back|was|hasn'?t|has not))\b/i],
+  ['payment', /\b(was charged|been charged|double charged|charged twice|overcharg\w*|refunds?|chargeback|dispute|payment (failed|didn'?t go|declined|issue|problem)|card (was |keeps |keeps getting |is |got )?declin\w*|declin(ed|ing)|charge on my card|my deposit (back|was|hasn'?t|has not))\b/i],
   ['complaint', /\b(complain\w*|terrible|awful|scam|ripped off|furious|angry|unacceptable|worst|disgusting|rude|never again|very disappointed)\b/i],
   ['insurance', /\b(insurance|insured|insurer|coverage|cover me|covered)\b/i],
   ['legal', /\b(lawyer|legal (advice|action|question|issue|problem)|sue|lawsuit|court|liabilit(y|ies)|liable)\b/i]
 ];
+
+/** Questions the assistant has no rule for (other provinces, one-way, licences from elsewhere, under 18, long terms): a person answers
+ *  them, never a half answer from the FAQ, a price or a car list (REQ-835). */
+const OUT_OF_SCOPE = /\b(unlimited|mileage|kilomet\w*|outside (of )?(the )?(city|toronto|ontario|canada|gta)|montreal|quebec|ottawa|vancouver|calgary|new york|nyc|border|one[- ]way|drop(ping)?( it| the car)? off (in|at)|different (city|location)|us licen[sc]e|american|usa|u\.s\.|international|foreign|out of province|from the (us|states|united states)|g2|g1|n1|learner|lease|monthly|long[- ]term|uber|lyft|winter tires?|snow tires?|child seat|baby seat|gps|roadside|toll|407|ticket|fine|under 18|(i'?m|i am|im) 1[0-7]|\b1[0-7] ?(yo|y\/o|years? old))\b/i;
+export const needsPerson = (text: string) => OUT_OF_SCOPE.test(text);
 
 export const ESCALATION_WORDS: Record<Escalation, string> = {
   person: 'asked for a person', damage: 'damage, an accident or a breakdown', payment: 'a payment, charge or refund',
