@@ -80,7 +80,7 @@ export interface CancelView {
 export interface ChangeView {
   number: string; mode: 'answer' | 'ask' | 'asked' | 'none';
   answer: { kicker: string; reason: string | null; accept_by: string | null; open: boolean; rows: Array<{ label: string; before: string; after: string }>; money: string;
-    blocks: Array<{ t: string; text?: string; items?: string[]; head?: string[]; rows?: unknown[] }>; pay_line: string; legal_name: string; signed_unpaid: boolean; request_id: string; stamp: string; statement: string } | null;
+    blocks: Array<{ t: string; text?: string; items?: string[]; head?: string[]; rows?: unknown[] }>; pay_line: string; legal_name: string; signed_unpaid: boolean; request_id: string; stamp: string; statement: string; consents: Record<string, string> } | null;
   ask: { pickup_date: string; pickup_time: string; return_date: string; return_time: string } | null;
 }
 

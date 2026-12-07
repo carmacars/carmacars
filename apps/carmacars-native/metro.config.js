@@ -6,6 +6,6 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const web = path.resolve(__dirname, '../../web/src/features');
 const config = getDefaultConfig(__dirname);
-config.watchFolders = [...(config.watchFolders ?? []), ...['mobile-api', 'vin', 'handover', 'notifications', 'live-map', 'design', 'walkthrough', 'money', 'rideshare', 'reviews'].map((d) => path.join(web, d)), path.resolve(__dirname, '../../web/src/components/portal-ui')];
+config.watchFolders = [...(config.watchFolders ?? []), ...['mobile-api', 'vin', 'handover', 'notifications', 'live-map', 'design', 'walkthrough', 'money', 'rideshare', 'reviews'].map((d) => path.join(web, d)), path.resolve(__dirname, '../../web/src/components/portal-ui'), path.resolve(__dirname, '../../web/src/lib')];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;

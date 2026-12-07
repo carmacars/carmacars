@@ -5,6 +5,7 @@ import { torontoParts } from '@/lib/dates';
 import { getFacts, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
 import { amendmentBlocks, AMENDMENT_STATEMENT, moneyLine } from '@/features/agreement/amendment';
+import { CONSENTS } from '@/features/agreement/extra';
 import { carName, offerChanges } from '@/features/portal/status';
 import { placeText } from '@/features/portal/Blocks';
 import { ourPlace } from '@/features/portal/our-place';
@@ -81,7 +82,7 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
     cardOff ? ['Deposit (refundable)', `${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way`]
       : ['Deposit (on the day of pickup)', `${money(o.deposit_cents)}${offlineDeposit ? `; ${money(offlineDeposit)} by e-Transfer, cash or debit` : debitDeposit ? `; ${money(debitDeposit)} with a debit or prepaid card` : ''}`],
     ...(cardOff ? [['How you pay', 'By Interac e-Transfer after you accept and sign: the email, the message and the exact amounts are on the next page'] as [string, string]] : []),
-    ['Kilometres', b.km_allowance_total ? `${b.km_allowance_total} km included, then ${c$(b.overage_cents_per_km)} per km` : '']
+    ['Kilometres', b.km_allowance_total ? `${b.km_allowance_total} km included, then ${c$(b.overage_cents_per_km ?? 0)} per km` : '']
   ];
   return { ...base, open: true, closed: null, version: o.version, expires_at: o.expires_at,
     title: `Your offer for the ${o.vehicle ? `${o.vehicle.year ? `${o.vehicle.year} ` : ''}${o.vehicle.make} ${o.vehicle.model}` : carName(b)}`, message: o.message,
@@ -113,7 +114,7 @@ export async function changeView(user: SessionUser, b: MyBooking): Promise<Chang
       rows: f.rows, money: d > 0 ? `Extra to pay: ${c$(d)} (HST included)` : d < 0 ? `Back to you: ${c$(-d)} (HST included)` : 'The price stays the same.',
       blocks: amendmentBlocks(f) as NonNullable<ChangeView['answer']>['blocks'],
       pay_line: moneyLine(f).replace(/\*\*/g, ''), legal_name: f.renter.legal_name, signed_unpaid: f.amendment?.status === 'signed' && f.change.status !== 'applied',
-      request_id: waiting.id, stamp: `${d}:${f.change.accept_by ?? ''}:${(f.change.after?.total_cents as number | undefined) ?? ''}`, statement: AMENDMENT_STATEMENT } };
+      request_id: waiting.id, stamp: `${d}:${f.change.accept_by ?? ''}:${(f.change.after?.total_cents as number | undefined) ?? ''}`, statement: AMENDMENT_STATEMENT, consents: { ...CONSENTS } } };
   }
   if (b.status !== 'confirmed') return { number: b.booking_number, mode: 'none', answer: null, ask: null };
   const p = torontoParts(b.pickup_at), r = torontoParts(b.return_at);

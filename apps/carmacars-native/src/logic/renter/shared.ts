@@ -7,5 +7,6 @@ export { amountFor, coversFor, etransferParts, withTip } from '../../../../../we
 export { RIDESHARE_PLATFORMS, rideshareProblem, type RidesharePlatform } from '../../../../../web/src/features/rideshare/model.ts';
 export { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked } from '../../../../../web/src/features/reviews/draft.ts';
 export { coversWords } from '../../../../../web/src/features/money/etransfer.ts';
+export { torontoInstant } from '../../../../../web/src/lib/dates.ts';
 export { span } from '../../../../../web/src/components/portal-ui/time.ts';
 export type * from '../../../../../web/src/features/mobile-api/renter-views.ts';

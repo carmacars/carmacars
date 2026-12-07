@@ -7,6 +7,7 @@ import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Row, Screen, Smal
 import { WhenField } from '@/ui/inputs';
 import { Dl, PriceLines, Section, Timer, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
+import { torontoInstant } from '@/logic/renter/shared';
 
 // Review the offer (the site's /account/bookings/[number]/offer): the version, what changed, the trip, the price, the
 // time left and the rule that an offer does not hold the car; then approve (the licence first), ask for a change or decline.
@@ -42,7 +43,7 @@ export default function Offer() {
           </Row>
           {reopen.error ? <Notice tone="bad">{reopen.error}</Notice> : null}
           <Button label={reopen.busy ? 'Sending' : 'Ask to reopen this offer'} busy={!!reopen.busy} testID="ask-reopen-send"
-            onPress={() => void reopen.act('reopen', () => api.call('renter.reopen', { params: { number }, body: { pickup: day ? new Date(`${day}T${time || '10:00'}:00`).toISOString() : undefined } })).then((r) => { if (r.ok) setReopened(true); })} />
+            onPress={() => void reopen.act('reopen', () => api.call('renter.reopen', { params: { number }, body: { pickup: day ? torontoInstant(day, time || '10:00') : undefined } })).then((r) => { if (r.ok) setReopened(true); })} />
         </>)) : null}
         {back}
       </Section>
