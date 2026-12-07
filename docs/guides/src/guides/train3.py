@@ -68,9 +68,35 @@ def _partners(g, admin):
         ])
 
 
+def _agents(g, admin):
+    if admin:
+        g.chapter('Role agents',
+                  'Agents answer chat escalations and auto-reply hand-offs for the role their words name, and take jobs staff send them. They are off until you switch them on.',
+                  blurb='Switch an agent on, give it instructions, and read what it did.')
+        g.steps([
+            f'Open {P("Settings", "Portals", "Agents")}. The cards are {B("Ask an agent")}, {B("The agents")} and {B("Every request")}.',
+            f'Each agent shows On or Off. Choose its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
+            f'Tick {B("Switched on")} and press {B("Save")}. The box stays disabled until the agent has passed its academy: the quiz of its role\'s path, up to 3 tries a section.',
+            f'Under {B("Every request")} open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
+        ])
+        g.warn('Money, settings, staff and accepting an offer are in no agent\'s role. Each agent runs on its own Admin account and key, so keep the key private.')
+    else:
+        g.chapter('Ask an agent',
+                  'An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.',
+                  blurb='Send a job to an agent and read its answer.')
+        g.steps([
+            f'Open {P("To do", "Ask an agent")}.',
+            f'Choose {B("Which agent")}. Type {B("What should it do")} and the details (booking number, name, what you already tried).',
+            f'Press {B("Send to the agent")}. It shows under {B("Your requests")} as Waiting, Working, Done, Needs a person, Failed or Cancelled.',
+            'When it answers you get the notice "An agent answered: ...".',
+        ])
+        g.warn('An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.')
+
+
 def admin(g):
     _meetings(g, True)
     _partners(g, True)
+    _agents(g, True)
     _payouts(g, True)
 
     g.chapter('Practice runs in the academy',
@@ -152,6 +178,7 @@ def owner(g):
 def va(g):
     _meetings(g, False)
     _partners(g, False)
+    _agents(g, False)
     _payouts(g, False)
     _practice(g, 'Customer service, Sales, Fleet, Finance and Growth')
 

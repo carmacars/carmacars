@@ -41021,6 +41021,7 @@ export type Database = {
       server_ai_local_status: { Args: { p: Json }; Returns: Json };
       server_ai_routes: { Args: never; Returns: Json };
       server_ai_served: { Args: { p: Json }; Returns: undefined };
+      server_ai_spend: { Args: never; Returns: Json };
       server_ai_video_purged: { Args: { p_ids: string[] }; Returns: number };
       server_ai_video_purged_pre2680: { Args: { p_ids: string[] }; Returns: number };
       server_airwallex_dispute_event: { Args: { p: Json }; Returns: Json };

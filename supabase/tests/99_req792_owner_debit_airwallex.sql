@@ -11,6 +11,7 @@ select test.mk_owner('r792_n');
 select test.mk_vehicle('R792N', 'r792_n', 'managed', 45000, 2500, 3500, date '2026-08-01');
 create temp table r792_now as select ((app.today() + time '10:00') at time zone 'America/Toronto') as t;
 update program_settings set owner_debit_enabled = true where not owner_debit_enabled;
+update program_settings set owner_debit_run_hour = 0;  -- the plan is due from the run hour: never depend on the clock hour of the run
 
 select app.record_owner_payment_method(test.id('owner:r792_a'), null, jsonb_build_object('kind', 'pre_authorized_debit', 'brand_or_bank', 'Test Bank',
   'last4', '6789', 'processor_customer_id', 'cus_r792_a', 'processor_method_id', 'cst_r792_a', 'processor_mandate_id', 'cst_r792_a'));
