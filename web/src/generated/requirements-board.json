@@ -7878,5 +7878,15 @@
   "done_when": "a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.",
   "reason": "",
   "test": ""
+ },
+ {
+  "id": "REQ-845",
+  "title": "Pull down on a list to reveal actions (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 08:15 UTC, Abbas sent only the link https://www.instagram.com/p/DgRqoGtk8qH/ (60fps.design, \"1 gesture. 10 different responses\": pulling down on a list runs different actions in 10 iOS apps, for example new task in Clear, search in Bear). Coordinator read it as \"build our own version of this\", as with the earlier reel link.",
+  "done_when": "PullActions is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.",
+  "reason": "",
+  "test": ""
  }
 ]

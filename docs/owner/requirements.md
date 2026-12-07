@@ -7566,3 +7566,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
 - Done when: migrations 6264 and 6265 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.
+
+## Added Dec 7 (pull-down gesture, Instagram link)
+### REQ-845 Pull down on a list to reveal actions (Dec 7 2026)
+- Status: in progress
+- Asked: Dec 7 2026 08:15 UTC, Abbas sent only the link https://www.instagram.com/p/DgRqoGtk8qH/ (60fps.design, "1 gesture. 10 different responses": pulling down on a list runs different actions in 10 iOS apps, for example new task in Clear, search in Bear). Coordinator read it as "build our own version of this", as with the earlier reel link.
+- Owner: one shared PullActions component (build-once rule), spec at /mnt/project-files/pull-down-actions/spec.md
+- Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
+- Proof: none yet
+- Done when: PullActions is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
+- Test: GAP
