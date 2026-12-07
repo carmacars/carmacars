@@ -79,6 +79,7 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
   }, [notice, show, w]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (path !== firstPath.current && show) { firstPath.current = path; if (notice) setShow(false); else { setShow(false); setChip(true); } }
   }, [path, show, notice]);
 
