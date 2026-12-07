@@ -1,11 +1,10 @@
-// REQ-836 (Abbas, Dec 7): the site's AI runs on a paid API, not the server's CPU. One adapter for any provider that speaks
+// REQ-836 (Abbas, Dec 7): the site's AI runs on a paid API; the server's own model was removed. One adapter for any provider that speaks
 // the OpenAI Chat Completions shape (Cloudflare Workers AI's /ai/v1, Moonshot's Kimi, OpenRouter, a local Ollama too): the
 // provider and the models are settings (AI_API_BASE, AI_API_KEY, AI_TEXT_MODEL, AI_VISION_MODEL, AI_STT_MODEL), never code,
 // so switching provider is a settings change. Calls wait in a shared lane (queue.ts): people first, a breaker while the
 // API is down. Every failure is an answer, never a throw. Pure (fetch is passed in): the unit tests run it against a stand-in.
 
 import { createLane } from './queue.ts';
-import type { ChatOut, OllamaChat } from './ollama.ts';
 import type { GenerateRequest, GenerateResult, TextGenerator } from '../llm/types.ts';
 import type { VisionModel, VisionRequest, VisionResult } from '../vision/types.ts';
 import type { Transcriber, TranscribeRequest, TranscribeResult } from '../transcribe/types.ts';
@@ -14,6 +13,26 @@ import { priorityOf } from './queue.ts';
 import { TASK_PURPOSE } from './purposes.ts';
 
 type Fetch = typeof fetch;
+import type { Priority } from './queue.ts';
+
+export type ChatFail = { ok: false; reason: 'timeout' | 'unavailable' | 'invalid_output'; message: string };
+export type ChatOut = { ok: true; content: string; promptTokens: number; outputTokens: number; model: string } | ChatFail;
+
+/** One chat turn: a system prompt and one user message (with images for a vision model), or a conversation (turns). */
+export interface ChatIn {
+  system: string;
+  user: string;
+  /** a conversation instead of one user message (the staff assistant): the earlier turns, the last one the newest */
+  turns?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  /** images as base64 or data URLs */
+  images?: string[];
+  /** a JSON schema to enforce, or 'json' */
+  format: Record<string, unknown> | 'json';
+  maxTokens: number;
+  temperature: number;
+  /** Waits in the API lane behind earlier calls, people first; without it the call runs at once (tests). */
+  priority?: Priority;
+}
 
 export interface ApiConf {
   /** the OpenAI-compatible base, ending before /chat/completions */
@@ -62,13 +81,13 @@ const RETRY_WAIT_MS = Number(process.env.AI_API_RETRY_WAIT_MS) || 5_000;
 const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((done) => { const t = setTimeout(done, ms); signal?.addEventListener('abort', () => { clearTimeout(t); done(); }, { once: true }); });
 
 /** One chat turn on the API. A schema the provider refuses (a 400) is asked again without one; the prompt asks for JSON anyway. */
-export function apiChat(conf: ApiConf, model: string, c: OllamaChat, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
+export function apiChat(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
   const go = (signal?: AbortSignal) => apiNow(conf, model, c, timeoutMs, f, signal);
   if (!c.priority) return go();
   return apiLane.run(c.priority, go, (message): ChatOut => ({ ok: false, reason: 'unavailable', message }));
 }
 
-async function apiNow(conf: ApiConf, model: string, c: OllamaChat, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut> {
+async function apiNow(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut> {
   const tries = c.priority === 'person' ? 6 : 3;
   let r = await apiOnce(conf, model, c, timeoutMs, f, signal);
   for (let i = 1; i < tries && !r.ok && 'busy' in r && !signal?.aborted; i++) { await sleep(RETRY_WAIT_MS * i, signal); r = await apiOnce(conf, model, c, timeoutMs, f, signal); }
@@ -78,7 +97,7 @@ async function apiNow(conf: ApiConf, model: string, c: OllamaChat, timeoutMs: nu
 
 type Busy = { ok: false; reason: 'unavailable'; message: string; busy: true };
 
-async function apiOnce(conf: ApiConf, model: string, c: OllamaChat, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut | Busy> {
+async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut | Busy> {
   const name = conf.provider === 'workers_ai' ? 'Workers AI' : 'The AI API';
   const tag = `${conf.provider}:${model}`;
   const user = c.images?.length

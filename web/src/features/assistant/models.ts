@@ -1,10 +1,8 @@
-// The staff assistant's model, behind one interface (migration 0080). REQ-836: the paid AI API (api.ts), or the server's own
-// model while it is configured. A deterministic stub serves local work and the tests. Each returns one step as
+// The staff assistant's model, behind one interface (migration 0080). REQ-836: the paid AI API (api.ts). A deterministic stub serves local work and the tests. Each returns one step as
 // JSON and what it used.
 import type { ToolName } from './tools.ts';
 import { STEP_SCHEMA, type AssistantModel, type ModelResult, type Step, type Turn } from './agent.ts';
-import { ollamaChat, type ChatOut } from '../../integrations/ai/ollama.ts';
-import { apiChat, type ApiConf } from '../../integrations/ai/api.ts';
+import { apiChat, type ApiConf, type ChatOut } from '../../integrations/ai/api.ts';
 import { jsonIn } from '../../integrations/ai/json.ts';
 
 const asText = (turns: Turn[]) => turns.map((t) => ({ role: t.role, content: t.text }));
@@ -13,19 +11,6 @@ const steps = (data: unknown): Step | null => {
   const s = data as Step;
   return ['reply', 'tool', 'ask'].includes(s.action) ? s : null;
 };
-
-/** r48 part AI (3095): the staff assistant on the server's local model (Ollama, carmacars-llm): free, private, slower (CPU
- *  only, so up to 5 minutes, after the queue: a person's request goes first). The same step schema as Workers AI, through Ollama's structured outputs. No neurons. */
-export function localModel(base: string, model: string, o: { timeoutMs?: number; fetch?: typeof fetch } = {}): AssistantModel {
-  return {
-    name: 'local', service: 'local',
-    async step(system, turns): Promise<ModelResult> {
-      const r = await ollamaChat(base, model, { system, user: '', turns: asText(turns), format: STEP_SCHEMA as unknown as Record<string, unknown>, maxTokens: 400, temperature: 0.1, priority: 'person' },
-        Math.max(o.timeoutMs ?? 0, 300_000), o.fetch ?? fetch);
-      return asStep(r, `local:${model}`);
-    }
-  };
-}
 
 /** REQ-836: the staff assistant on the paid AI API, the same step schema. */
 export function apiModel(conf: ApiConf, o: { timeoutMs?: number; fetch?: typeof fetch } = {}): AssistantModel {

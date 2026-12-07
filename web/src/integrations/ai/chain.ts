@@ -4,18 +4,18 @@ import type { Transcriber, TranscribeRequest, TranscribeResult } from '../transc
 import { PERSON_PURPOSES, TASK_PURPOSE } from './purposes.ts';
 
 // REQ-836 (Dec 7, reverses REQ-732): the paid AI API (api.ts: any OpenAI-compatible provider; Workers AI today) answers
-// every AI call. The server's own model (Ollama, whisper.cpp) is asked only where it is still configured, until it is
-// removed. Every call goes through one chain so each is recorded (server_ai_served, Admin > Settings > Usage) and waits in
-// its lane (queue.ts) behind people's requests.
+// every AI call; the server's own model was removed. Every call goes through one chain so each is recorded
+// (server_ai_served, Admin > Settings > Usage), counted against the month's spend guard and waits in its lane (queue.ts)
+// behind people's requests.
 
-export type Provider = 'api' | 'local';
+export type Provider = 'api';
 
 /** Abbas, Dec 7: car and listing photo work (sorting, marks, plates, colour, checks) goes through the Gemini subscription in
  *  the CarmaCars Chrome (Admin > Listings > Gemini studio), never the paid API. */
 export const PHOTO_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'plate_detect', 'colour_read']);
 
-/** The providers a purpose is asked, in order: the API first, never for photo work. */
-export function providerOrder(purpose = ''): Provider[] { return PHOTO_PURPOSES.has(purpose) ? ['local'] : ['api', 'local']; }
+/** The providers a purpose is asked: the API, never for photo work (no AI there: the callers keep their plain fallback). */
+export function providerOrder(purpose = ''): Provider[] { return PHOTO_PURPOSES.has(purpose) ? [] : ['api']; }
 
 /** One served (or failed) call, for Admin > Settings > Usage (server_ai_served). provider 'none': no link could answer.
  *  usd: what the paid API charged for it (the spend guard adds these up). */
@@ -64,7 +64,7 @@ async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Re
 const NONE_MSG = 'No AI is connected on this host (AI_API_KEY is not set)';
 
 export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps: ChainDeps): TextGenerator {
-  const first = links.api ?? links.local;
+  const first = links.api;
   return {
     name: first?.name ?? 'fake',
     model: first?.model ?? 'none',
@@ -76,7 +76,7 @@ export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps:
 }
 
 export function chainVision(links: Partial<Record<Provider, VisionModel>>, deps: ChainDeps): VisionModel {
-  const first = links.api ?? links.local;
+  const first = links.api;
   return {
     name: first?.name ?? 'fake',
     read(req: VisionRequest, models: string[]): Promise<VisionResult> {
@@ -91,7 +91,7 @@ export function chainVision(links: Partial<Record<Provider, VisionModel>>, deps:
 }
 
 export function chainTranscriber(links: Partial<Record<Provider, Transcriber>>, deps: ChainDeps, purpose: string): Transcriber {
-  const first = links.api ?? links.local;
+  const first = links.api;
   const safe = links;
   return {
     name: first?.name ?? 'fake',
