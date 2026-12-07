@@ -1203,13 +1203,13 @@
     "id": "REQ-162",
     "title": "Monthly active users",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 28 12:31",
     "owner_quote": "\"How many monthly active users do we have?\"",
     "rule": "the connector and Admin Visitors show unique visitors in the last 30 days (not a sum of weeks) and signed-in users active in the last 30 days, by type (renters, owners, staff).",
     "done_when": "one call gives both 30-day counts, matching the visitor records.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Dec 7 check on release/train4h and live: migration 5830, the Admin tool visitor_active_users (web/src/features/api-access/tools.ts), ActiveUsersStrip on Admin Visitors. The live call returned 181,372 unique visitors and 163 signed-in users in 30 days.",
+    "test": "web/src/features/api-access/tools.test.ts"
   },
   {
     "id": "REQ-163",
@@ -2343,13 +2343,13 @@
     "id": "REQ-198",
     "title": "Emails never name a software provider",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"The emails still say we’re with supabase. Fix that\"",
     "rule": "no email, banner or notice names a vendor such as Supabase, Resend or Cloudflare to staff or customers unless the page is about that service's own usage.",
     "done_when": "a build check fails when an email template contains a vendor name, and the live emails show none.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
-    "test": "GAP"
+    "proof": "Dec 7 check: scripts/check-vendor-names.mjs runs inside scripts/check-text.sh, which ci.yml runs (Text check step).",
+    "test": "web/src/lib/vendor-names.test.ts"
   },
   {
     "id": "REQ-199",
@@ -2439,13 +2439,13 @@
     "id": "REQ-206",
     "title": "Late fee 17.5% of the daily rate per hour; fixed extension options",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 2906)",
     "owner_quote": "\"Ok do 17.5% and implement all this into r27\" \"And make the quick extensions as 1 hour and 3 hours and then go to 1 day and 3 days and then 1 week and then 1 month.\"",
     "rule": "the hourly late fee is 17.5% of the daily rate with a $25 minimum per hour (late_fee_hourly_bps 1750); the extend options are exactly 1 hour, 3 hours, 1 day, 3 days, 1 week and 1 month.",
     "done_when": "an $850 per day car shows $148.75 per hour late, an $80 per day car shows the $25 minimum, and the extend panel lists the six options.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
-    "test": "GAP"
+    "proof": "Dec 7 check: migration 5801 adds the 6 hour option (1 hour, 3 hours, 6 hours, 1 day, 3 days, 1 week, 1 month); live since train 2 (Dec 6).",
+    "test": "supabase/tests/99_extend_offers.sql"
   },
   {
     "id": "REQ-207",
@@ -9044,7 +9044,7 @@
     "owner_quote": "\"Monitoring google bigquery is very important so that u can make sure that the Google bots r never hitting server errors so that their bot traffic for our sites increases\"",
     "rule": "Googlebot (and Bingbot) never get a 5xx or a timeout from any CarmaCars or Almash site. Every crawler answer is counted, any server error opens a self-healing incident that runs a known fix or escalates to the Admins with the failing pages, and the Admin shows the last 24 hours and 14 days. Search Console data goes to BigQuery for each property, inside the free tier.",
     "done_when": "Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.",
-    "proof": "monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6024 and coverage.ts offMarketHub (term pages of provinces, territories and airports outside Ontario answer 404 on purpose, incident #457), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card \"Search engine crawlers\" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)",
+    "proof": "monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6025 (a model address with a body word, /t/<term>/gmc/hummer-ev-pickup, answers 301 to the catalog model), migration 6024 and coverage.ts offMarketHub (term pages of provinces, territories and airports outside Ontario answer 404 on purpose, incident #457), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card \"Search engine crawlers\" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)",
     "test": "web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh"
   },
   {

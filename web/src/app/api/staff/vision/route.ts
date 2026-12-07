@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal } from '@/server/door';
+import { ocrRead } from '@/integrations/ocr';
+import { receiptAccepted, receiptFromOcr } from '@/features/ocr/read';
 import { visionModel } from '@/integrations/vision';
 import { PLATE_SCHEMA, PLATE_SYSTEM, TOLL_PROMPT, TOLL_SCHEMA, TOLL_SYSTEM, platePrompt } from '@/features/tolls/vision-schema';
 import { RECEIPT_PROMPT, RECEIPT_SCHEMA, RECEIPT_SYSTEM } from '@/features/expenses/receipt-read';
@@ -36,6 +38,12 @@ async function handle(req: Request): Promise<Response> {
   if (!purpose) return NextResponse.json({ ok: false, message: 'Unknown request.' }, { status: 400 });
   if (!/^data:image\/(jpeg|png);base64,/.test(image) || image.length > MAX) {
     return NextResponse.json({ ok: false, message: 'Send a JPEG or PNG image under 3 MB.' }, { status: 400 });
+  }
+  // REQ-835: a receipt is read by the server's OCR first; it counts only when its amounts add up and a date and vendor were read
+  if (purpose === 'receipt_read') {
+    const o = await ocrRead(image, { psm: 6 });
+    const raw = o ? receiptFromOcr(o.text) : null;
+    if (raw && receiptAccepted(raw, { cars: [], categories: [], today: new Date().toISOString().slice(0, 10) })) return NextResponse.json({ ok: true, model: 'ocr', neurons: 0, data: raw });
   }
   let gate: { allowed: boolean; reason?: string; model: string; fallback_model: string | null };
   try { gate = await door(user.id, 'ops_read', 'ai_vision_gate', { purpose }, aal); }

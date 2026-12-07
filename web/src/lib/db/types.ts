@@ -1203,6 +1203,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      agreement_signoff_evidence: {
+        Row: {
+          id: string;
+          booking_id: string;
+          agreement_id: string;
+          signature_record_id: string;
+          evidence_path: string;
+          evidence_sha256: string;
+          evidence_mime: string;
+          note: string | null;
+          marked_by: string;
+          marked_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          agreement_id: string;
+          signature_record_id: string;
+          evidence_path: string;
+          evidence_sha256: string;
+          evidence_mime: string;
+          note?: string | null;
+          marked_by: string;
+          marked_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          agreement_id?: string;
+          signature_record_id?: string;
+          evidence_path?: string;
+          evidence_sha256?: string;
+          evidence_mime?: string;
+          note?: string | null;
+          marked_by?: string;
+          marked_at?: string;
+        };
+        Relationships: [];
+      };
       agreement_version_signers: {
         Row: {
           id: string;

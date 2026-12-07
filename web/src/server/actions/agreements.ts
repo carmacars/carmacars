@@ -114,3 +114,39 @@ export async function verifySha(sha: string): Promise<R<{ found: boolean; title?
     return { ok: true, data: (await rpc('server_verify_sha', { p_sha: sha }, SR)) as unknown as { found: boolean; title?: string; recorded_at?: string } };
   } catch (e) { return fail(e); }
 }
+
+// REQ-838 (6263): an Admin marks the renter's open rental agreement signed from the renter's screenshot. The screenshot
+// is kept (private storage) with who marked it, when and what it shows; nothing is sent to the renter.
+export async function agreementMarkSignedScreenshot(form: FormData): Promise<R> {
+  try {
+    const user = await currentUser();
+    if (!user) throw new Error('Sign in first.');
+    const roles = await rolesOf(user.id);
+    if (!roles.admin) throw new Error('Only an Admin marks an agreement signed from a screenshot.');
+    const aal = await sessionAal();
+    if (roles.two_step_required && aal !== 'aal2') throw new Error('Two-step sign-in is required.');
+    const booking = String(form.get('booking') ?? '');
+    const note = String(form.get('note') ?? '').trim();
+    const file = form.get('screenshot');
+    if (!/^[0-9a-f-]{36}$/.test(booking)) throw new Error('Unknown booking.');
+    if (note.length < 5) throw new Error('Write what the screenshot shows (5 characters or more).');
+    if (!(file instanceof File) || file.size === 0) throw new Error('Attach the renter\'s screenshot.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('The screenshot must be under 10 MB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { imageSniff } = await import('@/lib/file-sniff');
+    const sniff = imageSniff(bytes);
+    const ext = sniff.png ? 'png' : sniff.jpg ? 'jpg' : null;
+    if (!ext) throw new Error('Use a PNG or JPEG screenshot.');
+    const mime = ext === 'png' ? 'image/png' : 'image/jpeg';
+    const path = `bookings/${booking}/signoff/${crypto.randomUUID()}.${ext}`;
+    const { storage } = await import('@/integrations/storage');
+    const s = await storage();
+    await s.put('agreements', path, bytes, mime);
+    try {
+      await door(user.id, 'ops_do', 'agreement_mark_signed_screenshot', { booking, note, evidence: { path, sha256: await sha256Hex(bytes), mime } }, aal);
+    } catch (e) { await s.remove('agreements', path).catch(() => undefined); throw e; }
+    kickPdfJobs();
+    for (const p of String(form.get('refresh') ?? '').split(',')) if (p.startsWith('/')) revalidatePath(p);
+    return { ok: true, data: null };
+  } catch (e) { return fail(e); }
+}

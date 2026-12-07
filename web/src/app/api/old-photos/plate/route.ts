@@ -3,6 +3,8 @@ import { door } from '@/server/door';
 import { realUser } from '@/server/portal/data';
 import { visionModel } from '@/integrations/vision';
 import { cleanPlate } from '@/features/old-photos/group';
+import { ocrRead } from '@/integrations/ocr';
+import { plateFromOcr } from '@/features/ocr/read';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
 // Add old photos (5185), the bulk flow: the plate on one photo of a group, read by the vision chain (the same one that finds
@@ -23,6 +25,10 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { image?: unknown } | null;
   const image = typeof body?.image === 'string' ? body.image : '';
   if (!/^data:image\/jpeg;base64,/.test(image) || image.length > MAX) return NextResponse.json({ ok: false, message: 'Send a small JPEG.' }, { status: 400, headers: H });
+  // REQ-835: the server's OCR first (one plate of an Ontario shape in the text), else the model
+  const o = await ocrRead(image, { psm: 11 });
+  const coded = o ? plateFromOcr(o.text) : null;
+  if (coded) return NextResponse.json({ ok: true, plate: coded }, { headers: H });
   let gate: { allowed: boolean; model?: string; fallback_model?: string | null };
   try { gate = await door(user.id, 'ops_read', 'old_photo_plate_gate', {}); } catch { return NextResponse.json({ ok: false, message: 'Not permitted.' }, { status: 403, headers: H }); }
   if (!gate.allowed || !gate.model) return NextResponse.json(NONE, { headers: H });
