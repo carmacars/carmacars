@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
-import { acceptCookies, applyStart, db, fillYmm, noOverflow, strongSign, tapColour, watch } from './helpers';
+import { acceptCookies, applyStart, db, fillYmm, noOverflow, noRepeatedCopy, strongSign, tapColour, watch } from './helpers';
 
 // The owner billing path end to end, at 375 and 1440: an owner applies with three vehicles (the
 // wizard, a VIN decoded, autosave), an Admin sets the terms on the standard grid and issues the three
@@ -15,6 +15,7 @@ const COPY_RULES: Array<[RegExp, string]> = [[/[—–]/, 'long dash'], [/181222
 
 async function check(page: Page, where: string) {
   await noOverflow(page);
+  await noRepeatedCopy(page);
   const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.table-scroll, .agreement, .pt__nav, .ad-nav, .hub__tabs')).slice(0, 5).map((e) => `${e.tagName}.${e.className}`));
   expect(wide, `${where}: elements wider than the screen`).toEqual([]);
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

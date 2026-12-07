@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { acceptCookies, db, giveLicence, noOverflow, storeFixturePdf, watch, strongSign } from './helpers';
+import { acceptCookies, db, giveLicence, noOverflow, noRepeatedCopy, storeFixturePdf, watch, strongSign } from './helpers';
 
 // Migration 0130 end to end, at both widths: Sales checks a car out from the booking page with the field checklist, an
 // Admin checks it in three hours late from Admin > Today's list, the photo report shows the times, Late by, kilometres,
@@ -19,6 +19,7 @@ const hash = (pw: string) => { const salt = randomBytes(16); return `scrypt$${sa
 
 async function check(page: Page, where: string) {
   await noOverflow(page);
+  await noRepeatedCopy(page);
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);

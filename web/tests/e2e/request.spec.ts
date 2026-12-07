@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { acceptCookies, db, noOverflow, phoneGatePassed, watch , chooseCardCoverage } from './helpers';
+import { acceptCookies, db, noOverflow, noRepeatedCopy, phoneGatePassed, watch , chooseCardCoverage } from './helpers';
 
 // The request flow end to end: car page, dates, the four steps, send; then the database holds a
 // booking with status requested and the renter_request_received event, and the draft is closed.
@@ -71,6 +71,7 @@ test('request to book creates a requested booking and its event', async ({ page 
   await expect(page.locator('.req__review')).toContainText('Avery Tester');
   await expect(page.locator('.req__review')).toContainText('Umbrella');
   await noOverflow(page);
+  await noRepeatedCopy(page);
   await page.getByRole('button', { name: 'Send request' }).click();
   await expect(page.getByText('Tick this box to send your request.')).toBeVisible();
   await page.locator('input[name="agree"]').check();

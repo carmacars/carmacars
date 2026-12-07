@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { acceptCookies, db, noOverflow, watch } from './helpers';
+import { acceptCookies, db, noOverflow, noRepeatedCopy, watch } from './helpers';
 
 // The booking's Money tab in two panels (release 29, C0): an Admin collects the deposit alone (cash), then the rental
 // alone (e-Transfer). Each leaves the other's balance as it was: the strip (Rental due, Deposit, Total paid), each
@@ -19,6 +19,7 @@ const CASH_DEPOSIT = 100000;
 
 async function check(page: Page, where: string) {
   await noOverflow(page);
+  await noRepeatedCopy(page);
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);

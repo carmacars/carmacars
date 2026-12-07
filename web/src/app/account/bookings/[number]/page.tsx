@@ -211,8 +211,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </PortalCard>
       ) : (() => { const n = stillNeededOf(b); return showNeeds(n) ? <StillNeeded quiet number={b.booking_number} needs={n} testId="still-needed" /> : null; })()}
       <TripHero b={b} photo={photo} settings={s} kmDriven={report?.km_driven ?? null} prepaidFuel={(addons?.items ?? []).some((a) => a.prepaid_fuel)}>
-        <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
-          {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.</>}</p>
+        {b.status !== 'requested' && <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
+          {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.</>}</p>}
       </TripHero>
       {b.status === 'requested' && <RequestNotice testId="portal-request-notice" />}
       {checkin?.on && <CheckinCard s={checkin} number={b.booking_number} />}

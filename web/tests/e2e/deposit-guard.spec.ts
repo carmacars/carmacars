@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
-import { acceptCookies, db, noOverflow, watch } from './helpers';
+import { acceptCookies, db, noOverflow, noRepeatedCopy, watch } from './helpers';
 
 // Migration 0155 end to end, at both widths: Finance settles a deposit the day after the return and the screen holds the
 // whole rest back for the 7-day toll window (a release needs "Release now anyway"); a toll on the car not matched yet
@@ -15,6 +15,7 @@ const money = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFrac
 
 async function check(page: Page, where: string) {
   await noOverflow(page);
+  await noRepeatedCopy(page);
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);

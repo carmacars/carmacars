@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { acceptCookies, db, noOverflow, readyEsign, storeFixtureJpeg, storeFixturePdf } from './helpers';
+import { acceptCookies, db, noOverflow, noRepeatedCopy, readyEsign, storeFixtureJpeg, storeFixturePdf } from './helpers';
 
 // Migration 0129 end to end, at both widths: an Admin sends an offer without a request (a new customer, a price typed,
 // the rental by e-Transfer and the deposit in cash), edits it in place (version 2, no "withdraw to edit"), the renter
@@ -21,6 +21,7 @@ const isPhone = () => (test.info().project.use.viewport?.width ?? 1440) < 600;
 
 async function check(page: Page, where: string) {
   await noOverflow(page);
+  await noRepeatedCopy(page);
   const r = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
