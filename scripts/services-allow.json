@@ -36,10 +36,8 @@
   "web/src/server/car-details.ts",
   "web/src/server/car-values.ts",
   "web/src/server/chat.ts",
-  "web/src/server/intent-ai.ts",
   "web/src/server/interviews.ts",
   "web/src/server/seo-job.ts",
-  "web/src/server/turo-ai.ts",
   "web/src/server/twilio-call.ts"
  ],
  "anthropic": [],
