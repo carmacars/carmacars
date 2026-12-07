@@ -247,6 +247,7 @@ jobs:
           # AI (REQ-836): the paid AI API first (AI_API_KEY); the server's own models (infra/vps/ai) only answer what it cannot
           {
             echo "### AI"
+            if [ -n "${AI_API_KEY:-}" ] && [ -z "${AI_API_BASE:-}${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "::error title=deploy-vps::AI_API_KEY is set but neither AI_API_BASE nor CLOUDFLARE_ACCOUNT_ID is: the site cannot reach the AI API"; exit 1; fi
             if [ -n "${AI_API_KEY:-}" ]; then echo "- Paid AI API: on (${AI_API_BASE:-Workers AI}). The server's own models answer only if it fails."
             else echo "- Paid AI API: OFF (the secret AI_API_KEY is not set). The server's own models answer every AI call."; echo "::warning title=deploy-vps::AI_API_KEY is not set: the site's AI runs on the server's CPU model (REQ-836)"; fi
           } >> "$GITHUB_STEP_SUMMARY"

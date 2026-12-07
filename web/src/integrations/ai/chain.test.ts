@@ -236,7 +236,7 @@ test('API text: chat completions with the key and the schema, JSON read back; a 
 test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {
   process.env.AI_API_RETRY_WAIT_MS = '1';
   const bad = await apiText(conf, 0, api(() => ({ status: 401, json: { errors: [{ message: 'auth' }] } }))).generate(chatReq);
-  assert.ok(!bad.ok && bad.reason === 'unavailable' && /AI_API_KEY/.test(bad.message));
+  assert.ok(!bad.ok && bad.reason === 'invalid_output' && /AI_API_KEY/.test(bad.message));
   let n = 0;
   const busy = await apiText(conf, 0, api((_b, i) => { n = i; return i < 2 ? { status: 429, json: {} } : { json: { choices: [{ message: { content: '{"a":1}' } }] } }; })).generate(chatReq);
   assert.ok(busy.ok);

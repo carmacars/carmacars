@@ -13,6 +13,10 @@ export interface LaneOptions {
   concurrency?: number; breakAfter?: number; breakMs?: number; now?: () => number;
   /** Background calls of one kind (the `key` of run) that time out this many times in a row are skipped for a while. */
   timeoutsAfter?: number; backoffMs?: number; backoffMaxMs?: number;
+  /** false: a person waits for a free slot instead of aborting background calls (a paid API bills an aborted call twice) */
+  preempt?: boolean;
+  /** what the lane serves, in its wait messages */
+  label?: string;
 }
 
 export interface Lane {
@@ -31,6 +35,7 @@ export const MAX_PREEMPTS = 3;
 export function createLane(o: LaneOptions = {}): Lane {
   const max = Math.max(1, o.concurrency ?? 1), breakAfter = o.breakAfter ?? 3, breakMs = o.breakMs ?? 60_000, now = o.now ?? Date.now;
   const timeoutsAfter = o.timeoutsAfter ?? 3, backoffMs = o.backoffMs ?? 600_000, backoffMaxMs = o.backoffMaxMs ?? 7_200_000;
+  const preempt = o.preempt ?? true, label = o.label ?? 'The server\'s local model';
   const slow = new Map<string, { n: number; until: number; wait: number }>();
   let running = 0, fails = 0, openUntil = 0;
   const bg = new Set<{ ctl: AbortController; n: number; cut: boolean }>();
@@ -47,17 +52,17 @@ export function createLane(o: LaneOptions = {}): Lane {
     async run(priority, call, down, key) {
       const k = key && priority === 'background' ? key : null;
       const sk = k ? slow.get(k) : undefined;
-      if (sk && now() < sk.until) return down(`The server's local model timed out on the last ${sk.n} calls of this kind; the site tries again at ${new Date(sk.until).toISOString().slice(11, 16)} UTC`);
-      if (now() < openUntil) return down('The server\'s local model is not answering; the site tries it again shortly');
+      if (sk && now() < sk.until) return down(`${label} timed out on the last ${sk.n} calls of this kind; the site tries again at ${new Date(sk.until).toISOString().slice(11, 16)} UTC`);
+      if (now() < openUntil) return down(`${label} is not answering; the site tries it again shortly`);
       const me = { ctl: new AbortController(), n: 0, cut: false };
       for (;;) {
-        if (priority === 'person' && running >= max) for (const b of bg) if (b.n < MAX_PREEMPTS) { b.cut = true; b.ctl.abort(); }
+        if (preempt && priority === 'person' && running >= max) for (const b of bg) if (b.n < MAX_PREEMPTS) { b.cut = true; b.ctl.abort(); }
         await new Promise<void>((go) => { if (me.n && priority === 'background') waiting.background.unshift(go); else waiting[priority].push(go); next(); });
         me.ctl = new AbortController(); me.cut = false;
         if (priority === 'background') bg.add(me);
         try {
           // the breaker may have opened while this call waited; after it closes, one failed call opens it again at once
-          if (now() < openUntil) return down('The server\'s local model is not answering; the site tries it again shortly');
+          if (now() < openUntil) return down(`${label} is not answering; the site tries it again shortly`);
           if (openUntil) fails = breakAfter - 1;
           const r = await call(me.ctl.signal);
           if (me.cut && !r.ok) { me.n++; continue; } // made way for a person: start again after them, not counted as a failure

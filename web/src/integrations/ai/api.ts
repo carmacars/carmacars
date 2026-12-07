@@ -44,7 +44,7 @@ export function apiConfFrom(e: Record<string, string | undefined>): ApiConf | nu
 }
 
 /** Many calls at once (the API scales); AI_API_CONCURRENCY changes it. A person still goes before background work. */
-export const apiLane = createLane({ concurrency: Math.max(1, Number(process.env.AI_API_CONCURRENCY) || 6), breakAfter: 5, breakMs: 30_000 });
+export const apiLane = createLane({ concurrency: Math.max(1, Number(process.env.AI_API_CONCURRENCY) || 6), breakAfter: 5, breakMs: 30_000, preempt: false, label: 'The AI API' });
 
 /** Rate limited (429) or the provider's own overload (503, 529): wait and ask again, a person 6 times, background work 3 times. */
 const RETRY_WAIT_MS = Number(process.env.AI_API_RETRY_WAIT_MS) || 5_000;
@@ -76,7 +76,8 @@ async function apiOnce(conf: ApiConf, model: string, c: OllamaChat, timeoutMs: n
   const ask = async (schema: boolean): Promise<ChatOut | Busy | { refused: true }> => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), timeoutMs);
-    signal?.addEventListener('abort', () => ctl.abort(), { once: true });
+    const stop = () => ctl.abort();
+    if (signal?.aborted) stop(); else signal?.addEventListener('abort', stop, { once: true });
     try {
       const r = await f(`${conf.base}/chat/completions`, {
         method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${conf.key}` },
@@ -89,8 +90,10 @@ async function apiOnce(conf: ApiConf, model: string, c: OllamaChat, timeoutMs: n
       const j = (await r.json().catch(() => null)) as { choices?: Array<{ message?: { content?: unknown } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: unknown; errors?: Array<{ message?: string }> } | null;
       const err = (typeof j?.error === 'string' ? j.error : (j?.error as { message?: string } | undefined)?.message) ?? j?.errors?.[0]?.message ?? '';
       if (r.status === 429 || r.status === 503 || r.status === 529) return { ok: false, reason: 'unavailable', busy: true, message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
-      if (r.status === 401 || r.status === 403) return { ok: false, reason: 'unavailable', message: `${name} refused the key (${r.status}): check AI_API_KEY` };
-      if (!r.ok) return schema && r.status >= 400 && r.status < 500 ? { refused: true } : { ok: false, reason: 'unavailable', message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
+      // a refused key is not an outage to wait out: invalid_output passes the call on without opening the lane's breaker
+      if (r.status === 401 || r.status === 403) return { ok: false, reason: 'invalid_output', message: `${name} refused the key (${r.status}): check AI_API_KEY` };
+      // only a request the provider could not read (its schema) is asked again without one: anything else would be billed twice
+      if (!r.ok) return schema && (r.status === 400 || r.status === 422) ? { refused: true } : { ok: false, reason: 'unavailable', message: `${name} answered ${r.status}${err ? `: ${err.slice(0, 160)}` : ''}` };
       const raw = j?.choices?.[0]?.message?.content;
       // some models answer the object itself when a schema is asked
       const content = typeof raw === 'string' ? raw : raw && typeof raw === 'object' ? JSON.stringify(raw) : '';
@@ -98,7 +101,7 @@ async function apiOnce(conf: ApiConf, model: string, c: OllamaChat, timeoutMs: n
     } catch (e) {
       if (e instanceof Error && e.name === 'AbortError') return { ok: false, reason: 'timeout', message: `${name} did not answer within ${Math.round(timeoutMs / 1000)} seconds` };
       return { ok: false, reason: 'unavailable', message: `${name} is not reachable` };
-    } finally { clearTimeout(t); }
+    } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
   };
   const first = await ask(true);
   if ('refused' in first) { const again = await ask(false); return 'refused' in again ? { ok: false, reason: 'unavailable', message: `${name} refused the request` } : again; }
@@ -175,7 +178,8 @@ async function transcribeNow(conf: ApiConf, f: Fetch, req: TranscribeRequest, si
   const timeoutMs = Math.max(120_000, Math.ceil(Math.max(req.seconds, 1) * 500));
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
-  signal?.addEventListener('abort', () => ctl.abort(), { once: true });
+  const stop = () => ctl.abort();
+  if (signal?.aborted) stop(); else signal?.addEventListener('abort', stop, { once: true });
   try {
     let r: Response;
     if (conf.provider === 'workers_ai') {
@@ -199,5 +203,5 @@ async function transcribeNow(conf: ApiConf, f: Fetch, req: TranscribeRequest, si
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') return { ok: false, reason: 'timeout', message: `Speech to text did not answer within ${Math.round(timeoutMs / 1000)} seconds`, model, neurons: 0 };
     return { ok: false, reason: 'unavailable', message: 'Speech to text is not reachable', model, neurons: 0 };
-  } finally { clearTimeout(t); }
+  } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
 }

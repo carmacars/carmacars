@@ -136,7 +136,7 @@ export interface WorkerDeps {
   findPlates?(img: { bytes: Uint8Array; contentType: string; width: number; height: number; photoId: string }): Promise<{ data: unknown; model: string } | null>;
   /** r41 (2530): the automatic plate decision recorded (server_plate_auto_apply): applied, and the files a cover replaced. */
   plateAutoApply?(p: Record<string, unknown>): Promise<{ applied: boolean; previous?: string[] }>;
-  /** r44 (2780): a photo filed as "Other detail" sorted again by the vision model (Gemini first): its shot, 'unsure' when the
+  /** r44 (2780): a photo filed as "Other detail" sorted again by the vision model (the AI API, REQ-836): its shot, 'unsure' when the
    *  model answered without a shot, null when it may not be asked now (the job waits an hour). */
   sortPhoto?(img: { bytes: Uint8Array; contentType: string; photoId: string }): Promise<{ shot: string; model: string } | 'unsure' | null>;
   /** r35 (0990): the image model that makes the showroom look photographed (gated by the database's daily limit); none: the
