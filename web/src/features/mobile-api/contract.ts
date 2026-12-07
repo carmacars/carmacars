@@ -281,7 +281,12 @@ export type PageBlock =
   | { t: 'reviews'; items: Array<{ rating: number; title: string | null; body: string | null; by: string | null; meta: string; reply: string | null }>; empty: string }
   | { t: 'cars'; title?: string; lead?: string; limit?: number }
   | { t: 'search' }
-  | { t: 'form'; form: 'contact' };
+  | { t: 'form'; form: 'contact' }
+  // ---- group A blocks
+  // ---- end group A
+  // ---- group B blocks
+  // ---- end group B
+  ;
 export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */

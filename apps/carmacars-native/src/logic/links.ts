@@ -3,6 +3,7 @@
 // Admin portal's long tail, guides, terms) opens in the in-app browser. Imports only the slice files beside it (REQ-844:
 // each screen group maps its own paths in links-<group>.ts; they import nothing).
 import { pagesTarget } from './links-pages.ts';
+import { pagesbTarget } from './links-pagesb.ts';
 import { bookTarget } from './links-book.ts';
 import { renterTarget } from './links-renter.ts';
 import { accountTarget } from './links-account.ts';
@@ -39,7 +40,7 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
   const hash = full.includes('#') ? full.slice(full.indexOf('#') + 1) : '';
   let m: RegExpExecArray | null;
   // REQ-844 slice 1: each screen group's own paths first
-  const slice = renterTarget(path, full, hash) ?? bookTarget(path, full, hash) ?? accountTarget(path, full, hash) ?? authTarget(path, full, hash) ?? pagesTarget(path, full, hash);
+  const slice = renterTarget(path, full, hash) ?? bookTarget(path, full, hash) ?? accountTarget(path, full, hash) ?? authTarget(path, full, hash) ?? pagesTarget(path, full, hash) ?? pagesbTarget(path, full, hash);
   if (slice) return { kind: 'screen', href: slice };
   if (path === '/' || path === '/app') return { kind: 'screen', href: '/' };
   if (path === '/cars') {

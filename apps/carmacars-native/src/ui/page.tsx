@@ -179,6 +179,10 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'cars': return slots.cars ? <>{slots.cars(b)}</> : null;
     case 'search': return slots.search ? <View style={pad}>{slots.search}</View> : null;
     case 'form': return slots.form ? <View style={[pad, { marginTop: space.lg }]}>{slots.form}</View> : null;
+    // ---- group A blocks
+    // ---- end group A
+    // ---- group B blocks
+    // ---- end group B
   }
 }
 
