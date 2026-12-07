@@ -1875,13 +1875,13 @@
     "id": "REQ-094",
     "title": "Public car code, not fleet size",
     "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-    "status": "in progress",
+    "status": "done",
     "asked": "~Oct 24 (T1000)",
     "owner_quote": "\"Fleet numbers or codes r good for when a renter is describing a car they r looking at to us.\"",
     "rule": "The public site shows the car code CC-xxxx, never the fleet size. Staff AI assistant with usage alerts at 80%, investor deck, VIN-first car entry, native apps after the website.",
     "done_when": "No public page shows the fleet size; codes show.",
-    "proof": "not yet verified against the code (earlier release); verification pass pending",
-    "test": "to be added with the work"
+    "proof": "web/src/app/about/page.tsx no longer prints \"Cars listed\" or a per-class car count (Dec 7); llms.txt (web/src/features/seo/llms.ts) already lists prices only; car codes CC-xxxx stay.",
+    "test": "web/src/features/seo/no-fleet-size.test.ts"
   },
   {
     "id": "REQ-095",
@@ -6183,13 +6183,13 @@
     "id": "REQ-515",
     "title": "A renter can check in at any time, even after the trip has started",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 11 (chat turn 3749; date inferred)",
     "owner_quote": "\"The renter should be able to check in even after the trip has started. They should always be able to check in.\"",
     "rule": "Self check-in is offered before, at and after pickup. Photos added later join the pickup report.",
     "done_when": "a test renter checks in after the trip starts and the photos join the pickup report.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Built in 0844 (self check-in before, at and after pickup, photos join the pickup report); checked Dec 4 in docs/changes/2026-12-04-six-leftover-items.md.",
+    "test": "supabase/tests/99_r48ops_checkin_id.sql"
   },
   {
     "id": "REQ-516",
