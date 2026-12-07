@@ -1,4 +1,6 @@
 import 'server-only';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { env } from '@/lib/env';
 import { Fragment, Suspense, isValidElement, type ReactNode } from 'react';
 import type { ScreenDoc, SNode } from '@/features/mobile-api/screen';
 import { SCREEN_PAGES } from './screen-pages';
@@ -11,6 +13,18 @@ import { SCREEN_PAGES } from './screen-pages';
 //     requires to be plain data; the app draws each with its native counterpart (apps/carmacars-native/src/ui/screen);
 //   - HTML elements keep their tag, class, link, picture and test id, and their children.
 // A redirect() or notFound() of the page becomes the answer's redirect or a not-found. Nothing here decides access.
+
+const KEY = () => { const e = env(); return e.SUPABASE_JWT_SECRET || e.SUPABASE_SERVICE_ROLE_KEY || e.LOCAL_AUTH_SECRET || ''; };
+function signBound(id: string, bound: unknown): string {
+  return createHmac('sha256', KEY()).update(`screen-action\n${id}\n${JSON.stringify(bound)}`).digest('base64url');
+}
+/** The arguments a page bound to a server action, when the app sends them back with the signature the screen gave. */
+export function boundArgs(a: { $action?: unknown; name?: unknown; bound?: unknown; sig?: unknown } | undefined, name: string): unknown[] | null {
+  if (!KEY() || !a || typeof a.$action !== 'string' || a.name !== name || !Array.isArray(a.bound) || typeof a.sig !== 'string') return null;
+  const bound = a.bound; const sig = a.sig;
+  const want = Buffer.from(signBound(`${a.$action}#${name}`, bound)); const got = Buffer.from(sig);
+  return want.length === got.length && timingSafeEqual(want, got) ? bound : null;
+}
 
 const CLIENT_REF = Symbol.for('react.client.reference');
 const SERVER_REF = Symbol.for('react.server.reference');
@@ -46,8 +60,13 @@ async function plain(v: unknown, st: { n: number }, depth = 0): Promise<unknown>
   if (v instanceof Date) return v.toISOString();
   if (depth > 40) return null;
   if (typeof v === 'function') {
-    const r = v as Ref;
-    return r.$$typeof === SERVER_REF && typeof r.$$id === 'string' ? { $action: r.$$id } : null;
+    const r = v as Ref & { $$bound?: unknown[] | null };
+    if (r.$$typeof !== SERVER_REF || typeof r.$$id !== 'string') return null;
+    // a server action with arguments bound by the page (signPortalPackage.bind(null, spec)): the arguments go with a
+    // signature, and the app's call is refused unless they come back unchanged (boundArgs below)
+    const bound = Array.isArray(r.$$bound) && r.$$bound.length ? await plain(r.$$bound, st, depth + 1) : null;
+    const name = String(r.name ?? '').replace(/^(bound )+/, '');
+    return bound ? { $action: r.$$id, name, bound, sig: signBound(`${r.$$id}#${name}`, bound) } : { $action: r.$$id, name };
   }
   if (isValidElement(v)) return { $nodes: await walk(v as ReactNode, st) };
   if (Array.isArray(v)) {

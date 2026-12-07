@@ -7,10 +7,11 @@ import { Badge, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
 import { SLICE2_CLIENTS } from '@/ui/clients';
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
+import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
-const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE5_CLIENTS };
+const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE3_CLIENTS, ...SLICE5_CLIENTS };
 
 // REQ-842: draws a portal page of the website from its own tree (ScreenDoc nodes). HTML elements are drawn by their tag
 // and the design kit's classes (the same names as web/src/styles: ad-head, pt-card, ad-tiles, ad-kv, ad-filters, ad-b,
