@@ -130,7 +130,7 @@ test('local text: Ollama\'s chat with the schema, JSON read back, no neurons, a 
   const b = seen[0]!.body as Record<string, unknown>;
   assert.equal(seen[0]!.url, 'http://llm:11434/api/chat');
   assert.deepEqual(b.format, schema);
-  assert.equal(b.stream, false);
+  assert.equal(b.stream, true); // REQ-831: streamed so the first byte comes early
   assert.equal((b.options as Record<string, unknown>).num_predict, 10);
   assert.equal(formatFor({ type: 'object' }), 'json');
 });
