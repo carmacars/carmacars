@@ -59,7 +59,7 @@ export interface WizardProps {
 }
 
 const KEY = 'cc.request.v2';
-const STEPS = [['Dates', ' and delivery'], ['Driver', ' details'], ['Licence', ' and coverage'], ['Add-ons', ' for your trip'], ['Review', ' and send']] as const;
+import { STEPS, WIZ } from './wizard-copy';
 const LAST = STEPS.length;
 /** add-ons carried from the car page: ?addons=baby_seat:2,chauffeur:1:4 */
 const addonsFromQuery = (q: string | null) => (q ?? '').split(',').map((x) => x.split(':')).filter(([c]) => /^[a-z0-9_]{2,40}$/.test(c ?? ''))
@@ -318,7 +318,7 @@ export function RequestWizard(p: WizardProps) {
       writeStore({ data: d, step, ...meta.current, at: Date.now() });
       void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; writeStore({ data: d, step, ...meta.current, at: Date.now() }); } }).catch(() => undefined);
     }
-    if (!r) { setFailure('We could not reach our server. Check your connection and press Send request again. Your answers are saved on this device.'); return; }
+    if (!r) { setFailure(WIZ.offline); return; }
     if (!r.ok) {
       // the reason beside its field, on the step that has it
       if (r.fieldErrors && Object.keys(r.fieldErrors).length) {
@@ -342,8 +342,8 @@ export function RequestWizard(p: WizardProps) {
   const errEl = (k: string, id: string) => <p className="error" role="alert" id={`${id}-err`}>{err(k) ?? ''}</p>;
   const fee = car ? money(car.delivery) : '';
   const airportName = (code: string) => p.airports.find((a) => a.code === code)?.name ?? '';
-  const placeText = (k: string, addr: string, ap: string, verb: string) => (k === 'delivery' ? `${verb} ${addr || 'your address'}` : k === 'airport' ? `at ${airportName(ap)}` : k === 'owner' ? 'at the car owner’s location' : 'at our location');
-  const covText: Record<string, string> = { '1': 'Option 1: OPCF 27 on my own auto policy', '2': 'Option 2: my credit card rental coverage', '3': `Option 3: buy the ${p.tokens.brand} Protection Plan, priced in your offer` };
+  const placeText = (k: string, addr: string, ap: string, verb: string) => (k === 'delivery' ? `${verb} ${addr || WIZ.place.yourAddress}` : k === 'airport' ? WIZ.place.at(airportName(ap)) : k === 'owner' ? WIZ.place.owner : WIZ.place.ours);
+  const covText = WIZ.cov(p.tokens.brand);
 
   const renderPlace = (kind: 'pickup' | 'return') => {
     const k = kind === 'pickup' ? 'pickupAt' : 'returnAt';
@@ -354,55 +354,55 @@ export function RequestWizard(p: WizardProps) {
     const addrKey = kind === 'pickup' ? 'pickupAddress' : 'returnAddress'; const apKey = kind === 'pickup' ? 'pickupAirport' : 'returnAirport';
     const id = kind === 'pickup' ? 'rq-addr1' : 'rq-addr2'; const apId = kind === 'pickup' ? 'rq-airport1' : 'rq-airport2';
     return (
-      <fieldset className={`stack${err(k) ? ' has-error' : ''}`}><legend className="label">{kind === 'pickup' ? 'Where do you want to get the car?' : 'Where will you return it?'}</legend>
-        {opt('ours', <>At our location <span className="muted">No charge</span></>, p.ourAddress ?? 'We send the address with your offer.')}
-        {opt('owner', <>At the car owner’s location <span className="muted">No charge</span></>, 'Offered for this car. We send the address with your offer.', !car?.ownerLocation)}
-        {opt('delivery', <>{kind === 'pickup' ? 'Deliver it to an address' : 'Pick it up from an address'} <span className="muted num">+{fee || 'the car’s fee'} plus distance</span></>, kind === 'pickup' ? 'Home, office or hotel, anywhere. We hand it over in person.' : 'Leave it with our driver instead of bringing it back.')}
+      <fieldset className={`stack${err(k) ? ' has-error' : ''}`}><legend className="label">{kind === 'pickup' ? WIZ.whereGet : WIZ.whereReturn}</legend>
+        {opt('ours', <>{WIZ.ours} <span className="muted">{WIZ.noCharge}</span></>, p.ourAddress ?? WIZ.oursBody)}
+        {opt('owner', <>{WIZ.owner} <span className="muted">{WIZ.noCharge}</span></>, WIZ.ownerBody, !car?.ownerLocation)}
+        {opt('delivery', <>{kind === 'pickup' ? WIZ.deliverTo : WIZ.pickFrom} <span className="muted num">{WIZ.plusDistance(fee || WIZ.carFee)}</span></>, kind === 'pickup' ? WIZ.deliverBody : WIZ.pickFromBody)}
         {val === 'delivery' && (
           <div className={fieldCls(addrKey)}>
-            <label className="label" htmlFor={id}>{kind === 'pickup' ? 'Delivery address' : 'Pickup address'}{kind === 'return' && d.pickupAt === 'delivery' && <> <span className="opt">optional</span></>}</label>
+            <label className="label" htmlFor={id}>{kind === 'pickup' ? WIZ.deliveryAddress : WIZ.pickupAddress}{kind === 'return' && d.pickupAt === 'delivery' && <> <span className="opt">{WIZ.optional}</span></>}</label>
             <AddressInput id={id} name={addrKey} value={d[addrKey]} onChange={(v) => set(addrKey, v)} invalid={!!err(addrKey)} describedBy={aria(addrKey, id, true)['aria-describedby']} />
-            <p className="hint" id={`${id}-hint`}>{kind === 'return' && d.pickupAt === 'delivery' ? 'Leave empty if it is the same as the delivery address.' : 'Start typing and choose your address.'}</p>
+            <p className="hint" id={`${id}-hint`}>{kind === 'return' && d.pickupAt === 'delivery' ? WIZ.sameAddress : WIZ.typeAddress}</p>
             {errEl(addrKey, id)}
           </div>
         )}
-        {opt('airport', <>At the airport <span className="muted num">+{fee || 'the car’s fee'} plus distance</span></>, `${p.airports.map((a) => a.name).join(' and ')}. An airport surcharge may apply.`)}
+        {opt('airport', <>{WIZ.airport} <span className="muted num">{WIZ.plusDistance(fee || WIZ.carFee)}</span></>, WIZ.airportBody(p.airports.map((a) => a.name).join(' and ')))}
         <p className="error" role="alert" data-testid={`rq-${k}-err`}>{err(k) ?? ''}</p>
         {val === 'airport' && (
           <div className={fieldCls(apKey)}>
-            <label className="label" htmlFor={apId}>Airport</label>
+            <label className="label" htmlFor={apId}>{WIZ.airportLabel}</label>
             <select className="select" id={apId} value={d[apKey]} onChange={(e) => set(apKey, e.target.value)} {...aria(apKey, apId)}>
-              <option value="">Choose an airport</option>{p.airports.map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}
+              <option value="">{WIZ.chooseAirport}</option>{p.airports.map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}
             </select>
-            <p className="hint">Add your flight number in the notes on step 3.</p>{errEl(apKey, apId)}
+            <p className="hint">{WIZ.flight}</p>{errEl(apKey, apId)}
           </div>
         )}
       </fieldset>
     );
   };
 
-  const renderDob = ({ prefix, y, m, dd, k, onChange, label = 'Date of birth' }: { prefix: string; y: string; m: string; dd: string; k: string; onChange: (part: 'dobY' | 'dobM' | 'dobD', v: string) => void; label?: string }) => (
+  const renderDob = ({ prefix, y, m, dd, k, onChange, label = WIZ.dob }: { prefix: string; y: string; m: string; dd: string; k: string; onChange: (part: 'dobY' | 'dobM' | 'dobD', v: string) => void; label?: string }) => (
     <fieldset className={fieldCls(k)}><legend className="label">{label}</legend>
       <div className="dob">
-        <div><label className="xs muted" htmlFor={`${prefix}m`}>Month</label><select className="select" id={`${prefix}m`} value={m} autoComplete={prefix === 'rq-dob' ? 'bday-month' : 'off'} onChange={(e) => onChange('dobM', e.target.value)} {...aria(k, prefix)}><option value="">Month</option>{MONTHS.map((x, i) => <option key={x} value={String(i + 1)}>{x}</option>)}</select></div>
-        <div><label className="xs muted" htmlFor={`${prefix}d`}>Day</label><input className="input" id={`${prefix}d`} inputMode="numeric" maxLength={2} placeholder="DD" value={dd} autoComplete={prefix === 'rq-dob' ? 'bday-day' : 'off'} onChange={(e) => onChange('dobD', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
-        <div><label className="xs muted" htmlFor={`${prefix}y`}>Year</label><input className="input" id={`${prefix}y`} inputMode="numeric" maxLength={4} placeholder="YYYY" value={y} autoComplete={prefix === 'rq-dob' ? 'bday-year' : 'off'} onChange={(e) => onChange('dobY', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
+        <div><label className="xs muted" htmlFor={`${prefix}m`}>{WIZ.month}</label><select className="select" id={`${prefix}m`} value={m} autoComplete={prefix === 'rq-dob' ? 'bday-month' : 'off'} onChange={(e) => onChange('dobM', e.target.value)} {...aria(k, prefix)}><option value="">{WIZ.month}</option>{MONTHS.map((x, i) => <option key={x} value={String(i + 1)}>{x}</option>)}</select></div>
+        <div><label className="xs muted" htmlFor={`${prefix}d`}>{WIZ.day}</label><input className="input" id={`${prefix}d`} inputMode="numeric" maxLength={2} placeholder="DD" value={dd} autoComplete={prefix === 'rq-dob' ? 'bday-day' : 'off'} onChange={(e) => onChange('dobD', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
+        <div><label className="xs muted" htmlFor={`${prefix}y`}>{WIZ.year}</label><input className="input" id={`${prefix}y`} inputMode="numeric" maxLength={4} placeholder="YYYY" value={y} autoComplete={prefix === 'rq-dob' ? 'bday-year' : 'off'} onChange={(e) => onChange('dobY', e.target.value.replace(/\D/g, ''))} {...aria(k, prefix)} /></div>
       </div>
       {errEl(k, prefix)}
     </fieldset>
   );
 
   const reviewRows: [string, string, number][] = [
-    ['Car', car ? [car.year, car.name].filter(Boolean).join(' ') : '', 1],
-    ['Pickup', d.from ? `${longDate(d.from)}, ${clock(d.tf)}, ${placeText(d.pickupAt, d.pickupAddress.label, d.pickupAirport, 'delivered to')}` : '', 1],
-    ['Return', d.to ? `${longDate(d.to)}, ${clock(d.tt)}, ${placeText(d.returnAt, d.returnAddress.label || d.pickupAddress.label, d.returnAirport, 'we pick it up from')}` : '', 1],
-    ['Driver', `${d.first} ${d.last}${age !== null ? `, ${age} at pickup` : ''}`, 2], ['Contact', `${d.email}, ${d.phone}`, 2], ['Messages', CHANNEL_LABEL[channel], 2],
-    ['Additional drivers', d.drivers.length ? d.drivers.map((x) => `${x.first} ${x.last}`).join(', ') : 'None', 2],
-    ['Licence', d.licClass === 'other' ? `Other (${d.licIssuer}), for review` : d.licClass ? `Ontario class ${d.licClass}` : '', 3], ['Coverage', car?.insuranceIncluded ? 'Insurance included with the car' : covText[d.coverage] ?? '', 3],
-    ...(car?.noCreditCard ? [['Card', 'No credit card needed: a credit or debit card in your name', 3] as [string, string, number]] : []),
-    ['Booking type', bookingType === 'non_refundable' ? `Non-refundable, ${p.tokens.nonRef} off the rental charge` : 'Standard, refund by cancellation tier', 3],
-    ['Add-ons', d.addons.filter((c) => c.quantity > 0).map((c) => { const o = addonOptions.find((x) => x.code === c.code); const n = o?.name ?? c.code.replace(/_/g, ' ');
-      return `${c.quantity > 1 ? `${c.quantity} x ` : ''}${n}${c.hours ? `, ${c.hours} hours` : ''}`; }).join(', ') || 'None', 4]
+    [WIZ.rows.car, car ? [car.year, car.name].filter(Boolean).join(' ') : '', 1],
+    [WIZ.rows.pickup, d.from ? `${longDate(d.from)}, ${clock(d.tf)}, ${placeText(d.pickupAt, d.pickupAddress.label, d.pickupAirport, WIZ.place.deliveredTo)}` : '', 1],
+    [WIZ.rows.ret, d.to ? `${longDate(d.to)}, ${clock(d.tt)}, ${placeText(d.returnAt, d.returnAddress.label || d.pickupAddress.label, d.returnAirport, WIZ.place.pickFrom)}` : '', 1],
+    [WIZ.rows.driver, `${d.first} ${d.last}${age !== null ? WIZ.atPickup(age) : ''}`, 2], [WIZ.rows.contact, `${d.email}, ${d.phone}`, 2], [WIZ.rows.messages, CHANNEL_LABEL[channel], 2],
+    [WIZ.rows.drivers, d.drivers.length ? d.drivers.map((x) => `${x.first} ${x.last}`).join(', ') : WIZ.none, 2],
+    [WIZ.rows.licence, d.licClass === 'other' ? WIZ.licOther(d.licIssuer) : d.licClass ? WIZ.licOntario(d.licClass) : '', 3], [WIZ.rows.coverage, car?.insuranceIncluded ? WIZ.covIncluded : covText[d.coverage] ?? '', 3],
+    ...(car?.noCreditCard ? [[WIZ.rows.card, WIZ.cardRow, 3] as [string, string, number]] : []),
+    [WIZ.rows.type, bookingType === 'non_refundable' ? WIZ.typeNonRef(p.tokens.nonRef) : WIZ.typeStd, 3],
+    [WIZ.rows.addons, d.addons.filter((c) => c.quantity > 0).map((c) => { const o = addonOptions.find((x) => x.code === c.code); const n = o?.name ?? c.code.replace(/_/g, ' ');
+      return `${c.quantity > 1 ? `${c.quantity} x ` : ''}${n}${c.hours ? `, ${c.hours} hours` : ''}`; }).join(', ') || WIZ.none, 4]
   ];
   const [sumOpen, setSumOpen] = useState(false);
   useEffect(() => { const mq = window.matchMedia('(min-width: 64rem)'); const f = () => { if (mq.matches) setSumOpen(true); }; f(); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, []);
@@ -410,210 +410,210 @@ export function RequestWizard(p: WizardProps) {
   return (
     <div data-page="request" className="req">
       <div className="wrap req__head">
-        <p className="small muted"><Link className="link" href="/cars">Fleet</Link> / Request to book</p>
-        <h1 className="d2">Request to book</h1>
+        <p className="small muted"><Link className="link" href="/cars">{WIZ.crumb}</Link> / {WIZ.title}</p>
+        <h1 className="d2">{WIZ.title}</h1>
         {!instant && <RequestNotice testId="rq-request-notice" />}
-        <p className="req__assure"><b>No payment and no card at this stage.</b> The car is booked only when you accept our offer, sign and pay.</p>
+        <p className="req__assure"><b>{WIZ.assure}</b>{WIZ.assureRest}</p>
         <ol className="steps" aria-label="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1;
             return (
               <li key={b} className={n === step ? 'is-current' : n < step ? 'is-done' : undefined} aria-current={n === step ? 'step' : undefined}>
-                <b>{n < step ? <button type="button" onClick={() => show(n)}>{b}<span className="vh">, done. Edit</span></button> : b}</b><span>{rest}</span>
+                <b>{n < step ? <button type="button" onClick={() => show(n)}>{b}<span className="vh">{WIZ.done}</span></button> : b}</b><span>{rest}</span>
               </li>
             );
           })}
         </ol>
-        <p className="req__meta small"><span className="strong">Step {step} of {LAST}</span>{saved && <span className="muted">Saved</span>}
-          <button type="button" className="link" onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } meta.current = { token: null, draftId: null, key: newKey() }; setD({ ...emptyRequest(), car: d.car }); setErrors({}); setRestored(false); show(1); }}>Start over</button></p>
-        {restored && <p className="alert alert--ok"><span className="alert__title">We kept your place</span><span>Your earlier answers are filled in. Change anything you like.</span></p>}
+        <p className="req__meta small"><span className="strong">{WIZ.stepOf(step, LAST)}</span>{saved && <span className="muted">{WIZ.saved}</span>}
+          <button type="button" className="link" onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } meta.current = { token: null, draftId: null, key: newKey() }; setD({ ...emptyRequest(), car: d.car }); setErrors({}); setRestored(false); show(1); }}>{WIZ.startOver}</button></p>
+        {restored && <p className="alert alert--ok"><span className="alert__title">{WIZ.kept}</span><span>{WIZ.keptBody}</span></p>}
       </div>
 
       <div className="wrap req__layout">
         <form className="req__form" noValidate aria-label="Request to book" ref={form} onSubmit={send}>
-          {failure && <p className="alert alert--error" role="alert" data-testid="rq-failure"><span className="alert__title">Not sent yet</span><span>{failure}</span></p>}
+          {failure && <p className="alert alert--error" role="alert" data-testid="rq-failure"><span className="alert__title">{WIZ.notSent}</span><span>{failure}</span></p>}
           <section data-step="1" data-guide="book-step-1" className="req__step stack-lg" aria-labelledby="rs1" hidden={step !== 1}>
-            <h2 className="d3" id="rs1" tabIndex={-1}>Your dates</h2>
-            <div className={fieldCls('car')}><label className="label" htmlFor="rq-car">Car</label>
+            <h2 className="d3" id="rs1" tabIndex={-1}>{WIZ.s1}</h2>
+            <div className={fieldCls('car')}><label className="label" htmlFor="rq-car">{WIZ.car}</label>
               <select className="select" id="rq-car" data-testid="request-car" value={d.car} onChange={(e) => { const v = e.target.value; const c = cars[v]; setD((x) => (c && !c.ownerLocation ? noOwnerPlace({ ...x, car: v }) : { ...x, car: v })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); }} {...aria('car', 'rq-car', !!option && !option.yearConfirmed)}>
-                <option value="">Choose a car</option>{p.options.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}
-              </select>{option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">Year confirmed when you book.</p>}{errEl('car', 'rq-car')}</div>
+                <option value="">{WIZ.chooseCar}</option>{p.options.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}
+              </select>{option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">{WIZ.yearLater}</p>}{errEl('car', 'rq-car')}</div>
             {car?.isSample && <SampleMatch vehicleId={car.vehicleId} name={[car.year, car.name].filter(Boolean).join(' ')} from={d.from} to={d.to} tf={d.tf} tt={d.tt}
               onSwitch={(slug) => { setD((x) => (cars[slug] && !cars[slug]!.ownerLocation ? noOwnerPlace({ ...x, car: slug }) : { ...x, car: slug })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); }} />}
             <div className={fieldCls('dates')}>
-              <span className="label">Pickup and return dates</span>
-              <p className="hint">Tap the pickup date, then the return date. Hatched days are already booked. One booking covers up to {p.tokens.maxDays} days.</p>
+              <span className="label">{WIZ.dates}</span>
+              <p className="hint">{WIZ.datesHint(p.tokens.maxDays)}</p>
               <div className="req__cal"><Calendar months={2} min={today} today={today} maxDays={p.rules.maxDays} blocks={blocks} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} /></div>
               <p className="error" role="alert">{err('dates') ?? ''}</p>
             </div>
-            <div className="field-row"><TimeSelect id="rq-tf" label="Pickup time" value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect id="rq-tt" label="Return time" value={d.tt} onChange={(v) => set('tt', v)} /></div>
-            <p className="hint">Any time, day or night, with at least {p.tokens.notice}’ notice. Each car needs {p.tokens.turnaround} between bookings, so a day next to another booking may only be free for part of it.</p>
+            <div className="field-row"><TimeSelect id="rq-tf" label={WIZ.pickupTime} value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect id="rq-tt" label={WIZ.returnTime} value={d.tt} onChange={(v) => set('tt', v)} /></div>
+            <p className="hint">{WIZ.timesHint(p.tokens.notice, p.tokens.turnaround)}</p>
             {renderPlace('pickup')}
             {renderPlace('return')}
-            <div className="req__nav"><span></span><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(1)) void askGate('request', () => { fromGate(); show(2); }); }}>Continue to driver details</button></div>
+            <div className="req__nav"><span></span><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(1)) void askGate('request', () => { fromGate(); show(2); }); }}>{WIZ.toDriver}</button></div>
           </section>
 
           <section data-step="2" data-guide="book-step-2" className="req__step stack-lg" aria-labelledby="rs2" hidden={step !== 2} onBlur={() => cap.capture({ name: `${d.first} ${d.last}`.trim(), email: d.email, phone: d.phone })}>
-            <h2 className="d3" id="rs2" tabIndex={-1}>The driver</h2>
+            <h2 className="d3" id="rs2" tabIndex={-1}>{WIZ.s2}</h2>
             {profile && (fromProfile.length > 0 || profileNotes.length > 0) && <div className="alert alert--info" role="note" data-testid="rq-from-profile">
-              <span className="alert__title">Filled in from your profile</span>
-              <span>Check each detail and change anything that is out of date. <Link prefetch={false} className="link" href="/account/profile">Your profile</Link></span>
-              {profileNotes.map((n) => <span key={n.key} className="small" data-testid={`rq-stale-${n.key}`}><b>To update:</b> {n.message}</span>)}
+              <span className="alert__title">{WIZ.fromProfile}</span>
+              <span>{WIZ.fromProfileBody} <Link prefetch={false} className="link" href="/account/profile">{WIZ.yourProfile}</Link></span>
+              {profileNotes.map((n) => <span key={n.key} className="small" data-testid={`rq-stale-${n.key}`}><b>{WIZ.toUpdate}</b> {n.message}</span>)}
             </div>}
             <div className="field-row">
-              <div className={fieldCls('first')}><label className="label" htmlFor="rq-first">First name</label><input className="input" id="rq-first" autoComplete="given-name" value={d.first} onChange={(e) => set('first', e.target.value)} {...aria('first', 'rq-first')} />{errEl('first', 'rq-first')}</div>
-              <div className={fieldCls('last')}><label className="label" htmlFor="rq-last">Last name</label><input className="input" id="rq-last" autoComplete="family-name" value={d.last} onChange={(e) => set('last', e.target.value)} {...aria('last', 'rq-last')} />{errEl('last', 'rq-last')}</div>
+              <div className={fieldCls('first')}><label className="label" htmlFor="rq-first">{WIZ.first}</label><input className="input" id="rq-first" autoComplete="given-name" value={d.first} onChange={(e) => set('first', e.target.value)} {...aria('first', 'rq-first')} />{errEl('first', 'rq-first')}</div>
+              <div className={fieldCls('last')}><label className="label" htmlFor="rq-last">{WIZ.last}</label><input className="input" id="rq-last" autoComplete="family-name" value={d.last} onChange={(e) => set('last', e.target.value)} {...aria('last', 'rq-last')} />{errEl('last', 'rq-last')}</div>
             </div>
             <div className="field-row">
-              <div className={fieldCls('email')}><label className="label" htmlFor="rq-email">Email{emailOptional && <> <span className="opt">optional</span></>}</label><input className="input" id="rq-email" type="email" autoComplete="email" value={d.email} onChange={(e) => set('email', e.target.value)} {...aria('email', 'rq-email', true)} /><p className="hint" id="rq-email-hint">{emailOptional ? 'We send the confirmed price here. You can also add it before you pay.' : 'We send the confirmed price here.'}</p>{errEl('email', 'rq-email')}</div>
+              <div className={fieldCls('email')}><label className="label" htmlFor="rq-email">{WIZ.email}{emailOptional && <> <span className="opt">{WIZ.optional}</span></>}</label><input className="input" id="rq-email" type="email" autoComplete="email" value={d.email} onChange={(e) => set('email', e.target.value)} {...aria('email', 'rq-email', true)} /><p className="hint" id="rq-email-hint">{WIZ.emailHint(emailOptional)}</p>{errEl('email', 'rq-email')}</div>
               {gateRequest && gatePh && !editPhone && d.phone === formatPhone(gatePh)
-                ? <div className="field" data-testid="rq-phone-given"><span className="label">Mobile number</span><p><span className="num">{d.phone}</span> <button type="button" className="link small" onClick={() => setEditPhone(true)}>Change</button></p></div>
-                : <div className={fieldCls('phone')}><label className="label" htmlFor="rq-phone">Mobile number</label><input className="input" id="rq-phone" type="tel" autoComplete="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} {...aria('phone', 'rq-phone', true)} /><p className="hint" id="rq-phone-hint">For questions about this request only.</p>{errEl('phone', 'rq-phone')}</div>}
+                ? <div className="field" data-testid="rq-phone-given"><span className="label">{WIZ.mobile}</span><p><span className="num">{d.phone}</span> <button type="button" className="link small" onClick={() => setEditPhone(true)}>{WIZ.change}</button></p></div>
+                : <div className={fieldCls('phone')}><label className="label" htmlFor="rq-phone">{WIZ.mobile}</label><input className="input" id="rq-phone" type="tel" autoComplete="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} {...aria('phone', 'rq-phone', true)} /><p className="hint" id="rq-phone-hint">{WIZ.mobileHint}</p>{errEl('phone', 'rq-phone')}</div>}
             </div>
             <CaptureNote reply={cap.reply} />
             <SavedAsYouType />
             <ChannelChoice name="rq-channel" value={channel} onChange={(c) => set('notifyChannel', c)} hint={channelHint} testId="rq-channel" />
             {renderDob({ prefix: 'rq-dob', y: d.dobY, m: d.dobM, dd: d.dobD, k: 'dob', onChange: (part, v) => set(part, v) })}
-            <p className="hint">Drivers must be {p.tokens.minAge} or older at pickup. Age sets the young driver fee.</p>
+            <p className="hint">{WIZ.ageHint(p.tokens.minAge)}</p>
             <div className={fieldCls('drivers')}>
-              <span className="label" id="rq-add-l">Additional drivers</span>
-              <p className="hint">{p.tokens.addDrvPct} of the car’s daily rate, a day, for each one. Each one needs a {p.tokens.licence} licence and signs the agreement.</p>
+              <span className="label" id="rq-add-l">{WIZ.drivers}</span>
+              <p className="hint">{WIZ.driversHint(p.tokens.addDrvPct, p.tokens.licence)}</p>
               <div className="qty">
-                <button type="button" aria-label="Fewer additional drivers" aria-describedby="rq-drivers-hint" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
+                <button type="button" aria-label={WIZ.fewer} aria-describedby="rq-drivers-hint" disabled={!d.drivers.length} onClick={() => set('drivers', removeLastDriver(d.drivers))}>−</button>
                 <output aria-labelledby="rq-add-l">{d.drivers.length}</output>
-                <button type="button" aria-label="More additional drivers" aria-describedby="rq-drivers-hint" data-testid="rq-add-driver" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => { set('drivers', addDriver(d.drivers, p.rules.maxAdditional)); setFocusDriver(d.drivers.length); }}>+</button>
+                <button type="button" aria-label={WIZ.more} aria-describedby="rq-drivers-hint" data-testid="rq-add-driver" disabled={d.drivers.length >= p.rules.maxAdditional} onClick={() => { set('drivers', addDriver(d.drivers, p.rules.maxAdditional)); setFocusDriver(d.drivers.length); }}>+</button>
               </div>
               <p className="hint" id="rq-drivers-hint" data-testid="rq-drivers-hint">{stepperHint(d.drivers.length, p.rules.maxAdditional)}</p>
               <p className="error" role="alert">{err('drivers') ?? ''}</p>
             </div>
-            {onFile.length > 0 && d.drivers.length < p.rules.maxAdditional && <p className="small" data-testid="rq-drivers-on-file">Drivers on your profile:{' '}
-              {onFile.map((x) => <button key={x.full_name} type="button" className="btn btn--quiet btn--sm" onClick={() => set('drivers', [...d.drivers, driverRow(x)])}>Add {x.full_name}</button>)}</p>}
+            {onFile.length > 0 && d.drivers.length < p.rules.maxAdditional && <p className="small" data-testid="rq-drivers-on-file">{WIZ.onFile}{' '}
+              {onFile.map((x) => <button key={x.full_name} type="button" className="btn btn--quiet btn--sm" onClick={() => set('drivers', [...d.drivers, driverRow(x)])}>{WIZ.add(x.full_name)}</button>)}</p>}
             {d.drivers.map((x, i) => {
               const upd = (k: keyof typeof x, v: string) => { const n = d.drivers.slice(); n[i] = { ...x, [k]: v }; set('drivers', n); setErrors((e) => { const c = { ...e }; for (const kk of Object.keys(c)) if (kk.startsWith(`drivers.${i}.`)) delete c[kk]; return c; }); };
               return (
-                <fieldset className="ui-group stack" key={i}><legend className="label">Additional driver {i + 1}</legend>
+                <fieldset className="ui-group stack" key={i}><legend className="label">{WIZ.driverN(i + 1)}</legend>
                   <div className="field-row">
-                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>First name</label><input className="input" id={`rq-ad${i}-first`} autoFocus={focusDriver === i} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
-                    <div className="field"><label className="label" htmlFor={`rq-ad${i}-last`}>Last name</label><input className="input" id={`rq-ad${i}-last`} value={x.last} onChange={(e) => upd('last', e.target.value)} /></div>
+                    <div className={fieldCls(`drivers.${i}.name`)}><label className="label" htmlFor={`rq-ad${i}-first`}>{WIZ.first}</label><input className="input" id={`rq-ad${i}-first`} autoFocus={focusDriver === i} value={x.first} onChange={(e) => upd('first', e.target.value)} {...aria(`drivers.${i}.name`, `rq-ad${i}-first`)} />{errEl(`drivers.${i}.name`, `rq-ad${i}-first`)}</div>
+                    <div className="field"><label className="label" htmlFor={`rq-ad${i}-last`}>{WIZ.last}</label><input className="input" id={`rq-ad${i}-last`} value={x.last} onChange={(e) => upd('last', e.target.value)} /></div>
                   </div>
-                  <div className={fieldCls(`drivers.${i}.email`)}><label className="label" htmlFor={`rq-ad${i}-email`}>Email</label><input className="input" id={`rq-ad${i}-email`} type="email" value={x.email} onChange={(e) => upd('email', e.target.value)} {...aria(`drivers.${i}.email`, `rq-ad${i}-email`)} />{errEl(`drivers.${i}.email`, `rq-ad${i}-email`)}</div>
+                  <div className={fieldCls(`drivers.${i}.email`)}><label className="label" htmlFor={`rq-ad${i}-email`}>{WIZ.email}</label><input className="input" id={`rq-ad${i}-email`} type="email" value={x.email} onChange={(e) => upd('email', e.target.value)} {...aria(`drivers.${i}.email`, `rq-ad${i}-email`)} />{errEl(`drivers.${i}.email`, `rq-ad${i}-email`)}</div>
                   {renderDob({ prefix: `rq-ad${i}-dob`, y: x.dobY, m: x.dobM, dd: x.dobD, k: `drivers.${i}.dob`, onChange: (part, v) => upd(part, v) })}
                 </fieldset>
               );
             })}
-            <div className="field"><label className="label" htmlFor="rq-heard">How did you hear about us? <span className="opt">optional</span></label>
+            <div className="field"><label className="label" htmlFor="rq-heard">{WIZ.heard} <span className="opt">{WIZ.optional}</span></label>
               <select className="select" id="rq-heard" value={d.heardAbout} onChange={(e) => set('heardAbout', e.target.value as RequestData['heardAbout'])} data-testid="rq-heard">
-                <option value="">Choose one</option>{HEARD_ABOUT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                <option value="">{WIZ.chooseOne}</option>{HEARD_ABOUT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select></div>
             <ReferrerPicker value={d.referrer} chosen={d.referrerKey} onChange={(text, key) => { set('referrer', text); set('referrerKey', key); }} />
-            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(1)}>Back</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(2)) show(3); }}>Continue to licence</button></div>
+            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(1)}>{WIZ.back}</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(2)) show(3); }}>{WIZ.toLicence}</button></div>
           </section>
 
           <section data-step="3" data-guide="book-step-3" className="req__step stack-lg" aria-labelledby="rs3" hidden={step !== 3}>
-            <h2 className="d3" id="rs3" tabIndex={-1}>Licence and coverage</h2>
+            <h2 className="d3" id="rs3" tabIndex={-1}>{WIZ.s3}</h2>
             {profile && (profile.licence || profile.address) && <p className="small" data-testid="rq-licence-on-file">
               {profile.licence && <>Licence on your profile: {licenceWords(profile.licence)}.{profileNotes.some((n) => n.key === 'licence') ? <b> Update it before pickup.</b> : null} </>}
               {profile.address && <>Home address: {addressWords(profile.address)}.</>}</p>}
-            <fieldset className={fieldCls('licClass')}><legend className="label">Licence class</legend>
+            <fieldset className={fieldCls('licClass')}><legend className="label">{WIZ.licClass}</legend>
               <div className="seg">
-                {[...p.rules.licenceClasses].sort().map((c) => <label key={c}><input type="radio" name="licClass" value={c} checked={d.licClass === c} onChange={() => set('licClass', c)} />Ontario {c}</label>)}
-                {p.rules.otherLicence && <label><input type="radio" name="licClass" value="other" checked={d.licClass === 'other'} onChange={() => set('licClass', 'other')} />Something else</label>}
+                {[...p.rules.licenceClasses].sort().map((c) => <label key={c}><input type="radio" name="licClass" value={c} checked={d.licClass === c} onChange={() => set('licClass', c)} />{WIZ.ontario(c)}</label>)}
+                {p.rules.otherLicence && <label><input type="radio" name="licClass" value="other" checked={d.licClass === 'other'} onChange={() => set('licClass', 'other')} />{WIZ.other}</label>}
               </div>
-              <p className="hint">Licences from outside Ontario are reviewed by a person before we confirm. No photos yet: we ask for your licence after you approve the price.</p><p className="error" role="alert">{err('licClass') ?? ''}</p>
+              <p className="hint">{WIZ.licHint}</p><p className="error" role="alert">{err('licClass') ?? ''}</p>
             </fieldset>
             {d.licClass === 'other' && (
-              <div className={fieldCls('licIssuer')}><label className="label" htmlFor="rq-issuer">Where was it issued?</label><input className="input" id="rq-issuer" value={d.licIssuer} onChange={(e) => set('licIssuer', e.target.value)} placeholder="Quebec, New York, United Kingdom" {...aria('licIssuer', 'rq-issuer')} />{errEl('licIssuer', 'rq-issuer')}</div>
+              <div className={fieldCls('licIssuer')}><label className="label" htmlFor="rq-issuer">{WIZ.issuer}</label><input className="input" id="rq-issuer" value={d.licIssuer} onChange={(e) => set('licIssuer', e.target.value)} placeholder={WIZ.issuerPh} {...aria('licIssuer', 'rq-issuer')} />{errEl('licIssuer', 'rq-issuer')}</div>
             )}
             {car?.insuranceIncluded ? (
-              <div className="alert alert--ok" data-testid="coverage-included-step"><span className="alert__title">Insurance included</span>
-                <span>This car comes with its insurance: no personal auto policy, OPCF 27 or credit card coverage needed.{car.noCreditCard ? ' No credit card needed either: a debit card in your name is accepted.' : ''}</span></div>
+              <div className="alert alert--ok" data-testid="coverage-included-step"><span className="alert__title">{WIZ.included}</span>
+                <span>{WIZ.includedBody(!!car.noCreditCard)}</span></div>
             ) : (
-            <fieldset className={fieldCls('coverage')}><legend className="label">How will the car be covered?</legend><InfoTip k="coverage" topic="the coverage options" testId="info-coverage" />
-              <p className="hint">Liability coverage is included. This is about damage to the car. You can change your choice any time before pickup.</p>
+            <fieldset className={fieldCls('coverage')}><legend className="label">{WIZ.covered}</legend><InfoTip k="coverage" topic="the coverage options" testId="info-coverage" />
+              <p className="hint">{WIZ.coveredHint}</p>
               <div className="stack">
                 {(car?.planOffered === false ? (['1', '2'] as const) : (['1', '2', '3'] as const)).map((v) => (
                   <label className="option" key={v}><input type="radio" name="coverage" value={v} checked={d.coverage === v} onChange={() => set('coverage', v)} />
                     <span className="option__title">{covText[v]!.replace(', priced in your offer', '')}</span>
-                    <span className="option__body">{v === '1' ? 'You will send the policy page or an insurer letter showing OPCF 27.' : v === '2' ? <>You will pay with that card and send its benefits certificate. Most cards stop at a car priced $65,000 or $85,000. <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">Which cards include it<span className="vh"> (opens in a new tab)</span></a></> : 'Priced in your offer, for your car and the driver’s age. We send the Protection Plan’s terms before you buy.'}</span></label>
+                    <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : WIZ.covBody[v]}</span></label>
                 ))}
-              </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">The Protection Plan covers up to $50,000, so it is not offered for this car: choose your own policy with OPCF 27, or credit card coverage.</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
+              </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">{WIZ.planNot}</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
               {d.coverage === '2' && (
                 <div className="stack" data-testid="coverage-card-check">
-                  <div className={fieldCls('coverageCard')}><label className="label" htmlFor="rq-card">Which credit card will you pay with?</label>
+                  <div className={fieldCls('coverageCard')}><label className="label" htmlFor="rq-card">{WIZ.whichCard}</label>
                     <select className="input" id="rq-card" value={d.coverageCard} onChange={(e) => set('coverageCard', e.target.value)} data-testid="coverage-card-select" {...aria('coverageCard', 'rq-card')}>
-                      <option value="">{cardList === null ? 'Loading the cards' : 'Choose your card'}</option>{(cardList ?? []).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
-                    <p className="hint">Not on the list? Then credit card coverage cannot be used: choose OPCF 27 or the Protection Plan.</p>{errEl('coverageCard', 'rq-card')}</div>
-                  {cardCheck && <p className={`alert ${cardCheck.result === 'covered' ? 'alert--ok' : 'alert--error'}`} role="status" data-testid="coverage-card-result"><span>{cardCheck.result === 'covered' ? cardCheck.message : `${cardCheck.message} Credit card coverage needs a card on our list that covers this car: choose OPCF 27 on your own auto policy, or the Protection Plan.`}</span></p>}
+                      <option value="">{cardList === null ? WIZ.loadingCards : WIZ.chooseCard}</option>{(cardList ?? []).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+                    <p className="hint">{WIZ.notOnList}</p>{errEl('coverageCard', 'rq-card')}</div>
+                  {cardCheck && <p className={`alert ${cardCheck.result === 'covered' ? 'alert--ok' : 'alert--error'}`} role="status" data-testid="coverage-card-result"><span>{cardCheck.result === 'covered' ? cardCheck.message : WIZ.cardNo(cardCheck.message)}</span></p>}
                   <label className={`check ${fieldCls('coverageCardAck')}`}><input type="checkbox" checked={d.coverageCardAck} onChange={(e) => set('coverageCardAck', e.target.checked)} data-testid="coverage-card-ack" /> <span>{CARD_ACK}</span></label>{errEl('coverageCardAck', 'rq-card-ack')}
                 </div>)}
               {d.coverage === '1' && <><label className={`check ${fieldCls('opcfAck')}`}><input type="checkbox" checked={d.opcfAck} onChange={(e) => set('opcfAck', e.target.checked)} data-testid="coverage-opcf-ack" /> <span>{OPCF_ACK}</span></label>{errEl('opcfAck', 'rq-opcf-ack')}</>}
               {p.affiliate && <AffiliateNote name={p.affiliate} placement="booking_step" />}
             </fieldset>
             )}
-            <fieldset className={fieldCls('bookingType')}><legend className="label">Booking type</legend><InfoTip k="cancellation" topic="the cancellation rules" />
+            <fieldset className={fieldCls('bookingType')}><legend className="label">{WIZ.type}</legend><InfoTip k="cancellation" topic="the cancellation rules" />
               <div className="stack">
-                <label className="option"><input type="radio" name="bookingType" value="standard" checked={bookingType === 'standard'} onChange={() => set('bookingType', 'standard')} /><span className="option__title">Standard</span><span className="option__body">Cancel {p.tokens.cEarly} hours or more before pickup for {p.tokens.c2} back. <Link className="link" href="/cancellation-policy">All tiers</Link>.</span></label>
-                <label className="option"><input type="radio" name="bookingType" value="non_refundable" disabled={!nonRefOk} checked={bookingType === 'non_refundable'} onChange={() => set('bookingType', 'non_refundable')} /><span className="option__title">Non-refundable, {p.tokens.nonRef} off the rental charge</span><span className="option__body">{nonRefOk ? 'Cheaper, but no refund if you cancel, miss pickup or return early.' : `Only when you book at least ${p.rules.nonRefMinDays} days before pickup.`}</span></label>
+                <label className="option"><input type="radio" name="bookingType" value="standard" checked={bookingType === 'standard'} onChange={() => set('bookingType', 'standard')} /><span className="option__title">{WIZ.standard}</span><span className="option__body">{WIZ.standardBody(p.tokens.cEarly, p.tokens.c2)} <Link className="link" href="/cancellation-policy">{WIZ.tiers}</Link>.</span></label>
+                <label className="option"><input type="radio" name="bookingType" value="non_refundable" disabled={!nonRefOk} checked={bookingType === 'non_refundable'} onChange={() => set('bookingType', 'non_refundable')} /><span className="option__title">{WIZ.nonRef(p.tokens.nonRef)}</span><span className="option__body">{nonRefOk ? WIZ.nonRefBody : WIZ.nonRefLater(p.rules.nonRefMinDays)}</span></label>
               </div>
               <p className="error" role="alert">{err('bookingType') ?? ''}</p>
             </fieldset>
-            <div className={fieldCls('notes')}><label className="label" htmlFor="rq-notes">Anything we should know? <span className="opt">optional</span></label><textarea className="textarea" id="rq-notes" maxLength={p.rules.noteMax} value={d.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Flight number, a trip outside Ontario, a pet coming along" aria-describedby="rq-notes-hint" /><p className="hint" id="rq-notes-hint">Trips outside Ontario and pets need our approval first, so mention them here.</p>{errEl('notes', 'rq-notes')}</div>
-            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(2)}>Back</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(3)) show(4); }}>Continue to add-ons</button></div>
+            <div className={fieldCls('notes')}><label className="label" htmlFor="rq-notes">{WIZ.notes} <span className="opt">{WIZ.optional}</span></label><textarea className="textarea" id="rq-notes" maxLength={p.rules.noteMax} value={d.notes} onChange={(e) => set('notes', e.target.value)} placeholder={WIZ.notesPh} aria-describedby="rq-notes-hint" /><p className="hint" id="rq-notes-hint">{WIZ.notesHint}</p>{errEl('notes', 'rq-notes')}</div>
+            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(2)}>{WIZ.back}</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(3)) show(4); }}>{WIZ.toAddons}</button></div>
           </section>
 
           <section data-step="4" data-guide="book-step-4" className="req__step stack-lg" aria-labelledby="rs4" hidden={step !== 4}>
-            <h2 className="d3" id="rs4" tabIndex={-1}>Add-ons</h2>
-            <p className="hint">Optional extras for your trip. The estimate shows the price as you choose. Anything that needs our confirmation is confirmed in your offer.</p>
-            <div className={fieldCls('addons')}>{!car ? <p className="muted">Choose a car first.</p> : <AddonPicker idPrefix="rq" options={addonOptions} value={d.addons} onChange={(v) => set('addons', v)} />}
+            <h2 className="d3" id="rs4" tabIndex={-1}>{WIZ.s4}</h2>
+            <p className="hint">{WIZ.addonsHint}</p>
+            <div className={fieldCls('addons')}>{!car ? <p className="muted">{WIZ.carFirst}</p> : <AddonPicker idPrefix="rq" options={addonOptions} value={d.addons} onChange={(v) => set('addons', v)} />}
               <p className="error" role="alert">{err('addons') ?? ''}</p></div>
             {game.card(4)}
-            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(3)}>Back</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(4)) show(5); }}>Review request</button></div>
+            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(3)}>{WIZ.back}</button><button type="button" className="btn btn--primary btn--lg" onClick={() => { if (validate(4)) show(5); }}>{WIZ.review}</button></div>
           </section>
 
           <section data-step="5" data-guide="book-step-5" className="req__step stack-lg" aria-labelledby="rs5" hidden={step !== 5}>
-            <h2 className="d3" id="rs5" tabIndex={-1}>Check it and send</h2>
+            <h2 className="d3" id="rs5" tabIndex={-1}>{WIZ.s5}</h2>
             <table className="spec req__review"><tbody>
-              {reviewRows.map(([k, v, n]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td><td><button type="button" className="link small" onClick={() => show(n)}>Edit<span className="vh"> {k}</span></button></td></tr>)}
+              {reviewRows.map(([k, v, n]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td><td><button type="button" className="link small" onClick={() => show(n)}>{WIZ.edit}<span className="vh"> {k}</span></button></td></tr>)}
             </tbody></table>
             {game.card(5)}
             <div className={fieldCls('promo')}>
-              <label className="label" htmlFor="rq-promo">Promo code <span className="opt">optional</span></label>
+              <label className="label" htmlFor="rq-promo">{WIZ.promo} <span className="opt">{WIZ.optional}</span></label>
               <input className="input" id="rq-promo" name="promo" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} value={d.promo}
                 onChange={(e) => set('promo', e.target.value.toUpperCase().replace(/\s+/g, ''))} aria-describedby="rq-promo-hint" data-testid="promo-code" />
-              <p className="hint" id="rq-promo-hint" role="status" data-testid="promo-status">{!d.promo ? 'One code per booking. It comes off the rental charge.' : !q ? '' : q.promo?.applied
-                ? `Code ${q.promo.code} applied: ${money(-(q.lines.find((l) => l.charge_type === 'promo_discount')?.amount_cents ?? 0), { cents: true })} off the rental charge.`
+              <p className="hint" id="rq-promo-hint" role="status" data-testid="promo-status">{!d.promo ? WIZ.promoHint : !q ? '' : q.promo?.applied
+                ? WIZ.promoApplied(q.promo.code, money(-(q.lines.find((l) => l.charge_type === 'promo_discount')?.amount_cents ?? 0), { cents: true }))
                 : q.promo?.problem ?? ''}</p>
               {errEl('promo', 'rq-promo')}
               {/* r40 (2423): the renter's saved discounts, one tap fills the box (the quote checks it as for a typed code) */}
               {(account?.discounts?.length ?? 0) > 0 && (
                 <fieldset className="stack" style={{ gap: 'var(--s-1)', border: 0, padding: 0, margin: 'var(--s-2) 0 0' }} data-testid="saved-discounts">
-                  <legend className="small"><b>Use a saved discount</b></legend>
+                  <legend className="small"><b>{WIZ.savedDiscount}</b></legend>
                   <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}>
                     {account!.discounts!.map((c) => (
                       <button key={c.code} type="button" className={`btn btn--sm ${d.promo === c.code ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={d.promo === c.code}
                         onClick={() => set('promo', d.promo === c.code ? '' : c.code)} data-testid={`saved-discount-${c.code}`}>
-                        {c.code}: {c.what}{c.days_left !== null && c.days_left < 30 ? ` (${c.days_left === 0 ? 'ends today' : `${c.days_left} ${c.days_left === 1 ? 'day' : 'days'} left`})` : ''}
+                        {c.code}: {c.what}{c.days_left !== null && c.days_left < 30 ? ` (${c.days_left === 0 ? WIZ.endsToday : WIZ.daysLeft(c.days_left)})` : ''}
                       </button>))}
                   </div>
                 </fieldset>
               )}
             </div>
-            {instant ? <div className="alert" data-testid="rq-instant-what"><span className="alert__title">What Book instantly does</span><span>The car is yours at the website price as soon as you sign and pay{account?.cardsOn === false ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.</span></div> : <div className="alert"><span className="alert__title">What sending this does</span><span>It asks us to check the car and price. It does not book or hold the car, and it takes no payment. The price you see is an estimate and may go up or down. A salesperson contacts you and sends the final price as an offer that stays open for {p.tokens.offerHours} hours. The car is booked only when you approve, sign and pay. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.</span></div>}
+            {instant ? <div className="alert" data-testid="rq-instant-what"><span className="alert__title">{WIZ.instantWhat}</span><span>{WIZ.instantWhatBody(account?.cardsOn === false)}</span></div> : <div className="alert"><span className="alert__title">{WIZ.sendWhat}</span><span>{WIZ.sendWhatBody(p.tokens.offerHours)}</span></div>}
             <div className={fieldCls('agree')}>
-              <label className="check"><input type="checkbox" name="agree" checked={d.agree} onChange={(e) => set('agree', e.target.checked)} aria-invalid={err('agree') ? true : undefined} aria-describedby={err('agree') ? 'rq-agree-err' : undefined} /><span>{p.agreeLine.replace(/Terms of use and Privacy policy\.$/, '')}<Link className="link" href="/terms">Terms of use</Link> and <Link className="link" href="/privacy">Privacy policy</Link>.</span></label>
+              <label className="check"><input type="checkbox" name="agree" checked={d.agree} onChange={(e) => set('agree', e.target.checked)} aria-invalid={err('agree') ? true : undefined} aria-describedby={err('agree') ? 'rq-agree-err' : undefined} /><span>{p.agreeLine.replace(/Terms of use and Privacy policy\.$/, '')}<Link className="link" href="/terms">{WIZ.terms}</Link>{WIZ.and}<Link className="link" href="/privacy">{WIZ.privacy}</Link>.</span></label>
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
             </div>
             <Turnstile action="booking_request" />
             <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
-            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>Back</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? 'Sending' : instant ? 'Book instantly' : 'Send request (not a booking)'}</button></div>
-            <p className="small muted">{instant ? `Next you sign and pay${account?.cardsOn === false ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.` : 'No payment now. No card needed. This sends a request, not a booking.'}</p>
+            <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
+            <p className="small muted">{instant ? WIZ.afterInstant(account?.cardsOn === false) : WIZ.afterSend}</p>
           </section>
         </form>
         {gateDialog}
 
         <aside className="req__side" aria-label="Your request">
           <details className="req__sum" open={sumOpen} onToggle={(e) => setSumOpen((e.target as HTMLDetailsElement).open)}>
-            <summary><span className="d4">Your request <small className="muted">(estimate)</small></span><b className="num">{q && haveDates ? money(q.total_cents, { cents: true }) : car ? `From ${money(car.from)} a day` : option ? `From ${money(option.from)} a day` : ''}</b></summary>
+            <summary><span className="d4">{WIZ.summary} <small className="muted">{WIZ.estimate}</small></span><b className="num">{q && haveDates ? money(q.total_cents, { cents: true }) : car ? WIZ.fromADay(money(car.from)) : option ? WIZ.fromADay(money(option.from)) : ''}</b></summary>
             <div className="req__car">
               {car ? (
                 <>
@@ -621,7 +621,7 @@ export function RequestWizard(p: WizardProps) {
                   {car.cover && <img src={photoUrl(car.cover.path)} alt="" width={1800} height={1200} loading="lazy" />}
                   <div><b>{[car.year, car.name].filter(Boolean).join(' ')}</b><span className="small muted">{car.trim}</span></div>
                 </>
-              ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">Choose a car to see the estimate.</p>}
+              ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}
             </div>
             {!instant && <RequestNotice variant="line" testId="rq-side-notice" />}
             {car && <Estimate q={q} error={qErr} loading={loading} from={haveDates ? d.from : ''} to={haveDates ? d.to : ''} tf={d.tf} tt={d.tt} hst={p.tokens.hst} maxDays={p.rules.maxDays}

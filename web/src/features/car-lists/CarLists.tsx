@@ -5,13 +5,14 @@ import { money } from '@/lib/format';
 import type { CarRow } from '@/lib/types';
 import { pick } from './store';
 import { useCarList } from './use-list';
+import { FLEET as W } from '@/features/fleet/fleet-copy';
 
 // The shared pages of the three lists (REQ-658): /saved (Saved, then Recently viewed) and /compare (up to 4 side by side).
 // The server sends the fleet; this browser's lists choose from it.
 type Props = { cars: CarRow[]; labels: Record<string, string> };
 
 function Empty({ text }: { text: string }) {
-  return <p className="muted" data-testid="list-empty">{text} <Link className="link" href="/cars">See the fleet</Link></p>;
+  return <p className="muted" data-testid="list-empty">{text} <Link className="link" href="/cars">{W.seeFleet}</Link></p>;
 }
 
 function Grid({ cars, labels }: Props) {
@@ -29,13 +30,13 @@ export function SavedCars({ cars, labels }: Props) {
   return (
     <div className="stack" data-testid="saved-cars">
       <section aria-labelledby="h-saved" className="stack">
-        <h2 className="d3" id="h-saved">Saved cars</h2>
-        {s.length ? <Grid cars={s} labels={labels} /> : <Empty text="Tap Save on a car to keep it here. It stays on this device." />}
-        {s.length > 0 && <p><button type="button" className="btn btn--quiet" onClick={saved.clear}>Clear saved cars</button></p>}
+        <h2 className="d3" id="h-saved">{W.savedH1}</h2>
+        {s.length ? <Grid cars={s} labels={labels} /> : <Empty text={W.savedEmpty} />}
+        {s.length > 0 && <p><button type="button" className="btn btn--quiet" onClick={saved.clear}>{W.clearSaved}</button></p>}
       </section>
       <section aria-labelledby="h-recent" className="stack">
-        <h2 className="d3" id="h-recent">Recently viewed</h2>
-        {r.length ? <Grid cars={r} labels={labels} /> : <Empty text="Cars you open show up here." />}
+        <h2 className="d3" id="h-recent">{W.recent}</h2>
+        {r.length ? <Grid cars={r} labels={labels} /> : <Empty text={W.recentEmpty} />}
       </section>
     </div>
   );

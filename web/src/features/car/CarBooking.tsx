@@ -16,6 +16,7 @@ import { gateOn, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate, useGatePassed } from '@/features/phone-gate/usePhoneGate';
 import { RequestNotice } from '@/features/booking/RequestNotice';
 import { BookChoice, useInstantOffer, type BookHow } from '@/features/booking/BookChoice';
+import { BOOKING as W } from './car-copy';
 
 export interface CarBookingProps {
   vehicleId: string; slug: string; name: string; deliveryFee: number; pickupFee: number;
@@ -114,7 +115,7 @@ export function CarBooking(p: CarBookingProps) {
     if (clash(from, tf, to, tt, blocks)) {
       // the calendar arrived after the page: the carried dates are taken, so clear them once
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setClashNote(`This car is booked for part of ${shortDate(from)} to ${shortDate(to)}. Pick other dates below, or look at similar cars.`);
+      setClashNote(W.clash(shortDate(from), shortDate(to)));
       setFrom(''); setTo('');
     }
   }, [blocks, from, to, tf, tt, open]);
@@ -149,52 +150,52 @@ export function CarBooking(p: CarBookingProps) {
 
   return (
     <section className="car-sec" aria-labelledby="h-dates">
-      <h2 className="d2" id="h-dates">Dates and price</h2>
-      {open && <p className="alert alert--ok" data-testid="any-car-note"><span className="alert__title">Any car, any time</span><span>Your tier lets you request this car on any dates, even ones it shows as taken. We will open it up for you and answer within {anyCarHours} {anyCarHours === 1 ? 'hour' : 'hours'}.{ready && clash(from, tf, to, tt, blocks) ? ' These dates are taken now: your request goes to our Fleet team first.' : ''}</span></p>}
-      {clashNote && <p className="alert alert--warn"><span className="alert__title">Those dates are taken</span><span>{clashNote}</span></p>}
-      {failed && <p className="alert alert--warn"><span className="alert__title">Live availability is not loading</span><span>You can still send a request and we will confirm.</span></p>}
+      <h2 className="d2" id="h-dates">{W.title}</h2>
+      {open && <p className="alert alert--ok" data-testid="any-car-note"><span className="alert__title">{W.anyCar}</span><span>{W.anyCarBody(anyCarHours)}{ready && clash(from, tf, to, tt, blocks) ? W.anyCarTaken : ''}</span></p>}
+      {clashNote && <p className="alert alert--warn"><span className="alert__title">{W.taken}</span><span>{clashNote}</span></p>}
+      {failed && <p className="alert alert--warn"><span className="alert__title">{W.noLive}</span><span>{W.noLiveBody}</span></p>}
       <div className="booking">
         <div className="booking__cal">
           <p className="small booking__full" data-testid="full-availability">{gated
-            ? <button type="button" className="link" onClick={() => void ask('dates', () => undefined)} data-testid="see-full-availability">See full availability</button>
-            : <span className="muted">Days already booked are crossed out.</span>}</p>
+            ? <button type="button" className="link" onClick={() => void ask('dates', () => undefined)} data-testid="see-full-availability">{W.seeFull}</button>
+            : <span className="muted">{W.crossed}</span>}</p>
           <Calendar months={1} min={today} today={today} maxDays={p.maxDays} blocks={gated || open ? NO_BLOCKS : blocks} from={from} to={to}
             onChange={(v) => { setFrom(v.from); setTo(v.to); if (v.to) setClashNote(''); }} />
           <div className="field-row booking__times">
-            <TimeSelect id="car-tf" label="Pickup time" value={tf} onChange={setTf} />
-            <TimeSelect id="car-tt" label="Return time" value={tt} onChange={setTt} />
+            <TimeSelect id="car-tf" label={W.pickupTime} value={tf} onChange={setTf} />
+            <TimeSelect id="car-tt" label={W.returnTime} value={tt} onChange={setTt} />
           </div>
           <div className="stack booking__opts">
-            {p.deliveryFee > 0 && <label className="check"><input type="checkbox" role="switch" className="switch" name="deliver" checked={deliver} onChange={(e) => setDeliver(e.target.checked)} /><span>Deliver it to me <span className="muted num">+{money(p.deliveryFee)} plus distance</span></span></label>}
-            {p.pickupFee > 0 && <label className="check"><input type="checkbox" name="collect" checked={collect} onChange={(e) => setCollect(e.target.checked)} /><span>Pick it up from me at the end <span className="muted num">+{money(p.pickupFee)} plus distance</span></span></label>}
+            {p.deliveryFee > 0 && <label className="check"><input type="checkbox" role="switch" className="switch" name="deliver" checked={deliver} onChange={(e) => setDeliver(e.target.checked)} /><span>{W.deliver} <span className="muted num">{W.plusDistance(money(p.deliveryFee))}</span></span></label>}
+            {p.pickupFee > 0 && <label className="check"><input type="checkbox" name="collect" checked={collect} onChange={(e) => setCollect(e.target.checked)} /><span>{W.collect} <span className="muted num">{W.plusDistance(money(p.pickupFee))}</span></span></label>}
             <div className="field">
-              <label className="label" htmlFor="car-age">Driver’s age at pickup</label>
+              <label className="label" htmlFor="car-age">{W.age}</label>
               <select className="select" id="car-age" value={age} onChange={(e) => setAge(e.target.value as AgeBand)}>
-                <option value="26_plus">{p.tokens.fullAge} or older</option>
+                <option value="26_plus">{W.ageOlder(p.tokens.fullAge)}</option>
                 <option value="21_to_25">{p.tokens.youngB}</option>
                 {p.allowsYoung && <option value="18_to_20">{p.tokens.youngA}</option>}
               </select>
             </div>
             {addonOptions.length > 0 && (
               <details className="booking__addons" open={addons.length > 0} data-testid="car-addons">
-                <summary className="label">Add-ons <span className="opt">optional</span>{addons.length ? <span className="muted"> ({addons.length} chosen)</span> : null}</summary>
+                <summary className="label">{W.addons} <span className="opt">{W.optional}</span>{addons.length ? <span className="muted">{W.chosen(addons.length)}</span> : null}</summary>
                 <AddonPicker idPrefix="car" compact options={addonOptions} value={addons} onChange={setAddons} />
               </details>
             )}
-            <p className="small muted">Pickup and return any time, day or night, with at least {p.tokens.notice}’ notice. You choose the place in your request.</p>
+            <p className="small muted">{W.notice(p.tokens.notice)}</p>
           </div>
         </div>
         <div className="booking__est">
-          <h3 className="d4">Your estimate</h3>
+          <h3 className="d4">{W.estimate}</h3>
           {p.isSample && ready && <SampleMatch vehicleId={p.vehicleId} name={p.name} from={from} to={to} tf={tf} tt={tt}
             href={(slug) => `/book/${slug}?${new URLSearchParams({ from, to, tf, tt }).toString()}`} />}
           <Estimate q={q} error={error} loading={loading} from={ready ? from : ''} to={ready ? to : ''} tf={tf} tt={tt} rates={p.rates} hst={p.tokens.hst} maxDays={p.maxDays} labels={p.tokens} problem={problem} />
           {!instant && <RequestNotice testId="car-request-notice" />}
           <BookChoice idPrefix="car" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={instantOk.canBookNow} cardsOn={instantOk.cardsOn} carOk={carInstantOk} />
-          <Link className="btn btn--primary btn--lg btn--block" href={href} data-book data-testid="car-book-go"><span>{instant ? 'Book instantly' : 'Request to book'}</span></Link>
+          <Link className="btn btn--primary btn--lg btn--block" href={href} data-book data-testid="car-book-go"><span>{instant ? W.instant : W.request}</span></Link>
           {instant
-            ? <p className="small muted booking__assure" data-testid="car-instant-assure"><b>You pay now.</b> You fill in your details, then sign and pay{instantOk.cardsOn ? '' : ' by Interac e-Transfer'}; the car is confirmed at this price. If it was taken a moment ago, it goes to us as a request with no charge.</p>
-            : <p className="small muted booking__assure"><b>No payment now.</b> A salesperson sends the final price as an offer, open for {p.tokens.offerHours} hours. The car is booked only when you accept it, sign and pay. If someone else pays for it first, we offer another car or other dates.</p>}
+            ? <p className="small muted booking__assure" data-testid="car-instant-assure"><b>{W.instantAssure(instantOk.cardsOn)[0]}</b>{W.instantAssure(instantOk.cardsOn)[1]}</p>
+            : <p className="small muted booking__assure"><b>{W.requestAssure(p.tokens.offerHours)[0]}</b>{W.requestAssure(p.tokens.offerHours)[1]}</p>}
         </div>
       </div>
       {dialog}
