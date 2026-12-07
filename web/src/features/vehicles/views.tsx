@@ -28,7 +28,7 @@ function Kit({ p, sp, dims, t }: { p: VehicleRead & { written?: Parameters<typeo
   const x = chooseText(p.written, writeKit(vehicleKit(vehicleInput(p, { sp, dims }), t)));
   return <KitText sections={x.sections} source={x.source} look="vehicle" />;
 }
-const EPA_NOTE = 'Fuel use is the US EPA rating (fueleconomy.gov) converted to litres per 100 km; Canadian ratings can differ slightly. Trim names are the Canadian lineup.';
+export const EPA_NOTE = 'Fuel use is the US EPA rating (fueleconomy.gov) converted to litres per 100 km; Canadian ratings can differ slightly. Trim names are the Canadian lineup.';
 
 // ---------------------------------------------------------------- make
 export async function makeMeta(p: MakePage): Promise<Metadata> {
