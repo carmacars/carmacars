@@ -1,0 +1,57 @@
+import { ontarioCheck, ontarioFormat, type LicenceFields } from '../licence/aamva.ts';
+import { vinsIn, type VinRead } from '../vin/vin-read.ts';
+
+// REQ-835: what plain code accepts from OCR text. Each reader returns a value only when its own check passes (a VIN's
+// check digit, Ontario's licence number rule, a plate's shape); anything else is null and the caller asks the vision model.
+// Pure, so the site and the unit tests share it (read.test.ts).
+
+/** A VIN whose check digit adds up, from OCR text. A VIN that does not add up is never accepted here. */
+export function vinFromOcr(text: string): VinRead | null {
+  return vinsIn(text).find((v) => v.checkOk) ?? null;
+}
+
+/** An Ontario plate from OCR text: 4 letters and 3 digits (ABCD 123), or 3 letters and 3 or 4 digits (ABC 1234, ABC 123). Exactly
+ *  one different candidate in the text, else null (two plates, or a sticker's text, are for the model or a person). */
+export function plateFromOcr(text: string): string | null {
+  const found = new Set<string>();
+  for (const m of text.toUpperCase().matchAll(/\b([A-Z]{3,4})[\s-]?(\d{3,4})\b/g)) {
+    const [l, d] = [m[1]!, m[2]!];
+    if ((l.length === 4 && d.length === 3) || (l.length === 3 && (d.length === 3 || d.length === 4))) found.add(`${l}${d}`);
+  }
+  return found.size === 1 ? [...found][0]! : null;
+}
+
+const MONTHDAY = (y: string, m: string, d: string) => {
+  const mm = Number(m), dd = Number(d);
+  return mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : null;
+};
+const title = (s: string) => s.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, a, b) => a + b.toUpperCase());
+
+/** The front of an Ontario licence from OCR text. It counts only when Ontario's own number rule holds: the licence number is
+ *  A1234-56789-01234, its letter is the family name's first letter and its last six digits are the date of birth. Those
+ *  three agreeing is strong proof the text was read right. Returns the fields (names title-cased) or null. */
+export function ontarioLicenceFromOcr(text: string): LicenceFields | null {
+  const t = text.toUpperCase().replace(/[|]/g, '1');
+  const num = ontarioFormat(t.match(/[A-Z]\s?\d{4}[\s-]?\d{5}[\s-]?\d{5}/)?.[0]?.replace(/\s/g, ''));
+  if (!num) return null;
+  const dates = [...t.matchAll(/\b(\d{4})[\s/.-](\d{2})[\s/.-](\d{2})\b/g)].map((m) => MONTHDAY(m[1]!, m[2]!, m[3]!)).filter((d): d is string => !!d);
+  const dobDigits = num.replace(/-/g, '').slice(9);
+  // the birth date: the date whose YYMMDD matches the number's tail (the month plus 50 on some cards)
+  const dob = dates.find((d) => { const mm = Number(d.slice(5, 7)); return dobDigits === `${d.slice(2, 4)}${d.slice(5, 7)}${d.slice(8)}` || dobDigits === `${d.slice(2, 4)}${String(mm + 50).padStart(2, '0')}${d.slice(8)}`; });
+  if (!dob) return null;
+  const rest = dates.filter((d) => d !== dob).sort();
+  const expires = rest.length ? rest[rest.length - 1]! : null;
+  const issued = rest.length > 1 ? rest[0]! : null;
+  // the family name: the capital-letter line with a comma
+  const names = t.split('\n').map((l) => l.trim()).filter((l) => /^[A-Z][A-Z' -]{1,40},?$/.test(l) && !/LICEN|ONTARIO|CLASS|EXPIR|ISSUE|BIRTH|HEIGHT|SEX|COND|CANADA|DRIVER/.test(l));
+  // Ontario prints the family name first, with a comma ("SMITH,"); without a comma the first name line is taken
+  const last = names.find((n) => n.endsWith(',')) ?? names[0];
+  if (!last) return null;
+  const first = names.find((n) => n !== last);
+  if (!first) return null;
+  const check = ontarioCheck(num, last, dob);
+  if (!check.format || check.letter !== true || check.birth !== true) return null;
+  const lastName = title(last.replace(/,$/, '').trim()), firstName = title(first.replace(/,$/, '').trim());
+  return { first_name: firstName, last_name: lastName, full_name: `${firstName} ${lastName}`, date_of_birth: dob, licence_number: num, licence_class: t.match(/\bCLASS[:\s]+([A-Z]{1,2}\d?)\b/)?.[1] ?? null,
+    issued_on: issued, expires_on: expires, issuer: 'ON', country: 'CAN', address: null };
+}
