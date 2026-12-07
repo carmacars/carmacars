@@ -117,7 +117,7 @@ export default async function CarPage({ params }: Params) {
   const hubs = await getHubLinks();
   const F = (x: string) => fill(x, t);
   const labels = Object.fromEntries(classes.map((k) => [k.code, k.label]));
-  const classText = c.classes.map((k) => labels[k] ?? k).join(', ');
+  const classText = CC.classText(c.classes, labels);
   const ev = c.fuel === 'electric';
   const ydA = terms.young_driver_18_20 ?? null; const ydB = terms.young_driver_21_25 ?? null; const addPerDay = terms.additional_driver ?? null;
   // the car's own questions after the common ones, never the same question twice

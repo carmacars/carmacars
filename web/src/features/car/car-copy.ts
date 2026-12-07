@@ -145,3 +145,5 @@ export function reviewsHead(s: { count: number; average: number | null; rentals?
 export const questionsTitle = (c: Pick<CarPage, 'model'>) => `Questions about the ${c.model}`;
 export const similarTitle = (c: Pick<CarPage, 'popular'>) => (c.popular ? 'Popular: see similar cars' : 'Similar cars');
 
+/** The car's classes in words ("SUV, Luxury"). */
+export const classText = (codes: string[], labels: Record<string, string>) => codes.map((k) => labels[k] ?? k).join(', ');
