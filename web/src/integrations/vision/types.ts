@@ -1,7 +1,7 @@
 // The vision module (migration 0042): a model that reads an image and answers in JSON. It reads scanned toll
 // notices and suggests where the plate is on a listing photo. Launch adapter: Cloudflare Workers AI through the
 // Worker's AI binding (the same free daily neurons as the listing copy); a fake for local work and tests.
-export interface VisionUsage { inputTokens: number; outputTokens: number; neurons: number }
+export interface VisionUsage { inputTokens: number; outputTokens: number; neurons: number; /** REQ-836: the paid API's cost of the call */ usd?: number }
 
 export interface VisionRequest {
   system: string;
@@ -18,7 +18,7 @@ export type VisionResult =
   | { ok: false; reason: 'quota' | 'unavailable' | 'timeout' | 'invalid_output'; message: string; model?: string; usage?: VisionUsage; tried: string[] };
 
 export interface VisionModel {
-  readonly name: 'fake' | 'local';
+  readonly name: 'api' | 'fake' | 'local';
   /** Tries each model in order until one answers (a model that is not on the account, or refuses the input, is skipped). */
   read(req: VisionRequest, models: string[]): Promise<VisionResult>;
 }

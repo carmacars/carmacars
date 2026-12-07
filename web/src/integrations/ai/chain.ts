@@ -1,24 +1,32 @@
 import type { GenerateRequest, GenerateResult, TextGenerator } from '../llm/types.ts';
 import type { VisionModel, VisionRequest, VisionResult } from '../vision/types.ts';
 import type { Transcriber, TranscribeRequest, TranscribeResult } from '../transcribe/types.ts';
-import { TASK_PURPOSE } from './purposes.ts';
+import { PERSON_PURPOSES, TASK_PURPOSE } from './purposes.ts';
 
-// REQ-732: the server's own model (Ollama carmacars-llm for text and images, whisper.cpp carmacars-stt for speech) is the only
-// AI of the site: no Workers AI, no Gemini, no Claude or any other provider. Every AI call goes through one chain so each
-// is recorded (server_ai_served, shown in Admin > Settings > Usage) and waits in the local queue (queue.ts) behind people's requests.
-// Old rows may still say workers_ai or gemini: the type keeps them readable, nothing writes them.
+// REQ-836 (Dec 7, reverses REQ-732): the paid AI API (api.ts: any OpenAI-compatible provider; Workers AI today) answers
+// every AI call. The server's own model (Ollama, whisper.cpp) is asked only where it is still configured, until it is
+// removed. Every call goes through one chain so each is recorded (server_ai_served, Admin > Settings > Usage) and waits in
+// its lane (queue.ts) behind people's requests.
 
-export type Provider = 'local';
+export type Provider = 'api' | 'local';
 
-/** The only provider a purpose is asked. */
-export function providerOrder(): Provider[] { return ['local']; }
+/** Abbas, Dec 7: car and listing photo work (sorting, marks, plates, colour, checks) goes through the Gemini subscription in
+ *  the CarmaCars Chrome (Admin > Listings > Gemini studio), never the paid API. */
+export const PHOTO_PURPOSES: ReadonlySet<string> = new Set(['photo_sort', 'photo_check', 'plate_detect', 'colour_read']);
 
-/** One served (or failed) call, for Admin > Settings > Usage (server_ai_served). provider 'none': no link could answer. */
-export interface Served { purpose: string; provider: Provider | 'none'; ok: boolean; reason?: string | null; ms: number; model?: string | null }
+/** The providers a purpose is asked, in order: the API first, never for photo work. */
+export function providerOrder(purpose = ''): Provider[] { return PHOTO_PURPOSES.has(purpose) ? ['local'] : ['api', 'local']; }
+
+/** One served (or failed) call, for Admin > Settings > Usage (server_ai_served). provider 'none': no link could answer.
+ *  usd: what the paid API charged for it (the spend guard adds these up). */
+export interface Served { purpose: string; provider: Provider | 'none'; ok: boolean; reason?: string | null; ms: number; model?: string | null; usd?: number }
 
 export interface ChainDeps {
   /** Records a call; never awaited by the caller's answer, never throws. */
   served(s: Served): void;
+  /** REQ-836 spend guard: true when this month's API spend reached the stop line; background work then skips the API
+   *  (a person's call never does). Missing or failing: not stopped. */
+  apiStopped?: () => Promise<boolean>;
   now?: () => number;
 }
 
@@ -29,14 +37,21 @@ const PASS_ON = new Set(['quota', 'unavailable', 'timeout', 'invalid_output']);
  *  (callers then wait for the allowance, nothing is counted), else the last failure. */
 async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null): Promise<R> {
   const now = deps.now ?? Date.now;
-  const order = providerOrder().filter((p) => links[p]);
+  const order = providerOrder(purpose).filter((p) => links[p]);
   let last: R | null = null, quota: R | null = null;
   for (const p of order) {
+    if (p === 'api' && !PERSON_PURPOSES.has(purpose) && deps.apiStopped && (await deps.apiStopped().catch(() => false))) {
+      const stop = { ok: false, reason: 'quota', message: 'This month\'s AI spend reached its stop line (Admin To do): background AI work waits for next month' } as unknown as R;
+      try { deps.served({ purpose, provider: p, ok: false, reason: 'quota', ms: 0 }); } catch { /* ignore */ }
+      last = stop; quota = quota ?? stop;
+      continue;
+    }
     const t0 = now();
     let r: R;
     try { r = await call(p); } catch (e) { r = { ok: false, reason: 'unavailable', message: e instanceof Error ? e.message.slice(0, 200) : 'failed' } as unknown as R; }
     const f = r as unknown as Fail;
-    try { deps.served({ purpose, provider: p, ok: r.ok, reason: r.ok ? null : f.reason, ms: Math.max(0, now() - t0), model: modelOf(r) }); } catch { /* the record never stops a call */ }
+    const usd = (r as { usage?: { usd?: number }; usd?: number }).usage?.usd ?? (r as { usd?: number }).usd;
+    try { deps.served({ purpose, provider: p, ok: r.ok, reason: r.ok ? null : f.reason, ms: Math.max(0, now() - t0), model: modelOf(r), ...(usd ? { usd } : {}) }); } catch { /* the record never stops a call */ }
     if (r.ok) return r;
     last = r;
     if (f.reason === 'quota' && !quota) quota = r;
@@ -46,10 +61,10 @@ async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Re
   return quota ?? last ?? none();
 }
 
-const NONE_MSG = 'The server\'s local AI model is not connected on this host';
+const NONE_MSG = 'No AI is connected on this host (AI_API_KEY is not set)';
 
 export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps: ChainDeps): TextGenerator {
-  const first = links.local;
+  const first = links.api ?? links.local;
   return {
     name: first?.name ?? 'fake',
     model: first?.model ?? 'none',
@@ -61,7 +76,7 @@ export function chainText(links: Partial<Record<Provider, TextGenerator>>, deps:
 }
 
 export function chainVision(links: Partial<Record<Provider, VisionModel>>, deps: ChainDeps): VisionModel {
-  const first = links.local;
+  const first = links.api ?? links.local;
   return {
     name: first?.name ?? 'fake',
     read(req: VisionRequest, models: string[]): Promise<VisionResult> {
@@ -76,13 +91,13 @@ export function chainVision(links: Partial<Record<Provider, VisionModel>>, deps:
 }
 
 export function chainTranscriber(links: Partial<Record<Provider, Transcriber>>, deps: ChainDeps, purpose: string): Transcriber {
-  const first = links.local;
+  const first = links.api ?? links.local;
   const safe = links;
   return {
     name: first?.name ?? 'fake',
     transcribe(req: TranscribeRequest): Promise<TranscribeResult> {
       return run<TranscribeResult>(purpose, safe, deps, (p) => safe[p]!.transcribe(req),
-        () => ({ ok: false, reason: 'unavailable', message: 'Speech to text is not connected on this server (the local speech model is not set up)' }), (r) => r.model ?? null);
+        () => ({ ok: false, reason: 'unavailable', message: 'Speech to text is not connected on this host (AI_API_KEY is not set)' }), (r) => r.model ?? null);
     }
   };
 }

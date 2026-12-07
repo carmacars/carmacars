@@ -14,14 +14,14 @@ export interface GenerateRequest {
   temperature?: number;
 }
 
-export interface Usage { inputTokens: number; outputTokens: number; neurons: number }
+export interface Usage { inputTokens: number; outputTokens: number; neurons: number; /** REQ-836: the paid API's cost of the call */ usd?: number }
 
 export type GenerateResult<T> =
   | { ok: true; data: T; model: string; usage: Usage }
   | { ok: false; reason: 'timeout' | 'invalid_output' | 'quota' | 'unavailable'; message: string; usage?: Usage };
 
 export interface TextGenerator {
-  readonly name: 'local' | 'fake';
+  readonly name: 'api' | 'local' | 'fake';
   readonly model: string;
   generate<T>(req: GenerateRequest): Promise<GenerateResult<T>>;
 }

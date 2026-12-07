@@ -1,9 +1,11 @@
-// The staff assistant's model, behind one interface (migration 0080). REQ-732: the server's own model (Ollama, carmacars-llm) is
-// the only real one: no Workers AI, no Claude. A deterministic stub serves local work and the tests. Each returns one step as
+// The staff assistant's model, behind one interface (migration 0080). REQ-836: the paid AI API (api.ts), or the server's own
+// model while it is configured. A deterministic stub serves local work and the tests. Each returns one step as
 // JSON and what it used.
 import type { ToolName } from './tools.ts';
 import { STEP_SCHEMA, type AssistantModel, type ModelResult, type Step, type Turn } from './agent.ts';
-import { ollamaChat } from '../../integrations/ai/ollama.ts';
+import { ollamaChat, type ChatOut } from '../../integrations/ai/ollama.ts';
+import { apiChat, type ApiConf } from '../../integrations/ai/api.ts';
+import { jsonIn } from '../../integrations/ai/json.ts';
 
 const asText = (turns: Turn[]) => turns.map((t) => ({ role: t.role, content: t.text }));
 const steps = (data: unknown): Step | null => {
@@ -20,14 +22,28 @@ export function localModel(base: string, model: string, o: { timeoutMs?: number;
     async step(system, turns): Promise<ModelResult> {
       const r = await ollamaChat(base, model, { system, user: '', turns: asText(turns), format: STEP_SCHEMA as unknown as Record<string, unknown>, maxTokens: 400, temperature: 0.1, priority: 'person' },
         Math.max(o.timeoutMs ?? 0, 300_000), o.fetch ?? fetch);
-      if (!r.ok) return { ok: false, reason: r.reason, message: r.message, model: `local:${model}` };
-      const usage = { units: 0, unit: 'neurons' as const };
-      let data: unknown = null;
-      try { data = JSON.parse(r.content.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '')); } catch { data = null; }
-      const s = steps(data);
-      return s ? { ok: true, step: s, usage, model: r.model } : { ok: false, reason: 'invalid_output', message: 'The local model did not return a step', usage, model: r.model };
+      return asStep(r, `local:${model}`);
     }
   };
+}
+
+/** REQ-836: the staff assistant on the paid AI API, the same step schema. */
+export function apiModel(conf: ApiConf, o: { timeoutMs?: number; fetch?: typeof fetch } = {}): AssistantModel {
+  return {
+    name: 'api', service: 'local',
+    async step(system, turns): Promise<ModelResult> {
+      const r = await apiChat(conf, conf.textModel, { system, user: '', turns: asText(turns), format: STEP_SCHEMA as unknown as Record<string, unknown>, maxTokens: 400, temperature: 0.1, priority: 'person' },
+        Math.max(o.timeoutMs ?? 0, 120_000), o.fetch ?? fetch);
+      return asStep(r, `${conf.provider}:${conf.textModel}`);
+    }
+  };
+}
+
+function asStep(r: ChatOut, model: string): ModelResult {
+  if (!r.ok) return { ok: false, reason: r.reason, message: r.message, model };
+  const usage = { units: 0, unit: 'neurons' as const };
+  const s = steps(jsonIn(r.content));
+  return s ? { ok: true, step: s, usage, model: r.model } : { ok: false, reason: 'invalid_output', message: 'The model did not return a step', usage, model: r.model };
 }
 
 // ---------------------------------------------------------------- the stub: deterministic, for local work and tests

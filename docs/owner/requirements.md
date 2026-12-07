@@ -5251,9 +5251,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - AZ. Turn 3849 (Nov 11, date inferred): two renters asked whether rideshare and delivery driving is allowed. Answered: yes (REQ-534). Open: tell both renters.
 
 ### REQ-732 Every AI feature of the site runs only on the server's own model
-- Status: in progress
+- Status: done
+- Superseded: by REQ-836 (Dec 7, the paid AI API answers first; the local model goes once the API is live)
 - Proof: web/src/integrations/ai/chain.ts (one link, local), web/src/integrations/ai/queue.ts (people first, breaker), migration 5910
-- Test: web/src/integrations/ai/chain.test.ts, retired by REQ-789 (99_ai_chain.sql)
+- Test: web/src/integrations/ai/chain.test.ts
 - Asked: Dec 4 (16:54 and 20:36 Toronto)
 - Owner: "Please make sure that the AI model that is used across the entire website is the model that is local on the server. It doesn't matter how long it takes, just make sure it's usable. And no other model, that's the only one."
 - Rule: Text, vision and speech use Ollama (carmacars-llm) and whisper.cpp (carmacars-stt) only. No Workers AI, Gemini, Claude or other provider in code or deploy config. A person's request goes first in the queue, calls have minutes not seconds, a breaker stops a dead container from stalling calls, and webhook auto-replies run after the webhook has answered. The Gemini photo studio in the Gemini app (manual, no API) stays.
@@ -7550,3 +7551,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req800_overlap_override.sql.
 - REQ-835 step 2 (coordinator Dec 7): OCR service on the server for licence, VIN, plate and similar photos, model only as fallback. Built: carmacars-ocr container (infra/vps/ai/ocr, OCR_VERSION in models.env, built on the runner like the speech image), integrations/ocr client, features/ocr/read.ts accept rules (VIN check digit, Ontario number rule, one Ontario-shaped plate), wired into licence-read, pickup identity, /api/vin/read and old-photos plate. Not done: odometer, permit, receipt, toll, agreement fields, plate boxes on listing photos (no checkable rule). Test: features/ocr/read.test.ts. Open: first deploy builds the image; confirm carmacars-ocr is healthy and a real licence front reads.
 - REQ-835 step 3 (Abbas Dec 6 20:47 Toronto: "im sure most of the ai stuff could be done with code though"): done in code: call summaries and suggested text replies (features/phone/rules.ts), permit and receipt photos through OCR first (features/ocr/read.ts). Listing copy and search copy were already code or off. Kept on the model, one reason each, in docs/owner/ai-inventory.md (interview scoring kept on purpose: it decides hires). Test: features/phone/rules.test.ts, features/ocr/read.test.ts.
+
+## REQ-836 Site AI on a paid API instead of the server's own model (Dec 7 2026)
+- Status: in progress
+- Proof: web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, never for photo work), migration 6254 (spend guard: Admin To do at US$20 a month, background AI stops at US$40), docs/owner/ai-provider.md (the choice and the cost)
+- Test: web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)
+- Asked: Dec 7 2026 01:24 UTC; 01:46 "the photos should be happening through the gemini subscription on my laptop"; 01:54 "if we already have that plan then ya just do that" and "and get rid of the local model"; earlier "It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the Cloudflare $5 a month workers plan"
+- Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
+- Rule: every AI feature (text, image reads, speech) asks the paid API first, through the same queue (people first) and record (Settings > Usage). Chosen: Cloudflare Workers AI on the Workers Paid plan (docs/owner/ai-provider.md). The provider is a setting (AI_API_BASE, AI_API_KEY, AI_*_MODEL), never code: no lock-in. Reverses REQ-732. Once the API answers live, Ollama and whisper.cpp leave the server and the deploy scripts.
+- Done when: an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider workers_ai), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.

@@ -2,8 +2,8 @@
 // Services we do NOT use (docs/owner/services.md, owner Dec 4 and Dec 5 2026): code must not start referencing them.
 //   node scripts/check-services.mjs            fails when a file outside scripts/services-allow.json mentions a retired provider
 //   node scripts/check-services.mjs --update   rewrites the allow list to the files that mention one today (only to SHRINK it)
-// The allow list holds the files that still mention a provider while it is being removed (REQ-689 Stripe and Helcim, REQ-732
-// AI, REQ-743 Gemini). A file that no longer mentions it is reported: delete its entry. Old migrations, database tests,
+// The allow list holds the files that still mention a provider while it is being removed (REQ-689 Stripe and Helcim,
+// REQ-743 Gemini). Workers AI is in use again (REQ-836, Dec 7). A file that no longer mentions it is reported: delete its entry. Old migrations, database tests,
 // docs and change records are history and are not scanned.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -14,7 +14,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ALLOW = join(ROOT, 'scripts', 'services-allow.json');
 const PROVIDERS = {
   vercel: /vercel/i,
-  'workers-ai': /workers[ _-]?ai|WORKERS_AI/i,
   anthropic: /api\.anthropic|ANTHROPIC_API|@anthropic-ai\//i,
   'gemini-api': /generativelanguage|GEMINI_API_KEY|GEMINI_VISION/i,
   stripe: /stripe/i,

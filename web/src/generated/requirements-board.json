@@ -5423,11 +5423,11 @@
   "id": "REQ-732",
   "title": "Every AI feature of the site runs only on the server's own model",
   "area": "One-off actions from the audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 (16:54 and 20:36 Toronto)",
   "done_when": "no code path calls another AI provider, every AI purpose records provider \"local\", and a slow model still answers.",
-  "reason": "web/src/integrations/ai/chain.ts (one link, local), web/src/integrations/ai/queue.ts (people first, breaker), migration 5910",
-  "test": "web/src/integrations/ai/chain.test.ts, retired by REQ-789 (99_ai_chain.sql)"
+  "reason": "",
+  "test": "web/src/integrations/ai/chain.test.ts"
  },
  {
   "id": "REQ-743",

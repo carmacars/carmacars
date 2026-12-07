@@ -15,7 +15,7 @@ type Row = ServiceState & { history: Array<{ day: string; used: number }>; decis
 interface Data { services: Row[]; alerts: Array<{ service: string; level: number; period_start: string; at: string; emailed_at: string | null; email_note: string | null }>; alert_email: string; cloudflare_at: string | null;
   cached_only?: { on: boolean; since: string | null; line_pct: number; service: string | null; label: string | null; share_bps: number; used_text: string | null; included_text: string | null; resets_at: string } }
 
-// Services of providers the site no longer uses (migration 5940 also turns their rows off): the AI runs on the server's own model.
+// Services the site no longer meters here (migration 5940 turned their rows off). Workers AI is paid again (REQ-836); its spend shows in the Cloudflare dashboard.
 const RETIRED_SERVICES = new Set(['workers_ai', 'claude', 'workers_cpu', 'cf_email', 'supabase_egress']);
 type Shrink = { max_px: number; old_days: number; old_px: number | null; waiting: number; shrunk: number; old_waiting: number; old_blocked: string | null };
 const STATE: Record<string, string> = { ok: 'Within the allowance', warn: 'Near the allowance', paused: 'Used up: paused', paid: 'Used up: paid usage allowed', held: 'Used up: held', over: 'Used up: never paused, small cost', free: 'Free', used_up: 'Used up' };
