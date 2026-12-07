@@ -7560,3 +7560,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
 - Rule: every AI feature (text, image reads, speech) asks the paid API first, through the same queue (people first) and record (Settings > Usage). Chosen: Cloudflare Workers AI on the Workers Paid plan (docs/owner/ai-provider.md). The provider is a setting (AI_API_BASE, AI_API_KEY, AI_*_MODEL), never code: no lock-in. Reverses REQ-732. Once the API answers live, Ollama and whisper.cpp leave the server and the deploy scripts.
 - Done when: an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider workers_ai), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.
+
+## REQ-839 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
+- Asked: Dec 7 2026 01:30 UTC (Abbas asked whether more is owed); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
+- Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
+- Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
+- Done when: migrations 6264 and 6265 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.
