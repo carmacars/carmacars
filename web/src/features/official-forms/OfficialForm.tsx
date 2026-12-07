@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { COMMON, OFFICIAL } from '@/features/app-words/owner-docs';
 import type { Spec } from './fill';
 import { readableMissing } from '@/features/onboarding/missing';
 
@@ -31,16 +32,16 @@ export function OfficialForm({ f, templateHref, docBase }: { f: Official; templa
   };
   return (
     <div className="stack" data-testid="official-form">
-      <section className="pt-card stack" aria-labelledby="of-what"><h2 className="d4" id="of-what">{staff ? 'The form, filled from the owner\'s records' : 'Your form, filled from your records'}</h2>
-        {f.missing.length > 0 && <p className="alert alert--error" role="alert"><span>Still missing: {(staff ? f.missing : readableMissing(f.missing)).join(', ')}. Ask us to add it before you print it.</span></p>}
-        <p className="small">This is the official ServiceOntario form, exactly as ServiceOntario publishes it. Only its empty text boxes are filled in, from your application and your vehicle.</p>
+      <section className="pt-card stack" aria-labelledby="of-what"><h2 className="d4" id="of-what">{staff ? 'The form, filled from the owner\'s records' : OFFICIAL.boxTitle}</h2>
+        {f.missing.length > 0 && <p className="alert alert--error" role="alert"><span>{OFFICIAL.missing(staff ? f.missing : readableMissing(f.missing))}</span></p>}
+        <p className="small">{OFFICIAL.body}</p>
         {staff
           ? <p className="small" data-testid="official-ink"><strong>Print ready, with no signature on it.</strong> The owner&apos;s on-screen signature is kept beside the form, never on it. Print this form for the registry: the owner ticks its boxes and signs it in ink there.</p>
-          : <p className="small" data-testid="official-ink"><strong>Sign it on screen. Print it and sign it in ink.</strong> Your on-screen signature is kept with us as your agreement to the values; it is never put on the form. Tick its boxes and sign the printed form by hand, at the registry office or before you go, as we tell you.</p>}
-        <div className="row"><button type="button" className="btn btn--primary" disabled={busy} onClick={download} data-testid="official-download">{busy ? 'Preparing' : staff ? 'Download the print-ready form' : 'Download the filled form'}</button>
-          {signed && f.signed_document_id && <a className="btn btn--ghost" href={`${docBase ?? '/owner/documents'}/${f.signed_document_id}`} data-testid="official-signed-copy">Open the signed copy</a>}</div>
+          : <p className="small" data-testid="official-ink"><strong>{OFFICIAL.inkTitle}</strong> {OFFICIAL.inkBody}</p>}
+        <div className="row"><button type="button" className="btn btn--primary" disabled={busy} onClick={download} data-testid="official-download">{busy ? OFFICIAL.preparing : staff ? 'Download the print-ready form' : OFFICIAL.download}</button>
+          {signed && f.signed_document_id && <a className="btn btn--ghost" href={`${docBase ?? '/owner/documents'}/${f.signed_document_id}`} data-testid="official-signed-copy">{COMMON.openSignedCopy}</a>}</div>
       </section>
-      {signed && <p className="small" data-testid="official-signed">{f.status === 'filed' ? 'Filed at the registry.' : 'Signed. We file it at the registry with you.'}</p>}
+      {signed && <p className="small" data-testid="official-signed">{f.status === 'filed' ? OFFICIAL.filed : OFFICIAL.signedNote}</p>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
     </div>
   );
