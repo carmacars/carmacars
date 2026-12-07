@@ -2,10 +2,9 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { torontoInstant } from '@/lib/dates';
-import { env } from '@/lib/env';
-import { textGenerator } from '@/integrations/llm';
 import { PAUSE } from '@/features/usage/model';
-import { runAgent, STEP_SCHEMA, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Step, type Turn } from '@/features/chat/agent';
+import { runAgent, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
+import { planStep } from '@/features/chat/rules';
 import { failureNote, handoffFor } from '@/features/chat/reply-path';
 
 // Live chat (migration 0060): the assistant's dependencies on the real database and model. REQ-668 (5585): the chat
@@ -14,8 +13,6 @@ import { failureNote, handoffFor } from '@/features/chat/reply-path';
 // (12 seconds a model step at most), the small model, every failure recorded and shown to staff (a note in the chat and
 // "AI replies paused: <reason>" in Live chat), never swallowed.
 const SR = { role: 'service_role' as const };
-/** One model step of the live chat on the server's CPU model: long, so a slow answer still arrives; a hung call ends. */
-export const CHAT_MODEL_WAIT_MS = 10 * 60_000;
 let cache: { at: number; facts: ChatFacts & { budget?: Record<string, unknown> } } | null = null;
 
 export async function chatFacts(): Promise<ChatFacts> {
@@ -39,16 +36,10 @@ export async function staffNote(token: string, note: string): Promise<void> {
 export async function answer(token: string, st: VisitorMessageState, text: string): Promise<AgentResult> {
   const facts = await chatFacts();
   const t0 = Date.now();
-  // Abbas, Dec 4 16:54: the server's own model is free, so it gets the time it needs (CHAT_MODEL_WAIT_MS only stops a hung call)
-  const gen = await textGenerator(st.model, CHAT_MODEL_WAIT_MS);
-  // production with no model connected would answer with the stand-in: say so
-  if (gen.name === 'fake' && env().APP_ENV === 'production') throw new Error('No AI model is connected: AI_API_KEY is not set');
+  // REQ-835: no model. The planner is plain code (features/chat/rules.ts); the price tools and the reply rules are unchanged.
   const result = await runAgent({
     facts,
-    model: async (system, prompt) => {
-      const r = await gen.generate<Step>({ task: 'chat', system, prompt, schema: STEP_SCHEMA as unknown as Record<string, unknown>, maxOutputTokens: 300, temperature: 0.2 });
-      return r.ok ? { ok: true, data: r.data, usage: r.usage, model: r.model } : { ok: false, reason: r.reason, message: r.message, usage: r.usage };
-    },
+    plan: planStep,
     quote: async (vehicle, from, to) => (await rpc('quote_booking', { p_vehicle: vehicle, p_pickup: from, p_return: to, p_options: {} }, { role: 'anon' })) as unknown as QuoteResult,
     search: async (from, to, filters) => (await rpc('search_available', { p_pickup: from, p_return: to, p_filters: filters as Json }, { role: 'anon' })) as unknown as SearchRow[],
     lead: async (a) => (await rpc('server_chat_lead', { p_token: token, p: a as unknown as Json }, SR)) as unknown as { ok: boolean; missing?: string; reference?: string },

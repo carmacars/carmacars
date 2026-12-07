@@ -33,7 +33,10 @@ export interface SearchRow { slug: string; make: string; model: string; vehicle_
 export interface Usage { inputTokens: number; outputTokens: number; neurons: number }
 export type ModelCall = (system: string, prompt: string) => Promise<{ ok: true; data: Step; usage: Usage; model: string } | { ok: false; reason: string; message: string; usage?: Usage }>;
 export interface AgentDeps {
-  model: ModelCall;
+  /** The model (tests only since REQ-835): when absent, `plan` chooses each step. */
+  model?: ModelCall;
+  /** REQ-835: the step chosen in plain code (rules.ts planStep), given what the tools returned this turn. */
+  plan?: (f: ChatFacts, input: AgentInput, tools: { quote?: { car: FleetCar; q: QuoteResult; from: string; to: string }; quoteFailed?: { car: FleetCar; message: string }; rows?: { rows: SearchRow[]; from: string; to: string } }) => Step;
   facts: ChatFacts;
   quote(vehicleId: string, pickupIso: string, returnIso: string): Promise<QuoteResult>;
   search(pickupIso: string, returnIso: string, filters: Record<string, unknown>): Promise<SearchRow[]>;
@@ -43,7 +46,7 @@ export interface AgentDeps {
 export interface Step {
   action: 'reply' | 'search_cars' | 'quote' | 'start_request' | 'handoff';
   reply?: string; car?: string; pickup_date?: string; return_date?: string; pickup_time?: string; return_time?: string;
-  seats?: number; class?: string; name?: string; email?: string; phone?: string; note?: string; reason?: string;
+  seats?: number; class?: string; name?: string; email?: string; phone?: string; note?: string; reason?: string; retry?: boolean;
 }
 export interface Turn { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; meta?: Record<string, unknown> }
 export interface AgentInput { history: Turn[]; text: string; page?: string | null; car?: string | null; name?: string | null; email?: string | null; phone?: string | null }
@@ -231,14 +234,16 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const recent = [input.text, ...input.history.slice(-6).map((t) => t.body)].join(' ');
   const base = `FACTS:\n${factsText(f, { car: input.car, text: recent })}\n\nThe visitor is on: ${input.page ?? 'the site'}${input.car ? ` (car ${input.car})` : ''}.${known ? ` Known: ${known}.` : ''}\n\nCONVERSATION:\n${transcript(history)}`;
 
+  const tools: Parameters<NonNullable<AgentDeps['plan']>>[2] = {};
   for (let i = 0; i < 3; i++) {
     const prompt = `${base}${notes.length ? `\n\nTOOL RESULTS:\n${notes.join('\n')}` : ''}\n\nNext step (one JSON object):`;
-    const r = await deps.model(SYSTEM, prompt);
+    const r = deps.plan ? { ok: true as const, data: deps.plan(f, input, tools), usage: { inputTokens: 0, outputTokens: 0, neurons: 0 }, model: 'rules' }
+      : deps.model ? await deps.model(SYSTEM, prompt) : { ok: false as const, reason: 'no_model', message: 'no planner' };
     neurons += r.usage?.neurons ?? 0;
     if (!r.ok) return { ok: false, neurons, model, error: `${r.reason}: ${r.message}`, handoff: { reason: 'the assistant is not available' }, meta };
     model = r.model;
     const s = r.data;
-    if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200) }, meta };
+    if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200), ...(s.retry ? { retry: true } : {}) }, meta };
     if (s.action === 'quote') {
       const car = carBy(f, s.car ?? input.car ?? undefined);
       const from = s.pickup_date ?? '', to = s.return_date ?? '';
@@ -248,8 +253,9 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       meta.tools.push({ name: 'quote', args: { car: car.slug, from, to, tf, tt }, ok: q.available });
       meta.car = car.slug;
       toolValues.push(q);
-      if (!q.available) { notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: NOT available. ${(q.problems ?? []).map((p) => p.message).join(' ')}`); continue; }
+      if (!q.available) { const why = (q.problems ?? []).map((p) => p.message).join(' '); notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: NOT available. ${why}`); tools.quoteFailed = { car, message: why }; continue; }
       lastQuote = { car, q, from, to };
+      tools.quote = lastQuote;
       meta.quote_total_cents = q.total_cents;
       notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: available, ${q.billable_days} days. ${(q.lines ?? []).map((l) => `${l.label} ${money(l.amount_cents)}`).join('; ')}. HST ${money(q.hst_cents ?? 0)}. Total ${money(q.total_cents ?? 0)}. Deposit ${money(q.deposit_cents ?? 0)}.${q.km_allowance_total ? ` ${q.km_allowance_total} km included.` : ''}`);
       continue;
@@ -264,6 +270,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       const rows = await deps.search(deps.instant(from, tf), deps.instant(to, tt), filters);
       meta.tools.push({ name: 'search_cars', args: { from, to, ...filters }, ok: true });
       toolValues.push(rows);
+      tools.rows = { rows, from, to };
       notes.push(rows.length ? `search_cars ${from} to ${to}: ${rows.slice(0, 6).map((x) => `${x.slug} (${x.vehicle_year} ${x.make} ${x.model}, ${x.seats} seats): ${money(x.total_cents)} total with HST for ${x.billable_days} days, Deposit ${money(x.deposit_cents)}`).join('; ')}${rows.length > 6 ? `; and ${rows.length - 6} more` : ''}.`
                               : `search_cars ${from} to ${to}: no car is free on those dates.`);
       continue;

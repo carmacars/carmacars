@@ -91,9 +91,6 @@ export async function runPhoneJob(): Promise<Record<string, unknown>> {
   try { texts = await runPhoneTexts(); } catch (e) { failed = e; }
   let contacts: Record<string, unknown>;
   try { contacts = { ...(await syncContacts(contactsDb, contactsBook())) }; } catch (e) { contacts = { ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
-  // r35 part C (1506): one AI reading of a lead's or renter's words, within the free allowance (never fails the job)
-  let intent: Record<string, unknown>;
-  try { const { runIntentAi } = await import('@/server/intent-ai'); intent = await runIntentAi(); } catch (e) { intent = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   // 1880: the site's recorded calls to text (background tier, free allowance only; never fails the job)
   let calls: Record<string, unknown>;
   try { const { runCallTranscripts } = await import('@/server/twilio-call'); calls = await runCallTranscripts(); } catch (e) { calls = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
@@ -104,7 +101,7 @@ export async function runPhoneJob(): Promise<Record<string, unknown>> {
   let webhook: Record<string, unknown>;
   try { webhook = await checkQuoWebhook(); } catch (e) { webhook = { error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; }
   if (failed) throw failed;
-  return { ...texts, contacts, intent, calls, backfill, webhook };
+  return { ...texts, contacts, calls, backfill, webhook };
 }
 
 /** REQ-707 (Dec 4): Quo turned our webhook off on Dec 2 after five days of refused deliveries and nobody knew. Every run asks

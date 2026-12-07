@@ -70,14 +70,15 @@ function rotate90(lum: Uint8ClampedArray, w: number, h: number): Uint8ClampedArr
   return out;
 }
 
-/** The PDF417 text on the photo, or null. Tries 2000 and 1400 pixels, then turned a quarter (a photo taken upright). */
+/** The PDF417 text on the photo, or null. Tries 2400, 1600 and 1000 pixels, each turned 0, 90, 180 and 270 degrees (a photo taken
+ *  upright or upside down, REQ-835: the barcode read is the licence check, so it gets every plain-code attempt before a model). */
 export function readPdf417(img: Rgba): string | null {
   const hints = new Map<ZX.DecodeHintType, unknown>([[DecodeHintType.TRY_HARDER, true]]);
   const reader = new PDF417Reader();
-  for (const max of [2000, 1400]) {
+  for (const max of [2400, 1600, 1000]) {
     const s = shrink(img, max);
     let lum = luminance(s); let w = s.width; let h = s.height;
-    for (let turn = 0; turn < 2; turn++) {
+    for (let turn = 0; turn < 4; turn++) {
       try {
         // RGBLuminanceSource takes grey pixels when given one byte a pixel
         const src = new RGBLuminanceSource(lum, w, h);

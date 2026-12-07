@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { classify, decodeWords, findDates, gmailConfirmation, mergeAi, parseMime, parseTuroEmail, plainAddress, redact, torontoToUtc, type MatchCar } from './email.ts';
+import { classify, decodeWords, findDates, gmailConfirmation, parseMime, parseTuroEmail, plainAddress, redact, torontoToUtc, type MatchCar } from './email.ts';
 
 const raw = (f: string) => readFileSync(join(import.meta.dirname, 'samples', `${f}.eml`), 'utf8');
 const CARS: MatchCar[] = [
@@ -126,23 +126,3 @@ test('helpers: encoded words, Gmail\'s forwarding envelope, dates in words and n
   assert.equal(torontoToUtc(2026, 11, 1, 12, 0).toISOString(), '2026-11-01T17:00:00.000Z');
 });
 
-test('the model only fills what the rules missed, and only with values the email contains', () => {
-  const m = parseMime('From: Turo <noreply@mail.turo.com>\nDate: Mon, 19 Oct 2026 09:00:00 -0400\nSubject: Update on your trip\n\n' +
-    'Lina is all set in your Mercedes-Benz GLC 2021. Pick it up Thursday October 29 2026, 3:30 PM and bring it back Saturday October 31 2026, 3:30 PM. Ref 49900123');
-  const p = parseTuroEmail(m, CARS);
-  assert.equal(p.kind, 'other');
-  const merged = mergeAi(p, { kind: 'booked', start: '2026-10-29 15:30', end: '2026-10-31 15:30', trip_id: '49900123', guest_first_name: 'Lina', car: 'Mercedes-Benz GLC 2021' }, m, CARS);
-  assert.equal(merged.kind, 'booked');
-  assert.equal(merged.start, '2026-10-29T19:30:00.000Z');
-  assert.equal(merged.end, '2026-10-31T19:30:00.000Z');
-  assert.equal(merged.tripId, '49900123');
-  assert.equal(merged.vehicleId, 'glc21');
-  assert.deepEqual(merged.missing, []);
-  // invented values are refused: a date the email does not contain, a trip id not in it, a name with digits
-  const bad = mergeAi(p, { kind: 'booked', start: '2026-10-28 15:30', end: '2026-10-31 15:30', trip_id: '11111111', guest_first_name: 'L1na', car: 'Toyota Corolla' }, m, CARS);
-  assert.equal(bad.start, null);
-  assert.equal(bad.tripId, null);
-  assert.equal(bad.guestFirstName, null);
-  assert.equal(bad.vehicleId, 'glc21'); // the rules found the car; the model's "Toyota Corolla" is not used
-  assert.deepEqual(bad.missing, ['start', 'trip id']);
-});
