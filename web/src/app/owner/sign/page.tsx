@@ -17,13 +17,13 @@ import { signOwnerPackage, type OwnerPackageSpec } from '@/server/actions/signin
 import { viewAs } from '@/server/view-as';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { COMMON, inPackageOf, ownerRows, partnerRows, SIGN, signItems, type ChecklistItem } from '@/features/app-words/owner-docs';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Sign your documents', path: '/owner/sign', noindex: true, description: 'Everything you sign with CarmaCars, filled from your records, signed once.' });
 
 const SR = { role: 'service_role' as const };
-type Checklist = { items: Array<{ code: string; label: string; status: 'done' | 'open'; vehicle_id?: string | null; vehicle_name?: string | null; detail?: string | null; how: string; preview?: boolean }>; done: number; total: number };
+type Checklist = { items: ChecklistItem[]; done: number; total: number };
 type ScreenForm = { code: 'A' | 'B'; title: string; status: 'needed' | 'signed' };
-const MODE: Record<string, string> = { managed: 'Managed', self_managed: 'Self-Managed', turo_only: 'Turo-Only' };
 
 // Signing, simply (migration 0049): every document the owner still signs, filled from what they already gave us, in one
 // package. A short list of the key values with a Fix link for each, the full text one tap away, then the signing steps of
@@ -80,80 +80,58 @@ async function SignPage({ user, home }: Awaited<ReturnType<typeof requireOwner>>
   };
 
   // the checklist: what is in this package is marked; the rest says where it is done
-  const inPackage = (code: string) => (code === 'enrollment' || code === 'title_holding' || code === 'schedule') ? packet.docs.length > 0
-    : code === 'form_a' || code === 'form_b' ? forms.some((f) => `form_${f.code.toLowerCase()}` === code) : code === 'partner_agreement' ? !!pa : false;
+  const inPackage = inPackageOf(packet.docs.length, forms.map((f) => f.code), !!pa);
   // before approval (0192): the agreements filled in from the application, read only, the terms pending
   const preview = !docs.length && !partner && home.vehicles.some((v) => v.onboarding_status === 'intake')
     ? await ownerAgreementPreviewFacts(home.owner.id, user.id).catch(() => null) : null;
   const previewDocs = preview?.preview ? packetKeys(preview).map((key) => ({ key, title: titleOf(preview, key), blocks: documentBlocks(preview, key) })) : [];
-  const items: ProgressItem[] = (checklist?.items ?? []).map((i, n) => ({
-    key: `${i.code}-${i.vehicle_id ?? ''}-${n}`, label: `${i.label}${i.vehicle_name && i.code !== 'registry_form' ? `, ${i.vehicle_name}` : ''}`, done: i.status === 'done',
-    note: i.status === 'done' ? null : i.how === 'paper' ? (i.code === 'form_d' ? 'sign it on screen with your two witnesses beside you' : 'sign it on screen with your witness beside you') : i.how === 'banking' ? 'set up in Banking'
-      : i.how === 'registry' ? i.detail ?? 'print it filled in and sign it in ink' : i.detail ?? null,
-    href: i.preview && previewDocs.length ? '#ow-preview' : i.how === 'paper' ? (i.code === 'form_d' ? '/owner/documents/form-d' : i.vehicle_id ? `/owner/documents/form-c/${i.vehicle_id}` : '/owner/documents#ow-wit') : i.how === 'banking' ? '/owner/account?tab=banking' : i.how === 'registry' ? '/owner/documents' : null,
-    here: i.status !== 'done' && inPackage(i.code)
-  }));
+  const items: ProgressItem[] = signItems(checklist?.items ?? [], inPackage, previewDocs.length > 0);
   if (previewDocs.length && preview) return <PreviewPage facts={preview} docs={previewDocs} items={items} />;
 
   // the key values, each with where to fix it
-  const rows: SummaryRow[] = [];
   const f = packet.facts;
-  if (f) {
-    rows.push({ label: 'Signing as', value: f.owner.owner_type === 'corporation' ? `${f.owner.signer_name}, for ${f.owner.corporation_name ?? f.owner.legal_name}` : f.owner.signer_name, fix: '/owner/account' });
-    rows.push({ label: 'Address', value: f.owner.address ?? '', fix: '/owner/account' });
-    rows.push({ label: 'Email and phone', value: [f.owner.email, f.owner.phone].filter(Boolean).join(', '), fix: '/owner/account' });
-    for (const s of f.schedules.filter((x) => !x.signed_at)) {
-      rows.push({ label: `${s.year} ${s.make} ${s.model}`, value: `VIN ${s.vin}, plate ${s.plate ?? 'not registered yet'}. ${MODE[s.management_mode] ?? s.management_mode}: Insurance Fee ${money(s.insurance_fee_cents)} and Tracker Fee ${money(s.tracker_fee_cents)} a month, Revenue Share ${s.revenue_share_bps === null ? PENDING.toLowerCase() : pct(s.revenue_share_bps)}.`, fix: `/owner/vehicles/${s.vehicle_id}` });
-    }
-    if (f.owner.payout) rows.push({ label: 'Payouts to', value: f.owner.payout, fix: '/owner/account?tab=banking' });
-  } else if (pa) {
-    rows.push({ label: 'Signing as', value: `${pa.facts.partner.signer_name}${pa.facts.partner.signer_title ? `, ${pa.facts.partner.signer_title}` : ''}, for ${pa.facts.partner.legal_name || pa.facts.partner.business_name}`, fix: '/owner/account' });
-    rows.push({ label: 'Address', value: pa.facts.partner.address, fix: '/owner/account' });
-    rows.push({ label: 'Commission', value: `${pct(pa.facts.commission_bps)} of rental revenue to CarmaCars`, fix: null });
-    rows.push({ label: 'Your insurance', value: [pa.facts.insurance.company, pa.facts.insurance.policy, pa.facts.insurance.expiry ? `expires ${pa.facts.insurance.expiry}` : null].filter(Boolean).join(', '), fix: null });
-    rows.push({ label: 'Cars', value: pa.facts.cars.map((c) => `${c.name}${c.plate ? ` (${c.plate})` : ''}`).join('; ') || 'None yet', fix: null });
-  }
+  const rows: SummaryRow[] = f ? ownerRows(f, { money, pct, pending: PENDING }) : pa ? partnerRows(pa.facts, pct) : [];
 
   const signer = f?.owner.signer_name ?? pa?.facts.partner.signer_name ?? home.owner.legal_name;
   const enrollment = packet.docs.some((d) => d.key === 'enrollment');
   return (
     <>
-      <Back href="/owner">Owner portal</Back>
+      <Back href="/owner">{COMMON.ownerPortal}</Back>
       <header className="stack">
-        <p className="pt-kicker">{docs.length ? `${docs.length} to sign, one signature` : 'Signing'}</p>
-        <h1 className="d2">{docs.length ? 'Sign your documents' : 'Nothing to sign here'}</h1>
-        {docs.length > 0 && <p className="muted">Everything is filled in from what you already gave us. Check the values below, fix anything that is wrong, then sign once for all of them. It takes about a minute.</p>}
+        <p className="pt-kicker">{docs.length ? SIGN.kickerSome(docs.length) : SIGN.kickerNone}</p>
+        <h1 className="d2">{docs.length ? SIGN.titleSome : SIGN.titleNone}</h1>
+        {docs.length > 0 && <p className="muted">{SIGN.lead}</p>}
       </header>
       <SignProgress items={items} />
       {f?.waiting_for_owners && (
-        <section className="ow-status" data-testid="owner-waiting-cosigners"><h2 className="d3">Signed by you</h2>
-          <p>Every Owner named in the Title Schedule signs. The agreements take effect when the last one signs; CarmaCars countersigns then.</p>
-          <ul>{(f.cosigners ?? []).map((c) => <li key={c.id}>{c.name}: {c.status === 'signed' ? 'signed' : 'waiting for their signature (we emailed them their own link)'}</li>)}</ul></section>
+        <section className="ow-status" data-testid="owner-waiting-cosigners"><h2 className="d3">{SIGN.cosignTitle}</h2>
+          <p>{SIGN.cosignBody}</p>
+          <ul>{(f.cosigners ?? []).map((c) => <li key={c.id}>{c.name}: {SIGN.cosignState(c.status)}</li>)}</ul></section>
       )}
       {!docs.length ? (
-        <div className="pt-empty"><p className="muted">{home.vehicles.some((v) => v.onboarding_status === 'intake') ? 'We are preparing the terms for your vehicles. We email you when your documents are ready.' : 'Your signed documents are in Documents.'}</p>
-          <Link prefetch={false} className="btn btn--primary" href="/owner/documents">Documents</Link></div>
+        <div className="pt-empty"><p className="muted">{home.vehicles.some((v) => v.onboarding_status === 'intake') ? SIGN.emptyIntake : SIGN.emptyDone}</p>
+          <Link prefetch={false} className="btn btn--primary" href="/owner/documents">{COMMON.documents}</Link></div>
       ) : (
         <div className="pt-split">
           <div className="stack-lg">
             <SignSummary rows={rows} />
             <section className="stack sg-docs" aria-labelledby="sg-docs-h">
-              <h2 className="d4" id="sg-docs-h">The documents ({docs.length})</h2>
-              <p className="small muted">The full text of each, word for word. Open any of them to read it.</p>
+              <h2 className="d4" id="sg-docs-h">{SIGN.docsTitle(docs.length)}</h2>
+              <p className="small muted">{SIGN.docsLead}</p>
               {packet.docs.map((d) => <details key={d.key}><summary>{d.title}</summary><AgreementView blocks={d.blocks} id={`ow-doc-${d.key}`} label={d.title} /></details>)}
               {forms.map((x) => <details key={x.code}><summary>{x.title}</summary><AgreementView blocks={x.blocks} id={`form-${x.code.toLowerCase()}`} label={x.title} /></details>)}
               {pa && <details><summary>{PARTNER_AGREEMENT_TITLE}</summary><AgreementView blocks={partnerAgreementBlocks(pa.facts)} id="partner-agreement" label={PARTNER_AGREEMENT_TITLE} /></details>}
             </section>
           </div>
           <aside className="pt-split__aside">
-            <section className="pt-card" aria-labelledby="ow-sign"><h2 className="d4" id="ow-sign">Sign</h2>
-              {viewing ? <p className="small muted">Read only.</p> : missing.length ? (
+            <section className="pt-card" aria-labelledby="ow-sign"><h2 className="d4" id="ow-sign">{SIGN.signTitle}</h2>
+              {viewing ? <p className="small muted">{COMMON.readOnly}</p> : missing.length ? (
                 <PrepareDocs targets={missing.map((d) => d.target)} titles={missing.map((d) => d.title)} />
               ) : (
                 <OwnerPackage docs={docs} signerName={signer} role={partner ? 'partner' : 'owner'} esignDocs={esignDocs}
                   statements={enrollment ? (f ? confirmationsOf(f) : CONFIRMATIONS).map((c) => ({ code: c.code, text: c.text })) : []}
-                  consent={`By pressing Sign you sign ${docs.length > 1 ? `these ${docs.length} documents` : 'this document'} electronically, with the same effect as signing on paper. We record the time, your IP address and device. ${(f?.cosigners ?? []).some((c) => c.status !== 'signed') ? `Every Owner named in the Title Schedule signs with their own link (${(f?.cosigners ?? []).map((c) => c.name).join(', ')}); CarmaCars countersigns when the last one signs.` : 'CarmaCars countersigns at the same moment.'}`}
-                  button={docs.length > 1 ? `Sign all ${docs.length}` : 'Sign'} action={signOwnerPackage.bind(null, spec)} />
+                  consent={SIGN.consent(docs.length, f?.cosigners ?? [])}
+                  button={SIGN.button(docs.length)} action={signOwnerPackage.bind(null, spec)} />
               )}
             </section>
           </aside>
@@ -167,38 +145,31 @@ async function SignPage({ user, home }: Awaited<ReturnType<typeof requireOwner>>
 // Revenue Share show as pending, never a number CarmaCars has not set; signing stays off until the terms are approved
 // (the documents open for signature only once an Admin's terms make the agreements).
 function PreviewPage({ facts: f, docs, items }: { facts: OwnerAgreementFacts; docs: Array<{ key: PacketKey; title: string; blocks: ReturnType<typeof documentBlocks> }>; items: ProgressItem[] }) {
-  const rows: SummaryRow[] = [
-    { label: 'Signing as', value: f.owner.owner_type === 'corporation' ? `${f.owner.signer_name}, for ${f.owner.corporation_name ?? f.owner.legal_name}` : f.owner.signer_name, fix: '/owner/account' },
-    { label: 'Address', value: f.owner.address ?? '', fix: '/owner/account' },
-    { label: 'Email and phone', value: [f.owner.email, f.owner.phone].filter(Boolean).join(', '), fix: '/owner/account' },
-    ...f.schedules.filter((s) => s.pending).map((s) => ({ label: `${s.year} ${s.make} ${s.model}`,
-      value: `VIN ${s.vin}, plate ${s.plate ?? 'not registered yet'}. ${MODE[s.management_mode] ?? s.management_mode}: Insurance Fee, Tracker Fee and Revenue Share ${PENDING.toLowerCase()}.`,
-      fix: `/owner/vehicles/${s.vehicle_id}` }))
-  ];
+  const rows: SummaryRow[] = ownerRows(f, { money, pct, pending: PENDING }, true);
   return (
     <>
-      <Back href="/owner">Owner portal</Back>
+      <Back href="/owner">{COMMON.ownerPortal}</Back>
       <header className="stack">
-        <p className="pt-kicker">Terms pending approval</p>
-        <h1 className="d2">Your agreements, filled in</h1>
-        <p className="muted">Read them now: they are filled in from your application. CarmaCars sets your fees and Revenue Share when it approves your terms; then you check them and sign once.</p>
+        <p className="pt-kicker">{SIGN.previewKicker}</p>
+        <h1 className="d2">{SIGN.previewTitle}</h1>
+        <p className="muted">{SIGN.previewLead}</p>
       </header>
-      <p className="alert alert--warn" role="status" data-testid="owner-preview-pending"><span className="alert__title">Preview</span><span>{PREVIEW_NOTICE}</span></p>
+      <p className="alert alert--warn" role="status" data-testid="owner-preview-pending"><span className="alert__title">{SIGN.previewAlert}</span><span>{PREVIEW_NOTICE}</span></p>
       <SignProgress items={items} />
       <div className="pt-split">
         <div className="stack-lg">
-          <SignSummary rows={rows} title="What we filled in" />
+          <SignSummary rows={rows} title={SIGN.previewSummary} />
           <section className="stack sg-docs" id="ow-preview" aria-labelledby="sg-preview-h" data-testid="owner-preview-docs" data-guide="owner-preview-docs">
             <h2 className="d4" id="sg-preview-h">The documents ({docs.length})</h2>
-            <p className="small muted">The full text of each, word for word, as you will sign it. Values still to be set read {PENDING.toLowerCase()}.</p>
+            <p className="small muted">{SIGN.previewDocsLead(PENDING.toLowerCase())}</p>
             {docs.map((d) => <details key={d.key}><summary>{d.title}</summary><AgreementView blocks={d.blocks} id={`ow-preview-${d.key}`} label={`${d.title}, preview`} /></details>)}
           </section>
         </div>
         <aside className="pt-split__aside">
-          <section className="pt-card stack" aria-labelledby="ow-sign"><h2 className="d4" id="ow-sign">Sign</h2>
-            <p className="small">{PREVIEW_NOTICE} We email you when they are ready.</p>
-            <><button type="button" className="btn btn--primary" disabled aria-disabled="true" data-testid="owner-preview-sign" data-guide="owner-preview-sign" aria-describedby="why-page-199">Sign after approval</button><WhyDisabled id="why-page-199" why={((true)) ? 'Signing opens once CarmaCars has approved the documents: we email you' : null} /></>
-            <Link prefetch={false} className="link small" href="/owner/documents">Documents</Link>
+          <section className="pt-card stack" aria-labelledby="ow-sign"><h2 className="d4" id="ow-sign">{SIGN.signTitle}</h2>
+            <p className="small">{PREVIEW_NOTICE} {SIGN.previewEmail}</p>
+            <><button type="button" className="btn btn--primary" disabled aria-disabled="true" data-testid="owner-preview-sign" data-guide="owner-preview-sign" aria-describedby="why-page-199">{SIGN.previewButton}</button><WhyDisabled id="why-page-199" why={((true)) ? SIGN.previewWhy : null} /></>
+            <Link prefetch={false} className="link small" href="/owner/documents">{COMMON.documents}</Link>
           </section>
         </aside>
       </div>

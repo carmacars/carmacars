@@ -2,12 +2,14 @@
 // database (app.card_payments_state: the Program setting card_payments and the processor's own state); this file holds
 // the words and the small rules the renter pages, the staff Money tab and the tests share. Pure.
 
-/** The card processor seam: stripe today, helcim once its adapter is in, off when cards cannot be taken. */
-export type CardProvider = 'stripe' | 'helcim' | 'off';
+/** The card processor seam: airwallex (REQ-741), off when cards cannot be taken (REQ-689: the old processors are gone). */
+export type CardProvider = 'airwallex' | 'off';
 
 export interface CardPayments {
-  on: boolean; provider: CardProvider; configured_provider: 'stripe' | 'helcim'; setting_on: boolean;
+  on: boolean; provider: CardProvider; configured_provider: 'airwallex'; setting_on: boolean;
   reason: 'setting' | 'processor' | null; e_transfer_email: string | null;
+  /** 5110: the company's deposit account for direct deposit (Program settings cc_pay_*, typed by an Admin); null when not set */
+  direct_deposit?: { account_name: string | null; bank: string | null; institution: string | null; transit: string | null; account: string } | null;
   processor?: { charges_enabled: boolean; payouts_enabled: boolean; disabled_reason: string | null; checked_at: string | null; paused_since: string | null };
 }
 
@@ -15,8 +17,12 @@ export interface CardPayments {
 export interface RenterEtransfer {
   card: CardPayments; booking_number: string; status: string; e_transfer_email: string | null;
   rental_cents: number; rental_cash: boolean; deposit_cents: number; deposit_method: string; deposit_card_cents: number; may_report: boolean;
+  /** 5255 (REQ-163): the tip the renter chose, sent with this e-Transfer */
+  tip_cents?: number;
   open: { report_number: string; amount_cents: number; covers: 'rental' | 'deposit' | 'both'; reported_at: string } | null;
   declined: { report_number: string; amount_cents: number; reason: string; decided_at: string } | null;
+  /** 5350 (REQ-127): the e-Transfer request emailed to the renter, while it waits */
+  request?: { total_cents: number; rental_cents: number; deposit_cents: number; sent_at: string } | null;
 }
 
 /** Card payments are on unless the state says off; no state (a read that failed) keeps the card as before. */
@@ -41,6 +47,11 @@ export function coversFor(p: { rental: number; deposit: number }, choice: 'all' 
   if (choice === 'rental') return 'rental';
   if (choice === 'deposit') return 'deposit';
   return p.rental > 0 && p.deposit > 0 ? 'both' : p.rental > 0 ? 'rental' : 'deposit';
+}
+
+/** The amount to send with the pledged tip added (5255, REQ-163): with the rental or with everything, not with the deposit alone. */
+export function withTip(amount: number, choice: 'all' | 'rental' | 'deposit', tip: number): number {
+  return choice === 'deposit' || tip <= 0 ? amount : amount + tip;
 }
 
 /** The amount for a choice: all of it, the rental only or the deposit only. */

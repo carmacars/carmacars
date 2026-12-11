@@ -3,7 +3,7 @@
 // is what the PDF holds. Text markup inside blocks: **bold** only.
 // Relative imports with their extension: the unit tests render these documents in Node directly (render.test.ts).
 import { companyParty, money, phone } from '../../lib/format.ts';
-import { clockTo, torontoAt } from '../../lib/clock.ts';
+import { whenTo } from '../../lib/clock.ts';
 import { AGREEMENT_CLOSING, AGREEMENT_PARTS, AGREEMENT_TEMPLATE_VERSION } from './source.generated.ts';
 import { carName, depositText, fuelLabel, km, paidText, stageLines, sum, unreturnedText, type AgreementExtra, type VersionHeader } from './extra.ts';
 import { shortWording, wordedPart, wordingNotice, type Wording } from './wording.ts';
@@ -41,7 +41,7 @@ export interface AgreementFacts {
     address_line2: string | null; city: string | null; province: string | null; postal_code: string | null; country: string | null } | null;
   drivers: Array<{ id: string; driver_id: string; role: string; full_name: string; date_of_birth: string | null; licence_number: string | null;
     licence_class: string | null; licence_issuer: string | null; licence_expiry: string | null; identity_method: string | null; identity_verified_on: string | null }>;
-  vehicle: { year: number; make: string; model: string; trim: string | null; colour: string | null; fuel: string | null; plate: string | null; vin: string | null } | null;
+  vehicle: { year: number | null; make: string; model: string; trim: string | null; colour: string | null; fuel: string | null; plate: string | null; vin: string | null } | null;
   lines: Array<{ charge_type: string; description: string; amount_cents: number; hst_cents: number; stage: string }>;
   card: { brand: string; last4: string; cardholder_name: string | null } | null;
   coverage: { coverage_option: number; insurer_name: string | null; policy_number: string | null; policy_expiry: string | null; card_issuer: string | null; card_last4: string | null; status: string;
@@ -52,16 +52,8 @@ export interface AgreementFacts {
   period?: { seq: number; of: number; starts_at: string; ends_at: string; days: number; amount_cents: number } | null;
 }
 
-const W_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const W_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "Thu, Nov 12, 2026, 3:05 p.m." in Toronto time. r40: only Intl's numbers are used (lib/clock.ts), the words are ours, so
- *  the server and every browser write the same text (Intl's words change with the ICU version: React error 418 on bookings). */
 export function when(iso: string | null | undefined, withTime = true): string {
-  if (!iso) return '';
-  const p = torontoAt(iso);
-  if (!p) return '';
-  const date = `${W_DAY[p.weekday]}, ${W_MON[p.month - 1]} ${p.day}, ${p.year}`;
-  return withTime ? `${date}, ${clockTo(iso)}` : date;
+  return whenTo(iso, withTime);
 }
 const day = (iso: string | null | undefined) => (iso ? when(`${iso.slice(0, 10)}T12:00:00Z`, false) : '');
 const LATER = 'To be given before pickup';
@@ -224,11 +216,11 @@ export function agreementBlocks(f: AgreementFacts, o: BuildOptions): Block[] {
       : [['Renter licence', licence(renter)]]),
     ...(extra.length ? extra.map((d) => ['Additional Driver', `Name: ${d.full_name}  Date of birth: ${or(day(d.date_of_birth))}${x ? `  Address: ${or(x.drivers[d.id]?.address)}` : ''}  Licence: ${licence(d)}`]) : [['Additional Drivers', 'None']]),
     ['Identity verified', f.drivers.map((d) => `${d.full_name}: ${d.identity_verified_on ? `${d.identity_method === 'identity_service' ? 'identity check service' : 'staff review'}, ${day(d.identity_verified_on)}` : 'before pickup'}`).join('; ')],
-    ['Vehicle', v ? `${v.year} ${v.make} ${v.model}${v.trim ? ` ${v.trim}` : ''}${v.colour ? `, ${v.colour}` : ''}${v.fuel ? `, ${v.fuel.replace(/_/g, ' ')}` : ''}  Plate: ${or(v.plate, 'given at pickup')}  VIN: ${or(v.vin, 'given at pickup')}${x?.vehicle?.fleet_number ? `  Fleet no.: ${x.vehicle.fleet_number}` : ''}` : ''],
+    ['Vehicle', v ? `${v.year ? `${v.year} ` : ''}${v.make} ${v.model}${v.trim ? ` ${v.trim}` : ''}${v.colour ? `, ${v.colour}` : ''}${v.fuel ? `, ${v.fuel.replace(/_/g, ' ')}` : ''}  Plate: ${or(v.plate, 'given at pickup')}  VIN: ${or(v.vin, 'given at pickup')}${x?.vehicle?.fleet_number ? `  Fleet no.: ${x.vehicle.fleet_number}` : ''}` : ''],
     // a car swapped during the rental: the car it started with, and each swap
     ...(x && x.swaps.length ? x.swaps.map((s) => ['Car swapped', `${when(s.at)}: ${carName(s.from)} (plate ${s.from.plate ?? ''}${s.from_km_in !== null ? `, in at ${km(s.from_km_in)}` : ''}) replaced by ${carName(s.to)} (plate ${s.to.plate ?? ''}, VIN ${s.to.vin ?? ''}${s.to_km_out !== null ? `, out at ${km(s.to_km_out)}` : ''}). Reason: ${s.reason}`]) : []),
-    ['Pickup', `${when(b.pickup_at)}, ${b.pickup_place ?? 'our location'}. ${b.pickup_method === 'delivered' ? 'Delivered by us' : 'Collected by you'}`],
-    ['Return', `${when(b.return_at)}, ${b.return_place ?? 'our location'}. ${b.return_method === 'picked_up' ? 'Picked up by us' : 'Returned by you'}`],
+    ['Pickup', `${when(b.pickup_at)}, ${b.pickup_place ?? (f.company.address ? `Our location, ${f.company.address}` : 'our location')}. ${b.pickup_method === 'delivered' ? 'Delivered by us' : 'Collected by you'}`],
+    ['Return', `${when(b.return_at)}, ${b.return_place ?? (f.company.address ? `Our location, ${f.company.address}` : 'our location')}. ${b.return_method === 'picked_up' ? 'Picked up by us' : 'Returned by you'}`],
     ['Length', f.period ? `${b.billable_days} days in all, in ${f.period.of} periods, each with its own agreement` : `${b.billable_days} day${b.billable_days === 1 ? '' : 's'}`],
     ...(f.period ? [['This agreement covers', `Period ${f.period.seq} of ${f.period.of}: ${when(f.period.starts_at)} to ${when(f.period.ends_at)} (${f.period.days} days). Rent and fees for this period, with HST: ${money(f.period.amount_cents)}. The terms of the earlier periods' agreements continue unchanged.`]] : []),
     ['Rate', rate],

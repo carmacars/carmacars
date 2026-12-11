@@ -3,6 +3,7 @@ import { useRef, useState, useTransition } from 'react';
 import { DateInput } from '@/components/DateInput';
 import type { ActionResult } from '@/features/forms/schemas';
 import { ADMIN_EMAIL_NOTE, applyChange, CADENCES, CHANNELS, channelNote, BOOKING_NOTE, bookingNote, BOOKING_NOTE_CODES, clockWords, minutesToTime, summaryLine, switchKey, timeToMinutes, type Channel, type PrefChange, type PrefState, type PrefType } from './prefs';
+import { PREFS as W } from '@/features/app-words/owner-account';
 
 // The Notifications page of every portal (release 48, migration 3260; the owner, Nov 20: "EVERYONE can customise their
 // notifications"): each kind of notification with a switch per channel (push, email, text), quiet hours, and instant, a
@@ -27,10 +28,10 @@ function Row({ t, s, busy, onSwitch, idp }: { t: PrefType; s: PrefState; busy: S
             <p className="rw-pref__info" role="note">{BOOKING_NOTE}</p>
           </div>
         )}
-        {!t.live && <p className="rw-pref__soon" data-testid={`${idp}-soon-${t.code}`}>Starts when your tracker is installed. Your choice is kept.</p>}
+        {!t.live && <p className="rw-pref__soon" data-testid={`${idp}-soon-${t.code}`}>{W.soon}</p>}
       </div>
       {t.locked
-        ? <p className="rw-pref__locked"><Lock /><span>Always on</span></p>
+        ? <p className="rw-pref__locked"><Lock /><span>{W.alwaysOn}</span></p>
         : <div className="rw-pref__switches" role="group" aria-label={t.label}>
             {CHANNELS.map((c) => {
               const has = t.channels.includes(c.key);
@@ -42,7 +43,7 @@ function Row({ t, s, busy, onSwitch, idp }: { t: PrefType; s: PrefState; busy: S
                   {has
                     ? <input type="checkbox" role="switch" checked={t[c.key]} disabled={busy.has(k) || cannot} aria-label={`${t.label}: ${c.label}`}
                         onChange={(e) => onSwitch(t, c.key, e.target.checked)} data-testid={`${idp}-${t.code}-${c.key}`} />
-                    : <span className="rw-switch__none" aria-label={`${c.label}: not sent this way`}>n/a</span>}
+                    : <span className="rw-switch__none" aria-label={`${c.label}: not sent this way`}>{W.none}</span>}
                 </label>
               );
             })}
@@ -60,13 +61,13 @@ export function NotificationPrefs({ initial, save, idp = 'np' }: { initial: Pref
   const [from, setFrom] = useState(minutesToTime(initial.profile.quiet_from));
   const [until, setUntil] = useState(minutesToTime(initial.profile.quiet_until));
 
-  const send = (change: PrefChange, key: string, done = 'Saved.') => {
+  const send = (change: PrefChange, key: string, done: string = W.saved) => {
     setS((cur) => applyChange(cur, change));
     setBusy((b) => new Set(b).add(key));
     setMsg(null);
     start(async () => {
       let r: ActionResult<PrefState>;
-      try { r = await save(change); } catch { r = { ok: false, code: 'failed', message: 'Not saved. Check your connection and try again.' }; }
+      try { r = await save(change); } catch { r = { ok: false, code: 'failed', message: W.notSaved }; }
       setBusy((b) => { const n = new Set(b); n.delete(key); return n; });
       if (r.ok) { saved.current = r.data; setS(r.data); setMsg({ ok: true, text: done }); }
       else { setS(saved.current); setMsg({ ok: false, text: r.message }); }
@@ -94,28 +95,28 @@ export function NotificationPrefs({ initial, save, idp = 'np' }: { initial: Pref
 
       {s.kind === 'user' && (
         <section className="pt-card stack" aria-labelledby={`${idp}-how`}>
-          <h3 className="d4" id={`${idp}-how`}>How often</h3>
+          <h3 className="d4" id={`${idp}-how`}>{W.howOften}</h3>
           <div className="seg rw-seg" role="radiogroup" aria-label="How often optional emails arrive">
             {CADENCES.map((c) => (
               <label key={c.key}><input type="radio" name={`${idp}-cadence`} value={c.key} checked={s.profile.cadence === c.key} disabled={busy.has('cadence')}
                 onChange={() => send({ cadence: c.key }, 'cadence')} data-testid={`${idp}-cadence-${c.key}`} /><span>{c.label}</span></label>
             ))}
           </div>
-          <p className="small muted">{CADENCES.find((c) => c.key === s.profile.cadence)?.hint} The kinds marked Always on come at once, whatever you choose.</p>
+          <p className="small muted">{CADENCES.find((c) => c.key === s.profile.cadence)?.hint} {W.alwaysAtOnce}</p>
           <div className="rw-quiet">
             <label className="switch"><input type="checkbox" role="switch" checked={s.profile.quiet_on} disabled={busy.has('quiet_on')}
-              onChange={(e) => send({ quiet_on: e.target.checked }, 'quiet_on')} data-testid={`${idp}-quiet-on`} /><span><b>Quiet hours</b></span></label>
+              onChange={(e) => send({ quiet_on: e.target.checked }, 'quiet_on')} data-testid={`${idp}-quiet-on`} /><span><b>{W.quiet}</b></span></label>
             <div className="rw-quiet__times" data-off={!s.profile.quiet_on || undefined}>
-              <div className="field"><label className="label" htmlFor={`${idp}-qf`}>From</label>
+              <div className="field"><label className="label" htmlFor={`${idp}-qf`}>{W.from}</label>
                 <DateInput id={`${idp}-qf`} type="time" value={from} disabled={!s.profile.quiet_on} onChange={(e) => { setFrom(e.target.value); if (timeToMinutes(e.target.value) !== s.profile.quiet_from) quietTime('quiet_from', e.target.value); }} data-testid={`${idp}-quiet-from`} /></div>
-              <div className="field"><label className="label" htmlFor={`${idp}-qu`}>Until</label>
+              <div className="field"><label className="label" htmlFor={`${idp}-qu`}>{W.until}</label>
                 <DateInput id={`${idp}-qu`} type="time" value={until} disabled={!s.profile.quiet_on} onChange={(e) => { setUntil(e.target.value); if (timeToMinutes(e.target.value) !== s.profile.quiet_until) quietTime('quiet_until', e.target.value); }} data-testid={`${idp}-quiet-until`} /></div>
             </div>
-            <p className="small muted">{s.profile.quiet_on ? `Optional phone alerts and texts wait from ${clockWords(s.profile.quiet_from)} until ${clockWords(s.profile.quiet_until)}, Toronto time.` : 'Optional phone alerts and texts wait until morning while quiet hours are on.'}</p>
+            <p className="small muted">{s.profile.quiet_on ? W.quietOn(clockWords(s.profile.quiet_from), clockWords(s.profile.quiet_until)) : W.quietOff}</p>
           </div>
           <label className="switch rw-alloff"><input type="checkbox" role="switch" checked={s.profile.all_off} disabled={busy.has('all_off')}
-            onChange={(e) => send({ all_off: e.target.checked }, 'all_off', e.target.checked ? 'Every optional notification is off.' : 'Your own choices are back on.')} data-testid={`${idp}-all-off`} />
-            <span><b>Turn every optional notification off</b><small>You still see them in your portal. The kinds marked Always on still reach you.</small></span></label>
+            onChange={(e) => send({ all_off: e.target.checked }, 'all_off', e.target.checked ? W.allOffDone : W.allOnDone)} data-testid={`${idp}-all-off`} />
+            <span><b>{W.allOff}</b><small>{W.allOffHint}</small></span></label>
         </section>
       )}
 
@@ -128,12 +129,12 @@ export function NotificationPrefs({ initial, save, idp = 'np' }: { initial: Pref
           </ul>
         </section>
       ))}
-      {optional.length === 0 && <div className="pt-empty"><p className="d4">Nothing optional here.</p><p className="muted">Everything this account gets is listed below and is always sent.</p></div>}
+      {optional.length === 0 && <div className="pt-empty"><p className="d4">{W.nothingTitle}</p><p className="muted">{W.nothingBody}</p></div>}
 
       {locked.map((g) => (
         <section key={g.name} className="pt-card stack rw-prefs__lockedcard" aria-label={g.name} data-testid={`${idp}-locked`}>
-          <h3 className="d4">Always on</h3>
-          <p className="small muted">These are about your security, your agreements, your money{s.portal === 'renter' ? ' and your booking' : s.staff ? ' and the work assigned to you' : ''}. They cannot be switched off.</p>
+          <h3 className="d4">{W.alwaysOn}</h3>
+          <p className="small muted">{W.lockedNote(s.portal === 'renter' ? W.lockedRenter : s.staff ? W.lockedStaff : '')}</p>
           <ul className="rw-preflist">{g.types.map((t) => <Row key={t.code} t={t} s={s} busy={busy} idp={idp} onSwitch={() => undefined} />)}</ul>
         </section>
       ))}

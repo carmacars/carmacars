@@ -22,9 +22,9 @@ test('r35 (1051): the jobs waiting on a shift in plain words', () => {
   assert.equal(jobsText(null), '');
 });
 
-test('at most four tabs, and Sales only for a person who opted in', () => {
-  assert.deepEqual(fieldTabs({}).map((t) => t.label), ['Today', 'My shifts', 'My pay', 'Training']);
-  assert.deepEqual(fieldTabs({ salesOptIn: true }).map((t) => t.label), ['Today', 'My shifts', 'My pay', 'Training', 'Sales']);
+test('five tabs with Camera (REQ-953), and Sales only for a person who opted in', () => {
+  assert.deepEqual(fieldTabs({}).map((t) => t.label), ['Today', 'Camera', 'My shifts', 'My pay', 'Training']);
+  assert.deepEqual(fieldTabs({ salesOptIn: true }).map((t) => t.label), ['Today', 'Camera', 'My shifts', 'My pay', 'Training', 'Sales']);
 });
 
 test('each address belongs to one tab; the old ones to their new place', () => {

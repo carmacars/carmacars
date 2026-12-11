@@ -1,113 +1,230 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
-import { carName, money, when } from '@/logic/format';
-import { nextStep, STATUS_WORD } from '@/logic/trip';
-import { loadTrip, type TripData } from '@/trip-data';
+import { Platform, Text, View } from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useAct, useApp } from '@/app-state';
+import { ASK, REQUEST_POINTS, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
+import { TripMessages } from '@/ui/renter/messages';
+import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
-import { color, space, type } from '@/theme';
-import { Appear, Badge, Busy, Button, Card, Failed, Field, H2, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
+import { color, font, space, type } from '@/theme';
+import { Appear, Busy, Button, Failed, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
+import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
+import { EtransferBox, TipPicker } from '@/ui/renter/money';
+import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
+import { forgetTrip, useView } from '@/ui/renter/load';
+import { AddToCalendar, Addons, DetailsForm, DriverLink, Protection, PushInvite, SecondaryForm } from '@/ui/renter/booking';
+import { DonePanel, TripMoment, useOnce } from '@/ui/renter/moments';
+import { AccidentReport } from '../../account/incident';
 
-// One trip: where it stands, the one thing it needs next, the offer, the money, and everything else a trip has.
+// One booking (the site's /account/bookings/[number]), section by section in the site's order: Do this next, the pickup
+// countdown, the steps and to-dos, the trip hero, the request notice, the check-in visit, the deposit and balance, a
+// change or a question waiting, the walkthrough, Manage your trip, notes, the tip, the accident card, the return
+// receipt, add-ons, drivers, changes and extensions, More, messages, documents, then the money card with its price.
+const money = (c: number) => moneyOf(c, { cents: true });
+
 export default function TripScreen() {
-  const { number } = useLocalSearchParams<{ number: string }>();
-  const { api, config, open } = useApp();
-  const router = useRouter();
-  const trip = useLoad<TripData>(`trip:${number}`, () => loadTrip(api, number));
+  const { number, paid, changed, declined, ask } = useLocalSearchParams<{ number: string; paid?: string; changed?: string; declined?: string; ask?: string }>();
+  const { api, config } = useApp();
+  const go = useGo();
+  const v = useView('renter.booking', number);
   const { busy, error, act } = useAct();
-  const [note, setNote] = useState('');
-  const [asking, setAsking] = useState<'change' | 'decline' | null>(null);
-  if (trip.loading) return <Busy label="Loading your trip" />;
-  if (!trip.data) return <Failed message={trip.error ?? 'This trip could not be loaded.'} onRetry={trip.reload} />;
-  const { booking: b, messages, self_checkin } = trip.data;
-  const step = nextStep(b, { selfCheckin: self_checkin });
-  const offer = b.status === 'offered' ? b.offers.find((o) => o.version === b.current_offer_version) ?? null : null;
-  const site = (sub: string) => void openSite(`/account/bookings/${b.booking_number}${sub}`, config?.site_url);
-  const again = () => { forgetLoaded('trips'); trip.reload(); };
-
-  const answer = async (action: 'approve' | 'decline' | 'change') => {
-    const r = await act(action, () => api.call('trip.offer', { params: { number }, body: { action, version: offer?.version, note: note.trim() || undefined } }));
-    if (!r.ok) return;
-    setAsking(null); setNote(''); again();
-    if (action === 'approve') router.push(`/trip/${number}/sign` as never);
+  const [priceOpen, setPriceOpen] = useState<boolean | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const m = v.data?.moments;
+  // the moments once per booking on this phone, with the site's own keys
+  const confirmedFirst = useOnce(`cc-confirmed-${number}`, !!m?.confirmed);
+  const doneFirst = useOnce(`cc-trip-done:${number}`, !!m?.done);
+  const vaultFirst = useOnce(`cc-vault:${number}`, !!m?.vault);
+  if (v.loading) return <Busy label="Loading your trip" shape="cards" />;
+  if (!v.data) return <Failed message={v.error ?? 'This trip could not be loaded.'} onRetry={v.reload} />;
+  const b = v.data;
+  const again = () => { forgetTrip(); v.reload(); };
+  const path = (sub = '') => `/account/bookings/${b.number}${sub ? `/${sub}` : ''}`;
+  const addToWallet = async () => {
+    const r = await act('wallet', () => api.call('trip.wallet', { params: { number } }));
+    if (r.ok) await openSite(r.data.url);
   };
-  const approve = () => Alert.alert('Accept this offer?', `${money(offer?.renter_due_cents ?? offer?.total_cents ?? 0)} due to confirm, plus the refundable deposit. Next you sign the agreement.`, [{ text: 'Not yet', style: 'cancel' }, { text: 'Accept', onPress: () => void answer('approve') }]);
+  const changeAct = async (id: string) => { const r = await act(`chg-${id}`, () => api.call('renter.changeWithdraw', { params: { number, id } })); if (r.ok) again(); };
+  const balancePay = async () => { const r = await act('balance', () => api.call('renter.balancePay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
+  const showPrice = priceOpen ?? b.money.price_open;
 
   return (
-    <Screen onRefresh={again} refreshing={trip.refreshing} testID="trip">
-      <Stack.Screen options={{ title: b.booking_number }} />
-      <Text style={type.h1}>{carName(b)}</Text>
-      <Row style={{ marginBottom: space.md }}><Badge label={STATUS_WORD[b.status] ?? b.status} tone={b.status === 'on_rent' ? 'red' : b.status === 'confirmed' ? 'ok' : 'dark'} /><Small>{b.booking_number}</Small></Row>
-      {trip.error ? <Notice tone="warn">{trip.error}</Notice> : null}
+    <Screen onRefresh={again} refreshing={v.refreshing} testID="trip">
+      <Stack.Screen options={{ title: b.number }} />
+      <RenterTop />
+      {v.error ? <Notice tone="warn">{v.error}</Notice> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
 
-      {step.cta && step.key !== 'offer' && step.path ? (
-        <Appear><Card style={{ borderColor: color.red, borderWidth: 1.5 }}>
-          <Text style={type.h3}>{step.title}</Text>
-          {b.sign_pay?.due_cents && (step.key === 'sign' || step.key === 'pay') ? <Small style={{ marginBottom: space.sm }}>{money(b.sign_pay.due_cents)} due to confirm</Small> : null}
-          <Button label={step.cta} onPress={() => open(step.path!)} style={{ marginTop: space.sm, marginBottom: 0 }} testID="next-step" />
-        </Card></Appear>
-      ) : step.key === 'drivers' ? <Notice tone="warn">{step.title}. We emailed them their own link.</Notice> : null}
+      {changed ? <DonePanel testID="changed-panel" title="Booking updated" text="Your booking has the new details. The signed amendment is under Documents, and we emailed you a copy." /> : null}
+      {declined ? <DonePanel testID="declined-panel" title="Change declined" text="Your booking stays as it was. We let our team know." /> : null}
+      {paid && b.moments.paid_live ? <DonePanel testID="paid-live-panel" title="Paid, thank you" text={b.moments.paid_live} /> : null}
+      {b.moments.push ? <PushInvite /> : null}
+      <TripMoment kind="receipt" play={!!paid && (b.status === 'confirmed' || b.status === 'on_rent')} />
+      <TripMoment kind="confirmed" play={confirmedFirst && !paid} />
+      <TripMoment kind="route" play={doneFirst} />
+      <TripMoment kind="vault" play={vaultFirst && !doneFirst} />
+      {doneFirst ? <DonePanel testID="trip-done" title="Trip complete" text="Thank you for renting with us. Your receipt is below, and a review helps the next renter." /> : null}
+      {paid && b.moments.paid ? <DonePanel testID="paid-panel" title="Booking confirmed" text={b.moments.paid} /> : null}
 
-      {offer ? (
-        <Card testID="offer">
-          <Text style={type.h3}>Your offer</Text>
-          {offer.expires_at ? <Small>Good until {when(offer.expires_at)}</Small> : null}
-          {offer.message ? <Text style={[type.body, { marginVertical: space.sm }]}>{offer.message}</Text> : null}
-          {(offer.line_items ?? []).map((l, i) => <Pair key={i} k={l.label ?? l.description ?? 'Charge'} v={money(l.amount_cents)} />)}
-          <Pair k="Total" v={money(offer.total_cents)} strong />
-          <Pair k="Refundable deposit" v={money(offer.deposit_cents)} />
-          {asking ? (<>
-            <Field label={asking === 'decline' ? 'Why are you declining? (optional)' : 'What should we change?'} value={note} onChangeText={setNote} multiline />
-            <Button label={asking === 'decline' ? 'Decline the offer' : 'Ask for the change'} variant={asking === 'decline' ? 'danger' : 'dark'} onPress={() => void answer(asking)} busy={busy === asking} disabled={asking === 'change' && note.trim().length < 3} />
-            <Button label="Cancel" variant="ghost" onPress={() => setAsking(null)} />
-          </>) : (<>
-            <Button label="Accept and sign" onPress={approve} busy={busy === 'approve'} style={{ marginTop: space.md }} testID="accept" />
-            <Row><Button label="Ask for a change" variant="outline" onPress={() => setAsking('change')} style={{ flex: 1 }} /><Button label="Decline" variant="ghost" onPress={() => setAsking('decline')} style={{ flex: 1 }} /></Row>
-          </>)}
-        </Card>
+      <NextPanel a={b.next} />
+      {b.pickup_countdown ? (
+        <View testID="pickup-block">
+          {b.pickup_countdown.on ? <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} /> : null}
+          <AddToCalendar number={b.number} c={b.pickup_countdown.calendar} site={config?.site_url ?? 'https://carmacars.ca'} />
+        </View>
+      ) : null}
+      {b.track ? <Tracker t={b.track}>{b.track.details ? <DetailsBox d={b.track.details} number={b.number} onDone={again} /> : null}</Tracker> : null}
+      {b.still_needed ? <Section testID="still-needed"><Todos list={b.still_needed} /></Section> : null}
+
+      <HeroCard h={b.hero}><Small style={{ marginTop: space.md }}>{b.hero.status.blurb}</Small></HeroCard>
+      {Platform.OS === 'ios' && config?.wallet && b.wallet.apple ? <Button label="Add to Apple Wallet" variant="dark" onPress={() => void addToWallet()} busy={busy === 'wallet'} testID="add-to-wallet" /> : null}
+
+      {b.request_notice ? (
+        <Appear><Notice title={REQUEST_TITLE}>{REQUEST_POINTS.map((p) => <P key={p}>{`• ${p}`}</P>)}</Notice></Appear>
+      ) : null}
+      {b.checkin ? <CheckinLine line={b.checkin} number={b.number} /> : null}
+
+      {b.etransfer ? <EtransferBox s={b.etransfer} title="Send the deposit by e-Transfer" onDone={again} /> : null}
+      {b.deposit_owed ? (
+        <Section title={`Deposit still owed: ${b.deposit_owed}`} next testID="renter-deposit-owed">
+          <P>You have the car, but the deposit hold is not placed yet. It is a hold on your credit card, not a charge, and it is released after the rental. We try your saved card each morning; if that does not work, we send you a secure link by text or email. Tap the link to place the hold, or call us{b.phone ? ` at ${b.phone.display}` : ''}.</P>
+        </Section>
+      ) : null}
+      {b.balance ? (
+        <Section title={`Balance due: ${money(b.balance.cents)}`} next testID="renter-balance">
+          {b.balance.card_off
+            ? <P>Your booking changed, or a charge was added: this is what is still owing. Card payments are paused for a short while: send it by Interac e-Transfer to <Text selectable style={{ fontFamily: font.semi }}>{b.balance.e_transfer_email ?? 'our e-Transfer email'}</Text> with <Text selectable style={{ fontFamily: font.semi }}>{b.number}</Text> as the message, or pay our team in cash.</P>
+            : (<>
+              <P>Your booking changed, or a charge was added: this is what is still owing. Pay it by card now (the price lines are below), or pay our team by e-Transfer or cash.</P>
+              <Button label={`Pay ${money(b.balance.cents)}`} busy={busy === 'balance'} onPress={() => void balancePay()} testID="renter-pay-balance" />
+            </>)}
+        </Section>
+      ) : null}
+      {b.change_waiting ? (
+        <Section title={b.change_waiting.title} next testID="change-waiting">
+          <P>{b.change_waiting.note}</P>
+          <Button label="Review and answer" onPress={() => go(path('change'))} />
+        </Section>
+      ) : null}
+      {b.questions.length ? (
+        <Section title="A question from our team" next testID="questions">
+          {b.questions.map((q) => <View key={q.id} style={{ marginBottom: space.md }}><P>{q.question}</P>{q.reply_by ? <Small>{q.reply_by}</Small> : null}<InfoReply number={b.number} id={q.id} onDone={again} /></View>)}
+        </Section>
       ) : null}
 
-      <Card>
-        <Pair k="Pickup" v={when(b.pickup_at)} />
-        {b.pickup_place ? <Small style={{ textAlign: 'right' }}>{b.pickup_place}</Small> : null}
-        <Pair k="Return" v={when(b.return_at)} />
-        {b.return_place ? <Small style={{ textAlign: 'right' }}>{b.return_place}</Small> : null}
-        {b.total_due_at_booking_cents ? <Pair k="Total" v={money(b.total_due_at_booking_cents)} strong /> : null}
-        {b.deposit_cents ? <Pair k="Deposit" v={money(b.deposit_cents)} /> : null}
-      </Card>
+      {b.walk ? (
+        <Section title="Your rental, step by step" testID="walk-card">
+          <Row style={{ alignItems: 'flex-start', gap: space.md }}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 7, borderColor: b.walk.done ? color.red : color.track, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={`${b.walk.done} of ${b.walk.total} steps done`}>
+              <Text style={[type.label, { color: color.ink }]}>{b.walk.done}/{b.walk.total}</Text>
+            </View>
+            <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{b.walk.stage}</Text><Small>Pickup, the walk-around of the car, the road rules and the return, one step at a time.</Small></View>
+          </Row>
+          <Button label={b.walk.started ? 'Continue' : 'Start the walkthrough'} onPress={() => go(path('walkthrough'))} style={{ marginTop: space.md }} testID="walk-open" />
+        </Section>
+      ) : null}
 
-      {(b.still_needed?.items ?? []).length ? (
-        <Card>
-          <Text style={[type.h3, { marginBottom: space.sm }]}>Before pickup</Text>
-          {b.still_needed!.items.map((i) => (
-            <View key={i.key} style={{ paddingVertical: 4 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <View style={{ flex: 1 }}><Text style={type.body}>{i.label}</Text>{i.reason ? <Small style={{ color: color.red }}>{i.reason}</Small> : null}</View>
-                <Badge label={i.status === 'done' ? 'Done' : i.status === 'review' ? 'Under review' : i.status === 'rejected' ? 'Not accepted' : 'Needed'} tone={i.status === 'done' ? 'ok' : i.status === 'review' ? 'muted' : 'red'} />
-              </Row>
-              {i.action && i.status !== 'done' && i.status !== 'review' ? <Button label={i.action.label} variant="outline" onPress={() => open(i.action!.path)} style={{ marginTop: space.xs, marginBottom: 0 }} testID={`need-${i.key}`} /> : null}
+      <Section title="Manage your trip" testID="trip-actions">
+        <QuickTiles list={b.actions} />
+        {b.can_withdraw ? <View style={{ marginTop: space.md }}><Withdraw number={b.number} onDone={again} /></View> : null}
+      </Section>
+
+      {b.request_notes ? <Section title="Notes to our team" testID="renter-request-notes"><RequestNotes number={b.number} notes={b.request_notes} /></Section> : null}
+      {b.tips ? <TipPicker number={b.number} options={b.tips} source="receipt" onDone={again} /> : null}
+
+      {b.protection ? <Section title="Protection" testID="renter-protection"><Protection number={b.number} x={b.protection} onDone={again} /></Section> : null}
+
+      {b.accident ? (
+        <Section title="Accident card" testID="renter-accident" aside={<Button label="Print it" variant="ghost" onPress={() => go(path('accident-card'))} testID="accident-card-open" />}>
+          <Button label="Open the digital incident card" onPress={() => go(b.accident!.incident)} testID="incident-card-open" />
+          {b.accident_report?.on ? <AccidentReport booking={b.id} number={b.number} phone={b.accident_report.phone} /> : null}
+          <View accessibilityRole="list" testID="accident-summary">{b.accident.steps.map((s, i) => (
+            <Row key={s} style={{ alignItems: 'flex-start', gap: space.sm }}><Small style={{ width: 18 }}>{`${i + 1}.`}</Small><Small style={{ flex: 1 }}>{s}</Small></Row>))}</View>
+          <View testID="accident-summary-coverage">
+            <P><Text style={{ fontFamily: font.semi }}>{b.accident.coverage.title}</Text>{b.accident.coverage.waiting ? ' (waiting for our check)' : ''}</P>
+            <Small>{b.accident.coverage.lead}</Small>
+            {b.accident.coverage.rows.map(([k, val]) => /^https:\/\//.test(val)
+              ? <Row key={k} style={{ justifyContent: 'space-between' }}><Small>{k}</Small><Text style={[type.small, { color: color.red, textDecorationLine: 'underline', flexShrink: 1 }]} onPress={() => go(val)}>{val.replace(/^https:\/\/(www\.)?/, '')}</Text></Row>
+              : <Pair key={k} k={k} v={val} />)}
+          </View>
+        </Section>
+      ) : null}
+
+      {b.return_receipt ? (
+        <Section title="Your return: km and fuel" testID="return-receipt">
+          <Small>{b.return_receipt.line}</Small>
+          {b.return_receipt.charges.length ? b.return_receipt.charges.map((c) => <Pair key={c.label} k={c.label} v={money(c.amount_cents)} />) : <Small style={{ color: color.muted }}>No extra km or fuel charge.</Small>}
+          <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.sm }]} onPress={() => go(path('condition-report'))}>The photos, with both dashboard photos</Text>
+        </Section>
+      ) : null}
+
+      {b.addon_box ? <Section title="Add-ons" testID="renter-addons"><Addons number={b.number} data={b.addon_box} onDone={again} onPay={() => go(path('addons/pay'))} /></Section> : null}
+
+      {b.drivers.length ? (
+        <Section title="Drivers" testID="trip-drivers">
+          {b.drivers.map((d) => (
+            <View key={d.id} style={{ marginBottom: space.sm }}>
+              <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink, flexShrink: 1 }]}>{d.name}</Text><Small>{d.role}</Small></Row>
+              <Small>{d.line}</Small>
+              {b.driver_links.filter((l) => l.driver_id === d.id).map((l) => <DriverLink key={l.signer_id} number={b.number} l={l} />)}
             </View>
           ))}
-          <Button label="Licence and selfie with the camera" variant="ghost" onPress={() => router.push(`/trip/${number}/verify` as never)} style={{ marginTop: space.sm, marginBottom: 0 }} testID="go-verify" />
-        </Card>
+        </Section>
       ) : null}
 
-      <Button label={`Messages${messages.length ? ` (${messages.length})` : ''}`} variant="outline" onPress={() => router.push(`/trip/${number}/chat` as never)} testID="go-chat" />
-      {['confirmed', 'on_rent'].includes(b.status) ? <Button label="Extend this trip" variant="outline" onPress={() => router.push(`/trip/${number}/extend` as never)} testID="go-extend" /> : null}
-      {b.status === 'on_rent' ? <Button label="Check out: I have returned the car" variant="dark" onPress={() => router.push(`/trip/${number}/checkout` as never)} testID="go-checkout" /> : null}
-      {b.status === 'confirmed' && self_checkin ? <Button label="Check in at the car" variant="dark" onPress={() => router.push(`/trip/${number}/checkin` as never)} testID="go-checkin" /> : null}
+      {b.changes.length || b.extensions.length ? (
+        <Section title="Changes and extensions" testID="trip-changes">
+          {b.changes.map((c) => (
+            <View key={c.id} style={{ marginBottom: space.sm }}>
+              <P><Text style={{ fontFamily: font.semi }}>Change:</Text> {c.text}</P>
+              {c.status === 'proposed' || c.status === 'approved' ? <Button label="Review and answer" onPress={() => go(path('change'))} /> : null}
+              {c.status === 'requested' ? <Button label="Withdraw" variant="ghost" busy={busy === `chg-${c.id}`} onPress={() => void changeAct(c.id)} /> : null}
+            </View>
+          ))}
+          {b.extensions.map((e) => (
+            <View key={e.id} style={{ marginBottom: space.sm }}>
+              <P>{e.text}</P>
+              {e.approved ? <Button label="Pay for the extension" onPress={() => go(path('extend'))} /> : null}
+            </View>
+          ))}
+        </Section>
+      ) : null}
 
-      {b.payments.length ? (<>
-        <H2>Payments</H2>
-        {b.payments.map((p) => <Pair key={p.id} k={`${p.purpose.replace(/_/g, ' ')}${p.card_last4 ? ` · ${p.card_brand ?? 'card'} ${p.card_last4}` : ''}`} v={`${money(p.amount_cents)} · ${p.status}`} />)}
-      </>) : null}
-      <H2>More</H2>
-      <Button label="Agreement and documents" variant="ghost" onPress={() => site('')} />
-      <Button label="Change the dates" variant="ghost" onPress={() => site('/change')} />
-      {['requested', 'offered', 'pending_payment', 'confirmed'].includes(b.status) ? <Button label="Cancel this booking" variant="ghost" onPress={() => site('/cancel')} /> : null}
-      {b.status === 'on_rent' ? <Button label="Accident or breakdown" variant="danger" onPress={() => site('/accident-card')} /> : null}
+      {b.more ? (
+        <Section title="More" testID="trip-more">
+          <Button label="More options for this trip" variant="ghost" onPress={() => setMoreOpen(!moreOpen)} testID="trip-more-menu" />
+          {moreOpen ? <Appear>
+            {b.more.secondary ? <View testID="trip-secondary-contact" style={{ marginBottom: space.md }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Secondary contact</Text><Small style={{ marginBottom: space.sm }}>{b.more.secondary}</Small>
+              <SecondaryForm number={b.number} initial={b.secondary} /></View> : null}
+            {b.more.rideshare ? <View><Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]} onPress={() => go(path('rideshare'))} testID="trip-rideshare-link">Rideshare or delivery documents</Text>
+              <Small>For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</Small></View> : null}
+          </Appear> : null}
+        </Section>
+      ) : null}
+
+      <TripMessages key={ask ?? 'none'} number={b.number} thread={b.thread} prefill={ask ? ASK[ask] : undefined} onSent={again} />
+
+      <Section title="Documents" testID="booking-documents">
+        {b.documents.length ? <Docs list={b.documents} /> : <Small style={{ color: color.muted }}>Your agreement, receipts and statements appear here.</Small>}
+      </Section>
+
+      <MoneyCard paid={b.money.paid_cents} owing={b.money.owing_cents} parts={b.money.parts} pay={b.money.pay}>
+        <Button label={b.money.price_title} variant="ghost" onPress={() => setPriceOpen(!showPrice)} testID="price-details" />
+        {showPrice ? <Appear><PriceLines p={b.money.price} /></Appear> : null}
+        {b.money.receipts.length ? <View testID="money-receipts" style={{ marginTop: space.md }}><Text style={[type.eyebrow, { color: color.muted }]}>Receipts</Text><Docs list={b.money.receipts} accent /></View> : null}
+      </MoneyCard>
     </Screen>
+  );
+}
+
+/** "Your details for the agreement", open in the to-do list (the site's Disclosure with the Needed pill). */
+function DetailsBox({ d, number, onDone }: { d: import('@/logic/renter/shared').DetailsView; number: string; onDone: () => void }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <View testID="todo-details" style={{ marginTop: space.md }}>
+      <Vh>Complete your details</Vh>
+      <Text accessibilityRole="button" onPress={() => setOpen(!open)} style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Your details for the agreement  <Text style={[type.label, { color: color.red }]}>Needed</Text></Text>
+      {open ? <Appear><DetailsForm number={number} d={d} onDone={onDone} /></Appear> : null}
+    </View>
   );
 }

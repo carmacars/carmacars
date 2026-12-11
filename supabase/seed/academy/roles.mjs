@@ -53,7 +53,7 @@ export const ROLE_SECTIONS = [
       L('Paper and the Blind Spot agreement',
         S('Signed on paper', 'Signed on paper? Record paper signature on the booking, check who signed and when, and upload every signed page.', steps('Paper signature', ['Record paper signature', 'Choose the agreement', 'Signed by and date', 'Upload every page'])),
         S('Two agreements', 'We rent under Blind Spot Car Rental\'s insurance, so each booking has a second agreement, Blind Spot\'s form, filled from the same booking. The renter signs both.', title('Two agreements', 'CarmaCars and Blind Spot, signed together')),
-        S('Fields a claim needs', 'Check-out stops on a field a claim needs, like a licence expiry or a VIN, until it is filled or an Admin overrides. Fill the missing fields on the booking.', rule('Missing fields', 'Fill them before the handover.', 'warn'))
+        S('Fields a claim needs', 'Check-in stops on a field a claim needs, like a licence expiry or a VIN, until it is filled or an Admin overrides. Fill the missing fields on the booking.', rule('Missing fields', 'Fill them before the handover.', 'warn'))
       )
     ],
     quiz: [

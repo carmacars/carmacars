@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cardFaq, checkedOn, daysLimit, filterCards, NO_FILTER, reaching, searchCards, valueLimit, type CardRow } from './cards.ts';
+import { cardFaq, checkedOn, coverageLimitLines, daysLimit, filterCards, NO_FILTER, reaching, searchCards, valueLimit, type CardRow } from './cards.ts';
 
 // The credit card coverage list (0131): its words and filters, and the rules of the page that shows it.
 const row = (o: Partial<CardRow> = {}): CardRow => ({
@@ -63,7 +63,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 
 test('the page: the issuer confirms, CarmaCars decides no claim, the checklist, linked from requirements, the coverage choice, the FAQ and llms', () => {
-  const page = read('web/src/app/credit-card-rental-coverage/page.tsx');
+  // the words live in the constants the web page and the app share (REQ-844)
+  const page = read('web/src/app/credit-card-rental-coverage/page.tsx') + read('web/src/features/site-pages/pages-b.ts');
   assert.match(page, /Confirm with your card issuer before you rent/);
   assert.match(page, /CarmaCars does not decide claims/);
   for (const s of ['Pay the whole rental with that card', 'Decline other damage waivers only if your card', 'Bring proof of coverage']) assert.ok(page.includes(s), s);
@@ -73,7 +74,7 @@ test('the page: the issuer confirms, CarmaCars decides no claim, the checklist, 
   assert.match(read('web/src/features/portal/CoverageSection.tsx'), /\/credit-card-rental-coverage/);
   assert.match(read('web/scripts/content/site-content.json'), /Which credit cards include rental car coverage\?/);
   assert.match(read('web/src/features/seo/facts.ts'), /path: '\/credit-card-rental-coverage'/);
-  assert.match(read('web/src/features/seo/sitemap.ts'), /'\/credit-card-rental-coverage'/);
+  assert.match(read('web/src/features/seo/sitemap-paths.ts'), /'\/credit-card-rental-coverage'/);
   assert.match(read('supabase/migrations/0131_card_coverage.sql'), /'question', 'Which credit cards include rental car coverage\?'/);
 });
 
@@ -85,4 +86,11 @@ test('the renter\'s card search (1400): every word, amex means American Express,
   assert.equal(searchCards(list, 'gone').length, 0);
   assert.equal(searchCards(list, '').at(-1)?.country, 'US');
   assert.equal(searchCards(list, '', 2).length, 2);
+});
+
+test('REQ-761: the card check tells the renter the limit, the car value and the days', () => {
+  const l = coverageLimitLines({ card_id: 'x', max_msrp_cents: 6500000, max_days: 31, vehicle_value_cents: 3200000, rental_days: 5 });
+  assert.deepEqual(l, ['This card covers cars worth up to $65,000 (MSRP).', 'This car is worth about $32,000.', 'It covers rentals of up to 31 days. Yours is 5 days.']);
+  assert.deepEqual(coverageLimitLines({ card_id: null, max_msrp_cents: null, max_days: null, vehicle_value_cents: null, rental_days: 1 }), []);
+  assert.match(coverageLimitLines({ card_id: 'x', max_msrp_cents: null, max_days: null, vehicle_value_cents: null, rental_days: 1 }).join(' '), /does not state a value limit.*1 day\./);
 });

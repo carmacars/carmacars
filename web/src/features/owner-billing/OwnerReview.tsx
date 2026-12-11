@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
+import { SCHEDULE } from '@/features/app-words/owner-docs';
 import { AddressLookup } from '@/features/forms/AddressFields';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -9,6 +10,7 @@ import { ownerCorrect, signScheduleChange } from '@/server/actions/owner-billing
 import { EsignFlow } from '@/features/signing/EsignFlow';
 import { DOC_TERMS } from '@/features/signing/terms';
 import type { EsignReady } from '@/features/signing/types';
+import { REVIEW as W } from '@/features/app-words/owner-account';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // The owner checks what CarmaCars entered for them and corrects it before signing (migration 0067), and signs an
@@ -30,48 +32,48 @@ export function OwnerReview({ data, trackers }: { data: ReviewData; trackers: bo
     <div className="field"><label className="label" htmlFor={id}>{label}</label><input className="input" id={id} value={value} disabled={disabled} inputMode={mode} onChange={(e) => set(e.target.value)} data-testid={`review-${id.split('-').pop()}`} /></div>);
   const save = () => a.run(() => ownerCorrect({ owner: data.editable ? o : undefined, cars: data.cars.filter((c) => c.editable).map((c) => ({ vehicle_id: c.vehicle_id, ...cars[c.vehicle_id] })) }), (r) => { if (r.ok) router.refresh(); });
   return (
-    <form className="stack-lg" noValidate aria-label="Review your details" data-testid="owner-review" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <section className="pt-card stack" aria-labelledby={`${uid}-me`}><h2 className="d4" id={`${uid}-me`}>You</h2>
-        <p className="small">{data.owner.legal_name}{data.owner.email ? ` · ${data.owner.email}` : ''}. A change to your legal name or email: tell us, it changes your agreements.</p>
+    <form className="stack-lg" noValidate aria-label={W.title} data-testid="owner-review" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <section className="pt-card stack" aria-labelledby={`${uid}-me`}><h2 className="d4" id={`${uid}-me`}>{W.you}</h2>
+        <p className="small">{data.owner.legal_name}{data.owner.email ? ` · ${data.owner.email}` : ''}. {W.youNote}</p>
         <div className="ad-fields ob-terms">
-          {input(`${uid}-phone`, 'Phone', o.phone!, (v) => setO({ ...o, phone: v }), !data.editable, 'tel')}
+          {input(`${uid}-phone`, W.phone, o.phone!, (v) => setO({ ...o, phone: v }), !data.editable, 'tel')}
           {data.editable && <AddressLookup idp={`${uid}-addr`} onParts={(p) => setO((x) => ({ ...x, address_line1: p.street || x.address_line1!, address_line2: p.unit || x.address_line2!, city: p.city || x.city!, province: p.province || x.province!, postal_code: p.postal_code || x.postal_code! }))} />}
-          {input(`${uid}-address_line1`, 'Street address', o.address_line1!, (v) => setO({ ...o, address_line1: v }), !data.editable)}
-          {input(`${uid}-address_line2`, 'Unit (optional)', o.address_line2!, (v) => setO({ ...o, address_line2: v }), !data.editable)}
-          {input(`${uid}-city`, 'City', o.city!, (v) => setO({ ...o, city: v }), !data.editable)}
-          {input(`${uid}-postal_code`, 'Postal code', o.postal_code!, (v) => setO({ ...o, postal_code: v }), !data.editable)}
+          {input(`${uid}-address_line1`, W.street, o.address_line1!, (v) => setO({ ...o, address_line1: v }), !data.editable)}
+          {input(`${uid}-address_line2`, W.unit, o.address_line2!, (v) => setO({ ...o, address_line2: v }), !data.editable)}
+          {input(`${uid}-city`, W.city, o.city!, (v) => setO({ ...o, city: v }), !data.editable)}
+          {input(`${uid}-postal_code`, W.postal, o.postal_code!, (v) => setO({ ...o, postal_code: v }), !data.editable)}
         </div>
       </section>
       {data.cars.map((c) => {
         const v = cars[c.vehicle_id]!; const set = (k: string) => (x: string) => setCars({ ...cars, [c.vehicle_id]: { ...v, [k]: x } });
         return (
           <section key={c.vehicle_id} className="pt-card stack" aria-label={c.name} data-testid="review-car">
-            <div className="pt-card__head"><h2 className="d4">{c.name}</h2>{c.entered_by_staff && <span className="badge badge--outline">Set up by CarmaCars</span>}</div>
-            <p className="small muted">VIN {c.vin}</p>
+            <div className="pt-card__head"><h2 className="d4">{c.name}</h2>{c.entered_by_staff && <span className="badge badge--outline">{W.setUp}</span>}</div>
+            <p className="small muted">{W.vin(c.vin)}</p>
             <div className="ad-fields ob-terms">
-              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-plate`, 'Plate', v.plate!, set('plate'), !c.editable)}
-              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-colour`, 'Colour', v.colour!, set('colour'), !c.editable)}
-              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-odometer_km`, 'Odometer (km)', v.odometer_km!, set('odometer_km'), !c.editable, 'numeric')}
-              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-current_insurer`, 'Your insurer now', v.current_insurer!, set('current_insurer'), !c.editable)}
-              {c.title_status !== 'owned_outright' && input(`${uid}-${c.vehicle_id.slice(0, 6)}-finance_party_name`, c.title_status === 'leased' ? 'Lease company' : 'Lender', v.finance_party_name!, set('finance_party_name'), !c.editable)}
+              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-plate`, W.plate, v.plate!, set('plate'), !c.editable)}
+              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-colour`, W.colour, v.colour!, set('colour'), !c.editable)}
+              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-odometer_km`, W.odometer, v.odometer_km!, set('odometer_km'), !c.editable, 'numeric')}
+              {input(`${uid}-${c.vehicle_id.slice(0, 6)}-current_insurer`, W.insurer, v.current_insurer!, set('current_insurer'), !c.editable)}
+              {c.title_status !== 'owned_outright' && input(`${uid}-${c.vehicle_id.slice(0, 6)}-finance_party_name`, c.title_status === 'leased' ? W.lease : W.lender, v.finance_party_name!, set('finance_party_name'), !c.editable)}
             </div>
             {c.terms && <dl className="pt-dl pt-dl--money" data-testid="review-terms">
-              <div><dt>Insurance Fee a month</dt><dd>{money(c.terms.insurance_fee_cents, { cents: true })}</dd></div>
-              {trackers && <div><dt>Tracker Fee a month</dt><dd>{money(c.terms.tracker_fee_cents, { cents: true })}</dd></div>}
-              <div><dt>Revenue Share</dt><dd>{+(c.terms.revenue_share_bps / 100).toFixed(2)}%</dd></div>
-              <div><dt>First and last month, before HST</dt><dd data-testid="review-first-last">{money(c.terms.first_last_cents, { cents: true })}</dd></div>
+              <div><dt>{W.insuranceFee}</dt><dd>{money(c.terms.insurance_fee_cents, { cents: true })}</dd></div>
+              {trackers && <div><dt>{W.trackerFee}</dt><dd>{money(c.terms.tracker_fee_cents, { cents: true })}</dd></div>}
+              <div><dt>{W.share}</dt><dd>{+(c.terms.revenue_share_bps / 100).toFixed(2)}%</dd></div>
+              <div><dt>{W.firstLast}</dt><dd data-testid="review-first-last">{money(c.terms.first_last_cents, { cents: true })}</dd></div>
               {c.terms.one_off_fees.map((f, k) => <div key={k}><dt>{f.description}</dt><dd>{money(f.amount_cents, { cents: true })}</dd></div>)}
             </dl>}
-            {!c.editable && <p className="small muted">Its Vehicle Schedule is signed. To change anything, message us.</p>}
+            {!c.editable && <p className="small muted">{W.signed}</p>}
           </section>);
       })}
       {a.res && !a.res.ok && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}
-      {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="review-saved"><span>Saved. Your documents are filled in again with these details. We were told.</span></p>}
+      {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="review-saved"><span>{W.saved}</span></p>}
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
-        <><button className="btn btn--ghost" type="submit" disabled={a.pending || (!data.editable && !data.cars.some((c) => c.editable))} data-testid="review-save" aria-describedby="why-ownerreview-70">{a.pending ? 'Saving' : 'Save corrections'}</button><WhyDisabled id="why-ownerreview-70" why={(((!data.editable && !data.cars.some((c) => c.editable)))) ? 'Nothing here can be changed now' : null} /></>
-        <Link prefetch={false} className="btn btn--primary" href="/owner/sign" data-testid="review-sign">Everything is right: sign</Link>
+        <><button className="btn btn--ghost" type="submit" disabled={a.pending || (!data.editable && !data.cars.some((c) => c.editable))} data-testid="review-save" aria-describedby="why-ownerreview-70">{a.pending ? W.saving : W.save}</button><WhyDisabled id="why-ownerreview-70" why={(((!data.editable && !data.cars.some((c) => c.editable)))) ? W.nothing : null} /></>
+        <Link prefetch={false} className="btn btn--primary" href="/owner/sign" data-testid="review-sign">{W.sign}</Link>
       </div>
-      <p className="small muted">Something about the terms is not what we agreed? Message us before you sign.</p>
+      <p className="small muted">{W.terms}</p>
     </form>
   );
 }
@@ -83,13 +85,13 @@ export function ScheduleSign({ changeId, sha256, owner, title, signed }: { chang
   const router = useRouter();
   const a = useAct<{ schedule_number: string }>();
   const [ready, setReady] = useState<EsignReady | null>(null);
-  if (signed || a.res?.ok) return <p className="alert alert--ok" role="status" data-testid="schedule-signed"><span>Signed. Your updated Vehicle Schedule{a.res?.ok ? ` ${a.res.data.schedule_number}` : ''} is in force from its date. The signed copy is in Documents.</span></p>;
+  if (signed || a.res?.ok) return <p className="alert alert--ok" role="status" data-testid="schedule-signed"><span>{SCHEDULE.signed(a.res?.ok ? a.res.data.schedule_number : undefined)}</span></p>;
   return (
     <form className="stack" noValidate aria-label="Sign the updated Vehicle Schedule" data-testid="schedule-sign" onSubmit={(e) => { e.preventDefault(); if (ready) a.run(() => signScheduleChange(changeId, owner, sha256, ready), (r) => { if (r.ok) router.refresh(); }); }}>
-      <EsignFlow ctx={{ kind: 'documents', role: 'owner', docs: [{ kind: 'schedule_change', ref: changeId, sha: sha256, title }] }} terms={DOC_TERMS} docsLabel="this updated Vehicle Schedule" onReady={setReady} />
+      <EsignFlow ctx={{ kind: 'documents', role: 'owner', docs: [{ kind: 'schedule_change', ref: changeId, sha: sha256, title }] }} terms={DOC_TERMS} docsLabel={SCHEDULE.docsLabel} onReady={setReady} />
       {a.err('signature') && <p className="error" role="alert">{a.err('signature')}</p>}
       {a.res && !a.res.ok && !a.res.fieldErrors && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}
-      <div className="row"><><button className="btn btn--primary" type="submit" disabled={a.pending || !ready} data-testid="schedule-sign-submit" aria-describedby="why-ownerreview-91">{a.pending ? 'Signing' : 'Sign'}</button><WhyDisabled id="why-ownerreview-91" why={((!ready)) ? 'Finish the signing steps above first: the code, the reading, the consents and the signature' : null} /></></div>
+      <div className="row"><><button className="btn btn--primary" type="submit" disabled={a.pending || !ready} data-testid="schedule-sign-submit" aria-describedby="why-ownerreview-91">{a.pending ? SCHEDULE.signing : SCHEDULE.button}</button><WhyDisabled id="why-ownerreview-91" why={((!ready)) ? SCHEDULE.why : null} /></></div>
     </form>
   );
 }

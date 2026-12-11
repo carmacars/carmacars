@@ -18,7 +18,6 @@ export const chauffeurSchema = z.object({
   email,
   phone: z.string().trim().refine((v) => v.replace(/\D/g, '').length >= 10, 'Enter a phone number with area code.').refine((v) => v.length <= 30, 'That number is too long.')
 });
-export type ChauffeurInput = z.infer<typeof chauffeurSchema>;
 
 export interface ChauffeurVehicle {
   id: string; name: string; slug: string; kind: 'chauffeur_only' | 'chauffeur_rental'; passengers: number; active: boolean; sort_order: number;
@@ -26,6 +25,4 @@ export interface ChauffeurVehicle {
 }
 export interface ChauffeurServices { vehicles: ChauffeurVehicle[]; hst_bps: number; min_hours: number; max_hours: number }
 
-/** The renter's price for a booking: 2 hours at the 2-hour rate, 3 or more at the 3+ hour rate, a hour (before HST). */
-export const chauffeurPrice = (v: Pick<ChauffeurVehicle, 'rate_2h_cents' | 'rate_3plus_cents'>, hours: number) =>
-  hours * (hours === 2 ? v.rate_2h_cents : v.rate_3plus_cents);
+export { chauffeurPrice } from './price.ts';

@@ -87,6 +87,11 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   await page.getByTestId('oc-mobile').fill(`289555${String(Date.now()).slice(-4)}`);
   await page.getByTestId('oc-email').fill(email);
   await page.getByTestId('oc-date_of_birth').fill('1991-02-03');
+  // REQ-421 (5720): a pickup under 48 hours away carries the short-notice upcharge, even on a typed charge; this test prices $250 plus HST
+  // alone, so the trip starts six days out (the 0% band)
+  const at = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', 'T');
+  await page.getByTestId('oc-pickup_at').fill(at(6));
+  await page.getByTestId('oc-return_at').fill(at(9));
   await page.getByTestId('oc-vehicle_id').selectOption(car);
   await expect(page.getByTestId('oc-car-free')).toContainText('Free for these dates');
   // another price, how it is paid and who found the client are under each step's More options (Release 24)

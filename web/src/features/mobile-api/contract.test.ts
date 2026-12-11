@@ -22,9 +22,28 @@ test('no two routes share a method and a path', () => {
   for (const id of ROUTE_IDS) { const k = `${def(id).method} ${def(id).path.replace(/:[a-z]+/g, ':')}`; assert.ok(!seen.has(k), k); seen.add(k); }
 });
 
-test('only the listed routes work without a session: the public catalogue and the ways to sign in', () => {
+test('only the listed routes work without a session: the public catalogue, the public pages and contact form (REQ-844, the bot check guards it), and the ways to sign in', () => {
   const open = ROUTE_IDS.filter((id) => def(id).auth === 'public').sort();
-  assert.deepEqual(open, ['auth.passkeyOptions', 'auth.passkeyVerify', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.signIn', 'car', 'car.quote', 'cars', 'cars.available', 'config']);
+  // REQ-844 slice 4: apply.* is the list-your-car application (the same public actions as /list-your-car/apply);
+  // vin.read is the site's public /api/vin/read (its daily gate counts visitors); investor.file opens a five minute signed link that investor.fileLink makes for a signed-in investor
+  // REQ-844: the public pages by path and their forms (the bot check guards each, as on the site), the cars list, car page
+  // and request form checks (book.check writes nothing), the phone number box (book.gate: the database limits the texts
+  // per number, network address and day, as for the website's box), the sign-up and password pages (the bot check guards the sign-up
+  // and the reset; an email link's token is the key), and the personal links of an email or text (a candidate's, a
+  // signer's, a reviewer's, a gift card's, a meeting's: the link's own token is the key, exactly as on the site)
+  // link.partner*: a referral partner's own page has no sign-in; the id and key in its link are the key, checked by loadPortal as on the site
+  assert.deepEqual(open, [
+    'apply.calc', 'apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.confirmAgain', 'auth.link',
+    'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.password', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.reset', 'auth.signIn',
+    'auth.signUp', 'auth.status', 'book.addons', 'book.address', 'book.car', 'book.cardCheck', 'book.cards', 'book.check', 'book.coverQuote',
+    'book.fleet', 'book.game', 'book.gate', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
+    'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
+    'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
+    'investor.file', 'link.driver', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
+    'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerNotify', 'link.pay', 'link.returned',
+    'link.returnedPhoto', 'link.returnedSend', 'link.review', 'link.reviewAct', 'link.unsubscribe', 'link.unsubscribeDo', 'link.version',
+    'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'site', 'verify.sha',
+    'vin.read']);
   for (const id of ROUTE_IDS) if (/^(me|trip|trips|field|sales|owner|notices|request|upload)\b/.test(id)) assert.equal(def(id).auth, 'user', id);
 });
 

@@ -1,0 +1,3811 @@
+{
+  "batch": "ai-rewrite",
+  "items": [
+    {
+      "kind": "page",
+      "id": "brampton",
+      "copy": {
+        "seo_title": "Car Rental in Brampton, Delivered | CarmaCars",
+        "meta_description": "Rental cars delivered in Brampton: Bramalea, Springdale, Heart Lake, Castlemore and Downtown Brampton. See the price in your offer before you pay.",
+        "h1": "Car rental in Brampton with delivery to your door",
+        "intro": "A second car for a busy week, a bigger one while relatives stay over, or a ride for a trip to Pearson: renting in Brampton usually starts at home. CarmaCars brings the car to your address in Downtown Brampton, Bramalea, Springdale, Heart Lake, Mount Pleasant or Castlemore. Pick a car below, then send your dates and address in a request. Your offer shows the car, the full price and the handover time, and nothing is charged until you approve it.",
+        "sections": [
+          {
+            "heading": "A handover in your driveway",
+            "body": "Most Brampton rentals start on the driveway. We arrive at the time in your offer, check your licence and card, and walk around the car with you while we photograph its condition. Then we show you the controls and leave you the keys. At the end we can collect the car from the same address for its return pickup fee, or you can drop it at our location yourself at no charge."
+          },
+          {
+            "heading": "The 410, the 401 and the 407 ETR",
+            "body": "The 410 is the spine of the city, running north and south and meeting the 401 near the Mississauga border. The 427 is close on the east side. The 407 ETR crosses Brampton and has no toll booths: cameras read the plate and the bill reaches us after your trip. We pass each toll on at cost plus {{tollFee}} for each notice. The 401 and the 410 cost nothing to drive."
+          },
+          {
+            "heading": "Meeting near transit or the mall",
+            "body": "If a driveway does not work, we can meet you somewhere easy to stop, such as the parking areas around Bramalea City Centre. Renters coming in on the GO Kitchener line or a Brampton Transit Züm bus can ask for a meeting point near their stop. Put the place you have in mind in the request, and we confirm it in the offer."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Which parts of Brampton do you deliver to?",
+            "answer": "Any address in the city, including Bramalea, Springdale, Heart Lake, Mount Pleasant, Castlemore and Downtown Brampton, for the car's delivery fee."
+          },
+          {
+            "question": "Do I have to use the 407 ETR?",
+            "answer": "No. The 410 and the 401 are free. If you do use the 407 ETR, the toll is charged at cost plus {{tollFee}} for each notice."
+          },
+          {
+            "question": "Can my partner drive the car too?",
+            "answer": "Yes. Add each driver to the request. Every driver meets the same rules and signs the agreement, and a daily fee applies for each additional driver."
+          },
+          {
+            "question": "How long can a single booking run?",
+            "answer": "Up to {{maxDays}} days. After that you can renew with a new agreement."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "etobicoke",
+      "copy": {
+        "seo_title": "Car Rental in Etobicoke | CarmaCars",
+        "meta_description": "Rent a car in Etobicoke with delivery to Humber Bay, Mimico, The Kingsway, Islington Village, Long Branch or Rexdale. Close to Pearson and the 427.",
+        "h1": "Car rental in Etobicoke, near Pearson and the 427",
+        "intro": "Etobicoke has the shortest run to Pearson of any part of Toronto, and the 427, the QEW and the Gardiner Expressway all meet at its south end. CarmaCars delivers rental cars to the towers at Humber Bay, the streets of Mimico and Long Branch, homes in Islington Village and The Kingsway, and up into Rexdale. Start by choosing a car below, and send your dates and address with your request. You see the car and the full price in an offer before you pay.",
+        "sections": [
+          {
+            "heading": "Towers by the lake, houses inland",
+            "body": "Humber Bay condo driveways are busy and visitor parking is short, so tell us your building's rules in the request and we keep the handover brief. In Mimico, Long Branch and The Kingsway we usually meet you at the door. If you travel by subway, we can meet you near Kipling or Islington station instead, and the Mimico GO station works for renters coming in on the train."
+          },
+          {
+            "heading": "Highways in every direction",
+            "body": "The 427 runs north from the Gardiner Expressway and the QEW to the 401 and the 409, and the 409 leads to Pearson. Mississauga is next door to the west, and downtown is a short drive east along the Gardiner outside rush hour. Farther north the 407 ETR begins: it has no booths, and its tolls are billed to the car's plate after the trip and passed on to you."
+          },
+          {
+            "heading": "Before a flight from Pearson",
+            "body": "Because Pearson is next door, many Etobicoke renters keep a car for the trip to the airport and back, or end the rental at the terminal. Delivery to the airport is priced in your offer, and an airport surcharge may apply. Shoppers heading to Sherway Gardens or a day at Woodbine can simply book the days they need and return the car to our location."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Do you deliver to Humber Bay Shores condos?",
+            "answer": "Yes. Tell us the building and its visitor parking rules, and we meet you there at the agreed time."
+          },
+          {
+            "question": "How close is Etobicoke to Pearson?",
+            "answer": "Pearson is next door. The 427 and the 409 take you to the terminals, and we can deliver or collect a car there."
+          },
+          {
+            "question": "When is the deposit taken?",
+            "answer": "About {{depLead}} before pickup, never when you send the request. Each car's page shows its deposit."
+          },
+          {
+            "question": "Can you meet me at a subway station?",
+            "answer": "Yes. Kipling and Islington stations both work. Tell us which one in your request."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "north-york",
+      "copy": {
+        "seo_title": "Car Rental in North York | CarmaCars",
+        "meta_description": "Rent a car in North York with delivery to Yonge and Sheppard, Willowdale, Bayview Village, Don Mills or York University. Confirmed before you pay.",
+        "h1": "Car rental in North York, from Willowdale to Don Mills",
+        "intro": "North York straddles the 401, with Yorkdale and the 400 on its west side and the 404 and the Don Valley Parkway on its east. CarmaCars delivers rental cars to condos around Yonge and Sheppard and North York Centre, houses in Willowdale, Bayview Village and Don Mills, and homes near York University. Pick a car below, then send your dates and address in a request. We confirm the car and the full price in an offer, and you pay only after you approve it.",
+        "sections": [
+          {
+            "heading": "Condos on Yonge, houses off it",
+            "body": "A lot of our North York renters live in the towers along Yonge Street, where visitor parking is short and busy. Tell us the building's rules in your request and we time the handover to fit. In Willowdale or Don Mills we can meet you in the driveway. The car's delivery fee covers the trip to you, and we can collect the car again at the end for its return pickup fee."
+          },
+          {
+            "heading": "The 401 and the subway",
+            "body": "The 401 cuts through the middle of North York and is very busy at rush hour, so leave time for airport runs. The 404 and the Don Valley Parkway begin near Don Mills, and Allen Road links the 401 with midtown. On the subway, Line 1 stops at Sheppard and North York Centre, and Line 4 Sheppard runs east to Don Mills. We can meet you near a station if that is easier."
+          },
+          {
+            "heading": "Renting for weeks at a time",
+            "body": "Students near York University and people between homes often keep a car for several weeks. A rental of {{weekFrom}} days or more is priced at the weekly rate, and a booking can run up to {{maxDays}} days at the monthly rate. A rental day is 24 hours from the pickup time, so pick a start time that suits the way you will return the car."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Do you deliver near York University?",
+            "answer": "Yes. We deliver to residences and homes nearby, and we can agree a meeting point when parking is hard."
+          },
+          {
+            "question": "Can I collect the car near a subway stop?",
+            "answer": "Yes. Tell us which Line 1 or Line 4 Sheppard station suits you, and we agree a safe place nearby."
+          },
+          {
+            "question": "How long is a rental day?",
+            "answer": "24 hours from your pickup time. The shortest rental is one day."
+          },
+          {
+            "question": "How do I return the car?",
+            "answer": "We collect it from your address for the car's return pickup fee, or you bring it back to our location at no charge."
+          },
+          {
+            "question": "Do you deliver to Bayview Village?",
+            "answer": "Yes, to any address in North York, for the car's delivery fee."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "richmond-hill",
+      "copy": {
+        "seo_title": "Car Rental in Richmond Hill | CarmaCars",
+        "meta_description": "Rent a car in Richmond Hill with delivery to Mill Pond, Bayview Hill, Elgin Mills, Oak Ridges or Richmond Hill Centre. Price confirmed before you pay.",
+        "h1": "Car rental in Richmond Hill, delivered along Yonge Street",
+        "intro": "Richmond Hill runs north along Yonge Street, from Highway 7 and the 407 ETR up to Lake Wilcox and Oak Ridges. CarmaCars delivers rental cars to houses in Mill Pond, Bayview Hill and Elgin Mills, homes in Oak Ridges and condos around Richmond Hill Centre. Start by choosing a car below, and send your dates and address with your request. We reply with an offer for the car and the full price, and you sign and pay online only when you agree.",
+        "sections": [
+          {
+            "heading": "Driveways and condo visitor spots",
+            "body": "For a house we meet you in the driveway. For a condo near Highway 7 and Richmond Hill Centre we use the visitor parking, so add its rules to your request. We confirm the handover time in your offer, check your licence and card, walk around the car with you and photograph its condition. Then the keys are yours."
+          },
+          {
+            "heading": "North, south and the 407 ETR",
+            "body": "The 404 on the east side of town is the quick way south to Toronto or north toward the lakes. Yonge Street and Highway 7 are free and slower. The 407 ETR crosses the south end with no booths, so the toll is billed to the car's plate and reaches us later. We pass it on at cost plus {{tollFee}} for each notice. Commuters on the GO Richmond Hill line or the Viva Blue bus can ask to meet near their stop."
+          },
+          {
+            "heading": "Kilometres and timing",
+            "body": "Each car's page shows its daily kilometre allowance. It is added up over the days you book, so a long Saturday drive can be balanced by a short Sunday. If your plans change and you will be late back, tell us early: late returns follow the rules on the car's page and in the agreement. Shoppers at Hillcrest Mall and families out to Lake Wilcox can book by the day."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Do you deliver in Oak Ridges?",
+            "answer": "Yes, to any address in Richmond Hill, for the car's delivery fee."
+          },
+          {
+            "question": "Can I pick the car up from you?",
+            "answer": "Yes. Collecting the car at our location costs nothing."
+          },
+          {
+            "question": "How do kilometres work?",
+            "answer": "Each car's page shows its daily allowance, added up over the days you book and used however you like."
+          },
+          {
+            "question": "What if I am late returning the car?",
+            "answer": "Tell us as early as you can. Late returns are charged under the rules on each car's page and in the agreement."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "toronto",
+      "copy": {
+        "seo_title": "Car Rental in Toronto | CarmaCars",
+        "meta_description": "Car rental in Toronto from CarmaCars: pickup at our location or delivery to your address, a day to {{maxDays}} days, price confirmed before you pay.",
+        "h1": "Car rental in Toronto, at our location or your door",
+        "intro": "CarmaCars is a Toronto car rental company with a fleet we know car by car. Choose one on this page, send a request with your dates, and we reply with an offer: the car, the full price, the deposit and the kilometres included. Nothing is charged until you approve it. We hand every car over in person, at our location or at your address anywhere in the city, from Downtown to North York and from Etobicoke to Scarborough, for a day or up to {{maxDays}} days.",
+        "sections": [
+          {
+            "heading": "From request to keys",
+            "body": "Your request is free and does not hold the car. We check the dates and send an offer. If you approve it, you sign the rental agreement online and pay, and the car is booked. Before pickup we check your licence and identity. On the day, we meet you with the car, walk around it with you and record its condition with photos, so the state of the car is clear to both of us from the start."
+          },
+          {
+            "heading": "Toronto roads and the 407 ETR",
+            "body": "The 401 crosses the top of the city, the Gardiner Expressway and the Don Valley Parkway lead downtown, and the 427, the 400 and the 404 run north to the suburbs. Weekday mornings and late afternoons are the slowest times. The 407 ETR runs north of the city and bills by camera, so the toll comes to us. We pass it on at cost with a {{tollFee}} fee for each toll notice."
+          },
+          {
+            "heading": "Pickup or delivery",
+            "body": "Collecting the car from our location costs nothing. Delivery to a home, office, hotel or condo anywhere in Toronto costs the delivery fee on each car's page. Give us the address, a time and, for a tower, the visitor parking or loading dock details, so the handover takes minutes. If you arrive by TTC subway Line 1 or Line 2, or at Union Station, we can agree a meeting point nearby."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Can I rent with a G2 licence?",
+            "answer": "Yes. An Ontario {{licence}} licence is fine for every car. Drivers {{minAge}} and older can rent, and drivers under {{fullAge}} pay a young driver fee for each day."
+          },
+          {
+            "question": "Do you deliver across Toronto?",
+            "answer": "Yes. We deliver to any address in the city for the car's delivery fee, and we can collect the car from you at the end."
+          },
+          {
+            "question": "Is the request free?",
+            "answer": "Yes. It does not hold the car, and you pay only after we confirm the car and the price and you approve the offer."
+          },
+          {
+            "question": "How are 407 ETR tolls billed?",
+            "answer": "The toll is billed to the car's plate. We charge you the toll at cost plus {{tollFee}} for each notice, after the rental."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "car-delivery",
+      "copy": {
+        "seo_title": "Car Rental Delivery in Toronto and the GTA | CarmaCars",
+        "meta_description": "We deliver your rental car to your home, condo, hotel or office in Toronto and the GTA, and collect it at the end. Or pick it up from us at no charge.",
+        "h1": "Car rental delivered to your home, hotel or office",
+        "intro": "With CarmaCars you never have to cross the city to fetch a rental. We bring the car to the address you choose: a home, a condo, a hotel or an office, and Toronto Pearson or Billy Bishop airport too. At the end we can collect it again. Each car's page shows its delivery fee and its return pickup fee, so you know the cost before you send a request. If you prefer, you can collect the car from our location yourself at no charge.",
+        "sections": [
+          {
+            "heading": "What happens on delivery day",
+            "body": "Put the address and a time window in your request, and we confirm both in the offer with the delivery fee included in the price. On the day, a member of our team arrives with the car, checks your licence and the card you paid with, and walks around the car with you while we photograph its condition. We show you the controls, hand over the keys and leave you to it."
+          },
+          {
+            "heading": "Getting the place right",
+            "body": "Tell us what we will find when we arrive. In a condo, that means visitor parking and how the concierge handles it. At a hotel, the valet lane or a lot nearby. At an office, the parking lot or loading area. The more we know, the shorter the handover. For airports, delivery is priced in your offer and an airport surcharge may apply."
+          },
+          {
+            "heading": "Collection when you are done",
+            "body": "When the rental ends we can collect the car from the same address or a different one, for the car's return pickup fee. Leave it with the fuel or charge it had at pickup and take your belongings out. We check the car with you and photograph it again. If you cannot be there, tell us in advance and we agree where the keys will be."
+          }
+        ],
+        "faq": [
+          {
+            "question": "How much is delivery?",
+            "answer": "Each car's page shows its delivery fee and its return pickup fee. The offer shows what airport delivery costs."
+          },
+          {
+            "question": "Do you deliver outside Toronto?",
+            "answer": "Yes, across the GTA, including Mississauga, Brampton, Vaughan, Markham, Richmond Hill and Oakville."
+          },
+          {
+            "question": "Can I pick the car up myself?",
+            "answer": "Yes. Collecting it from our location costs nothing."
+          },
+          {
+            "question": "Do I need to be home when you collect it?",
+            "answer": "It is best, so we can check the car together. If you cannot be, tell us ahead and we agree where to leave the keys."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "convertible",
+      "copy": {
+        "seo_title": "Convertible Rental in Toronto | CarmaCars",
+        "meta_description": "Rent a convertible in Toronto for summer drives, weekends and special occasions. Every car shows its seats, rates and calendar, delivered to you.",
+        "h1": "Convertible rental in Toronto",
+        "intro": "Some drives are the point of the day: the lakeshore on a warm evening, a weekend out of the city, a birthday or an anniversary. The convertibles on this page are in our fleet now, and each one has its own photos, seats, rates and calendar. Send a request with your dates. We reply with an offer for that car and the full price, then deliver it to your door or hand it over at our location once you approve.",
+        "sections": [
+          {
+            "heading": "Fewer seats, smaller trunk",
+            "body": "A folding roof has to go somewhere, and usually it takes up part of the trunk. Many convertibles also seat fewer people than a sedan of the same size. Check each car's page for its seats before you plan a trip for a group or with a lot of luggage. If you need room for more people or bags, an SUV or a sedan may serve you better."
+          },
+          {
+            "heading": "Summer weekends go first",
+            "body": "Warm weekends are when convertibles are most wanted, and a request does not hold the car until you approve the offer, sign and pay. A rental day that starts on a Friday or a Saturday is charged at the car's weekend day rate. At the handover we show you how the roof opens and closes. Keep it closed whenever the car is parked."
+          },
+          {
+            "heading": "For an occasion",
+            "body": "A convertible is a popular choice for a wedding, a graduation or a milestone birthday. Tell us the date and the addresses, and we can bring the car to your home or the venue and collect it afterwards. Ask us before adding decorations that could mark the paint."
+          }
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in a convertible?",
+            "answer": "It depends on the car. You can see the seats on each car page."
+          },
+          {
+            "question": "Are weekend days priced differently?",
+            "answer": "Yes. A rental day that starts on a Friday or a Saturday uses the car's weekend day rate."
+          },
+          {
+            "question": "Can a convertible be delivered?",
+            "answer": "Yes, to your address in Toronto and the GTA, for the delivery fee on the car's page."
+          },
+          {
+            "question": "Can I book one for a wedding?",
+            "answer": "Yes. Send the date and the addresses in your request, and we confirm delivery and collection in the offer."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "minivan",
+      "copy": {
+        "seo_title": "Minivan and 7 Seat Rental in Toronto | CarmaCars",
+        "meta_description": "Rent a minivan or a 7 or 8 seat car in Toronto for families, groups and airport runs with luggage. One car instead of 2, delivered to your door.",
+        "h1": "Van and minivan rental in Toronto, 7 seats and up",
+        "intro": "When there are more than 5 of you, one car with 7 or 8 seats beats driving 2. The cars on this page all have 7 or more seats, for families, groups and airport runs with luggage. Each has its own page with its seats, rates and calendar. Send us your dates and we reply with an offer that confirms the car and the full price. Then we deliver it to your door, or you collect it from our location.",
+        "sections": [
+          {
+            "heading": "People first, then bags",
+            "body": "With every seat in use, the space behind the third row is limited. For an airport run with a full car and a suitcase each, check the luggage details on each car's page before you choose. Baby seats are {{baby}} a day each, capped at {{babyCap}}, and you can ask for them in your request so they are fitted when the car arrives."
+          },
+          {
+            "heading": "Visits, weddings and group trips",
+            "body": "Big cars are booked when relatives fly in, for weddings, and for group trips to Niagara or a cottage. A rental of {{weekFrom}} days or more is priced at the weekly rate, which usually works out better than paying day by day for a long visit. We can also bring the car to Toronto Pearson for an airport pickup, priced in your offer."
+          },
+          {
+            "heading": "Sharing the driving",
+            "body": "On a long drive it helps to take turns. Add each driver to your request: every driver meets the same rules and signs the agreement, and each one adds {{addDrvPct}} of the daily rate for each day. Only drivers named in the agreement may drive, so add everyone who will take the wheel before pickup."
+          }
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "7 or 8, depending on the car. The seat count is on each car page."
+          },
+          {
+            "question": "Can I add baby seats?",
+            "answer": "Yes. Ask in your request. Each baby seat is {{baby}} a day, capped at {{babyCap}}."
+          },
+          {
+            "question": "Can you bring a minivan to the airport?",
+            "answer": "Yes. You will see airport delivery priced in your offer."
+          },
+          {
+            "question": "Can more than one person drive?",
+            "answer": "Yes. Add each driver to the request. Every driver meets the same rules and signs the agreement."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "monthly",
+      "copy": {
+        "seo_title": "Monthly Car Rental in Toronto, Long Term | CarmaCars",
+        "meta_description": "Monthly and long-term car rental in Toronto. One booking runs up to {{maxDays}} days, renews with a new agreement, and the deposit carries over.",
+        "h1": "Monthly and long-term car rental in Toronto",
+        "intro": "A month with a car covers a lot of situations: you have just moved to Toronto, your own car is off the road, a contract has you here for a while, or family is staying for the season. Every car on this page has a monthly rate for {{maxDays}} days, shown on its card and its page. Request your dates, and our offer confirms the car with the full price. We deliver it to your door, and you can renew when the period ends.",
+        "sections": [
+          {
+            "heading": "How the monthly rate is applied",
+            "body": "A single booking runs up to {{maxDays}} days. Any trip of {{weekFrom}} to {{maxDaysLess1}} days is capped at the car's monthly rate, so booking a little less than a full period never costs more than the whole. Your kilometres are the car's daily allowance multiplied by the days you book, and you can use them however you like. HST is added to the rate."
+          },
+          {
+            "heading": "Renewing for another period",
+            "body": "Before the rental ends, tell us you want to keep the car. We prepare a new agreement for the next period at the rate in force, you sign it online, and the next payment is taken. The deposit carries over, so nothing has to be handed back and taken again. If you want a different car for the next period, we can swap it at renewal."
+          },
+          {
+            "heading": "When a claim is involved",
+            "body": "If you need the car because yours is being repaired after a collision or a theft, look at the insurance replacement page first. Your insurer may pay for some or all of the rental, and we can bill them directly for the days your adjuster approves. Delivery to your home or the shop works the same way as any other rental."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Is there a minimum for the monthly rate?",
+            "answer": "No. Any trip of {{weekFrom}} to {{maxDaysLess1}} days is capped at the monthly rate, and a full booking is {{maxDays}} days."
+          },
+          {
+            "question": "Can I rent for longer than one booking?",
+            "answer": "Yes. Each booking runs up to {{maxDays}} days, and you renew it with a new agreement before it ends."
+          },
+          {
+            "question": "How does the deposit work on a long rental?",
+            "answer": "For rentals longer than {{holdDays}} days the deposit is charged and refunded after the return. When you renew, it carries over."
+          },
+          {
+            "question": "Are kilometres limited?",
+            "answer": "Each car has a daily allowance, added up over the whole rental. Extra kilometres are charged at the rate on the car's page."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "suv",
+      "copy": {
+        "seo_title": "SUV Rental in Toronto | CarmaCars",
+        "meta_description": "Rent an SUV in Toronto for families, luggage, winter roads and cottage trips. Most seat 5. Each car shows its seats, drive, rates and calendar.",
+        "h1": "SUV rental in Toronto for families, luggage and winter",
+        "intro": "When the trip involves bags, children, sports gear or a long drive north, most people reach for an SUV. The SUVs on this page are in our fleet now, each with its own photos, seats, drive, rates and calendar. Send a request with your dates. We confirm the car and the full price in an offer, then deliver it to your door or hand it over at our location once you approve.",
+        "sections": [
+          {
+            "heading": "Picking a size",
+            "body": "Compact SUVs carry 4 or 5 people and are easy to park downtown. Most of ours seat 5, and larger models have more space behind the back seats. Some have all-wheel drive, which helps on snowy side streets and cottage roads. Each car's page lists its seats and drive. For more than 5 people, look at our 7 seat cars instead."
+          },
+          {
+            "heading": "Driving in winter",
+            "body": "Roads north of the city can be snowy through the colder months. Winter tires make a real difference, and you can ask for them in your request: the fee is {{winter}} a day, capped at {{winterCap}}. Leave extra time, clear the windows and lights before you set off, and check the forecast before a trip to cottage country."
+          },
+          {
+            "heading": "Children and luggage",
+            "body": "Tell us in your request if you need a baby seat. Each one is {{baby}} a day, capped at {{babyCap}}, and we fit it before the handover. A full car with a roof bag uses more fuel, and the car should come back with the fuel it had at pickup, so plan a stop at the end of the trip."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Do your SUVs have all-wheel drive?",
+            "answer": "Some do. Each car's page lists its drive."
+          },
+          {
+            "question": "Can I get winter tires on an SUV?",
+            "answer": "Ask for them in your request. The winter tire fee is {{winter}} a day, capped at {{winterCap}}."
+          },
+          {
+            "question": "How many people fit in an SUV?",
+            "answer": "Most of ours seat 5. You can see the seats on each car page."
+          },
+          {
+            "question": "Can you deliver an SUV to the airport?",
+            "answer": "Yes. The offer shows what airport delivery costs."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "under-25",
+      "copy": {
+        "seo_title": "Car Rental Under 25 in Toronto | CarmaCars",
+        "meta_description": "Car rental under 25 in Toronto: drivers {{minAge}} and older with an Ontario G or G2 licence can rent every car, with a daily young driver fee.",
+        "h1": "Car rental under 25 in Toronto",
+        "intro": "Being under 25 does not close the door on a rental car at CarmaCars. Every car in our fleet takes drivers {{minAge}} and older with an Ontario {{licence}} licence, G or G2. Drivers under {{fullAge}} pay a young driver fee for each day, and each car shows its own fee on its page, so you know the cost before you ask. Your offer lists the full price with the fee included, and you pay only if you approve it.",
+        "sections": [
+          {
+            "heading": "How the young driver fee works",
+            "body": "There are two age bands, {{youngA}} and {{youngB}}. The usual fee is {{ydA}} a day for the first and {{ydB}} a day for the second, and some cars have their own amount. It is added for each rental day as a separate line in your offer, with no maximum. An additional driver under {{fullAge}} pays it as well, on top of the additional driver fee."
+          },
+          {
+            "heading": "What you bring",
+            "body": "Your Ontario {{licence}} licence, valid for the whole rental, and a credit card in your own name for the payment and the deposit. Before pickup you upload photos of your licence and a selfie, and at the handover we check the original licence and the card. If you are 21 with a G2, that is enough for every car."
+          },
+          {
+            "heading": "Keeping the total down",
+            "body": "A trip of {{weekFrom}} days or more uses the weekly rate, and shorter trips never cost more than it. Collecting the car from our location costs nothing, while delivery adds the car's delivery fee. Bring the car back with the fuel it had, stay within the kilometres included, and skip the 407 ETR unless you are ready to pay its tolls plus {{tollFee}} for each notice."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Can I rent a car in Toronto if I am under 25?",
+            "answer": "Yes. Drivers {{minAge}} and older with an Ontario {{licence}} licence can rent, and drivers under {{fullAge}} pay a young driver fee for each day."
+          },
+          {
+            "question": "What is the fee for drivers under 25?",
+            "answer": "Usually {{ydA}} a day for ages {{youngA}} and {{ydB}} a day for ages {{youngB}}, with no maximum. Each car's page shows its fee."
+          },
+          {
+            "question": "Can I rent at 21 with a G2?",
+            "answer": "Yes. Every car can be driven with an Ontario {{licence}} licence."
+          },
+          {
+            "question": "Does every car accept drivers under 25?",
+            "answer": "Every car takes drivers aged {{youngB}}. Most also take drivers aged {{youngA}}, and each car's page says so."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "weekly",
+      "copy": {
+        "seo_title": "Weekly Car Rental in Toronto | CarmaCars",
+        "meta_description": "Weekly car rental in Toronto: shorter trips capped at the weekly rate, kilometres added up over the week, delivery to your door.",
+        "h1": "Weekly car rental in Toronto",
+        "intro": "A week is the length many of our renters choose: family in town, a road trip around Ontario, or a stretch of work outside the city. Every car on this page shows its weekly rate on its card and its page. Send us your dates and we reply with an offer that confirms the car and the full price. You pay only once you approve it. We deliver the car to your home, hotel or office, or you collect it from our location at no charge.",
+        "sections": [
+          {
+            "heading": "The weekly cap",
+            "body": "Daily rates add up quickly, so we cap them. A trip of 1 to {{weekFromLess1}} days never costs more than the car's weekly rate, and a trip of {{weekFrom}} days or more is priced from the weekly rate. Your offer shows which rate applies to each day before you pay, so there are no surprises on the statement."
+          },
+          {
+            "heading": "Kilometres over a whole week",
+            "body": "Each car has a daily allowance of kilometres. For a week it is added up: the allowance times the days you book. Drive a long way on the first day and a little on the rest, and you stay inside it. Past the allowance, each extra kilometre is charged at the rate on the car's page."
+          },
+          {
+            "heading": "Where a week can take you",
+            "body": "The car can go anywhere in Ontario, from Niagara to Muskoka, Ottawa, Prince Edward County or Georgian Bay. Crossing into Quebec or the United States needs our written agreement first, so mention it in your request. Before a long trip, check the kilometres included and plan your stops, since a long return drive uses a good share of a week's allowance."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Is a weekly rental cheaper than paying by the day?",
+            "answer": "Usually. A trip of 1 to {{weekFromLess1}} days is capped at the weekly rate, so a shorter trip never costs more than a week."
+          },
+          {
+            "question": "Can I extend a weekly rental?",
+            "answer": "Yes. Ask for an extension before your return time. We price it, and you pay before the current return time."
+          },
+          {
+            "question": "What if I bring the car back early?",
+            "answer": "You can, but the rental charge for the booked days is not reduced. The agreement explains early returns."
+          },
+          {
+            "question": "Do you deliver for weekly rentals?",
+            "answer": "Yes. Delivery to your address costs the car's delivery fee, shown on its page."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "page",
+      "id": "young-drivers",
+      "copy": {
+        "seo_title": "Car Rental at 18 to 20 in Toronto | CarmaCars",
+        "meta_description": "Car rental at 18, 19 or 20 in Toronto: drivers {{minAge}} and older with an Ontario {{licence}} licence can rent, with a young driver fee for each day.",
+        "h1": "Car rental at 18 to 20 in Toronto",
+        "intro": "Many rental companies will not hand keys to an 18, 19 or 20 year old. At CarmaCars, drivers {{minAge}} and older with an Ontario {{licence}} licence can rent, and almost every car in the fleet takes drivers aged {{youngA}}. Drivers under {{fullAge}} pay a young driver fee for each day of the rental, with no maximum, and each car's page shows its own fee. Every car listed below accepts drivers aged {{youngA}}.",
+        "sections": [
+          {
+            "heading": "The fee, explained",
+            "body": "At 18, 19 or 20 you fall in the {{youngA}} band, where the usual charge is {{ydA}} for every day you have the car. In the {{youngB}} band the usual charge is {{ydB}} a day, and it stops once you reach {{fullAge}}. A few cars set a different amount, and their pages say so. Your offer lists the charge on a line of its own, and anyone else on the agreement who is under {{fullAge}} pays it as well."
+          },
+          {
+            "heading": "Documents and card",
+            "body": "Bring a valid Ontario {{licence}} licence that will not expire during the trip, plus a credit card with your name on it, which pays for the rental and holds the deposit. Before pickup you upload a picture of the licence and a selfie, which lets us confirm it is really you. On the day we compare them with the real licence and card. Debit cards are not accepted on this page."
+          },
+          {
+            "heading": "Your first rental",
+            "body": "At the handover, walk around the car with us and point out any mark you see. We photograph each one, so it is on record before you drive. Bring the car back with the fuel it had, keep to the kilometres included, and stay off the 407 ETR unless you are happy to pay its tolls plus {{tollFee}} for each notice."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Can I rent a car at 18 in Toronto?",
+            "answer": "Yes, on the cars listed here, which take drivers aged {{youngA}}, with an Ontario {{licence}} licence and a credit card in your name."
+          },
+          {
+            "question": "How much is the young driver fee?",
+            "answer": "Usually {{ydA}} a day for ages {{youngA}} and {{ydB}} a day for ages {{youngB}}, with no maximum. Each car's page shows its fee."
+          },
+          {
+            "question": "Is a G2 licence enough?",
+            "answer": "Yes. An Ontario {{licence}} licence is fine for every car."
+          },
+          {
+            "question": "Can I pay with a debit card?",
+            "answer": "No. The payment and the deposit need a credit card in the renter's name."
+          }
+        ]
+      },
+      "prompt_version": "landing-v1"
+    },
+    {
+      "kind": "car",
+      "id": "d222bd0f-6f46-49c0-9999-9a0efc865746",
+      "copy": {
+        "intro": "An AMG C-Class sedan that suits a weekday meeting and a Saturday drive. All-wheel drive for the winter months.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Airport pickups",
+          "Weekend drives"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Mercedes-Benz C-Class C43 AMG has 5 seats and 4 doors."
+          },
+          {
+            "question": "Is roadside assistance included?",
+            "answer": "Yes, roadside help is included and works at any hour, 24 hours a day."
+          },
+          {
+            "question": "What do I need to rent it?",
+            "answer": "A valid Ontario G or G2 licence, and a credit card under your own name. You must be at least 18."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "0a436b1e-06b8-4598-9f47-98e944bd46ee",
+      "copy": {
+        "seo_title": "Cadillac Escalade Rental in Toronto, 7 Seats | CarmaCars",
+        "meta_description": "Book the black Cadillac Escalade in Toronto from $540 a day. Seven seats, four-wheel drive, pickup or delivery, and no payment until we confirm.",
+        "h1": "Cadillac Escalade, 7-seat SUV for rent in Toronto",
+        "intro": "Seven seats in a black Cadillac Escalade with four-wheel drive and a third row, built for groups that travel with their bags.",
+        "highlights": [
+          "Four-wheel drive",
+          "Third-row seating",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control"
+        ],
+        "good_for": [
+          "Group airport transfers",
+          "Family trips with luggage",
+          "Wedding party transport"
+        ],
+        "faq": [
+          {
+            "question": "How many people can ride in the Escalade?",
+            "answer": "It has 7 seats and 4 doors, with a third row for the extra passengers."
+          },
+          {
+            "question": "Does the Escalade have four-wheel drive?",
+            "answer": "Yes. The car is listed with four-wheel drive and an automatic transmission."
+          },
+          {
+            "question": "Can I collect the Escalade or have it delivered?",
+            "answer": "Both work. Collect it at our location at no charge, or have it delivered to your address for the delivery fee plus distance."
+          },
+          {
+            "question": "Is there a daily kilometre limit?",
+            "answer": "200 km a day are included. Each extra kilometre costs $0.75."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "0bd944b5-b802-4732-9e59-89a5dc036247",
+      "copy": {
+        "intro": "Two seats, a roof that folds and all-wheel drive. A short list of passengers and a long list of back roads.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Scenic day trips",
+          "Special occasions",
+          "Weekend drives for two"
+        ],
+        "faq": [
+          {
+            "question": "Is the R8 Spyder a convertible?",
+            "answer": "Yes. It is a convertible with 2 seats and 2 doors."
+          },
+          {
+            "question": "Does the R8 Spyder have all-wheel drive?",
+            "answer": "Yes, it comes with all-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "It is an automatic, so there is no clutch to manage."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, a backup camera comes with it."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "Audi R8 Spyder, exterior view",
+          "front": "Audi R8 Spyder, front view",
+          "front_left": "Audi R8 Spyder, front left view",
+          "other": "Audi R8 Spyder, detail view",
+          "rear": "Audi R8 Spyder, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "0e7271e8-80b3-4b66-a78c-1119db4dd0a1",
+      "copy": {
+        "intro": "A boxy little Mercedes SUV with all-wheel drive. Handy for groceries, kids' gear and a ski trip with the family.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter driving",
+          "Family weekends away"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz GLB GLB35 AMG?",
+            "answer": "It seats 5 people and has 4 doors."
+          },
+          {
+            "question": "Which wheels does the Mercedes-Benz GLB GLB35 AMG drive?",
+            "answer": "It is all-wheel drive."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "Yes, pair your phone over Bluetooth."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. After that, each kilometre is $0.75."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "135bba8f-cd75-41a3-abf0-76b9f2cfa435",
+      "copy": {
+        "intro": "A two-door Mercedes with a back seat for two more. Suits a night out and the long way home.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Date nights",
+          "Long dinners out",
+          "Scenic drives"
+        ],
+        "faq": [
+          {
+            "question": "Can four adults ride in the E53 AMG Coupe?",
+            "answer": "It has 4 seats and 2 doors, so the rear seat is reached through the front doors."
+          },
+          {
+            "question": "Does the E53 AMG Coupe have all-wheel drive?",
+            "answer": "All-wheel drive is part of this car."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "The gearbox is automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "It does, a backup camera is fitted."
+          }
+        ],
+        "alt_texts": {
+          "front": "Mercedes-Benz E-Class E53 AMG Coupe, front view",
+          "front_left": "Mercedes-Benz E-Class E53 AMG Coupe, front left view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "144267bb-680e-43d5-b496-3d6ceac83145",
+      "copy": {
+        "intro": "Four seats, all-wheel drive and a Maybach badge. Made for arrivals that matter.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Galas and formal events",
+          "Client dinners",
+          "Airport transfers"
+        ],
+        "faq": [
+          {
+            "question": "How many passengers does the Maybach S580 seat?",
+            "answer": "It has 4 seats and 4 doors."
+          },
+          {
+            "question": "Does the Maybach S580 have all-wheel drive?",
+            "answer": "Yes, the car has all-wheel drive."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, you get a backup camera."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, an automatic gearbox."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "Mercedes-Benz S-Class Maybach S580, exterior view",
+          "front_left": "Mercedes-Benz S-Class Maybach S580, front left view",
+          "rear": "Mercedes-Benz S-Class Maybach S580, rear view",
+          "rear_left": "Mercedes-Benz S-Class Maybach S580, rear left view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "197dc5c0-398d-430b-b86a-f93f7483dd9f",
+      "copy": {
+        "intro": "A compact Mercedes SUV with a sporty badge. All-wheel drive handles the ski weekend and the school drop-off.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter trips",
+          "Daily errands",
+          "Family weekends"
+        ],
+        "faq": [
+          {
+            "question": "Does the GLC43 AMG have all-wheel drive?",
+            "answer": "Its equipment includes all-wheel drive."
+          },
+          {
+            "question": "How many people can ride in the GLC43 AMG?",
+            "answer": "It has room for 5 people and 4 doors."
+          },
+          {
+            "question": "Is it an SUV?",
+            "answer": "Yes, it is a compact SUV from the AMG range."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "It shifts for you: the transmission is automatic."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "Mercedes-Benz GLC GLC43 AMG, exterior view",
+          "front_left": "Mercedes-Benz GLC GLC43 AMG, front left view",
+          "rear": "Mercedes-Benz GLC GLC43 AMG, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "1b1e8392-bec7-4618-8e0e-3e28f6a37cc0",
+      "copy": {
+        "intro": "A Ford convertible with four seats. Roof down on a summer Saturday, roof up for the drive back after dinner.",
+        "highlights": [
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Anniversaries and birthdays",
+          "Scenic day trips"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Ford Mustang Convertible has 4 seats and 2 doors."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, its equipment includes a backup camera."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Automatic, so you only need the pedals and the wheel."
+          },
+          {
+            "question": "Is it a convertible?",
+            "answer": "Yes, it is a convertible with a roof you can open."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "20768b2c-c7b8-4b7c-acc1-102404ba7dde",
+      "copy": {
+        "intro": "An SUV from the M range with seats for five. All-wheel drive keeps it steady when the weather turns.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter drives",
+          "Trips with luggage",
+          "Family outings"
+        ],
+        "faq": [
+          {
+            "question": "Is the X3 M Competition an SUV?",
+            "answer": "Yes, it is an SUV with 5 seats and 4 doors."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "It is an all-wheel drive car."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, the transmission is automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "A backup camera is part of the equipment."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "BMW X3 M Competition, exterior view",
+          "front": "BMW X3 M Competition, front view",
+          "rear": "BMW X3 M Competition, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "209f6a1c-cd59-4d82-a57d-0e386339e9be",
+      "copy": {
+        "intro": "A Volkswagen sedan that keeps things simple: automatic, turbocharged and easy to park. Automatic emergency braking for stop and go traffic.",
+        "highlights": [
+          "Turbocharged engine",
+          "Forward collision alert",
+          "Automatic high beams",
+          "LED headlights",
+          "Bluetooth",
+          "Air conditioning"
+        ],
+        "good_for": [
+          "Commuting",
+          "Trips around the GTA"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The 2021 Volkswagen Jetta has 5 seats and 4 doors."
+          },
+          {
+            "question": "Do I pay when I send a request?",
+            "answer": "No. You pay nothing when you send a request. You pay after we confirm."
+          },
+          {
+            "question": "Is roadside assistance included?",
+            "answer": "It is included, and you can call it 24 hours a day."
+          },
+          {
+            "question": "What do I need to rent it?",
+            "answer": "You bring an Ontario G or G2 licence and a credit card in your name. The driver needs to be 18 or older."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "281af42f-5f24-44f3-9b41-1865d82bcaef",
+      "copy": {
+        "intro": "A mid-size BMW sedan that handles a business week and a cottage weekend without changing cars.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Business trips",
+          "Cottage weekends",
+          "Airport runs"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 530i M Sport have?",
+            "answer": "You get 5 seats behind 4 doors."
+          },
+          {
+            "question": "Does the 530i M Sport have all-wheel drive?",
+            "answer": "Yes, this one is all-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "You get an automatic gearbox."
+          },
+          {
+            "question": "Does it have Bluetooth?",
+            "answer": "Yes, Bluetooth is listed."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "BMW 5 Series 530i M Sport, exterior view",
+          "front": "BMW 5 Series 530i M Sport, front view",
+          "front_left": "BMW 5 Series 530i M Sport, front left view",
+          "front_right": "BMW 5 Series 530i M Sport, front right view",
+          "rear": "BMW 5 Series 530i M Sport, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "2860f117-e1df-4c6d-8f75-3309106effcc",
+      "copy": {
+        "intro": "A roomy Mercedes SUV that sits high and holds the luggage. All-wheel drive for icy mornings.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Family trips",
+          "Golf weekends",
+          "Winter driving"
+        ],
+        "faq": [
+          {
+            "question": "How many people does the GLE53 AMG seat?",
+            "answer": "The car seats 5 and has 4 doors."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "All-wheel drive is listed as standard on this car."
+          },
+          {
+            "question": "Is it an SUV?",
+            "answer": "Yes, it is an SUV from the AMG range."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "It is an automatic car."
+          }
+        ],
+        "alt_texts": {
+          "front": "Mercedes-Benz GLE GLE53 AMG, front view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "2b447b35-625b-4e0c-868a-b72cd4f15bf0",
+      "copy": {
+        "intro": "A soft-top Audi for four. Lower the roof by the water, raise it again when the sky changes.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Lakeside drives",
+          "Weekend getaways",
+          "Summer outings"
+        ],
+        "faq": [
+          {
+            "question": "Is the A5 Cabriolet a convertible?",
+            "answer": "Yes. It is a convertible with 4 seats and 2 doors."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "Yes, you get all-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, it is automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, there is a backup camera."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "Audi A5 Cabriolet, exterior view",
+          "front": "Audi A5 Cabriolet, front view",
+          "front_left": "Audi A5 Cabriolet, front left view",
+          "rear": "Audi A5 Cabriolet, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "3003c462-580a-4bd0-862b-ee77dba73f8f",
+      "copy": {
+        "seo_title": "BMW 330i M Sport Rental in Toronto, AWD Sedan | CarmaCars",
+        "meta_description": "Rent the white BMW 330i M Sport in Toronto from $180 a day. All-wheel drive, five seats, delivery or pickup, and no payment up front.",
+        "h1": "BMW 330i M Sport, white AWD sedan for rent in Toronto",
+        "intro": "A white BMW 330i M Sport sedan with all-wheel drive and an automatic gearbox, sized for city streets and longer highway runs.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Daily commutes",
+          "Weekend getaways",
+          "Airport runs"
+        ],
+        "faq": [
+          {
+            "question": "What drivetrain does the BMW 330i M Sport have?",
+            "answer": "It has all-wheel drive and an automatic transmission."
+          },
+          {
+            "question": "How many people does it seat?",
+            "answer": "Five people, with 4 doors for easy access."
+          },
+          {
+            "question": "How much does a weekend day cost?",
+            "answer": "A weekend day is $207, and HST of 13% is added. The weekly rate is $756."
+          },
+          {
+            "question": "What do I need to rent it?",
+            "answer": "Your Ontario G or G2 licence, plus a credit card that has your name on it. Your licence and identity are checked before pickup."
+          }
+        ],
+        "alt_texts": {
+          "front_left": "White BMW 330i M Sport sedan, front left view",
+          "rear": "White BMW 330i M Sport sedan, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "31dce377-665b-4a63-bd8b-27c702260af3",
+      "copy": {
+        "intro": "A Mercedes SUV with a square, practical shape and all-wheel drive. Seats five for the commute, the school run and the weekend.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Road trips with bags",
+          "Airport pickups"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Mercedes-Benz GLB GLB250 has 5 seats and 4 doors."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Drive it as an automatic: no manual shifting."
+          },
+          {
+            "question": "Do I pay when I send a request?",
+            "answer": "No. Sending a request costs nothing. You pay after we confirm."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "32d509c4-d28b-4458-8981-6252d383f8ca",
+      "copy": {
+        "intro": "A Rolls-Royce for the occasion that deserves one: a wedding, an anniversary or a proper night out. Five seats and all-wheel drive.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Birthdays and anniversaries",
+          "Weekend drives"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Rolls-Royce Ghost?",
+            "answer": "There are 5 seats and 4 doors."
+          },
+          {
+            "question": "Where do I pick it up?",
+            "answer": "Pick it up from us for free, or have it brought to your address for $75."
+          },
+          {
+            "question": "Is parking easier with a camera?",
+            "answer": "A backup camera shows you what is behind when you reverse."
+          },
+          {
+            "question": "Do I need to drive stick?",
+            "answer": "No, it is an automatic."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "389394e6-9cde-4b10-8b31-970e5b35d367",
+      "copy": {
+        "intro": "The coupe look with four doors. Five people can arrive together, and all-wheel drive helps in January.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Group dinners",
+          "Weekend trips",
+          "Winter commutes"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the M440i Gran Coupe have?",
+            "answer": "Seating is for 5, and there are 4 doors."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "The drivetrain is all-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, this one is an automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "The car has a backup camera."
+          }
+        ],
+        "alt_texts": {
+          "front": "BMW 4 Series M440i Gran Coupe, front view",
+          "front_left": "BMW 4 Series M440i Gran Coupe, front left view",
+          "rear": "BMW 4 Series M440i Gran Coupe, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "3f141d8c-e9ae-4bd9-b817-8f0f20f56085",
+      "copy": {
+        "intro": "Two doors, four seats and all-wheel drive. For drivers who plan the route before the destination.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Weekend drives",
+          "Special occasions",
+          "Winter outings"
+        ],
+        "faq": [
+          {
+            "question": "Does the M4 Competition have all-wheel drive?",
+            "answer": "Yes, all-wheel drive comes with it."
+          },
+          {
+            "question": "How many people can ride in the M4 Competition?",
+            "answer": "The car has 2 doors and 4 seats."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "The car comes with an automatic transmission."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, a camera helps you when reversing."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "BMW M4 Competition, exterior view",
+          "front": "BMW M4 Competition, front view",
+          "front_left": "BMW M4 Competition, front left view",
+          "rear": "BMW M4 Competition, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "4067c332-8d2b-4263-be3f-23f12c7b40ca",
+      "copy": {
+        "intro": "A Ferrari convertible with four seats and rear-wheel drive, plus Bluetooth for the playlist. For a birthday, an anniversary or a special Sunday.",
+        "highlights": [
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Summer weekend drives",
+          "Special occasions"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Ferrari California T has 4 seats and 2 doors."
+          },
+          {
+            "question": "Do I pay when I send a request?",
+            "answer": "No. Nothing is charged when you request a car. You pay after we confirm."
+          },
+          {
+            "question": "Is roadside assistance included?",
+            "answer": "Roadside assistance comes with the rental, day or night, 24 hours a day."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "4135f403-719c-4c12-b589-4c1bf0fce277",
+      "copy": {
+        "intro": "The formal Mercedes sedan with all-wheel drive. Five seats for a wedding party, a business dinner or an airport transfer.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Airport pickups",
+          "Weekend drives"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz S-Class S580?",
+            "answer": "Five fit inside, through 4 doors. Its 5 seats include the driver."
+          },
+          {
+            "question": "Is parking easier with a camera?",
+            "answer": "Yes, the backup camera helps with reversing."
+          },
+          {
+            "question": "Do I need to drive stick?",
+            "answer": "No, the gearbox is automatic."
+          },
+          {
+            "question": "Can I request the Mercedes-Benz without paying?",
+            "answer": "Yes. You pay only once we confirm."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "41bbbd37-ff62-47cc-acb3-e7dd6f8b9373",
+      "copy": {
+        "intro": "The square-shouldered G-Class from Mercedes AMG, with four-wheel drive and seats for five. A statement at the curb and at home on a winter road.",
+        "highlights": [
+          "Four-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Special occasions",
+          "Treating yourself for a weekend"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Mercedes-Benz G-Class G63 AMG has 5 seats and 4 doors."
+          },
+          {
+            "question": "How many kilometres are included?",
+            "answer": "200 km a day. Go over and it is $0.75 a kilometre."
+          },
+          {
+            "question": "Can you deliver it to me?",
+            "answer": "Yes, we bring it to your address for $75, or you can collect it free."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "426ec2c5-1e4c-4d27-b387-3b8e5c3555b4",
+      "copy": {
+        "intro": "An Infiniti coupe with four seats and all-wheel drive. A stylish weekend car that still has a back seat for friends.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Weekend drives",
+          "Couples' getaways"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Infiniti Q60?",
+            "answer": "It seats 4 and 2 doors."
+          },
+          {
+            "question": "Which wheels does the Infiniti Q60 drive?",
+            "answer": "It is all-wheel drive."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "Bluetooth is included, so your phone can connect."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. After that, each kilometre is $0.35."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "43ac2392-e578-4e9a-84e7-7cf6a712adb1",
+      "copy": {
+        "intro": "A silver GLA250 with 4MATIC and a dual-clutch automatic. Higher seating than a sedan, still easy to park downtown.",
+        "highlights": [
+          "Backup camera",
+          "Turbocharged engine",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Small families",
+          "Weekend getaways",
+          "City driving"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the GLA250 have?",
+            "answer": "The car seats five and has four doors."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, it has an automatic dual-clutch transmission."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, a backup camera is in its equipment list."
+          },
+          {
+            "question": "What body style is it?",
+            "answer": "It is a premium SUV."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "49e77105-a57f-4efb-97b4-e367370cdf49",
+      "copy": {
+        "intro": "A Porsche 911 with all-wheel drive and four seats. A coupe for a quiet Sunday drive, with a back seat for the occasional extra passenger.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Special occasions",
+          "Treating yourself for a weekend"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Porsche 911 Turbo S?",
+            "answer": "It seats 4 and 2 doors."
+          },
+          {
+            "question": "Do I need to drive stick?",
+            "answer": "No, it is an automatic."
+          },
+          {
+            "question": "Can I request the Porsche without paying?",
+            "answer": "Yes. You pay only once we confirm."
+          },
+          {
+            "question": "What if I break down?",
+            "answer": "Roadside assistance is included, 24 hours a day."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "4a1de744-a20c-43e7-9493-537de04b0f38",
+      "copy": {
+        "intro": "A Jetta with adaptive cruise control, lane keeping assist and blind spot assist. A calm choice for a long highway drive.",
+        "highlights": [
+          "Adaptive cruise control",
+          "Blind spot assist",
+          "Lane keeping assist",
+          "Automatic emergency braking",
+          "Backup camera",
+          "Turbocharged engine"
+        ],
+        "good_for": [
+          "Commuting",
+          "Trips around the GTA"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 2024 Volkswagen Jetta Comfortline Sport have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "What is the daily kilometre limit on the 2024 Volkswagen Jetta Comfortline Sport?",
+            "answer": "Each day includes 200 km, and extra kilometres are $0.35."
+          },
+          {
+            "question": "Can the Volkswagen be delivered?",
+            "answer": "Yes. Delivery to an address is $0. Pick it up from us and there is no fee."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "4d3affd5-4113-4a45-ad21-ca37ba3f8723",
+      "copy": {
+        "intro": "A compact Mercedes sedan with all-wheel drive. Park it in a tight lot, then take it up the highway to the cottage.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Airport pickups",
+          "Weekend drives"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz A-Class A220?",
+            "answer": "Room for 5, with 4 doors."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "It has Bluetooth for your phone."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. Past the limit you pay $0.35 per kilometre."
+          },
+          {
+            "question": "Where do I pick it up?",
+            "answer": "Collection is free, and delivery to your door is $75."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "4f5bda2f-c8e5-4cca-b23b-32047bfbdb63",
+      "copy": {
+        "intro": "A calm Land Rover SUV for five. Good for the drive to a hotel, a dinner or a weekend at the lake.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Weekend getaways",
+          "Hotel and dinner trips",
+          "Winter driving"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in the Range Rover Velar?",
+            "answer": "There are 4 doors and 5 seats."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "Yes, it comes with all-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "It is an automatic, so there is no clutch to manage."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, the equipment includes a backup camera."
+          }
+        ],
+        "alt_texts": {
+          "other": "Land Rover Range Rover Velar, detail view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "507f7aec-04d0-4943-bdfa-c85207f55f81",
+      "copy": {
+        "intro": "A Range Rover with all-wheel drive and five seats, for arriving in style. Weddings, hotels and the long drive to the lake.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter driving",
+          "Family weekends away"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Land Rover Range Rover Autobiography has 5 seats and 4 doors."
+          },
+          {
+            "question": "Do I pay when I send a request?",
+            "answer": "No. No payment is taken with a request. You pay after we confirm."
+          },
+          {
+            "question": "Is roadside assistance included?",
+            "answer": "Yes, roadside help is included and works at any hour, 24 hours a day."
+          },
+          {
+            "question": "What do I need to rent it?",
+            "answer": "A valid Ontario G or G2 licence, and a credit card under your own name. Renters start at age 18."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "54847b71-9c56-4f1c-bdf9-b97d3029bc7a",
+      "copy": {
+        "intro": "A Porsche roadster with two seats and rear-wheel drive. Fold the roof back and take the long way home.",
+        "highlights": [
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Anniversaries and birthdays",
+          "Scenic day trips"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Porsche 718 Boxster?",
+            "answer": "It seats 2 and 2 doors."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "Yes, connect your phone by Bluetooth and play what you like."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. Past the limit you pay $0.75 per kilometre."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "56715cac-5b37-4489-8a03-51a7b92c2b39",
+      "copy": {
+        "intro": "A Mercedes S-Class that makes a long drive feel shorter. All-wheel drive and a backup camera, with seating for five.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Client visits",
+          "Special nights out"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz S-Class S500?",
+            "answer": "4 doors and 5 seats."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. Anything over costs $0.75 for every kilometre."
+          },
+          {
+            "question": "Where do I pick it up?",
+            "answer": "You can collect it at no cost, or we deliver to your address for $75."
+          },
+          {
+            "question": "Is parking easier with a camera?",
+            "answer": "A backup camera shows you what is behind when you reverse."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "586e1a8c-8249-4115-8ef7-43c488904aeb",
+      "copy": {
+        "intro": "A BMW coupe with room for four. Calm enough for Monday's commute, quick enough to enjoy on Saturday.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Commuting",
+          "Weekend drives",
+          "Couples and friends"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the M440i have?",
+            "answer": "It seats 4 behind 2 doors."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "All-wheel drive is part of this car."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "The gearbox is automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, a backup camera comes with it."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "BMW 4 Series M440i, exterior view",
+          "front": "BMW 4 Series M440i, front view",
+          "front_left": "BMW 4 Series M440i, front left view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "5c021eee-4a9c-47f4-a4b0-b5d051a19e16",
+      "copy": {
+        "intro": "Four seats, all-wheel drive and a Maybach badge on a tall SUV. For airport arrivals and big nights out.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Wedding day arrivals",
+          "Photo shoots and events"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Mercedes-Benz GLS Maybach GLS600 have?",
+            "answer": "4 seats and 4 doors."
+          },
+          {
+            "question": "Is roadside help on the Mercedes-Benz included?",
+            "answer": "Yes, at any time, 24 hours a day."
+          },
+          {
+            "question": "Who can drive the Mercedes-Benz?",
+            "answer": "Anyone 18 or older who holds an Ontario G or G2 licence."
+          },
+          {
+            "question": "Is the Mercedes-Benz good in winter?",
+            "answer": "All-wheel drive gives it better grip on wet and snowy roads."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "5d36c006-9781-4e0c-9003-4e89220096f8",
+      "copy": {
+        "intro": "A sporty two-door BMW for up to four. A sensible pick for city streets and a drive out of town.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "City driving",
+          "Weekend trips",
+          "Couples and friends"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in the 430i M Sport?",
+            "answer": "The car has 2 doors and 4 seats."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "Yes, the car has all-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, an automatic gearbox."
+          },
+          {
+            "question": "Does it have Bluetooth?",
+            "answer": "Yes, Bluetooth is listed."
+          }
+        ],
+        "alt_texts": {
+          "front_left": "BMW 4 Series 430i M Sport, front left view",
+          "other": "BMW 4 Series 430i M Sport, detail view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "64da30f8-c017-44a5-bf8b-2633f5e89618",
+      "copy": {
+        "intro": "An M coupe with all-wheel drive for the days the forecast is rough. Four seats for the people who come along.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Weekend drives",
+          "Winter outings",
+          "Special occasions"
+        ],
+        "faq": [
+          {
+            "question": "Does this M4 Competition have all-wheel drive?",
+            "answer": "Its equipment includes all-wheel drive."
+          },
+          {
+            "question": "How many seats does it have?",
+            "answer": "It seats 4 behind 2 doors."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "It shifts for you: the transmission is automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "It does, a backup camera is fitted."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "BMW M4 Competition, exterior view",
+          "front": "BMW M4 Competition, front view",
+          "front_left": "BMW M4 Competition, front left view",
+          "rear": "BMW M4 Competition, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "732aeb68-d409-42b5-b504-116931b38b24",
+      "copy": {
+        "intro": "A compact Porsche SUV with an automatic and Bluetooth. Handy for a downtown commute and the odd weekend trip.",
+        "highlights": [
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Ski trips",
+          "Daily commuting"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 2016 Porsche Macan have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Does the Porsche have Bluetooth?",
+            "answer": "Yes, it comes with Bluetooth."
+          },
+          {
+            "question": "What is the daily kilometre limit on the 2016 Porsche Macan?",
+            "answer": "You get 200 km a day. After that it is $0.35 per kilometre."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "748cfc6c-562d-4dee-9503-6c101f09dba2",
+      "copy": {
+        "intro": "A Lamborghini that seats five and carries their bags, with all-wheel drive. A statement for a wedding, a weekend or a big day out.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Special occasions",
+          "Treating yourself for a weekend"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Lamborghini Urus has 5 seats and 4 doors."
+          },
+          {
+            "question": "What do I need to rent it?",
+            "answer": "You bring an Ontario G or G2 licence and a credit card in your name. You must be at least 18."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "Yes, the Lamborghini Urus has all-wheel drive."
+          },
+          {
+            "question": "Can I pair my phone?",
+            "answer": "Yes, it has Bluetooth."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "8043b1ef-61d5-49b1-9e5e-c76ce4731f17",
+      "copy": {
+        "seo_title": "McLaren 570S Rental in Toronto, Blue Coupe | CarmaCars",
+        "meta_description": "Rent the blue McLaren 570S in Toronto from $1,350 a day. Two seats, dual-clutch automatic, delivery or pickup, request with no payment up front.",
+        "h1": "McLaren 570S, blue two-seat coupe for rent in Toronto",
+        "intro": "A blue McLaren 570S coupe with two seats, rear-wheel drive and a dual-clutch automatic, for a day you plan to remember.",
+        "highlights": [
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Special occasions",
+          "Birthday surprises",
+          "Weekend drives for two"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the McLaren 570S have?",
+            "answer": "Two seats and 2 doors, so it suits a driver and one passenger."
+          },
+          {
+            "question": "What transmission is it?",
+            "answer": "An automatic with a dual-clutch design, and the car is rear-wheel drive."
+          },
+          {
+            "question": "How many kilometres are included?",
+            "answer": "200 km a day. Kilometres past the limit cost $0.75 each."
+          },
+          {
+            "question": "What is the deposit?",
+            "answer": "The deposit for this car is $2,500. HST of 13% is added to the rental."
+          }
+        ],
+        "alt_texts": {
+          "other": "Blue McLaren 570S coupe"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "80cd1419-a47b-4a47-bba8-5b14fd67ddf0",
+      "copy": {
+        "intro": "A simple Kia sedan that is easy to rent and easy to park. Lane keeping assist and an automatic for the daily drive.",
+        "highlights": [
+          "Lane keeping assist",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Errands around town",
+          "Weekend errands"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 2021 Kia Forte have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Is there a rear camera on the Kia?",
+            "answer": "Yes, a camera helps you back up."
+          },
+          {
+            "question": "Is the 2021 Kia Forte manual or automatic?",
+            "answer": "It is an automatic."
+          },
+          {
+            "question": "When is payment taken?",
+            "answer": "After we confirm your request. Sending one costs nothing."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "86e97b86-8fb5-4478-8403-1ac92842a88a",
+      "copy": {
+        "intro": "The bigger AMG SUV coupe, with all-wheel drive and seats for five. Packs the luggage for a weekend away and parks like a statement.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Road trips with bags",
+          "Airport pickups"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz GLE GLE53 AMG Coupe?",
+            "answer": "It has 4 doors and room for 5."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. After that, each kilometre is $0.75."
+          },
+          {
+            "question": "Where do I pick it up?",
+            "answer": "Pick it up from us for free, or have it brought to your address for $75."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "895ee80c-5e4b-4092-9745-e2843664a135",
+      "copy": {
+        "intro": "A no-fuss Volkswagen sedan with a backup camera and automatic high beams. Fits a commuter who just needs reliable wheels.",
+        "highlights": [
+          "Turbocharged engine",
+          "Automatic high beams",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Commuting",
+          "Trips around the GTA"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The 2017 Volkswagen Jetta S has 5 seats and 4 doors."
+          },
+          {
+            "question": "Does it have four-wheel drive?",
+            "answer": "Yes, the 2017 Volkswagen Jetta S has four-wheel drive."
+          },
+          {
+            "question": "Can I pair my phone?",
+            "answer": "Yes, it has Bluetooth."
+          },
+          {
+            "question": "How many kilometres are included?",
+            "answer": "200 km a day. Each extra kilometre is $0.35."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "8d6dab08-89c5-4409-8161-40ce76e72b07",
+      "copy": {
+        "intro": "AMG's C63 S sedan with all-wheel drive and seats for five. For a driver who wants more from the daily drive.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Airport pickups",
+          "Weekend drives"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz C-Class C63 S AMG?",
+            "answer": "It seats 5 people and has 4 doors."
+          },
+          {
+            "question": "What if I break down?",
+            "answer": "Roadside assistance is included, 24 hours a day."
+          },
+          {
+            "question": "What are the licence rules?",
+            "answer": "Bring an Ontario G or G2 licence and a card with your name on it. The minimum age is 18."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "924e000b-8055-4be0-ad94-1dc78cf6cb6e",
+      "copy": {
+        "intro": "A Mercedes convertible with four seats and all-wheel drive. Open on a warm afternoon, closed and calm on the way home.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Sunny afternoons",
+          "Weekend getaways"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Mercedes-Benz C-Class C300 Cabriolet have?",
+            "answer": "4 seats and 2 doors."
+          },
+          {
+            "question": "What is the daily kilometre limit on the Mercedes-Benz C-Class C300 Cabriolet?",
+            "answer": "The first 200 km every day are covered, and each kilometre after costs $0.35."
+          },
+          {
+            "question": "Can the Mercedes-Benz be delivered?",
+            "answer": "Yes. We deliver to your address for $75. It costs nothing to collect it from us."
+          },
+          {
+            "question": "Is there a rear camera on the Mercedes-Benz?",
+            "answer": "It does, there is a rear camera."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "9987a4f7-51ee-447b-9ad1-8d522c256fd0",
+      "copy": {
+        "intro": "Clean lines and all-wheel drive in a mid-size Land Rover. Five seats, with a backup camera for tight spots at the market.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Ski trips",
+          "Daily commuting"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Land Rover Range Rover Velar have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Does the Land Rover have Bluetooth?",
+            "answer": "Yes, Bluetooth is built in."
+          },
+          {
+            "question": "What is the daily kilometre limit on the Land Rover Range Rover Velar?",
+            "answer": "Each day includes 200 km, and extra kilometres are $0.75."
+          },
+          {
+            "question": "Can the Land Rover be delivered?",
+            "answer": "Yes. Bringing it to your address costs $75. There is no charge if you collect it yourself."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "9e8a853e-71e9-46f2-bac1-7090167aa74e",
+      "copy": {
+        "intro": "A Maserati SUV with five seats and all-wheel drive. Italian style for a dinner out, a family weekend or a ride to the airport.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Road trips with bags",
+          "Airport pickups"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Maserati Levante have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Who can drive the Maserati?",
+            "answer": "Drivers aged 18 or older, with an Ontario G or G2 licence."
+          },
+          {
+            "question": "Is the Maserati good in winter?",
+            "answer": "On wet or snowy roads, its all-wheel drive helps."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "9f22210a-7745-41c5-9133-826e1174eec4",
+      "copy": {
+        "intro": "A Volkswagen sedan with LED headlights and forward collision alert. Dependable company for evening drives and airport pickups.",
+        "highlights": [
+          "Automatic emergency braking",
+          "Backup camera",
+          "Turbocharged engine",
+          "Forward collision alert",
+          "Automatic high beams",
+          "LED headlights"
+        ],
+        "good_for": [
+          "Commuting",
+          "Trips around the GTA"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The 2021 Volkswagen Jetta SEL has 5 seats and 4 doors."
+          },
+          {
+            "question": "Do I pay when I send a request?",
+            "answer": "No. You pay nothing when you send a request. You pay after we confirm."
+          },
+          {
+            "question": "Is roadside assistance included?",
+            "answer": "It is included, and you can call it 24 hours a day."
+          },
+          {
+            "question": "What do I need to rent it?",
+            "answer": "Your Ontario G or G2 licence, plus a credit card that has your name on it. The driver needs to be 18 or older."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "9fbdc79d-5eee-4743-a83e-e34493a1581f",
+      "copy": {
+        "intro": "A Bentley SUV with five seats and all-wheel drive. Meant for arrivals: a hotel, a wedding, the airport or a special weekend.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Wedding day arrivals",
+          "Photo shoots and events"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Bentley Bentayga have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Is there a rear camera on the Bentley?",
+            "answer": "Yes, a backup camera is fitted."
+          },
+          {
+            "question": "Is the Bentley Bentayga manual or automatic?",
+            "answer": "It is an automatic."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "a090059c-473b-494b-93d8-4f9252235536",
+      "copy": {
+        "intro": "A Mercedes C-Class for everyday luxury: five seats, all-wheel drive and an automatic. Easy to park and easy to enjoy.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Client visits",
+          "Special nights out"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz C-Class C300?",
+            "answer": "There are 5 seats and 4 doors."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. Anything over costs $0.35 for every kilometre."
+          },
+          {
+            "question": "Where do I pick it up?",
+            "answer": "Collection is free, and delivery to your door is $75."
+          },
+          {
+            "question": "Is parking easier with a camera?",
+            "answer": "Yes, the backup camera helps with reversing."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "a4b2f404-85b4-459e-91b7-177d6ac60bad",
+      "copy": {
+        "intro": "A Ferrari with two seats, a folding roof and rear-wheel drive. For a birthday, a proposal or a day when the sky is clear.",
+        "highlights": [
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Summer weekend drives",
+          "Special occasions"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Ferrari 488 Spider have?",
+            "answer": "2 seats and 2 doors."
+          },
+          {
+            "question": "Does the Ferrari have Bluetooth?",
+            "answer": "It has Bluetooth, yes."
+          },
+          {
+            "question": "What is the daily kilometre limit on the Ferrari 488 Spider?",
+            "answer": "Every day comes with 200 km, then it is $0.75 per kilometre."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "a6593671-70ab-441a-a6cd-d11bc642f03d",
+      "copy": {
+        "intro": "A Range Rover Sport with all-wheel drive and seats for five. A high seat for the commute and room for a long weekend away.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Ski trips",
+          "Daily commuting"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Land Rover Range Rover Sport V6 have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Is roadside help on the Land Rover included?",
+            "answer": "Yes, help is there day and night, 24 hours a day."
+          },
+          {
+            "question": "Who can drive the Land Rover?",
+            "answer": "Anyone 18 or older who holds an Ontario G or G2 licence."
+          },
+          {
+            "question": "Is the Land Rover good in winter?",
+            "answer": "With all-wheel drive it handles wet and snowy roads well."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "aa720579-8ee6-4aaf-9c5a-d0b3609889d8",
+      "copy": {
+        "intro": "A Chevrolet sedan that is simple to drive and simple to park. Turbocharged, with a backup camera and room for the luggage.",
+        "highlights": [
+          "Backup camera",
+          "Push-button start",
+          "Turbocharged engine",
+          "Automatic high beams",
+          "LED headlights",
+          "Bluetooth"
+        ],
+        "good_for": [
+          "Commuting",
+          "Trips around the GTA"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 2022 Chevrolet Malibu LS have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Can the Chevrolet be delivered?",
+            "answer": "Yes. A drop off at your address is $75. Collection from us is free."
+          },
+          {
+            "question": "Is there a rear camera on the Chevrolet?",
+            "answer": "A backup camera comes with it."
+          },
+          {
+            "question": "Is the 2022 Chevrolet Malibu LS manual or automatic?",
+            "answer": "It is an automatic."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "ac6fef69-3645-40f1-af6d-7bf6c931593a",
+      "copy": {
+        "intro": "A BMW SUV with a coupe roofline, all-wheel drive and five seats. A different shape for drivers who like to stand out.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Ski trips",
+          "Daily commuting"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the BMW X4 M40i have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Does the BMW have Bluetooth?",
+            "answer": "Yes, it comes with Bluetooth."
+          },
+          {
+            "question": "What is the daily kilometre limit on the BMW X4 M40i?",
+            "answer": "Each day includes 200 km, and extra kilometres are $0.75."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "b6addcc3-925a-4915-b494-fce1acbd585c",
+      "copy": {
+        "intro": "A Porsche SUV with five seats and all-wheel drive. Big enough for the family, with a badge that suits the weekend away.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Road trips with bags",
+          "Airport pickups"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Porsche Cayenne?",
+            "answer": "Five fit inside, through 4 doors. Its 5 seats include the driver."
+          },
+          {
+            "question": "What are the licence rules?",
+            "answer": "An Ontario G or G2 licence is needed, with a card in your name. The minimum age is 18."
+          },
+          {
+            "question": "Which wheels does the Porsche Cayenne drive?",
+            "answer": "It is all-wheel drive."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "Your phone connects over Bluetooth."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "be771855-f3a9-4b90-8f2a-8c768f6abdf5",
+      "copy": {
+        "intro": "Seven seats, a third row and four-wheel drive. The big family hauler for tournaments and ski weeks.",
+        "highlights": [
+          "Four-wheel drive",
+          "Third-row seating",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Large families",
+          "Ski trips",
+          "Group travel"
+        ],
+        "faq": [
+          {
+            "question": "How many people does the Suburban seat?",
+            "answer": "It has 7 seats and 4 doors, with third-row seating."
+          },
+          {
+            "question": "Does it have four-wheel drive?",
+            "answer": "Yes, it comes with four-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Automatic, so you only need the pedals and the wheel."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, you get a backup camera."
+          }
+        ],
+        "alt_texts": {
+          "other": "Chevrolet Suburban, detail view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "c529faba-3f8c-4e2c-a6e3-464fe9c4f56f",
+      "copy": {
+        "intro": "A dependable Mercedes sedan for the week. Seats five, with all-wheel drive for slippery mornings and a backup camera for the lot.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Client visits",
+          "Special nights out"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Mercedes-Benz C-Class C300 have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "What is the daily kilometre limit on the Mercedes-Benz C-Class C300?",
+            "answer": "Each day includes 200 km, and extra kilometres are $0.35."
+          },
+          {
+            "question": "Can the Mercedes-Benz be delivered?",
+            "answer": "Yes. We deliver to your address for $75. Pick it up from us and there is no fee."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "d11bcd10-104f-453a-991c-2bbda3c26adb",
+      "copy": {
+        "intro": "A BMW X5 with five seats and all-wheel drive. A practical SUV for a family trip or a client visit.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter driving",
+          "Family weekends away"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the BMW X5 M Sport have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Is the BMW good in winter?",
+            "answer": "All-wheel drive gives it better grip on wet and snowy roads."
+          },
+          {
+            "question": "Does the BMW have Bluetooth?",
+            "answer": "Yes, Bluetooth is built in."
+          },
+          {
+            "question": "What is the daily kilometre limit on the BMW X5 M Sport?",
+            "answer": "You get 200 km a day. After that it is $0.35 per kilometre."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "d2562565-92dc-40d4-be17-8ab4457ce856",
+      "copy": {
+        "intro": "A Porsche Macan with all-wheel drive and five seats. A small SUV for people who want to enjoy the commute.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Road trips with bags",
+          "Airport pickups"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Porsche Macan S have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Is the Porsche Macan S manual or automatic?",
+            "answer": "It is an automatic."
+          },
+          {
+            "question": "When is payment taken?",
+            "answer": "After we confirm your request. Sending one costs nothing."
+          },
+          {
+            "question": "Is roadside help on the Porsche included?",
+            "answer": "Yes, at any time, 24 hours a day."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "d773701f-660b-4b84-aed7-a90d1d1598c7",
+      "copy": {
+        "intro": "A smaller AMG SUV coupe with all-wheel drive. A stylish choice for city errands and Friday night plans, with seats for five.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter driving",
+          "Family weekends away"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the Mercedes-Benz GLC GLC43 AMG Coupe have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Can the Mercedes-Benz be delivered?",
+            "answer": "Yes. Bringing it to your address costs $75. It costs nothing to collect it from us."
+          },
+          {
+            "question": "Is there a rear camera on the Mercedes-Benz?",
+            "answer": "Yes, a camera helps you back up."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "dd56ddc2-e895-48ff-a87b-448122c76b0e",
+      "copy": {
+        "intro": "A Mercedes E-Class sedan with five seats and all-wheel drive. Mid-size, so it fits both a business trip and a family weekend.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Airport pickups",
+          "Weekend drives"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Mercedes-Benz E-Class E43 AMG?",
+            "answer": "Room for 5, with 4 doors."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "Yes, pair your phone over Bluetooth."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. Past the limit you pay $0.75 per kilometre."
+          },
+          {
+            "question": "Where do I pick it up?",
+            "answer": "You can collect it at no cost, or we deliver to your address for $75."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "df3bec9d-44eb-4715-a58c-8b44fa02ac16",
+      "copy": {
+        "intro": "A Chevrolet Corvette with two seats and rear-wheel drive. An American sports car for one passenger and a day with nowhere to be.",
+        "highlights": [
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Special occasions",
+          "Treating yourself for a weekend"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the Chevrolet Corvette Stingray?",
+            "answer": "It seats 2 and 2 doors."
+          },
+          {
+            "question": "What are the licence rules?",
+            "answer": "Bring an Ontario G or G2 licence and a card with your name on it. The minimum age is 18."
+          },
+          {
+            "question": "Which wheels does the Chevrolet Corvette Stingray drive?",
+            "answer": "It is four-wheel drive."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "e1842ec2-7258-4a16-b7b9-8117bf0ecefc",
+      "copy": {
+        "intro": "An Audi sedan with five seats and all-wheel drive. Handles the commute and a Friday night out of town.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Commuting",
+          "Weekend drives",
+          "Airport runs"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in the S5?",
+            "answer": "It has room for 5 people and 4 doors."
+          },
+          {
+            "question": "Does the S5 have all-wheel drive?",
+            "answer": "It is an all-wheel drive car."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, the transmission is automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "A backup camera is part of the equipment."
+          }
+        ],
+        "alt_texts": {
+          "front_left": "Audi S5, front left view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "e6989c4d-206f-4a38-afe3-10b960e60c16",
+      "copy": {
+        "intro": "The extended Escalade: seven seats, a third row and room left over for the bags.",
+        "highlights": [
+          "Four-wheel drive",
+          "Third-row seating",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Group trips",
+          "Airport transfers with luggage",
+          "Family travel"
+        ],
+        "faq": [
+          {
+            "question": "How many passengers does the Escalade ESV seat?",
+            "answer": "It has 7 seats and 4 doors, with third-row seating."
+          },
+          {
+            "question": "Does it have four-wheel drive?",
+            "answer": "Yes, this car has four-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "You get an automatic gearbox."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, there is a backup camera."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "e7519a31-a9ec-472e-a457-722b62c7c5a6",
+      "copy": {
+        "intro": "A Mercedes AMG sedan with seating for five. All-wheel drive and Bluetooth for the commute, the school run and the drive to a game.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Client visits",
+          "Special nights out"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Mercedes-Benz C-Class C43 AMG has 5 seats and 4 doors."
+          },
+          {
+            "question": "How many kilometres are included?",
+            "answer": "200 km a day. Each extra kilometre costs $0.75."
+          },
+          {
+            "question": "Can you deliver it to me?",
+            "answer": "Yes, delivery to you is $75, and collecting from us costs nothing."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "It does, the equipment list has a backup camera."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "f1b6d16a-ec77-4d92-ab3d-ed5074dbe1c4",
+      "copy": {
+        "intro": "A BMW X6 M with five seats and all-wheel drive. A sloping SUV for drivers who want a high seat and a sporty look.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter driving",
+          "Family weekends away"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the BMW X6 M have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Is the BMW good in winter?",
+            "answer": "On wet or snowy roads, its all-wheel drive helps."
+          },
+          {
+            "question": "Does the BMW have Bluetooth?",
+            "answer": "It has Bluetooth, yes."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "f43eccf0-4a99-4e6d-902f-716f4330433f",
+      "copy": {
+        "intro": "A Cadillac sedan with a turbo four and all-wheel drive. Settled on the highway, easy on a winter commute.",
+        "highlights": [
+          "All-wheel drive",
+          "Adaptive cruise control",
+          "Turbocharged engine",
+          "Bluetooth",
+          "Air conditioning",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Winter commutes",
+          "Business dinners",
+          "Highway trips"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in the CTS Luxury?",
+            "answer": "You get 5 seats behind 4 doors."
+          },
+          {
+            "question": "Does the CTS Luxury have all-wheel drive?",
+            "answer": "Yes, this one is all-wheel drive."
+          },
+          {
+            "question": "What engine does it have?",
+            "answer": "A turbocharged 2.0 L four-cylinder."
+          },
+          {
+            "question": "Does it have adaptive cruise control?",
+            "answer": "Yes, it comes with adaptive cruise control."
+          }
+        ],
+        "alt_texts": {
+          "dashboard": "2015 Cadillac CTS Luxury, dashboard view",
+          "front": "2015 Cadillac CTS Luxury, front view",
+          "front_left": "2015 Cadillac CTS Luxury, front left view",
+          "front_seats": "2015 Cadillac CTS Luxury, front seats",
+          "left": "2015 Cadillac CTS Luxury, left side view",
+          "other": "2015 Cadillac CTS Luxury, detail view",
+          "rear": "2015 Cadillac CTS Luxury, rear view",
+          "rear_right": "2015 Cadillac CTS Luxury, rear right view",
+          "rear_seats": "2015 Cadillac CTS Luxury, rear seats"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "f4d9e21d-c218-490c-8889-37d3b75dc8c5",
+      "copy": {
+        "intro": "A mid-size Land Rover SUV that handles city streets and country roads. Five seats, all-wheel drive and a backup camera.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Road trips with bags",
+          "Airport pickups"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Land Rover Range Rover Sport V8 has 5 seats and 4 doors."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "It is an automatic car."
+          },
+          {
+            "question": "Do I pay when I send a request?",
+            "answer": "No. Sending a request costs nothing. You pay after we confirm."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "f99a3016-00ce-41f5-9356-0bf214d7695b",
+      "copy": {
+        "intro": "A compact AMG sedan with all-wheel drive. Fits a city driveway, with space in the back for the weekend bags.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Business trips",
+          "Dinners and events"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Mercedes-Benz A-Class A35 AMG has 5 seats and 4 doors."
+          },
+          {
+            "question": "Can you deliver it to me?",
+            "answer": "Yes, we bring it to your address for $75, or you can collect it free."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, its equipment includes a backup camera."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, it is automatic."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "fba03795-4245-4baf-9662-e4c67fcc2ea4",
+      "copy": {
+        "intro": "An S-Class from the AMG range with all-wheel drive and five seats. A statement for a special night or a big weekend.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Airport pickups",
+          "Weekend drives"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The Mercedes-Benz S-Class S63 AMG has 5 seats and 4 doors."
+          },
+          {
+            "question": "Can I pair my phone?",
+            "answer": "Yes, it has Bluetooth."
+          },
+          {
+            "question": "How many kilometres are included?",
+            "answer": "200 km a day. Go over and it is $0.75 a kilometre."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "fbeb9bad-5e3d-426b-ae7f-aa17d54760bb",
+      "copy": {
+        "intro": "A practical BMW sedan with a sporty edge. Five seats for the week, a long highway stretch for the weekend.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Everyday driving",
+          "Highway trips",
+          "Winter commutes"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in the M340i?",
+            "answer": "The car seats 5 and has 4 doors."
+          },
+          {
+            "question": "Does the M340i have all-wheel drive?",
+            "answer": "All-wheel drive is listed as standard on this car."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Drive it as an automatic: no manual shifting."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "The car has a backup camera."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "BMW 3 Series M340i, exterior view",
+          "front": "BMW 3 Series M340i, front view",
+          "front_left": "BMW 3 Series M340i, front left view",
+          "rear": "BMW 3 Series M340i, rear view",
+          "rear_left": "BMW 3 Series M340i, rear left view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "fdad6b61-8795-46ea-8880-4fb34c0cf867",
+      "copy": {
+        "intro": "A family-sized sedan that also likes to be driven. Five seats and all-wheel drive for every season.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Family trips with some fun",
+          "Winter driving",
+          "Weekend outings"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the M3 Competition have?",
+            "answer": "Seating is for 5, and there are 4 doors."
+          },
+          {
+            "question": "Does it have all-wheel drive?",
+            "answer": "Yes, you get all-wheel drive."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, this one is an automatic."
+          },
+          {
+            "question": "Does it have a backup camera?",
+            "answer": "Yes, a camera helps you when reversing."
+          }
+        ],
+        "alt_texts": {
+          "exterior_more": "BMW M3 Competition, exterior view",
+          "rear": "BMW M3 Competition, rear view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "603dd4c1-047e-4f0d-bd33-b1eda3431eb3",
+      "copy": {
+        "intro": "A Honda Civic sedan for drivers who want the day to be uneventful. Adaptive cruise control and a backup camera come with it.",
+        "highlights": [
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Adaptive cruise control",
+          "Blind spot assist",
+          "Lane keeping assist"
+        ],
+        "good_for": [
+          "Commuting",
+          "Trips around the GTA"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The 2022 Honda Civic EX has 5 seats and 4 doors."
+          },
+          {
+            "question": "Can I pair my phone?",
+            "answer": "Yes, it has Bluetooth."
+          },
+          {
+            "question": "How many kilometres are included?",
+            "answer": "200 km a day. Over the limit it costs $0.35 a kilometre."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "47c81699-7bfb-46e3-87d3-4a08a2379757",
+      "copy": {
+        "intro": "Eight seats, a third row and four-wheel drive. A black Yukon XL for the whole group in one vehicle.",
+        "highlights": [
+          "Four-wheel drive",
+          "Third-row seating",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control"
+        ],
+        "good_for": [
+          "Large groups",
+          "Family trips",
+          "Winter drives"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in the Yukon XL?",
+            "answer": "It has eight seats, including a third row."
+          },
+          {
+            "question": "Does it have four-wheel drive?",
+            "answer": "Yes, it comes with four-wheel drive."
+          },
+          {
+            "question": "What engine does it have?",
+            "answer": "A 5.3 L V8 that runs on gas."
+          },
+          {
+            "question": "Can I collect it at your location?",
+            "answer": "Yes, or we can deliver it to your address for the delivery fee plus distance."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "02a9aa8a-fd4c-488a-a06f-6561fcdccce8",
+      "copy": {
+        "intro": "A Hyundai SUV with four-wheel drive, lane keeping assist and a backup camera. Everyday space for the family, plus winter grip.",
+        "highlights": [
+          "Cruise control",
+          "Automatic transmission",
+          "Four-wheel drive",
+          "Lane keeping assist",
+          "Backup camera",
+          "Forward collision alert"
+        ],
+        "good_for": [
+          "Winter driving",
+          "Family weekends away"
+        ],
+        "faq": [
+          {
+            "question": "Is there room for my group in the 2021 Hyundai Tucson?",
+            "answer": "4 doors and 5 seats."
+          },
+          {
+            "question": "Which wheels does the 2021 Hyundai Tucson drive?",
+            "answer": "It is four-wheel drive."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "Bluetooth is included, so your phone can connect."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. After that, each kilometre is $0.35."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "420699ba-86d9-4507-ac06-ea090d145fee",
+      "copy": {
+        "intro": "A white 2020 A220 with 4MATIC, a turbo engine and adaptive cruise control for the long stretches of the 401.",
+        "highlights": [
+          "Adaptive cruise control",
+          "Automatic emergency braking",
+          "Backup camera",
+          "Push-button start",
+          "Turbocharged engine",
+          "Bluetooth"
+        ],
+        "good_for": [
+          "Business trips",
+          "Airport transfers",
+          "Highway drives"
+        ],
+        "faq": [
+          {
+            "question": "How many people does it seat?",
+            "answer": "It seats five and has four doors."
+          },
+          {
+            "question": "Does it have adaptive cruise control?",
+            "answer": "Yes, this car has adaptive cruise control."
+          },
+          {
+            "question": "Is it a gas car?",
+            "answer": "Yes, it runs on gas with a 2.0 L turbo four-cylinder engine."
+          },
+          {
+            "question": "Can it be delivered to me?",
+            "answer": "Yes, to any address for the car's delivery fee plus distance, or you can collect it at our location."
+          }
+        ],
+        "alt_texts": {
+          "front": "2020 Mercedes-Benz A220 4MATIC in white, front view",
+          "rear": "2020 Mercedes-Benz A220 4MATIC in white, rear view",
+          "dashboard": "Dashboard of the Mercedes-Benz A220 4MATIC",
+          "trunk": "Trunk of the Mercedes-Benz A220 4MATIC",
+          "front_seats": "Front seats of the Mercedes-Benz A220 4MATIC",
+          "rear_seats": "Rear seats of the Mercedes-Benz A220 4MATIC",
+          "front_left": "Mercedes-Benz A220 4MATIC, front left view",
+          "left": "Mercedes-Benz A220 4MATIC, left side view",
+          "rear_left": "Mercedes-Benz A220 4MATIC, rear left view",
+          "other": "Mercedes-Benz A220 4MATIC, detail view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "ab64b0c3-8ecf-4f81-9919-bd03edf0f9f0",
+      "copy": {
+        "intro": "A white CLA250 4MATIC with a coupe-style roofline, adaptive cruise control and a dual-clutch automatic.",
+        "highlights": [
+          "Adaptive cruise control",
+          "Automatic emergency braking",
+          "Backup camera",
+          "Push-button start",
+          "LED headlights",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Date nights",
+          "Business travel",
+          "Short getaways"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the CLA250 have?",
+            "answer": "Four doors, five seats."
+          },
+          {
+            "question": "Does it have adaptive cruise control?",
+            "answer": "Yes, it comes with adaptive cruise control."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "Yes, it has an automatic dual-clutch transmission."
+          },
+          {
+            "question": "How many kilometres a day are included?",
+            "answer": "The car's page lists 200 km a day, with an extra kilometre rate shown there too."
+          }
+        ],
+        "alt_texts": {
+          "front": "2020 Mercedes-Benz CLA250 4MATIC in white, front view",
+          "front_left": "Mercedes-Benz CLA250 4MATIC, front left view",
+          "front_right": "Mercedes-Benz CLA250 4MATIC, front right view",
+          "dashboard": "Dashboard of the Mercedes-Benz CLA250 4MATIC",
+          "front_seats": "Front seats of the Mercedes-Benz CLA250 4MATIC",
+          "rear_seats": "Rear seats of the Mercedes-Benz CLA250 4MATIC",
+          "wheel": "Wheel of the Mercedes-Benz CLA250 4MATIC",
+          "other": "Mercedes-Benz CLA250 4MATIC, detail view"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "497bfd21-9941-4255-8a9b-427b01cfd55f",
+      "copy": {
+        "intro": "A grey 2021 C300 4MATIC with blind spot assist and forward collision alert, set up for confident city and highway driving.",
+        "highlights": [
+          "Blind spot assist",
+          "Automatic emergency braking",
+          "Backup camera",
+          "Push-button start",
+          "Forward collision alert",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Client meetings",
+          "Airport runs",
+          "Weekend trips"
+        ],
+        "faq": [
+          {
+            "question": "Does the C300 have blind spot assist?",
+            "answer": "Yes, blind spot assist is in its equipment list."
+          },
+          {
+            "question": "How many people does it seat?",
+            "answer": "It seats five and has four doors."
+          },
+          {
+            "question": "Is it an automatic?",
+            "answer": "The car comes with an automatic transmission."
+          },
+          {
+            "question": "What engine does it have?",
+            "answer": "A 2.0 L turbocharged four-cylinder that runs on gas."
+          }
+        ],
+        "alt_texts": {
+          "front": "2021 Mercedes-Benz C300 4MATIC in grey, front view",
+          "dashboard": "Dashboard of the Mercedes-Benz C300 4MATIC",
+          "front_seats": "Front seats of the Mercedes-Benz C300 4MATIC",
+          "rear_seats": "Rear seats of the Mercedes-Benz C300 4MATIC",
+          "left": "Mercedes-Benz C300 4MATIC, left side view",
+          "rear_left": "Mercedes-Benz C300 4MATIC, rear left view",
+          "trunk": "Trunk of the Mercedes-Benz C300 4MATIC"
+        }
+      }
+    },
+    {
+      "kind": "car",
+      "id": "443db7d7-8cc0-49a8-916a-510621e17047",
+      "copy": {
+        "intro": "Eight seats, three rows and four-wheel drive. The Hyundai for hockey carpools, visiting grandparents and the cottage run in one trip.",
+        "highlights": [
+          "Third-row seating",
+          "Adaptive cruise control",
+          "Blind spot assist",
+          "Lane keeping assist",
+          "Automatic emergency braking",
+          "Backup camera"
+        ],
+        "good_for": [
+          "Airport runs for the whole group",
+          "Long family drives"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The 2026 Hyundai Palisade SEL has 8 seats and 5 doors."
+          },
+          {
+            "question": "Is there a third row?",
+            "answer": "Yes, it has third-row seating."
+          },
+          {
+            "question": "Do I pay when I send a request?",
+            "answer": "No. Nothing is charged when you request a car. You pay after we confirm."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "c6e13097-3b14-4d4d-a76a-85bf5577f46d",
+      "copy": {
+        "intro": "An easy Hyundai sedan for city days and day trips. Lane keeping assist and a backup camera make the commute simpler.",
+        "highlights": [
+          "Backup camera",
+          "Push-button start",
+          "Rear cross traffic alert",
+          "Automatic high beams",
+          "LED headlights",
+          "Bluetooth"
+        ],
+        "good_for": [
+          "Daily commuting",
+          "City driving and parking"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit?",
+            "answer": "The 2025 Hyundai Elantra SEL Sport has 5 seats and 4 doors."
+          },
+          {
+            "question": "Can I pair my phone?",
+            "answer": "Yes, it has Bluetooth."
+          },
+          {
+            "question": "How many kilometres are included?",
+            "answer": "200 km a day. Each extra kilometre is $0.35."
+          },
+          {
+            "question": "Can you deliver it to me?",
+            "answer": "Yes, delivery to you is $75, and collecting from us costs nothing."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "7315bf3e-19fc-43e8-af36-5b7f0f6be139",
+      "copy": {
+        "intro": "A Hyundai sedan with sporty touches and room for five. Adaptive cruise control for the highway, blind spot assist for the lane changes.",
+        "highlights": [
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Adaptive cruise control",
+          "Blind spot assist",
+          "Lane keeping assist"
+        ],
+        "good_for": [
+          "Weekly rentals",
+          "Visiting family"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 2021 Hyundai Sonata N Line have?",
+            "answer": "5 seats and 4 doors."
+          },
+          {
+            "question": "Can the Hyundai be delivered?",
+            "answer": "Yes. A drop off at your address is $75. There is no charge if you collect it yourself."
+          },
+          {
+            "question": "Is there a rear camera on the Hyundai?",
+            "answer": "It does, there is a rear camera."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "2a9f138d-ab96-4818-a86b-f39205da9f76",
+      "copy": {
+        "intro": "Seven seats and four-wheel drive in a mid-size SUV. Easy for school runs, ski weekends and carpools that need a third row.",
+        "highlights": [
+          "Push-button start",
+          "Rear cross traffic alert",
+          "Forward collision alert",
+          "Automatic high beams",
+          "LED headlights",
+          "Bluetooth"
+        ],
+        "good_for": [
+          "Large families",
+          "Group trips with luggage"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 2023 Mitsubishi Outlander have?",
+            "answer": "7 seats and 5 doors."
+          },
+          {
+            "question": "When is payment taken?",
+            "answer": "After we confirm your request. Sending one costs nothing."
+          },
+          {
+            "question": "Is roadside help on the Mitsubishi included?",
+            "answer": "Yes, help is there day and night, 24 hours a day."
+          },
+          {
+            "question": "Who can drive the Mitsubishi?",
+            "answer": "Drivers aged 18 or older, with an Ontario G or G2 licence."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "d3bded5d-3730-4b37-a67e-b816c106bca5",
+      "copy": {
+        "intro": "A compact Jeep SUV with four-wheel drive. Straightforward for winter commutes and days out of the city.",
+        "highlights": [
+          "Four-wheel drive",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control"
+        ],
+        "good_for": [
+          "Road trips with bags",
+          "Airport pickups"
+        ],
+        "faq": [
+          {
+            "question": "Which wheels does the 2016 Jeep Patriot Sport drive?",
+            "answer": "It is four-wheel drive."
+          },
+          {
+            "question": "Can I play my music through it?",
+            "answer": "It has Bluetooth for your phone."
+          },
+          {
+            "question": "Is there a kilometre limit?",
+            "answer": "Yes, 200 km a day. Past the limit you pay $0.35 per kilometre."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "page",
+      "id": "turo-fees-alternative",
+      "copy": {
+        "seo_title": "Car Rental With Every Fee Shown Up Front | CarmaCars",
+        "meta_description": "See what a CarmaCars rental costs before you ask: daily, weekly and monthly rates, delivery, return pickup, extra kilometres and tax on each car page.",
+        "h1": "Car rental with every fee up front in Toronto",
+        "intro": "Few things annoy renters more than a total that grows at the last step. CarmaCars lists the parts of the cost on each car page, so you can add them up yourself. You will find the daily, weekend, weekly and monthly rates, the delivery fee, the return pickup fee, the rate for extra kilometres, the deposit and a note that HST is added. This page explains where to look and what to expect.",
+        "sections": [
+          {
+            "heading": "Where the numbers are",
+            "body": "Every car has its own page, and each page shows its own rates and fees. Prices differ from car to car, so we do not print one set of figures here. Open the car you want and read the list from top to bottom. The same layout is used on every page, which makes two cars easy to compare."
+          },
+          {
+            "heading": "Delivery, return and extra kilometres",
+            "body": "You can collect a car from us at no charge, or have it delivered to your address for the delivery fee shown on the car page. A return pickup has its own fee. Each rental includes a daily allowance of kilometres, and any extra kilometre is billed at the rate listed for that car."
+          },
+          {
+            "heading": "Tax and timing",
+            "body": "HST is added to the rental. You send a request first and pay after we confirm, so you can check the full cost before any money moves. If a line on the page is unclear, ask us. Younger drivers should also read the notes about driver age on the car page."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Are delivery and return pickup charged?",
+            "answer": "Collection from us is free. Delivery and return pickup each have a fee, shown on the car page."
+          },
+          {
+            "question": "Is tax included in the rate?",
+            "answer": "No. HST is added to the rental, and the car page says so."
+          },
+          {
+            "question": "What happens if I drive more than the daily allowance?",
+            "answer": "Extra kilometres are billed at the per kilometre rate listed on the car page."
+          },
+          {
+            "question": "When do I pay?",
+            "answer": "After we confirm your request. Sending a request does not take any payment."
+          },
+          {
+            "question": "Is there a fee for younger drivers?",
+            "answer": "Some age groups have a young driver fee. Read the driver age notes on the car page before you request."
+          }
+        ]
+      }
+    },
+    {
+      "kind": "car",
+      "id": "8baf094e-da21-4d8f-9182-8f43417e6f0b",
+      "copy": {
+        "intro": "Seven seats, a third row and a Lincoln badge for the family dinner, the airport run or the long weekend away.",
+        "highlights": [
+          "Third-row seating",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control"
+        ],
+        "good_for": [
+          "Airport runs for the whole group",
+          "Long family drives"
+        ],
+        "faq": [
+          {
+            "question": "How many seats does the 2026 Lincoln Navigator have?",
+            "answer": "7 seats."
+          },
+          {
+            "question": "Is there a rear camera on the Lincoln?",
+            "answer": "Yes, a backup camera is fitted."
+          },
+          {
+            "question": "Does the Lincoln have three rows?",
+            "answer": "Yes, third-row seating is listed."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "5f6c4ea6-5ca9-4b75-aac6-c5145e1aed14",
+      "copy": {
+        "intro": "A black 228i xDrive Gran Coupe with all-wheel drive. Compact outside, with room for four adults and bags inside.",
+        "highlights": [
+          "All-wheel drive",
+          "Backup camera",
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control"
+        ],
+        "good_for": [
+          "Daily driving",
+          "Winter commutes",
+          "Short trips"
+        ],
+        "faq": [
+          {
+            "question": "Does the 228i have all-wheel drive?",
+            "answer": "The drivetrain is all-wheel drive."
+          },
+          {
+            "question": "How many seats does it have?",
+            "answer": "The car seats five and has four doors."
+          },
+          {
+            "question": "What engine does it have?",
+            "answer": "A 2.0 L four-cylinder that runs on gas."
+          },
+          {
+            "question": "Can I send a request without paying?",
+            "answer": "Yes. You request to book with no payment and pay after we confirm."
+          }
+        ],
+        "alt_texts": {}
+      }
+    },
+    {
+      "kind": "car",
+      "id": "3a93cfb8-e4f9-45ad-8956-90ef376933d8",
+      "copy": {
+        "intro": "A four door Ford sedan with a 3.5 L V6 and automatic transmission, seating five for city errands and longer highway drives.",
+        "highlights": [
+          "Bluetooth",
+          "Air conditioning",
+          "Cruise control",
+          "Automatic transmission"
+        ],
+        "good_for": [
+          "Family outings for up to five",
+          "Highway drives with cruise control",
+          "Weekly and monthly rentals"
+        ],
+        "faq": [
+          {
+            "question": "How many people fit in the Taurus?",
+            "answer": "The 2014 Ford Taurus SEL has 5 seats and four doors."
+          },
+          {
+            "question": "Is the Taurus automatic?",
+            "answer": "Yes. It has an automatic transmission, a 3.5 L V6 engine and front-wheel drive."
+          },
+          {
+            "question": "How do I get the Taurus?",
+            "answer": "Collect it at our location at no charge, or have it delivered to your address. Delivery is $75."
+          },
+          {
+            "question": "How many kilometres are included each day?",
+            "answer": "200 km a day are included. Over the limit it costs $0.35 a kilometre."
+          }
+        ],
+        "alt_texts": {
+          "front_left": "2014 Ford Taurus SEL sedan, front left view"
+        }
+      }
+    }
+  ]
+}

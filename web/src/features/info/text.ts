@@ -1,6 +1,7 @@
 // The words behind each "i" (Release 21b, item 7): short, plain, from the guides (docs/guides/content) and the policy in the
 // database (site_facts, program_settings). A form field named like a key gets its "i" by itself (Act, SaveForm, the settings
 // screens); any other place passes `k` to <InfoTip>. text.test.ts keeps every entry short, plain and free of long dashes.
+import { INVESTOR_INFO } from '../app-words/investor.ts';
 export const INFO: Record<string, string> = {
   // money on a booking
   deposit: 'A refundable hold on the renter\'s card, taken about an hour before pickup (or cash or e-Transfer at the handover). The balance comes back within 7 business days of the return; an open toll, ticket or claim can be held back up to 30 days.',
@@ -8,14 +9,16 @@ export const INFO: Record<string, string> = {
   deposit_class: 'Which deposit tier the car uses ($500, $1,000, $2,500 or $5,000). Higher-value cars use a higher tier.',
   deposit_waiver_reason: 'Why the car goes out without a deposit. Every waiver is logged with your name and shows on the booking for an Admin.',
   deductible: 'The most a renter pays for damage to the car under our fleet policy: $2,500, plus a $75 administration fee for a claim. Damage under it is billed from the deposit first, then the card on file.',
-  young_driver: 'A daily fee for younger drivers: $35 a day aged 18 to 20, $20 a day aged 21 to 25. Some cars set their own. From 26 there is no fee.',
+  young_driver: 'A daily fee for younger drivers: $30 a day aged 18 to 20, $15 a day aged 21 to 25. Some cars set their own. From 26 there is no fee.',
   additional_driver: 'Each extra driver adds 25% of the daily rate and signs the agreement with their own link.',
   late_return: 'After a 30 minute grace period, a late return is 17.5% of the daily rate per started hour, at least $25 (older bookings keep $25). A renter running late extends in their booking at a discount, even after the return time while they still have the car.',
-  mileage_overage: 'Kilometres over the allowance cost $0.35 a km, read from the odometer at pickup and return.',
+  mileage_overage: 'Kilometres over the allowance cost 0.75% of the daily rate for each km, read from the odometer at pickup and return.',
   fuel: 'Return the car with the fuel it had at pickup. Less is charged at the pump price plus 25%, and a $25 service fee. A prepaid full tank means no fuel charge.',
   tolls_tickets: 'Tolls and tickets are the renter\'s. When one reaches us we pay it and charge the amount plus our fee ($15 a toll, $40 a ticket) to the card on file.',
   cancellation: 'Standard bookings: 95% back within 24 hours of booking (48 hours or more before pickup), 75% from 48 hours before, 50% from 24 to 48 hours, nothing under 24 hours. Non-refundable bookings get nothing back.',
   non_refundable: 'Non-refundable: 10% off the rental charge, but no refund if the renter cancels. Only when the booking is made at least a week before pickup.',
+  hst_number: 'Your HST registration number from the CRA: nine digits, then RT and four digits. Leave it empty if you are not registered for HST; we then add no HST number to your statements.',
+  vin: 'The Vehicle Identification Number: 17 characters on the ownership permit, the insurance slip and the driver\'s door frame. The car\'s year, make and model come from it.',
   hst: 'Ontario HST, 13%, on each line that carries it. Tolls and tickets at cost carry none.',
   // coverage
   coverage: 'How damage to the car is covered: Option 1, OPCF 27 on the renter\'s own auto policy; Option 2, the rental coverage of the credit card they pay with; Option 3, the CarmaCars Protection Plan. It can change any time before pickup.',
@@ -72,11 +75,9 @@ export const INFO: Record<string, string> = {
   owner_lower_share_without_signature: 'On: a lower management fee applies from the notice date without the owner signing. Off: they sign an updated Vehicle Schedule first.',
   // investors
   deck_return_bps: 'The yearly return shown in the investor deck\'s example. Each investor\'s own Yearly Percentage is in their agreement.',
-  returns_mode: 'Paid monthly: each month\'s return goes to your bank account on the 15th. Reinvested: it is added to your Invested Amount and earns a return from then on.',
-  lockup_end: 'No return is earned during the lockup period. Your first Return Month starts on the Lockup End Date.',
-  invested_amount: 'What is earning a return: your principal, plus returns reinvested, less amounts redeemed.',
   investor_roi: 'The yearly return offered, from the investor offer (30% by default, Admin > Investors > Investor deck). It is a note on the record: the investment agreement sets the Yearly Percentage that applies.',
-  yearly_percentage: 'The return your agreement sets for a year, paid month by month on the amount at the start of each month.'
+  // the investor portal's own (app-words/investor.ts: the app shows the same)
+  ...INVESTOR_INFO
 };
 
 /** The text of a key, or undefined. */

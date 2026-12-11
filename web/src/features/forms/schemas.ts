@@ -73,6 +73,17 @@ export const vehicleLeadSchema = z.object({
   place: z.string().trim().max(80).optional().default(''),
   marketing: z.string().optional()
 }).refine((v) => !!(v.email || v.phone), { message: 'Give an email or a phone number so we can reply.', path: ['email'] });
+// r50 hotfix 2: a rental company asking about the white-label software (/rental-software): a lead for the team.
+export const softwareLeadSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your name.').max(100),
+  email,
+  phone: optPhone.optional().default(''),
+  company: z.string().trim().min(2, 'Enter your company name.').max(120),
+  fleet: z.enum(['', '1-10', '11-50', '51-200', '200+']).optional().default(''),
+  website: z.string().trim().max(200).optional().default(''),
+  message: z.string().trim().max(2000, 'Keep it under 2,000 characters.').optional().default('')
+});
+
 // A request from a place page, /detailing or /body-shop (migration 0095): a car to buy, financing or leasing, a car in a
 // place we do not serve yet, detailing or body work. The details depend on the kind; a way to reply is required.
 export const placeLeadSchema = z.object({
@@ -115,4 +126,21 @@ export const trackerWaitlistSchema = z.object({
   phone: optPhone.optional().default(''),
   vehicle: z.string().trim().max(120).optional().default(''),
   city: z.string().trim().max(120).optional().default('')
+});
+
+// REQ-825 (6190): a rental company applying to be a partner (/partners/rental-companies/apply).
+export const rentalPartnerSignupSchema = z.object({
+  company: z.string().trim().min(2, 'Enter your company name.').max(200),
+  contact_name: z.string().trim().min(2, 'Enter the name of a person we can write to.').max(100),
+  email,
+  phone: optPhone.optional().default(''),
+  website: z.string().trim().max(200).optional().default('').refine((v) => !v || /^https?:\/\/\S{3,190}$/i.test(v), 'Enter the full address, starting with https://'),
+  country: z.enum(['CA', 'US'], { message: 'Choose Canada or the United States.' }),
+  region: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Choose the province or state.'),
+  city: z.string().trim().min(2, 'Enter the city your cars are based in.').max(120),
+  fleet_size: z.coerce.number({ message: 'Enter how many cars you have.' }).int('Enter a whole number.').min(1, 'Enter how many cars you have.').max(100000),
+  systems: z.enum(['none', 'sheet', 'feed', 'crm', 'software', 'other']).optional().default('none'),
+  wants: z.enum(['both', 'listing', 'leads']).optional().default('both'),
+  message: z.string().trim().max(2000, 'Keep it under 2,000 characters.').optional().default(''),
+  source_path: z.string().trim().max(200).optional().default('')
 });

@@ -1,88 +1,149 @@
-import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { initPaymentSheet, initStripe, presentPaymentSheet } from '@stripe/stripe-react-native';
-import { forgetLoaded, useApp, useLoad } from '@/app-state';
-import type { StartedPayment } from '@/shared';
-import { money } from '@/logic/format';
+import { useAct, useApp } from '@/app-state';
 import { openSite } from '@/native';
-import { Busy, Button, H1, Notice, P, Screen, Small } from '@/ui/kit';
+import { color, font, radius, space, type } from '@/theme';
+import { Appear, Busy, Button, Failed, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { ChecklistProgress, Strip, PriceLines, Section, StepHead, Tick, Vh, useGo } from '@/ui/renter/parts';
+import { DetailsForm } from '@/ui/renter/booking';
+import { RenterTop } from '@/ui/account/top';
+import { EtransferBox, TipPicker } from '@/ui/renter/money';
+import { forgetTrip, useView } from '@/ui/renter/load';
+import { GiftBox } from '@/ui/renter/gift';
+import { useState } from 'react';
+import { money } from '@/logic/format';
+import type { GiftState } from '@/logic/renter/shared';
+import { payByCard as cardSheet } from '@/ui/card-pay';
 
-// Paying for the booking with Stripe's own payment sheet (the card never touches the app or the site). The site makes
-// the payment for the amount the database says is due and, once Stripe has it, settles the booking with the same step
-// the website's pay page runs.
+// Sign and pay (the site's /account/bookings/[number]/checkout): what is left, the steps, 1. Sign (the signed card, or
+// the signing screen), then 2. Pay: locked until signed, the e-Transfer box when card payments are off, the agreed
+// offline way, or the card. The card goes into Airwallex's own native card sheet (src/ui/card-pay.ts, REQ-741/844): the card
+// number never touches the app's code or our server. Then the tip.
 export default function Pay() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const { api, config } = useApp();
   const router = useRouter();
-  const start = useLoad<StartedPayment>(`pay:${number}`, () => api.call('trip.payStart', { params: { number } }));
-  const [state, setState] = useState<'idle' | 'paying' | 'settling' | 'done'>('idle');
-  const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  const p = start.data;
-
-  useEffect(() => {
-    if (!p || p.provider !== 'stripe' || !p.publishableKey) return;
-    let live = true;
-    void (async () => {
-      await initStripe({ publishableKey: p.publishableKey!, urlScheme: 'carmacars' });
-      const r = await initPaymentSheet({ paymentIntentClientSecret: p.clientSecret, merchantDisplayName: 'CarmaCars', returnURL: 'carmacars://stripe-redirect', allowsDelayedPaymentMethods: false,
-        defaultBillingDetails: { name: p.legalName }, appearance: { colors: { primary: '#D0111B' } } });
-      if (!live) return;
-      if (r.error) setError(r.error.message); else setReady(true);
-    })();
-    return () => { live = false; };
-  }, [p]);
-
-  const settle = async () => {
-    setState('settling');
-    const r = await api.call('trip.payFinish', { params: { number }, body: { intentId: p!.intentId } });
-    const d = r.ok ? (r.data as { ok: boolean; message?: string }) : null;
-    if (r.ok && d?.ok) { forgetLoaded('trip'); forgetLoaded('pay'); setState('done'); return; }
-    setState('idle');
-    setError(r.ok ? d?.message ?? 'The payment was not confirmed.' : r.message);
+  const go = useGo();
+  const v = useView('renter.checkout', number);
+  const { busy, error, act } = useAct();
+  const [gift, setGift] = useState<GiftState | null>(null);
+  const [cardMsg, setCardMsg] = useState<string | null>(null);
+  if (v.loading) return <Busy label="Opening sign and pay" />;
+  if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
+  const c = v.data;
+  const g = gift ?? c.gift;
+  const covered = !!g && g.applied_cents > 0 && g.card_due_cents <= 0;
+  const c$ = (x: number) => { const m = money(x); return !m || /\.\d\d$/.test(m) ? m : `${m}.00`; };
+  const again = () => { forgetTrip(); v.reload(); };
+  const many = c.steps.length > 1;
+  // the card: the server starts the payment (its own checks: signed, licence, email), Airwallex's sheet takes the card, then the
+  // server reads the payment again from Airwallex and confirms the booking (trip.payFinish, the site's finalizePayment)
+  const payByCard = async () => {
+    setCardMsg(null);
+    const r = await act('card', () => api.call('trip.payStart', { params: { number } }));
+    if (!r.ok) return;
+    const s = r.data as { provider: string; intentId: string; clientSecret: string; amountCents: number; coverageNetwork: { label: string } | null };
+    if (s.provider !== 'airwallex') { await openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url); again(); return; }
+    const done = await cardSheet(s.clientSecret, s.amountCents);
+    if (done.kind === 'cancelled') return;
+    if (done.kind === 'site') { await openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url); again(); return; }
+    if (done.kind === 'error') { setCardMsg(done.message); again(); return; }
+    if (done.kind === 'processing') { setCardMsg('Your payment is processing. We will email you when it clears.'); again(); return; }
+    const f = await act('card', () => api.call('trip.payFinish', { params: { number }, body: { intentId: done.intentId } }));
+    const d = f.ok ? (f.data as { ok: boolean; status?: string; message?: string }) : null;
+    if (d?.ok) { router.replace(`/trip/${number}?paid=1` as never); return; }
+    setCardMsg(d?.message ?? (f.ok ? 'Your payment is processing. We will email you when it clears.' : f.message));
+    again();
   };
-  const pay = async () => {
-    setError(null); setState('paying');
-    const r = await presentPaymentSheet();
-    if (r.error) { setState('idle'); if (r.error.code !== 'Canceled') setError(r.error.message); return; }
-    await settle();
-  };
 
-  if (start.loading) return <Busy label="Preparing your payment" />;
-  if (state === 'done') {
-    return (
-      <Screen testID="paid">
-        <Notice tone="ok" title="You are booked">Your payment went through and your booking is confirmed. The receipt is in your email.</Notice>
-        <Button label="Open my trip" onPress={() => router.replace(`/trip/${number}` as never)} testID="open-trip" />
-      </Screen>
-    );
-  }
-  if (!p) {
-    // the server's own reason: sign first, add the licence first, already confirmed, nothing due
-    const code = start.code;
-    return (
-      <Screen testID="pay-blocked">
-        <Stack.Screen options={{ title: 'Pay' }} />
-        <Notice tone={code === 'confirmed' ? 'ok' : 'warn'}>{start.error ?? 'Nothing to pay right now.'}</Notice>
-        {code === 'unsigned' ? <Button label="Sign the agreement" onPress={() => router.replace(`/trip/${number}/sign` as never)} /> : null}
-        {code === 'licence' || code === 'coverage' ? <Button label="Add your licence and selfie" onPress={() => router.replace(`/trip/${number}/verify` as never)} /> : null}
-        {code === 'email_needed' ? <Button label="Add your email on carmacars.ca" onPress={() => void openSite(`/account/bookings/${number}/checkout`, config?.site_url)} /> : null}
-        <Button label="Back to my trip" variant="outline" onPress={() => router.replace(`/trip/${number}` as never)} />
-        <Button label="Try again" variant="ghost" onPress={start.reload} />
-      </Screen>
-    );
-  }
   return (
-    <Screen testID="pay">
-      <Stack.Screen options={{ title: 'Pay' }} />
-      <H1>{money(p.amountCents)}</H1>
-      <P>Due now to confirm booking {number}. The refundable deposit is held on your card and released after the return.</P>
-      {p.coverageNetwork ? <Notice tone="warn">Pay with your {p.coverageNetwork.label} credit card: it is the card whose rental coverage you chose.</Notice> : null}
+    <Screen testID="pay" onRefresh={again} refreshing={v.refreshing}>
+      <Stack.Screen options={{ title: `Booking ${c.number}` }} />
+      <RenterTop />
+      <StepHead kicker={c.kicker} title={c.title} meta={c.head.meta} photo={c.head.photo} />
+      {c.words ? (
+        <Appear><View style={st.left} testID="sign-pay-left">
+          <Text style={type.h3}>{c.words.title}</Text>
+          <P style={{ marginTop: space.xs }}>{c.words.left}</P>
+          {many ? <ChecklistProgress done={c.steps.filter((x) => x.state === 'done').length} total={c.steps.length} label="Sign and pay" testID="sign-pay-progress" /> : null}
+          {many ? <View testID="sign-pay-steps" accessibilityLabel="Steps" style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+            {c.steps.map((x, i) => (
+              <Row key={x.label} style={[st.pill, x.state === 'now' && { borderColor: color.red }]}>
+                <View style={[st.dot, x.state === 'done' && { backgroundColor: color.ok, borderColor: color.ok }, x.state === 'now' && { borderColor: color.red }]}>
+                  {x.state === 'done' ? <Tick /> : <Text style={[type.label, { color: x.state === 'now' ? color.red : color.muted }]}>{i + 1}</Text>}
+                </View>
+                <Text style={[type.body, { color: x.state === 'next' ? color.muted : color.ink, fontFamily: x.state === 'now' ? font.semi : undefined, flexShrink: 1 }]}>{x.label}{x.state === 'done' ? <Vh> (done)</Vh> : null}</Text>
+              </Row>
+            ))}
+          </View> : null}
+        </View></Appear>
+      ) : null}
+      {c.signed_at && c.paying ? <Notice tone="ok">Signed. Now pay {c.due} below to confirm your booking.</Notice> : null}
+      {c.paying && c.before_pickup.length ? (
+        <Notice tone="warn" title="Upload before pickup">
+          <P>{c.before_pickup.join(', ')}. You can pay now; we check them before handing over the car.</P>
+          <Button label="Upload now" variant="ghost" onPress={() => router.push(`/trip/${number}/verify` as never)} testID="sign-pay-upload-now" />
+        </Notice>
+      ) : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
-      {p.provider !== 'stripe' || !p.publishableKey ? <Notice tone="warn">Card payments are not set up on this server. Pay on carmacars.ca.</Notice>
-        : <Button label={state === 'settling' ? 'Confirming…' : `Pay ${money(p.amountCents)}`} onPress={() => void pay()} busy={state !== 'idle'} disabled={!ready} testID="pay-now" />}
-      <Button label="Pay on carmacars.ca instead" variant="ghost" onPress={() => void openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url)} />
-      <Small>Payments are processed by Stripe. CarmaCars never sees your full card number.</Small>
+
+      <H2>{many ? '1. Sign' : 'Sign'}</H2>
+      {c.step !== 'sign' ? (
+        <Section testID="sign-pay-signed-card">
+          <P><Text style={{ fontFamily: font.semi }}>Signed{c.signed_at ? ` ${c.signed_at}` : ''}.</Text></P>
+          {c.agreement_doc ? <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]} onPress={() => go(`/account/documents/${c.agreement_doc}`)}>Your agreement (PDF)</Text> : null}
+          {c.step === 'drivers' ? <P style={{ marginTop: space.sm }}>Waiting for {c.waiting.join(', ')} to sign: each has a signing link by email.</P> : null}
+        </Section>
+      ) : (
+        <View testID="sign-pay-sign">
+          {c.summary ? <Strip rows={c.summary} label="Summary" testID="sign-summary" /> : null}
+          <Small style={{ marginVertical: space.sm }}>Car, dates or price not right? <Text style={{ color: color.red, textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push(`/trip/${number}` as never)}>Message us from your booking</Text> before you sign.</Small>
+          {c.details ? (<Section next testID="complete-details-box">
+            <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.xs }]}>Complete your details</Text>
+            <DetailsForm number={number} d={c.details} then="sign" onDone={again} />
+          </Section>) : <Button label={c.sign?.button ?? (c.no_pay ? 'Sign the agreement' : `Sign, then pay ${c.due} below`)} onPress={() => router.push(`/trip/${number}/sign` as never)} testID="sign-open" />}
+        </View>
+      )}
+
+      {!c.no_pay ? (<>
+        <H2>{`2. Pay ${c.due}`}</H2>
+        {!c.paying ? (
+          <Section testID="sign-pay-pay-locked"><P>The {c.card_off ? 'e-Transfer details open' : 'card form opens'} here as soon as {c.step === 'drivers' ? 'every driver has signed' : 'you sign'}. {c.deposit_line}</P></Section>
+        ) : c.pushed_back ? (
+          <Section title="Nothing to pay" next testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
+        ) : (<>
+          {c.etransfer ? (
+            <View testID="pay-card-off"><EtransferBox s={c.etransfer} onDone={again} /><Small>{c.deposit_line}</Small></View>
+          ) : c.offline ? (
+            <Section title="How you pay" testID="pay-offline"><P>{c.offline.text}</P><Small>{c.offline.deposit}</Small></Section>
+          ) : (
+            <Section title="Card" testID="pay-box">
+              {g ? <GiftBox number={number} state={g} depositCents={c.deposit_cents} onChange={setGift} onPaid={() => router.replace(`/trip/${number}?paid=1` as never)} /> : null}
+              {!covered ? (<>
+                <Button label={`Pay ${g && g.applied_cents > 0 ? c$(g.card_due_cents) : c.due}`} busy={busy === 'card'} onPress={() => void payByCard()} testID="pay-now" />
+                {cardMsg ? <Notice tone="bad">{cardMsg}</Notice> : null}
+                <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>
+                <Small style={{ marginTop: space.sm }}>{c.deposit_line}</Small>
+              </>) : null}
+            </Section>
+          )}
+          <Section title="What you pay now" testID="pay-summary">
+            <PriceLines p={c.price} />
+            {g && g.applied_cents > 0 ? <View testID="sum-gift" style={{ marginTop: space.sm }}>
+              <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Gift cards</Text><Text style={type.body}>−{c$(g.applied_cents)}</Text></Row>
+              <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi }]}>By card now</Text><Text style={[type.body, { fontFamily: font.semi }]}>{c$(g.card_due_cents)}</Text></Row>
+            </View> : null}
+            {c.debit_fee ? <View testID="debit-deposit-fee" style={{ marginTop: space.sm }}><Small>{c.debit_fee}</Small></View> : null}
+          </Section>
+        </>)}
+      </>) : null}
+      {c.tips ? <TipPicker number={number} options={c.tips} source="checkout" onDone={again} /> : null}
     </Screen>
   );
 }
+
+const st = {
+  left: { backgroundColor: color.field, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
+  pill: { flex: 1, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space.sm },
+  dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: color.line, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: color.white }
+};

@@ -40,3 +40,12 @@ test('nothing left, or no rule on the read: no card', () => {
   assert.equal(signPayOpen(signPayOf({})), false);
   assert.equal(signPayOf(null).step, 'none');
 });
+
+test('REQ-294: the payment box always shows; what is missing is a notice above it, never in its place', async () => {
+  const { payBoxPlan } = await import('./sign-pay.ts');
+  assert.deepEqual(payBoxPlan({ detailsMissing: 0, gate: { ok: true } }), { box: true, notices: [] });
+  assert.deepEqual(payBoxPlan({ detailsMissing: 3, gate: { ok: true } }), { box: true, notices: ['details'] });
+  assert.deepEqual(payBoxPlan({ detailsMissing: 0, gate: { ok: false, reason: 'email_needed' } }), { box: true, notices: ['email'] });
+  assert.deepEqual(payBoxPlan({ detailsMissing: 1, gate: { ok: false, reason: 'phone_needed' } }), { box: true, notices: ['details', 'unconfirmed'] });
+  assert.equal(payBoxPlan({ detailsMissing: 9, gate: null }).box, true);
+});

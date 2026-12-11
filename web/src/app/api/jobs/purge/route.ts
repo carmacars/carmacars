@@ -11,6 +11,8 @@ const SR = { role: 'service_role' as const };
 
 export async function POST(req: Request) {
   if (!(await jobAuthorized(req))) return new NextResponse('Forbidden', { status: 403 });
+  // REQ-693 (5640): flags nobody needs to click clear themselves after 7 days
+  await rpc('server_auto_clear_reviews', {}, SR).catch(() => undefined);
   const due = ((await rpc('server_documents_due_for_purge', { p_limit: 200 }, SR)) ?? []) as unknown as Array<{ id: string; bucket: string; path: string }>;
   if (!due.length) return NextResponse.json({ ok: true, purged: 0 });
   const { storage } = await import('@/integrations/storage');

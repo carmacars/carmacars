@@ -26,7 +26,7 @@ export interface ProtectionResult {
 }
 
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
-export const TITLE: Record<Opt, string> = { 1: 'Own insurance (OPCF 27)', 2: 'Credit card coverage', 3: 'Protection Plan' };
+export { TITLE } from './rules.ts';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const label = (s: string) => cap(s);
 
@@ -43,6 +43,11 @@ export function planText(x: Pick<ProtectionOptions, 'plan_daily_cents' | 'plan_c
   if (x.plan_cents === null || x.plan_daily_cents === null) return '';
   const tax = Number(x.plan_hst_cents ?? 0);
   return `${fmt(x.plan_daily_cents)} a day x ${x.days} ${x.days === 1 ? 'day' : 'days'} = ${fmt(x.plan_cents)}${tax ? ` plus ${fmt(tax)} HST` : ''}`;
+}
+
+/** REQ-820: the booking's total before and after the change, so a big change is read before it is made. */
+export function totalText(x: Pick<ProtectionOptions, 'total_cents'>, o: Pick<ProtectionOption, 'new_total_cents'>): string {
+  return `Total ${fmt(x.total_cents)} now, ${fmt(o.new_total_cents)} after the change.`;
 }
 
 /** What happens once the option is chosen, for the person choosing. */
@@ -68,15 +73,4 @@ export function resultText(r: ProtectionResult): string {
   return `Changed to ${r.to_label ?? 'the new option'}.${total}${open}${refund}${r.override ? ' (Admin override recorded.)' : ''}`;
 }
 
-export interface CardCheck { result: 'covered' | 'not_covered' | 'review'; card_id: string | null; message: string }
-/** The coverage order (2541), the same words as app.coverage_choice_problem: card coverage only with a card from the list that
- *  covers the car and the promise to pay with it; OPCF 27 only with the promise to upload the policy; otherwise the plan. */
-export function coverageChoiceProblem(option: number, check: CardCheck | null, cardAck: boolean, opcfAck: boolean): string | null {
-  if (option === 2 && (!check || !check.card_id)) return 'Pick your credit card from the list to check its rental car coverage first';
-  if (option === 2 && check && check.result !== 'covered') return `${check.message || 'That card does not cover this car.'} Credit card coverage needs a card on our list that covers this car: choose OPCF 27 on your own auto policy, or the Protection Plan.`;
-  if (option === 2 && !cardAck) return 'Tick that you will pay for the rental with this card: its coverage counts only on the card that paid';
-  if (option === 1 && !opcfAck) return 'Tick that you will upload your auto policy with the OPCF 27 endorsement (the pink slip and the endorsement page)';
-  return null;
-}
-export const CARD_ACK = 'I will pay for this rental with this credit card. I understand its coverage counts only on the card that paid.';
-export const OPCF_ACK = 'I will upload my auto policy: the pink slip and the OPCF 27 endorsement page. The car is not handed over until it is approved.';
+export { CARD_ACK, OPCF_ACK, coverageChoiceProblem, type CardCheck } from './rules.ts';

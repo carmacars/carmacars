@@ -37,8 +37,8 @@ export const STEP_SCHEMA = {
 export interface ModelUsage { units: number; unit: 'neurons' | 'microusd' }
 export type ModelResult = { ok: true; step: Step; usage: ModelUsage; model: string } | { ok: false; reason: 'quota' | 'unavailable' | 'timeout' | 'invalid_output'; message: string; usage?: ModelUsage; model?: string };
 export interface AssistantModel {
-  readonly name: 'workers-ai' | 'claude' | 'local' | 'fake';
-  readonly service: 'workers_ai' | 'claude' | 'local';
+  readonly name: 'api' | 'fake';
+  readonly service: 'local';
   step(system: string, turns: Turn[], tools: ToolName[]): Promise<ModelResult>;
 }
 
@@ -442,7 +442,7 @@ export async function ask(d: Deps, input: { text: string; history?: Turn[] }): P
   const now = d.now ?? (() => Date.now());
   const t0 = now();
   const r = await d.model.step(system, turns, tools);
-  await d.record({ units: r.usage?.units ?? 0, unit: r.usage?.unit ?? (d.model.service === 'claude' ? 'microusd' : 'neurons'), ok: r.ok, model: r.model, error: r.ok ? undefined : `${r.reason}: ${r.message}`, ms: now() - t0 }).catch(() => undefined);
+  await d.record({ units: r.usage?.units ?? 0, unit: r.usage?.unit ?? 'neurons', ok: r.ok, model: r.model, error: r.ok ? undefined : `${r.reason}: ${r.message}`, ms: now() - t0 }).catch(() => undefined);
   if (!r.ok) {
     if (r.reason === 'quota') return { out: [{ type: 'paused', text: pauseMessage('assistant', { ok: false, service: d.model.service })! }], steps: 1 };
     return { out: [{ type: 'text', text: 'The assistant could not answer just now. Try again in a minute; everything still works from the screens and pop-ups.' }], steps: 1 };

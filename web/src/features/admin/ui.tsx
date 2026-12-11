@@ -155,7 +155,3 @@ export function Search({ action, value, placeholder = 'Search' }: { action: stri
   );
 }
 
-/** Filters past the first row, folded (portal cleanup, October 23, 2026): open by itself when one of them is in use. */
-export function MoreFilters({ active, children, label: text = 'More filters' }: { active: boolean; children: ReactNode; label?: string }) {
-  return <details className="ad-morefilters" open={active} data-testid="more-filters"><summary>{text}{active ? ' (in use)' : ''}</summary><div>{children}</div></details>;
-}

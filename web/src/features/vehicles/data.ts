@@ -8,7 +8,7 @@ import { siteUrl } from '@/lib/site';
 import { steer } from '@/features/seo/steer';
 import type { Dim, Settings, TrimRef, Variant, YearRow } from './content';
 import type { Inventory, SimilarModel } from './parts';
-import type { TierPage, Tiers } from './deep';
+import type { City, TierPage, Tiers } from './deep';
 import { photoShare, stockAlt } from './photo';
 import type { StockPhoto } from './stock-photos';
 
@@ -31,6 +31,25 @@ export type TrimPage = Base & { level: 'trim'; model: Named & { vclass: string |
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** REQ-848 (migration 6300): a run of consecutive model years with the same powertrains and trims. Its newest year is its page. */
+export type Generation = { first: number; last: number; years: number[] };
+/** A model's runs (one cheap read per request); a failed read means no grouping. */
+export const generations = cache(async (make: string, model: string): Promise<Generation[]> => {
+  if (!ok(make, model)) return [];
+  try { return (((await rpc('vehicle_generations', { p_make: make, p_model: model })) ?? []) as unknown as Generation[]); } catch { return []; }
+});
+/** The run a model year belongs to, or null (no data, or a year of its own). */
+export async function generationOf(make: string, model: string, year: number): Promise<Generation | null> {
+  return (await generations(make, model)).find((g) => g.years.includes(year)) ?? null;
+}
+/** An older year of a run, or its trim, place or colour page, answers 301 with the same page of the run's newest year.
+ *  base: the tree ('/cars', '/buy', '/t/<term>'); tail: the segments after the year. */
+export async function toGeneration(base: string, make: string, model: string, year: string, tail: string[]): Promise<void> {
+  if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return;
+  const g = await generationOf(make, model, Number(year));
+  if (g && g.last !== Number(year)) permanentRedirect([base, make, model, String(g.last), ...tail].join('/'));
+}
+
 /** 2000 (demand steering): the popular cars' ids, once a request; a failed read steers nothing. */
 export const popularIds = cache(async (): Promise<string[]> => {
   try { return (((await rpc('fleet_popular_ids', {})) ?? []) as unknown as string[]); } catch { return []; }
@@ -50,7 +69,8 @@ export const makePage = cache(async (make: string): Promise<MakePage | null> => 
 export const modelPage = cache(async (make: string, model: string): Promise<ModelPage> => {
   if (!ok(make, model)) notFound();
   const p = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as (ModelPage & { redirect?: string }) | null;
-  if (!p) notFound();
+  // REQ-864 (BR-465): a model we no longer have a page for (an old link, /cars/chevrolet/express) goes to its make in one 301
+  if (!p) { if (await makePage(make)) permanentRedirect(`/cars/${make}`); notFound(); }
   if (p.redirect) permanentRedirect(p.redirect);
   return steered(p);
 });
@@ -74,6 +94,17 @@ export const tierPage = cache(async (make: string, model: string, year: string, 
   if (!p) notFound();
   return steered(p);
 });
+/** REQ-678: the year page in an Ontario place (/cars/<make>/<model>/<year>/<place>, migration 5992), or the 301 of a deleted
+ *  trim page (its year page); null when the place is not one. */
+export type YearPlaceCity = City & { lat: number | null; lng: number | null; region: string | null; reach_km: number; in_reach: boolean };
+export type YearPlacePage = Omit<YearPage, 'level'> & { level: 'year_place'; year_path: string; city: YearPlaceCity; tiers: Tiers; dims?: Dim[] };
+export const yearPlacePage = cache(async (make: string, model: string, year: string, place: string): Promise<YearPlacePage | { redirect: string } | null> => {
+  if (!ok(make, model, place) || !/^20\d\d$/.test(year)) return null;
+  const p = (await rpc('vehicle_year_place_page', { p_make: make, p_model: model, p_year: Number(year), p_place: place })) as unknown as (YearPlacePage | { redirect: string } | null);
+  if (!p || 'redirect' in p) return p;
+  return steered(p);
+});
+
 /** The cities and colours a trim page links to. */
 export const tiers = cache(async (): Promise<Tiers> => ((await rpc('vehicle_tiers', {})) as unknown as Tiers | null) ?? { settings: {}, places: [], colours: [], terms: [] });
 
@@ -85,4 +116,16 @@ export async function vehicleMeta(o: { title: string; description: string; path:
     imageAlt: o.photo ? stockAlt(o.photo) : o.imageAlt, noindex: !o.indexable });
   if (!o.indexable) m.alternates = { canonical: siteUrl() + o.canonical };
   return m;
+}
+
+/** REQ-848: the language version of an older year's page (slug: /cars/<make>/<model>/<year>/... or /t/<term>/<make>/...) names the run's newest year; null when it already does. */
+export async function generationPath(slug: string): Promise<string | null> {
+  const seg = slug.split('/').filter(Boolean);
+  const at = seg[0] === 't' ? 2 : 1;
+  const [make, model, year] = seg.slice(at);
+  if (!make || !model || !year || !ok(make, model) || !/^(19|20)\d\d$/.test(year)) return null;
+  const g = await generationOf(make, model, Number(year));
+  if (!g || g.last === Number(year)) return null;
+  seg[at + 2] = String(g.last);
+  return '/' + seg.join('/');
 }

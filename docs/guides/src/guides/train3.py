@@ -1,0 +1,245 @@
+"""Chapters for what release train 3 changed (REQ-795). Each function adds chapters to one guide, before its Quick reference.
+
+Meetings (REQ-787), the academy's practice runs (REQ-786), the on/off switches (REQ-788). Text only: no screenshots.
+Button and menu names are copied from the code (web/src); web/src/features/guides/upkeep.test.ts fails when one is not on a
+screen. The same calls build the PDFs (lib.Guide) and the Markdown the portals store (export.MdGuide).
+"""
+from lib import B, P
+
+
+def _meetings(g, admin):
+    where = (f'Open {P("People", "Meetings and Academy", "Meetings")}.' if admin
+             else f'Open {P("Me", "Meetings")}.')
+    g.chapter('Meetings with the team and owner leads',
+              'Book a video call or a phone call with colleagues or with an owner lead, on the platform. Everyone gets an email with a calendar invite, and the video call opens in the site with screen sharing.',
+              blurb='Book, move and cancel meetings, set your meeting hours, join the call, and meet an owner lead.')
+    g.task('Book a meeting')
+    g.steps([
+        where + f' {B("My meetings ahead")} lists what is booked.' if not admin else where + f' {B("My meetings ahead")} lists what is booked; {B("Everyone\'s")} shows every meeting.',
+        f'In {B("Book a meeting")}, type a title. Under Call, choose {B("Video call in the site, with screen sharing")} or {B("Phone call")}, then the length.',
+        f'Tick the people in {B("Who to meet")} (use {B("Find a person")} to narrow the list) and press {B("Show free times")}. Only times when everyone is inside their meeting hours and free are shown. Pick a day, then a time.',
+        f'Add a note if you want and press {B("Book the meeting")}. Everyone in it gets an email with the calendar invite, and an alert in the portal.',
+    ])
+    if admin:
+        g.tip('An Admin can book outside someone\'s hours: open "Admin: book outside their hours", tick the box and type the day and time. A clash with another meeting is still refused.')
+    g.task('Move or cancel a meeting')
+    g.steps([
+        f'On the meeting, press {B("Move")}, pick another free time and press {B("Move it there")}. Everyone gets the updated invite: the old one is replaced, not doubled.',
+        f'Press {B("Cancel")}, type why (everyone in it sees the reason) and press {B("Cancel the meeting")}. Everyone gets the cancellation for their calendar.',
+    ])
+    g.task('Your meeting hours')
+    g.para(f'In {B("My meeting hours")}, tick the days you take meetings and set from and to (Toronto time), then press {B("Save my hours")}. Not set yet: people can book you Monday to Friday, 9 am to 5 pm. A day left unticked has no meetings.')
+    g.task('Join the call')
+    g.steps([
+        f'Fifteen minutes before the time, the meeting shows {B("Join")} (before that it shows {B("Open")}). Press it.',
+        'The call opens in the site: camera, microphone and screen sharing. A phone meeting between colleagues uses the same room with the camera off.',
+        'Calls in the site can be off: the page then says so. Call each other on the browser phone instead.',
+    ])
+    g.task('Meet an owner lead')
+    g.steps([
+        f'Open the owner lead. In its Owner steps, the step {B("Book a meeting")} has two buttons.',
+        f'{B("Book in Meetings")} opens the form with the lead filled in. Pick video or phone, a free time of yours, and press {B("Book the meeting")}. The owner gets a branded email with the invite and a page of their own to move, cancel or join.',
+        f'{B("Email the booking page")} sends the owner a page where they pick a free time themselves. The step shows "Booking page emailed" until they do, then the time and the kind of call.',
+        'A phone meeting with a lead is not made in the meeting page. At the time, open the lead and press Call: the browser phone calls the owner.',
+    ])
+    g.warn('The owner never sees your email address or your phone number. Do not type either in the note or the title.')
+    g.tip('Meetings are Toronto time everywhere. A booking page, an invite and an alert all show the same time.', label='Good to know')
+
+
+def _partners(g, admin):
+    g.chapter('Partner sign-ups from the website',
+              'Rental companies apply on the partner pages of the website. Each application is a task for Sales and a row in Admin; an Admin approves or declines it.',
+              blurb='Read an application, reply, then approve or decline it.')
+    if admin:
+        g.task('Decide an application')
+        g.steps([
+            f'Open {P("Partners and investors", "Rental partners")}. The list {B("Sign-ups from the website")} is at the top, with how many are open.',
+            'Read the row: company, where, cars, fleet system, what they want and their message. Reply to them (never send a staff email address or phone number).',
+            f'Press {B("Mark contacted")} once you replied. You can add a note.',
+            f'Press {B("Approve")} to make them a partner: they get the welcome email and appear under Rental partners, where you set up the rate sheet, feed or CRM link. Press {B("Decline")} for a polite no, or {B("Spam")} for junk.',
+        ])
+        g.tip('Approve, Decline and Spam close the Sales task by themselves. A decided application cannot be decided again.')
+    else:
+        g.task('A partner sign-up task')
+        g.steps([
+            'A rental company that applies on the website puts the task "New partner sign-up" in the Sales queue, due in 4 hours of opening time.',
+            'Take it, read the application and reply to the company. Do not send an email address or phone number of staff.',
+            'An Admin approves or declines it under Partners and investors, Rental partners. The task closes when they decide: tell the Admin in a note on the task that you replied.',
+        ])
+
+
+def _agents(g, admin):
+    if admin:
+        g.chapter('Role agents',
+                  'Agents answer chat escalations and auto-reply hand-offs for the role their words name, and take jobs staff send them. They are off until you switch them on.',
+                  blurb='Switch an agent on, give it instructions, and read what it did.')
+        g.steps([
+            f'Open {P("Settings", "Portals", "Agents")}. The cards are {B("Ask an agent")}, {B("The agents")} and {B("Every request")}.',
+            f'Each agent shows On or Off. Choose its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
+            f'Tick {B("Switched on")} and press {B("Save")}. The box stays disabled until the agent has passed its academy: the quiz of its role\'s path, up to 3 tries a section.',
+            f'Under {B("Every request")} open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
+        ])
+        g.warn('Money, settings, staff and accepting an offer are in no agent\'s role. Each agent runs on its own Admin account and key, so keep the key private.')
+    else:
+        g.chapter('Ask an agent',
+                  'An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.',
+                  blurb='Send a job to an agent and read its answer.')
+        g.steps([
+            f'Open {P("To do", "Ask an agent")}.',
+            f'Choose {B("Which agent")}. Type {B("What should it do")} and the details (booking number, name, what you already tried).',
+            f'Press {B("Send to the agent")}. It shows under {B("Your requests")} as Waiting, Working, Done, Needs a person, Failed or Cancelled.',
+            'When it answers you get the notice "An agent answered: ...".',
+        ])
+        g.warn('An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.')
+
+
+def _photos(g, who):
+    g.chapter('Upload many photos',
+              'Pick the day\'s check-in and check-out photos from the camera roll in one go. Each photo\'s time is read and matched to the nearest check-in or check-out.',
+              blurb='Upload photos in bulk and let them find their booking.')
+    if who == 'field':
+        where = f'On your {B("Today")} page press the link {B("Upload many photos from the camera roll")}.'
+    else:
+        where = f'Open the tab {B("Check-ins and check-outs")} and press {B("Upload many photos")}.'
+    g.steps([
+        where,
+        f'Under {B("Photos from the camera roll")} pick every photo (up to 300). The page reads the time each was taken and groups them by booking, showing the renter, when the check-in or check-out was booked or recorded and how many photos.',
+        'Check the booking chosen for each photo (a list beside it lets you change it), then press "Upload these ... and continue" under the group. The photos are added to that booking and you carry on with it.',
+        f'Photos with no booking within 8 hours of when they were taken are listed apart. Add them from the booking itself, or press {B("Remove")}.',
+    ])
+    g.tip('A booking is matched by the camera time, so do not edit the photos first: an edited copy may lose its time.')
+
+
+def _checkout(g):
+    g.chapter('What you found in the car, and tires',
+              'At a check-out, Fleet and Admin say what they found inside the car; the cleaning fee is drafted from it. Tire size and season are kept on each car.',
+              blurb='The check-out findings box, the Tires card and the tire questions for a new owner car.')
+    g.task('At a check-out')
+    g.steps([
+        f'On the one-screen check-out, answer {B("What did you find inside the car?")}: tick {B("Dirt or mess")}, {B("A smell")}, {B("Smoke")} or {B("Pet hair")}. Leave all unticked when the car is clean.',
+        f'When you tick one, describe it in {B("Describe it (where, how strong)")}. Press {B("Speak instead of typing")} to say it instead; the same button is on the check-out note.',
+        'Take the photos of it first. The finding is written on the check-out report and drafts the cleaning fee, which Fleet and Finance review; the fee is not charged without the photos.',
+    ])
+    g.task('Tires')
+    g.steps([
+        f'Open the car\'s page: the card {B("Tires")} has {B("Tire size")} (as printed on the tire side, for example 225/45R17) and {B("On the car now")} (Summer, Winter, All-season or All-weather).',
+        f'Press {B("Save the tires")}.',
+        f'{B("Add a car for an owner")} asks {B("Tire size")} and {B("Tires on the car now")} too ("Not sure yet" is allowed).',
+    ])
+
+
+def admin(g):
+    _meetings(g, True)
+    _partners(g, True)
+    _photos(g, 'admin')
+    _checkout(g)
+    _agents(g, True)
+    _payouts(g, True)
+
+    g.chapter('Practice runs in the academy',
+              'Before their portal opens, staff do the real jobs of their role on a copy of the real screens, with a sample customer and car. Nothing is saved or sent.',
+              blurb='What staff practise, what holds a portal closed, and where you see each person\'s runs.')
+    g.task('What staff do')
+    g.bullets([
+        'On the academy home, the card "Practice: learn by doing" lists the runs of their role: Send an offer, Answer a booking request, Add a rental, Follow up a lead, Pickup handover (Check in), Return handover (Check out), Log a field expense, Record an e-Transfer, Review a deposit, Approve field expenses and Car maintenance.',
+        'Each run copies a real screen with the same labels and order. They choose "Show me each step" (it points at the next button) or "Try it on my own" (a hint only after a mistake).',
+        'A run is done when they press the last button. Finishing in under 15 seconds is refused. They can do it again as often as they like.',
+        'No offer, booking, payment, email, text or notice is made by a run. The only thing saved is one row: which run, how, the mistakes and the seconds.',
+    ])
+    g.task('What it holds closed')
+    g.para('The rest of the portal opens once the person passes the basics of their path and finishes every run marked Required. The academy home says how many are left ("Training first"). Staff who had already passed the academy when practice began are not held. Admins and the role agents are never held: the Admin path has no runs.')
+    g.task('Where you see it')
+    g.steps([
+        f'Open {P("People", "Academy")} and a person, or their candidate page in Hiring: the card {B("Academy gate")} lists their practice runs: done (how many times, mistakes last time, shown or on their own), "to do (required)" or "not done".',
+        'You get an academy alert when a person finishes a run.',
+        f'{B("Waive the academy")} on that card also opens the portal without the runs.',
+    ])
+    g.tip('A run that does not match a real screen any more is a bug: tell the owner. The guide names the same buttons as the run.', label='Good to know')
+
+    g.chapter('On/off switches',
+              'A setting that is only on or off is now a sliding switch, not a tick box.',
+              blurb='What the switches are and which controls stayed tick boxes.')
+    g.task('Switches')
+    g.steps([
+        'Click or tap the switch to flip it. With the keyboard, press Space on it. The knob slides and the colour changes.',
+        'It does exactly what the tick box did: the same setting, saved the same way.',
+        'A list where you choose several things (people for a meeting, days of the week, items to include) keeps its tick boxes.',
+    ])
+
+
+def _payouts(g, admin):
+    g.chapter('Payouts through Airwallex',
+              'Owners, staff, referral partners and investors are paid by Airwallex bank transfer. An Admin approves each payout in the Sunday Admin call; Airwallex then sends it to the payee\'s verified bank account.',
+              blurb='The Payouts board, the Sunday call approval, and what to do when a payout fails or has no bank account.')
+    g.task('The Payouts board')
+    g.steps([
+        (f'Open {P("Money", "Owner money", "Payouts")}.' if admin else f'Open {P("Money", "Owner money", "Payouts")}: you read it, an Admin approves.'),
+        'The line under the title says whether Airwallex payouts are on and when the next Admin call is. The tiles count Waiting for the call, Approved, Airwallex sending, Failed and Paid.',
+        'Each row shows the payee, what it is for (a statement opens), the amount, the bank (ending in the last 4 digits, or "none verified"), the due date, the status with the Airwallex status, who approved it in the call, and its reference.',
+        'Filter by Status: Waiting for the call, Approved, Sending, Paid, Failed or Cancelled.',
+    ])
+    if admin:
+        g.task('Approve in the Sunday call')
+        g.steps([
+            f'The run is built before each call from approved statements, pay runs and partner commissions. {B("Build the payout run now")} builds it at once.',
+            f'While the Admin call is on (30 minutes before it starts until 4 hours after it ends), press {B("Approve")} on a payout, or approve it on the slide "Payouts to approve" in the Admin call. Outside the call, Approve is refused. Read the confirmation: it names the amount and the account.',
+            f'Where both partners must approve, the first approval shows {B("Second approval")} for the other Admin.',
+            'Airwallex sends the transfer within 5 minutes. The row shows Sending, then Paid by itself.',
+        ])
+        g.task('When something is wrong')
+        g.bullets([
+            f'No bank account verified: the confirmation says so, and the payee is asked for one by email. Pay it by hand and press {B("Record paid by hand")} with the transfer reference.',
+            f'A partner\'s new bank account waits in the card "Partner bank accounts to verify": call the partner on the number on file, then press {B("Verify")} and say how you confirmed it. Only a verified account is paid.',
+            f'A payout stuck while sending shows {B("Not sent at Airwallex")}: open the Airwallex dashboard, Transfers, search the request id in the confirmation, and press it only when no transfer exists.',
+            f'{B("Cancel")} stops a payout that has not been sent. Give the reason.',
+        ])
+        g.bullets([f'{B("Turn Airwallex payouts off")} stops approved payouts going out until you turn them on again.'])
+        g.warn('Never press Record paid by hand for a payout Airwallex is sending. The page hides it while a transfer is on its way.')
+    else:
+        g.para('Approving, cancelling and recording a payout stay with the Admins, in the Sunday Admin call. Tell an Admin when a payee says they were not paid.')
+    g.tip('Referral partners add their bank account on their own page under "Where we pay you". We call them to confirm a new account before the first payment.', label='Good to know')
+
+
+def owner(g):
+    g.chapter('Payouts by Airwallex',
+              'Your payouts are sent by bank transfer after an Admin approves them in the Sunday call.',
+              blurb='How and when you are paid.')
+    g.task('How you are paid')
+    g.steps([
+        f'Add your bank account under {P("Account", "Banking")}, "Where we pay you".',
+        'Your statement is approved. Admins approve each payout in the Sunday call, and the transfer arrives by bank transfer shortly after.',
+        'No bank account yet? You get an email asking for it. We never ask for bank details by email or text, so use the page only.',
+    ])
+
+
+def va(g):
+    _meetings(g, False)
+    _partners(g, False)
+    _photos(g, 'staff')
+    _checkout(g)
+    _agents(g, False)
+    _payouts(g, False)
+    _practice(g, 'Customer service, Sales, Fleet, Finance and Growth')
+
+
+def field(g):
+    _meetings(g, False)
+    _photos(g, 'field')
+    _practice(g, 'Field work')
+
+
+def _practice(g, who):
+    g.chapter('Practice runs before your portal opens',
+              'In the academy you also do the real jobs of your role on a copy of the real screens, with a sample customer and car. Nothing you do there is saved or sent.',
+              blurb='What the practice runs are, how to do one, and how they open your portal.')
+    g.task('Do a run')
+    g.steps([
+        f'Open {P("Me", "Academy")}. The card "Practice: learn by doing" lists the runs of your role, each marked Required, then Done or To do.',
+        f'Press a run. Choose {B("Show me each step")} (it points at what to press next) or {B("Try it on my own")} (it gives a hint only after a mistake).',
+        'Read the sample customer, then press the buttons and fill the boxes as you would on the real screen. A wrong choice says what it would have done. Nothing is made: no offer, booking, payment, email or text.',
+        f'At the last step the page says Practice done with your mistakes. Press {B("Back to the academy")}, or {B("Do it again")}.',
+    ])
+    g.tip('Do the runs before the lessons, between them or after: whichever way you learn best. Finishing in under 15 seconds does not count.')
+    g.task('What it opens')
+    g.para('The rest of the portal opens once you pass the basics of your path and finish every run marked Required. The academy home says how many are left. An Admin sees each run you finish. If you had passed the academy before practice began, you are not held.')
+    g.para(f'Runs by role: {who} each have their own. The offer, request, rental and lead runs are for customer service and Sales; pickup, return and expense for Field work; payment, deposit and approve for Finance; maintenance for Fleet.')

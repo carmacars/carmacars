@@ -1,5 +1,6 @@
 'use client';
 import { PasswordInput } from '@/features/forms/PasswordInput';
+import { InfoTip } from '@/components/InfoTip';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { money, pct } from '@/lib/format';
@@ -11,7 +12,7 @@ import { PermitScan } from '@/features/vehicles/PermitScan';
 import { carName, detailLine, vinMessage, vinState } from '@/features/vin/vin';
 import { VinScan } from '@/features/vin/VinScan';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
-import { blankVehicle, cleanVin, isFleet, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
+import { APPLY, BRANDED_NOT_ELIGIBLE, FORM_C_WARNING, FUELS, MODES, PERMISSIONS, PROVINCES, blankVehicle, cleanVin, isFleet, LEASED_NOT_ADVISED, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
 import { DateInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -27,22 +28,15 @@ export interface ProgramFacts {
   grid: Array<{ min_vehicles: number; max_vehicles: number | null; insurance_fee_cents: number; tracker_fee_cents: number; revenue_share_bps: number }>;
 }
 
-const FUELS = [['gasoline', 'Gasoline'], ['hybrid', 'Hybrid'], ['plug_in_hybrid', 'Plug-in hybrid'], ['electric', 'Electric'], ['diesel', 'Diesel']] as const;
-const PROVINCES = ['ON', 'QC', 'BC', 'AB', 'MB', 'SK', 'NS', 'NB', 'NL', 'PE', 'YT', 'NT', 'NU'];
-const MODES = [
-  { v: 'managed', t: 'Managed', b: 'We do everything: pricing, renters, handovers, cleaning. You are paid on the {payout} of each month, less the Revenue Share.' },
-  { v: 'self_managed', t: 'Self-Managed', b: 'You find and hand over to your own renters; they book and pay through CarmaCars. No Revenue Share.' },
-  { v: 'turo_only', t: 'Turo-Only', b: 'We rent it on our Turo account. You keep your registration and your own insurance. No fees.' }
-] as const;
 
 type Errs = Record<string, string>;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const vName = (v: ApplyVehicle) => [v.year, v.make, v.model].filter(Boolean).join(' ') || 'New vehicle';
 
-function Field({ id, label, err, hint, optional, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; children: React.ReactNode }) {
+function Field({ id, label, err, hint, optional, info, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; info?: string; children: React.ReactNode }) {
   return (
     <div className={`field${err ? ' has-error' : ''}`}>
-      <label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label>
+      {info ? <span className="label-line"><label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label><InfoTip k={info} topic={label} testId={`info-${id}`} /></span> : <label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label>}
       {children}
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <p className="error" role="alert" id={`${id}-err`}>{err ?? ''}</p>
@@ -224,7 +218,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
   const sendLink = async () => {
     setResumeMsg(null);
     const r = await emailResumeLink(resumeEmail);
-    setResumeMsg(r.ok ? `Sent to ${resumeEmail}. The link works once, for 24 hours.` : r.message);
+    setResumeMsg(r.ok ? APPLY.resumeSent(resumeEmail) : r.message);
   };
 
   // what CarmaCars itself bills before enrollment, on the standard grid (the signed schedule governs)
@@ -235,11 +229,11 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
     return (
       <div className="pt-card pt-card--next" tabIndex={-1} ref={top} data-testid="apply-done" data-guide="apply-done">
         <p className="pt-kicker">{done.accountOnly ? 'Owner account' : 'Application'} {done.applicationNumber}</p>
-        <h2 className="d2">{done.accountOnly ? 'Your owner account is open' : 'Application received'}</h2>
-        {done.accountOnly ? <p data-testid="apply-account-only">Add your first car from your owner portal whenever you are ready. We will also be in touch to help.</p>
+        <h2 className="d2">{done.accountOnly ? APPLY.doneAccount : APPLY.doneApp}</h2>
+        {done.accountOnly ? <p data-testid="apply-account-only">{APPLY.doneAccountBody}</p>
           : done.fleet ? <p data-testid="apply-fleet-done">{done.vehicles} car{done.vehicles === 1 ? '' : 's'} with our team, each at the tier you chose. Next, in your owner portal: upload each car&apos;s ownership (registration) copy under Cars; the ServiceOntario forms each car needs are already filled in for you under Documents. We check each car, then you sign your Fleet Supplier Lease Agreement in the portal. You pay CarmaCars nothing.</p>
           : <p>{done.vehicles - done.declined} vehicle{done.vehicles - done.declined === 1 ? '' : 's'} with our team. We reply within 1 business day with the terms for each one; then you sign your agreements and pay the upfront invoice in your owner portal.</p>}
-        {done.declined > 0 && <p className="ow-warn">{done.declined} vehicle{done.declined === 1 ? ' was' : 's were'} not accepted: a rebuilt, salvage or irreparable brand is not eligible (Enrollment Agreement 3.1).</p>}
+        {done.declined > 0 && <p className="ow-warn">{APPLY.declined(done.declined)}</p>}
         {done.checkEmail
           ? <p className="pt-note" data-testid="apply-check-email">We already had your email from an earlier booking request, so your sign-in is set up on that record. Open the email we just sent and choose your password: your owner portal and your earlier requests are there. The link works for 24 hours.</p>
           : done.confirmEmail
@@ -249,7 +243,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
     );
   }
 
-  const savedText = saved.state === 'saving' ? 'Saving' : saved.state === 'saved' && saved.at ? `Saved ${new Date(saved.at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}` : saved.state === 'error' ? 'Not saved. Check your connection.' : 'Saved as you go';
+  const savedText = saved.state === 'saving' ? APPLY.saving : saved.state === 'saved' && saved.at ? `Saved ${new Date(saved.at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}` : saved.state === 'error' ? APPLY.notSaved : APPLY.savedAsYouGo;
 
   return (
     <div className="stack-lg">
@@ -258,7 +252,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
           {(['Start', ...STEPS] as string[]).map((t, i) => { const at = s.started ? s.step + 1 : 0; if (fleet && i === 3) return null; return <li key={t} className={i < at ? 'is-done' : i === at ? 'is-on' : ''} aria-current={i === at ? 'step' : undefined}><div>{i + 1}<span>. {t}</span></div></li>; })}
         </ol>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 className="d3" style={{ margin: 0 }}>{s.started ? STEPS[s.step] : 'Start with you and your car'}</h2>
+          <h2 className="d3" style={{ margin: 0 }}>{s.started ? STEPS[s.step] : APPLY.startTitle}</h2>
           <p className={`ow-saved${saved.state === 'saved' ? ' is-saved' : ''}`} role="status" aria-live="polite" data-testid="autosave">{savedText}</p>
         </div>
       </div>
@@ -267,7 +261,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
         return (
           <section className="pt-card stack" aria-labelledby="ap-start-h" data-testid="apply-start"
             onBlur={() => cap.capture({ name: [o.first_name, o.last_name].map((x) => x.trim()).filter(Boolean).join(' '), email: o.email, phone: o.phone })}>
-            <p className="muted" id="ap-start-h">So we can save your progress and send your quote. We keep your details private.</p>
+            <p className="muted" id="ap-start-h">{APPLY.startLead}</p>
             {s.calc?.estimate_cents ? <p className="pt-note" data-testid="apply-calc">Your estimate: about {money(s.calc.estimate_cents)} a month{s.calc.make ? ` for your ${[s.calc.year, s.calc.make, s.calc.model].filter(Boolean).join(' ')}` : ''}. We confirm it with your terms.</p> : null}
             <div className="field-row">
               <Field id="ap-s-first" label="First name" err={errs.first_name}><input className="input" {...aria('ap-s-first', errs.first_name)} value={o.first_name} onChange={(e) => { setOwner({ first_name: e.target.value }); clearErr('first_name'); }} autoComplete="given-name" data-testid="apply-first" data-guide="apply-first" /></Field>
@@ -284,7 +278,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 <label><input type="radio" name="ap-by" checked={by === 'ymm'} onChange={() => { setBy('ymm'); setErrs({}); }} data-testid="apply-by-ymm" />Year, make and model</label>
               </div>
               {by === 'vin' ? (
-                <Field id="ap-s-vin" label="VIN" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
+                <Field id="ap-s-vin" label="VIN" info="vin" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
                   <input className="input vin-input" {...aria('ap-s-vin', errs.vin, 'hint')} value={v0?.vin ?? ''} onChange={(e) => { setV0({ vin: e.target.value.toUpperCase(), decoded: false }); clearErr('vin'); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-start-vin" />
                   <VinScan prefix="apply-start" compact onVin={(vin) => { setV0({ vin, decoded: false }); clearErr('vin'); }} />
                 </Field>
@@ -300,17 +294,17 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
 
       {s.started && s.step === 0 && (
         <section className="pt-card" aria-label="About you" onBlur={() => cap.capture({ name: [o.first_name, o.middle_name, o.last_name].map((x) => x.trim()).filter(Boolean).join(' '), email: o.email, phone: o.phone })}>
-          {ownerOnFile && <p className="pt-note">You already have an owner account. These vehicles are added to it; details you change here update your record.</p>}
-          {fleetOnFile ? <p className="pt-note" data-testid="apply-fleet-on-file">Fleet supplier: each car you add is leased to CarmaCars at the tier you choose.</p>
+          {ownerOnFile && <p className="pt-note">{APPLY.ownerOnFile}</p>}
+          {fleetOnFile ? <p className="pt-note" data-testid="apply-fleet-on-file">{APPLY.fleetOnFile}</p>
             : <Choice name="ow_type" legend="I am enrolling as" value={o.owner_type} options={[['individual', 'An individual'], ['corporation', 'A corporation']] as const} onChange={(v) => { setOwner({ owner_type: v, ...(v === 'individual' ? { route: '' } : {}) }); clearErr('owner_type'); }} err={errs.owner_type} />}
           {o.owner_type === 'corporation' && !fleetOnFile && !ownerOnFile && (
             <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }} data-testid="apply-route">
               <legend className="label">How your corporation works with CarmaCars</legend>
               <div className="stack">
                 <label className="option"><input type="radio" name="ap-route" checked={o.route !== 'fleet_supplier'} onChange={() => setOwner({ route: '' })} data-testid="apply-route-standard" />
-                  <span className="option__title">Enrol my cars</span><span className="option__body">We rent your cars; you are paid each month less the fees. You choose how each car is rented next.</span></label>
+                  <span className="option__title">{APPLY.routeStandard[0]}</span><span className="option__body">{APPLY.routeStandard[1]}</span></label>
                 <label className="option"><input type="radio" name="ap-route" checked={o.route === 'fleet_supplier'} onChange={() => setOwner({ route: 'fleet_supplier' })} data-testid="apply-route-fleet" />
-                  <span className="option__title">Fleet supplier: lease your cars to CarmaCars</span><span className="option__body">A fixed lease a month for each car by its tier, paid on the 10th for the month before. You pay CarmaCars no fees. The cars stay registered to your corporation.</span></label>
+                  <span className="option__title">{APPLY.routeFleet[0]}</span><span className="option__body">{APPLY.routeFleet[1]}</span></label>
               </div>
             </fieldset>
           )}
@@ -388,7 +382,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                     ...(r.permit_number ? { permit_number: r.permit_number } : {}), ...(r.sticker_expires_on ? { sticker_expires_on: r.sticker_expires_on } : {}) }, 'vin');
                   setVinMsg((m) => ({ ...m, [v.key]: '' }));
                 }} note="Take a photo of the vehicle portion of your Ontario permit, flat and in good light: the VIN, plate and colour fill in for you to check. Bring the permit itself to the handover." />}
-                <Field id={id('vin')} label="VIN" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
+                <Field id={id('vin')} label="VIN" info="vin" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
                   <div className="ow-vin"><input className="input vin-input" {...aria(id('vin'), e('vin'), 'hint')} value={v.vin} onChange={(ev) => { set({ vin: ev.target.value.toUpperCase(), ...(cleanVin(ev.target.value) !== cleanVin(v.vin) ? { decoded: false } : {}) }, 'vin'); setVinMsg((m) => ({ ...m, [v.key]: '' })); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-vin" data-guide="apply-vin" /></div>
                   <VinScan prefix="apply" compact onVin={(vin) => set({ vin, decoded: false }, 'vin')} />
                 </Field>
@@ -416,13 +410,13 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : (e('year') || e('make') || e('model')) ? <p className="error" role="alert">Enter the VIN: we fill in the year, make and model from it.</p> : null}
                 {fleet ? (
                   <div className="stack" data-testid="apply-fleet-car">
-                    <Field id={id('plate')} label="Plate" err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'))} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></Field>
+                    <Field id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet: you add it in your owner portal once it is." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></Field>
                     <fieldset className={`field${e('lease_tier') ? ' has-error' : ''}`} style={{ border: 0, padding: 0, margin: 0 }} aria-describedby={`${id('tier')}-err`}>
                       <legend className="label">The car&apos;s tier</legend>
                       <div className="stack">{TIERS.map(([k, t, b]) => (
                         <label key={k} className="option"><input type="radio" name={id('tier')} checked={v.lease_tier === k} onChange={() => set({ lease_tier: k }, 'lease_tier')} data-testid={`apply-tier-${k}`} />
                           <span className="option__title">{t}{fleetFacts ? `, ${money(k === 'regular' ? fleetFacts.regular_cents : fleetFacts.troubled_cents)} a month` : ''}</span><span className="option__body">{b}</span></label>))}</div>
-                      <p className="hint">Set now and locked: it does not change after you add the car. We check each car before it goes on the lease.</p>
+                      <p className="hint">{APPLY.tierHint}</p>
                       <p className="error" role="alert" id={`${id('tier')}-err`}>{e('lease_tier') ?? ''}</p>
                     </fieldset>
                     {(() => {
@@ -447,14 +441,17 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                         </fieldset>
                       );
                     })()}
-                    <p className="small muted">Ownership (registration) copy: upload it for this car in your owner portal, under Cars, once you submit. The ServiceOntario forms this car needs are filled in for you at once, in Documents.</p>
+                    <p className="small muted">{APPLY.fleetCarNote}</p>
                   </div>
                 ) : (<>
                 <ColourSwatches value={v.colour} onChange={(c) => set({ colour: c }, 'colour')} prefix="apply" err={e('colour')} />
                 <div className="field-row field-row--3">
-                  <Field id={id('plate')} label="Plate" err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'))} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></Field>
+                  <Field id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></Field>
                   <Field id={id('odo')} label="Odometer (km)" err={e('odometer_km')}><input className="input" inputMode="numeric" {...aria(id('odo'), e('odometer_km'))} value={v.odometer_km} onChange={(ev) => set({ odometer_km: ev.target.value.replace(/[^\d]/g, '') }, 'odometer_km')} /></Field>
                   <Field id={id('ins')} label="Current insurer" err={e('current_insurer')}><input className="input" {...aria(id('ins'), e('current_insurer'))} value={v.current_insurer} onChange={(ev) => set({ current_insurer: ev.target.value }, 'current_insurer')} /></Field>
+                </div>
+                <div className="field-row field-row--3">
+                  <Field id={id('oil')} label="Next oil change due (km)" hint="On the oil change sticker on the windshield." err={e('next_oil_change_km')}><input className="input" inputMode="numeric" {...aria(id('oil'), e('next_oil_change_km'), 'hint')} value={v.next_oil_change_km ?? ''} onChange={(ev) => set({ next_oil_change_km: ev.target.value.replace(/[^\d]/g, '') }, 'next_oil_change_km')} data-testid="apply-next-oil" /></Field>
                 </div>
                 <Choice name={id('held')} legend="The ownership permit is in the name of" value={v.held_by} options={[['individual', 'Me personally'], ['corporation', 'My corporation']] as const} onChange={(x) => set({ held_by: x, onboarding_method: '' }, 'held_by')} err={e('held_by')} />
                 <Choice name={id('title')} legend="The vehicle is" value={v.title_status} options={[['owned_outright', 'Owned outright'], ['financed', 'Financed'], ['leased', 'Leased']] as const} onChange={(x) => set({ title_status: x, onboarding_method: '', owners_lien: '' }, 'title_status')} err={e('title_status')} />
@@ -464,8 +461,9 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                     <Field id={id('acct')} label="Loan or lease account" optional><input className="input" id={id('acct')} value={v.finance_party_account} onChange={(ev) => set({ finance_party_account: ev.target.value })} /></Field>
                   </div>
                 )}
+                {v.title_status === 'leased' && <div className="ow-warn" role="note" data-testid="apply-leased-warning"><b>Leased car</b><span>{LEASED_NOT_ADVISED}</span></div>}
                 <Choice name={id('brand')} legend="Has it ever been branded rebuilt, salvage or irreparable?" value={v.branded} options={[['no', 'No'], ['yes', 'Yes']] as const} onChange={(x) => set({ branded: x }, 'branded')} err={e('branded')} />
-                {v.branded === 'yes' && <p className="ow-warn">A vehicle with a rebuilt, salvage or irreparable brand is not eligible (Enrollment Agreement 3.1). You can still submit your other vehicles.</p>}
+                {v.branded === 'yes' && <p className="ow-warn">{BRANDED_NOT_ELIGIBLE}</p>}
                 <Choice name={id('damage')} legend="Any open recall, or structural, flood or fire damage?" value={v.damage} options={[['no', 'No'], ['yes', 'Yes']] as const} onChange={(x) => set({ damage: x }, 'damage')} err={e('damage')} />
                 {v.damage === 'yes' && <Field id={id('dmg')} label="What was it?" err={e('damage_details')}><textarea className="textarea" {...aria(id('dmg'), e('damage_details'))} value={v.damage_details} onChange={(ev) => set({ damage_details: ev.target.value }, 'damage_details')} /></Field>}
                 </>)}
@@ -504,7 +502,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 {v.management_mode !== 'turo_only' && (
                   <fieldset className={`field${e('onboarding_method') ? ' has-error' : ''}`} style={{ border: 0, padding: 0, margin: 0 }}>
                     <legend className="label">How the registration works</legend>
-                    {!opts ? <div className="skeleton sk-line" aria-hidden="true" /> : opts.length === 0 ? <p className="small">No method is open for this combination. Call us and we will look at it with you.</p> : (
+                    {!opts ? <div className="skeleton sk-line" aria-hidden="true" /> : opts.length === 0 ? <p className="small">{APPLY.noMethod}</p> : (
                       <div className="stack">{opts.map((m) => (
                         <label key={m.method} className="option"><input type="radio" name={`ap-method-${i}`} value={m.method} checked={v.onboarding_method === m.method} onChange={() => set({ onboarding_method: m.method }, 'onboarding_method')} />
                           <span className="option__title">{m.label}{m.recommended ? ' (recommended)' : ''}</span>
@@ -519,24 +517,24 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                   <fieldset className={`field${e('finance_permission') ? ' has-error' : ''}`} style={{ border: 0, padding: 0, margin: 0 }}>
                     <legend className="label">Permission from your {v.title_status === 'leased' ? 'lease company' : 'lender'}</legend>
                     <div className="stack">
-                      {([['attached', 'I have it in writing', 'Send it to us with your ownership permit.'], ['not_obtained', 'I do not have it yet', 'We help you ask for it before the registry visit.'], ['proceed', 'I will proceed without it', 'Read the warning below first.']] as const).map(([k, t, b]) => (
+                      {PERMISSIONS.map(([k, t, b]) => (
                         <label key={k} className="option"><input type="radio" name={`ap-perm-${i}`} checked={v.finance_permission === k} onChange={() => set({ finance_permission: k }, 'finance_permission')} /><span className="option__title">{t}</span><span className="option__body">{b}</span></label>))}
                     </div>
                     <p className="error" role="alert">{e('finance_permission') ?? ''}</p>
-                    {v.finance_permission === 'proceed' && <div className="ow-warn" role="note"><b>Form C warning</b><span>Moving the registration of a financed or leased vehicle without written permission may breach your loan or lease. Your lender may demand the full balance or repossess the vehicle, and its insurance terms may be affected. You bear every consequence. You sign Form C, on paper with a witness, to confirm this before anything changes at the registry.</span></div>}
+                    {v.finance_permission === 'proceed' && <div className="ow-warn" role="note"><b>Form C warning</b><span>{FORM_C_WARNING}</span></div>}
                   </fieldset>
                 )}
                 {(v.management_mode === 'turo_only' || chosen) && (
                   <div className="ow-estimate" data-testid="estimate">
-                    <b>What it costs to start</b>
-                    {v.management_mode === 'turo_only' ? <p>Turo-Only: no registry change, no Fees and no upfront invoice.</p> : <>
+                    <b>{APPLY.costTitle}</b>
+                    {v.management_mode === 'turo_only' ? <p>{APPLY.turoCost}</p> : <>
                       <dl className="pt-dl pt-dl--money">
                         <div><dt>Registry, inspection and appraisal estimate (you pay them directly)</dt><dd>{money(estimate)}{chosen?.plus_tax ? ' + tax' : ''}</dd></div>
                         {tier && v.management_mode && <div><dt>CarmaCars upfront: first and last month&apos;s Insurance Fee, before HST</dt><dd>{money(2 * tier.insurance_fee_cents)}</dd></div>}
                         {facts.trackers_available && tier && <div><dt>Tracker Install Fee, its own invoice, before HST</dt><dd>{money(facts.install_fee_cents)}</dd></div>}
                       </dl>
                       {!facts.trackers_available && <p className="small">A {money(facts.install_fee_cents)} Tracker Install Fee applies when trackers become available. We bill it then, on its own invoice.</p>}
-                      <p className="small"><b>You pay registry fees, the safety inspection and the appraisal directly to ServiceOntario, the inspection station and the appraiser. CarmaCars does not collect them. Amounts are estimates and may vary.</b> Any tax is calculated on the appraised value at the registry counter. Safety repairs are extra.</p>
+                      <p className="small"><b>{APPLY.payDirect}</b>{APPLY.payDirectMore}</p>
                     </>}
                   </div>
                 )}
@@ -568,7 +566,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
             <section key={v.key} className="pt-card" aria-label={vName(v)}>
               <div className="pt-card__head"><h3 className="d4">{vName(v)}</h3><button type="button" className="btn btn--quiet btn--sm" onClick={() => { setS((x) => ({ ...x, active: i })); go(1); }}>Edit</button></div>
               {fleet ? <p className="small" data-testid="apply-review-fleet">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}{fleetFacts ? `, ${money(v.lease_tier === 'troubled' ? fleetFacts.troubled_cents : fleetFacts.regular_cents)} a month` : ''} · {v.fleet_transfer?.registered_to === 'corporation' ? 'registered to your corporation' : v.fleet_transfer?.registered_to === 'seller' ? `bought from ${v.fleet_transfer.name}` : `moving in from ${v.fleet_transfer?.name ?? ''}`}</p>
-                : <p className="small">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</p>}
+                : <p className="small">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</p>}
             </section>
           ))}
           {!signedIn && (
@@ -579,7 +577,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
               <p className="small muted">Already have an account? <Link href={`/sign-in?next=${encodeURIComponent('/list-your-car/apply')}`}>Sign in</Link> and your answers are kept.</p>
             </section>
           )}
-          <p className="small muted">{fleet ? 'By submitting you confirm the answers are true. You pay CarmaCars nothing, now or later. We check each car, then you sign your Fleet Supplier Lease Agreement in your owner portal.' : 'By submitting you confirm the answers are true. Nothing is charged now. We set the terms for each vehicle, then you sign and pay the upfront invoice in your owner portal.'}</p>
+          <p className="small muted">{fleet ? APPLY.confirmFleet : APPLY.confirm}</p>
           <Turnstile action="owner_application" />
           {problem && <p className="alert alert--error" role="alert"><span>{problem}</span></p>}
           <div className="ow-actions">
@@ -592,7 +590,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
       <details className="pt-card">
         <summary className="link">Continue on another device</summary>
         <div className="stack">
-          <p className="small">We email you a link that opens these answers on your phone or computer. It works once, for 24 hours.</p>
+          <p className="small">{APPLY.resumeBody}</p>
           <div className="ow-vin">
             <input className="input" type="email" aria-label="Email for the link" value={resumeEmail} onChange={(e) => setResumeEmail(e.target.value)} autoComplete="email" />
             <button type="button" className="btn btn--ghost" onClick={() => void sendLink()}>Email me a link</button>

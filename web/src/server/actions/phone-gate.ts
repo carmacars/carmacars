@@ -21,6 +21,9 @@ const KINDS: readonly GateKind[] = ['gallery', 'dates', 'request'];
 const kindOf = (k: unknown): GateKind => (KINDS as readonly unknown[]).includes(k) ? (k as GateKind) : 'dates';
 const salt = () => (env().SUPABASE_SERVICE_ROLE_KEY ?? 'local').slice(-24);
 const codeHash = (phone: string, vid: string, code: string) => sha256Hex(new TextEncoder().encode(`phone-gate:${phone}:${vid}:${code}`));
+// the app (REQ-844) keeps its own visitor id on the phone and sends it; the website's comes from its cookie
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const visitorOf = async (vid?: string | null) => (vid && UUID.test(vid) ? vid : await visitorCookie());
 const fakeLocal = () => env().DATA_BACKEND === 'local' && env().QUO_PROVIDER === 'fake' && env().APP_ENV !== 'production';
 
 const REASON: Record<string, string> = {
@@ -33,19 +36,19 @@ const REASON: Record<string, string> = {
   visitor: 'Reload the page and try again.'
 };
 
-/** Signed in with a verified mobile: no box. */
+/** REQ-598: signed in (a verified mobile or not): no box. */
 export async function phoneGateStatus(): Promise<R<{ pass: boolean; phone: string | null }>> {
   const user = await realUser().catch(() => null);
   if (!user) return { ok: true, data: { pass: false, phone: null } };
   const si = (await rpc('server_my_sign_in', { p_user: user.id }, SR).catch(() => null)) as unknown as { phone: string | null; phone_verified?: boolean } | null;
-  return { ok: true, data: { pass: !!si?.phone_verified && !!si.phone, phone: si?.phone ?? null } };
+  return { ok: true, data: { pass: true, phone: si?.phone ?? null } };
 }
 
 /** Texts a 6-digit code (the code setting on). */
-export async function phoneGateSendCode(input: { phone: string; gate: GateKind }): Promise<R<{ phone: string; display: string; noTexts?: boolean }>> {
+export async function phoneGateSendCode(input: { phone: string; gate: GateKind; vid?: string | null }): Promise<R<{ phone: string; display: string; noTexts?: boolean }>> {
   const n = gateNumber(input.phone);
   if (!n.ok) return { ok: false, code: 'invalid', message: n.message, fieldErrors: { phone: n.message } };
-  const vid = await visitorCookie();
+  const vid = await visitorOf(input.vid);
   if (!vid) return { ok: false, code: 'visitor', message: REASON.visitor! };
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0');
   const meta = await requestMeta();
@@ -69,10 +72,10 @@ export async function phoneGateSendCode(input: { phone: string; gate: GateKind }
 }
 
 /** The number given (with the code, when the code setting is on). */
-export async function phoneGateSave(input: { phone: string; gate: GateKind; page?: string | null; marketing?: boolean; code?: string | null; unverified?: boolean }): Promise<R<{ phone: string; verified: boolean }>> {
+export async function phoneGateSave(input: { phone: string; gate: GateKind; page?: string | null; marketing?: boolean; code?: string | null; unverified?: boolean; vid?: string | null }): Promise<R<{ phone: string; verified: boolean }>> {
   const n = gateNumber(input.phone);
   if (!n.ok) return { ok: false, code: 'invalid', message: n.message, fieldErrors: { phone: n.message } };
-  const vid = await visitorCookie();
+  const vid = await visitorOf(input.vid);
   if (!vid) return { ok: false, code: 'visitor', message: REASON.visitor! };
   const code = input.code ? cleanCode(input.code) : null;
   if (input.code && !code) return { ok: false, code: 'code', message: 'Enter the 6 digits from the text.', fieldErrors: { code: 'Enter the 6 digits.' } };

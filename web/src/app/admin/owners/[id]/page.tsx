@@ -43,6 +43,7 @@ import type { Stages } from '@/features/owner-stages/model';
 import type { SignStatus } from '@/features/owner-path/path';
 import { OnboardingMethod } from '@/features/owner-path/OnboardingMethod';
 import { ForecastPanel } from '@/features/owner/Forecast';
+import { LeavingCard, type LeavingData } from '@/features/admin/LeavingCard';
 import type { OwnerForecast } from '@/features/owner/forecast';
 
 export const dynamic = 'force-dynamic';
@@ -59,10 +60,14 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   const d = await adminOwner(user, id);
   // 0204: how the owner's fees are paid (bank debit, or taken from the revenue statement)
   const fees = await door<{ fees_paid_from: 'debit' | 'statement' } | null>(user.id, 'ops_read', 'owner_fees_paid_from', { owner: id }).catch(() => null);
+  // REQ-479 (5614): the first fees are requested from the owner unless this owner's terms say payout deduction
+  const first = await door<{ first_fees_from: 'request' | 'payout' } | null>(user.id, 'ops_read', 'owner_first_fees_from', { owner: id }).catch(() => null);
   // 0205: the agreement set picked by the pay model (the flat-rate set flagged while it awaits the lawyer's OK)
   const set = await door<{ pay_model: string; variant: string | null; status: string | null; awaiting_lawyer: boolean } | null>(user.id, 'ops_read', 'owner_agreement_set', { owner: id }).catch(() => null);
   // 0340: who sourced the owner (only an Admin changes it, with a reason)
   const src = await door<{ staff_id: string | null; name: string | null; via: string | null; options: Array<{ id: string; name: string }> } | null>(user.id, 'admin_read', 'owner_sourced', { owner_id: id }).catch(() => null);
+  // r50 hotfix2 (5113): Instant booking on or off for all of this owner's cars (01 Motors starts off)
+  const ib = await door<{ instant_book_off: boolean } | null>(user.id, 'admin_read', 'owner_instant_book', { owner_id: id }).catch(() => null);
   if (!d) notFound();
   const nameChanges = await nameChangesFor(user.id, { owner_id: id });
   // the tabs of 0067: Overview (as before), Terms (negotiated per owner and car), Invoices (every invoice, drafts included)
@@ -78,13 +83,23 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
         {set?.variant === 'flat_rate' && <p className="small" data-testid="owner-agreement-set">Agreements: the flat-rate set (Flat-Rate Vehicle Enrollment Agreement, {set.status === 'signed' ? 'signed' : 'waiting for the owner\'s signature'}){set.awaiting_lawyer ? <> <span className="badge badge--outline" data-testid="flat-rate-lawyer">Awaiting lawyer OK</span></> : null}</p>}
         <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/owners/add-car?owner=${id}`} data-testid="owner-add-car">Add another car</Link>
           <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/invoices/new?owner=${id}`} data-testid="owner-new-invoice">New invoice</Link>
+          <Act ops action="account_email_change" payload={{ owner: id }} label="Change sign-in email" title="Change the owner's sign-in email" testId="owner-signin-email" submitLabel="Change and send the link"
+            done="The sign-in email is changed and a set-password link is on its way." fields={[{ name: 'email', label: 'New sign-in email', type: 'email', required: true, hint: 'The same sign-in and the same data move to this address. The owner gets a link to set a password there.' },
+              { name: 'reason', label: 'Why', type: 'text', required: true, placeholder: 'The owner asked for a new address' }]} />
           {fees && <Act ops action="owner_fees_paid_from" payload={{ owner: id }} label={`Fees: ${fees.fees_paid_from === 'statement' ? 'taken from revenue statement' : 'bank debit'}`} title="How fees are paid" testId="owner-fees-paid-from"
             submitLabel="Save" done="Saved." fields={[{ name: 'fees_paid_from', label: 'How fees are paid', type: 'select', required: true, value: fees.fees_paid_from,
               options: [['debit', 'Bank debit'], ['statement', 'Take from revenue statement']],
               hint: 'Take from revenue statement: no debit; each invoice is paid from the next owner statement as far as the payout goes, the rest on the next one. Still owing 2 months after billing, it goes back to the bank debit and you get a task.' }]} />}
+          {first && <Act ops action="owner_first_fees_from" payload={{ owner: id }} label={`First fees: ${first.first_fees_from === 'payout' ? 'deducted from payouts' : 'owner is asked to pay'}`} title="How the first fees are collected" testId="owner-first-fees-from"
+            submitLabel="Save" done="Saved." refresh={[`/admin/owners/${id}`]} fields={[{ name: 'first_fees_from', label: 'First and last month fees', type: 'select', required: true, value: first.first_fees_from,
+              options: [['request', 'Ask the owner to pay (default)'], ['payout', 'Deduct from payouts']], hint: 'Only choose Deduct from payouts when this owner\'s terms say so. Fees after the first month are charged on the 15th; a missed one comes out of the next month\'s revenue.' }]} />}
           {src && <Act action="owner_sourced_set" payload={{ owner_id: id }} label={`Sourced by: ${src.name ?? 'nobody'}`} title="Who sourced this owner" testId="owner-sourced-by" submitLabel="Save"
             done="Saved." refresh={[`/admin/owners/${id}`, '/admin/money/commissions']} fields={[{ name: 'staff_id', label: 'Sourced by', type: 'select', value: src.staff_id ?? '',
               options: [['', 'Nobody (CarmaCars)'], ...src.options.map((o): [string, string] => [o.id, o.name])], hint: 'Only an Admin changes this. A pending commission request of the person before is withdrawn; an approved one, with what it has not paid yet, goes to the new person.' },
+              { name: 'reason', label: 'Why', type: 'text', required: true }]} />}
+          {ib && <Act action="owner_instant_book_set" payload={{ owner_id: id }} label={`Instant booking: ${ib.instant_book_off ? 'off' : 'on'}`} title="Instant booking for this owner's cars" testId="owner-instant-book" submitLabel="Save"
+            done="Saved." refresh={[`/admin/owners/${id}`, '/cars']} fields={[{ name: 'off', label: 'Instant booking', type: 'select', required: true, value: ib.instant_book_off ? 'true' : 'false',
+              options: [['false', 'On: renters with a complete profile can book these cars at once'], ['true', 'Off: every booking of these cars is a request']], hint: 'Applies to all of this owner\'s cars. Sample cars are never booked instantly.' },
               { name: 'reason', label: 'Why', type: 'text', required: true }]} />}</div></header>
       <Tabs items={tabs} current={tab === 'overview' ? `/admin/owners/${id}` : `/admin/owners/${id}?tab=${tab}`} label="Owner" />
     </>
@@ -119,6 +134,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   const calls = await door<PhoneTimelineData>(user.id, 'admin_read', 'phone_timeline', { owner_id: id }).catch(() => null);
   const forecast = await door<OwnerForecast>(user.id, 'ops_read', 'owner_forecast', { owner_id: id }).catch(() => null);
   const reach = await door<Reach>(user.id, 'admin_read', 'notify_reach', { owner_id: id }).catch(() => null);
+  // REQ-172 (5322): exit notices and buyout requests with the end of their notice
+  const leaving = await door<LeavingData>(user.id, 'admin_read', 'owner_leaving', { owner_id: id }).catch(() => null);
   const [checklist, paper, manual] = await Promise.all([
     door<OwnerChecklistRow[]>(user.id, 'ops_read', 'owner_checklists', { owner: id }).then((r) => r[0] ?? null).catch(() => null),
     door<PaperRow[]>(user.id, 'ops_read', 'paper_signatures', { owner: id }).catch(() => [] as PaperRow[]),
@@ -206,6 +223,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             <p className="small">The first and last month amount agreed on each car&apos;s terms, with HST, one invoice per vehicle whose terms are set. For other amounts or to choose what is sent, use the Invoices tab. The Tracker Install Fee is a separate invoice, issued per vehicle when trackers arrive{d.trackers_available ? '' : ' (trackers are not available yet)'}. Registry costs are never billed.</p>
             <IssueInvoices ownerId={o.id} count={issuable} />
           </section>
+          {leaving && <LeavingCard data={leaving} refresh={here} />}
           <section className="pt-card" aria-labelledby="ad-owner"><h2 className="d4" id="ad-owner">Owner</h2>
             <Dl rows={[['Address', [o.address_line1, o.city, o.province, o.postal_code].filter(Boolean).join(', ')], ['Corporation', o.corporation_name ? `${String(o.corporation_name)}, no. ${String(o.corporation_number ?? '')}` : ''], ['HST number', String(o.hst_number ?? '')], ['Licence', o.private?.licence_number ? `${o.private.licence_number} (${o.private.licence_province ?? 'ON'})` : ''], ['Date of birth', o.private?.date_of_birth ?? ''], ['Sign-in', o.user_email ?? 'No account'], ['Agreements', `Enrollment ${d.signing.enrollment ?? 'not prepared'}, title ${d.signing.title_holding ?? 'not prepared'}`]]} />
           </section>

@@ -29,8 +29,6 @@ export function hubKit(h: Hub, label: string, tokens: Record<string, string>, no
     airport: h.airport, nearby: h.nearby.map((n) => n.name), landmarks: h.landmarks.map((l) => l.name), within: [...(h.gta_members ?? []), ...h.children].map((c) => c.name) }, values, tags);
   termFacts({ slug: h.term.slug, title: h.term.title, phrase: h.term.phrase, vertical: v, served: h.term.served, lead: h.term.lead_kind, note: note ?? h.term.intent_note, synonym: !!h.term.canonical_path }, values, tags);
   if (h.service) { values.service = h.service.name.charAt(0).toLowerCase() + h.service.name.slice(1); if (h.service.from_price_cents) { tags.add('svcprice'); values.servicePrice = `$${Math.round(h.service.from_price_cents / 100).toLocaleString('en-CA')}`; } }
-  const cars = h.counts?.car_count ?? h.cars.length;
-  if (cars > 0) { values.cars = cars; tags.add('cars'); }
   // a price only from real cars (never the sample cars' example rates)
   if ((h.real_cars ?? 0) > 0 && h.counts?.min_daily_cents) { values.fromDaily = `$${Math.round(h.counts.min_daily_cents / 100)}`; tags.add('price'); }
   return { kind, path: h.path, values, tags, tokens: kitTokens(tokens) };
@@ -71,9 +69,6 @@ export function vehicleKit(x: VehiclePageIn, tokens: Record<string, string>): Ki
   }
   return { kind, path: x.path, values, tags, tokens: kitTokens(tokens) };
 }
-
-/** The Spec rows of content.ts as the kit reads them (the most efficient first, as the specs table orders them). */
-export const specIn = (s: SpecIn) => s;
 
 // ---------------------------------------------------------------- the vehicle pages' reads, as the kit's input
 type Inv = { exact: Array<{ seats: number | null; daily_rate_cents: number; is_sample?: boolean }>; same_model: unknown[]; similar: unknown[] };

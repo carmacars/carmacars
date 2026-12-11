@@ -9,8 +9,8 @@ select test.mk_user('zc_admin', 'admin');
 select test.mk_renter('zc_rena');
 update program_settings set phone_enabled = true;
 update renters set mobile = '(416) 555-0142', legal_name = 'Zc Rena' where id = test.id('renter:zc_rena');
-insert into leads (id, kind, name, email, phone, source, message)
-values (test.id('lead:zc1'), 'contact', 'Zc Lead', 'zc_lead@example.test', '905-555-0143', 'web', 'A car for the weekend');
+insert into leads (id, kind, name, email, phone, source, message, created_at)
+values (test.id('lead:zc1'), 'contact', 'Zc Lead', 'zc_lead@example.test', '905-555-0143', 'web', 'A car for the weekend', now() - interval '20 minutes');  -- 5770: past the routing window
 
 -- ---------------------------------------------------------------- Sales is shown the lead's number masked, and the server finds it
 select test.eq('Sales: the lead''s number is masked on the lead page',
@@ -39,6 +39,7 @@ select test.eq('the mobile: the same number again changes nothing',
   (select app.staff_set_call_phone(test.id('zc_sales'), '+1 647 555 0145') ->> 'ok') || '/' || (select count(*) from audit_log where actor_user_id = test.id('zc_sales') and action = 'staff_call_phone_set'), 'true/1');
 
 -- ---------------------------------------------------------------- then the call starts, end to end in the database
+insert into lead_claims (lead_id, claimed_by, expires_at, cap_at) values ((select id from leads where name = 'Zc Lead'), test.id('zc_sales'), now() + interval '15 minutes', now() + interval '15 minutes');  -- 5770 (REQ-562): claim before calling
 create temp table zc_call as select app.server_twilio_call_start(jsonb_build_object('user_id', test.id('zc_sales'), 'number', '+19055550143')) j;
 select test.eq('the call starts: ok, rings the salesperson''s mobile, for the lead',
   (select concat_ws('/', j ->> 'ok', j ->> 'staff_number', (select (c.lead_id = test.id('lead:zc1'))::text from outbound_calls c where c.id = (j ->> 'id')::uuid)) from zc_call), 'true/+16475550145/true');

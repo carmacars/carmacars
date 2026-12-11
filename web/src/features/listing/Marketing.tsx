@@ -19,7 +19,7 @@ export const zipHref = (vehicle: string, made: readonly Copy[], off: ReadonlySet
   const on = made.filter((p) => !off.has(p.id));
   return on.length === made.length ? `/api/marketing-photos/${vehicle}` : `/api/marketing-photos/${vehicle}?pick=${on.map((p) => p.id).join(',')}`;
 };
-const STATUS: Record<Copy['status'], string> = { queued: 'Being made', made: 'Made', needs_gemini: 'Needs the image model', failed: 'Failed' };
+const STATUS: Record<Copy['status'], string> = { queued: 'Being made', made: 'Made', needs_gemini: 'Waiting for the Gemini studio', failed: 'Failed' };
 
 export function MarketingPhotos({ vehicle }: { vehicle: string }) {
   const [data, setData] = useState<Set | null>(null);
@@ -61,7 +61,7 @@ export function MarketingPhotos({ vehicle }: { vehicle: string }) {
           {p.path ? <a href={photoUrl(p.path)} target="_blank" rel="noreferrer"><img src={photoUrl(p.path)} alt={`${label(p.scene)}, ${p.shot.replace(/_/g, ' ')}`} loading="lazy" /></a> : null}
           <p className="small"><b>{label(p.scene)}</b>: {STATUS[p.status]}{p.provider === 'ai' ? ' (image model)' : p.provider === 'local' ? ' (made by the site)' : ''}</p>
           {p.lifestyle || p.ai_generated ? <p className="small"><span className="ad-b ad-b--light">AI</span>{p.lifestyle ? ` Lifestyle shot: ${POSE[p.lifestyle] ?? p.lifestyle}` : ' Made by Gemini'}</p> : null}
-          {p.status === 'made' && <label className="small"><input type="checkbox" checked={!off.has(p.id)} data-testid="marketing-pick"
+          {p.status === 'made' && <label className="check small"><input type="checkbox" checked={!off.has(p.id)} data-testid="marketing-pick"
             onChange={(e) => setOff((o) => { const n = new Set(o); if (e.target.checked) n.delete(p.id); else n.add(p.id); return n; })} /> In the ZIP</label>}
           {p.note && p.status !== 'made' && <p className="small muted">{p.note}</p>}
         </li>))}</ul>}

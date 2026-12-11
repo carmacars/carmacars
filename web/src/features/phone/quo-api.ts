@@ -76,6 +76,14 @@ export async function rotateWebhook(o: QuoOptions, id: string): Promise<string> 
   return (await call<{ data: { key: string } }>(o, 'POST', `/webhooks/${encodeURIComponent(id)}/rotate`, undefined, true)).data.key;
 }
 
+export interface QuoDelivery { id: string; status: string; eventType: string | null; createdAt: string | null }
+/** One page (up to 50, newest first) of a webhook's deliveries since a time (GET /webhooks/{id}/events, 2026-03-30):
+ *  status success, pending, sending or failed. REQ-707: the site check reads them (server/phone.ts). */
+export async function listDeliveries(o: QuoOptions, webhookId: string, sinceIso: string): Promise<QuoDelivery[]> {
+  const q = new URLSearchParams({ limit: '50', 'createdAt[gt]': sinceIso });
+  return (await call<{ data?: QuoDelivery[] }>(o, 'GET', `/webhooks/${encodeURIComponent(webhookId)}/events?${q}`, undefined, true))?.data ?? [];
+}
+
 /** One idempotent setup of our webhook: found by its URL, events and number kept current; created (or its key
  *  rotated when we no longer hold it) only when needed. Returns the key when a new one was issued. */
 export async function ensureWebhook(o: QuoOptions, p: { url: string; events: string[]; resourceIds: string[]; label: string; haveKey: boolean }):

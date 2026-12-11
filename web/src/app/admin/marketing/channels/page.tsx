@@ -26,7 +26,7 @@ export default async function Channels() {
   const feed = (c: Channel, f: string) => `${base}/api/feeds/${c.feed_token}?format=${f}`;
   const live = d.channels.filter((c) => c.status === 'live').length;
   return (<>
-    <PageHead kicker={<Link prefetch={false} className="link" href="/admin/marketing/listings">Marketing</Link>} title="Listing channels"
+    <PageHead kicker={<Link prefetch={false} className="link" href="/admin/marketing/listings">Sales and marketing</Link>} title="Listing channels"
       purpose={`Where our cars can be listed beyond carmacars.ca: ${live} live of ${d.channels.length}. Every feed has CarmaCars' own and co-hosted cars only, never a partner's car.`} />
     <Card title="Channels" testId="channels" aside={<Act action="listing_channel_save" label="Add a channel" refresh={refresh} done="Added." testId="channel-add"
       fields={[{ name: 'name', label: 'Site name', type: 'text', required: true }, { name: 'url', label: 'Address (https://...)', type: 'text' },

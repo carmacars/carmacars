@@ -100,6 +100,31 @@ export function edgeTtl(pathname: string, status: number, headers: { get(name: s
   return 0;
 }
 
+/** r50 hotfix 2 (dbbusy): on the company's server (scripts/vps-server.mjs) the kept copy of a long-tail page (a place
+ *  page or a programmatic page: rendered on demand, the same for everyone) answers as the Worker's edge copy did, for
+ *  the same time (PLACE_TTL_S, PROGRAMMATIC_TTL_S), so a crawler no longer renders each of them again. Only a copy this
+ *  process kept (`startedAt`): a copy from an earlier build names other script files. No tag generation on the server:
+ *  a car put on or taken off shows on these pages within that time, or at the next deploy (REQ-847: a restart
+ *  of the same build keeps the copies). */
+export function keptCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
+  if (storedAt < startedAt || storedAt > now) return false;
+  const ttl = isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
+  return ttl > 0 && now - storedAt < ttl * 1000;
+}
+
+/** REQ-561 (Dec 4): the sitemap files on the company's server are kept for SITEMAP_TTL_S and answered from the copy: a
+ *  crawler's visit to a vehicle tier file read 600-row slices from the database every time (vehicle_tier_sitemap ran
+ *  15.8 million times since Oct 23, the database's largest cost). The files stay listed (REQ-185); a new page shows in
+ *  them within this time, or at the next deploy. robots.txt is not kept.
+ *  REQ-785 (Dec 11): 24 hours (was 6). With the search scope Full, Google and Bing read about 190,000 tier files and each
+ *  read held a database connection for 80 slices: the pool ran dry and the home page failed for visitors. */
+export const SITEMAP_TTL_S = 24 * 3600;
+export const SITEMAP_BROWSER_CC = 'public, max-age=3600';
+export const keptSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname);
+export function sitemapCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
+  return keptSitemap(pathname) && storedAt >= startedAt && storedAt <= now && now - storedAt < SITEMAP_TTL_S * 1000;
+}
+
 /** True when a tag rebuilt on demand can change a public page (portal and API pages only change themselves). */
 export function tagsTouchPublic(tags: ReadonlyArray<string | { tag: string }>): boolean {
   return tags.some((t) => {

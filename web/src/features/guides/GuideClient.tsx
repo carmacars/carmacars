@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { dismissGuideBanner } from '@/server/actions/guides';
 import { SEEN_COOKIE } from './constants';
+import { GUIDE as W, guideNorm, guideWords } from '@/features/app-words/owner-account';
 
 // The guide page's browser parts: search within the guide, "Print or save as PDF", and the per-device note that the
 // banner was seen (the record itself is in the database: guide_reads).
@@ -33,7 +34,7 @@ export function GuideSeen({ portal }: { portal: string }) {
   return null;
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const norm = guideNorm;
 
 export function GuideTools({ mode }: { mode: 'print' | 'search' }) {
   const id = useId();
@@ -45,7 +46,7 @@ export function GuideTools({ mode }: { mode: 'print' | 'search' }) {
     if (mode !== 'search') return;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      const words = norm(q).split(/\s+/).filter((w) => w.length > 1);
+      const words = guideWords(q);
       const sections = [...document.querySelectorAll<HTMLElement>('[data-gd-section]')];
       let hits = 0;
       for (const sec of sections) {
@@ -61,20 +62,20 @@ export function GuideTools({ mode }: { mode: 'print' | 'search' }) {
         sec.classList.toggle('gd-hidden', !(own || shown > 0));
         if (words.length) hits += tasks.length ? shown : own ? 1 : 0;
       }
-      setNote(!words.length ? '' : hits ? `${hits} ${hits === 1 ? 'part matches' : 'parts match'} "${q.trim()}".` : `Nothing in this guide matches "${q.trim()}".`);
+      setNote(!words.length ? '' : W.hits(hits, q.trim()));
     }, 150);
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [q, mode]);
 
   if (mode === 'print') {
-    return <button type="button" className="btn btn--ghost btn--sm" onClick={() => window.print()} data-testid="guide-print">Print or save as PDF</button>;
+    return <button type="button" className="btn btn--ghost btn--sm" onClick={() => window.print()} data-testid="guide-print">{W.print}</button>;
   }
   return (
     <div className="gd-noprint">
       <form className="gd-search" role="search" onSubmit={(e) => e.preventDefault()}>
-        <label className="vh" htmlFor={`${id}-q`}>Search this guide</label>
-        <input className="input" id={`${id}-q`} type="search" placeholder="Search this guide" value={q} onChange={(e) => setQ(e.target.value)} data-testid="guide-search" autoComplete="off" />
-        {q && <button type="button" className="btn btn--quiet btn--sm" onClick={() => setQ('')}>Clear</button>}
+        <label className="vh" htmlFor={`${id}-q`}>{W.search}</label>
+        <input className="input" id={`${id}-q`} type="search" placeholder={W.search} value={q} onChange={(e) => setQ(e.target.value)} data-testid="guide-search" autoComplete="off" />
+        {q && <button type="button" className="btn btn--quiet btn--sm" onClick={() => setQ('')}>{W.clear}</button>}
       </form>
       <p className="gd-searchnote" role="status" aria-live="polite" data-testid="guide-search-note">{note}</p>
     </div>

@@ -52,7 +52,7 @@ export function PageEditor({ p }: { p: PageRow }) {
         {T('intro', 'Introduction', 4)}{T('sections', 'Sections', 10, 'Each section starts with "## " and its heading, then its text.')}{T('faq', 'Questions', 5, 'One a line: question | answer.')}
         {T('facts', 'Facts the writer may use (JSON)', 6, 'Places, roads, transit, rules. A change here has the page written again (locked fields are kept).')}
       </div>
-      <label className="check"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /> <span>Shown on the site</span></label>
+      <label className="check"><input type="checkbox" role="switch" className="switch" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /> <span>Shown on the site</span></label>
       <p className="row">
         <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={save} data-testid={`page-save-${p.slug}`}>Save</button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('seo_page_save', { slug: p.slug, regenerate: true }, [p.path], 'Asked for: a new version is written within minutes. Locked fields are kept.')}>Write again</button>
@@ -87,7 +87,7 @@ export function ArticleEditor({ a }: { a: ArticleRow }) {
         {T('faq', 'Questions', 5, 'One a line: question | answer.')}{T('author_name', 'Author (empty: the CarmaCars team)')}
         {T('brief', 'Brief for the writer', 3, 'What a rewrite must cover, and the facts it may use. Numbers it may write must be here or in the current article.')}
       </div>
-      <label className="check"><input type="checkbox" checked={v.published} onChange={(e) => setV({ ...v, published: e.target.checked })} /> <span>Published</span></label>
+      <label className="check"><input type="checkbox" role="switch" className="switch" checked={v.published} onChange={(e) => setV({ ...v, published: e.target.checked })} /> <span>Published</span></label>
       <p className="row">
         <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={save}>Save</button>
         <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('article_save', { slug: a.slug, regenerate: true, brief: v.brief }, [a.path], 'Asked for: a new version is written within minutes and published when it passes the checks.')}>Write again</button>

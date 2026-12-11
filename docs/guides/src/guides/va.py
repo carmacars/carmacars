@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2, train3
 
 
 def build():
@@ -121,8 +122,8 @@ def build():
         'Waiting shows how long the renter has waited. Open the booking number.',
     ], shot=S('va-cs/03-requests-desktop', 0, 60, 1440, 700, pins=[(1, 390, 172), (2, 760, 270)]))
     g.steps([
-        'On the Review tab, check the request: the car is free, the renter, the places.',
-        f'Change the car, dates, places, price or extras on the offer screen, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
+        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet.',
+        f'Only if something must change: open "Change the car, dates, price or extras (only if needed)", change it, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',
     ], shot=S('va-cs/04-booking-review-desktop', 0, 60, 1440, 1060, pins=[(3, 1000, 300), (4, 1380, 1040)]))
@@ -173,7 +174,7 @@ def build():
 
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
-        f'Overview, {B("Edit the booking")}: the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Tick {B("Email the renter what changed")}, or leave it off for a silent correction.',
+        f'Overview, open the folded {B("Edit the booking")} section: the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Tick {B("Email the renter what changed")}, or leave it off for a silent correction.',
         f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',
@@ -181,7 +182,7 @@ def build():
     ])
     g.tip('Each edit is recorded with your name, the time, the reason and the before and after.', label='Good to know')
     g.steps([
-        f'Changed it and need it back? Overview, {B("Versions of this booking")}: press {B("Restore this version")} on the one to go back to. The preview shows the new dates, car, rental charge and total, and what the renter would owe or be owed.',
+        f'Changed it and need it back? Overview, the {B("Edit the booking")} section, {B("Versions of this booking")}: press {B("Restore this version")} on the one to go back to. The preview shows the new dates, car, rental charge and total, and what the renter would owe or be owed.',
         f'Type why and press {B("Restore version")} with its number: the dates, the car, the rental charge and the fees go back exactly. Payments are not touched; a difference is a balance or a credit. Customer service and Sales can do it while Program settings let staff change bookings.',
     ])
 
@@ -225,7 +226,7 @@ def build():
     g.steps([
         'Any change after signing makes a new version by itself. A change to the dates, the price, the car, the drivers or the coverage waits for the renter\'s signature: they get the link by email and text, and the card says "Agreement v3 waiting for signature".',
         f'{B("Resend the signing links")}, or press the button with their first name beside it to have them sign on your device.',
-        f'Fields still blank (a licence expiry, an insurer\'s policy number) are listed: type them and press {B("Save the missing fields")}. Check-out stops on a field a claim needs until it is filled or an Admin overrides.',
+        f'Fields still blank (a licence expiry, an insurer\'s policy number) are listed: type them and press {B("Save the missing fields")}. Check-in stops on a field a claim needs until it is filled or an Admin overrides.',
         'Every signature: a code to the signer\'s phone or email, the key terms initialled, three consents, a drawn signature.',
     ])
 
@@ -338,7 +339,7 @@ def build():
         f'A deposit taken in cash or by e-Transfer is given back the same way: the task Give the deposit back the way it came; then press {B("Returned")} with the reference or receipt number.',
     ])
 
-    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. Issue the Check-in statement first.')
+    g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. Issue the final statement first.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
         'Tolls and tickets can take up to 7 days to come in. Inside that window the whole rest of the deposit is filled in as the hold-back, until the window ends. To give it back sooner, tick Release now anyway: a toll that comes in later is charged to the card on file.',
@@ -400,15 +401,25 @@ def build():
 
     g.task('Check a car out or in', 'Fleet, Sales and Customer service check cars out and in from the booking.')
     g.steps([
-        f'On a confirmed booking press {B("Check out (pickup)")}; on a booking on rent, {B("Check in (return)")}. Today lists the ones due, each with its button.',
+        f'On a confirmed booking press {B("Check in (pickup)")}; on a booking on rent, {B("Check out (return)")}. Today lists the ones due, each with its button.',
         'The checklist field staff use opens: readings (km and fuel or charge), the photo set with the plate and the gauges, damage close-ups and both signatures.',
         f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason.',
+    ])
+
+    g.task('Check in or out for a field person', 'A field person sends you the photos and the selfie (for example on WhatsApp). You enter the check-in (pickup) or check-out (return) for them, and they keep the credit.')
+    g.steps([
+        f'Open the booking. Under {B("Check-in, check-out and signing")} open {B("Check in with photos already taken")} (pickup) or {B("Check out with photos already taken")} (return).',
+        f'Under {B("Entering this for a field person")} pick their name. The list shows active field staff only.',
+        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned.',
+        f'Press {B("Check in on one screen")} or {B("Check out on one screen")}. The report shows the field person as the one who did it and you as the one who entered it; they get a notice.',
+        'The usual gates still apply: the deposit, the renter\'s signature on the check-in report and the tracker. Only an Admin can go past the deposit or the signature, with a reason. A job assigned to another field person cannot be entered for someone else: reassign it first.',
     ])
 
     g.task('Photo reviews after a return')
     g.para(f'After each return, the field photo set waits under {B("Photo reviews")}. Compare it with the pickup set. '
            f'Press {B("Review done")}, or {B("Ask for a re-shoot")} if a photo is missing or unclear.')
 
+    g.task('Cars to buy', 'Fleet and Growth: open Cars to buy under Listings (Fleet) or in your Growth menu. Each make, model and class shows its views, requests, offers, bookings, calls, messages, emails and leads with an advice: Buy more, Hold, Do not buy or Too little data. Change the window to 30, 90, 180 or 365 days.')
     g.task('Similar cars', 'A possible duplicate never keeps a car off the site: it shows on the car\'s checklist until you decide. Only Same car takes it off.')
     g.steps([
         'Each flag shows the car, what it looks like (same VIN, plate, photo or specs) and the other car.',
@@ -753,6 +764,8 @@ def build():
         f'Opening a renter\'s private details asks for a reason ({B("Open with a reason")}). It is kept in the access log.',
     ], shot=S('va-cs/07-renters-desktop', 210, 60, 1440, 300, pins=[(1, 1050, 143)]))
 
+    train2.va(g)
+    train3.va(g)
     g.reference(
         nav_rows=[('To do', 'Next up, your lanes with their timers, then every open task'),
                   ('Today at a glance', 'Pickups, returns, what is due'),

@@ -1,12 +1,12 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { decryptField, encryptField, PAYOUT_KEY_VERSION } from '@/server/crypto';
 import { sinDigits, validSin } from '@/features/field-portal/model';
 import { imageSniff } from '@/lib/file-sniff';
+import { fail } from './common';
 
 // The field portal's steps with a file (release 35, part X; migrations 0930 and 0931): a clean check, money spent, a receipt added
 // later, a service record, a prep item, photos of a car. The file goes to the private documents bucket first, under field/ (the
@@ -14,7 +14,6 @@ import { imageSniff } from '@/lib/file-sniff';
 // the SIN is encrypted here before it leaves the server (as the payout account numbers, 0730); only Finance and Admin open it,
 // and the database logs each view before handing the sealed value back.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const MAX = 15_000_000;
 const FILE_ACTIONS = { clean_check: 'photo', spend_add: 'receipt', spend_receipt: 'receipt', service_add: 'invoice', prep_item: 'document', car_photo: 'photo' } as const;
 export type FieldFileAction = keyof typeof FILE_ACTIONS;
@@ -118,7 +117,7 @@ export async function payIdentityReveal(p: { user: string; what: 'sin' | 'cheque
 }
 
 /** Finance and Admin: approve or refuse field spending, and mark it paid back. */
-export async function spendDo(action: 'field_spend_decide' | 'field_spend_paid_back' | 'reimbursement_paid', p: { id: string; approve?: boolean; note?: string }): Promise<R<{ status: string }>> {
+export async function spendDo(action: 'field_spend_decide' | 'field_spend_paid_back' | 'reimbursement_paid', p: { id: string; approve?: boolean; note?: string; charge_to?: 'company' | 'renter' | 'staff'; plate?: string; booking?: string; driver?: string }): Promise<R<{ status: string }>> {
   try {
     const { user, aal } = await me('any');
     const data = await door<{ status: string }>(user.id, 'ops_do', action, p, aal);

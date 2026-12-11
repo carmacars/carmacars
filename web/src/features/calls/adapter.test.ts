@@ -22,5 +22,5 @@ test('5010: only the presenter moves everyone\'s slide', () => {
 
 test('5010: the tiles: a shared screen first, then the presenter, the others, me last', () => {
   const p = (name: string, o: Partial<Person> = {}): Person => ({ identity: name, name, role: 'member', local: false, mic: true, cam: true, screen: false, speaking: false, ...o });
-  assert.deepEqual(orderPeople([p('Me', { local: true }), p('Zed'), p('Abbas', { role: 'presenter' }), p('Ann'), p('Bo', { screen: true })]).map((x) => x.name), ['Bo', 'Abbas', 'Ann', 'Zed', 'Me']);
+  assert.deepEqual(orderPeople([p('Me', { local: true }), p('Zed'), p('Cy', { role: 'presenter' }), p('Ann'), p('Bo', { screen: true })]).map((x) => x.name), ['Bo', 'Cy', 'Ann', 'Zed', 'Me']);
 });

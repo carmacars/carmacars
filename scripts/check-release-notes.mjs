@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { denyHits } from '../web/src/features/investor/updates.ts';
+import { privateName } from '../web/tests/lint/private-names.mjs';
 import { build, readNotes } from './gen-release-notes.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,6 +23,7 @@ for (const n of notes) {
   }
   const text = [n.title, n.summary, ...n.areas.flatMap((a) => a.items)].join('\n');
   for (const [w, why] of denyHits(text)) problems.push(`docs/releases/${n.release}.md: "${w}" (${why}) is not for investors`);
+  { const hit = privateName(text); if (hit) problems.push(`docs/releases/${n.release}.md: an owner's name (REQ-181): "${hit}"`); }
 }
 for (const r of [...records].sort()) if (!owner.has(r)) problems.push(`docs/changes/${r} belongs to no release: add it to its note in docs/releases (changes:) with its items`);
 try { if (problems.length === 0 && readFileSync(join(ROOT, 'web', 'src', 'features', 'investor', 'updates-data.json'), 'utf8') !== build()) problems.push('updates-data.json is out of date: run node scripts/gen-release-notes.mjs'); }

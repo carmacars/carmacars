@@ -7,6 +7,8 @@ import { cookies } from 'next/headers';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
 import { serverReadingProblem } from '@/features/handover/reading';
+import { reuseNote, type ReuseSource } from '@/features/handover/reuse';
+import { shortDate, torontoParts } from '@/lib/dates';
 
 // 0545: the renter's own check-in at pickup (one screen), and staff's check-out or check-in on one screen.
 type R<T> = { ok: true; data: T } | { ok: false; message: string };
@@ -39,17 +41,68 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
 }
 
 export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | 'return'; at?: string; odometer_km?: string; fuel_pct?: string; note?: string;
-  photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; refresh?: string[] }): Promise<R<{ report_id?: string; booking_status?: string }>> {
+  photos: Array<{ bucket: string; path: string; angle: string | null }>; reading?: Record<string, unknown>; deposit_waiver_reason?: string; deposit_pending_reason?: string; signature_override_reason?: string; on_behalf_of?: string; refresh?: string[];
+  /** REQ-684: the photos and readings were reused from the other side's report (staff only; no selfie then) */
+  reused?: boolean;
+  /** 6415: what the staff member found at a check-out */
+  condition?: { dirt?: boolean; scent?: boolean; smoke?: boolean; pet?: boolean; note?: string } }): Promise<R<{ report_id?: string; booking_status?: string }>> {
   try {
-    const problem = serverReadingProblem(p);
+    const problem = serverReadingProblem({ ...p, reused: !!p.reused });
     if (problem) return { ok: false, message: problem };
     const { user, aal, va } = await me();
+    // REQ-684: the selfie is waived only when the database has a report to reuse; the audit line is written here from it
+    let reused = '';
+    if (p.reused) {
+      const src = await door<ReuseSource>(user.id, 'ops_read', 'handover_reuse_source', { booking: p.booking, kind: p.kind }, aal);
+      if (!src.found) return { ok: false, message: src.why ?? 'Nothing to reuse: take the selfie in front of the car.' };
+      reused = reuseNote(p.kind, src, (iso) => shortDate(torontoParts(iso).date));
+    }
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     const r = await door<{ report_id?: string; booking_status?: string }>(user.id, 'ops_do', 'handover_one_screen', {
-      booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: p.note ?? '',
-      photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, ...(va ? { _va: va } : {})
+      booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
+      photos: p.photos, reading: p.reading ?? null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
     }, aal);
     for (const x of p.refresh ?? []) revalidatePath(x);
+    return { ok: true, data: r };
+  } catch (e) { return { ok: false, message: msg(e) }; }
+}
+
+/** The booking's id from its number, so a list that only has the number can open the one-screen check-out (photos need the id). */
+export async function handoverBookingId(number: string): Promise<R<{ id: string }>> {
+  try {
+    const { user, aal } = await me();
+    const r = await door<{ id: string | null }>(user.id, 'ops_read', 'handover_booking_id', { booking: number }, aal);
+    return r.id ? { ok: true, data: { id: r.id } } : { ok: false, message: 'Booking not found.' };
+  } catch (e) { return { ok: false, message: msg(e) }; }
+}
+
+// 6090 (REQ-804): the field people a fleet role may enter a check-in or check-out for (empty for anyone else).
+export async function handoverFieldPeople(): Promise<Array<{ id: string; name: string }>> {
+  try {
+    const { user } = await me();
+    const r = (await rpc('server_handover_field_people' as never, { p_user: user.id } as never, SR)) as unknown as Array<{ id: string; name: string }> | null;
+    return Array.isArray(r) ? r : [];
+  } catch { return []; }
+}
+
+export interface PhotoMatch { booking_id: string; booking_number: string; kind: 'pickup' | 'return'; at: string; recorded: boolean; vehicle: string | null; plate: string | null; renter: string | null; minutes_apart: number }
+
+/** 6415: the check-ins and check-outs near the time each photo was taken (bulk upload), closest first. */
+export async function matchPhotoTimes(times: string[]): Promise<R<Array<{ i: number; matches: PhotoMatch[] }>>> {
+  try {
+    const clean = times.slice(0, 300).map((t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString(); });
+    const { user, aal, va } = await me();
+    const r = await door<Array<{ i: number; matches: PhotoMatch[] }>>(user.id, 'ops_read', 'handover_photo_match', { times: clean, ...(va ? { _va: va } : {}) }, aal);
+    return { ok: true, data: r };
+  } catch (e) { return { ok: false, message: msg(e) }; }
+}
+
+/** 6415: the tire size and season of a car (Admin or Fleet). */
+export async function setVehicleTires(p: { vehicle_id: string; tire_size: string; tire_season: string }): Promise<R<{ tire_size: string | null; tire_season: string | null }>> {
+  try {
+    const { user, aal, va } = await me();
+    const r = await door<{ tire_size: string | null; tire_season: string | null }>(user.id, 'ops_do', 'vehicle_set_tires', { ...p, ...(va ? { _va: va } : {}) }, aal);
+    revalidatePath('/admin/vehicles'); revalidatePath('/staff/fleet');
     return { ok: true, data: r };
   } catch (e) { return { ok: false, message: msg(e) }; }
 }

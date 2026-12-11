@@ -1,5 +1,6 @@
 # dependencies and builds (the Next.js app is not scaffolded yet)
 node_modules/
+node_modules
 .next/
 out/
 dist/
@@ -23,6 +24,10 @@ supabase/.temp/
 
 prototype/shots/
 emails/shots/
+# built by node emails/build.mjs from emails/src (CI, the deploy and the test scripts run it first)
+emails/templates/
+emails/preview/
+emails/catalogue.json
 
 # user guide screenshots (downloaded from deploy-reports by the guides workflow; large)
 docs/guides/screens/

@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { CarCard } from '@/components/CarCard';
 import { Crumbs } from '@/components/Crumbs';
 import { CtaBand } from '@/components/Blocks';
@@ -46,7 +47,7 @@ export function SeoShell(x: ShellProps) {
       {x.cars && (
         <section className="section--tight" id="cars" aria-labelledby="h-cars">
           <div className="wrap">
-            <div className="section-head"><h2 className="d2" id="h-cars">{x.carsTitle ?? 'Cars ready to book'}</h2></div>
+            <div className="section-head"><h2 className="d2" id="h-cars">{x.carsTitle ?? W.carsReady}</h2></div>
             {x.cars.length > 0 && x.want === undefined
               ? <ul className="fleet-grid fleet-grid--3">{x.cars.slice(0, 9).map((c) => <li key={c.slug}><CarCard c={c} labels={x.labels ?? {}} /></li>)}</ul>
               : <ReadyCars cars={x.cars} labels={x.labels ?? {}} want={x.want ?? 'the car you need'} pageKey={x.path} />}
@@ -54,22 +55,22 @@ export function SeoShell(x: ShellProps) {
         </section>
       )}
       <div className="wrap landing__body">
-        {!x.lang && <div style={{ paddingTop: 'var(--s-5)' }}><KitTrust band items={[['shield', 'No payment to request'], ['clock', 'A person confirms the car and the price'], ['truck', 'Delivered or picked up'], ['star', 'Every fee shown before you pay']]} /></div>}
+        {!x.lang && <div style={{ paddingTop: 'var(--s-5)' }}><KitTrust band items={W.trustRent} /></div>}
         {x.children}
         {x.depth && <DepthSections d={x.depth} />}
         <SiteReviews />
-        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} /></section>}
+        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">{W.questions}</h2><Faq items={faq} compact /></section>}
         {x.links && x.links.length > 0 && (
           <section className="car-sec landing__links" aria-labelledby="h-more">
-            <h2 className="d2" id="h-more">{x.linksTitle ?? 'Related pages'}</h2>
-            <nav aria-label={x.linksTitle ?? 'Related pages'}><ul className="linklist landing__cols">{x.links.map((l) => <li key={l.href}><Link prefetch={false} className="link" href={l.href}>{l.label}</Link></li>)}</ul></nav>
+            <h2 className="d2" id="h-more">{x.linksTitle ?? W.related}</h2>
+            <nav aria-label={x.linksTitle ?? W.related}><ul className="linklist landing__cols">{x.links.map((l) => <li key={l.href}><Link prefetch={false} className="link" href={l.href}>{l.label}</Link></li>)}</ul></nav>
           </section>
         )}
       </div>
       {/* r48: every search page carries the other services and, on a phone, one action within reach of the thumb */}
       {!x.lang && <ServicePromo exclude={x.service ?? null} pageKey={x.path} />}
-      <CtaBand h={x.cta?.h ?? 'Pick a car, send a request.'} p={x.cta?.p ?? 'No payment until we confirm the car and the price.'} />
-      {x.sticky !== null && !x.lang && <KitSticky title={x.sticky?.title ?? 'Pick a car, send a request'} sub={x.sticky?.sub ?? 'No payment until we confirm'} cta={x.sticky?.cta ?? 'See the cars'} href={x.sticky?.href ?? (x.cars ? '#cars' : '/cars')} />}
+      <CtaBand h={x.cta?.h ?? W.ctaH} p={x.cta?.p ?? W.ctaP} />
+      {x.sticky !== null && !x.lang && <KitSticky title={x.sticky?.title ?? W.sticky.title} sub={x.sticky?.sub ?? W.sticky.sub} cta={x.sticky?.cta ?? W.sticky.cta} href={x.sticky?.href ?? (x.cars ? '#cars' : '/cars')} />}
     </div>
   );
 }

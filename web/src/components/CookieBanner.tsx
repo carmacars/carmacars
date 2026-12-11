@@ -1,6 +1,7 @@
 'use client';
 import Link from '@/components/Link';
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import type { CookieWording } from '@/lib/types';
 import { browserRpc } from '@/lib/browser-rpc';
 import { toast } from '@/lib/toast';
@@ -42,6 +43,9 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
   const opener = useRef<HTMLElement | null>(null);
   const [analytics, setAnalytics] = useState(false);
   const [notice, setNotice] = useState(false);
+  const [chip, setChip] = useState(false);
+  const path = usePathname();
+  const firstPath = useRef(path);
 
   useEffect(() => {
     if (!w) return;
@@ -61,17 +65,29 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
     return () => window.removeEventListener('cc:cookie-prefs', open);
   }, [w]);
 
+  // REQ-843: the bar never lingers. Notice regions: scrolling, moving to another page or a few seconds
+  // count as implied consent (already recorded above) and close it. Ask-first regions: no choice is
+  // assumed; after a few seconds it shrinks to a small chip that reopens it.
   useEffect(() => {
-    if (!notice || !show) return;
-    const t = setTimeout(() => setShow(false), Math.max(4, w?.notice_seconds ?? 10) * 1000);
-    return () => clearTimeout(t);
+    if (!show) return;
+    const close = () => { if (notice) setShow(false); else { setShow(false); setChip(true); } };
+    const t = setTimeout(close, notice ? Math.min(6, Math.max(3, w?.notice_seconds ?? 6)) * 1000 : 8000);
+    const y0 = window.scrollY;
+    const onScroll = () => { if (Math.abs(window.scrollY - y0) > 120) close(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { clearTimeout(t); window.removeEventListener('scroll', onScroll); };
   }, [notice, show, w]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (path !== firstPath.current && show) { firstPath.current = path; if (notice) setShow(false); else { setShow(false); setChip(true); } }
+  }, [path, show, notice]);
 
   if (!w) return null;
   const save = (choice: Choice['choice'], on: boolean) => {
     const v: Choice = { version: w.version, choice, analytics: on };
     writeCookie(CHOICE, encodeURIComponent(JSON.stringify(v)));
-    setShow(false); dialog.current?.close();
+    setShow(false); setChip(false); dialog.current?.close();
     // the site's own beacon (Live visitors, 0060) follows the choice at once
     window.dispatchEvent(new CustomEvent('cc:consent', { detail: { analytics: on } }));
     browserRpc('record_cookie_choice', { p_visitor_id: visitorId(), p_choice: choice, p_wording_version: w.version, p_analytics: on, p_user_agent: navigator.userAgent.slice(0, 300) })
@@ -90,6 +106,9 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
             <button type="button" className="cookie__link" onClick={() => save('necessary_only', false)} data-testid="cookie-optout">{w.optout ?? w.necessary}</button>
           </p>
         </section>
+      )}
+      {chip && !show && !notice && (
+        <button type="button" className="cookie-chip" onClick={() => { setChip(false); setShow(true); }} data-testid="cookie-chip">Cookies</button>
       )}
       {show && !notice && (
         <section className="cookie cookie--compact on-dark" aria-labelledby="ck-t" data-testid="cookie-banner">
@@ -111,7 +130,7 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
           <p className="small">{w.text}</p>
           {w.groups.map((g) => (
             <label key={g.code} className="check cookie__opt">
-              <input type="checkbox" name={g.code} checked={g.always ? true : analytics} disabled={g.always} onChange={(e) => setAnalytics(e.target.checked)} />
+              <input type="checkbox" role="switch" className="switch" name={g.code} checked={g.always ? true : analytics} disabled={g.always} onChange={(e) => setAnalytics(e.target.checked)} />
               <span><b>{g.name}</b><br /><span className="small muted">{g.text}</span></span>
             </label>
           ))}

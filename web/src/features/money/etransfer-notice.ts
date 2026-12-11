@@ -1,0 +1,46 @@
+// 5350 (REQ-038, REQ-127): an e-Transfer the bank says arrived, read from its notice: the bank's or Interac's email (the
+// mailbox posts it to /api/inbound/etransfer) or an Interac text to the Quo line (the Quo webhook). Only these fields go to
+// the database (app.etransfer_receive), which finds the booking; the message itself is never stored. Pure, for the tests.
+
+export interface EtransferNotice { amount_cents: number; sender_name: string | null; memo: string | null; bank_reference: string | null }
+
+const clean = (s: string | undefined | null, max: number): string | null => {
+  const t = String(s ?? '').replace(/\s+/g, ' ').trim().replace(/^["'“]+|["'”.]+$/g, '').trim();
+  return t ? t.slice(0, max) : null;
+};
+
+/** A notice of money RECEIVED by Interac e-Transfer (not one we sent, not a request, not a reminder). */
+export function isReceivedNotice(text: string): boolean {
+  const t = text.replace(/\s+/g, ' ');
+  if (!/e-?transfer/i.test(t) || !/interac/i.test(t)) return false;
+  if (/\b(you sent|has been cancell?ed|was declined|reminder|request(ed)? money|money request|expired)\b/i.test(t)) return false;
+  return /\b(sent you|has sent you|deposited|you'?ve received|you have received)\b/i.test(t);
+}
+
+/** The amount, the sender, the message and the reference of a received e-Transfer notice, or null. */
+export function parseEtransferNotice(subject: string, body: string): EtransferNotice | null {
+  const all = `${subject}\n${body}`.replace(/\r/g, '');
+  if (!isReceivedNotice(all)) return null;
+  const flat = all.replace(/\s+/g, ' ');
+  const amt = /\$\s?([0-9]{1,3}(?:,[0-9]{3})*|[0-9]+)(?:\.([0-9]{2}))?(?:\s?\(?CAD\)?)?/.exec(flat);
+  if (!amt) return null;
+  const amount_cents = Number(amt[1]!.replace(/,/g, '')) * 100 + Number(amt[2] ?? '0');
+  if (!(amount_cents > 0) || amount_cents > 10_000_000) return null;
+  const sender = /(?:^|[\s:,.])([A-Z][A-Za-z'.-]*(?:\s+[A-Z][A-Za-z'.-]*){0,4})\s+(?:has\s+)?sent\s+you/.exec(flat)?.[1]
+    ?? /from\s+([A-Z][A-Za-z'.-]*(?:\s+[A-Z][A-Za-z'.-]*){0,4})(?=\s|[.,]|$)/.exec(flat)?.[1];
+  const memo = /(?:^|\n)\s*(?:Message|Memo)\s*(?:from [^:\n]{1,60})?:\s*([^\n]{1,400})/i.exec(all)?.[1] ?? /\bMessage:\s*(.{1,200}?)(?:\s+(?:Reference|Ref)\b|$)/i.exec(flat)?.[1];
+  const ref = /\b(?:Reference|Ref)(?:\s*(?:Number|No\.?|#))?\s*:?\s*([A-Z0-9]{6,40})\b/i.exec(flat)?.[1];
+  return { amount_cents, sender_name: clean(sender, 120), memo: clean(memo, 400), bank_reference: clean(ref, 120) };
+}
+
+/** The first Authentication-Results header of a raw email (the one the receiving server added: a sender cannot
+ *  forge it, only add more below it) says DKIM passed for Interac or the bank's domain. Shown to Finance; it never
+ *  records anything by itself. */
+export function senderChecked(raw: string, domains: string[] = ['payments.interac.ca', 'interac.ca']): boolean {
+  const head = raw.replace(/\r/g, '').split(/\n\n/)[0] ?? '';
+  const m = /^Authentication-Results:([^\n]*(?:\n[ \t][^\n]*)*)/im.exec(head);
+  if (!m) return false;
+  const v = m[1]!.replace(/\s+/g, ' ');
+  if (!/^\s*mx\.google\.com\b/i.test(v)) return false;
+  return domains.some((d) => new RegExp(`dkim=pass[^;]*header\\.(?:i|d)=@?(?:[a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}(?=[\\s;]|$)`, 'i').test(v));
+}

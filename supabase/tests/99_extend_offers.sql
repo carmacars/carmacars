@@ -81,12 +81,12 @@ select app.late_fee_hourly_cents(test.id('booking:EX-FRZ')) as frozen_fee,
 rollback;
 select test.eq('late fee: the migration''s freeze keeps an existing booking at $25 flat', :'ex_froze' || '/' || :'ex_frozen_fee' || '/' || :'ex_flat', 't/2500/t');
 
--- ================================================================ 4. the six options
+-- ================================================================ 4. the seven options (5801: 6 hours added)
 -- the booked rate a day: the stored rental charge over its days (a weekend day in the period makes it higher; the weekday of the run never matters)
 create or replace function test.ex_booked(p_number text) returns numeric language sql stable as $$ select rental_charge_cents::numeric / billable_days from bookings where booking_number = p_number $$;
-select test.eq('offers: the six options, in order',
+select test.eq('offers: the seven options, in order (REQ-206: 6 hours is in)',
   (select string_agg(o ->> 'code', ' ' order by n) from jsonb_array_elements(app.extension_offers(test.id('booking:EX-850')) -> 'options') with ordinality x(o, n)),
-  '1h 3h 1d 3d 1w 1m');
+  '1h 3h 6h 1d 3d 1w 1m');
 -- 1201: an extension costs the booked period's all-in price a day (its lines with HST over its days), whole days at that
 -- price and the hours left at the hourly late fee with HST, never more than a day; no discount (this file's 5% and 10%
 -- settings are no longer applied)
@@ -98,6 +98,10 @@ create or replace function test.ex_total(p_number text, p_span interval) returns
   select (app.preview_extension(b.id, b.return_at + p_span) ->> 'total_cents')::bigint from bookings b where b.booking_number = p_number $$;
 select test.eq('1 hour at $850: the hourly fee with HST ($168.09) is over the all-in day: one all-in day',
   test.ex_total('EX-850', interval '1 hour'), least(14875 + public.calc_hst(14875), test.ex_allin('EX-850', 1)));
+select test.eq('REQ-206: the 6 hour option is offered, ends 6 hours after the return, and is never dearer than a day',
+  (select (o ->> 'new_return_at')::timestamptz - b.return_at || ' ' || ((o ->> 'total_cents')::bigint <= test.ex_total('EX-850', interval '1 day'))
+     from bookings b, jsonb_array_elements(app.extension_offers(b.id) -> 'options') o where b.booking_number = 'EX-850' and o ->> 'code' = '6h'),
+  '06:00:00 true');
 select test.eq('3 hours at $850: never more than the all-in day',
   test.ex_total('EX-850', interval '3 hours'), least(3 * 14875 + public.calc_hst(3 * 14875), test.ex_allin('EX-850', 1)));
 select test.eq('1 day: the all-in price a day', test.ex_total('EX-850', interval '1 day'), test.ex_allin('EX-850', 1));
