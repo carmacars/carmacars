@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { openSite } from '@/native';
 import { PORTAL, screenHref, sitePath } from '@/logic/links';
 import { Busy, Empty, Failed } from '@/ui/kit';
+import { space } from '@/theme';
 import { ScreenNodes, setSite } from '@/ui/screen/render';
 import type { ScreenCtx } from '@/ui/screen/registry';
 import { PullActions, type PullAction } from '@/ui/screen/pull-actions';
 import '@/ui/screen/c';
 import { OverlayHost } from '@/ui/screen/overlay';
+import { FrameStrip } from '@/ui/screen/frame-strip';
 
 // REQ-844: one portal page of the website (Admin, staff, owner, investor, account) drawn natively from the page itself
 // (the screen route runs the web page as this person and sends its tree), inside the shared pull-down (REQ-845): pull to
@@ -35,11 +38,15 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
   }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
   const [q, setQ] = useState(() => new URLSearchParams(path.split('?')[1] ?? '').get(pull?.search?.param ?? 'q') ?? '');
   const d = doc.data;
-  if (d?.status === 307 && d.redirect) {
-    const to = sitePath(d.redirect);
+  // a page that sends the person elsewhere: followed once, after the draw (never during it: a render loop)
+  const redirect = d?.status === 307 ? d.redirect ?? null : null;
+  useEffect(() => {
+    if (!redirect) return;
+    const to = sitePath(redirect);
     if (to && PORTAL.test(to)) { if (onPath && to.split('?')[0] === base) onPath(to); else router.replace(screenHref(to) as never); } else if (to) open(to);
-  }
+  }, [redirect]); // eslint-disable-line react-hooks/exhaustive-deps
   if (doc.loading && !d) return <Busy label="Loading" />;
+  if (redirect) return <Busy label="Opening" />;
   if (!d) return <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
   const search = pull?.search ? {
     value: q, onChange: setQ, placeholder: pull.search.placeholder,
@@ -48,9 +55,10 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
   const actions: PullAction[] = (pull?.actions ?? []).map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => ctx.open(a.to) }));
   return (
     <OverlayHost>
-    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`}>
+    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false}>
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
-      {d.status === 404 ? <Empty title="This page is not available" body="It may have moved, or your account does not open it." /> : <ScreenNodes nodes={d.nodes} ctx={ctx} />}
+      <FrameStrip menu={d.menu} ctx={ctx} />
+      {d.status === 404 ? <View style={{ padding: space.lg }}><Empty title="This page is not available" body="It may have moved, or your account does not open it." /></View> : <ScreenNodes nodes={d.nodes} ctx={ctx} page />}
     </PullActions>
     </OverlayHost>
   );

@@ -6,6 +6,7 @@ import { AssistantLauncher } from './AssistantLauncher';
 import { PushAlertsCard } from './PushAlertsCard';
 import { LivePortal, LiveRefresh } from './Live';
 import { GuideBanner } from './GuideBanner';
+import { ActivityBeat } from './ActivityBeat';
 
 // REQ-844 slice 3 (sframe): the parts of the staff and Admin portal frame: Stuck? help, Report a bug, Guide me, the
 // Assistant and Phone alerts.
@@ -17,5 +18,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/push/PushAlertsCard.tsx#PushAlertsCard': PushAlertsCard as ClientComp,
   'features/live/realtime/LiveRefresh.tsx#LiveRefresh': LiveRefresh as ClientComp,
   'features/live/realtime/LiveRefresh.tsx#LivePortal': LivePortal as ClientComp,
-  'features/guides/GuideClient.tsx#GuideBannerClient': GuideBanner as ClientComp
+  'features/guides/GuideClient.tsx#GuideBannerClient': GuideBanner as ClientComp,
+  'features/staff-clock/ActivityBeat.tsx#ActivityBeat': ActivityBeat as ClientComp
 };

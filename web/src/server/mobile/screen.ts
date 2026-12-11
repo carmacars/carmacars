@@ -41,8 +41,42 @@ const entities = (s: string) => s.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m
   return NAMED[e.toLowerCase()] ?? m;
 });
 const CONSUMER = Symbol.for('react.consumer');
+
+const VOID = new Set(['br', 'hr', 'img', 'input', 'wbr', 'meta', 'link', 'source', 'col']);
+const DROP_HTML = new Set(['script', 'style', 'svg', 'noscript', 'template', 'iframe']);
+/** Server HTML (dangerouslySetInnerHTML: guide chapters, legal pages) as nodes, so headings, lists, tips and tables keep
+ *  their shape in the app. The HTML is our own (markdown rendered on the server); a stray close tag is ignored. */
+export function htmlNodes(html: string): SNode[] {
+  const root: SNode & { t: 'el' } = { t: 'el', tag: 'root', kids: [] };
+  const stack: Array<SNode & { t: 'el' }> = [root];
+  let drop = 0;
+  const re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>\/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)|</g;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    if (m[0].startsWith('<!--')) continue;
+    const top = stack[stack.length - 1]!;
+    if (m[5] !== undefined || m[0] === '<') { if (!drop) { const v = entities(m[5] ?? '<'); if (v) top.kids.push({ t: 'text', v }); } continue; }
+    const tag = m[2]!.toLowerCase();
+    if (m[1]) { // a close tag: up to its element
+      if (DROP_HTML.has(tag)) { drop = Math.max(0, drop - 1); continue; }
+      const at = stack.map((x) => x.tag).lastIndexOf(tag);
+      if (at > 0) stack.length = at;
+      continue;
+    }
+    if (DROP_HTML.has(tag)) { if (!m[4]) drop++; continue; }
+    if (drop) continue;
+    const a: Record<string, string | number | boolean> = {};
+    for (const am of (m[3] ?? '').matchAll(/([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+      const k = am[1]!.toLowerCase() === 'class' ? 'className' : am[1]!.toLowerCase() === 'colspan' ? 'colSpan' : am[1]!;
+      if ((KEEP as readonly string[]).includes(k)) a[k] = entities(am[2] ?? am[3] ?? am[4] ?? 'true');
+    }
+    const el: SNode & { t: 'el' } = { t: 'el', tag, kids: [], ...(Object.keys(a).length ? { a } : {}) };
+    top.kids.push(el);
+    if (!VOID.has(tag) && !m[4]) stack.push(el);
+  }
+  return root.kids;
+}
 /** HTML attributes the app reads; the rest (style, event handlers, aria noise) stays on the web. */
-const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-testid', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
+const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
 /** An icon's drawing (REQ-844: the app draws the site's inline SVG icons with react-native-svg). */
 const SVG_TAGS = new Set(['svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'ellipse']);
 const SVG_KEEP = ['viewBox', 'd', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillRule', 'clipRule', 'points', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity'] as const;
@@ -131,7 +165,7 @@ export async function walk(node: ReactNode | Promise<ReactNode>, st: { n: number
     if (typeof props.dangerouslySetInnerHTML === 'object' && props.dangerouslySetInnerHTML) {
       const html = (props.dangerouslySetInnerHTML as { __html?: unknown }).__html;
       // JSON-LD and inline scripts are for browsers; an inline SVG is drawn by the app only as its label
-      if (type !== 'script' && type !== 'style' && typeof html === 'string') n.kids.push({ t: 'text', v: entities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim() });
+      if (type !== 'script' && type !== 'style' && typeof html === 'string') n.kids.push(...htmlNodes(html));
     } else n.kids = await walk(props.children, st);
     if (type === 'script' || type === 'style' || type === 'noscript' || type === 'link' || type === 'meta') return [];
     return [n];

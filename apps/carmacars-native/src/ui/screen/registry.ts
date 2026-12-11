@@ -38,4 +38,17 @@ export function textOf(ns: SNode[] | undefined): string {
   return s.replace(/\s+/g, ' ').trim();
 }
 /** The classes of an element. */
-export const classes = (n: SNode): string[] => (n.t === 'el' && typeof n.a?.className === 'string' ? n.a.className.split(/\s+/).filter(Boolean) : n.t === 'c' && typeof n.p.className === 'string' ? n.p.className.split(/\s+/).filter(Boolean) : []);
+/** The classes of an element, plus its states as the site's CSS reads them ("[aria-current]", "[aria-current=page]";
+ *  scripts/css-native.mjs writes attribute selectors the same way). */
+const STATE_ATTRS = ['aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-state', 'data-tone', 'open', 'checked', 'disabled'] as const;
+export const classes = (n: SNode): string[] => {
+  const raw = n.t === 'el' ? n.a?.className : n.t === 'c' ? n.p.className : undefined;
+  const out = typeof raw === 'string' ? raw.split(/\s+/).filter(Boolean) : [];
+  if (n.t !== 'el' || !n.a) return out;
+  for (const k of STATE_ATTRS) {
+    const v = (n.a as Record<string, unknown>)[k];
+    if (v === undefined || v === null || v === false || v === 'false') continue;
+    out.push(`[${k}]`, `[${k}=${v === true ? 'true' : String(v)}]`);
+  }
+  return out;
+};

@@ -45,7 +45,7 @@ const LINK_IDS = new Set(['components/Link.tsx#default']);
 export function asHost(n: SNode): SNode {
   if (n.t !== 'c' || !LINK_IDS.has(n.c)) return n;
   const a: Record<string, string | number | boolean> = {};
-  for (const k of ['href', 'className', 'id', 'title', 'aria-label', 'data-testid'] as const) { const x = n.p[k]; if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') a[k] = x; }
+  for (const k of ['href', 'className', 'id', 'title', 'aria-label', 'data-testid', 'aria-current'] as const) { const x = n.p[k]; if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') a[k] = x; }
   return { t: 'el', tag: 'a', a, kids: n.kids ?? [] } as SNode;
 }
 
@@ -155,12 +155,21 @@ function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: b
   }
   if (tag === 'p' || tag === 'figcaption' || tag === 'blockquote' || tag === 'address' || tag === 'pre' || tag === 'caption') {
     const tx: TextStyle = { ...(c.includes('small') ? type.small : type.body), ...(c.includes('muted') ? { color: color.muted } : {}), ...(c.includes('pt-kicker') ? type.eyebrow : {}), ...(c.includes('lead') ? type.lead : {}) };
-    if (c.includes('ad-empty')) return <View style={[s.empty, css]}><Text style={[type.body, { color: color.muted, textAlign: 'center' }, textOut(scope.text)]}><Nodes nodes={n.kids} inText /></Text></View>;
+    // the empty state with the site's ::before mark: a round grey disc with a tick (va.css, admin-ui.css), then the words
+    if (c.includes('ad-empty')) return (
+      <View style={[s.empty, css, s.emptyRow]}>
+        <View style={s.emptyMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Svg width={16} height={16} viewBox="0 0 20 20" fill="none" stroke={color.black} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 10.5l3.2 3.2L15 7" /></Svg>
+        </View>
+        <Text style={[type.body, { color: color.muted, flexShrink: 1 }, textOut(scope.text)]}><Nodes nodes={n.kids} inText /></Text>
+      </View>
+    );
     return <View style={[s.p, css]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
   }
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
   const text = hand ? textOut(hand, scope.text) : undefined;
+  if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
   return <View style={css ?? boxStyle(c)}><Nodes nodes={n.kids} text={text} /></View>;
 }
@@ -198,7 +207,9 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
   const [w, setW] = useState(0);
   const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
   const gap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
-  const pad = (typeof flat.paddingLeft === 'number' ? flat.paddingLeft : 0) + (typeof flat.paddingRight === 'number' ? flat.paddingRight : 0);
+  const num = (x: unknown) => (typeof x === 'number' ? x : 0);
+  // the cells share the width inside the padding and the border (a bordered grid of two wrapped to one a row)
+  const pad = num(flat.paddingLeft) + num(flat.paddingRight) + num(flat.borderLeftWidth ?? flat.borderWidth) + num(flat.borderRightWidth ?? flat.borderWidth);
   const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) : undefined;
   const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
   return (
@@ -207,6 +218,26 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
         const span = k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1;
         return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%` }}><Nodes nodes={[k]} /></View>;
       })}
+    </View>
+  );
+}
+
+/** A grid with sized columns ("2.6rem 1fr", "auto 1fr"): rows of cells, a length is that wide, auto is its content's
+ *  width, fr shares what is left. */
+function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'auto'>; style: unknown; kids: SNode[] }) {
+  const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
+  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
+  const rowGap = typeof flat.rowGap === 'number' ? flat.rowGap : 0;
+  const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
+  const rows: SNode[][] = [];
+  for (let i = 0; i < items.length; i += tracks.length) rows.push(items.slice(i, i + tracks.length));
+  return (
+    <View style={[style as ViewStyle, { flexDirection: 'column', flexWrap: 'nowrap', rowGap }]}>
+      {rows.map((r, i) => (
+        <View key={i} style={{ flexDirection: 'row', columnGap: gap, alignItems: (flat.alignItems as ViewStyle['alignItems']) ?? 'stretch' }}>
+          {r.map((k, j) => { const t = tracks[j]; return <View key={j} style={typeof t === 'number' ? { width: t, flexShrink: 0 } : t === 'auto' ? { flexShrink: 0, maxWidth: '60%' } : { flex: 1, minWidth: 0 }}><Nodes nodes={[k]} /></View>; })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -266,6 +297,19 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
+  // only the site's card tables (.ad-table--cards) become cards on a phone; any other table keeps its columns and scrolls
+  // (core.css: a table of three or more columns whose cells carry data-label stacks too)
+  const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
+  if (!classes(n).includes('ad-table--cards') && !labelled) return (
+    <ScrollView horizontal style={{ marginBottom: space.md }} contentContainerStyle={{ flexDirection: 'column' }}>
+      {head.length ? <View style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink }]}>{head.map((h, j) => <View key={j} style={s.tCell}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
+      {rows.map((cs, i) => (
+        <View key={i} style={s.tRow}>
+          {cs.map((cell, j) => <View key={j} style={s.tCell}><Nodes nodes={cell.t === 'el' ? cell.kids : []} /></View>)}
+        </View>
+      ))}
+    </ScrollView>
+  );
   return (
     <View style={{ marginBottom: space.md }}>
       {rows.map((cs, i) => (
@@ -348,6 +392,8 @@ function Img({ n }: { n: SNode }) {
   if (!src) return null;
   const w = Number(a.width) || 0; const h = Number(a.height) || 0;
   const uri = /^https?:\/\//.test(src) ? src : `${siteOf(ctx)}${src}`;
+  // a mark or an icon (the site gives it a small width): its own size, no frame
+  if (w && w <= 160) return <Image source={{ uri }} accessibilityLabel={String(a.alt ?? '')} contentFit="contain" style={{ width: w, height: h || w, marginRight: 6 }} />;
   return <Image source={{ uri }} accessibilityLabel={String(a.alt ?? '')} contentFit="cover" style={{ width: '100%', aspectRatio: w && h ? w / h : 16 / 10, borderRadius: radius.md, marginBottom: space.md, backgroundColor: color.field }} />;
 }
 let SITE = 'https://carmacars.ca';
@@ -410,7 +456,7 @@ function Input({ n }: { n: SNode }) {
   }
   if (kind === 'checkbox') return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? String(a.value ?? 'on') : '')} />;
   return (
-    <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={color.muted} value={f?.value ?? String(a.value ?? '')} editable={!!f}
+    <TextInput accessibilityLabel={label} placeholder={String(a.placeholder ?? label)} placeholderTextColor={color.muted} value={f?.value ?? String(a.value ?? '')} editable={!!f}
       onChangeText={(v) => f?.set(v)} onSubmitEditing={() => f?.submit()} returnKeyType={kind === 'search' ? 'search' : 'done'}
       keyboardType={kind === 'number' ? 'numeric' : kind === 'email' ? 'email-address' : kind === 'tel' ? 'phone-pad' : 'default'}
       autoCapitalize={kind === 'email' || kind === 'search' ? 'none' : 'sentences'} multiline={n.t === 'el' && n.tag === 'textarea'} style={s.input} />
@@ -457,8 +503,18 @@ function drawProps(v: unknown, depth = 0): unknown {
 }
 
 /** The whole page. */
-export function ScreenNodes({ nodes, ctx }: { nodes: SNode[]; ctx: ScreenCtx }) {
-  return <ScreenProvider ctx={ctx}><Nodes nodes={nodes} /></ScreenProvider>;
+/** The page's own background (the portal frame's .ad is grey): the first element near the top that sets one. */
+function pageBackground(nodes: SNode[], depth = 0): string | undefined {
+  for (const n of nodes) {
+    if (n.t === 'el') { const bg = matchCss(n.tag, classes(n)).v.backgroundColor; if (typeof bg === 'string') return bg; }
+    if (depth < 3 && (n.t === 'el' || n.t === 'c') && n.kids?.length) { const bg = pageBackground(n.kids, depth + 1); if (bg) return bg; }
+  }
+  return undefined;
+}
+/** A page drawn edge to edge: the site's own frame gives the gutters, and its background fills the screen to the bottom. */
+export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx: ScreenCtx; /** the whole page (fills the screen) */ page?: boolean }) {
+  const bg = useMemo(() => (page ? pageBackground(nodes) : undefined), [nodes, page]);
+  return <ScreenProvider ctx={ctx}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
 }
 export { Notice };
 
@@ -476,8 +532,12 @@ const s = StyleSheet.create({
   tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
   note: { borderRadius: radius.md, padding: space.md, backgroundColor: color.field, marginBottom: space.md },
   empty: { padding: space.lg, alignItems: 'center' },
+  emptyRow: { flexDirection: 'row', gap: space.md },
+  emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
   rowCard: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  tCell: { width: 150, paddingVertical: space.sm, paddingRight: space.md },
   cell: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 4, alignItems: 'flex-start' },
   cellLabel: { flexShrink: 0, maxWidth: '45%' },
   details: { borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md, marginBottom: space.md },

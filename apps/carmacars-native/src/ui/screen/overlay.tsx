@@ -1,6 +1,7 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ClientComp } from '@/ui/clients/types';
+import { activity } from './activity';
 
 // REQ-844: parts the website keeps fixed on screen (the phone dock, minimized calls) draw above the page, outside its
 // scroll view. A page host collects them; a part outside any host draws in place.
@@ -16,7 +17,7 @@ export function OverlayHost({ children }: { children: ReactNode }) {
   }), []);
   return (
     <Host.Provider value={put}>
-      <View style={s.fill}>
+      <View style={s.fill} onStartShouldSetResponderCapture={() => { activity.bump(); return false; }}>
         {children}
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           {Object.entries(parts).map(([k, n]) => <Fragment key={k}>{n}</Fragment>)}
