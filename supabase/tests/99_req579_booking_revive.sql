@@ -103,3 +103,15 @@ select test.eq('a refused payment leaves the booking expired', test.st('r579D'),
 -- ---------------------------------------------------------------- 6. the connector tool
 select test.eq('the connector tool revive_booking is the door action', app.api_action('revive_booking') ->> 'name', 'booking_revive');
 
+
+-- ---------------------------------------------------------------- REQ-860 (6370): revive in silence
+select test.r579_expired('r860A', 'riley.silent@example.test', interval '30 days', '(289) 555-0860');
+update bookings set pickup_at = now() - interval '9 days', return_at = now() - interval '6 days' where id = test.b('r860A');
+create temp table rv860 as select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', (select booking_number from bookings where id = test.b('r860A')),
+  'reason', 'Paid and returned; revived in silence', 'silent', true, 'signature_override_reason', 'Renter already had the car')) r;
+select test.eq('silent revive: the booking is marked do not email and silent comes back', (select do_not_email::text from bookings where id = test.b('r860A')) || '/' || (select r ->> 'silent' from rv860), 'true/true');
+select test.eq('silent revive: the history says the signature is overridden',
+  (select count(*) from booking_events where booking_id = test.b('r860A') and note like '%Revived in silence%signature is overridden%'), 1::bigint);
+select test.eq('silent revive: no renter notice queued',
+  (select count(*) from notification_outbox where booking_id = test.b('r860A') and status in ('queued', 'delayed', 'sent')), 0::bigint);
+select test.eq('silent revive: no agreement made by the auto job', app.booking_needs_agreement((select b from bookings b where id = test.b('r860A')))::text, 'false');
