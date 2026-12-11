@@ -462,7 +462,7 @@ const RAW: string[] = [
 '[[".car-drive__ghost"],{"opacity":0},{}]',
 '[[".car-drive--mirror"],{"$set":{"--dir":"-1"}},{}]',
 '[[".car-drive--photo"],{"backgroundColor":"#F0F0F0"},{}]',
-'[[".car-actions"],{"$flex":true,"flexWrap":"wrap","rowGap":8,"columnGap":8,"marginTop":10},{}]',
+'[[".car-actions"],{"position":"relative","$flex":true,"flexWrap":"wrap","rowGap":8,"columnGap":8,"marginTop":10},{}]',
 '[[".car-actions__btn"],{"$flex":true,"alignItems":"center","rowGap":6,"columnGap":6,"minHeight":40,"paddingTop":0,"paddingRight":14,"paddingBottom":0,"paddingLeft":14,"borderWidth":1,"borderStyle":"solid","borderColor":"#E2E2E2","borderRadius":999,"backgroundColor":"#FFFFFF"},{"color":"#000000","fontFamily":"inter-600"}]',
 '[[".car-actions__note"],{"flexBasis":"100%","marginTop":0,"marginRight":0,"marginBottom":0,"marginLeft":0},{}]',
 '[[".lists-bar"],{"backgroundColor":"#FFFFFF","borderTopWidth":1,"borderTopColor":"#E2E2E2","paddingTop":10,"paddingRight":0,"paddingBottom":10,"paddingLeft":0},{}]',

@@ -19,8 +19,9 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
   const leads = useLeads();
   const [pending, setPending] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
-  const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | null>(null);
+  const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | 'reply' | null>(null);
   const [note, setNote] = useState('');
+  const [reply, setReply] = useState('Thanks for writing to CarmaCars. ');
   const [to, setTo] = useState('');
   const c = claimWords(lead.claim);
   const h = holdWords(lead.hold);
@@ -35,7 +36,7 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
     const r = await leads.lead(action, { lead: lead.id, ...p });
     setPending(null);
     setMsg(r.ok ? (ok ? { ok: true, text: ok } : null) : { ok: false, text: r.message });
-    if (r.ok) { setPanel(null); setNote(''); ctx.reload(); }
+    if (r.ok) { setPanel(null); setNote(''); setReply('Thanks for writing to CarmaCars. '); ctx.reload(); }
   };
   // the contact is logged beside the call, text or email
   const log = (channel: 'call' | 'text' | 'email') => { void leads.lead('lead_contact', { lead: lead.id, channel }).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.message }); else ctx.reload(); }); };
@@ -62,6 +63,7 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
           {links.email ? (h.locked && !admin ? off('Email', 'lead-email', 'ghost')
             : <Button label="Email" variant="ghost" onPress={() => { if (!blocked) log('email'); void Linking.openURL(links.email!).catch(() => undefined); }} testID="lead-email" />) : null}
         </>)}
+        {lead.email && !closed ? <Button label="Quick reply" variant="ghost" disabled={!!pending || blocked || (h.locked && !admin)} hint={why ?? undefined} onPress={() => setPanel(panel === 'reply' ? null : 'reply')} testID="lead-quick-reply" /> : null}
         {!compact ? <Button label="Note" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'note' ? null : 'note')} testID="lead-note" /> : null}
         {!closed ? <Button label="Mark handled" variant="outline" busy={busy('lead_handled')} disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => void run('lead_handled', {}, 'Marked handled.')} testID="lead-handled" /> : null}
         {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' ? <Button label="Open again" variant="outline" busy={busy('lead_handled')} disabled={!!pending} onPress={() => void run('lead_handled', { undo: true }, 'Open again.')} /> : null}
@@ -76,6 +78,11 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
       {panel === 'note' ? (<View>
         <Field label="Note" value={note} onChangeText={setNote} multiline maxLength={1000} />
         <Button label="Save note" busy={busy('lead_contact')} disabled={!note.trim()} onPress={() => void run('lead_contact', { channel: 'note', note }, 'Note saved.')} />
+      </View>) : null}
+      {panel === 'reply' ? (<View>
+        <Field label="Reply by email" value={reply} onChangeText={setReply} multiline maxLength={3000} />
+        <Small>Do not put a phone number or an email address in it. The customer can reply to the email.</Small>
+        <Button label="Send reply" busy={busy('lead_reply')} disabled={reply.trim().length < 2} onPress={() => void run('lead_reply', { body: reply }, 'Sent. The reply is on the lead.')} testID="lead-reply-send" />
       </View>) : null}
       {panel === 'outcome' ? <OutcomeForm pending={busy('lead_outcome')} onSave={(p) => void run('lead_outcome', p, 'Saved.')} /> : null}
       {panel === 'reassign' ? (<View>
