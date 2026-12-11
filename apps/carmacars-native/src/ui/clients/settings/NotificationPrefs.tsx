@@ -32,7 +32,10 @@ function Row({ t, s, busy, onSwitch, idp }: { t: PrefType; s: PrefState; busy: S
   );
 }
 
-export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: string }; idp?: string }> = ({ p }) => {
+// The referral partner's page saves with the id and key of its link (savePartnerNotifyPref); the link is the page's path.
+const partnerOf = (path: string) => /^\/partners\/portal\/([0-9a-f-]{36})\/([^/?#]+)/.exec(path);
+
+export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: string }; idp?: string }> = ({ p, ctx }) => {
   const idp = p.idp ?? 'np';
   const { fn } = useCall();
   const [s, setS] = useState<PrefState>(p.initial);
@@ -43,7 +46,9 @@ export const NotificationPrefs: ClientComp<{ initial: PrefState & { user_id?: st
     setS((cur) => applyChange(cur, change));
     setBusy((b) => new Set(b).add(key));
     setMsg(null);
-    const r = await fn<PrefState>('settings.saveNotifyPref', { user: p.initial.user_id ?? null, portal: p.initial.portal, change });
+    const pl = p.idp === 'np-partner' ? partnerOf(ctx.path) : null;
+    const r = pl ? await fn<PrefState>('settings.savePartnerNotifyPref', { id: pl[1], key: decodeURIComponent(pl[2]!), change })
+      : await fn<PrefState>('settings.saveNotifyPref', { user: p.initial.user_id ?? null, portal: p.initial.portal, change });
     setBusy((b) => { const n = new Set(b); n.delete(key); return n; });
     if (r.ok) { saved.current = r.data; setS(r.data); setMsg({ ok: true, text: done }); } else { setS(saved.current); setMsg({ ok: false, text: r.message }); }
   };

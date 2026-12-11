@@ -1,5 +1,8 @@
 // Small shared parts of the people area's native components (the website's select, details, radio group and message line).
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
+import { useApp } from '@/app-state';
+import { cacheFile } from '../claims/_ui';
 import { Pressable, Text, View } from 'react-native';
 import { Appear, Chip, Notice, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
@@ -58,3 +61,46 @@ export function usePeopleFn() {
   return <T = unknown>(name: string, p: Record<string, unknown> = {}): Promise<ActResult<T>> => act<T>('fn', `people.${name}`, p);
 }
 export const failText = (r: { ok: boolean; message?: string } | undefined): string => (r && !r.ok ? r.message ?? 'Something went wrong. Please try again.' : '');
+
+/** A file the person picked on the phone (a PDF), sent as it is: by its address, never read into memory here. */
+export interface Picked { uri: string; name: string; type: string; size: number }
+/** The website's file input for a PDF: null when cancelled, a sentence when it is too large. */
+export async function pickPdf(maxBytes: number, tooLarge: string): Promise<Picked | null | string> {
+  const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf'], copyToCacheDirectory: true, multiple: false });
+  const a = r.canceled ? null : r.assets[0];
+  if (!a) return null;
+  if (a.size && a.size > maxBytes) return tooLarge;
+  return { uri: a.uri, name: a.name, type: a.mimeType ?? 'application/pdf', size: a.size ?? 0 };
+}
+
+/** A named action of this area with a picked file: the form goes to portal.upload, the file arrives as p.file. */
+export function usePeopleUpload() {
+  const { api } = useApp();
+  return async <T = unknown>(name: string, p: Record<string, unknown>, file: Picked): Promise<ActResult<T>> => {
+    try {
+      return (await api.upload('portal.upload', {}, { uri: file.uri, name: file.name, type: file.type }, { action: `people.${name}`, p: JSON.stringify(p) })) as unknown as ActResult<T>;
+    } catch { return { ok: false, code: 'network', message: 'That did not work. Check the connection and try again.' }; }
+  };
+}
+
+/** A PDF the website opens from one of its own addresses, kept as a file on the phone for react-native-pdf. */
+export function usePdfFile(path: string | null) {
+  const fn = usePeopleFn();
+  const [uri, setUri] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    setUri(null); setErr(null);
+    void fn<{ b64: string }>('pdfFile', { path }).then(async (r) => {
+      if (!live) return;
+      if (!r.ok) { setErr(r.message); return; }
+      const u = await cacheFile({ name: 'document.pdf', b64: r.data.b64 });
+      if (live) setUri(u);
+    }).catch(() => { if (live) setErr('The PDF could not be opened.'); });
+    return () => { live = false; };
+  }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { uri, err };
+}
+/** The text of each page as pdf.js reads it (web PdfLayoutEditor and PartnerFields), and a scan's pages as JPEGs. */
+export interface PdfText { numPages: number; pages: Array<{ page: number; width: number; height: number; items: Array<{ str?: string; transform?: number[]; width?: number; height?: number }> }>; scans: Array<string | null> | null }

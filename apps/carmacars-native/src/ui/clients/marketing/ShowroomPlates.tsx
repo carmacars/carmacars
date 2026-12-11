@@ -2,11 +2,10 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useAct } from '../act';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Appear, Busy, Button, Small } from '@/ui/kit';
-import { MsgNotice, Pick, fileOf, pickPhoto, usePhotoUrl, useStaff, useStaffRead, type Msg } from './_ui';
+import { MsgNotice, Pick, pickPhoto, usePhotoUrl, useSend, useStaff, useStaffRead, type Msg } from './_ui';
 
 // Release 47 (2900): the showroom background plates of the generated listing views (Settings > Program, Admin). One empty
 // showroom per angle family: front, side, rear. Made once by Gemini; an Admin can replace them with a real photo of a showroom.
@@ -17,7 +16,7 @@ const FAMILY_LABEL: Record<Family, string> = { front: 'Front three-quarter and f
 
 export const ShowroomPlates: ClientComp = () => {
   const staff = useStaff();
-  const act = useAct();
+  const send = useSend();
   const url = usePhotoUrl();
   const { d: data, reload } = useStaffRead<PlatesData>('photo_r48_plates');
   const [scene, setScene] = useState('');
@@ -35,7 +34,7 @@ export const ShowroomPlates: ClientComp = () => {
     if (!f) { setMsg({ ok: false, text: 'Choose the photo.' }); return; }
     if ('problem' in f) { setMsg({ ok: false, text: f.problem }); return; }
     setPending(true);
-    const r = await act('fn', 'marketing.uploadR48Plate', { family, scene, file: fileOf(f) });
+    const r = await send('marketing.uploadR48Plate', { family, scene }, { file: f });
     setPending(false);
     done(r.ok ? r : { ok: false, message: r.message }, 'Background photo uploaded: new views use it.');
   };

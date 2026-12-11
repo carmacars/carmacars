@@ -90,7 +90,7 @@ export const BusinessListings: ClientComp<{ nap: Array<[string, string]>; listin
   const { pending, res, run } = useRun(ctx.reload);
   const [urls, setUrls] = useState<Record<string, string>>(Object.fromEntries(PLATFORMS.map(([k]) => [k, p.listings[k]?.url ?? ''])));
   const [done, setDone] = useState<Record<string, boolean>>(Object.fromEntries(PLATFORMS.map(([k]) => [k, !!p.listings[k]?.done])));
-  const [copied, copy] = useCopy();
+  const [, copy, copiedKey] = useCopy();
   return (
     <View testID="business-listings">
       <P>Use exactly the same name, address and phone everywhere. Search engines compare them across the web, and a difference (a suite written another way, an old phone number) weakens the local listing. Paste these:</P>
@@ -98,7 +98,7 @@ export const BusinessListings: ClientComp<{ nap: Array<[string, string]>; listin
         <Card key={k}>
           <H3>{k}</H3>
           <Text selectable style={type.body}>{v || 'Not set: fill it in above'}</Text>
-          {v ? <Button label={copied ? 'Copied' : 'Copy'} variant="ghost" onPress={() => copy(v)} /> : null}
+          {v ? <Button label={copiedKey === k ? 'Copied' : 'Copy'} variant="ghost" onPress={() => copy(v, k)} /> : null}
         </Card>
       ))}
       {PLATFORMS.map(([k, label, href]) => (

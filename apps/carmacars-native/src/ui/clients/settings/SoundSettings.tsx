@@ -1,7 +1,7 @@
 // Mirrors web/src/features/sounds/SoundSettings.tsx
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { Button, Card, Check, H3, Row, Small } from '@/ui/kit';
 import { getFlag, setFlag } from '@/native';
 import type { ClientComp } from '../types';
@@ -10,9 +10,11 @@ type Kind = 'chat' | 'lead' | 'alert' | 'visitor';
 interface Prefs { on: boolean; off: Kind[] }
 const KINDS: readonly Kind[] = ['chat', 'lead', 'alert', 'visitor'];
 const KIND_LABEL: Record<Kind, string> = { chat: 'A new live chat message', lead: 'A new lead', alert: 'A new notification', visitor: 'A new website visitor' };
+// The website's four sounds (features/sounds/sounds.ts TONES) rendered to files.
+const FILE: Record<Kind, number> = { chat: require('../../../../assets/sounds/chat.wav'), lead: require('../../../../assets/sounds/lead.wav'), alert: require('../../../../assets/sounds/alert.wav'), visitor: require('../../../../assets/sounds/visitor.wav') };
 const keyOf = (userId: string) => `sounds.${userId}`;
 
-// Kept on this phone. The app has no audio package yet, so "Hear it" gives the phone's own alert haptic (see the report).
+// Kept on this phone. "Hear it" plays the same sound the website plays.
 export const SoundSettings: ClientComp<{ userId: string }> = ({ p }) => {
   const [prefs, setP] = useState<Prefs | null>(null);
   useEffect(() => {
@@ -21,7 +23,13 @@ export const SoundSettings: ClientComp<{ userId: string }> = ({ p }) => {
     });
   }, [p.userId]);
   const set = (next: Prefs) => { setP(next); void setFlag(keyOf(p.userId), JSON.stringify(next)); };
-  const hear = () => { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined); };
+  const hear = (k: Kind) => {
+    void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined).then(() => {
+      const pl = createAudioPlayer(FILE[k]);
+      pl.addListener('playbackStatusUpdate', (st) => { if (st.didJustFinish) pl.remove(); });
+      pl.play();
+    }).catch(() => undefined);
+  };
   return (
     <Card testID="sound-settings">
       <H3>Sounds in this browser</H3>
@@ -31,7 +39,7 @@ export const SoundSettings: ClientComp<{ userId: string }> = ({ p }) => {
         <View key={k}>
           <Row>
             <View style={{ flex: 1 }}><Check label={KIND_LABEL[k]} on={prefs ? !prefs.off.includes(k) : true} onChange={(on) => { if (prefs && prefs.on) set({ ...prefs, off: on ? prefs.off.filter((x) => x !== k) : [...prefs.off, k] }); }} testID={`sound-kind-${k}`} /></View>
-            <Button label="Hear it" variant="ghost" onPress={hear} testID={`sound-hear-${k}`} />
+            <Button label="Hear it" variant="ghost" onPress={() => hear(k)} testID={`sound-hear-${k}`} />
           </Row>
         </View>
       ))}

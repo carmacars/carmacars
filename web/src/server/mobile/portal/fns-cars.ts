@@ -1,7 +1,6 @@
 import 'server-only';
 import type { PortalFn } from './fns';
-import { fileOf, formOf as form, type Upload } from './form';
-const file = (f: unknown) => fileOf(f as Upload);
+import { fileOf as file, formOf as form } from './form';
 
 // REQ-842 slice 2: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
 // A file from the app comes as { name, type, b64 } and is made a File again; a website route the web component fetches is

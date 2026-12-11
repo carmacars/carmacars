@@ -1,14 +1,16 @@
-// Mirrors features/guides/GuideEditor.tsx: publish, the chapters, the Markdown editor with version history, screenshots and the PDF.
-// The rendered preview needs the website's Markdown renderer (HTML): the app shows the text and the renderer's checks only
-// through Save. Choosing a PDF file needs expo-document-picker, which the app does not have.
-import { useState } from 'react';
+// Mirrors features/guides/GuideEditor.tsx: publish, the chapters, the Markdown editor with the preview the readers will see
+// (the website's own renderer, features/guides/markdown.ts, drawn natively in GuideMarkdown.tsx), version history,
+// screenshots and the stored PDF (picked on the phone, sent through portal.upload).
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
-import { Badge, Button, Card, Check, Field, H3, Notice, Row, Small } from '@/ui/kit';
+import { Button, Card, Check, Field, H3, Notice, Row, Small } from '@/ui/kit';
 import { color, radius, space, type } from '@/theme';
 import { fileBlob, photoProblem, takePhoto } from '@/native';
 import type { ClientComp } from '../types';
-import { Choice, Disclosure, MsgLine, failText, useBusy, usePeopleFn, type Msg } from './bits';
+import { Choice, Disclosure, MsgLine, failText, pickPdf, useBusy, usePeopleFn, usePeopleUpload, type Msg } from './bits';
+import { GuideBlocks } from './GuideMarkdown';
+import { render } from '../../../../../../web/src/features/guides/markdown.ts';
 import { whenToronto } from './rules';
 
 interface EditorSection { id: string; kind: 'start' | 'chapter' | 'reference'; slug: string; sort_order: number; title: string; blurb: string | null; body_md: string; is_hidden: boolean; draft_version: number; published_version: number | null; published_at: string | null; changed: boolean; updated_at: string; updated_by_name: string | null;
@@ -71,7 +73,7 @@ export const GuideEditor: ClientComp<{ g: EditorGuide; portal: string; initial: 
         ? <SectionForm key="new" portal={portal} section={null} after={g.sections.filter((s) => s.kind !== 'reference').at(-1)?.id ?? null} onSaved={(id) => { setSel(id); ctx.reload(); }} />
         : cur ? <SectionForm key={`${cur.id}:${cur.draft_version}`} portal={portal} section={cur} onSaved={ctx.reload} onDeleted={() => { setSel(g.sections[0]?.id ?? 'new'); ctx.reload(); }} /> : null}
       <ImageTools portal={portal} images={g.images} sections={g.sections} reload={ctx.reload} />
-      <PdfCard g={g} />
+      <PdfCard portal={portal} g={g} reload={ctx.reload} />
       <Card>
         <H3>How to write it</H3>
         {HELP.map(([k, v]) => <View key={k} style={{ marginBottom: space.xs }}><Text style={[type.small, { fontFamily: 'inter-600' }]}>{k}</Text><Small>{v}</Small></View>)}
@@ -88,6 +90,8 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
   const [body, setBody] = useState(section?.body_md ?? '');
   const [hidden, setHidden] = useState(section?.is_hidden ?? false);
   const [save, setSave] = useState<{ ok: boolean; text: string } | null>(null);
+  const [preview, setPreview] = useState(true);
+  const out = useMemo(() => render(body, { idPrefix: section?.slug ?? 'new' }), [body, section?.slug]);
   const dirty = !section || title !== section.title || (blurb || '') !== (section.blurb || '') || body !== section.body_md || hidden !== section.is_hidden;
   const doSave = () => void run(async () => {
     const r = await fn<{ id: string }>('saveGuideSection', { id: section?.id, portal, kind: section?.kind ?? 'chapter', title, blurb, body_md: body, is_hidden: hidden, after: after ?? undefined });
@@ -110,10 +114,18 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
       <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} testID="guide-title" />
       <Field label="Line in the contents (optional)" value={blurb} onChangeText={setBlurb} maxLength={300} />
       <Field label="Text" value={body} onChangeText={setBody} multiline spellCheck style={{ minHeight: 320, fontFamily: 'Courier' }} testID="guide-body" />
+      {out.warnings.length > 0 ? <View accessibilityRole="alert">{out.warnings.map((w) => <Small key={w} style={{ color: color.red }}>{w}</Small>)}</View> : null}
       <Check label="Hidden (not in the published guide)" on={hidden} onChange={setHidden} />
       <MsgLine m={save} />
       <Button label={busy ? 'Saving' : 'Save the draft'} onPress={doSave} busy={busy} disabled={!dirty} hint={!dirty ? 'Edit the guide text first' : undefined} testID="guide-save" />
+      <Button label={preview ? 'Hide the preview' : 'Show the preview'} variant="ghost" onPress={() => setPreview(!preview)} />
       {section && !section.published_at && section.kind === 'chapter' ? <Button label="Delete" variant="ghost" onPress={del} disabled={busy} /> : null}
+      {preview ? (
+        <View testID="guide-preview" accessibilityLabel="Preview" style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: color.quiet, padding: space.md, marginVertical: space.md }}>
+          <Text style={[type.eyebrow, { marginBottom: space.xs }]}>Preview</Text>
+          <Text style={[type.h2, { marginTop: 0, marginBottom: space.sm }]}>{title || 'Untitled'}</Text>
+          <GuideBlocks md={body} />
+        </View>) : null}
       {section && section.history.length > 0 ? (
         <Disclosure title={`Earlier versions (${section.history.length})`}>
           {section.history.map((h) => (
@@ -162,14 +174,27 @@ function ImageTools({ portal, images, sections, reload }: { portal: string; imag
   );
 }
 
-function PdfCard({ g }: { g: EditorGuide }) {
+function PdfCard({ portal, g, reload }: { portal: string; g: EditorGuide; reload: () => void }) {
+  const up = usePeopleUpload();
+  const { busy, run } = useBusy();
+  const [res, setRes] = useState<Msg>(null);
+  const store = () => void run(async () => {
+    setRes(null);
+    const f = await pickPdf(15 * 1024 * 1024, 'The PDF must be under 15 MB.');
+    if (!f) return;
+    if (typeof f === 'string') { setRes({ ok: false, text: f }); return; }
+    const r = await up('uploadGuidePdf', { portal, version: String(g.version) }, f);
+    if (!r.ok) { setRes({ ok: false, text: r.message }); return; }
+    setRes({ ok: true, text: 'Stored. The guide now offers this PDF.' }); reload();
+  });
   const stale = g.pdf && g.published_at && new Date(g.published_at) > new Date(g.pdf.generated_at);
   return (
     <Card>
       <H3>PDF</H3>
       <View testID="guide-pdf-status"><Small>{g.pdf ? `The stored PDF is from ${when(g.pdf.generated_at)} (${g.pdf.source === 'committed' ? 'the October 2026 edition' : g.pdf.source === 'generated' ? `printed from version ${g.pdf.guide_version}` : 'uploaded by an Admin'}, ${(g.pdf.bytes / 1e6).toFixed(1)} MB).${stale ? ' The published guide is newer: the guide page says so and offers "Print or save as PDF".' : ''}` : 'No PDF is stored for this guide yet.'}</Small></View>
-      <Small style={{ marginVertical: space.sm }}>To store a PDF of the guide as it is now, run the guides-pdf workflow on GitHub, or open the guide, use "Print or save as PDF" and upload the file on the website.</Small>
-      <Badge label="Upload on the website" tone="muted" />
+      <Small style={{ marginVertical: space.sm }}>To store a PDF of the guide as it is now, run the guides-pdf workflow on GitHub, or open the guide, use "Print or save as PDF" and upload the file here.</Small>
+      <Button label={busy ? 'Uploading' : 'Store this PDF'} variant="ghost" busy={busy} onPress={store} />
+      <MsgLine m={res} />
     </Card>
   );
 }

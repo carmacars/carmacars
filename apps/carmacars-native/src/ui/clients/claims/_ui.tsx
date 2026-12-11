@@ -1,12 +1,16 @@
 // Shared pieces of the claims counterparts: portal calls, status lines, chips for selects, disclosures, photo picking.
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
 import { WhenField } from '@/ui/inputs';
 import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import Pdf from 'react-native-pdf';
+import ReactNativeBlobUtil from 'react-native-blob-util';
 import { type ActKind, type ActResult } from '@/api/portal';
 import { useAct } from '../act';
 import { color, space, type } from '@/theme';
-import { Appear, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
+import { Appear, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
 
 export type Say = { ok: boolean; text: string } | null;
 /** A file as the app sends it to a named action (base64 in a JSON body; the action makes the form). */
@@ -58,7 +62,7 @@ export const Why = ({ why }: { why: string | null | false | undefined }) => (why
 
 export const Switch = ({ label, on, onChange, testID }: { label: string; on: boolean; onChange: (v: boolean) => void; testID?: string }) => <Check label={label} on={on} onChange={onChange} testID={testID} />;
 
-/** A photo from the camera or the library, as a file to send. Documents (PDF, CSV) need a document picker the app does not have yet. */
+/** A photo from the camera or the library, as a file to send. */
 export async function pickPics(o: { camera?: boolean; multiple?: boolean; max?: number; quality?: number } = {}): Promise<Pic[]> {
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: o.quality ?? 0.7, allowsMultipleSelection: !!o.multiple && !o.camera, selectionLimit: o.max ?? 1 };
   if (o.camera) {
@@ -75,11 +79,69 @@ export const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 
 export const centsOf = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return /^\d+(\.\d{0,2})?$/.test(t) ? Math.round(Number(t) * 100) : null; };
 export const sayOf = (r: ActResult<unknown>, ok: string): Say => (r.ok ? { ok: true, text: ok } : { ok: false, text: r.message });
 
-export const NO_DOCUMENT_PICKER = 'Choosing a PDF or CSV file needs the document picker (expo-document-picker), which the app does not have yet. Use a photo, or paste the text.';
+
+export const MAX_FILE = 15 * 1024 * 1024;
+/** A file of the phone (PDF, CSV, photo) chosen with the document picker, as a file to send. null when cancelled; a text when it is refused. */
+export async function pickDoc(types: string[]): Promise<Pic | null | string> {
+  const r = await DocumentPicker.getDocumentAsync({ type: types, copyToCacheDirectory: true, multiple: false });
+  if (r.canceled || !r.assets[0]) return null;
+  const a = r.assets[0];
+  if (a.size && a.size > MAX_FILE) return 'That file is over 15 MB.';
+  const b64 = await FileSystem.readAsStringAsync(a.uri, { encoding: 'base64' });
+  return { name: a.name, type: a.mimeType ?? (/\.pdf$/i.test(a.name) ? 'application/pdf' : /\.csv$/i.test(a.name) ? 'text/csv' : 'application/octet-stream'), b64, uri: a.uri };
+}
+export const textOf = (b64: string) => decodeURIComponent(escape(atob(b64)));
+
+/** The file's bytes written to the phone's cache, for the viewer and the share sheet. */
+export async function cacheFile(f: { name: string; b64: string }): Promise<string> {
+  const uri = `${FileSystem.cacheDirectory ?? ''}${Date.now()}-${f.name.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+  await FileSystem.writeAsStringAsync(uri, f.b64, { encoding: 'base64' });
+  return uri;
+}
+/** Shares or opens a stored file with the phone's other apps (print, save, mail). */
+export async function shareFile(uri: string, type: string) {
+  if (Platform.OS === 'android') await ReactNativeBlobUtil.android.actionViewIntent(uri.replace(/^file:\/\//, ''), type);
+  else await Share.share({ url: uri });
+}
+
+/** A PDF or a photo drawn in the app with a Share button: the website's link that opens or downloads a file. */
+export function FileView({ uri, type, name, onClose }: { uri: string; type: string; name: string; onClose: () => void }) {
+  const isPdf = type === 'application/pdf' || /\.pdf$/i.test(name);
+  const [bad, setBad] = useState(false);
+  return (
+    <Modal visible animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: color.white, paddingTop: space.xl }}>
+        <View style={{ padding: space.md }}>
+          <Small style={{ marginBottom: space.sm }}>{name}</Small>
+          <Button variant="outline" label="Share or save" onPress={() => void shareFile(uri, type)} />
+          <Button variant="ghost" label="Close" onPress={onClose} />
+        </View>
+        {bad ? <Notice tone="bad">This file could not be drawn.</Notice>
+          : isPdf ? <Pdf source={{ uri }} style={{ flex: 1 }} fitPolicy={0} onError={() => setBad(true)} />
+          : <ImageFill uri={uri} />}
+      </View>
+    </Modal>
+  );
+}
+const ImageFill = ({ uri }: { uri: string }) => <Image source={{ uri }} style={{ flex: 1 }} resizeMode="contain" />;
+/** Fetches a file the website serves from a signed-in route (the app has no cookie) and opens it in the app. */
+export function useFileView() {
+  const { fn } = useCall();
+  const [file, setFile] = useState<{ uri: string; type: string; name: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const open = async (path: string) => {
+    setErr(null);
+    const r = await fn<{ name: string; type: string; b64: string }>('claims.fetchFile', { path });
+    if (!r.ok) { setErr(r.message); return; }
+    setFile({ uri: await cacheFile(r.data), type: r.data.type, name: r.data.name });
+  };
+  const node = <>{file ? <FileView {...file} onClose={() => setFile(null)} /> : null}{err ? <Status s={{ ok: false, text: err }} /> : null}</>;
+  return { open, node };
+}
 /** One answer of the vision model, as the website's askVision gives it (the app goes through a named action, not /api/staff/vision). */
 export type Vision = { ok: true; model: string; neurons: number; data: unknown } | { ok: false; message: string; reason?: string };
-export async function askVision(fn: (name: string, p: Record<string, unknown>) => Promise<ActResult<unknown>>, purpose: 'toll_read' | 'receipt_read', b64: string): Promise<Vision> {
-  const r = await fn('claims.vision', { purpose, image: `data:image/jpeg;base64,${b64}` });
+export async function askVision(fn: (name: string, p: Record<string, unknown>) => Promise<ActResult<unknown>>, purpose: 'toll_read' | 'receipt_read', b64: string, mime = 'image/jpeg'): Promise<Vision> {
+  const r = await fn('claims.vision', { purpose, image: `data:${mime};base64,${b64}` });
   if (!r.ok) return { ok: false, message: r.message };
   return (r.data as Vision | null) ?? { ok: false, message: 'The server did not answer. Try again in a minute.' };
 }

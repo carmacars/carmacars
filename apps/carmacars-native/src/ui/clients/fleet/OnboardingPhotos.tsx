@@ -1,13 +1,13 @@
 // Mirrors web/src/features/onboarding/OnboardingPhotos.tsx: the ownership permit, insurance and lender photos of each car.
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { useAct } from '../act';
+import { useAct } from './act';
 import { color, space, type } from '@/theme';
 import { Badge, Button, Card, Field, H2, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import type { Viewer } from './web';
 import { Small, Disclose, Select } from './parts';
-import { pickPhotos, useFleetUpload } from './upload';
+import { pickPhotoOrPdf, prepareFile, useFleetUpload } from './upload';
 
 interface PhotoRow { id: string; vehicle_id: string; vehicle_name: string; kind: string; label: string; mime: string | null; created_at: string;
   uploaded_by: 'owner' | 'carmacars' | null; review_status: 'waiting' | 'approved' | 'rejected'; reviewed_at: string | null; review_note: string | null; replaces: string | null }
@@ -34,10 +34,12 @@ function Photo({ p, ownerId, viewer, refresh, view, say, reload, open }: { p: Ph
     done(d.ok, d.ok ? okText : d.message ?? 'That did not work.');
   };
   const replace = async () => {
-    const got = await pickPhotos({});
+    const got = await pickPhotoOrPdf();
     if (!got.ok) { if (got.message) setMsg({ ok: false, text: got.message }); return; }
     setPending(true);
-    const r = await send<{ back_to_review?: boolean }>('onboarding_photo_replace', got.files[0]!, { document_id: p.id, owner_id: ownerId, paths: JSON.stringify(refresh) });
+    const file = await prepareFile(got.files[0]!, 2400).catch(() => null);
+    if (!file) { setPending(false); done(false, 'The upload did not finish. Try again.'); return; }
+    const r = await send<{ back_to_review?: boolean }>('onboarding_photo_replace', file, { document_id: p.id, owner_id: ownerId, paths: JSON.stringify(refresh) });
     setPending(false);
     if (r.ok) { say(r.data.back_to_review ? 'Replaced. It was approved, so it is checked again.' : 'Replaced. It waits for the check.'); reload(); } else done(false, r.message);
   };
@@ -77,10 +79,12 @@ function AddPhoto({ cars, refresh, ownerId, reload }: { cars: Array<{ vehicle_id
   const [msg, setMsg] = useState<Msg>(null);
   if (!cars.length) return null;
   const add = async () => {
-    const got = await pickPhotos({});
+    const got = await pickPhotoOrPdf();
     if (!got.ok) { if (got.message) setMsg({ ok: false, text: got.message }); return; }
     setPending(true);
-    const r = await send('onboarding_photo_add', got.files[0]!, { vehicle_id: car, owner_id: ownerId, kind, paths: JSON.stringify(refresh) });
+    const file = await prepareFile(got.files[0]!, 2400).catch(() => null);
+    if (!file) { setPending(false); setMsg({ ok: false, text: 'The upload did not finish. Try again.' }); return; }
+    const r = await send('onboarding_photo_add', file, { vehicle_id: car, owner_id: ownerId, kind, paths: JSON.stringify(refresh) });
     setPending(false);
     setMsg({ ok: r.ok, text: r.ok ? 'Added. It waits for the check.' : r.message }); if (r.ok) reload();
   };

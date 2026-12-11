@@ -6,6 +6,7 @@ import { color, radius, space, TOUCH, type } from '@/theme';
 import { Button, Field, Notice, Small, Wrap } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp, ClientCtx } from '../types';
+import { placeCall } from '../sphone/voice';
 import { callView, checkMyNumber, e164, prettyNumber, QUO_WEB, quoDial, quoMessage, sendProblem, type CallAnswer, type CallView } from './rules';
 import { Sheet } from './parts';
 
@@ -13,7 +14,8 @@ import { Sheet } from './parts';
 // website's buttons call (/api/staff/phone, here through portal fns common.phoneRead and common.phonePost).
 // Text opens the composer that sends from the CarmaCars number through Quo; Call opens Quo's app, rings the staff
 // member's own mobile first (Program settings), or uses this phone. A number masked for Sales is called and texted only
-// through the platform. The website's in-browser call has no counterpart in the app: there the phone's own dialer is used.
+// through the platform. The website's in-browser call is the app's own call (sphone/voice.ts placeCall), the same default.
+const inBrowser = (c: Cfg | null | undefined): boolean => !c || !!c.browser || !!c.failed;
 type Cfg = { quo: boolean; from: string | null; browser?: boolean; twilio?: boolean; twilio_why?: string | null; can_reveal?: boolean; failed?: boolean };
 type Act = ReturnType<typeof usePortalAct>;
 type Answer = Record<string, unknown> & { ok?: boolean; error?: string };
@@ -102,7 +104,7 @@ function Masked({ p, kids, ctx, act, cfg }: Inner) {
   return (
     <Wrap style={{ alignItems: 'center' }}>
       {shownText ? <Text testID={`${testId}-masked`} style={[type.body, { color: color.ink }]} accessibilityHint="Hidden for Sales: call or text from here">{shownText}</Text> : null}
-      {only !== 'text' ? <Control kind="call" look={look === 'link' ? 'icons' : look} label={`Call ${who}`} onPress={() => { setSheet('call'); call.start(); }} testID={`${testId}-call`}>{kids ?? 'Call'}</Control> : null}
+      {only !== 'text' ? <Control kind="call" look={look === 'link' ? 'icons' : look} label={`Call ${who}`} onPress={() => { if (inBrowser(cfg)) { void placeCall({ number: m, booking, name, lead, renter }); return; } setSheet('call'); call.start(); }} testID={`${testId}-call`}>{kids ?? 'Call'}</Control> : null}
       {only !== 'call' ? <Control kind="text" look={look} quiet label={`Text ${who}`} onPress={() => setSheet('text')} testID={`${testId}-text`}>Text</Control> : null}
       {cfg?.can_reveal && !shown ? <Button label="Reveal" variant="ghost" onPress={() => void reveal()} testID={`${testId}-reveal`} /> : null}
       <Composer open={sheet === 'text'} act={act} ctx={ctx} n={m} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} ref_={{ lead, renter }} name={name} />
@@ -120,12 +122,12 @@ function Plain({ p, kids, ctx, act, cfg }: Inner) {
   const who = name?.trim() || prettyNumber(n);
   const log = () => void post(act, 'phone_call_log', { number: n, ...(booking ? { booking_number: booking } : {}) }).catch(() => undefined);
   const onCall = async () => {
+    // r44: in the app itself when calls from the site are set up (the default), as the website's browser call
+    if (inBrowser(cfg)) { void placeCall({ number: n, booking, name }); return; }
     // through Twilio, the staff member's own mobile first (only when Program settings turn that way on)
     if (cfg?.twilio) { setSheet('twilio'); tw.start(); return; }
     // the Quo app; a phone without it gets the sheet: the Quo web app or this phone
     if (cfg?.quo) { log(); if (!(await openUrl(quoDial(n, cfg.from)))) setSheet('call'); return; }
-    // the website places this call in the browser and notes it; the app notes it and uses this phone
-    if (cfg?.browser) log();
     void openUrl(`tel:${n}`);
   };
   const onText = () => { if (cfg?.quo) setSheet('text'); else void openUrl(`sms:${n}`); };

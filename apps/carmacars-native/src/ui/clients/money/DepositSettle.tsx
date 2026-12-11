@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
 import { Field, Notice } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
-import { depositMethod, depositStatus } from './pure';
+import { cents, depositMethod, depositStatus } from './pure';
 import { B, Btn, DateBox, Kv, Lines, Msg, Pick, refusal, Sheet, Small, Toggle, useMoneyAct, useRun } from './parts';
 
 // REQ-842: web/src/features/admin/DepositSettle.tsx#DepositSettle: the guided deposit settlement. The preview is the
@@ -25,7 +25,8 @@ const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateStr
 const REASONS: Array<[string, string]> = [['pending_toll', 'Tolls or tickets may still come in'], ['pending_claim', 'A damage claim is pending'], ['pending_ticket', 'A ticket or fine is expected'], ['other', 'Something else']];
 export const KEEP_REASONS: Array<[string, string]> = [['damage', 'Damage to the car'], ['cleaning', 'Cleaning needed'], ['smoking', 'Smoking or odour'], ['missing_item', 'Missing key or item'],
   ['mileage_overage', 'Mileage overage'], ['fuel', 'Fuel or charge short'], ['tolls_tickets', 'Tolls or tickets'], ['other', 'Other']];
-const cents = (s: string) => Math.max(0, Math.round(Number(s.replace(/[$,\s]/g, '')) * 100) || 0);
+// An unreadable amount is refused, never read as 0 (0 held back releases the whole deposit).
+const BAD_AMOUNT = 'Type the amount as a number, like 120.50.';
 
 interface Props { bookingId: string; bookingNumber?: string; refresh?: string[] }
 export const DepositSettle: ClientComp<Props> = ({ p, ctx }) => <Settle {...p} ctx={ctx} />;
@@ -64,7 +65,8 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
   const open = () => start(async () => { setErr(null); setDone(null); setPanel(''); await load(); setShow(true); });
 
   const g = pv?.guard;
-  const holdCents = cents(hold);
+  const holdBad = !!hold.trim() && cents(hold) === null;
+  const holdCents = cents(hold) ?? 0;
   const tooMuch = pv ? holdCents > pv.hold_back_max_cents : false;
   const release = pv ? Math.max(0, pv.available_cents - pv.apply_cents - holdCents) : 0;
   const needsOverride = !!g && g.blocked && release > 0;
@@ -84,6 +86,7 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
   const submit = () => start(async () => {
     setErr(null);
     if (!pv || !g) return;
+    if (holdBad) { setErr(BAD_AMOUNT); return; }
     if (tooMuch) { setErr(`At most ${$(pv.hold_back_max_cents)} can be held back.`); return; }
     if (holdCents > 0 && !detail.trim()) { setErr('Say what the hold-back is for (the toll, ticket or claim).'); return; }
     if (needsOverride && (!g.is_admin || override.trim().length < 10)) { setErr(g.is_admin ? 'Give the reason for releasing part of the deposit (10 characters or more).' : 'The whole deposit stays held while something is still open. An Admin can release part of it with the reason.'); return; }
@@ -102,11 +105,13 @@ function Settle({ bookingId, bookingNumber, refresh = [], ctx }: Props & { ctx: 
     if (panel === 'keep' && keepCode === 'other' && dmg.reason.trim().length < 3) { setErr('Say what the other reason is: the renter sees it.'); return; }
     if (panel === 'damage' && dmg.reason.trim().length < 10) { setErr('Say what was damaged (10 characters or more): the renter sees it.'); return; }
     if (panel === 'keep' && keepCode === 'damage' && dmg.reason.trim().length < 10) { setErr('Say what was damaged (10 characters or more): the renter sees it.'); return; }
+    const dmgCents = cents(dmg.amount);
+    if (panel === 'damage' && (dmgCents === null || dmgCents <= 0)) { setErr(BAD_AMOUNT); return; }
     const photos = dmg.photos.split(/\n|,/).map((x) => x.trim()).filter(Boolean);
     if (!photos.length) { setErr('Name the photos that show it (the condition report photos or the files).'); return; }
     const r = panel === 'keep'
       ? await fn<{ kept_cents?: number }>('money.keepWholeDeposit', { p: { booking: bookingId, reason_code: keepCode, reason_detail: dmg.reason.trim(), photos }, refresh })
-      : await fn<{ kept_cents?: number }>('money.addDamageCharge', { p: { booking: bookingId, amount_cents: cents(dmg.amount), reason: dmg.reason.trim(), photos }, refresh });
+      : await fn<{ kept_cents?: number }>('money.addDamageCharge', { p: { booking: bookingId, amount_cents: dmgCents, reason: dmg.reason.trim(), photos }, refresh });
     if (!r.ok) { setErr(refusal(r)); return; }
     setDone(panel === 'keep' ? `The whole deposit${r.data.kept_cents ? ` (${$(r.data.kept_cents)})` : ''} is kept for the damage. The renter is told.` : 'The damage charge is on the booking. The renter is told.');
     setPanel(''); setKeepCode('');

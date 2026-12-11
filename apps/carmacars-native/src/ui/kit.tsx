@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -33,12 +33,18 @@ export function Appear({ children, delay = 0, style }: { children: ReactNode; de
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
 }
 
+/** The screen's scroll position control: a child jumps to a y it measured with onLayout (a web page's #anchor). */
+const ScrollCtx = createContext<{ scrollTo: (y: number) => void } | null>(null);
+export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
+
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string }) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const jump = useRef({ scrollTo: (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }) }).current;
   return (
     <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
-      <ScrollView contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
+      <ScrollView ref={scroll} contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
-        {children}
+        <ScrollCtx.Provider value={jump}>{children}</ScrollCtx.Provider>
       </ScrollView>
       {footer ? <View style={s.footer}>{footer}</View> : null}
     </SafeAreaView>

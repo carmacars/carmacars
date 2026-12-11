@@ -7,6 +7,7 @@ import type { ClientComp } from '../types';
 import { agoWords, clock, dayClock, EVENT_WORDS, type PhoneInboxData, type PhoneThreadData, type PhoneThreadRow } from './_web';
 import { Bold, Lnk, useOps, usePoll, sentence } from './_kit';
 import { CallBodyView } from './CallBody';
+import { RenterNotesLoaderView } from './RenterNotes';
 
 // Live chat > Texts and calls (migration 0085): every number that called or texted the CarmaCars Quo line, newest first;
 // Unknown callers with Create lead and Link to a renter; the thread with calls and texts, the reply box (sent through
@@ -165,7 +166,8 @@ function Who({ t, portal, fn, open, onLinked }: { t: PhoneThreadData; portal: 'a
         <View><Text style={type.body}><Bold>{t.renter.name}</Bold> <Text style={type.small}>renter</Text></Text>
           {portal === 'admin' ? <Lnk label="Renter page" onPress={() => open(`/admin/renters/${t.renter!.id}`)} /> : null}
           {t.renter.bookings.map((b) => (
-            <Row key={b.number}>{portal === 'va' && fn === 'sales' && !SALES_OPENS.includes(b.status) ? <Text style={type.body}>{b.number}</Text> : <Lnk label={b.number} onPress={() => open(`${bookingBase}${encodeURIComponent(b.number)}`)} />}<Small>{b.status.replace(/_/g, ' ')}</Small></Row>))}</View>) : null}
+            <Row key={b.number}>{portal === 'va' && fn === 'sales' && !SALES_OPENS.includes(b.status) ? <Text style={type.body}>{b.number}</Text> : <Lnk label={b.number} onPress={() => open(`${bookingBase}${encodeURIComponent(b.number)}`)} />}<Small>{b.status.replace(/_/g, ' ')}</Small></Row>))}
+          {/* r34 (0800): the renter's notes beside the conversation */}<RenterNotesLoaderView key={t.renter.id} renterId={t.renter.id} /></View>) : null}
       {t.owner ? <View><Text style={type.body}><Bold>{t.owner.name}</Bold> <Text style={type.small}>owner</Text></Text>{portal === 'admin' ? <Lnk label="Owner page" onPress={() => open(`/admin/owners/${t.owner!.id}`)} /> : null}</View> : null}
       {t.lead ? <Text style={type.body}><Bold>{t.lead.name ?? 'Lead'}</Bold> <Text style={type.small}>lead ({t.lead.kind.replace(/_/g, ' ')}, {t.lead.status})</Text></Text> : null}
       {t.staff ? <Text style={type.body}><Bold>{t.staff.name}</Bold> <Text style={type.small}>staff</Text></Text> : null}
