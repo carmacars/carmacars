@@ -146,6 +146,10 @@ begin
         from commission_requests q where v_admin or q.requested_by = p_by), '[]'::jsonb));
 end $$;
 
+-- no SECURITY DEFINER function is open to PUBLIC: the door (and the server) call them
+revoke all on function app.commission_request_make(uuid, jsonb), app.commission_request_decide(uuid, jsonb), app.commission_requests_read(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.commission_request_make(uuid, jsonb), app.commission_request_decide(uuid, jsonb), app.commission_requests_read(uuid, jsonb) to service_role;
+
 -- ================================================================ the door
 alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6409;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
