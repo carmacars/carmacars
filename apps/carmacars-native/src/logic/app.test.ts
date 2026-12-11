@@ -30,8 +30,9 @@ test('links: pages the app has open as screens', () => {
 test('links: every other page of the site opens in the in-app browser, with its query', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'web', path: '/admin/bookings?status=on_rent' });
   assert.deepEqual(targetFor('/account/bookings/CC-1042/wallet'), { kind: 'web', path: '/account/bookings/CC-1042/wallet' });
-  assert.deepEqual(targetFor('/account/profile'), { kind: 'web', path: '/account/profile' });
-  assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
+  // REQ-844 slice 1: the account pages and the link pages are native screens now (links-account.ts)
+  assert.deepEqual(targetFor('/account/profile'), { kind: 'screen', href: '/account/profile' });
+  assert.deepEqual(targetFor('/pay/abc12345'), { kind: 'screen', href: '/link/pay/abc12345' });
 });
 test('links: the address the phone hands over when a link opens the app is read the same way', () => {
   // expo-router gives the whole link or only its path, depending on how the app was opened
