@@ -254,6 +254,19 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
   },
   'book.referrers': async ({ query }) => ok(await (await import('@/server/actions/booking')).searchReferrers(query.get('q') ?? '')),
   'book.coverQuote': async ({ body }) => ok({ id: await (await import('@/server/actions/cover-quote')).checkoutCoverQuote(body).catch(() => null) }),
+  'book.game': async ({ body, req }) => {
+    // the website's own steps (GameGate, BookingGame, GamePopup): the settings and the reveal are the browser's reads, the rest is /api/games
+    if (body.action === 'cfg') return ok((await rpc('game_cfg', {}).catch(() => null)) as unknown as Record<string, unknown> | null);
+    const token = typeof body.p.token === 'string' && /^[0-9a-f]{64}$/.test(body.p.token) ? body.p.token : null;
+    if (body.action === 'reveal') { if (token) await rpc('game_reveal', { p_token: token }).catch(() => undefined); return ok({ ok: true }); }
+    const { POST } = await import('@/app/api/games/route');
+    const sent = body.action === 'claim' ? body.p : { action: body.action, p: body.action === 'start' ? { ...body.p, context: 'booking' } : body.p };
+    const headers = new Headers({ 'content-type': 'application/json' });
+    for (const h of ['user-agent', 'x-forwarded-for', 'cf-connecting-ip', 'x-real-ip', 'host', 'cf-ipcity', 'cf-region-code', 'cf-ipcountry']) { const v = req.headers.get(h); if (v) headers.set(h, v); }
+    const res = await POST(new Request(req.url, { method: 'POST', headers, body: JSON.stringify(sent) }));
+    if (res.status >= 500) return fail('unavailable', 'The game is not available right now. Try again later.', 503);
+    return ok((await res.json().catch(() => null)) as Record<string, unknown> | null);
+  },
   'book.prefill': async ({ body }) => {
     // the website's wizard fills from requestAccount and profile-fill.ts; only empty fields are filled, so what was typed wins
     const [{ requestAccount }, pf, { emptyRequest, migrateExtras }, { rules }, { formatPhone }] = await Promise.all([import('@/server/actions/booking'), import('@/features/booking/profile-fill'),

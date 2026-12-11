@@ -1,6 +1,6 @@
 // REQ-844 slice 1: the mobile API routes for the cars list, the car page and the request flow. Handlers:
 // web/src/server/mobile/handlers-book.ts (each one runs the read or the server action the website page runs).
-import { bag, num, obj, opt, str } from './shape.ts';
+import { bag, num, obj, oneOf, opt, str } from './shape.ts';
 import { get, send } from './route-def.ts';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -40,7 +40,10 @@ export const BOOK_ROUTES = {
   // 1202: the Protection Plan's price from a RentalCover quote for this renter and these dates (checkoutCoverQuote): the
   // quote's id goes with book.quote's options (rentalcover_quote_id), null keeps the table price
   'book.coverQuote': send('POST', '/book/cover-quote', obj({ vehicleId: str({ re: /^[0-9a-f-]{36}$/i, what: 'the car' }), ...when, tf: str({ re: TIME }), tt: str({ re: TIME }),
-    first: str({ max: 80 }), last: str({ max: 80 }), email: str({ max: 200 }), dobY: str({ re: /^\d{4}$/ }), dobM: str({ re: /^\d{1,2}$/ }), dobD: str({ re: /^\d{1,2}$/ }) }), 'public')
+    first: str({ max: 80 }), last: str({ max: 80 }), email: str({ max: 200 }), dobY: str({ re: /^\d{4}$/ }), dobM: str({ re: /^\d{1,2}$/ }), dobD: str({ re: /^\d{1,2}$/ }) }), 'public'),
+  // 0081: the discount game of the request form, as the website plays it: the settings (game_cfg), then /api/games (start
+  // with context booking, the pump, the points, the claim) and game_reveal. The database draws every prize and checks every claim.
+  'book.game': send('POST', '/book/game', obj({ action: oneOf('cfg', 'start', 'reveal', 'pump', 'points', 'claim'), p: bag({ maxBytes: 4000 }) }), 'public')
 } as const;
 
 export interface CardCar {
@@ -114,5 +117,7 @@ export interface BookResponses {
     licence: string | null; address: string | null; email: string | null; phone: string | null; emailOptional: boolean; channel: 'email' | 'text' | 'both'; channelHint: string;
     discounts: Array<{ code: string; what: string; days_left: number | null }>; canBookNow: boolean; cardsOn: boolean } | null;
   'book.coverQuote': { id: string | null };
+  /** the answer of /api/games (or game_cfg) as the website reads it, its own ok and reason included */
+  'book.game': Record<string, unknown> | null;
   'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
 }
