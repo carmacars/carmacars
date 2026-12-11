@@ -24563,6 +24563,9 @@ export type Database = {
           meeting_days_ahead: number;
           payouts_airwallex_on: boolean;
           owner_trip_email_max_age_hours: number;
+          staff_perk_min_days: number;
+          staff_perk_min_sales: number;
+          staff_perk_min_handovers: number;
         };
         Insert: {
           id?: string;
@@ -25621,6 +25624,9 @@ export type Database = {
           meeting_days_ahead?: number;
           payouts_airwallex_on?: boolean;
           owner_trip_email_max_age_hours?: number;
+          staff_perk_min_days?: number;
+          staff_perk_min_sales?: number;
+          staff_perk_min_handovers?: number;
         };
         Update: {
           id?: string;
@@ -26679,6 +26685,9 @@ export type Database = {
           meeting_days_ahead?: number;
           payouts_airwallex_on?: boolean;
           owner_trip_email_max_age_hours?: number;
+          staff_perk_min_days?: number;
+          staff_perk_min_sales?: number;
+          staff_perk_min_handovers?: number;
         };
         Relationships: [];
       };
@@ -41589,6 +41598,7 @@ export type Database = {
       server_set_alert_rule: { Args: { p_user: string; p_rule: string; p: Json }; Returns: Json };
       server_set_notify_channel: { Args: { p_user: string; p_channel: string }; Returns: Json };
       server_shift_feed: { Args: { p_token: string }; Returns: string };
+      server_shift_feed_cal: { Args: { p_token: string; p_cal: string }; Returns: string };
       server_showroom_ai_gate: { Args: { p?: Json }; Returns: Json };
       server_showroom_ai_record: { Args: { p: Json }; Returns: Json };
       server_sign_in_alias: { Args: { p_email?: string; p_user?: string }; Returns: Json };

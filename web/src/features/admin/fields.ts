@@ -443,7 +443,7 @@ const HINTS: Record<string, string> = {
   turnaround_buffer_minutes: 'Follows the buffer between trips above (default 90). No trip may start within it after another ends, and a trip must end this long before the next starts. After each trip it shows as the cleaning block; removing the block frees the time. It is never added twice. A car can have its own under Vehicles, the car, Calendar.',
   turnaround_block_enabled: 'Off: the same time is still held after each trip, without a block on the calendar.',
   offer_cutoff_before_pickup_minutes: 'Default 60. An offer never stays open closer to the pickup than this; with the pickup closer, it closes at the pickup.',
-  offer_unpaid_hold_minutes: 'Default 120. After the renter accepts, the car is held this long for the payment. Then the hold ends: while the car is still free the renter gets a fresh offer and a text with the link to pay; otherwise the booking expires.',
+  offer_unpaid_hold_minutes: 'Default 2880 (48 hours). After the renter accepts, the car is held this long for the payment. Then the hold ends: while the car is still free the renter gets a fresh offer and a text with the link to pay; otherwise the booking expires.',
   street_address: 'Where renters pick up and return cars. This address will change: update it here and every page, email and agreement uses the new one. Nothing else holds it.',
   mailing_address: 'The company mailing address. Marketing emails, the PAD agreement and its confirmation print it.',
   signing_officer_name: 'Signs every automatic countersignature for the company and countersigns investment agreements.',

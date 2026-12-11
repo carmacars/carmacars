@@ -18,7 +18,7 @@ function BookForm({ v, lead, withId, onDone }: { v: MeetingsPage; lead: { id: st
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<'video' | 'phone'>('video');
   const [minutes, setMinutes] = useState(v.minutes);
-  const [people, setPeople] = useState<string[]>(() => (withId && v.people.some((p) => p.id === withId) ? [withId] : []));
+  const [people, setPeople] = useState<string[]>(() => (withId && v.people.some((p) => p.user_id === withId) ? [withId] : []));
   const [find, setFind] = useState('');
   const [slots, setSlots] = useState<string[] | null>(null);
   const [at, setAt] = useState('');

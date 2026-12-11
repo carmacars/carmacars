@@ -244,6 +244,13 @@ select test.eq('in person: the offer at the rate sheet price goes out (the $0 si
   (test.ocl_va('ocl_sales_ip', 'send_offer', 'OCL-9', jsonb_build_object('changes', '{}'::jsonb, 'message', '', 'expires_at', now() + interval '24 hours', '_va', 'sales')) ->> 'version'), '1');
 select test.eq('in person: one offer, sent by them', (select count(*)::text || '/' || min(sent_by::text) from booking_offers where booking_id = test.oclb('OCL-9')), '1/' || test.id('ocl_sales_ip')::text);
 
+-- 6407-era (REQ-879, Mahad edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
+select test.ok('a sales rep can open the licence review of an offered request',
+  app.sales_licence_can(test.id('ocl_sales_ip'), test.oclb('OCL-9')));
+-- ================================================================ 6407 (REQ-872): the Marketing tab carries the person's own extension
+insert into staff_phone_lines (user_id, extension) select test.id('ocl_sales2'), '9871' where not exists (select 1 from staff_phone_lines where user_id = test.id('ocl_sales2'));
+select test.ok('the Marketing tab data holds the salesperson''s own extension', (app.mp_team_read(test.id('ocl_sales2')) #>> '{ext,extension}') is not null);
+
 -- ================================================================ 7. privileges
 select test.throws('privileges: a browser session cannot claim', format($$set local role authenticated; select app.request_claim(%L, %L)$$, test.id('ocl_cs'), test.oclb('OCL-2')), 'permission denied%');
 select test.throws('privileges: nor read the claims table', $$set local role authenticated; select count(*) from public.request_claims$$, 'permission denied%');
