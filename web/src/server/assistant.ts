@@ -5,7 +5,7 @@ import { door } from '@/server/door';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { ask, type AssistantModel, type Deps, type Details, type Out, type Turn } from '@/features/assistant/agent';
-import { apiModel, fakeModel, localModel } from '@/features/assistant/models';
+import { apiModel, fakeModel } from '@/features/assistant/models';
 import type { Portal, VaFn, Who } from '@/features/assistant/tools';
 import type { FieldList } from '@/features/field/types';
 import type { Todo } from '@/features/admin/todo/types';
@@ -17,13 +17,13 @@ import { groupPrompts } from '@/features/admin/todo/group';
 // for the screens. The model's own use is recorded for the usage guard (the only call made as the service role).
 const SR = { role: 'service_role' as const };
 
-/** REQ-836: the assistant runs on the paid AI API (AI_API_KEY), else the server's own model while it is configured; a
- *  person's request goes first in the lane. The stub serves local work and the tests. */
-export async function localAssistant(): Promise<AssistantModel> {
+/** REQ-836: the assistant runs on the paid AI API (AI_API_KEY); a person's request goes first in the lane. The stub serves
+ *  local work and the tests. */
+export async function aiAssistant(): Promise<AssistantModel> {
   if (env().LLM_PROVIDER === 'fake' || process.env.ASSISTANT_PROVIDER === 'fake') return fakeModel();
-  const { apiConf, localConf } = await import('@/integrations/ai/links');
-  const a = apiConf(), c = localConf();
-  return a ? apiModel(a) : c.llmUrl ? localModel(c.llmUrl, c.textModel) : fakeModel();
+  const { apiConf } = await import('@/integrations/ai/links');
+  const a = apiConf();
+  return a ? apiModel(a) : fakeModel();
 }
 
 const todayToronto = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -73,13 +73,13 @@ export async function runAssistant(i: AskInput): Promise<Out[]> {
   const gate = (service: 'workers_ai' | 'claude') => door<Gate>(i.userId, 'ops_read', 'usage_gate', { portal: i.portal, service, ...extra }, i.aal);
   const pre = await gate('workers_ai');
   if (pre.assistant_enabled === false) return [{ type: 'text', text: 'The assistant is turned off in Program settings.' }];
-  const base = await localAssistant();
+  const base = await aiAssistant();
   const { chainDeps } = await import('@/integrations/ai/links');
   const served = chainDeps().served;
   const model: AssistantModel = base.name === 'fake' ? base : { ...base, async step(system, turns, tools) {
     const t0 = Date.now();
     const r = await base.step(system, turns, tools);
-    served({ purpose: 'staff_assistant', provider: 'local', ok: r.ok, reason: r.ok ? null : r.reason, ms: Date.now() - t0, model: r.model ?? null });
+    served({ purpose: 'staff_assistant', provider: 'api', ok: r.ok, reason: r.ok ? null : r.reason, ms: Date.now() - t0, model: r.model ?? null });
     return r;
   } };
   const chosen: Gate = { ...pre, ok: true, service: model.service };

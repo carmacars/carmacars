@@ -112,12 +112,6 @@ if docker inspect carmacars-livekit > /dev/null 2>&1; then
 fi
 conns=$(dbq -c "select round(100.0 * count(*) / current_setting('max_connections')::integer) from pg_stat_activity" || true)
 [ -n "$conns" ] && [ "$conns" -ge 85 ] && problems+=("{\"key\":\"db_connections\",\"title\":\"Database connections at ${conns}% of the limit\",\"detail\":\"${conns}% of max_connections\",\"state\":\"high\"}")
-# REQ-831 (Dec 6): the server's own model refused 3 or more requests in 5 minutes with 503 (its line is full): chat and every
-# other AI feature fail until it is restarted. Known fix: restart_llm.
-if docker inspect carmacars-llm > /dev/null 2>&1; then
-  llm503=$(docker logs --since 5m carmacars-llm 2>&1 | grep -E 'POST +"?/api/(generate|chat)' | grep -cE '\| +503 \|' || true)
-  [ "${llm503:-0}" -ge 3 ] && problems+=("{\"key\":\"llm_busy\",\"title\":\"The server's AI model is refusing requests (busy)\",\"detail\":\"$llm503 refused in 5 minutes\",\"state\":\"busy\"}")
-fi
 # REQ-561 (Dec 4): the database API's pools (supabase-rest 20, carmacars-rest-staff 30). Early: 15 or more of its queries
 # running over 3 seconds at once (a pool is about to run out); late: pages already refused ("Timed out acquiring
 # connection", logged as 504) in the last 2 minutes. Either one opens an incident, which alerts the Admins.
