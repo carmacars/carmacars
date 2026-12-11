@@ -14730,6 +14730,7 @@ export type Database = {
           updated_at: string;
           claims_email: string | null;
           claims_phone: string | null;
+          never_email: boolean;
         };
         Insert: {
           id?: string;
@@ -14745,6 +14746,7 @@ export type Database = {
           updated_at?: string;
           claims_email?: string | null;
           claims_phone?: string | null;
+          never_email?: boolean;
         };
         Update: {
           id?: string;
@@ -14760,6 +14762,7 @@ export type Database = {
           updated_at?: string;
           claims_email?: string | null;
           claims_phone?: string | null;
+          never_email?: boolean;
         };
         Relationships: [];
       };
