@@ -377,7 +377,7 @@ begin
       from msg_notes n where n.convo = p_convo
     order by 6 desc
     limit greatest(1, least(coalesce(p_n, 200), 500))
-  ) z order by z.at;
+  ) z (z_id, z_dir, z_channel, z_body, z_subject, z_at, z_by, z_by_id, z_status, z_file, z_booking) order by z_at;
 end $$;
 
 -- ================================================================ 5. staff: one door for every read and action
@@ -396,7 +396,7 @@ declare
   v_file uuid := nullif(p ->> 'file_id', '')::uuid;
   v_post bigint;
   v_problem text;
-  r record;
+  rcp record;
 begin
   if not app.msg_staff(p_user) then raise exception 'Messages are for staff' using errcode = '42501'; end if;
   if v_convo <> '' and v_convo !~ '^[rolpcg]:[0-9a-f-]{36}$' then raise exception 'Unknown conversation' using errcode = '22023'; end if;
@@ -496,13 +496,13 @@ begin
     insert into msg_posts (group_id, author_id, body, file_id) values (v_id, p_user, v_body, v_file) returning id into v_post;
     insert into msg_state (user_id, convo, read_at) values (p_user, v_convo, now()) on conflict (user_id, convo) do update set read_at = now(), updated_at = now();
     delete from msg_typing where convo = v_convo and user_id = p_user;
-    for r in select u.id from users u where u.status = 'active' and u.id <> p_user and app.msg_in_group(u.id, v_id)
+    for rcp in select u.id from users u where u.status = 'active' and u.id <> p_user and app.msg_in_group(u.id, v_id)
                 and not app.staff_is_test(u.id)
                 and not exists (select 1 from msg_state s where s.user_id = u.id and s.convo = v_convo and s.muted) loop
-      perform app.staff_alert('msg_staff_post', 'user', r.id, 'p' || v_post,
+      perform app.staff_alert('msg_staff_post', 'user', rcp.id, 'p' || v_post,
         app.staff_display_name(p_user) || ' in ' || (select case when g.kind = 'direct' then 'a direct chat' else g.name end from msg_groups g where g.id = v_id),
         left(coalesce(nullif(v_body, ''), 'Sent a file'), 200),
-        jsonb_build_object('assigned_to', r.id, 'path_staff', '/staff/messages?c=' || v_convo, 'path_admin', '/admin/messages?c=' || v_convo));
+        jsonb_build_object('assigned_to', rcp.id, 'path_staff', '/staff/messages?c=' || v_convo, 'path_admin', '/admin/messages?c=' || v_convo));
     end loop;
     return jsonb_build_object('ok', true, 'id', v_post);
 
@@ -607,7 +607,7 @@ begin
     return (select jsonb_build_object('kind', 'renter', 'id', r.id, 'name', r.legal_name, 'first_name', app.msg_first(r.legal_name),
         'texts_stopped', r.sms_opt_out_at is not null,
         'bookings', coalesce((select jsonb_agg(jsonb_build_object('number', b.booking_number, 'status', b.status, 'car', app.vehicle_name(b.vehicle_id),
-              'pickup_at', b.pickup_at, 'return_at', b.return_at, 'total_cents', b.total_cents) order by b.pickup_at desc)
+              'pickup_at', b.pickup_at, 'return_at', b.return_at, 'total_cents', b.total_due_at_booking_cents) order by b.pickup_at desc)
             from (select * from bookings b where b.renter_id = r.id order by b.pickup_at desc limit 6) b), '[]'::jsonb))
       from renters r where r.id = v_id);
   elsif k = 'o' then

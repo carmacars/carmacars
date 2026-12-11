@@ -1,5 +1,5 @@
 // Messages (REQ-981, REQ-982; migration 6480): the shapes the server sends and the rules both the website and the app
-// use (web/src/features/messenger and apps/carmacars-native/src/ui/clients/msg). Pure: no imports, unit tested.
+// use (web/src/features/messenger and apps/carmacars-native/src/ui/clients/msg). Pure: no imports.
 
 export type Side = 'staff' | 'renter' | 'owner';
 export type Kind = 'r' | 'o' | 'l' | 'p' | 'c' | 'g';
@@ -118,3 +118,26 @@ export function fileKind(b: Uint8Array): { kind: MsgFile['kind']; type: string; 
   return null;
 }
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+
+/** The renter's booking conversations as list rows (the website and the app draw the same list). */
+export function customerRows(rows: CustomerRow[]): Row[] {
+  return rows.map((r) => ({ convo: r.booking, kind: 'r', title: `Booking ${r.booking}`, sub: r.car, last_body: r.last, last_at: r.last_at,
+    last_dir: r.last_dir === 'inbound' ? 'out' : r.last_dir ? 'in' : null, last_by: null, unread: Number(r.unread) || 0, waiting_since: null, pinned: false, muted: false,
+    assigned_name: null, typing: false, ref: r.status.replace(/_/g, ' ') }));
+}
+/** A renter's or owner's conversation as a thread (no staff parts). */
+export function customerThread(side: 'renter' | 'owner', convo: string, c: CustomerThread): Thread {
+  return { key: convo, kind: side === 'renter' ? 'r' : 'o', me: '', admin: false, items: c.items, state: null, assigned: null, typing: c.typing ? ['CarmaCars'] : [],
+    their_read: c.their_read, context: null, members: null };
+}
+/** The way a message came, shown to staff beside the time. */
+export const channelLabel = (c: string) => ({ sms: 'Text', email: 'Email', portal: 'Portal', whatsapp: 'WhatsApp', chat: 'Live chat', call: 'Call', form: 'Form' } as Record<string, string>)[c] ?? '';
+/** The chat's title and the line under it. */
+export function chatHeading(side: Side, convo: string, row: Row | null, t: Thread | null): { title: string; sub: string } {
+  const ctx = t?.context ?? null;
+  const title = side === 'owner' ? 'CarmaCars' : row?.title ?? ctx?.name ?? (side === 'renter' ? `Booking ${convo}` : 'Conversation');
+  const base = side === 'owner' ? 'Our team answers here' : side === 'renter' ? row?.sub ?? '' : t?.kind === 'g' ? (t.members?.length ? `${t.members.length} members` : 'Staff chat') : row?.sub ?? '';
+  return { title, sub: `${base}${t?.assigned ? ` · With ${t.assigned.name}` : ''}` };
+}
+/** "Ana is typing", "Ana, Bo are typing", or nothing. */
+export const typingWords = (names: string[]) => (names.length ? `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} typing` : '');

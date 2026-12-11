@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { fileUrl, msgDo, msgRead, msgUpload } from './client';
 import {
-  clockWhen, dayOf, FILTERS, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
+  channelLabel, chatHeading, clockWhen, customerRows, customerThread, dayOf, FILTERS, typingWords, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
 } from './model';
 
@@ -35,9 +35,7 @@ export function Messenger({ side, base = '', initialKey = null, initialQ = '', i
       } else if (side === 'renter') {
         const l = await msgRead<{ rows: CustomerRow[]; texts_stopped: boolean }>('renter', 'list');
         setTexts(!l.texts_stopped);
-        setRows(l.rows.map((r) => ({ convo: r.booking, kind: 'r', title: `Booking ${r.booking}`, sub: r.car, last_body: r.last, last_at: r.last_at,
-          last_dir: r.last_dir === 'inbound' ? 'out' : r.last_dir ? 'in' : null, last_by: null, unread: Number(r.unread) || 0, waiting_since: null, pinned: false, muted: false,
-          assigned_name: null, typing: false, ref: r.status.replace(/_/g, ' ') })));
+        setRows(customerRows(l.rows));
       } else setRows([]);
       setErr('');
       setNow(Date.now());
@@ -136,8 +134,7 @@ function Chat({ side, convo, row, base, field, onBack, onChange, info, setInfo }
       if (side === 'staff') setT(await msgRead<Thread>('staff', 'thread', { key: convo }));
       else {
         const c = await msgRead<CustomerThread>(side, 'thread', side === 'renter' ? { booking: convo } : {});
-        setT({ key: convo, kind: side === 'renter' ? 'r' : 'o', me: '', admin: false, items: c.items, state: null, assigned: null, typing: c.typing ? ['CarmaCars'] : [],
-          their_read: c.their_read, context: null, members: null });
+        setT(customerThread(side, convo, c));
       }
       setErr('');
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not load'); }
@@ -158,15 +155,14 @@ function Chat({ side, convo, row, base, field, onBack, onChange, info, setInfo }
     catch (e) { setErr(e instanceof Error ? e.message : 'That did not work'); }
   };
   const ctx = t?.context ?? null;
-  const title = side === 'owner' ? 'CarmaCars' : row?.title ?? ctx?.name ?? (side === 'renter' ? `Booking ${convo}` : 'Conversation');
-  const sub = side === 'owner' ? 'Our team answers here' : side === 'renter' ? row?.sub ?? '' : t?.kind === 'g' ? (t.members?.length ? `${t.members.length} members` : 'Staff chat') : row?.sub ?? '';
+  const { title, sub } = chatHeading(side, convo, row, t);
 
   return (
     <>
       <section className="msg__chat" aria-labelledby="msg-h" data-testid="msg-chat">
         <header className="msg__head">
           {onBack && <button type="button" className="msg__icon msg__back" onClick={onBack} aria-label="Back to the conversations" data-testid="msg-back">‹ Back</button>}
-          <div className="msg__headmain"><h2 className="msg__title" id="msg-h">{title}</h2><p className="msg__sub">{sub}{t?.assigned ? ` · With ${t.assigned.name}` : ''}</p></div>
+          <div className="msg__headmain"><h2 className="msg__title" id="msg-h">{title}</h2><p className="msg__sub">{sub}</p></div>
           {side === 'staff' && t && (<>
             <button type="button" className="msg__icon" aria-pressed={!!t.state?.pinned} onClick={() => void act('pin', { on: !t.state?.pinned })} data-testid="msg-pin">{t.state?.pinned ? 'Unpin' : 'Pin'}</button>
             <button type="button" className="msg__icon" aria-pressed={!!t.state?.muted} onClick={() => void act('mute', { on: !t.state?.muted })} data-testid="msg-mute">{t.state?.muted ? 'Unmute' : 'Mute'}</button>
@@ -178,7 +174,7 @@ function Chat({ side, convo, row, base, field, onBack, onChange, info, setInfo }
           {!t ? <p className="msg__empty">Loading</p> : !t.items.length ? <p className="msg__empty">No messages yet. Say hello.</p> : t.items.map((m, i) => (
             <Bubble key={m.id} m={m} prev={t.items[i - 1]} side={side} convo={convo} theirRead={t.their_read} />))}
         </div>
-        <p className="msg__typing" aria-live="polite">{t?.typing.length ? `${t.typing.join(', ')} ${t.typing.length === 1 ? 'is' : 'are'} typing` : ''}</p>
+        <p className="msg__typing" aria-live="polite">{typingWords(t?.typing ?? [])}</p>
         {err && <p className="msg__err" role="alert">{err}</p>}
         {t && <Composer side={side} convo={convo} t={t} field={field} onSent={async () => { await load(); onChange(); }} onErr={setErr} />}
       </section>
@@ -212,7 +208,6 @@ function Bubble({ m, prev, side, convo, theirRead }: { m: Item; prev: Item | und
       </span>
     </div></>);
 }
-const channelLabel = (c: string) => ({ sms: 'Text', email: 'Email', portal: 'Portal', whatsapp: 'WhatsApp', chat: 'Live chat', call: 'Call', form: 'Form' } as Record<string, string>)[c] ?? '';
 
 function FileView({ side, convo, f }: { side: Side; convo: string; f: NonNullable<Item['file']> }) {
   const url = fileUrl(side, side === 'staff' ? convo : '', f.id);
@@ -291,7 +286,7 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
           </div>)}
         {!note && canFile && (<>
           <input ref={fileIn} type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf,audio/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void attach(f, f.name); }} />
-          <button type="button" className="msg__icon" onClick={() => fileIn.current?.click()} disabled={busy} aria-label="Send a photo or a file" data-testid="msg-attach">+</button>
+          <button type="button" className="msg__icon" onClick={() => fileIn.current?.click()} disabled={busy} aria-label="Send a photo or a file" data-testid="msg-attach">File</button>
           <button type="button" className={`msg__icon${rec ? ' msg__rec' : ''}`} onClick={() => void record()} disabled={busy && !rec} aria-label={rec ? 'Stop and send the voice note' : 'Record a voice note'} data-testid="msg-voice">{rec ? 'Stop' : 'Voice'}</button>
         </>)}
         <label className="vh" htmlFor="msg-input">{note ? 'Staff note' : 'Message'}</label>
