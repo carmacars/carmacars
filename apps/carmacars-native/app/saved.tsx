@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { FLEET as W, pick, type CardCar } from '@/logic/book/web';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { Busy, Button, Failed, Screen } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
 import { useCarList } from '@/ui/book/lists';
@@ -22,10 +22,7 @@ export default function Saved() {
   const r = pick(cars, recent.list).filter((c) => !saved.list.includes(c.slug));
   const openCar = (slug: string) => router.push({ pathname: '/car/[slug]', params: { slug } } as never);
   const empty = (text: string) => (
-    <View style={{ paddingVertical: space.md, gap: space.sm }}>
-      <Text style={type.body}>{text}</Text>
-      <Button label={W.seeFleet} variant="outline" onPress={() => router.push('/cars' as never)} />
-    </View>
+    <Text style={[type.body, { color: color.muted, paddingVertical: space.sm }]} testID="list-empty">{text} <Text style={{ color: color.red, fontFamily: font.semi, textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{W.seeFleet}</Text></Text>
   );
   const grid = (list: CardCar[], id: string) => list.map((c, i) => <CarCard key={c.slug} c={c} index={i} onOpen={() => openCar(c.slug)} testID={`${id}-${c.slug}`} />);
   return (
@@ -37,7 +34,7 @@ export default function Saved() {
       {s.length ? grid(s, 'saved') : empty(W.savedEmpty)}
       {s.length ? <Button label={W.clearSaved} variant="ghost" onPress={() => void saved.clear()} testID="saved-clear" /> : null}
       <Text accessibilityRole="header" style={[type.h2, { marginTop: space.xl, marginBottom: space.sm, color: color.ink }]}>{W.recent}</Text>
-      {r.length ? grid(r, 'recent') : <Text style={type.body}>{W.recentEmpty}</Text>}
+      {r.length ? grid(r, 'recent') : empty(W.recentEmpty)}
     </Screen>
   );
 }

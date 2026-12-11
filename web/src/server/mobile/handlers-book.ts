@@ -14,6 +14,8 @@ import { blocksFromCalendar, dayState, partText, timeProblem, type Block } from 
 import { ESTIMATE_WORDS, describe, rateRows, type Quote } from '@/features/booking/estimate-words';
 import * as CC from '@/features/car/car-copy';
 import { CARD_ACK, OPCF_ACK } from '@/features/protection/model';
+import { carDepth } from '@/features/seo/car-depth';
+import { depth as depthBlocks, promo } from './seo-b/kit';
 
 // REQ-844 slice 1: handlers for the cars list, the car page and the request flow (routes in
 // src/features/mobile-api/routes-book.ts). Each is a thin call to what the website already runs for the same page: the
@@ -94,7 +96,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const ydA = terms.young_driver_18_20 ?? null; const ydB = terms.young_driver_21_25 ?? null; const addPerDay = terms.additional_driver ?? null;
     const common = carFaq(c, { ydA, ydB, ev }, t);
     const key = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const faq = [...common, ...c.faq.filter((q) => !common.some((x) => key(x.question) === key(q.question)))];
+    const faq0 = [...common, ...c.faq.filter((q) => !common.some((x) => key(x.question) === key(q.question)))];
     // the same similar cars as the website's page (2000: the closest, the popular ones last, rotated by the page)
     const similar = pickSimilar(fleet.filter((x) => x.slug !== c.slug).map((x) => ({ x, d: (x.class === c.class ? 0 : 6000) + Math.abs(x.daily_rate_cents - c.daily_rate_cents) }))
       .sort((a, b) => a.d - b.d).map((o) => o.x), c.popular ? 6 : 3, c.slug);
@@ -104,6 +106,10 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const want = new Set(['toronto', 'car-delivery', 'monthly', 'weekly', ...(has('suv') ? ['suv'] : []), ...(has('luxury') || has('premium') || has('exotic') ? ['luxury'] : []),
       ...((c.seats ?? 0) >= 7 ? ['minivan'] : []), ...(['electric', 'hybrid', 'plug_in_hybrid'].includes(c.fuel) ? ['electric'] : []), ...(has('economy') || has('standard') ? ['economy'] : []),
       ...(c.allows_18_to_20 ? ['young-drivers'] : [])]);
+    const landing = links.filter((l) => want.has(l.slug));
+    // the figures board under the reviews and its questions, as the website's page (seo/car-depth.ts), and the other services
+    const [depth, promoBlocks] = await Promise.all([carDepth(c, similar, hubs.places, landing), c.is_sample ? Promise.resolve([]) : promo('rental', c.canonical_path)]);
+    const faq = [...faq0, ...depth.faq.filter((q) => !faq0.some((x) => key(x.question) === key(q.question)))];
     const pl = (places ?? null) as { owner_location?: boolean } | null;
     const cov = CC.coverage(c, F, cover);
     const base = row ? card(row, labels) : card(c, labels);
@@ -111,7 +117,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
       car: { ...base, canonical_path: c.canonical_path, taking_requests: c.taking_requests, allows_18_to_20: c.allows_18_to_20, weekend_rate_cents: c.weekend_rate_cents, weekly_rate_cents: c.weekly_rate_cents,
         monthly_rate_cents: c.monthly_rate_cents, multi_day_rate_cents: c.multi_day_rate_cents ?? null, delivery_fee_cents: c.delivery_fee_cents, pickup_fee_cents: c.pickup_fee_cents,
         deposit_cents: c.deposit_cents, km_allowance_per_day: c.km_allowance_per_day, model_hub_path: c.model_hub_path },
-      photos: c.photos.map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '' })),
+      photos: c.photos.map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '', label: p.label ?? '', generated: !!p.generated, real: !!p.real })),
       words: {
         name: CC.name(c), heading: CC.heading(c), lead: CC.lead(c, s.city),
         perks: [...(c.insurance_included ? [CC.PERKS.insurance] : []), ...(c.no_credit_card ? [CC.PERKS.noCard] : [])],
@@ -128,12 +134,14 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
             source: r.source_label, rewarded: r.rewarded ? CC.REVIEW.rewarded : null, reply: r.reply ? CC.REVIEW.reply(r.reply) : null })) } : null,
         questions: { title: CC.questionsTitle(c), items: faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })) },
         similar: { title: CC.similarTitle(c), more: `More ${c.make} ${c.model}`, morePath: c.model_hub_path, all: 'See every car' },
-        landing: links.filter((l) => want.has(l.slug)).map((l) => ({ label: l.kind === 'location' ? `Car rental in ${l.name}` : `${l.name} in ${s.city}`, path: l.path })),
+        landing: landing.map((l) => ({ label: l.kind === 'location' ? `Car rental in ${l.name}` : `${l.name} in ${s.city}`, path: l.path })),
         places: hubs.places.slice(0, 10).map((p) => ({ label: `${c.make} ${c.model} rental in ${p.name}`, path: p.path })),
         estimate: { words: { ...ESTIMATE_WORDS }, rates: rateRows({ daily: c.daily_rate_cents, weekend: c.weekend_rate_cents, weekly: c.weekly_rate_cents, monthly: c.monthly_rate_cents, multi: c.multi_day_rate_cents ?? null }) }
       },
       tokens: { notice: t.notice!, offerHours: t.offerHours!, fullAge: t.fullAge!, youngA: t.youngA!, youngB: t.youngB!, hst: t.hst! },
-      days: cal.days, maxDays: f.max_rental_days, similar: similar.map((x) => card(x, labels)), addons: Array.isArray(addons) && addons.length > 0
+      days: cal.days, maxDays: f.max_rental_days, similar: similar.map((x) => card(x, labels)), addons: Array.isArray(addons) && addons.length > 0,
+      depth: depthBlocks(depth), promo: promoBlocks,
+      gate: f.phone_gate ? { gallery: !!f.phone_gate.gallery, free_photos: f.phone_gate.free_photos, dates: !!f.phone_gate.dates, verify: !!f.phone_gate.verify, allow_unverified: !!f.phone_gate.allow_unverified } : null
     });
   },
   'book.quote': async ({ body }) => {
@@ -254,6 +262,12 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
   },
   'book.referrers': async ({ query }) => ok(await (await import('@/server/actions/booking')).searchReferrers(query.get('q') ?? '')),
   'book.coverQuote': async ({ body }) => ok({ id: await (await import('@/server/actions/cover-quote')).checkoutCoverQuote(body).catch(() => null) }),
+  'book.gate': async ({ body }) => {
+    const a = await import('@/server/actions/phone-gate');
+    const r = body.action === 'code' ? await a.phoneGateSendCode({ phone: body.phone, gate: body.gate, vid: body.vid })
+      : await a.phoneGateSave({ phone: body.phone, gate: body.gate, vid: body.vid, code: body.code ?? null, page: body.page ?? null, marketing: false });
+    return r.ok ? ok(r.data) : fail(r.code ?? 'refused', r.message);
+  },
   'book.game': async ({ body, req }) => {
     // the website's own steps (GameGate, BookingGame, GamePopup): the settings and the reveal are the browser's reads, the rest is /api/games
     if (body.action === 'cfg') return ok((await rpc('game_cfg', {}).catch(() => null)) as unknown as Record<string, unknown> | null);

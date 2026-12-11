@@ -1,42 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
-import { torontoDay } from '@/logic/format';
-import { datesProblem } from '@/logic/search';
 import { color, space, type } from '@/theme';
 import { File, Paths } from 'expo-file-system';
 import { RichText } from '@/ui/page';
 import { CONTACT_FORM, SAVED_AS_YOU_TYPE } from '../../../../web/src/features/site-pages/copy.ts';
 import { Appear, Button, Chip, Field, H2, H3, Notice, P, Row, Small, Wrap } from '@/ui/kit';
-import { WhenField } from '@/ui/inputs';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { CarRail } from '@/ui/cars';
 import { OwnerForm } from '@/ui/pages/owner-form';
+import { DateSearch } from '@/ui/book/Search';
 import type { Slots } from '@/ui/page';
 
 // The parts a public page fills in itself (src/ui/page.tsx slots): the home search, the car rail and the contact form.
-
-/** The home search (the website's SearchForm): pickup and return, then the free cars for those dates. */
-export function DateSearch() {
-  const { config } = useApp();
-  const router = useRouter();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const today = torontoDay();
-  const problem = datesProblem(from || null, to || null, today, config?.rules.max_days ?? 30);
-  return (
-    <View style={{ marginTop: space.md }}>
-      <Row style={{ alignItems: 'flex-start' }}>
-        <WhenField label="Pickup" mode="date" value={from} min={today} onChange={(v) => { setFrom(v); if (to && to <= v) setTo(''); }} testID="home-from" />
-        <WhenField label="Return" mode="date" value={to} min={from || today} onChange={setTo} testID="home-to" />
-      </Row>
-      {problem ? <Notice tone="warn">{problem}</Notice> : null}
-      <Button label={from && to && !problem ? 'Find a car' : 'See every car'} onPress={() => router.push({ pathname: '/cars', params: from && to && !problem ? { from, to } : {} } as never)} testID="home-search" />
-      <Small style={{ textAlign: 'center' }}>No payment to request.</Small>
-    </View>
-  );
-}
 
 const F = CONTACT_FORM;
 type Topic = 'car' | 'booking' | 'dates' | 'owner' | 'billing' | 'other';

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { shortDate } from '@/lib/dates';
 import { Calendar } from './Calendar';
 import type { Block } from './availability';
+import { DATE_RANGE as W } from './date-copy';
 
 // Date range field (prototype [data-daterange]): two buttons open one popover calendar, a bottom
 // sheet on phones, lifted to <body> so no parent stacking context can trap it.
@@ -42,11 +43,11 @@ export function DateRange({ id, from, to, min, today, maxDays, blocks, onChange 
   const toggle = (b: HTMLButtonElement) => { opener.current = b; setOpen((o) => !o); };
 
   const popover = (
-    <div className="popover" role="dialog" aria-label="Choose pickup and return dates" ref={pop} hidden={!open}>
+    <div className="popover" role="dialog" aria-label={W.dialog} ref={pop} hidden={!open}>
       <Calendar months={two ? 2 : 1} min={min} today={today} maxDays={maxDays} blocks={blocks} from={from} to={to} onChange={onChange} />
       <div className="popover__foot">
-        <button type="button" className="btn btn--quiet btn--sm" onClick={() => onChange({ from: '', to: '' })}>Clear dates</button>
-        <button type="button" className="btn btn--sm" onClick={close}>Done</button>
+        <button type="button" className="btn btn--quiet btn--sm" onClick={() => onChange({ from: '', to: '' })}>{W.clear}</button>
+        <button type="button" className="btn btn--sm" onClick={close}>{W.done}</button>
       </div>
     </div>
   );
@@ -58,10 +59,10 @@ export function DateRange({ id, from, to, min, today, maxDays, blocks, onChange 
           const v = k === 'from' ? from : to;
           return (
             <div key={k}>
-              <span className="label" id={`${id}-l${i + 1}`}>{k === 'from' ? 'Pickup date' : 'Return date'}</span>
+              <span className="label" id={`${id}-l${i + 1}`}>{k === 'from' ? W.pickupDate : W.returnDate}</span>
               <button type="button" className={`datefield${v ? '' : ' is-empty'}`} aria-labelledby={`${id}-l${i + 1} ${id}-v${i + 1}`}
                 aria-haspopup="dialog" aria-expanded={open} onClick={(e) => toggle(e.currentTarget)}>
-                <span id={`${id}-v${i + 1}`}>{v ? shortDate(v) : 'Add date'}</span>
+                <span id={`${id}-v${i + 1}`}>{v ? shortDate(v) : W.addDate}</span>
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14v11H3zM3 9h14M6.5 3v4M13.5 3v4" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
               </button>
             </div>

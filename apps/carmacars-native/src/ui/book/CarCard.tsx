@@ -9,6 +9,7 @@ import { FLEET } from '@/logic/book/web';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
 import { useCarList } from './lists';
+import { img } from './img';
 
 // The website's car card (components/CarCard.tsx, R50 and REQ-823) drawn natively: a 3:2 photo that swipes through the
 // car's studio photos with dots under it, the name and price in the display face, the spec line, Save, and the badges.
@@ -18,8 +19,10 @@ const W = FLEET.card;
 const DRIVE_MS = 620; const DRIVE_NAV_MS = 140; const DRIVE_RESET_MS = 1600;
 const photoCache = new Map<string, Promise<Array<{ url: string; alt: string }>>>();
 
-export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, testID }: {
+export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row = false, testID }: {
   c: CardCar; index?: number; onOpen: () => void; price?: string; unit?: string; booked?: boolean; testID?: string;
+  /** the fleet list on a phone (/cars, pages.css #fleet-grid under 40rem): the photo on the left, the words on the right */
+  row?: boolean;
 }) {
   const { api } = useApp();
   const reduce = useReducedMotion();
@@ -49,50 +52,54 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, tes
   };
   const sink = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
   const name = `${c.make} ${c.model}`;
-  const specs = [c.class_text, c.seats ? `${c.seats} seats` : null, c.transmission, c.fuel_label].filter(Boolean).join(' · ');
+  const specList = [c.class_text, c.seats ? `${c.seats} seats` : null, c.transmission, c.fuel_label].filter(Boolean) as string[];
+  // the phone list hides the fourth spec, as the website's does
+  const specs = row ? specList.slice(0, 3) : specList;
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const tx = drive.interpolate({ inputRange: [-1, 0, 1], outputRange: [-(width || 400) * 1.3, 0, (width || 400) * 1.3] });
 
   return (
     <Appear delay={Math.min(index, 6) * 40}>
-      <Animated.View style={[s.card, booked && { opacity: 0.6 }, { transform: [{ scale }] }]} testID={testID ?? `car-${c.slug}`}>
-        <View style={s.media} onLayout={onLayout}>
+      <Animated.View style={[row ? s.row : s.card, booked && { opacity: 0.6 }, { transform: [{ scale }] }]} testID={testID ?? `car-${c.slug}`}>
+        <View style={row ? s.rowMedia : s.media} onLayout={onLayout}>
           {width > 0 && slides.length ? (
             <FlatList data={slides} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(p, i) => `${i}-${p.url}`}
               onScrollBeginDrag={more} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / width))} scrollEnabled={n > 1}
               accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
               renderItem={({ item, index: i }) => (
                 <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
-                  <Animated.View style={{ width, aspectRatio: 3 / 2, transform: i === 0 ? [{ translateX: tx }] : [] }}>
-                    <Image source={{ uri: item.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 ? [{ translateX: tx }] : [] }}>
+                    <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
                   </Animated.View>
                 </Pressable>
               )} />
-          ) : <View style={{ aspectRatio: 3 / 2, backgroundColor: color.field }} />}
-          {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} reduce={reduce} /> : null}
+          ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}
+          {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} ratio={row ? 3 / 4 : 2 / 3} reduce={reduce} /> : null}
           {n > 1 ? <View style={s.dots} pointerEvents="none">{Array.from({ length: n }, (_, i) => <View key={i} style={[s.dot, i === at && s.dotOn]} />)}</View> : null}
           {c.cover?.sample && !c.cover.placeholder ? <Text style={s.caption}>{W.repPhoto}</Text> : null}
           {c.cover?.placeholder ? <Text style={s.caption}>{W.soon}</Text> : null}
           {c.is_sample ? <Text style={[s.flag, { left: space.sm }]}>{W.example}</Text> : null}
           {booked ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.ink }]}>{W.booked}</Text> : c.hot ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.red }]}>{W.hot}</Text> : null}
         </View>
-        <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={{ padding: space.lg, paddingBottom: space.sm }}>
-          <Text style={type.h3} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>
+        <View style={row ? { flex: 1 } : undefined}>
+        <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: space.lg, paddingBottom: space.sm }}>
+          <Text style={[type.h3, row && { fontSize: 19, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>
           <Text style={[type.small, { marginTop: 2 }]}>{[c.year, c.trim].filter(Boolean).join(' ')}{c.car_code ? W.code(c.car_code) : ''}</Text>
           {c.insurance_included ? <Text style={[type.small, { color: color.ok, fontFamily: font.semi, marginTop: space.xs }]}>{W.perk(c.no_credit_card)}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' }}>
-            <Text style={[type.h2, { fontVariant: ['tabular-nums'] }]}>{price ?? money(c.daily_rate_cents)}</Text>
+            <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row && { fontSize: 20, lineHeight: 24 }]}>{price ?? money(c.daily_rate_cents)}</Text>
             <Text style={type.small}>{unit ?? W.aDay}</Text>
           </View>
-          <Text style={[type.small, { marginTop: space.xs }]}>{specs}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, marginTop: space.xs }}>{specs.map((x) => <Text key={x} style={type.small}>{x}</Text>)}</View>
         </Pressable>
         {!c.is_sample ? (
           <Pressable accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={`${isSaved ? W.saved : W.save} ${name}`} hitSlop={8}
-            onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); void saved.flip(c.slug); }} style={s.save} testID={`save-${c.slug}`}>
+            onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); void saved.flip(c.slug); }} style={[s.save, row && { marginLeft: 0, marginTop: space.sm }]} testID={`save-${c.slug}`}>
             <Text style={{ color: isSaved ? color.red : color.ink, fontSize: 16 }}>{isSaved ? '♥' : '♡'}</Text>
             <Text style={[type.label, { color: color.ink }]}>{isSaved ? W.saved : W.save}</Text>
           </Pressable>
-        ) : <View style={{ height: space.md }} />}
+        ) : row ? null : <View style={{ height: space.md }} />}
+        </View>
       </Animated.View>
     </Appear>
   );
@@ -103,7 +110,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, tes
  *  place (lib/car-fit.ts). One clock on the native driver; with Reduce Motion the first one only, still. */
 const STEP = 5000, FADE = 1000;
 type Studio = CardCar['studio'][number];
-function StudioTurn({ photos, width, reduce }: { photos: Studio[]; width: number; reduce: boolean }) {
+function StudioTurn({ photos, width, ratio, reduce }: { photos: Studio[]; width: number; ratio: number; reduce: boolean }) {
   const n = photos.length;
   const cycle = n * STEP;
   const clock = useRef(new Animated.Value(0)).current;
@@ -114,7 +121,7 @@ function StudioTurn({ photos, width, reduce }: { photos: Studio[]; width: number
     loop.start();
     return () => loop.stop();
   }, [clock, cycle, n, reduce]);
-  const height = (width * 2) / 3;
+  const height = width * ratio;
   const plate = photos.find((p) => p.plate)?.plate;
   // photo i fades in at i * 5 s - 1 s (the first one is in at the start), stays 4 s, fades out as the next one comes in
   const opacity = (i: number) => {
@@ -125,10 +132,10 @@ function StudioTurn({ photos, width, reduce }: { photos: Studio[]; width: number
   const fit = (f: Studio['fit']) => (f ? [{ translateX: f.tx * width }, { translateY: f.ty * height }, { scaleX: f.mirror ? -f.s : f.s }, { scaleY: f.s }] : []);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="card-studio">
-      {plate ? <Image source={{ uri: plate }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {plate ? <Image source={{ uri: img(plate) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       {photos.map((p, i) => (
         <Animated.View key={p.url} style={[StyleSheet.absoluteFill, { opacity: opacity(i), transform: fit(p.fit) }]}>
-          <Image source={{ uri: p.url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: img(p.url) }} style={StyleSheet.absoluteFill} contentFit="cover" />
         </Animated.View>))}
     </View>
   );
@@ -137,6 +144,8 @@ function StudioTurn({ photos, width, reduce }: { photos: Studio[]; width: number
 const s = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, marginBottom: space.md, overflow: 'hidden', ...shadow },
   media: { backgroundColor: color.field, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  row: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start', paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: color.line, backgroundColor: color.white },
+  rowMedia: { width: '42%', backgroundColor: color.field, overflow: 'hidden', borderRadius: radius.sm },
   dots: { position: 'absolute', bottom: space.sm, alignSelf: 'center', flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.white, opacity: 0.55 },
   dotOn: { opacity: 1, width: 14 },
