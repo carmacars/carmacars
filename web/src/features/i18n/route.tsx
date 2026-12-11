@@ -15,7 +15,7 @@ import { getClasses, getFacts, getFleet, getSettings, siteUrl } from '@/lib/site
 import type { CarRow } from '@/lib/types';
 import { localizedIndexable, translator } from './catalog';
 import { rpc } from '@/lib/db/repo';
-import { generationPath, tierPage, trimPage } from '@/features/vehicles/data';
+import { generationPath, yearPage, yearPlacePage } from '@/features/vehicles/data';
 import { termTree } from '@/features/vehicles/twin';
 import { getBundle, getLang, getLanguages, langAlternates, type Lang } from './data';
 import '@/styles/seo.css';
@@ -49,7 +49,7 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
     const h1 = p.kind === 'location' ? t('landing.h1_location', { place }) : t('landing.h1', { name: p.name, brand });
     const lead = [t('landing.lead', { brand }), ...(p.min_daily_cents !== null ? [t('landing.prices', { count: p.car_count, price: money(p.min_daily_cents), week: money(p.min_weekly_cents ?? p.min_daily_cents * 7) })] : []), ...req];
     out = { ...base, english: `/car-rental/${slug}`, title: `${h1} | ${brand}`, description: lead[0]!, h1, lead, cars: p.cars.length ? p.cars : fleet, want: place,
-      facts: [[t('facts.cars'), String(p.car_count)], ...(p.min_daily_cents !== null ? [[t('facts.from'), money(p.min_daily_cents)] as [string, string]] : []), ...(p.min_delivery_cents ? [[t('facts.delivery'), money(p.min_delivery_cents)] as [string, string]] : [])],
+      facts: [...(p.min_daily_cents !== null ? [[t('facts.from'), money(p.min_daily_cents)] as [string, string]] : []), ...(p.min_delivery_cents ? [[t('facts.delivery'), money(p.min_delivery_cents)] as [string, string]] : [])],
       links: [], linksTitle: '', missing: 0 };
   } else if (kind === 'event') {
     const e = await getEvent(slug);
@@ -67,25 +67,31 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
       lead: [t('airport.lead', { brand }), ...(a.delivery_from_cents ? [t('airport.fee', { price: money(a.delivery_from_cents) })] : []), ...req], cars: fleet, want: a.code,
       facts: [...(a.delivery_from_cents ? [[t('facts.delivery'), money(a.delivery_from_cents)] as [string, string]] : []), ...(lo ? [[t('facts.from'), money(lo)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
   } else if (kind === 'vehicle') {
-    // r37 (2302): slug is the English path (/cars/<make>/<model>/<year>/<trim>[/<place>[/<colour>]] or /t/<term>/<make>/...);
-    // only a path a real car backs has a language version (public.vehicle_language_ok), else a 404
+    // r37 (2302), REQ-678 (5992): slug is the English path (/cars/<make>/<model>/<year>[/<place>] or /t/<term>/<make>/<model>/<year>);
+    // only a path a real car backs has a language version (public.vehicle_language_ok); an old trim address redirects to its year
+    const seg = slug.split('/').filter(Boolean);
+    const head = seg[0] === 't' ? 2 : 1;
     // REQ-848: an older year of a generation answers 301 with the language version of the run's newest year
     const gen = await generationPath(slug);
     if (gen) permanentRedirect(`/${code}${gen}`);
-    if (!(await rpc('vehicle_language_ok', { p_path: slug }).catch(() => false))) return null;
-    const seg = slug.split('/').filter(Boolean);
+    if (!(await rpc('vehicle_language_ok', { p_path: slug }).catch(() => false))) {
+      const year = `/${seg.slice(0, head + 3).join('/')}`;
+      if (seg.length > head + 3 && year !== slug && (await rpc('vehicle_language_ok', { p_path: year }).catch(() => false))) permanentRedirect(`/${code}${year}`);
+      return null;
+    }
     const service = seg[0] === 't' ? (await termTree(seg[1]!)).term : null;
-    const [make, model, year, trim, place, colour] = service ? seg.slice(2) : seg.slice(1);
-    const p = place ? await tierPage(make!, model!, year!, trim!, place, colour ?? null) : await trimPage(make!, model!, year!, trim!);
-    const car = `${p.year} ${p.make.name} ${p.model.name} ${p.trim.name}`;
-    const pl = 'city' in p && p.city ? p.city.name : '';
-    const col = 'colour' in p && p.colour ? p.colour.name.toLowerCase() : '';
-    const h1 = service ? t('vehicle.h1_service', { service: service.name, car }) : col ? t('vehicle.h1_place_colour', { car, place: pl, colour: col }) : pl ? t('vehicle.h1_place', { car, place: pl }) : t('vehicle.h1', { car });
+    const [make, model, year, place] = seg.slice(head);
+    const at = place ? await yearPlacePage(make!, model!, year!, place) : null;
+    if (place && (!at || 'redirect' in at)) return null;
+    const p = at && !('redirect' in at) ? at : await yearPage(make!, model!, year!);
+    const car = `${p.year} ${p.make.name} ${p.model.name}`;
+    const pl = at && !('redirect' in at) ? at.city.name : '';
+    const h1 = service ? t('vehicle.h1_service', { service: service.name, car }) : pl ? t('vehicle.h1_place', { car, place: pl }) : t('vehicle.h1', { car });
     const own = p.inventory.exact.filter((c) => !c.is_sample);
     const from = own.length ? Math.min(...own.map((c) => c.daily_rate_cents).filter((x) => x > 0)) : null;
-    const lead = [service ? t('vehicle.lead_service', { service: service.name, car, brand }) : t('vehicle.lead', { brand, car }), ...(col ? [t('vehicle.colour_note', { colour: col })] : []), ...(service ? [] : req)];
+    const lead = [service ? t('vehicle.lead_service', { service: service.name, car, brand }) : t('vehicle.lead', { brand, car }), ...(service ? [] : req)];
     out = { ...base, english: slug, title: `${h1} | ${brand}`.slice(0, 90), description: lead[0]!, h1, lead, cars: own.length ? own : fleet, want: car,
-      facts: [[t('facts.cars'), String(own.length)], ...(from && Number.isFinite(from) ? [[t('facts.from'), money(from)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
+      facts: [...(from && Number.isFinite(from) ? [[t('facts.from'), money(from)] as [string, string]] : [])], links: [], linksTitle: '', missing: 0 };
   } else {
     const [pages, events, airports] = await Promise.all([getSeoPages().catch(() => []), getEvents(), getAirports()]);
     const h1 = t('hub.h1', { language: lang.native_name });

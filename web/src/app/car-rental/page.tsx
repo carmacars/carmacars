@@ -33,7 +33,7 @@ export default async function CarRentalHub() {
     <li key={p.slug}><Link prefetch={false} className="hub-card" href={p.path}>
       <h3>{p.kind === 'location' ? `Car rental in ${p.name}` : p.name}</h3>
       <p>{fill(p.summary, t)}</p>
-      <p>{p.car_count} {p.car_count === 1 ? 'car' : 'cars'}{p.min_daily_cents !== null ? <>, from <span className="num">{money(p.min_daily_cents)}</span> a day</> : null}</p>
+      {p.min_daily_cents !== null && <p>Cars from <span className="num">{money(p.min_daily_cents)}</span> a day</p>}
     </Link></li>);
   return (
     <div className="p-hub-seo">
@@ -60,7 +60,7 @@ export default async function CarRentalHub() {
       </div></section>}
       <CtaBand h="Not sure where to start?" p="Every car shows its own dates, prices and delivery fee." />
       {/* r48: the other services, and the phone's sticky action */}
-      <ServicePromo pageKey="/car-rental" />
+      <ServicePromo exclude="rental" pageKey="/car-rental" />
       <KitSticky title="Pick a car, send a request" sub="No payment until we confirm" cta="Find a car" href="/cars" />
     </div>
   );

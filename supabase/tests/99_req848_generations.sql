@@ -26,3 +26,5 @@ select test.ok('years of other generations stay listed', (select count(*) from a
 -- the cars of a generation's page are those of every year of the run (no car here: the read runs and counts none); the language list reads
 select test.eq('inventory of a run reads', (app.vpage_inventory('g843make', 'cee', 2021, null, 'car', false) ->> 'real_exact')::integer, 0);
 select test.ok('the language address list reads', (select count(*) from app.vehicle_language_paths()) >= 0);
+select test.ok('the year x place list leaves the older years of a run', not exists (select 1 from app.vpage_year_indexed(0, 2147483647) x where x.make_slug = 'g843make' and x.year in (2019, 2020))
+  and exists (select 1 from app.vpage_year_indexed(0, 2147483647) x where x.make_slug = 'g843make' and x.year = 2021));

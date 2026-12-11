@@ -28,6 +28,16 @@ __WEB_HOSTNAMES__ {
 		?Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+	# REQ-683: files are served from the website's own address, never api.carmacars.ca (signed links, uploads and the public
+	# photo bucket are all under /storage/v1). Storage checks the signature itself, as it does on the API host.
+	handle /storage/v1/* {
+		reverse_proxy kong:8000 {
+			transport http {
+				read_timeout 170s
+				write_timeout 170s
+			}
+		}
+	}
 	# proxy-begin
 	@cloudflare remote_ip __CF_RANGES__
 	handle @cloudflare {

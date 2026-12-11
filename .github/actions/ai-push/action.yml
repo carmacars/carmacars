@@ -1,0 +1,47 @@
+name: AI push
+description: >-
+  REQ-789. Takes the commits an AI job made (a git bundle in an artifact), checks them with scripts/ai-guard.sh as it is
+  in the tested commit (this checkout; the AI's copy never runs), pushes them to the branch without force, and starts
+  ci.yml again with the same inputs. The AI jobs themselves have a read-only token; only this step can push.
+inputs:
+  artifact:
+    description: The artifact the AI job uploaded (ai.bundle when it made commits, and its report)
+    required: true
+  token:
+    description: A token that may push and start workflows (github.token of a job with contents and actions write)
+    required: true
+  run-inputs:
+    description: The ci.yml inputs of this run as JSON (toJSON(inputs)); empty for a push run
+    default: '{}'
+outputs:
+  pushed:
+    description: true when commits were pushed and the run was started again
+    value: ${{ steps.push.outputs.pushed }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: /tmp/ai-in
+    - id: push
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        RUN_INPUTS: ${{ inputs.run-inputs }}
+      run: |
+        set -uo pipefail
+        echo "pushed=false" >> "$GITHUB_OUTPUT"
+        [ -s /tmp/ai-in/ai.bundle ] || { echo "no AI commits"; exit 0; }
+        cp scripts/ai-guard.sh /tmp/ai-guard.sh
+        git fetch -q /tmp/ai-in/ai.bundle "HEAD:refs/ai/head" || { echo "::error title=AI push::the bundle does not apply to $GITHUB_SHA"; exit 1; }
+        bash /tmp/ai-guard.sh "$GITHUB_SHA" refs/ai/head || { echo "::error title=AI push::the guard refused the AI commits; nothing pushed"; exit 1; }
+        url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+        git push -q "$url" "refs/ai/head:refs/heads/$GITHUB_REF_NAME" || { echo "::warning title=AI push::the branch moved since this run; not pushed (the newer run decides)"; exit 1; }
+        args=()
+        if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+          while IFS=$'\t' read -r k v; do args+=(-f "$k=$v"); done < <(jq -r 'to_entries[] | [.key, (.value|tostring)] | @tsv' <<< "$RUN_INPUTS")
+        fi
+        gh workflow run ci.yml --ref "$GITHUB_REF_NAME" "${args[@]}"
+        echo "pushed=true" >> "$GITHUB_OUTPUT"
+        echo "::notice title=AI push::$(git rev-list --count "$GITHUB_SHA..refs/ai/head") AI commit(s) pushed ($(git rev-parse --short refs/ai/head)); ci.yml started again on it"

@@ -17,7 +17,6 @@ export interface RideshareFacts {
 }
 
 export type LetterKind = 'coverage' | 'vehicle';
-export const LETTERS: ReadonlyArray<readonly [LetterKind, string]> = [['coverage', 'Proof of insurance and coverage letter'], ['vehicle', 'Vehicle registration and ownership letter']];
 
 /** The car in words: "2023 Toyota Corolla, white". */
 export function carWords(c: RideshareFacts['car']): string {

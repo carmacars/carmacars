@@ -1,19 +1,13 @@
 import Link from '@/components/Link';
-import type { Metadata } from 'next';
-import { JsonLd } from '@/components/JsonLd';
 import { studioPaint } from '@/features/car/studio';
-import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
 import { money } from '@/lib/format';
-import { fill, getClasses, getTokens } from '@/lib/site';
 import type { CarRow } from '@/lib/types';
-import { type Dim, dimRows, dimsFor, dollars, fit, fuelWord, list, priceBasis, ptName, ratingRange, ratingText, rentalFaq, specs, statRows, type Spec,
-  tierDescriptionOptions, tierTitleOptions, trimDiffs } from './content';
-import { type TrimPage, vehicleMeta } from './data';
-import { CostBlock, type Inventory, InventoryBlock, productLd, Questions, SimilarModels, SpecsTable, standIn, VehicleHead } from './parts';
-import { chooseText, writeKit } from '@/features/kit';
-import { KitText } from '@/features/kit/KitText';
-import { vehicleInput, vehicleKit } from '@/features/kit/pages';
-import { stockPhoto } from './photo';
+import { type Dim, dimRows, dimsFor, dollars, fuelWord, list, statRows, type Spec } from './content';
+import { type TrimPage } from './data';
+import { type Inventory } from './parts';
+
+/** A body style as a column name: SPORT UTILITY becomes Sport Utility. */
+const bodyName = (b: string) => b.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
 // The figures people look up, on every trim page and its city, colour and /buy twins (migration 0097), and the city and
 // colour pages themselves. Only sourced figures: EPA and vPIC's Canadian specifications; no source, no row.
@@ -31,8 +25,6 @@ export type Tiers = { settings: Record<string, unknown>; places: Array<{ slug: s
   /** 2402: each synonym's group term ('' for the car rental group, whose tree is /cars) */
   synonyms?: Record<string, string> };
 export type TierPage = Omit<TrimPage, 'level'> & { level: 'city' | 'colour' | 'city_colour'; trim_path: string; city: City | null; colour: Colour | null; tiers: Tiers; dims?: Dim[] };
-
-const labelsOf = async () => Object.fromEntries((await getClasses()).map((c) => [c.code, c.label]));
 const km1 = (n: number | null | undefined) => (n === null || n === undefined ? null : Number(n).toLocaleString('en-CA', { maximumFractionDigits: 1 }));
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String).filter(Boolean) : []);
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '');
@@ -51,13 +43,13 @@ export function StatsBlock({ sp, dims, model, trim, name, s, seats }: { sp: Spec
       {rows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} figures`}>
         <table className="data vp-specs"><caption className="vh">{name} figures by powertrain</caption>
           {many && <thead><tr><th scope="col">Figure</th>{sp.map((x, i) => <th key={x.key} scope="col">Powertrain {i + 1}</th>)}</tr></thead>}
-          <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}{r.note ? <span className="xs muted"> ({r.note})</span> : null}</th>{r.values.map((v, i) => <td key={i}>{v || ''}</td>)}</tr>)}
-            {seats ? <tr><th scope="row">Seats<span className="xs muted"> (our car of this model)</span></th>{sp.map((x) => <td key={x.key}>{seats}</td>)}</tr> : null}</tbody>
+          <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}{r.note ? <span className="xs muted"> ({r.note})</span> : null}</th>{r.values.map((v, i) => <td key={i} data-label={many ? `Powertrain ${i + 1}` : r.label}>{v || ''}</td>)}</tr>)}
+            {seats ? <tr><th scope="row">Seats<span className="xs muted"> (our car of this model)</span></th>{sp.map((x, i) => <td key={x.key} data-label={many ? `Powertrain ${i + 1}` : 'Seats'}>{seats}</td>)}</tr> : null}</tbody>
         </table></div>}
       {drows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} dimensions`}>
         <table className="data" data-testid="vp-dims"><caption className="vh">{name} dimensions and weight</caption>
-          <thead><tr><th scope="col">Dimension</th>{bodies.map((b) => <th key={b.body} scope="col">{b.body.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())}</th>)}</tr></thead>
-          <tbody>{drows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{r.values.map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody>
+          <thead><tr><th scope="col">Dimension</th>{bodies.map((b) => <th key={b.body} scope="col">{bodyName(b.body)}</th>)}</tr></thead>
+          <tbody>{drows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{r.values.map((v, i) => <td key={i} data-label={bodyName(bodies[i]?.body ?? '')}>{v}</td>)}</tr>)}</tbody>
         </table></div>}
       <p className="xs muted" data-testid="vp-sources">Sources: {sp.length && sp.every((x) => x.src === 'nrcan') ? <>fuel use, CO2 and electric range are Natural Resources Canada&apos;s Fuel Consumption Ratings (Open Government Licence - Canada)</> : <>fuel use, MPG, CO2, electric range, battery, charge time, luggage volume and the annual fuel cost are the US EPA&apos;s (fueleconomy.gov)</>}{drows.length ? '; dimensions and curb weight are NHTSA vPIC Canadian vehicle specifications, by body' : ''}. Imperial MPG, litres, inches and pounds are converted from those figures. Figures no free source publishes for this car (power, torque, acceleration, top speed, fuel tank, towing) are left out.</p>
     </section>
@@ -93,25 +85,6 @@ export function colourFirst(inv: Inventory, colour: string | null): Inventory {
   const k = (c: CarRow) => (studioPaint(c.colour) === colour && c.colour ? 0 : 1);
   const s = (xs: CarRow[]) => [...xs].sort((a, b) => k(a) - k(b));
   return { ...inv, exact: s(inv.exact), same_model: s(inv.same_model), similar: s(inv.similar) };
-}
-
-/** The city and colour pages a trim page (or one of its twins) links to. */
-export function TierLinks({ base, tiers, city, colour, name, prefix = '' }: { base: string; tiers: Tiers; city?: string | null; colour?: string | null; name: string; prefix?: string }) {
-  if (!tiers.places.length && !tiers.colours.length) return null;
-  return (
-    <section className="vp-sec" aria-labelledby="h-tiers" data-testid="vp-tiers">
-      <h2 className="d3" id="h-tiers">{prefix}The {name} {city ? 'nearby and ' : ''}by place and colour</h2>
-      {tiers.places.length > 0 && <><h3 className="d4">{colour ? `In ${tiers.colours.find((c) => c.slug === colour)?.name.toLowerCase()}, by place` : 'By place'}</h3>
-        <ul className="chips">{tiers.places.map((c) => <li key={c.slug}>{c.slug === city ? <span className="chip" aria-current="page">{c.name}</span>
-          : <Link prefetch={false} className="chip" href={`${base}/${c.slug}${colour ? `/${colour}` : ''}`}>{c.name}</Link>}</li>)}</ul></>}
-      {tiers.colours.length > 0 && <><h3 className="d4">{city ? `In ${tiers.places.find((c) => c.slug === city)?.name ?? 'this place'}, by colour` : 'By colour'}</h3>
-        <ul className="chips">{tiers.colours.map((c) => <li key={c.slug}>{c.slug === colour ? <span className="chip" aria-current="page">{c.name}</span>
-          : <Link prefetch={false} className="chip" href={city ? `${base}/${city}/${c.slug}` : `${base}/colour/${c.slug}`}><span className="vp-swatch" style={{ background: c.hex }} aria-hidden="true" />{c.name}</Link>}</li>)}</ul></>}
-      {tiers.terms.length > 0 && <><h3 className="d4">For sale, detailing, body shop and other searches</h3>
-        <ul className="chips"><li><Link prefetch={false} className="chip" href={`/buy${base.slice(5)}${city ? `/${city}` : ''}${colour ? (city ? `/${colour}` : `/colour/${colour}`) : ''}`}>For sale</Link></li>
-          {tiers.terms.map((x) => <li key={x.slug}><Link prefetch={false} className="chip" href={`/t/${x.slug}${base.slice(5)}${city ? `/${city}` : ''}${colour ? (city ? `/${colour}` : `/colour/${colour}`) : ''}`}>{x.name}</Link></li>)}</ul></>}
-    </section>
-  );
 }
 
 /** What a delivery to the place costs, in words, from the stored values only. */
@@ -151,79 +124,4 @@ export function cityFaq(c: City, name: string): Array<{ question: string; answer
   if (c.delivery?.airport_name) q.push({ question: `Can I get the car at ${c.delivery.airport_name}?`, answer: `Yes. We meet you at ${c.delivery.airport_name}${arr(c.facts.terminals).length ? ` (${list(arr(c.facts.terminals))})` : ''}; the airport delivery fee is in your offer.` });
   if (c.nearby.length) q.push({ question: `Do you also cover places near ${c.name}?`, answer: `Yes: ${list(c.nearby.map((n) => n.name))}, among others. Every area we deliver to has its own page.` });
   return q;
-}
-
-// ---------------------------------------------------------------- the city, city and colour, and colour pages
-const tierName = (p: TierPage) => `${p.year} ${p.make.name} ${p.model.name} ${p.trim.name}`;
-
-// 0149: a place page shows the generation's licensed photo; a colour page keeps the studio drawing in that colour
-const tierPhoto = (p: TierPage) => (p.colour ? Promise.resolve(null) : stockPhoto(p.make.slug, p.model.slug, p.year));
-
-export async function tierMeta(p: TierPage): Promise<Metadata> {
-  const [t, photo] = await Promise.all([getTokens(), tierPhoto(p)]);
-  const sp = specs(p.variants, p.settings, p.trim.variant_ids);
-  const o = { make: p.make.name, model: p.model.name, year: p.year, trim: p.trim.name, city: p.city?.name, colour: p.colour?.name };
-  return vehicleMeta({ title: fit(tierTitleOptions({ ...o, home: t.city }), (x) => fill(x, t), 70), path: p.path, indexable: p.indexable, canonical: p.canonical, photo,
-    description: fit(tierDescriptionOptions({ ...o, use: ratingRange(sp), km: p.city?.km ?? null, fee: p.city?.delivery?.fee_cents ? money(p.city.delivery.fee_cents) : null, cars: p.inventory.exact.length }), (x) => fill(x, t), 170, 70),
-    image: standIn({ path: p.trim_path, group: p.body_group, vclass: p.vclass, model: p.model.name, paint: p.colour?.slug }),
-    imageAlt: `${p.colour ? `${p.colour.name} ` : ''}${tierName(p)} studio image` });
-}
-
-export async function TierView({ p }: { p: TierPage }) {
-  const [t, labels, photo] = await Promise.all([getTokens(), labelsOf(), tierPhoto(p)]);
-  const F = (x: string) => fill(x, t);
-  const name = tierName(p);
-  const colourWord = p.colour ? p.colour.name.toLowerCase() : '';
-  const modelPath = `/cars/${p.make.slug}/${p.model.slug}`;
-  const trail: Trail = [['Home', '/'], ['Fleet', '/cars'], [p.make.name, `/cars/${p.make.slug}`], [p.model.name, modelPath], [String(p.year), `${modelPath}/${p.year}`], [p.trim.name, p.trim_path],
-    ...(p.city ? [[p.city.name, p.colour ? `${p.trim_path}/${p.city.slug}` : undefined] as [string, string?]] : []), ...(p.colour ? [[p.colour.name] as [string]] : [])] as Trail;
-  const img = standIn({ path: p.trim_path, group: p.body_group, vclass: p.vclass, model: p.model.name, paint: p.colour?.slug });
-  const sp = specs(p.variants, p.settings, p.trim.variant_ids);
-  const diffs = trimDiffs(p.trim, p.siblings, p.variants, p.settings);
-  const inv = colourFirst(p.inventory, p.colour?.slug ?? null);
-  const inColour = p.colour ? inv.exact.concat(inv.same_model, inv.similar).filter((c) => studioPaint(c.colour) === p.colour!.slug && c.colour).length : 0;
-  const seats = inv.exact.find((c) => c.seats)?.seats ?? null;
-  const cheapest = sp.filter((x) => x.cost100 !== null)[0];
-  const where = p.city ? p.city.name : t.city;
-  const h1 = p.city ? `Rent ${p.colour ? `${/^[aeiou]/i.test(colourWord) ? 'an' : 'a'} ${colourWord} ` : 'a '}${name} in ${p.city.name}` : `The ${name} in ${colourWord}`;
-  const h1u = p.city && !p.colour && p.city.name === t.city ? `${h1}: delivery and pickup` : h1;
-  const lead = [p.city ? deliveryText(p.city) : `Our ${colourWord} cars come first below${inColour ? ` (${inColour} now)` : ''}; the studio image shows the ${p.model.name} in ${colourWord}.`,
-    sp.length ? `Rated ${ratingRange(sp)} combined${cheapest ? `, about ${dollars(cheapest.cost100)} of ${cheapest.fuel === 'electric' ? 'electricity' : 'fuel'} per 100 km` : ''}.` : ''].filter(Boolean).join(' ');
-  const faq = [...(p.city ? cityFaq(p.city, name) : []),
-    ...(p.colour ? [{ question: `Can I choose a ${colourWord} ${name}?`, answer: inColour ? `Yes: ${inColour === 1 ? 'one of our cars below is' : `${inColour} of our cars below are`} ${colourWord}. Ask for the colour when you request it.` : `On request: ask for the ${name} in ${colourWord} and we look for one for your dates. The colour is confirmed with your offer.` }] : []),
-    ...rentalFaq({ name, cars: inv.exact.length, similar: inv.similar.length + inv.same_model.length, ev: cheapest?.fuel === 'electric', cost100: cheapest ? dollars(cheapest.cost100) : null,
-      cheapestUse: cheapest ? `${ratingText(cheapest)} (${ptName(cheapest)})` : undefined, basis: cheapest ? priceBasis(cheapest, p.settings) : undefined }).filter((q) => !/delivered\?$/.test(q.question) || !p.city)];
-  const questions = faq.map((q) => ({ question: F(q.question).replace(/in Toronto\?$/, `in ${where}?`), answer: F(q.answer) }));
-  // the writing kit (docs/changes/2026-10-24-writing-kit.md): written text first, else the kit's
-  const text = chooseText(p.written, writeKit(vehicleKit(vehicleInput(p, { sp, dims: dimsFor(p.dims, p.model.name, p.trim.name) }), t)));
-  return (
-    <div className="p-vehicle" data-page={`vehicle-${p.level.replace('_', '-')}`}>
-      <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name: p.colour ? `${p.colour.name} ${name}` : name, make: p.make.name, model: p.model.name, year: p.year, trim: p.trim.name, path: p.path, image: img, description: lead,
-        inv, fuel: sp[0] ? fuelWord(sp[0].fuel) : undefined, body: p.vclass, extra: vehicleProps(sp, dimsFor(p.dims, p.model.name, p.trim.name), seats, p.colour?.name ?? null), photo }), faqLd(questions)]} />
-      <VehicleHead trail={trail} h1={h1u} lead={lead} img={img} alt={`${p.colour ? `${p.colour.name} ` : ''}${name} in the studio, a representative image`} photo={photo} also={p.also}
-        facts={[['Engine', sp.length === 1 ? sp[0]!.engine : sp.length ? `${sp.length} choices` : ''], ['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''],
-          ...(p.city ? [['Delivery', p.city.delivery?.fee_cents ? `from ${money(p.city.delivery.fee_cents)}` : 'in your offer'] as [string, string]] : []),
-          ...(p.colour ? [['Colour', p.colour.name] as [string, string]] : []), ['Our cars', String(inv.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
-      <div className="wrap vp-body">
-        {p.city && <CityBlock c={p.city} name={name} linkBase={p.trim_path} colour={p.colour?.slug} />}
-        <section className="vp-sec" aria-labelledby="h-specs">
-          <h2 className="d3" id="h-specs">{name} specs</h2>
-          <SpecsTable sp={sp} seats={seats} caption={`${name} powertrains`} />
-        </section>
-        <StatsBlock sp={sp} dims={p.dims} model={p.model.name} trim={p.trim.name} name={name} s={p.settings} seats={seats} />
-        <CostBlock sp={sp} s={p.settings} name={name} />
-        <KitText sections={text.sections} source={text.source} look="vehicle" />
-        <section className="vp-sec" aria-labelledby="h-diff">
-          <h2 className="d3" id="h-diff">The {p.trim.name} and the other {p.year} trims</h2>
-          <ul className="featlist">{diffs.map((d) => <li key={d}>{d}</li>)}</ul>
-          <ul className="chips">{p.siblings.filter((x) => x.slug !== p.trim.slug).map((x) => <li key={x.slug}><Link prefetch={false} className="chip" href={`${x.path}${p.city ? `/${p.city.slug}` : ''}${p.colour ? (p.city ? `/${p.colour.slug}` : `/colour/${p.colour.slug}`) : ''}`}>{x.name}</Link></li>)}</ul>
-          <p className="small"><Link prefetch={false} className="link" href={p.trim_path}>Everything about the {name}</Link></p>
-        </section>
-        <TierLinks base={p.trim_path} tiers={p.tiers} city={p.city?.slug} colour={p.colour?.slug} name={name} />
-        <SimilarModels items={p.similar_models} title={`Other ${p.year} ${(p.vclass ?? 'cars').toLowerCase()} like it`} />
-      </div>
-      <InventoryBlock inv={inv} labels={labels} name={p.colour ? `${colourWord} ${name}` : name} exactLabel={`Our ${name} cars${p.colour ? `, ${colourWord} first` : ''}`} sameLabel={`Other ${p.make.name} ${p.model.name} cars we have`} />
-      <div className="wrap vp-body"><Questions items={questions} title={`Renting the ${name}${p.city ? ` in ${p.city.name}` : ''}${p.colour ? ` in ${colourWord}` : ''}`} /></div>
-    </div>
-  );
 }

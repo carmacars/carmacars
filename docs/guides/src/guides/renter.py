@@ -50,7 +50,7 @@ def build():
         f'Check Your estimate, then press {B("Request to book")}. The add-ons you chose come with you.',
     ], shot=S('public/03-car-page-desktop', 290, 1350, 1410, 2110,
               pins=[(1, 563, 1652), (2, 435, 1868), (3, 300, 1929), (4, 1388, 1730)]))
-    g.warn('A request does not hold the car. The car is booked only once you approve the offer, sign and pay.')
+    g.warn('A request is not a booking and does not hold the car. The price is an estimate and may go up or down. The car is booked only once you accept the salesperson's offer, sign and pay.')
 
     g.task('Send your request', 'The request has five short steps. Your answers are saved as you go, so you can come back.')
     g.steps([
@@ -80,11 +80,11 @@ def build():
     g.steps([
         'Step 5, Check it and send: read every line. Use Edit beside a line to change it.',
         'Tick the box to confirm you are 18 or older and agree to the Terms of use and Privacy policy.',
-        f'Press {B("Send request")}. Nothing is charged and no card is needed.',
+        f'Press {B("Send request (not a booking)")}. A request is not a booking: nothing is charged, no card is needed, and the car is not held.',
     ], shot=S('public/07-book-4-review-desktop', 0, 1480, 760, 1900, pins=[(14, 700, 1530), (15, 30, 1700), (16, 560, 1846)]), fig_w=3.4)
     g.steps([
         'The confirmation shows your request number, for example CC-10021. Keep it for any question.',
-        'A person checks the calendar, your dates and your place, usually within 2 hours, day or night. Your offer arrives by email and in Trips.',
+        'The price you saw is an estimate and may go up or down. A salesperson checks the calendar, your dates and your place, usually within 2 hours, day or night, then contacts you and sends your offer. It arrives by email and in Trips.',
     ], shot=S('public/08-book-5-sent-phone', 0, 595, 390, 1290, pins=[(17, 128, 628)]))
 
     g.task('Upload your licence', 'Right after you send your request: the front and back of your licence and a selfie holding it.')

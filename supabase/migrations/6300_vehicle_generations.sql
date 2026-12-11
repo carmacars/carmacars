@@ -109,3 +109,14 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 select pg_temp.copy_grants('app.vehicle_language_paths()'::regprocedure, 'app.vehicle_language_paths_pre6300()'::regprocedure);
 revoke all on function app.vehicle_language_paths_pre6300() from public, anon, authenticated;
+
+-- the year x place sitemap files (5994): not the older years of a run (the numbering keeps its gaps, the files take ranges)
+alter function app.vpage_year_indexed(integer, integer) rename to vpage_year_indexed_pre6300;
+create function app.vpage_year_indexed(p_from integer, p_to integer) returns table (ord integer, make_slug text, model_slug text, year smallint, lastmod timestamptz)
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with t as (select * from app.vpage_year_indexed_pre6300(p_from, p_to)),
+       old as materialized (select g.make_slug, g.model_slug, g.year from app.vpage_gen_all(null, null) g where g.year < g.last_year)
+  select t.* from t where not exists (select 1 from old o where o.make_slug = t.make_slug and o.model_slug = t.model_slug and o.year = t.year)
+$$;
+select pg_temp.copy_grants('app.vpage_year_indexed(integer, integer)'::regprocedure, 'app.vpage_year_indexed_pre6300(integer, integer)'::regprocedure);
+revoke all on function app.vpage_year_indexed_pre6300(integer, integer) from public, anon, authenticated;

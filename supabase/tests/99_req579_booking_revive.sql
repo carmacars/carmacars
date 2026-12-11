@@ -1,0 +1,105 @@
+-- 99: REQ-579 (migration 5531): Revive an expired booking in one step, on the same booking number, at the same price,
+-- with its payments recorded. Also for a renter who already has the car (the pickup has passed). Admins only; a car taken
+-- for those dates refuses it and leaves the booking expired. Fixtures start with "r579" and "RV5". Fictional people only.
+select test.suite('99 req579 booking revive');
+
+select test.mk_user('r579_admin', 'admin');
+select test.mk_user('r579_cs', 'va', 'cs');
+select test.mk_user('r579_fin', 'va', 'finance');
+update staff_profiles set single_limit_cents = 500000 where user_id in (test.id('r579_cs'), test.id('r579_fin'));
+do $$
+begin
+  insert into test.rq_ids select 'r579car', (app.vehicle_add(test.id('r579_admin'), jsonb_build_object('supply_type', 'company', 'vin', '1XFCXMM0000005531',
+    'plate', 'RV531', 'year', 2024, 'make', 'Kia', 'model', 'K5', 'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 70000, 'monthly', 300000, 'deposit', 30000))) ->> 'vehicle_id')::uuid;
+end $$;
+create function test.r579_do(p_user text, p_name text, p jsonb) returns jsonb language sql as $$
+  select public.door(test.id(p_user), 'aal2', 'ops_do', p_name, p) $$;
+-- an offer booked now, then expired as the unpaid-hold job leaves it when the car is not offered again
+create function test.r579_expired(p_key text, p_email text, p_from interval, p_phone text) returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  v_id := (test.r579_do('r579_admin', 'offer_create', jsonb_build_object('vehicle_id', test.b('r579car'),
+    'pickup_at', date_trunc('hour', now()) + p_from, 'return_at', date_trunc('hour', now()) + p_from + interval '3 days',
+    'renter', jsonb_build_object('full_name', 'Riley Revive', 'email', p_email, 'mobile', p_phone, 'date_of_birth', '1990-05-06'),
+    'coverage_option', 1, 'sales_choice', 'sourced', 'channels', jsonb_build_object('email', true, 'text', false), 'notify', true, 'book_now', true)) ->> 'booking_id')::uuid;
+  insert into test.rq_ids values (p_key, v_id);
+  perform app.void_rental_agreements(v_id, 'The booking was not paid in time: the hold on the car ended');
+  update booking_offers set status = 'expired', responded_at = now() where booking_id = v_id and status in ('sent', 'approved');
+  update bookings set status = 'expired', offer_expires_at = null where id = v_id;
+  return v_id;
+end $$;
+
+select test.r579_expired('r579A', 'riley.a@example.test', interval '8 days', '(289) 555-0811');
+create temp table rv_before as select booking_number, total_due_at_booking_cents tot, current_offer_version,
+  app.booking_part_open(id, 'rental') + app.booking_part_open(id, 'fees') open_cents from bookings where id = test.b('r579A');
+
+-- ---------------------------------------------------------------- 1. who may revive
+select test.throws('customer service does not revive (it records money)',
+  format($$select test.r579_do('r579_cs', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r579A')), 'An Admin revives');
+select test.throws('finance does not revive',
+  format($$select test.r579_do('r579_fin', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r579A')), 'An Admin revives');
+select test.eq('a refused revive leaves the booking expired', test.st('r579A'), 'expired');
+
+-- ---------------------------------------------------------------- 2. one step: reopened, same offer, booked, paid
+create temp table rv_r1 as select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', (select booking_number from rv_before),
+  'reason', 'Paid by e-Transfer, could not sign on her phone',
+  'payments', jsonb_build_array(jsonb_build_object('covers', 'both', 'method', 'e_transfer', 'amount_cents', (select open_cents from rv_before),
+    'received_on', to_char(now() at time zone 'America/Toronto', 'YYYY-MM-DD'), 'reference', 'RV-ET-1')))) r;
+select test.eq('revive: the same booking number, the same total, a new offer version',
+  (select r ->> 'booking_number' from rv_r1) || '/' || (select total_due_at_booking_cents from bookings where id = test.b('r579A'))
+  || '/' || ((select current_offer_version from bookings where id = test.b('r579A')) > (select current_offer_version from rv_before)),
+  (select booking_number from rv_before) || '/' || (select tot from rv_before) || '/true');
+select test.eq('revive: booked now (the approved version is the current one) and the renter''s user comes back for the agreement',
+  (select r #>> '{book_now,status}' from rv_r1) || '/' || (select (offer_approved_version = current_offer_version)::text from bookings where id = test.b('r579A'))
+  || '/' || ((select r #>> '{book_now,renter_user_id}' from rv_r1) is not null), 'approved/true/true');
+select test.eq('revive: the payment is recorded on the same booking and nothing of the rental or fees is open',
+  ((select count(*) from manual_payments where booking_id = test.b('r579A') and covers = 'rental' and voided_at is null) = 1)::text
+  || '/' || (app.booking_part_open(test.b('r579A'), 'rental') + app.booking_part_open(test.b('r579A'), 'fees')), 'true/0');
+select test.ok('revive: the booking left expired and holds the car', test.st('r579A') in ('pending_payment', 'confirmed'), test.st('r579A'));
+select test.eq('revive: no "offer ready" email or text goes to the renter',
+  (select count(*) from notification_outbox where booking_id = test.b('r579A') and code = 'renter_offer_ready' and status in ('queued', 'delayed', 'sent')), 0::bigint);
+select test.eq('revive: the history says who revived it, on the same number, with the payments',
+  (select count(*) from booking_events where booking_id = test.b('r579A') and note like 'Revived by % on the same booking number%1 payment(s) recorded%'), 1::bigint);
+select test.eq('revive: the offer_expired To do is closed',
+  (select count(*) from tasks where booking_id = test.b('r579A') and task_type = 'offer_expired' and status = 'open'), 0::bigint);
+select test.throws('revive: only an expired booking',
+  format($$select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r579A')), 'only an expired booking is revived');
+
+-- ---------------------------------------------------------------- 2b. the Admin dialog: one e-Transfer for the rental and the deposit
+select test.r579_expired('r579E', 'riley.e@example.test', interval '80 days', '(289) 555-0816');
+create temp table rv_r5 as select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', test.b('r579E'),
+  'rental_paid_cents', (select app.booking_part_open(id, 'rental') + app.booking_part_open(id, 'fees') from bookings where id = test.b('r579E')),
+  'deposit_paid_cents', 30000, 'method', 'e_transfer', 'reference', 'RV-ET-5')) r;
+select test.eq('dialog: the rental with its fees and the deposit are each recorded, by e-Transfer; nothing of the rental is open',
+  (select string_agg(distinct covers || ':' || method, ',' order by covers || ':' || method) from manual_payments where booking_id = test.b('r579E') and voided_at is null and covers in ('rental', 'deposit'))
+  || '/' || jsonb_array_length((select r -> 'payments' from rv_r5)) || '/' || (app.booking_part_open(test.b('r579E'), 'rental') + app.booking_part_open(test.b('r579E'), 'fees')),
+  'deposit:e_transfer,rental:e_transfer/2/0');
+
+-- ---------------------------------------------------------------- 3. the renter already has the car (pickup passed)
+select test.r579_expired('r579B', 'riley.b@example.test', interval '20 days', '(289) 555-0812');
+update bookings set pickup_at = now() - interval '1 day', return_at = now() + interval '2 days' where id = test.b('r579B');
+create temp table rv_r2 as select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', test.b('r579B'))) r;
+select test.eq('pickup passed: revived without new dates; waiting for payment with no payment given',
+  (select r #>> '{book_now,status}' from rv_r2) || '/' || test.st('r579B') || '/' || (select count(*) from manual_payments where booking_id = test.b('r579B')),
+  'approved/pending_payment/0');
+
+-- ---------------------------------------------------------------- 4. the car is taken: refused, nothing moves
+select test.r579_expired('r579C', 'riley.c@example.test', interval '40 days', '(289) 555-0813');
+select test.r579_do('r579_admin', 'offer_create', jsonb_build_object('vehicle_id', test.b('r579car'),
+  'pickup_at', (select pickup_at from bookings where id = test.b('r579C')) + interval '1 day', 'return_at', (select return_at from bookings where id = test.b('r579C')) + interval '1 day',
+  'renter', jsonb_build_object('full_name', 'Robin Other', 'email', 'robin.other@example.test', 'mobile', '(289) 555-0814', 'date_of_birth', '1991-02-03'),
+  'coverage_option', 1, 'sales_choice', 'sourced', 'channels', jsonb_build_object('email', true, 'text', false), 'notify', true, 'book_now', true));
+select test.throws('car taken: refused with the booking in the way',
+  format($$select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r579C')), 'no longer free');
+select test.eq('car taken: the booking stays expired', test.st('r579C'), 'expired');
+
+-- ---------------------------------------------------------------- 5. a bad payment refuses the whole revive
+select test.r579_expired('r579D', 'riley.d@example.test', interval '60 days', '(289) 555-0815');
+select test.throws('a payment of zero is refused',
+  format($$select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', %L, 'payments', jsonb_build_array(jsonb_build_object('covers', 'rental', 'method', 'cash', 'amount_cents', 0))))$$, test.b('r579D')),
+  'more than zero');
+select test.eq('a refused payment leaves the booking expired', test.st('r579D'), 'expired');
+
+-- ---------------------------------------------------------------- 6. the connector tool
+select test.eq('the connector tool revive_booking is the door action', app.api_action('revive_booking') ->> 'name', 'booking_revive');
+

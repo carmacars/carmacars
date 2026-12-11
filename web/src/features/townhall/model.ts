@@ -12,7 +12,10 @@ export interface Townhall { admin: boolean; next_at: string | null; minutes: num
   joined_unconfirmed?: boolean; run_minutes?: number; recordings?: Array<{ week_of: string; url: string }>;
   my_stories?: Array<{ id: string; body: string; picked: boolean; week_of: string }>; stories?: Array<{ id: string; name: string; body: string; picked: boolean; week_of: string }> | null;
   social?: Array<{ week_of: string; platform: string; followers: number | null; posts: number | null; views: number | null }> | null;
-  mark?: { meeting_at: string | null; people: Array<{ user_id: string; name: string; present: boolean; locked: boolean }> } | null;
+  /** 5263 (REQ-156): the share of the call that counts as attended */ attend_share_bps?: number;
+  /** 5263 (REQ-156): filled by the in-site call: minutes each person was in it, attended at the share (Program settings) */
+  mark?: { meeting_at: string | null; call_minutes?: number; share_bps?: number; from_call?: boolean;
+    people: Array<{ user_id: string; name: string; present: boolean; locked: boolean; minutes?: number; corrected?: boolean }> } | null;
   /** r45 (2863): the next one cancelled; for an Admin the last 8 meetings (held or not) and the next 4 (cancelled or not) */
   next_cancelled?: boolean; meetings?: { past: PastMeeting[]; upcoming: UpcomingMeeting[] } | null;
   /** r50 (5010): the call is in the site (else the outside link, the fallback an Admin switches to) */ in_site?: boolean; calls_mode?: 'in_site' | 'link' }
@@ -95,4 +98,9 @@ export function townhallCard(v: TownhallLinkRead | null | undefined, now: number
     checkedIn: Boolean(v.checked_in),
     warn: v.missed_last ? 'You missed the last townhall: one more miss locks your account.' : null
   };
+}
+
+/** 5263 (REQ-156): one person on the Admin's attendance list, as the call filled it. */
+export function attendWords(p: { present: boolean; minutes?: number; corrected?: boolean; locked: boolean }, fromCall: boolean): string {
+  return `${p.present ? 'there' : 'not there'}${fromCall ? `, ${p.minutes ?? 0} min` : ''}${p.corrected ? ' (corrected)' : ''}${p.locked ? ' (locked: two missed)' : ''}`;
 }

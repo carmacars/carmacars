@@ -32,7 +32,7 @@ select test.eq('rate card: daily from the suggestion, weekend, weekly and monthl
      from (select test.s58rc('plain') rc) x), 't t t t');
 select test.eq('rate card: kilometres, extra km, deposit by class, delivery and pickup at the class delivery default',
   (select format('%s %s %s %s %s', (rc).km_allowance_per_day = (select default_km_allowance_per_day from program_settings order by effective_from desc limit 1),
-                 (rc).overage_cents_per_km = (select amount_cents from app.class_fee_default('mileage_overage', 'economy')),
+                 (rc).overage_cents_per_km = app.overage_cents_for((rc).daily_rate_cents),   -- 0.75% of the daily rate (5720)
                  (rc).deposit_cents = (select amount_cents from app.class_fee_default('deposit', 'economy')),
                  (rc).delivery_fee_cents = (select coalesce(amount_cents, min_cents) from app.class_fee_default('delivery', 'economy')),
                  (rc).pickup_fee_cents = (rc).delivery_fee_cents)

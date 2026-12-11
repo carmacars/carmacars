@@ -1,6 +1,8 @@
 -- 99: field jobs go only to field staff who passed the academy and hold a taken shift (migration 0880, release 35, part T,
 -- docs/changes/2026-11-08-r35-field-assign-gate.md). Fixtures "r35t"; example.test only.
 select test.suite('99 r35t field assignment gate');
+-- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
 delete from field_shift_offers; delete from field_shift_plans; delete from field_shift_slots;
@@ -76,10 +78,10 @@ select test.eq('booking: the warning names the handover on the day nobody holds 
   (select (w ->> 'leg') || '/' || (w ->> 'day') || '/' || (w ->> 'work_day') from jsonb_array_elements(app.field_no_shift_days(test.id('booking:R35T-1'))) w limit 1),
   'handover/' || (app.today() + 3)::text || '/' || (app.today() + 3)::text);
 select test.eq('booking: the Fleet read gives the same', jsonb_array_length(public.door(test.id('r35t_fleet'), null, 'ops_read', 'field_no_shift_days', jsonb_build_object('booking', test.id('booking:R35T-1')))) >= 1, true);
-select test.eq('booking: the handover job keeps the real time and waits on day 3''s open shift with nobody (1051)',
+select test.eq('booking: the handover job keeps the real time and goes to the shift somebody works the day before (5173: a worked shift before an open one)',
   (select coalesce(string_agg((j.assigned_to is null)::text || '/' || coalesce(j.work_day::text, 'own day') || '/' || (j.scheduled_at = test.r35t_at(3, 10))::text, ','), 'none')
      from field_jobs j where j.booking_id = test.id('booking:R35T-1') and j.kind = 'handover'),
-  'true/own day/true');
+  'false/' || (app.today() + 2)::text || '/true');
 select test.mk_booking('R35T-2', 'R35TA', 'r35t_r', app.today()::text || ' 23:30', (app.today() + 1)::text || ' 12:00', 'confirmed', 30000);
 select test.eq('booking: a handover that comes in on a day without shifts goes to the next day with shifts, at its real time',
   (select (j.assigned_to = test.id('r35t_ok'))::text || '/' || j.work_day::text || '/' || (j.scheduled_at = ((app.today()::text || ' 23:30')::timestamp at time zone 'America/Toronto'))::text
@@ -103,8 +105,9 @@ select test.ok('manual: a person who passed is assigned', test.r35t_ops('r35t_fl
 select test.eq('manual: assigned (and told)', (select assigned_to from field_jobs where id = (select id from r35t_job)) = test.id('r35t_ok2'), true);
 select test.eq('manual: the Admin can be assigned', (test.r35t_ops('r35t_admin', 'field_job_assign', jsonb_build_object('id', (select id from r35t_job), 'to', test.id('r35t_admin'))) ->> 'id') is not null, true);
 select test.eq('manual: the removed person was told about the change (a reassignment)', (select count(*) from app_events where code = 'staff_field_job_changed' and entity_id = (select id from r35t_job) and payload ->> 'recipient_user_id' = test.id('r35t_ok2')::text), 1::bigint);
-select test.eq('Admin: the field portal opens for the Admin who holds a job', (public.door(test.id('r35t_admin'), null, 'roles', null, '{}') ->> 'field')::boolean, true);
-select test.ok('Admin: the field jobs read answers', public.door(test.id('r35t_admin'), null, 'field_read', 'jobs', '{}') is not null);
+-- REQ-158 (5247): an Admin never has field work of his own, a job assigned to him included; he uses "view as"
+select test.eq('Admin: no field portal for the Admin who holds a job', coalesce((public.door(test.id('r35t_admin'), null, 'roles', null, '{}') ->> 'field')::boolean, false), false);
+select test.throws('Admin: his own field jobs read is refused', $$select public.door(test.id('r35t_admin'), null, 'field_read', 'jobs', '{}')$$, 'Only field staff may do this');
 
 -- ================================================================ 6. taking a job off
 select test.ok('unassign: a job is taken off (quietly)', test.r35t_ops('r35t_fleet', 'field_job_unassign', jsonb_build_object('id', (select id from r35t_job))) is not null);

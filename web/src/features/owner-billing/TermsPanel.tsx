@@ -20,7 +20,7 @@ export interface CarTerms { vehicle_id: string; name: string; mode: string; bill
   awaiting: { change_id: string; effective_from: string; text: string; new: T; created_at: string } | null;
   versions: Array<{ schedule_number: string; signed_at: string | null; insurance_fee_cents: number; revenue_share_bps: number; superseded_at: string | null }>;
   first_last?: FirstLast }
-export interface FirstLast { choice: FirstLastAction | null; amount_cents: number | null; at: string | null; by: string | null; default_cents: number | null; needed: boolean;
+export interface FirstLast { choice: FirstLastAction | null; amount_cents: number | null; at: string | null; by: string | null; default_cents: number | null; needed: boolean; /** REQ-479 (5614): the owner's terms for the first fees */ first_fees_from?: 'request' | 'payout'; default_action?: 'send' | 'deduct';
   invoice: { invoice_number: string; status: string; total_cents: number } | null }
 
 // R23 (0238): Deduct from payouts: issued quietly, taken from the owner's monthly payouts until paid, never debited
@@ -33,7 +33,9 @@ function FirstLastChoice({ c, paths, today }: { c: CarTerms; paths: string[]; to
   const a = useAct<{ choice: string; invoice: { invoice_number: string; status: string } | null }>();
   const uid = `fl-${useId().replace(/[^\w-]/g, '')}`;
   const st = c.first_last!;
-  const [action, setAction] = useState<FirstLastAction | ''>('');
+  const [action, setAction] = useState<FirstLastAction | ''>(st.default_action ?? '');
+  // REQ-479: the owner is asked to pay the first fees unless this owner's terms say payout deduction
+  const choices = CHOICES.filter(([k]) => k !== 'deduct' || st.first_fees_from === 'payout');
   const [amount, setAmount] = useState(dollars(st.amount_cents ?? st.default_cents));
   const [method, setMethod] = useState('e_transfer');
   const [on, setOn] = useState(today);
@@ -53,7 +55,7 @@ function FirstLastChoice({ c, paths, today }: { c: CarTerms; paths: string[]; to
       {!st.invoice && st.choice !== 'none' && (
         <form className="stack" noValidate aria-label="First and last month invoice" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="row" role="radiogroup" aria-label="What to do" style={{ flexWrap: 'wrap', gap: 'var(--s-3)' }}>
-            {CHOICES.map(([k, l]) => <label key={k} className="check" htmlFor={`${uid}-${k}`}><input type="radio" id={`${uid}-${k}`} name={`${uid}-a`} checked={action === k} onChange={() => setAction(k)} data-testid={`first-last-${k}`} /><span>{l}</span></label>)}
+            {choices.map(([k, l]) => <label key={k} className="check" htmlFor={`${uid}-${k}`}><input type="radio" id={`${uid}-${k}`} name={`${uid}-a`} checked={action === k} onChange={() => setAction(k)} data-testid={`first-last-${k}`} /><span>{l}</span></label>)}
           </div>
           {action && action !== 'none' && <div className="field"><label className="label" htmlFor={`${uid}-amt`}>Amount before HST ($)</label>
             <input className="input" id={`${uid}-amt`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="first-last-amount" />
@@ -115,7 +117,7 @@ function TermsForm({ base, scope, ownerId, vehicleId, today, paths, signed, test
           <div key={i} className="row ob-fee" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
             <label className="vh" htmlFor={`${uid}-fd${i}`}>Description</label><input className="input" id={`${uid}-fd${i}`} value={f.description} placeholder="For example: registration fee" onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
             <label className="vh" htmlFor={`${uid}-fa${i}`}>Amount ($)</label><input className="input input--sm" id={`${uid}-fa${i}`} inputMode="decimal" value={f.amount} placeholder="0.00" onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
-            <label className="check" htmlFor={`${uid}-fh${i}`}><input type="checkbox" id={`${uid}-fh${i}`} checked={f.hst} onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, hst: e.target.checked } : x)))} /><span>HST</span></label>
+            <label className="check" htmlFor={`${uid}-fh${i}`}><input type="checkbox" role="switch" className="switch" id={`${uid}-fh${i}`} checked={f.hst} onChange={(e) => setFees(fees.map((x, j) => (j === i ? { ...x, hst: e.target.checked } : x)))} /><span>HST</span></label>
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => setFees(fees.filter((_, j) => j !== i))}>Remove</button>
           </div>))}
         <div className="row"><button type="button" className="btn btn--ghost btn--sm" onClick={() => setFees([...fees, { description: '', amount: '', hst: true }])}>Add a one-off fee</button></div>

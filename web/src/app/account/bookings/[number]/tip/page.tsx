@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Add a tip', path: '/account/bookings', noindex: true, description: 'Thank the team who looked after your rental.' });
 
 // r48 part 2 (3053): the after-trip email's and text's tip link (emails/src/links.mjs booking_tip): 10, 15 or 20% or an
-// amount, paid by card. Signed in as the renter of the booking.
+// amount, paid by card, or while card payments are off by e-Transfer or in cash (5255, REQ-163). Signed in as the renter.
 export default async function TipPage({ params }: { params: Promise<{ number: string }> }) {
   const { b } = await myBooking((await params).number, 'tip');
   const o = (await rpc('server_tip_options', { p_booking: b.id }, { role: 'service_role' }).catch(() => null)) as unknown as TipOptions | null;

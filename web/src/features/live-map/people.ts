@@ -24,7 +24,7 @@ export const colourOfPerson = (p: Pick<MapPerson, 'role'>) => PEOPLE_FILTERS.fin
 
 const ROLE_WORD: Record<PersonRole, string> = { admin: 'Admin', fleet: 'Fleet', cs: 'Customer service', sales: 'Sales', finance: 'Finance', field: 'Field staff', renter: 'Renter', owner: 'Owner' };
 const REASON_WORD: Record<PersonReason, string> = { shift: 'on shift', job: 'on a job', pickup: 'at a pickup', return: 'at a return' };
-const JOB_WORD: Record<string, string> = { handover: 'hand-over', delivery: 'delivery', return_check_in: 'return check-in', pickup_from_renter: 'pickup from the renter' };
+const JOB_WORD: Record<string, string> = { handover: 'hand-over', delivery: 'delivery', return_check_in: 'return check-out', pickup_from_renter: 'pickup from the renter' };
 
 /** "MC" for Maya Chen, "A" for Ali, "?" for nothing. */
 export function initials(name: string | null | undefined): string {

@@ -85,7 +85,7 @@ export const viewAsToken = cache(async (): Promise<string | null> => {
 export async function viewAsAccessToken(v: ViewAs): Promise<string> {
   const e = env();
   const secret = e.DATA_BACKEND === 'local' ? e.LOCAL_AUTH_SECRET : e.SUPABASE_JWT_SECRET;
-  if (!secret) throw new Error('Viewing this portal as another person needs SUPABASE_JWT_SECRET (the deploy sets it).');
+  if (!secret) throw new Error('Viewing this portal as another person is not set up on this server yet. Ask the person who runs the server to finish it.');
   const { SignJWT } = await import('jose');
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({ email: v.target.email, role: 'authenticated', aal: 'aal1', is_anonymous: false, view_as_by: v.admin.id })

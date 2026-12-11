@@ -106,7 +106,7 @@ function ModeChange({ c, data, paths, onClose }: { c: CarTermsRow; data: CarTerm
         <div className="field"><label className="label" htmlFor={`${uid}-from`}>From</label>
           <DateInput className="input" type="date" id={`${uid}-from`} value={from} min={data.today} onChange={(e) => { setFrom(e.target.value); setPlan(null); }} data-testid="car-mode-from" /></div>
       </div>
-      <div className="field"><label className="check" htmlFor={`${uid}-asked`}><input id={`${uid}-asked`} type="checkbox" checked={asked} onChange={(e) => { setAsked(e.target.checked); setPlan(null); }} data-testid="car-mode-asked" /> <span>The owner asked for this</span></label></div>
+      <div className="field"><label className="check" htmlFor={`${uid}-asked`}><input id={`${uid}-asked`} type="checkbox" role="switch" className="switch" checked={asked} onChange={(e) => { setAsked(e.target.checked); setPlan(null); }} data-testid="car-mode-asked" /> <span>The owner asked for this</span></label></div>
       <div className="field"><label className="label" htmlFor={`${uid}-why`}>Reason (the owner reads it)</label>
         <input className="input" id={`${uid}-why`} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="car-mode-reason" /></div>
       {plan && (

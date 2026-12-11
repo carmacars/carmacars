@@ -2,7 +2,7 @@ import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import { auth, type SessionUser } from '@/lib/auth';
 import { rpc } from '@/lib/db/repo';
-import type { BookingSummary, Doc, MyBooking, Notice, NoticePref, Profile } from '@/features/portal/types';
+import type { BookingSummary, Doc, MyBooking, Notice, Profile } from '@/features/portal/types';
 import type { RenterCoverage } from '@/features/coverage/types';
 import type { Photo } from '@/lib/types';
 
@@ -66,9 +66,6 @@ export async function myDocuments(u: SessionUser): Promise<Doc[]> {
 }
 export async function myNotifications(u: SessionUser, limit = 50): Promise<Notice[]> {
   return ((await rpc('my_notifications', { p_limit: limit, p_unread_only: false }, as(u))) ?? []) as unknown as Notice[];
-}
-export async function myNotificationPrefs(u: SessionUser): Promise<NoticePref[]> {
-  return ((await rpc('my_notification_preferences', {}, as(u))) ?? []) as unknown as NoticePref[];
 }
 export async function cancellationPreview(u: SessionUser, bookingId: string) {
   return (await rpc('my_cancellation_preview', { p_booking: bookingId }, as(u))) as unknown as CancellationPreview;

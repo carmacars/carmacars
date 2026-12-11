@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { agreementPdf } from '../agreement/render.ts';
 import { chequeBlock, insurerInvoiceBlocks, invoiceFooter, itemizeLines, noCarmaCars, payBlocks, type InvoiceCompany } from './invoice-blocks.ts';
 
-const BS: InvoiceCompany = { brand: 'Blind Spot Car Rental', legal_name: '18122211 Canada Inc.', address: '1 Example Street, Toronto ON', hst_number: '000000000RT0001', phone: '555-0100', email: 'billing@blindspot.example.test' };
+const BS: InvoiceCompany = { brand: 'Blind Spot Car Rental', legal_name: 'Example Numbered Company Inc.', address: '1 Example Street, Toronto ON', hst_number: '000000000RT0001', phone: '555-0100', email: 'billing@blindspot.example.test' };
 const facts = (x: Record<string, unknown> = {}) => ({
   title: 'Invoice INS-5001', final: true, status: 'sent', invoice_number: 'INS-5001', sent_at: '2026-11-08T15:00:00Z', claim_number: 'CL-4471', renter_name: 'Sam Example',
   booking_number: 'CC-10077', vehicle: '2024 Kia K5', period_start: '2026-11-01', period_end: '2026-11-05', amount_cents: 41700, hst_cents: 5421, total_cents: 47121, paid_cents: 0, balance_cents: 47121,
@@ -37,7 +37,7 @@ test('the insurer invoice says Blind Spot Car Rental and the legal entity, never
   assert.doesNotMatch(JSON.stringify(r.info), /carma/i);
   assert.doesNotMatch(Buffer.from(bytes).toString('latin1'), /carma/i, 'nothing in the file says CarmaCars');
   assert.match(r.text, /BLIND SPOT CAR RENTAL/);
-  assert.match(r.text, /18122211 Canada Inc\./);
+  assert.match(r.text, /Example Numbered Company Inc\./);
   assert.doesNotMatch(r.text, /Preview/);
 });
 
@@ -78,14 +78,17 @@ test('a draft says so in the footer; an issued invoice has no Draft and no Previ
   assert.equal(invoiceFooter(facts()), 'Blind Spot Car Rental. Invoice INS-5001.');
 });
 
-test('r44: a Cheque section: payable to the legal entity, mailed to the company address, quoting the invoice and the claim', async () => {
+test('r44, REQ-647: a Cheque section: issue the cheque to the legal entity, mailed to the company address, quoting the invoice and the claim', async () => {
   const f = facts();
   const r = await pdfText(await agreementPdf(insurerInvoiceBlocks(f), { title: f.title, createdAt: new Date(0), brand: true, valuesRight: true, wordmark: BS.brand, footer: invoiceFooter(f) }));
-  for (const t of ['Cheque', 'Payable to', '18122211 Canada Inc.', 'Mail to', '1 Example Street, Toronto ON', 'Invoice INS-5001, claim CL-4471', 'Interac e-Transfer']) assert.ok(r.text.includes(t), t);
+  for (const t of ['Cheque', 'Issue cheque to', 'Example Numbered Company Inc.', 'Mail to', '1 Example Street, Toronto ON', 'Invoice INS-5001, claim CL-4471', 'Interac e-Transfer']) assert.ok(r.text.includes(t), t);
   // with no other way to pay set, the cheque still has its heading
   const only = insurerInvoiceBlocks(facts({ pay: {} }));
-  assert.ok(JSON.stringify(only).includes('How to pay') && JSON.stringify(only).includes('Payable to'));
-  assert.equal(chequeBlock({ ...BS, address: '' }, 'INS-1', ''), null, 'no address: no cheque section');
+  assert.ok(JSON.stringify(only).includes('How to pay') && JSON.stringify(only).includes('Issue cheque to'));
+  // REQ-647: no address set: the payee line stays, the address line is left out
+  const noAddr = JSON.stringify(chequeBlock({ ...BS, address: '' }, 'INS-1', ''));
+  assert.ok(noAddr.includes('Issue cheque to') && noAddr.includes('Example Numbered Company Inc.') && !noAddr.includes('Mail to'), 'no address: still says who to issue the cheque to');
+  assert.equal(chequeBlock({ ...BS, legal_name: '', brand: '' }, 'INS-1', ''), null, 'no payee: no cheque section');
 });
 
 test('r44: the CarmaCars name never reaches an insurer invoice, whatever a fee or a setting says', async () => {
@@ -104,4 +107,18 @@ test('r44: an issued invoice never says Draft, even when its facts say it is not
   assert.equal(invoiceFooter({ ...facts(), status: 'sent', final: false }), 'Blind Spot Car Rental. Invoice INS-5001.');
   assert.equal(invoiceFooter({ ...facts(), status: 'paid' }), 'Blind Spot Car Rental. Invoice INS-5001.');
   assert.match(invoiceFooter({ ...facts(), status: 'draft' }), /Draft: not yet issued/);
+});
+
+test('5120: an estimate version says Estimate, its version, the bill-to typed, the notes, and owes nothing', () => {
+  const blocks = insurerInvoiceBlocks({ invoice_number: 'INS-5009', doc_kind: 'estimate', version: 2, claim_number: 'CLM-9', amount_cents: 65000, hst_cents: 8450, total_cents: 73450,
+    lines: [{ description: 'Replacement rental', quantity: 10, rate_cents: 6500, amount_cents: 65000 }], fee_items: [], notes: 'Rate as approved by the adjuster.',
+    bill_to: { name: 'Example Mutual Claims', attention: 'Pat Example' }, insurer: { name: 'Example Mutual' },
+    company: { brand: 'Blind Spot Car Rental', legal_name: 'Example Numbered Company Inc.', address: '1 Example St', hst_number: null, phone: '', email: '' } } as never);
+  const text = JSON.stringify(blocks);
+  assert.ok(text.includes('Estimate INS-5009 (version 2)'));
+  assert.ok(text.includes('Replacement rental: 10 x $65.00'));
+  assert.ok(text.includes('Example Mutual Claims') && text.includes('Pat Example'));
+  assert.ok(text.includes('Rate as approved by the adjuster.'));
+  assert.ok(text.includes('Estimated total') && !text.includes('Balance due'));
+  assert.ok(!/carmacars/i.test(text));
 });

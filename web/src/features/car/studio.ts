@@ -211,9 +211,11 @@ const reflect = (inner: string, o: Place) => { // faint floor reflection
 };
 
 type Car = { year: number | string; name: string; model: string; colour: string; shape: string; paint: string };
+// REQ-003, REQ-144 (5270): the sample photos' order, the side profile first (the owner: "side view first"). The lead and
+// rear34 drawings are side profiles too (carShot draws carSide for both): they are no camera guide for a three-quarter.
 export const SHOTS: Array<{ key: string; label: string; alt: (c: Car) => string }> = [
-  { key: 'lead', label: 'Front three-quarter (lead)', alt: (c) => `${c.year} ${c.name} in ${c.colour}, front three-quarter view` },
   { key: 'side', label: 'Side profile', alt: (c) => `${c.name} side profile` },
+  { key: 'lead', label: 'Front three-quarter (lead)', alt: (c) => `${c.year} ${c.name} in ${c.colour}, front three-quarter view` },
   { key: 'rear34', label: 'Rear three-quarter', alt: (c) => `${c.name} rear three-quarter view` },
   { key: 'front', label: 'Front', alt: (c) => `${c.name} from the front` },
   { key: 'rear', label: 'Rear', alt: (c) => `${c.name} from the rear` },
@@ -282,9 +284,6 @@ export function studioLettering(name: string): { lines: Array<{ text: string; si
   const top = 300 + size; // below the logo, as the one line of 150 (its top at 300)
   return { lines: [{ text: a, size, length: len(a, size), y: top }, { text: b, size, length: len(b, size), y: top + Math.round(size * 1.08) }] };
 }
-
-/** The shot keys, in gallery order, with the listing shot type each stands for (as the sample cars use them). */
-export const STUDIO_SHOT_TYPE: Record<string, string> = { lead: 'front_left', side: 'left', rear34: 'rear_left', front: 'front', rear: 'rear', dash: 'dashboard', seats: 'front_seats', wheel: 'wheel' };
 /** The lettering behind the car: the model's name, as the sample cars show it (letters, digits, spaces and - & . / only). */
 export const studioName = (s: string) => s.toUpperCase().replace(/[^A-Z0-9 &./-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
 /** The longest name lettered behind a car (characters), so it stays big enough to read and fits the wall. */
@@ -321,9 +320,21 @@ export function letteringName(model: string): string {
   const kept = out.filter((t, i) => !(/^[A-Z]+$/.test(t) && t !== 'AMG' && out.slice(i + 1).some((x) => x.length > t.length && x.startsWith(t) && /^\d/.test(x.slice(t.length)))));
   // AMG GT53 -> AMG GT 53 (the maker writes GT 53)
   let words = kept.flatMap((t, i) => { const m = /^GT(\d{2,3})$/.exec(t); return m && kept[i - 1] === 'AMG' ? ['GT', m[1]!] : [t]; });
+  // AMG GT C, GT S, GT R: the maker's trim letter joins the model (GTC), as the badge reads
+  const gt = words.join(' ').match(/^(?:AMG )?GT ([CSRE])$/);
+  if (gt) words = [`GT${gt[1]}`];
   if (!words.length) words = toks.length ? [toks[0]!] : [];
   while (words.length > 1 && words.join(' ').length > LETTER_NAME_MAX) words = words.slice(0, -1); // trailing words go first
   return words.join(' ').slice(0, LETTER_NAME_MAX).trim();
+}
+/** REQ-446 (6120): the word lettered behind a car's first photo. An Admin's own word wins (vehicles.lettering_name); else it is made
+ *  from the model, and the trim when the model alone is not enough (an AMG GT C is GTC, not AMG GT). */
+export function coverName(c: { override?: string | null; model?: string | null; trim?: string | null }): string {
+  const own = (c.override ?? '').toUpperCase().replace(/[^A-Z0-9 &./+-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, LETTER_NAME_MAX);
+  if (own) return own;
+  const model = c.model ?? '';
+  const trim = (c.trim ?? '').trim();
+  return letteringName(/^[CSRE]$/i.test(trim) && /^(?:AMG )?GT$/.test(letteringName(model)) ? `${model} ${trim}` : model);
 }
 /** One stand-in image of a real car without photos: same drawing as the samples, a quiet "Representative photo" slate. */
 export function standInSvg(o: { shape: string; paint: string; shot: string; name: string }): string | null {

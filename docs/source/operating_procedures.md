@@ -39,8 +39,8 @@ Mileage allowance = allowance per day × days.
 
 | Age at pickup | Rule | Fee |
 | --- | --- | --- |
-| 18 to 20 | Only cars flagged for them | $35 a day, max $350 per rental |
-| 21 to 25 | Any car | $20 a day, max $200 per rental |
+| 18 to 20 | Only cars flagged for them | $30 a day |
+| 21 to 25 | Any car | $15 a day |
 
 | Option | Collect | Check |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ Mileage allowance = allowance per day × days.
 
 | Charge | Rule |
 | --- | --- |
-| Extra kilometres | (Km driven − allowance) × $0.35; $0.75 to $1.50 for luxury and exotic, per the Summary |
+| Extra kilometres | (Km driven − allowance) × the rate in the Summary (0.75% of the daily rate) |
 | Fuel or charge | Pump price plus 25%, plus $25; or $10 per 10% battery, plus $25 |
 | Cleaning | $75; $250 heavy soiling or odour; pet $150; smoking $300 |
 | Lost key or fob | Replacement cost plus $50 |

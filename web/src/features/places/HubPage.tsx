@@ -12,7 +12,7 @@ import { KitText } from '@/features/kit/KitText';
 import { hubKit } from '@/features/kit/pages';
 import { hubCopy, isAutoService, placeLabel } from './copy';
 import { alsoSearched } from './synonyms';
-import { getTerms, hubPath, VERTICAL_ROOT, type Hub, type Vertical } from './data';
+import { getPlaceAltNames, getTerms, hubPath, VERTICAL_ROOT, type Hub, type Vertical } from './data';
 import { PlaceLeadForm, type Kind } from './PlaceLeadForm';
 import { genericPhoto, photoLd, StockFigure } from '@/features/vehicles/photo';
 import { buildDepth } from '@/features/seo/depth';
@@ -24,8 +24,14 @@ import { ReadyCars } from '@/features/seo/ReadyCars';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { KitFold, KitSticky, KitTrust } from '@/features/seo/kit/Kit';
 import { ServicePromo } from '@/features/services/ServicePromo';
+import { AnswerBlock } from '@/components/AnswerBlock';
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
+import { napAddress } from '@/features/seo/business';
+import { hubAnswerLead } from '@/features/seo/landing-ld';
+import { getServiceFacts } from '@/features/services/data';
 import '@/styles/seo.css';
 import '@/styles/vehicles.css';
+import { RENT_TO_OWN_SLUG, rentToOwnServiceLd } from '@/features/seo/offerings';
 
 // One hub page (migration 0095): a place and a term, from real data only. Rentals come first on every page: the
 // detailing, body shop and buying pages lead with a rental offer for the same place.
@@ -52,7 +58,7 @@ export function hubTrail(h: Hub): Trail {
 
 export async function HubPage({ h }: { h: Hub }) {
   // 0149: a licensed photo of the kind of page (a road for renting, a car being detailed, a body shop, cars for sale)
-  const [t, classes, s, allTerms, photo] = await Promise.all([getTokens(), getClasses(), getSettings(), getTerms(), genericPhoto(h.term.vertical, h.path)]);
+  const [t, classes, s, allTerms, photo, svc, altNames] = await Promise.all([getTokens(), getClasses(), getSettings(), getTerms(), genericPhoto(h.term.vertical, h.path), getServiceFacts().catch(() => null), getPlaceAltNames(h.place.slug)]);
   const F = (x: string) => fill(x, t);
   const c = hubCopy(h, { fill: F });
   const labels = Object.fromEntries(classes.map((x) => [x.code, x.label]));
@@ -96,6 +102,9 @@ export async function HubPage({ h }: { h: Hub }) {
   // never on the mechanical work we arrange (0121): we do not perform it
   if ((v === 'detailing' || v === 'bodyshop') && h.service && !auto) graph.push({ '@type': 'Service', name: `${h.term.title}`, serviceType: h.service.name, description: h.service.description,
     provider: { '@id': `${siteUrl()}/#business` }, areaServed: { '@type': wide ? 'AdministrativeArea' : 'Place', name: where } });
+  // REQ-572: the place's other names in its structured data
+  if (altNames.length) graph.push({ '@type': 'Place', name: where, alternateName: altNames, ...(h.place.lat !== null && h.place.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: h.place.lat, longitude: h.place.lng } } : {}) });
+  if (h.term.slug === RENT_TO_OWN_SLUG) graph.push(rentToOwnServiceLd(siteUrl()));
   const src = h.place.sources;
   return (
     <div className="p-landing p-hub-place" data-page="place-hub" data-vertical={v} data-indexable={h.indexable ? 'yes' : 'no'}>
@@ -105,6 +114,8 @@ export async function HubPage({ h }: { h: Hub }) {
           <Crumbs trail={trail} />
           <h1 className="d1 landing__h1">{c.h1}</h1>
           {c.lead.map((x, i) => <p key={i} className="lead muted">{x}</p>)}
+          {/* REQ-572: the place's other names */}
+          {altNames.length > 0 && <p className="small muted landing__also" data-testid="place-alt-names">Also known as {altNames.join(', ')}.</p>}
           {/* 2402: the group's synonyms, one page for all of them */}
           {alsoSearched(h.term.synonyms) && <p className="small muted landing__also" data-testid="also-searched">{alsoSearched(h.term.synonyms)}</p>}
           {/* 2402: a country page says where we operate (the provinces that are on: Ontario) */}
@@ -129,6 +140,11 @@ export async function HubPage({ h }: { h: Hub }) {
           {h.service && <div><dt>Price</dt><dd>{h.service.from_price_cents ? <>from <span className="num">{money(h.service.from_price_cents)}</span></> : 'On request'}</dd></div>}
         </dl></div>
       </section>
+      {/* REQ-168: the short answer of a rental place page we deliver to, from its own data */}
+      {v === 'rental' && h.term.served === 'yes' && h.delivery.in_reach && !wide && !auto && (
+        <AnswerBlock lead={hubAnswerLead({ h1: c.h1, brand: s.brand_name, where, carCount: h.counts.car_count, minDailyCents: h.counts.min_daily_cents, deliveryFromCents: h.delivery.fee_from_cents ?? null,
+          km: h.delivery.km, pickup: napAddress(s).line, phone: s.phone_display })} rows={[]} updated={h.lastmod} />
+      )}
 
       {v !== 'rental' && (
         <section className="section--tight on-red cta-band" aria-labelledby="h-rent">
@@ -160,8 +176,8 @@ export async function HubPage({ h }: { h: Hub }) {
             <PlaceLeadForm kind={leadKind} place={where} term={h.term.slug} reply={replyText(s)} services={h.service ? [h.service.name] : auto ? [h.term.title] : []} />
           </section>
         )}
-        <KitText sections={text.sections} source={text.source} look="hub" />
         {!auto && <DepthSections d={depth} />}
+        <KitText sections={text.sections} source={text.source} look="hub" />
         <SiteReviews />
         {!kitLocal && (h.landmarks.length > 0 || (h.airport && !wide)) && (
           <section className="car-sec landing__sec" aria-labelledby="h-around">
@@ -170,7 +186,7 @@ export async function HubPage({ h }: { h: Hub }) {
             {h.airport && !wide && <p className="measure">The nearest airport is {h.airport.name}{h.airport.iata ? ` (${h.airport.iata})` : ''}, about {Math.round(h.airport.km)} km away.{h.airport.iata === 'YYZ' || h.airport.iata === 'YTZ' ? ' We meet renters there with the car at the time we confirm.' : ''}</p>}
           </section>
         )}
-        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} /></section>}
+        {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">Questions</h2><Faq items={faq} compact /></section>}
         <section className="car-sec landing__links" aria-labelledby="h-more">
           <h2 className="d2" id="h-more">More for {where}</h2>
           <div className="landing__cols">
@@ -185,6 +201,10 @@ export async function HubPage({ h }: { h: Hub }) {
               {h.term.landing_path && <li><Link prefetch={false} className="link" href={h.term.landing_path}>{h.term.title} in Toronto</Link></li>}
               {/* r48: the tracker's install page of this place, where the place pages are on and we reach it */}
               {h.place.region === 'CA-ON' && h.delivery.in_reach && !wide && <li><Link prefetch={false} className="link" href={`/trackers/install/${h.place.slug}`}>GPS tracker and kill switch install in {h.place.name}</Link></li>}
+              {/* r50 hotfix 2: the offers in the list too, on every place page */}
+              {allTerms.some((x) => x.vertical === 'rental' && x.slug === 'chauffeur-service') && <li><Link prefetch={false} className="link" href={hubPath('rental', 'chauffeur-service', h.place.slug)}>Chauffeur service in {h.place.name}</Link></li>}
+              <li><Link prefetch={false} className="link" href="/list-your-car/apply">List your car and earn in {h.place.name}</Link></li>
+              {svc?.trackerOn && !(h.place.region === 'CA-ON' && h.delivery.in_reach && !wide) && <li><Link prefetch={false} className="link" href="/trackers#waitlist">GPS tracker and kill switch</Link></li>}
             </ul></nav>
           </div>
         </section>
@@ -201,12 +221,13 @@ export async function HubPage({ h }: { h: Hub }) {
           </div>
           </KitFold>
         </section>
+        <BusinessInfo prices={v === 'rental' ? { dailyCents: h.counts.min_daily_cents, weeklyCents: h.counts.min_weekly_cents, monthlyCents: h.counts.min_monthly_cents, deliveryCents: h.delivery.fee_from_cents ?? null } : undefined} />
         <p className="xs muted" data-testid="place-attribution">
           Place data: {src.osm ? <>GeoNames (CC BY 4.0) and © OpenStreetMap contributors (ODbL)</> : <>GeoNames (CC BY 4.0)</>}{src.census ? ', US Census Bureau' : ''}. <Link prefetch={false} className="link" href="/place-data">Sources and licences</Link>.
         </p>
       </div>
       {/* r48: the other services on every search page, and the phone's sticky action */}
-      <ServicePromo exclude={v === 'detailing' ? 'detailing' : v === 'bodyshop' ? 'bodyshop' : null} pageKey={h.path} />
+      <ServicePromo exclude={v === 'detailing' ? 'detailing' : v === 'bodyshop' ? 'bodyshop' : v === 'rental' ? 'rental' : null} pageKey={h.path} />
       {v === 'rental' && h.term.served === 'yes'
         ? <KitSticky title={h.counts.min_daily_cents !== null ? `From ${money(h.counts.min_daily_cents)} a day` : 'Pick a car, send a request'} sub="No payment until we confirm" cta="See the cars" href="#cars" />
         : <KitSticky title={c.h1.length > 44 ? h.term.title : c.h1} sub={showForm ? 'A person replies to every request' : 'No payment until we confirm'} cta={showForm ? 'Send a request' : 'See the cars'} href={showForm ? '#request' : '#cars'} />}
