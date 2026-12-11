@@ -49,6 +49,10 @@ export const OUTCOME_WORDS: Record<string, { h: string; p: string }> = {
   referred: { h: 'Thank you for applying.', p: 'This role is not the right fit, but another one may be. We have emailed you a one-click link to apply.' }
 };
 
+// 1067: an in-person role asks where the applicant lives (city, province or state, country); outside the Toronto area they
+// are told and sent to Remote Sales with their details. Only these fields (and the country of the phone and the connection) are used.
+export const COUNTRIES: Array<[string, string]> = [['CA', 'Canada'], ['US', 'United States'], ['PH', 'Philippines'], ['IN', 'India'], ['PK', 'Pakistan'], ['MX', 'Mexico'], ['GB', 'United Kingdom'], ['ZZ', 'Another country']];
+
 export const applyPath = (slug: string, src?: string) => `/careers/${slug}/apply${src ? `?src=${encodeURIComponent(src)}` : ''}`;
 /** The text an Admin pastes into an Indeed (or OnlineJobs.ph) message to a candidate. */
 export function inviteMessage(roleTitle: string, link: string, minutes = 5): string {

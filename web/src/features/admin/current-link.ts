@@ -1,4 +1,4 @@
-import type { NavGroup, NavLink } from './GroupNav';
+import type { NavGroup, NavLink } from './nav-groups.ts';
 
 // The link of the page shown (plain, so the unit tests read it; GroupNav renders the menu)
 function matches(path: string, query: string, href: string): boolean {

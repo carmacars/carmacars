@@ -7576,6 +7576,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every listing gets every sample view, in the sample order, at the sample's exact camera angle, height and framing, the same on every car. The source photos are almost never at those angles, so Gemini re-renders the car into each angle from a few real photos (never skip a view because the source lacks it). Each view is a cutout (flat key colour, then the dealership backdrop), shows no plate, and is rejected and made again when its angle, colour, wheels or plate are wrong. Each slot carries alt text and the car name. An approved view shows on the homepage hero, the listing page, the Marketplace and social kits and every other place a car photo shows. Made on the Gemini subscription in the CarmaCars Chrome (/admin/gemini-studio), never the API. Approve a view that meets all of this without asking the owner per photo.
 - Done when: a car's every standard view is made and approved in the standard order at the sample angles with no plate, and the same renders show on the hero, the listing page and the Marketplace kit; the studio page lists these rules above the views.
 
+## REQ-844 The app is fully native and does everything the website does (Dec 7 2026)
+- Status: in progress
+- Asked: Dec 7 2026 08:06 to 08:17 UTC. Abbas: "The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has." "And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows." On a WebView shell: "No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps." "It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after." "We already made the website amazing so just mimic it page by page, every text and word and image and button." "All animations and ui and ux and functionalities and portals and everything should be in the app builds too."
+- Owner: the app (apps/carmacars-native) and the website change together from now on (APP+WEB rule, docs/engineering-rules.md)
+- Rule: every public page and every portal (renter, owner, investor, every staff role, Admin) has native screens with the website's words, images, buttons, design kit, animations and workflows; nothing opens the website in a browser. Shared once: page words in web/src/features/site-pages/copy.ts, design tokens in web/src/features/design/tokens.ts (checked against tokens.css by the app's npm run check), data through the mobile API (web/src/server/mobile). Public pages are blocks from the content route drawn by apps/carmacars-native/src/ui/page.tsx. Parity map: docs/apps/parity.md.
+- Done when: every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.
+
 ## Added Dec 7 (pull-down gesture, Instagram link)
 ### REQ-847 Crawler traffic can never take the database from staff (Dec 11 2026)
 - Status: in progress
@@ -7592,7 +7599,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: one shared PullActions component (build-once rule), spec at /mnt/project-files/pull-down-actions/spec.md
 - Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
 - Abbas Dec 7 08:19 UTC: "But it also shows nicer and more appealing pull down to refresh". So the refresh itself gets a branded animation: a car cutout drives in as you pull, idles while loading, drives off when done (like the drive-off, REQ-823); 60fps (transform and opacity only); reduced motion gets a plain spinner; Almash brands pass their own mover through the kit.
-- Proof: none yet
+- Proof: app apps/carmacars-native/src/ui/screen/pull-actions.tsx (refresh, search, action tray, car cutout drive in and off from config.mover, reduced motion spinner) on the To do, Bookings and Cars tabs and every portal page (portal-page.tsx); web touch lists not built yet
 - Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
 - Test: GAP
 
@@ -7613,6 +7620,51 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
 - Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
 - Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.
+
+### REQ-850 Payment links from the API are the website pay page (Dec 9 2026)
+- Status: in progress
+- Proof: web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), migrations/6292_req850_pay_link_preview.sql, the invite email sender (calendar invite also in the body)
+- Asked: Dec 9 2026 23:33 UTC
+- Owner: "When we ask for payment links via the CarmaCars api, it should send a link for the website payment link not the airwallex link. Set that up properly"
+- Rule: airwallex_payment_link returns carmacars.ca/pay/<token> (open 3 days, one use), never the raw Airwallex link; paying it records itself. Same change: a calendar invite email also carries the invite in its body so calendars update (townhall time).
+- Done when: the connector returns a carmacars.ca/pay link that opens the pay page and records the payment on the booking, and a changed townhall time moves the event in a calendar.
+- Test: web/src/lib/email-ses.test.ts (invite in body)
+
+### REQ-846 Design tips from the UI/UX reel (Dec 10 2026)
+- Status: done
+- Asked: Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, "10 design tips for better UI/UX"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as "apply the idea", as with earlier reels.
+- Owner: shared kit, web/src/portable/motion (build-once rule)
+- Rule: pulse to confirm, icon crossfade, rubber band, 44px targets and the car photo expand already exist (feedback.css, design.css, motion-kit.css). Added: .mo-reveal (clip wipe when new content appears, motion-allowed only) and a blur behind every modal dialog (off under Pause animations). Used in the Change protection dialog.
+- Proof: web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md
+- Done when: the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.
+- Test: none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)
+
+## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
+- Status: built
+- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
+- Test: web/src/features/fleet/quiz.test.ts
+- Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
+- Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
+- Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
+- Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
+
+## REQ-853 Track which cars to buy next (Dec 9 2026)
+- Status: built
+- Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
+- Test: web/src/features/cars-to-buy/model.test.ts, supabase/tests/99_person_roles.sql
+- Asked: Dec 9 2026 23:31 UTC
+- Owner: "Also need a feature to track best type of cars to purchase based off the requests and views and bookings and offers and calls and messages and emails and leads"
+- Rule: Admin (Marketing > Channels > Cars to buy), Fleet (Listings tab) and Growth see every make, model and class of the fleet with views, requests, offers, bookings, calls, messages, emails, leads, days rented and demand per car over 30, 90, 180 or 365 days, and one advice per type: Buy more, Hold, Do not buy, or Too little data. Plain code, no AI. Calls, messages and emails count when the message names the car; leads count when the contact form's vehicle matches the make and model.
+- Done when: the page loads for an Admin, a Fleet and a Growth staff member at 375 and 1440, other roles are refused by the database, and a type with high rented days and demand shows Buy more. Open: cars we do not own cannot be ranked because nothing records demand for a car type we do not hold (searches store dates only); live check on production data after the deploy.
+
+## REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)
+- Status: built
+- Proof: supabase/migrations/6320_req852_verified_profile_gold.sql (app.rewards_tier_of: Gold floor from app.renter_profile_complete; trigger renters_rewards_profile_sync keeps the tier in step; Instant Book perk on Gold again; tier-up notice carries the reason; my_rewards ladder profile_complete/profile_tier; one silent backfill), emails/src/emails/renter_rewards_tier_up.mjs ({{tier_reason}}), web/src/features/rewards/types.ts (ladderView counts the held tier), web/src/app/account/rewards/page.tsx (reason line and "Get Gold" prompt), web/src/app/account/profile/ProfileTab.tsx (note), web/src/features/request-history/BookingExtras.tsx (Admin and staff Instant booking card wording). Instant Book itself stays app.instant_book_check (5113).
+- Test: supabase/tests/99_req852_verified_profile_gold.sql, web/src/features/rewards/types.test.ts
+- Asked: Dec 9 2026 18:15 UTC
+- Owner: "The instant booking option should be available to anybody that completes a full profile, not just people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets verified, should, get the rewards tier given to them, which gives them the instant booking"
+- Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
+- Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
 ### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
 - Status: in progress
 - Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).

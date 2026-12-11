@@ -402,9 +402,9 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
   const snapshot = async (page: Page, url: string) => {
     await page.goto(url, { waitUntil: 'networkidle' });
     return page.evaluate(() => {
-      // other tests add and close tasks while this one runs: counts become #, and each kind of piece is listed once
+      // other tests add and close tasks while this one runs: counts become # (a capped count, 99+, too), and each kind of piece is listed once
       // (task-<type>, va-reply-<booking>: the kind, not the record); Next up names the lane of the most urgent task, which they change too
-      const norm = (t: string) => t.replace(/\s+/g, ' ').replace(/\d+/g, '#').trim();
+      const norm = (t: string) => t.replace(/\s+/g, ' ').replace(/\d+\+?/g, '#').trim();
       const text = (sel: string) => Array.from(document.querySelectorAll(sel)).map((e) => norm((e as HTMLElement).innerText));
       // the townhall's call link (1505) is the person's own (their join counts): never shown while viewing as them
       // r37 (2340): Report a bug is the person's own too (a report filed while viewing would be the Admin's), never shown then

@@ -21,3 +21,20 @@ export function icsOf(events: CalendarEvent[], now = new Date().toISOString()): 
     'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT'].join('\r\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CarmaCars//Booking//EN', 'CALSCALE:GREGORIAN', ...events.map(ev), 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
+
+/** The pickup and return events of Add to calendar (the booking page and the app build the same two). page: the booking's address. */
+export function calendarEvents(number: string, car: string, pickup: string, ret: string, place: string, page = ''): CalendarEvent[] {
+  return [
+    { uid: `${number}-pickup`, title: `Pick up ${car} (${number})`, start: pickup, minutes: 30, place, details: `CarmaCars booking ${number}. Bring your original licence and the card you paid with.${page ? ` ${page}` : ''}` },
+    { uid: `${number}-return`, title: `Return ${car} (${number})`, start: ret, minutes: 30, place, details: `CarmaCars booking ${number}. Return it with the same fuel or charge.${page ? ` ${page}` : ''}` }
+  ];
+}
+const query = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+/** Google Calendar's new-event link (pure). */
+export function googleLink(e: CalendarEvent): string {
+  return `https://calendar.google.com/calendar/render?${query({ action: 'TEMPLATE', text: e.title, dates: `${icsStamp(e.start)}/${icsStamp(plus(e.start, e.minutes))}`, location: e.place, details: e.details })}`;
+}
+/** Outlook's new-event link (pure). */
+export function outlookLink(e: CalendarEvent): string {
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${query({ path: '/calendar/action/compose', rru: 'addevent', subject: e.title, startdt: new Date(e.start).toISOString(), enddt: plus(e.start, e.minutes), location: e.place, body: e.details })}`;
+}

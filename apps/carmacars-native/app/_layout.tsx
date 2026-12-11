@@ -6,8 +6,10 @@ import * as Linking from 'expo-linking';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/app-state';
 import { homeTab } from '@/logic/roles';
-import { color } from '@/theme';
+import { color, font } from '@/theme';
+import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner } from '@/ui/shell';
+import { SiteHeader } from '@/ui/site';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
 import '@/location';
 
@@ -16,8 +18,16 @@ import '@/location';
 // a tapped alert is opened by the push listener (src/push).
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+// the website's faces (web/src/fonts, as TrueType for the phone)
+const FONT_FILES = {
+  'inter-400': require('../assets/fonts/inter-400.ttf'), 'inter-500': require('../assets/fonts/inter-500.ttf'), 'inter-600': require('../assets/fonts/inter-600.ttf'),
+  'inter-display-600': require('../assets/fonts/inter-display-600.ttf'), 'inter-display-700': require('../assets/fonts/inter-display-700.ttf'), 'inter-display-800': require('../assets/fonts/inter-display-800.ttf')
+};
+
 function Shell() {
-  const { ready, me } = useApp();
+  const [fontsReady] = useFonts(FONT_FILES);
+  const { ready: appReady, me } = useApp();
+  const ready = appReady && fontsReady;
   const router = useRouter();
   const started = useRef(false);
   useEffect(() => {
@@ -28,17 +38,20 @@ function Shell() {
     void Linking.getInitialURL().then((url) => {
       if (url && !/^carmacars:\/\/\/?$/.test(url) && !url.startsWith('exp')) return;
       const tab = homeTab(me?.roles ?? null);
-      if (tab !== 'explore') router.replace(`/${tab}` as never);
+      if (tab !== 'home') router.replace(`/${tab === 'explore' ? 'cars' : tab}` as never);
     });
   }, [ready, me, router]);
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontWeight: '700' }, headerBackButtonDisplayMode: 'minimal',
+      <Stack screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display }, headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: color.white }, animation: 'default' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
+        <Stack.Screen name="info/[page]" options={{ title: '', header: () => <SiteHeader back /> }} />
+        <Stack.Screen name="deal/[slug]" options={{ title: 'Deal', header: () => <SiteHeader back /> }} />
+        <Stack.Screen name="chat" options={{ title: 'Chat', presentation: 'modal' }} />
       </Stack>
       <OfflineBanner />
       <LockScreen />

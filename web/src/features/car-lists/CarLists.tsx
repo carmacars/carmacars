@@ -1,17 +1,19 @@
 'use client';
 import Link from '@/components/Link';
+import { COMPARE } from '@/features/site-pages/seo-copy';
 import { CarCard } from '@/components/CarCard';
-import { money } from '@/lib/format';
+import { COMPARE_ROWS } from './compare-rows';
 import type { CarRow } from '@/lib/types';
 import { pick } from './store';
 import { useCarList } from './use-list';
+import { FLEET as W } from '@/features/fleet/fleet-copy';
 
 // The shared pages of the three lists (REQ-658): /saved (Saved, then Recently viewed) and /compare (up to 4 side by side).
 // The server sends the fleet; this browser's lists choose from it.
 type Props = { cars: CarRow[]; labels: Record<string, string> };
 
 function Empty({ text }: { text: string }) {
-  return <p className="muted" data-testid="list-empty">{text} <Link className="link" href="/cars">See the fleet</Link></p>;
+  return <p className="muted" data-testid="list-empty">{text} <Link className="link" href="/cars">{W.seeFleet}</Link></p>;
 }
 
 function Grid({ cars, labels }: Props) {
@@ -29,34 +31,23 @@ export function SavedCars({ cars, labels }: Props) {
   return (
     <div className="stack" data-testid="saved-cars">
       <section aria-labelledby="h-saved" className="stack">
-        <h2 className="d3" id="h-saved">Saved cars</h2>
-        {s.length ? <Grid cars={s} labels={labels} /> : <Empty text="Tap Save on a car to keep it here. It stays on this device." />}
-        {s.length > 0 && <p><button type="button" className="btn btn--quiet" onClick={saved.clear}>Clear saved cars</button></p>}
+        <h2 className="d3" id="h-saved">{W.savedH1}</h2>
+        {s.length ? <Grid cars={s} labels={labels} /> : <Empty text={W.savedEmpty} />}
+        {s.length > 0 && <p><button type="button" className="btn btn--quiet" onClick={saved.clear}>{W.clearSaved}</button></p>}
       </section>
       <section aria-labelledby="h-recent" className="stack">
-        <h2 className="d3" id="h-recent">Recently viewed</h2>
-        {r.length ? <Grid cars={r} labels={labels} /> : <Empty text="Cars you open show up here." />}
+        <h2 className="d3" id="h-recent">{W.recent}</h2>
+        {r.length ? <Grid cars={r} labels={labels} /> : <Empty text={W.recentEmpty} />}
       </section>
     </div>
   );
 }
 
-const ROWS: Array<[string, (c: CarRow, l: Record<string, string>) => string]> = [
-  ['Price a day', (c) => money(c.daily_rate_cents)],
-  ['Weekend rate', (c) => money(c.weekend_rate_cents)],
-  ['Weekly rate', (c) => money(c.weekly_rate_cents)],
-  ['Deposit', (c) => money(c.deposit_cents)],
-  ['Type', (c, l) => c.classes.map((k) => l[k] ?? k).join(', ')],
-  ['Seats', (c) => (c.seats ? String(c.seats) : 'n/a')],
-  ['Gearbox', (c) => c.transmission ?? 'n/a'],
-  ['Kilometres a day', (c) => String(c.km_allowance_per_day)],
-  ['Insurance included', (c) => (c.insurance_included ? 'Yes' : 'No')]
-];
 
 export function CompareCars({ cars, labels }: Props) {
   const cmp = useCarList('compare');
   const cs = pick(cars, cmp.list);
-  if (!cs.length) return <div data-testid="compare-cars"><Empty text="Tap Compare on up to 4 cars to see them side by side." /></div>;
+  if (!cs.length) return <div data-testid="compare-cars"><Empty text={COMPARE.empty} /></div>;
   return (
     <div className="stack" data-testid="compare-cars">
       <div className="compare-scroll">
@@ -66,13 +57,13 @@ export function CompareCars({ cars, labels }: Props) {
               <th scope="col" key={c.slug}>
                 <Link prefetch={false} href={`/cars/${c.slug}`}>{c.make} {c.model}</Link>
                 <span className="small muted">{[c.year, c.trim].filter(Boolean).join(' ')}</span>
-                <button type="button" className="link small" onClick={() => cmp.flip(c.slug)}>Take out<span className="vh"> {c.make} {c.model}</span></button>
+                <button type="button" className="link small" onClick={() => cmp.flip(c.slug)}>{COMPARE.takeOut}<span className="vh"> {c.make} {c.model}</span></button>
               </th>))}</tr>
           </thead>
-          <tbody>{ROWS.map(([label, f]) => <tr key={label}><th scope="row">{label}</th>{cs.map((c) => <td key={c.slug}>{f(c, labels)}</td>)}</tr>)}</tbody>
+          <tbody>{COMPARE_ROWS.map(([label, f]) => <tr key={label}><th scope="row">{label}</th>{cs.map((c) => <td key={c.slug}>{f(c, labels)}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <p><button type="button" className="btn btn--quiet" onClick={cmp.clear}>Clear compare</button></p>
+      <p><button type="button" className="btn btn--quiet" onClick={cmp.clear}>{COMPARE.clear}</button></p>
     </div>
   );
 }

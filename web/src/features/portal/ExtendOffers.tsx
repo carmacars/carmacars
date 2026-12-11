@@ -11,17 +11,9 @@ import './extend.css';
 // through and the saving; unavailable ones disabled with the reason. One tap pays with the Card on File when the
 // database approves it at once (or opens the pay page, 0482, when there is none), else it is a request for our team.
 // Every number comes from the database.
-export interface ExtOption {
-  code: string; label: string; new_return_at: string; available: boolean; reason: string | null; pricing: string | null; fallback_to: string | null;
-  total_cents: number | null; regular_total_cents: number | null; save_cents: number | null; save_pct: number; late_cost_cents: number | null; hours: number; days: number;
-}
-export interface ExtOffers {
-  booking_number: string; return_at: string; offers: boolean; message: string | null; options: ExtOption[];
-  discount_bps: number; short_discount_bps: number; available_until: string | null; available_until_text: string | null;
-  late: { minutes: number; owed_cents: number } | null; card: { brand: string; last4: string } | null;
-  /** 1201: the booking's all-in price a day (fees and HST included), what each added day costs */
-  per_day_cents?: number | null;
-}
+// the offers' shape is shared with the app (no imports there)
+import type { ExtOffers } from '@/features/mobile-api/renter-views';
+export type { ExtOption, ExtOffers } from '@/features/mobile-api/renter-views';
 
 export const at = (iso: string) => { const p = torontoParts(iso); return `${shortDate(p.date)}, ${minutesToClock(p.minutes)}`; };
 const $ = (c: number | null | undefined) => money(c ?? 0, { cents: true });

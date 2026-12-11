@@ -1,7 +1,7 @@
 // r50 hotfix 2: the demo portals for staff. Every staff member (and the Admins) open a renter portal and an owner portal
 // with made-up data to see each process as the customer sees it, stage by stage. Nothing here reads or writes the
 // database: the data is below, the buttons only say what would happen. Pure: the pages and the unit test share it.
-import type { Milestone } from '@/components/portal-ui/Milestones';
+import type { Milestone } from '../../components/portal-ui/milestone-types';
 
 export interface DemoStage { key: string; label: string; status: string; badge: string; next: { title: string; note: string; cta: string };
   /** what the renter or owner gets at this stage (emails, texts, alerts) */ notices: string[] }

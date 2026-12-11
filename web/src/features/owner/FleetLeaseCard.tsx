@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { day } from './Blocks';
 import type { FleetLeaseView } from './types';
+import { FLEET_LEASE } from '@/features/app-words/owner-money';
 
 // The fleet supplier's lease in the owner portal (migration 0710): each car, its tier and lease a month, when it went on
 // the lease and the next payment date (in arrears, on the 10th, with the owner payouts). The supplier pays CarmaCars no
@@ -10,26 +11,26 @@ export function FleetLeaseCard({ lease }: { lease: FleetLeaseView }) {
   const monthly = lease.cars.filter((c) => c.status === 'on_lease').reduce((s, c) => s + (c.monthly_cents ?? 0), 0);
   return (
     <section className="pu-panel" aria-labelledby="ow-fleet" data-testid="owner-fleet-lease">
-      <div className="pu-panel__head"><h2 className="pu-title" id="ow-fleet">Your fleet lease</h2><Link prefetch={false} className="link small" href="/owner/money">Statements</Link></div>
+      <div className="pu-panel__head"><h2 className="pu-title" id="ow-fleet">{FLEET_LEASE.title}</h2><Link prefetch={false} className="link small" href="/owner/money">{FLEET_LEASE.statements}</Link></div>
       <p className="small">
-        {lease.cars.some((c) => c.status === 'on_lease') ? <>CarmaCars leases {lease.cars.filter((c) => c.status === 'on_lease').length} of your cars for <b>{money(monthly)}</b> a month in all. </> : null}
-        {lease.next_payment_on ? <>Next payment: <b data-testid="owner-fleet-next">{day(lease.next_payment_on)}</b>, for the month before. </> : null}
-        You pay CarmaCars no fees: no invoices, no debits.
+        {lease.cars.some((c) => c.status === 'on_lease') ? <>{FLEET_LEASE.leases(lease.cars.filter((c) => c.status === 'on_lease').length)}<b>{money(monthly)}</b>{FLEET_LEASE.aMonth}</> : null}
+        {lease.next_payment_on ? <>{FLEET_LEASE.next}<b data-testid="owner-fleet-next">{day(lease.next_payment_on)}</b>{FLEET_LEASE.forMonthBefore}</> : null}
+        {FLEET_LEASE.noFees}
       </p>
       {lease.cars.length ? (
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Your cars"><table className="pu-table" data-testid="owner-fleet-cars">
-          <thead><tr><th scope="col">Car</th><th scope="col">Tier</th><th scope="col">Lease a month</th><th scope="col">On the lease since</th><th scope="col">Next payment</th></tr></thead>
+          <thead><tr>{FLEET_LEASE.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>{lease.cars.map((c) => (
             <tr key={c.vehicle_id}>
               <td><Link prefetch={false} className="link" href={`/owner/vehicles/${c.vehicle_id}`}>{c.name}</Link>{c.plate ? <small className="muted"> · {c.plate}</small> : null}</td>
-              <td>{c.tier === 'troubled' ? 'Troubled' : c.tier === 'regular' ? 'Regular' : '-'}</td>
+              <td>{c.tier === 'troubled' ? FLEET_LEASE.troubled : c.tier === 'regular' ? FLEET_LEASE.regular : '-'}</td>
               <td>{c.monthly_cents !== null ? money(c.monthly_cents) : '-'}</td>
-              <td>{c.delivered_on ? day(c.delivered_on) : <span className="muted">Waiting for our check</span>}</td>
+              <td>{c.delivered_on ? day(c.delivered_on) : <span className="muted">{FLEET_LEASE.waiting}</span>}</td>
               <td>{c.next_payment_on ? day(c.next_payment_on) : '-'}</td>
             </tr>))}</tbody>
         </table></div>
-      ) : <p className="small muted">No car yet. <Link prefetch={false} className="link" href="/list-your-car/apply">Add a car</Link>.</p>}
-      <p className="small muted">The tier of each car is set when you add it and does not change. Part months are paid by the day. The ServiceOntario forms each car needs (the lease to CarmaCars, and the transfer into your corporation when it is not registered to it yet) are filled in for you: <Link prefetch={false} className="link" href="/owner/documents">Documents</Link>.</p>
+      ) : <p className="small muted">{FLEET_LEASE.noCar} <Link prefetch={false} className="link" href="/list-your-car/apply">{FLEET_LEASE.addCar}</Link>.</p>}
+      <p className="small muted">{FLEET_LEASE.foot} <Link prefetch={false} className="link" href="/owner/documents">{FLEET_LEASE.documents}</Link>.</p>
     </section>
   );
 }

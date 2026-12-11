@@ -30,6 +30,19 @@ export function partnerFaq(v: Variant, rate: string) {
   ];
 }
 
+/** How it works, step by step (bold start, then the rest). */
+export const partnerSteps = (v: Variant, rate: string): Array<[string, string]> => [
+  ['Sign up below.', ' A person at CarmaCars checks the details and approves your business.'],
+  ['Get your link, your code and your flyer.', ' A short link and QR code that are yours, and a one-page flyer to print for your counter.'],
+  [`Hand them to ${v.who}`, `, ${v.moment}. They scan the code, choose a car and send a request; or they give your code to us.`],
+  ['We do the rest.', ' A person confirms the car and the price with the customer before anything is charged.'],
+  [`You earn ${rate}`, ' once the rental is finished and paid in full. We approve it and pay you by hand.']];
+export const PARTNER_WORDS = { howH: 'How it works', howLead: 'Free to join. We approve each business before it earns.', rate: (r: string) => `The rate: ${r}`,
+  rateBody: 'Agreed with you when we approve your business, and shown on your private page. A rental that is cancelled, refunded or charged back earns nothing.',
+  joinH: 'Sign up', joinLead: 'It takes a minute.', faqH: 'Questions',
+  fine: 'CarmaCars does not give insurance advice and is not an insurer. Referral fees are paid to businesses, never to the customer. Other businesses (dealerships, insurance brokers): contact us.',
+  ctaH: 'Already a partner?', ctaP: 'We send your private page link when we approve your business. Lost it? Write to us and we send a new one.' } as const;
+
 export function PartnerLanding({ v, flatCents }: { v: Variant; flatCents: number }) {
   const rate = rateWords('flat', flatCents, 0);
   const trail: Trail = [['Home', '/'], ['Referral program'], [v.nounPlural.replace(/^./, (c) => c.toUpperCase())]];
@@ -40,33 +53,29 @@ export function PartnerLanding({ v, flatCents }: { v: Variant; flatCents: number
       <PageHead trail={trail} h1={v.h1} lead={v.lead} />
       <section className="section" aria-labelledby="pp-how">
         <div className="wrap grid">
-          <div className="c-4 stack"><h2 className="d2" id="pp-how">How it works</h2><p className="muted">Free to join. We approve each business before it earns.</p></div>
+          <div className="c-4 stack"><h2 className="d2" id="pp-how">{PARTNER_WORDS.howH}</h2><p className="muted">{PARTNER_WORDS.howLead}</p></div>
           <div className="c-8 stack-lg">
             <ol className="ticks ticks--n" data-testid="partner-steps">
-              <li><b>Sign up below.</b> A person at CarmaCars checks the details and approves your business.</li>
-              <li><b>Get your link, your code and your flyer.</b> A short link and QR code that are yours, and a one-page flyer to print for your counter.</li>
-              <li><b>Hand them to {v.who}</b>, {v.moment}. They scan the code, choose a car and send a request; or they give your code to us.</li>
-              <li><b>We do the rest.</b> A person confirms the car and the price with the customer before anything is charged.</li>
-              <li><b>You earn {rate}</b> once the rental is finished and paid in full. We approve it and pay you by hand.</li>
+              {partnerSteps(v, rate).map(([h, p]) => <li key={h}><b>{h}</b>{p}</li>)}
             </ol>
-            <div className="alert" data-testid="partner-rate"><span className="alert__title">The rate: {rate}</span><span>Agreed with you when we approve your business, and shown on your private page. A rental that is cancelled, refunded or charged back earns nothing.</span></div>
+            <div className="alert" data-testid="partner-rate"><span className="alert__title">{PARTNER_WORDS.rate(rate)}</span><span>{PARTNER_WORDS.rateBody}</span></div>
           </div>
         </div>
       </section>
       <section className="section on-grey" aria-labelledby="pp-join">
         <div className="wrap grid">
-          <div className="c-4 stack"><h2 className="d2" id="pp-join">Sign up</h2><p className="muted">It takes a minute.</p></div>
+          <div className="c-4 stack"><h2 className="d2" id="pp-join">{PARTNER_WORDS.joinH}</h2><p className="muted">{PARTNER_WORDS.joinLead}</p></div>
           <div className="c-8"><PartnerSignupForm kind={v.kind} noun={v.noun} /></div>
         </div>
       </section>
       <section className="section" aria-labelledby="pp-faq">
         <div className="wrap grid">
-          <div className="c-4"><h2 className="d2" id="pp-faq">Questions</h2></div>
+          <div className="c-4"><h2 className="d2" id="pp-faq">{PARTNER_WORDS.faqH}</h2></div>
           <div className="c-8 stack-lg"><Faq items={faq} />
             <p className="small muted measure">CarmaCars does not give insurance advice and is not an insurer. Referral fees are paid to businesses, never to the customer. Other businesses (dealerships, insurance brokers): <Link className="link" href="/contact">contact us</Link>.</p></div>
         </div>
       </section>
-      <CtaBand h="Already a partner?" p="We send your private page link when we approve your business. Lost it? Write to us and we send a new one." btn={['Contact us', '/contact']} />
+      <CtaBand h={PARTNER_WORDS.ctaH} p={PARTNER_WORDS.ctaP} btn={['Contact us', '/contact']} />
     </div>
   );
 }

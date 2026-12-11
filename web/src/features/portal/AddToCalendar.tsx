@@ -1,29 +1,14 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { icsOf, icsStamp as stamp, type CalendarEvent } from './booking-ics';
+import { calendarEvents, googleLink, icsOf, outlookLink, type CalendarEvent } from './booking-ics';
 
 // Add to calendar (02 section 7.2; r50 hotfix 2: one menu for every calendar). Apple Calendar and any other app take the
 // .ics file built here in the browser (pickup and return as two events, each with a reminder); Google Calendar and
 // Outlook open their own new-event page with the pickup filled in. Nothing is sent to us.
-const plus = (iso: string, min: number) => new Date(new Date(iso).getTime() + min * 60e3).toISOString();
-/** Google Calendar's new-event link (pure). */
-export function googleLink(e: CalendarEvent): string {
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${stamp(e.start)}/${stamp(plus(e.start, e.minutes))}`, location: e.place, details: e.details });
-  return `https://calendar.google.com/calendar/render?${q.toString()}`;
-}
-/** Outlook's new-event link (pure). */
-export function outlookLink(e: CalendarEvent): string {
-  const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: e.title, startdt: new Date(e.start).toISOString(), enddt: plus(e.start, e.minutes), location: e.place, body: e.details });
-  return `https://outlook.live.com/calendar/0/deeplink/compose?${q.toString()}`;
-}
-
 export function AddToCalendar({ number, car, pickup, ret, place, testId = 'add-to-calendar' }: { number: string; car: string; pickup: string; ret: string; place: string; testId?: string }) {
   const box = useRef<HTMLDetailsElement>(null);
   const page = typeof window === 'undefined' ? '' : `${window.location.origin}/account/bookings/${number}`;
-  const events: CalendarEvent[] = [
-    { uid: `${number}-pickup`, title: `Pick up ${car} (${number})`, start: pickup, minutes: 30, place, details: `CarmaCars booking ${number}. Bring your original licence and the card you paid with.${page ? ` ${page}` : ''}` },
-    { uid: `${number}-return`, title: `Return ${car} (${number})`, start: ret, minutes: 30, place, details: `CarmaCars booking ${number}. Return it with the same fuel or charge.${page ? ` ${page}` : ''}` }
-  ];
+  const events: CalendarEvent[] = calendarEvents(number, car, pickup, ret, place, page);
   useEffect(() => {
     const d = box.current;
     if (!d) return;

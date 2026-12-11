@@ -115,6 +115,10 @@ export function createClient(d: ClientDeps) {
         return f;
       } });
     },
+    /** A form to a route that takes one (portal.upload: a step's values and its files). */
+    form<I extends RouteId>(id: I, build: () => FormData): Promise<Result<I>> {
+      return run(id, { form: build });
+    },
     /** Keeps the session a sign-in route answered with. */
     async adopt(s: MobileSession): Promise<void> { await d.session.set(s); },
     /** Ends this phone's session: the server is told when it can be reached; the phone forgets either way. */

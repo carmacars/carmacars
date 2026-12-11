@@ -63,7 +63,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 
 test('the page: the issuer confirms, CarmaCars decides no claim, the checklist, linked from requirements, the coverage choice, the FAQ and llms', () => {
-  const page = read('web/src/app/credit-card-rental-coverage/page.tsx');
+  // the words live in the constants the web page and the app share (REQ-844)
+  const page = read('web/src/app/credit-card-rental-coverage/page.tsx') + read('web/src/features/site-pages/pages-b.ts');
   assert.match(page, /Confirm with your card issuer before you rent/);
   assert.match(page, /CarmaCars does not decide claims/);
   for (const s of ['Pay the whole rental with that card', 'Decline other damage waivers only if your card', 'Bring proof of coverage']) assert.ok(page.includes(s), s);

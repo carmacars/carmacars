@@ -17,10 +17,9 @@
 // scripts/check-text.sh) checks every change record has its release and nothing on the deny list below is in a note.
 // Pure: the scripts, the page and the unit tests share it.
 
-export const AREAS = ['Renters', 'Owners', 'Staff tools', 'Partners', 'Website & search', 'Reliability & security'] as const;
-export type Area = (typeof AREAS)[number];
-export interface ReleaseNote { release: string; title: string; date: string; seq: number; summary: string; changes: string[]; areas: Array<{ area: Area; items: string[] }> }
-export type Update = Omit<ReleaseNote, 'changes'>;
+// The areas, the types and the page's filter live in app-words (REQ-844: the app's Updates screen reads the same copy).
+import { AREAS, type Area, type ReleaseNote, type Update } from '../app-words/investor-updates.ts';
+export { AREAS, filterUpdates, type Area, type ReleaseNote, type Update } from '../app-words/investor-updates.ts';
 
 /** One note's text as a release; throws with the reason when it is not well formed. */
 export function parseNote(text: string, file = 'note'): ReleaseNote {
@@ -69,21 +68,6 @@ export function forPage(notes: ReleaseNote[]): Update[] {
     .map((n) => { const { release, title, date, seq, summary } = n; return { release, title, date, seq, summary, areas: AREAS.map((a) => n.areas.find((x) => x.area === a)).filter((x): x is Update['areas'][number] => !!x && x.items.length > 0) }; });
 }
 
-/** Search and area filter of the page (case-insensitive words, all must match an item, its release's title or summary). */
-export function filterUpdates(list: Update[], q: string, area: Area | ''): Update[] {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return list.map((u) => {
-    const head = `${u.title} ${u.summary} ${u.date}`.toLowerCase();
-    const areas = u.areas.filter((a) => !area || a.area === area)
-      .map((a) => ({ area: a.area, items: a.items.filter((i) => words.every((w) => `${head} ${i.toLowerCase()}`.includes(w))) }))
-      .filter((a) => a.items.length);
-    return { ...u, areas };
-  }).filter((u) => u.areas.length);
-}
-
-// ---------------------------------------------------------------- what investor material never says
-// Fleet size and car counts, utilization, insurance premiums or details, internal costs, margins, vendor pricing, pay;
-// any other business than CarmaCars; names (only "the founders"; the owners' names: web/tests/lint/private-names.mjs); personal data; security weak points; incident details.
 export const DENY: Array<[RegExp, string]> = [
   [/almash/i, 'another business'], [/blind\s*spot/i, 'another business'], [/\b01\s*motors\b/i, 'another business'],
   [/\bturo\b|ridealike|getaround/i, 'another business'], [/gohighlevel|\bghl\b/i, 'another business'],

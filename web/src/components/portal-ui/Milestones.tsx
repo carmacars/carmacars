@@ -12,11 +12,8 @@ import { playMoment } from '@/features/motion/moment';
 // and when the last step is done the finish row lights up with a confetti moment, once per device. Motion is transform
 // and opacity only, 300 ms or less, and off under reduced motion (styles/motion.css). Each step is a button that opens
 // its detail (what it means, when it was done, where to do it), so the tracker answers a tap.
-export type MilestoneState = 'done' | 'now' | 'later';
-export interface Milestone { key: string; label: string; state: MilestoneState; hint?: string | null; when?: string | null; href?: string | null; cta?: string | null;
-  /** now: the person acts on it (else the team does) */ yours?: boolean;
-  /** done because it does not apply (drawn dashed, no check) */ skipped?: boolean;
-  /** now: whose turn, in the viewer's words (else Your turn / Our turn) */ turn?: string }
+import type { Milestone, MilestoneState } from './milestone-types';
+export type { Milestone, MilestoneState } from './milestone-types';
 
 const WORD: Record<MilestoneState, string> = { done: 'done', now: 'now', later: 'later' };
 

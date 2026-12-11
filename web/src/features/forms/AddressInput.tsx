@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { AddressParts } from './address-parts';
+import { ADDRESS_LIMITED } from './address-words';
 
 // Address lookup while typing (prototype input[data-addr-lookup]): an ARIA combobox that asks the
 // maps module through /api/address (r36, 2120: the site's own Canadian address database first, then Google Places
@@ -79,7 +80,7 @@ export function AddressInput({ id, name, value, onChange, invalid, describedBy, 
       <ul className="lookup" id={`${id}-list`} role="listbox" aria-label="Address suggestions" hidden={!open}>
         {items.map((it, i) => <li key={it.id} role="option" id={`${id}-list-${i}`} aria-selected={i === idx} onMouseDown={(e) => { e.preventDefault(); choose(i); }}>{it.label}</li>)}
       </ul>
-      {limited && <span className="hint" role="status" data-testid={`${id}-limited`}>Address suggestions are paused for today: type the full address.</span>}
+      {limited && <span className="hint" role="status" data-testid={`${id}-limited`}>{ADDRESS_LIMITED}</span>}
     </>
   );
 }
