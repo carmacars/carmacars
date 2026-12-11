@@ -3,7 +3,7 @@ import { LayoutAnimation, Text, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Channel, type PrefChange, type PrefState, type PrefType } from '@/shared';
 import { ADMIN_EMAIL_NOTE, BOOKING_NOTE_CODES, minutesToTime, timeToMinutes } from '@/logic/account/shared';
-import { color, font, space, type } from '@/theme';
+import { color, font, radius, space, type } from '@/theme';
 import { Badge, Busy, Check, Chip, Failed, Small, Wrap } from '@/ui/kit';
 import { Select } from '@/ui/renter/booking';
 import { clock12, timeOptions } from '@/logic/renter/shared';
@@ -69,9 +69,10 @@ export function NotifyPrefs({ portal = 'renter', idp = 'np', initial, save }: { 
 
   return (
     <View testID={`${idp}-prefs`}>
-      <Text style={[type.body, { color: color.ink, marginBottom: space.sm }]} testID={`${idp}-summary`}>{summaryLine(s)}</Text>
+      <Text style={[type.body, { color: color.ink, fontFamily: font.semi, marginBottom: space.sm }]} testID={`${idp}-summary`}>{summaryLine(s)}</Text>
       {s.admin_email ? <View testID={`${idp}-admin-email`}><Small style={{ marginBottom: space.sm }}>{ADMIN_EMAIL_NOTE}</Small></View> : null}
-      {notes.map((c) => <View key={c.key} testID={`${idp}-note-${c.key}`} style={{ marginBottom: space.xs }}><Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>{c.label}.</Text> {c.note}</Text></View>)}
+      {notes.length ? <View accessibilityLabel="About your channels" style={{ backgroundColor: color.field, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, gap: space.xs, marginBottom: space.sm }}>
+        {notes.map((c) => <View key={c.key} testID={`${idp}-note-${c.key}`}><Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>{c.label}.</Text> {c.note}</Text></View>)}</View> : null}
       {msg ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: msg.ok ? color.okStrong : color.red, marginVertical: space.xs }]} testID={`${idp}-status`}>{msg.text}</Text> : null}
 
       {s.kind === 'user' ? (

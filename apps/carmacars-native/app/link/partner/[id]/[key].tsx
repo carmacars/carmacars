@@ -42,11 +42,11 @@ export default function PartnerPortal() {
           <Text accessibilityRole="header" style={type.h3}>{W.linkTitle}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg, rowGap: space.sm }}>
             <Text style={type.body}>Code <Text style={{ fontFamily: font.display, fontSize: 18, color: color.ink }} selectable testID="portal-code">{d.partner.referral_code}</Text></Text>
-            <CopyButton text={d.partner.referral_code} label={W.copyCode} done={W.copied} />
+            <CopyButton text={d.partner.referral_code} label={W.copyCode} done={W.copied} outline />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg, rowGap: space.sm }}>
-            <Text style={[type.small, { color: color.body, flexShrink: 1 }]}>Link <Text style={{ fontFamily: font.display, color: color.ink }} selectable testID="portal-link">{d.link.replace(/^https?:\/\//, '')}</Text></Text>
-            <CopyButton text={d.link} label={W.copyLink} done={W.copied} />
+            <Text style={[type.small, { color: color.body, flexShrink: 1 }]}>Link <Text style={{ fontFamily: font.display, fontSize: 18, color: color.ink }} selectable testID="portal-link">{d.link.replace(/^https?:\/\//, '')}</Text></Text>
+            <CopyButton text={d.link} label={W.copyLink} done={W.copied} outline />
           </View>
           <Small>{W.linkNote}</Small>
         </View></Appear>
