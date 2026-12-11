@@ -3,7 +3,7 @@
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 
 Status: native = a native screen exists (check it against the web page); todo = no native screen yet.
-Count: 512 web pages, 37 with a native screen.
+Count: 512 web pages, 184 with a native screen.
 
 ## Slice 1 Renter and public (133 pages)
 
@@ -186,156 +186,156 @@ Count: 512 web pages, 37 with a native screen.
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
-| /staff |  | todo |
-| /staff-restore |  | todo |
-| /staff/academy |  | todo |
-| /staff/academy/[path]/[section] |  | todo |
-| /staff/academy/practice/[run] |  | todo |
-| /staff/addons |  | todo |
-| /staff/agents |  | todo |
-| /staff/alerts |  | todo |
-| /staff/bookings |  | todo |
-| /staff/bookings/[number] |  | todo |
-| /staff/bookings/[number]/accident-card |  | todo |
-| /staff/bookings/[number]/deposit-review |  | todo |
-| /staff/bookings/[number]/handover/[job] |  | todo |
-| /staff/bookings/[number]/report |  | todo |
-| /staff/bookings/[number]/rideshare |  | todo |
-| /staff/bookings/[number]/sign-now |  | todo |
-| /staff/bookings/new |  | todo |
-| /staff/bug-reports |  | todo |
-| /staff/calendar |  | todo |
-| /staff/calendar-sync |  | todo |
-| /staff/card-coverage |  | todo |
-| /staff/cars |  | todo |
-| /staff/chat |  | todo |
-| /staff/chauffeur |  | todo |
-| /staff/check-ins |  | todo |
-| /staff/check-ins/[id] |  | todo |
-| /staff/checks |  | todo |
-| /staff/demo |  | todo |
-| /staff/demo/owner |  | todo |
-| /staff/demo/renter |  | todo |
-| /staff/deposit-reviews |  | todo |
-| /staff/expenses |  | todo |
-| /staff/field | Today tab | native |
-| /staff/field-hours |  | todo |
-| /staff/field-spending |  | todo |
-| /staff/field/check-ins |  | todo |
-| /staff/field/check-ins/[id] |  | todo |
-| /staff/field/guide |  | todo |
-| /staff/field/help |  | todo |
-| /staff/field/help/[number] |  | todo |
-| /staff/field/help/[number]/sign |  | todo |
-| /staff/field/hours |  | todo |
-| /staff/field/jobs/[id] |  | todo |
-| /staff/field/jobs/[id]/sign-now |  | todo |
-| /staff/field/map |  | todo |
-| /staff/field/now |  | todo |
-| /staff/field/old-photos |  | todo |
-| /staff/field/pay |  | todo |
-| /staff/field/profile |  | todo |
-| /staff/field/referrals |  | todo |
-| /staff/field/rentals/new |  | todo |
-| /staff/field/report |  | todo |
-| /staff/field/rewards |  | todo |
-| /staff/field/sales |  | todo |
-| /staff/field/shifts |  | todo |
-| /staff/field/sign |  | todo |
-| /staff/field/sign/[id] |  | todo |
-| /staff/field/training |  | todo |
-| /staff/finance |  | todo |
-| /staff/fleet |  | todo |
-| /staff/fleet/calls |  | todo |
-| /staff/fleet/map |  | todo |
-| /staff/fleet/plan |  | todo |
-| /staff/game-leads |  | todo |
-| /staff/government-forms |  | todo |
-| /staff/government-forms/[id] |  | todo |
-| /staff/growth |  | todo |
-| /staff/guide |  | todo |
-| /staff/guide/renter |  | todo |
-| /staff/handovers |  | todo |
-| /staff/hours |  | todo |
-| /staff/in-person |  | todo |
-| /staff/inbox | Inbox tab | native |
-| /staff/insurance-replacements |  | todo |
-| /staff/insurance-replacements/[number] |  | todo |
-| /staff/insurance-replacements/new |  | todo |
-| /staff/interview/[id] |  | todo |
-| /staff/leads |  | todo |
-| /staff/listings |  | todo |
-| /staff/listings/[id] |  | todo |
-| /staff/listings/import-photos |  | todo |
-| /staff/live |  | todo |
-| /staff/maintenance |  | todo |
-| /staff/marketing |  | todo |
-| /staff/marketing/calendar |  | todo |
-| /staff/marketing/emails |  | todo |
-| /staff/marketing/presence |  | todo |
-| /staff/marketing/promos |  | todo |
-| /staff/marketing/seo |  | todo |
-| /staff/marketplace |  | todo |
-| /staff/meetings |  | todo |
-| /staff/meetings/[id] |  | todo |
-| /staff/messages |  | todo |
-| /staff/money |  | todo |
-| /staff/my-owner-leads |  | todo |
-| /staff/my-sales |  | todo |
-| /staff/no-access |  | todo |
-| /staff/offers/new |  | todo |
-| /staff/old-photos |  | todo |
-| /staff/owner-forms |  | todo |
-| /staff/owner-leads |  | todo |
-| /staff/owner-money |  | todo |
-| /staff/owner-pipeline |  | todo |
-| /staff/owners |  | todo |
-| /staff/owners/[id] |  | todo |
-| /staff/owners/add-car |  | todo |
-| /staff/ownership-documents |  | todo |
-| /staff/partners |  | todo |
-| /staff/partners/[id] |  | todo |
-| /staff/past-trips |  | todo |
-| /staff/payments |  | todo |
-| /staff/payroll |  | todo |
-| /staff/profile |  | todo |
-| /staff/quotes/new |  | todo |
-| /staff/reconciliation |  | todo |
-| /staff/recruits |  | todo |
-| /staff/referral-partners |  | todo |
-| /staff/referral-partners/[id] |  | todo |
-| /staff/renters |  | todo |
-| /staff/requests |  | todo |
-| /staff/review-requests |  | todo |
-| /staff/review/[number] |  | todo |
-| /staff/reviews |  | todo |
-| /staff/rewards |  | todo |
-| /staff/sales-leads | Leads tab | native |
-| /staff/sales-leads/[id] |  | todo |
-| /staff/sales-start |  | todo |
-| /staff/schedule |  | todo |
-| /staff/scorecard |  | todo |
-| /staff/sign |  | todo |
-| /staff/sign/[id] |  | todo |
-| /staff/similar-cars |  | todo |
-| /staff/tasks/[id] |  | todo |
-| /staff/team |  | todo |
-| /staff/team/[id] |  | todo |
-| /staff/timesheet |  | todo |
-| /staff/today |  | todo |
-| /staff/tolls |  | todo |
-| /staff/tolls/profiles |  | todo |
-| /staff/tolls/read |  | todo |
-| /staff/tolls/read/[id] |  | todo |
-| /staff/townhall |  | todo |
-| /staff/townhall/live |  | todo |
-| /staff/turo |  | todo |
-| /staff/unanswered |  | todo |
-| /staff/vehicles/[id] |  | todo |
-| /staff/vehicles/incident-cards |  | todo |
-| /staff/verify/[number] |  | todo |
-| /staff/visitors |  | todo |
-| /staff/welcome |  | todo |
+| /staff | s (portal page, screen route) | native |
+| /staff-restore | s (portal page, screen route) | native |
+| /staff/academy | s (portal page, screen route) | native |
+| /staff/academy/[path]/[section] | s (portal page, screen route) | native |
+| /staff/academy/practice/[run] | s (portal page, screen route) | native |
+| /staff/addons | s (portal page, screen route) | native |
+| /staff/agents | s (portal page, screen route) | native |
+| /staff/alerts | s (portal page, screen route) | native |
+| /staff/bookings | s (portal page, screen route) | native |
+| /staff/bookings/[number] | s (portal page, screen route) | native |
+| /staff/bookings/[number]/accident-card | s (portal page, screen route) | native |
+| /staff/bookings/[number]/deposit-review | s (portal page, screen route) | native |
+| /staff/bookings/[number]/handover/[job] | s (portal page, screen route) | native |
+| /staff/bookings/[number]/report | s (portal page, screen route) | native |
+| /staff/bookings/[number]/rideshare | s (portal page, screen route) | native |
+| /staff/bookings/[number]/sign-now | s (portal page, screen route) | native |
+| /staff/bookings/new | s (portal page, screen route) | native |
+| /staff/bug-reports | s (portal page, screen route) | native |
+| /staff/calendar | s (portal page, screen route) | native |
+| /staff/calendar-sync | s (portal page, screen route) | native |
+| /staff/card-coverage | s (portal page, screen route) | native |
+| /staff/cars | s (portal page, screen route) | native |
+| /staff/chat | s (portal page, screen route) | native |
+| /staff/chauffeur | s (portal page, screen route) | native |
+| /staff/check-ins | s (portal page, screen route) | native |
+| /staff/check-ins/[id] | s (portal page, screen route) | native |
+| /staff/checks | s (portal page, screen route) | native |
+| /staff/demo | s (portal page, screen route) | native |
+| /staff/demo/owner | s (portal page, screen route) | native |
+| /staff/demo/renter | s (portal page, screen route) | native |
+| /staff/deposit-reviews | s (portal page, screen route) | native |
+| /staff/expenses | s (portal page, screen route) | native |
+| /staff/field | s (portal page, screen route) | native |
+| /staff/field-hours | s (portal page, screen route) | native |
+| /staff/field-spending | s (portal page, screen route) | native |
+| /staff/field/check-ins | s (portal page, screen route) | native |
+| /staff/field/check-ins/[id] | s (portal page, screen route) | native |
+| /staff/field/guide | s (portal page, screen route) | native |
+| /staff/field/help | s (portal page, screen route) | native |
+| /staff/field/help/[number] | s (portal page, screen route) | native |
+| /staff/field/help/[number]/sign | s (portal page, screen route) | native |
+| /staff/field/hours | s (portal page, screen route) | native |
+| /staff/field/jobs/[id] | s (portal page, screen route) | native |
+| /staff/field/jobs/[id]/sign-now | s (portal page, screen route) | native |
+| /staff/field/map | s (portal page, screen route) | native |
+| /staff/field/now | s (portal page, screen route) | native |
+| /staff/field/old-photos | s (portal page, screen route) | native |
+| /staff/field/pay | s (portal page, screen route) | native |
+| /staff/field/profile | s (portal page, screen route) | native |
+| /staff/field/referrals | s (portal page, screen route) | native |
+| /staff/field/rentals/new | s (portal page, screen route) | native |
+| /staff/field/report | s (portal page, screen route) | native |
+| /staff/field/rewards | s (portal page, screen route) | native |
+| /staff/field/sales | s (portal page, screen route) | native |
+| /staff/field/shifts | s (portal page, screen route) | native |
+| /staff/field/sign | s (portal page, screen route) | native |
+| /staff/field/sign/[id] | s (portal page, screen route) | native |
+| /staff/field/training | s (portal page, screen route) | native |
+| /staff/finance | s (portal page, screen route) | native |
+| /staff/fleet | s (portal page, screen route) | native |
+| /staff/fleet/calls | s (portal page, screen route) | native |
+| /staff/fleet/map | s (portal page, screen route) | native |
+| /staff/fleet/plan | s (portal page, screen route) | native |
+| /staff/game-leads | s (portal page, screen route) | native |
+| /staff/government-forms | s (portal page, screen route) | native |
+| /staff/government-forms/[id] | s (portal page, screen route) | native |
+| /staff/growth | s (portal page, screen route) | native |
+| /staff/guide | s (portal page, screen route) | native |
+| /staff/guide/renter | s (portal page, screen route) | native |
+| /staff/handovers | s (portal page, screen route) | native |
+| /staff/hours | s (portal page, screen route) | native |
+| /staff/in-person | s (portal page, screen route) | native |
+| /staff/inbox | s (portal page, screen route) | native |
+| /staff/insurance-replacements | s (portal page, screen route) | native |
+| /staff/insurance-replacements/[number] | s (portal page, screen route) | native |
+| /staff/insurance-replacements/new | s (portal page, screen route) | native |
+| /staff/interview/[id] | s (portal page, screen route) | native |
+| /staff/leads | s (portal page, screen route) | native |
+| /staff/listings | s (portal page, screen route) | native |
+| /staff/listings/[id] | s (portal page, screen route) | native |
+| /staff/listings/import-photos | s (portal page, screen route) | native |
+| /staff/live | s (portal page, screen route) | native |
+| /staff/maintenance | s (portal page, screen route) | native |
+| /staff/marketing | s (portal page, screen route) | native |
+| /staff/marketing/calendar | s (portal page, screen route) | native |
+| /staff/marketing/emails | s (portal page, screen route) | native |
+| /staff/marketing/presence | s (portal page, screen route) | native |
+| /staff/marketing/promos | s (portal page, screen route) | native |
+| /staff/marketing/seo | s (portal page, screen route) | native |
+| /staff/marketplace | s (portal page, screen route) | native |
+| /staff/meetings | s (portal page, screen route) | native |
+| /staff/meetings/[id] | s (portal page, screen route) | native |
+| /staff/messages | s (portal page, screen route) | native |
+| /staff/money | s (portal page, screen route) | native |
+| /staff/my-owner-leads | s (portal page, screen route) | native |
+| /staff/my-sales | s (portal page, screen route) | native |
+| /staff/no-access | s (portal page, screen route) | native |
+| /staff/offers/new | s (portal page, screen route) | native |
+| /staff/old-photos | s (portal page, screen route) | native |
+| /staff/owner-forms | s (portal page, screen route) | native |
+| /staff/owner-leads | s (portal page, screen route) | native |
+| /staff/owner-money | s (portal page, screen route) | native |
+| /staff/owner-pipeline | s (portal page, screen route) | native |
+| /staff/owners | s (portal page, screen route) | native |
+| /staff/owners/[id] | s (portal page, screen route) | native |
+| /staff/owners/add-car | s (portal page, screen route) | native |
+| /staff/ownership-documents | s (portal page, screen route) | native |
+| /staff/partners | s (portal page, screen route) | native |
+| /staff/partners/[id] | s (portal page, screen route) | native |
+| /staff/past-trips | s (portal page, screen route) | native |
+| /staff/payments | s (portal page, screen route) | native |
+| /staff/payroll | s (portal page, screen route) | native |
+| /staff/profile | s (portal page, screen route) | native |
+| /staff/quotes/new | s (portal page, screen route) | native |
+| /staff/reconciliation | s (portal page, screen route) | native |
+| /staff/recruits | s (portal page, screen route) | native |
+| /staff/referral-partners | s (portal page, screen route) | native |
+| /staff/referral-partners/[id] | s (portal page, screen route) | native |
+| /staff/renters | s (portal page, screen route) | native |
+| /staff/requests | s (portal page, screen route) | native |
+| /staff/review-requests | s (portal page, screen route) | native |
+| /staff/review/[number] | s (portal page, screen route) | native |
+| /staff/reviews | s (portal page, screen route) | native |
+| /staff/rewards | s (portal page, screen route) | native |
+| /staff/sales-leads | s (portal page, screen route) | native |
+| /staff/sales-leads/[id] | s (portal page, screen route) | native |
+| /staff/sales-start | s (portal page, screen route) | native |
+| /staff/schedule | s (portal page, screen route) | native |
+| /staff/scorecard | s (portal page, screen route) | native |
+| /staff/sign | s (portal page, screen route) | native |
+| /staff/sign/[id] | s (portal page, screen route) | native |
+| /staff/similar-cars | s (portal page, screen route) | native |
+| /staff/tasks/[id] | s (portal page, screen route) | native |
+| /staff/team | s (portal page, screen route) | native |
+| /staff/team/[id] | s (portal page, screen route) | native |
+| /staff/timesheet | s (portal page, screen route) | native |
+| /staff/today | s (portal page, screen route) | native |
+| /staff/tolls | s (portal page, screen route) | native |
+| /staff/tolls/profiles | s (portal page, screen route) | native |
+| /staff/tolls/read | s (portal page, screen route) | native |
+| /staff/tolls/read/[id] | s (portal page, screen route) | native |
+| /staff/townhall | s (portal page, screen route) | native |
+| /staff/townhall/live | s (portal page, screen route) | native |
+| /staff/turo | s (portal page, screen route) | native |
+| /staff/unanswered | s (portal page, screen route) | native |
+| /staff/vehicles/[id] | s (portal page, screen route) | native |
+| /staff/vehicles/incident-cards | s (portal page, screen route) | native |
+| /staff/verify/[number] | s (portal page, screen route) | native |
+| /staff/visitors | s (portal page, screen route) | native |
+| /staff/welcome | s (portal page, screen route) | native |
 
 ## Slice 4 Owner and investor (44 pages)
 
