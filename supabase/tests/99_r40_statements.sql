@@ -64,7 +64,7 @@ select test.eq('not yet collected: only the insurer rental on the calendar (not 
 -- what the owner sees: the dates only, no number and no amount
 select test.eq('owner view: H and C unavailable, N full',
   app.booking_owner_view(pg_temp.b('RST-H')) || '/' || app.booking_owner_view(pg_temp.b('RST-C')) || '/' || app.booking_owner_view(pg_temp.b('RST-N')), 'unavailable/unavailable/full');
-select test.eq('owner portal bookings: H and C are not in the list at all (REQ-1008)',
+select test.eq('owner portal bookings: H and C are not in the list at all (REQ-1010)',
   (select count(*)
      from jsonb_array_elements(public.owner_portal_bookings(test.id('rst_owen'))) b
     where (b ->> 'booking_id')::uuid in (test.id('booking:RST-H'), test.id('booking:RST-C'))), 0::bigint);

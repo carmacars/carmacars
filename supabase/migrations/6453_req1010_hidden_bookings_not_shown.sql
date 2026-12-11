@@ -1,4 +1,4 @@
--- REQ-1008 (Abbas, Dec 11 2026): a booking hidden from the owner (an insurer rental, owner_view 'unavailable') must not show at all:
+-- REQ-1010 (Abbas, Dec 11 2026): a booking hidden from the owner (an insurer rental, owner_view 'unavailable') must not show at all:
 -- no "Unavailable" block on the calendar, list, car page, home or counts. It was shown as "Unavailable" (0156). The booking stays
 -- in the database and still blocks the car's dates for new bookings; the owner portal reads simply do not return it.
 set local check_function_bodies = off;

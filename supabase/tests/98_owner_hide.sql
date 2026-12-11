@@ -95,7 +95,7 @@ select test.eq('month to date: nothing kept, the hidden split untouched',
 select test.throws('never: refused on a booking with owner revenue', $$select test.ohvis('oh_admin', jsonb_build_object('booking', 'OH-1', 'visibility', 'never'))$$, 'no owner revenue');
 select app.ntf_emit('owner_new_booking', 'booking', test.ohb('OH-4'), 'oh-test', jsonb_build_object('booking_id', test.ohb('OH-4'), 'owner_id', test.id('owner:oh_o')));
 select test.lives('never: an insurance placeholder at no charge', $$select test.ohvis('oh_admin', jsonb_build_object('booking', 'OH-4', 'visibility', 'never', 'reason', 'Insurance placeholder'))$$);
--- REQ-1008: a booking hidden from the owner is not in the owner's list at all (it was shown as Unavailable)
+-- REQ-1010: a booking hidden from the owner is not in the owner's list at all (it was shown as Unavailable)
 select test.ok('never: the hidden booking is not in the owner list', test.ohrow('OH-4') is null);
 select test.eq('never: the owner booking notice waiting is not sent',
   (select process_note from app_events where code = 'owner_new_booking' and entity_id = test.ohb('OH-4')), 'not shown to the owner (0156)');
