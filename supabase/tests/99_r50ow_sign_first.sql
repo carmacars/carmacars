@@ -94,7 +94,7 @@ select test.eq('the agreement set stays the fleet lease (no car on the lease yet
   'fleet_lease:enrollment/fleet_lease/sent,title_holding/standard/draft');
 
 -- ---------------------------------------------------------------- 4. the gates
--- REQ-976: signing never blocks a car: the gate of 3800 never closes (was: a car is refused delivery and going live before the owner signs)
+-- REQ-988: signing never blocks a car: the gate of 3800 never closes (was: a car is refused delivery and going live before the owner signs)
 select test.ok('an unsigned car has no gate', app.owner_sign_gate(test.s50v_id('S50A')) is null);
 insert into test.s50 select 'ap1', app.application_approve(test.id('s50_admin'), jsonb_build_object('id', test.s50v('app1') ->> 'application_id', 'delivered_on', app.today()));
 select test.eq('an Admin''s approval before the signature waits for it and says what is missing',
@@ -144,7 +144,7 @@ select test.eq('the new car is the next numbered Schedule A entry, by an Additio
 select test.eq('the owner is asked to confirm the batch', (select payload ->> 'car_list' from app_events where code = 'owner_schedule_ready' and entity_id = test.s50o()), '2021 Toyota Camry (S50C)');
 select test.eq('the master stays signed; only the confirmation is missing',
   (select string_agg(x ->> 'code', ',') from jsonb_array_elements(app.owner_sign_missing(test.s50o())) x), 'schedule');
--- REQ-976: the new car's delivery is no longer refused before its confirmation (the sign gate never closes)
+-- REQ-988: the new car's delivery is no longer refused before its confirmation (the sign gate never closes)
 
 -- ---------------------------------------------------------------- 8. the VIN list for a supplier: a tier and a plate per row
 insert into vin_decodes (vin, provider, ok, raw, year, make, model) values (test.s50vin(4), 'test', true, '{}', 2020, 'Honda', 'Civic');
