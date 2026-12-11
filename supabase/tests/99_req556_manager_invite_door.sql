@@ -153,3 +153,26 @@ select test.eq('roles by words: anything else is customer service', app.agent_ro
 -- a role switched off queues nothing
 select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), false);
 select test.eq('an off agent queues nothing', app.agent_enqueue('finance', 'staff', 'x', 'Something'), null::uuid);
+
+-- 6341 (REQ-856): Admin > Agents "Set up all agents": an account and a key for every role in one Admin step
+select test.mk_user('rq856_admin', 'admin');
+do $$
+declare r jsonb; h jsonb := '{}'::jsonb; x text; n integer;
+begin
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin'] loop
+    h := h || jsonb_build_object(x, jsonb_build_object('hash', encode(sha256(('rq856-' || x)::bytea), 'hex'), 'prefix', 'cc_live_rq856'));
+  end loop;
+  perform test.throws('a staff member cannot set the agents up', format($q$ select public.server_agent_setup_make(%L, %L::jsonb) $q$, test.id('rq6150_staff'), h), '');
+  r := public.server_agent_setup_make(test.id('rq856_admin'), h);
+  perform test.eq('all six roles are set up', jsonb_array_length(r -> 'roles'), 6);
+  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 6);
+  perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
+  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes = array['admin:read', 'admin:write']), 6);
+  perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  select count(*) into n from users;
+  h := jsonb_set(h, '{sales,hash}', to_jsonb(encode(sha256('rq856-sales-2'::bytea), 'hex')));
+  perform public.server_agent_setup_make(test.id('rq856_admin'), h);
+  perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
+  perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
+end $$;

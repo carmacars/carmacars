@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { AgentOverview } from '@/features/agents/model';
+import { newSecret, secretPrefix, sha256Hex } from '@/features/api-access/tools';
 
 // REQ-781 (6150): the role agents' reads and writes. Every call names the person; the database checks it again.
 const SR = { role: 'service_role' as const };
@@ -19,6 +20,18 @@ export async function agentUndo(adminId: string, id: string): Promise<{ number: 
 }
 export async function agentSetRole(adminId: string, role: string, user: string | null, enabled: boolean, note: string | null, max: number): Promise<void> {
   await rpc('server_agent_set_role', { p_admin: adminId, p_role: role, p_user: user as never, p_enabled: enabled, p_note: note ?? undefined, p_max: max }, SR);
+}
+/** REQ-856 (6341): one Admin step makes every agent account and its key. The secrets are made here and only their hashes go to the database; the lines are shown once. */
+export async function agentSetup(adminId: string, roles: string[]): Promise<{ lines: string[] }> {
+  const hashes: Record<string, { hash: string; prefix: string }> = {};
+  const lines: string[] = [];
+  for (const role of roles) {
+    const secret = newSecret('cc_live_');
+    hashes[role] = { hash: await sha256Hex(secret), prefix: secretPrefix(secret) };
+    lines.push(`CARMA_KEY_${role.toUpperCase()}=${secret}`);
+  }
+  await rpc('server_agent_setup_make', { p_admin: adminId, p_hashes: hashes as never }, SR);
+  return { lines };
 }
 /** The office PC's steps (next, finish, alive) behind the agent's own API key. */
 export async function agentOp(hash: string, op: string, args: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; error?: string } & Record<string, unknown>> {
