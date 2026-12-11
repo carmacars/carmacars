@@ -119,7 +119,6 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
       case 'contact_phone': return (await import('@/server/actions/phone-auth')).saveContactPhone({ phone: S(p.phone) });
       case 'sign_in_with': return (await import('@/server/actions/phone-auth')).setSignInMethod(p.method === 'phone' ? 'phone' : 'email');
       case 'add_email': return (await import('@/server/actions/phone-auth')).saveAccountEmail(S(p.email));
-      case 'change_email': return (await import('@/server/actions/phone-auth')).changeAccountEmail(S(p.email));
       case 'channel': {
         const ch = p.channel === 'text' || p.channel === 'both' ? p.channel : 'email';
         return (await import('@/server/actions/notify-channel')).saveMyChannel(ch);

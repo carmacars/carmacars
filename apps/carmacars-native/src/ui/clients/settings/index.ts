@@ -19,6 +19,7 @@ import { VoiceSelfCheck } from './VoiceSelfCheck';
 import { PlaceRegions, PlaceSettings, PlaceTerms } from './PlacesAdmin';
 import { SelfProfile } from './SelfProfile';
 import { SignInSettings } from './SignInSettings';
+import { ChangeEmail } from './ChangeEmail';
 import { PushPrompt } from './PushPrompt';
 import { CarLeadTime, LeadTimeSettings } from './LeadTimeEditor';
 import { SalesSettings } from './SalesSettings';
@@ -58,6 +59,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/places/PlacesAdmin.tsx#PlaceTerms': PlaceTerms,
   'features/portal/SelfProfile.tsx#SelfProfile': SelfProfile,
   'features/portal/SignInSettings.tsx#SignInSettings': SignInSettings,
+  'features/portal/ChangeEmail.tsx#ChangeEmail': ChangeEmail,
   'features/push/PushPrompt.tsx#PushPrompt': PushPrompt,
   'features/rates/LeadTimeEditor.tsx#LeadTimeSettings': LeadTimeSettings,
   'features/rates/LeadTimeEditor.tsx#CarLeadTime': CarLeadTime,
