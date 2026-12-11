@@ -14,3 +14,4 @@ export { addonsFromQuery, addonsPayload, ageOn, band, noOwnerPlace, quoteOptions
 export { nonRefAllowed } from '../../../../../web/src/features/booking/nonref.ts';
 export { CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, type Channel } from '../../../../../web/src/features/phone/alerts.ts';
 export { ADDRESS_LIMITED } from '../../../../../web/src/features/forms/address-words.ts';
+export { MYREQ } from '../../../../../web/src/features/booking/my-request-copy.ts';
