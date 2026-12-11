@@ -1,5 +1,25 @@
 import type { ClientComp } from '../types';
+import { AgentsPanel } from './AgentsPanel';
+import { DemoOwner, DemoRenter } from './DemoPortals';
+import { LiveMap } from './LiveMap';
+import { ChatInbox } from './ChatInbox';
+import { LiveVisitors } from './LiveVisitors';
+import { PhoneInbox } from './PhoneInbox';
+import { PhoneTimeline } from './PhoneTimeline';
+import { CallBody } from './CallBody';
+import { HistoryRows } from './HistoryRows';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
-export const CLIENTS: Record<string, ClientComp> = {};
+export const CLIENTS: Record<string, ClientComp> = {
+  'features/agents/AgentsPanel.tsx#AgentsPanel': AgentsPanel,
+  'features/demo/DemoPortals.tsx#DemoOwner': DemoOwner,
+  'features/demo/DemoPortals.tsx#DemoRenter': DemoRenter,
+  'features/live-map/LiveMap.tsx#LiveMap': LiveMap,
+  'features/live/ChatInbox.tsx#ChatInbox': ChatInbox,
+  'features/live/LiveVisitors.tsx#LiveVisitors': LiveVisitors,
+  'features/phone/PhoneInbox.tsx#PhoneInbox': PhoneInbox,
+  'features/phone/PhoneTimeline.tsx#PhoneTimeline': PhoneTimeline,
+  'features/phone/client.tsx#CallBody': CallBody,
+  'features/visitors/HistoryRows.tsx#HistoryRows': HistoryRows
+};
