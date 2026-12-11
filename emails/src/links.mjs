@@ -85,6 +85,7 @@ export const PATHS = {
   admin_weekly: '/admin/reports/weekly',
   admin_reports: '/admin/reports',
   admin_debits: '/admin/debits',
+  admin_finance_unmatched: '/admin/finance?tab=unmatched',
   admin_usage: '/admin/settings/usage',
   admin_seo: '/admin/marketing/seo',
 

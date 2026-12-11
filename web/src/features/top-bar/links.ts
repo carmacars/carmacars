@@ -50,3 +50,14 @@ export function topCurrent(links: TopLink[], path: string): TopLink | null {
   }
   return best;
 }
+
+/** REQ-976 to 978 (Mahad doc 2): the top bar's New menu: Record a payment and New invoice (Admin, Finance), Log a receipt and
+ *  New claim (Admin, Finance, Fleet). Staff see what their functions may do; the database checks each again. */
+export function newLinks(base: '/admin' | '/staff', functions: readonly string[] = []): Array<{ key: string; label: string; href: string }> {
+  const fin = base === '/admin' || functions.includes('finance');
+  const fleet = base === '/admin' || fin || functions.includes('fleet');
+  return [
+    ...(fin ? [{ key: 'payment', label: 'Record a payment', href: `${base}/finance?tab=record` }, { key: 'invoice', label: 'New invoice', href: `${base}/finance?tab=invoices` }] : []),
+    ...(fleet ? [{ key: 'receipt', label: 'Log a receipt', href: `${base}/expenses` }, { key: 'claim', label: 'New claim', href: `${base}/company-claims?claim=new` }] : [])
+  ];
+}

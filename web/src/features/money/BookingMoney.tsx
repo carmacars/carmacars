@@ -1,6 +1,7 @@
 'use client';
 import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import { useState, useTransition } from 'react';
+import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
@@ -17,6 +18,7 @@ import { depositDue, depositStateLine, type DepositState } from './deposit-state
 import { BookingTips, type TipRow } from './BookingTips';
 import { OwnerUseCharges, type OwnerUse } from './OwnerUseCharges';
 import { CardPausedNote } from './CardPausedNote';
+import { PayLinks, type PayLinkRow } from './PayLinks';
 import { cardOn, type CardPayments } from './card-pay';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -35,7 +37,7 @@ export interface Money {
   payments: Array<{ id: string; created_at: string; processed_at: string | null; purpose: string; kind: string; method: string; amount_cents: number; status: string; card_last4: string | null; card_brand: string | null;
     covers: string | null; reference: string | null; note: string | null; manual_id: string | null; voided: boolean; by: string | null;
     /** 0680: one card charge for the rental and the fees, split (the rental first) */ parts?: { rental?: number; fees?: number } | null }>;
-  requests: Array<{ id: string; kind: string; covers: string; amount_cents: number; channel: string; status: string; created_at: string; expires_at: string; last_error: string | null }>;
+  requests: PayLinkRow[];
   /** 0213: the latest deposit hold link sent to the renter (texted by the job before pickup, or by staff) */
   /** 2026-11-01: Collect a card sends by text first when the renter has a mobile number */
   renter_has_mobile?: boolean;
@@ -348,6 +350,8 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             <p key={q.id} className="small" data-testid="bm-request">Card {q.kind === 'setup' ? 'save' : 'payment'} of {fmt(q.amount_cents)} waiting ({q.channel === 'device' ? 'on a device' : `sent by ${q.channel}`}, until {when(q.expires_at)}).{' '}
               <button className="btn btn--quiet btn--sm" type="button" disabled={pending} onClick={() => run(async () => { const r = await offersDo('payreq_cancel', { id: q.id }); done('rental', r.ok, r.ok ? 'Cancelled.' : r.message); })}>Cancel</button></p>))}
           {rentalExtras}
+          {m.is_admin && <p className="small"><Link prefetch={false} className="link" href={`/admin/finance?tab=record&booking=${encodeURIComponent(m.booking_number)}`} data-testid="bm-record-anywhere">Record a payment split across bookings, with its receipt</Link></p>}
+          <PayLinks booking={m.booking_number} requests={m.requests} mayCollect={may.collect} hasMobile={!!m.renter_has_mobile} />
           {history(rentalRows, 'bm-rental-history', 'Rental payment history', 'No rental payment yet.')}
           {!!m.cards?.length && <p className="small" data-testid="bm-cards">Cards used: {m.cards.map((c) => `${(c.brand ?? 'card').toUpperCase()} ending ${c.last4 ?? ''} (${c.funding === 'credit' ? 'credit' : c.funding === 'debit' ? 'debit' : c.funding === 'prepaid' ? 'prepaid' : 'type unknown'})`).join(', ')}.</p>}
         </section>

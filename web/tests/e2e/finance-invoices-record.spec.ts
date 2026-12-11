@@ -84,14 +84,15 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   await expect(page.getByTestId('deposit-chip')).toBeVisible();
   await expect(page.getByTestId('deposit-chip')).not.toHaveText('');
 
-  // 2. Record a payment: cash on that booking, initials, the result names the booking
+  // 2. Record a payment: cash on that booking, who received it, the result names the booking
   await page.goto('/admin/finance?tab=record', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('quick-payment')).toBeVisible();
   await page.locator('#qp-b').fill(b.number);
   await page.getByTestId('qp-for').selectOption('deposit');
   await page.getByTestId('qp-method').selectOption('cash');
   await page.locator('#qp-a').fill('1000');
-  await page.locator('#qp-i').fill('AA');
+  // REQ-976: who received it defaults to the person signed in
+  await expect(page.getByTestId('qp-received-by')).not.toHaveValue('');
   await page.getByTestId('qp-go').click();
   await expect(page.getByTestId('qp-result')).toContainText(b.number, { timeout: 30_000 });
   await ctx.close();

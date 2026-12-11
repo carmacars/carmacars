@@ -7918,5 +7918,35 @@
   "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
   "reason": "",
   "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
+ },
+ {
+  "id": "REQ-976",
+  "title": "Record payments on the fly, split them and match the unmatched (Dec 11 2026)",
+  "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 19), numbered Dec 11 2026",
+  "done_when": "the finance test records a split payment, warns on overpay and duplicate, keeps a closed booking's money unmatched with a To do, matches an unmatched payment, and the browser test records a cash payment from Finance > Record a payment. Open: forwarding a receipt by email or text needs an inbound mail and MMS pipeline that does not exist yet.",
+  "reason": "migrations/6460_req976_record_payment_anywhere.sql (money_received, money_received_parts, money_in_record/match/set_aside/unmatched, warnings for overpay, duplicates and closed bookings, task payment_closed_booking), web/src/features/finance/QuickPayment.tsx, web/src/...",
+  "test": "supabase/tests/99_r49fin_finance.sql (x49m block), web/tests/e2e/finance-invoices-record.spec.ts"
+ },
+ {
+  "id": "REQ-977",
+  "title": "Receipts sorted by category with reimbursements, and the monthly sync reminder (Dec 11 2026)",
+  "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (Mahad's doc, edits 20 and 27), numbered Dec 11 2026",
+  "done_when": "the finance test logs own-money receipts (pending, owed for someone else, nothing for the company card), corrects one and moves the reimbursement and claim line, lists the month, raises the sync once on its day, shows a missed month and closes it. Open: car Earnings (edit 18) belongs to the owner portal thread: the data is expense_entries.vehicle_id and company_claim_items.",
+  "reason": "migrations/6462_req977_receipts_and_month_sync.sql (categories towing, supplies, delivery and groups; expense_entries spent_by, paid_how, reimburse, booking, claim, original read; expense_log creates the reimbursement for own money; app.expense_fix; app.expense_month;...",
+  "test": "supabase/tests/99_r49fin_finance.sql (x49m receipts and money sync), supabase/tests/07_notifications.sql, web/src/features/expenses/receipt-read.test.ts"
+ },
+ {
+  "id": "REQ-978",
+  "title": "Invoices to anyone, a company claims section and full payment account provider pay links (Dec 11 2026)",
+  "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (Mahad's doc, edits 25, 26 and 28), numbered Dec 11 2026",
+  "done_when": "the finance test saves and sends an invoice to anyone, finds it by its link, refuses US dollars, records the card payment once and totals the claim it recovers. Open: the 7-day hold (edit 5) is the owner's decision; car Earnings (edit 18) belongs to the owner portal thread.",
+  "reason": "migrations/6461_req978_invoices_claims_pay_links.sql (company_claims, company_claim_items, partner_invoices kind general with to_* fields and INV- numbers, invoice_save, invoice_send, customer_invoice email, server_invoice_by_token, server_invoice_card_paid, booking_m...",
+  "test": "supabase/tests/99_r49fin_finance.sql (x49m invoices and claims)"
  }
 ]
