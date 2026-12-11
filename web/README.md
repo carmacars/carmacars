@@ -224,7 +224,7 @@ Change record: `../docs/changes/0033_gap_close.md`.
 | The rail's "Working as" | An assistant who covers more than one function (`staff_profiles.cover_functions`, set by an Admin under Staff) picks the one to work in |
 | `/field/jobs/[id]` | A checklist for every job kind: detail, photo shoot (the listing capture), tracker install and removal, registry run, recovery, other, and re-shoots |
 | `/field/report`, `/field/referrals`, `/field/profile` | The field report; the referral link (`/r/<code>`, kept in a cookie and sent with a request to book), QR code and kickbacks; details and sign-in |
-| `/field/manifest.webmanifest` | Add to Home Screen (icons in `public/field`, `node scripts/gen-field-icons.mjs`) |
+| `/field/manifest.webmanifest` | Add to Home Screen (icons in `public/staff/field`, `node scripts/gen-app-icons.mjs`) |
 | `/investor/statements/year/[year]` | All of a year's statements as a ZIP (with the summary as CSV; `?format=csv` for the CSV alone) |
 | `POST /api/jobs/statements` | Hourly from the Worker's cron: owner statements on the 10th and investor statements on their date, each PDF stored before its email |
 

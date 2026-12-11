@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2, train3
+from guides import messages, outage1, train2, train3
 
 
 def build():
@@ -101,20 +101,20 @@ def build():
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
-    g.task('The weekly townhall', 'Every Wednesday at 1:00 pm Toronto, 30 minutes, cameras on. The call link is at the top of your menu on every page.')
+    g.task('The weekly townhall', 'Every Wednesday evening at 6:30 pm Toronto, 30 minutes, cameras on. The call link is at the top of your menu on every page.')
     g.steps([
         f'Press {B("Join now")} (from 15 minutes before), then {B("Confirm I am in the call")} on the Townhall page. Or press {B("Check in")}. Either counts you as there.',
         f'Something wild happened this week? {B("Tell yours")} under Craziest story of the week: an Admin picks one for the deck.',
         'Each week\'s recording is listed on the Townhall page.',
     ])
-    g.tip('Two townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
+    g.tip('Three townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
 
     # ---------------------------------------------------------------- 2
     g.chapter('Customer service',
               'You answer requests with offers, quote callers, reply to renters, look renters up, and review owner '
               'forms. You are often the renter\'s first person.',
-              blurb='Requests and offers, new quotes, renter messages, find a renter, owner forms, late returns.')
-    g.para('Your rail: Queue, Today, Requests, New quote, Renter messages, Find a renter, Calendar, Listings, Similar cars, '
+              blurb='Requests and offers, new quotes, Messages, find a renter, owner forms, late returns.')
+    g.para('Your rail: Queue, Today, Requests, New quote, Messages, Find a renter, Calendar, Listings, Similar cars, '
            'Owners and enquiries, Owner forms and Scorecard.')
     g.task('Answer a request')
     g.steps([
@@ -186,9 +186,9 @@ def build():
         f'Type why and press {B("Restore version")} with its number: the dates, the car, the rental charge and the fees go back exactly. Payments are not touched; a difference is a balance or a credit. Customer service and Sales can do it while Program settings let staff change bookings.',
     ])
 
-    g.task('Renter messages and Find a renter')
+    g.task('Messages and Find a renter')
     g.steps([
-        f'{B("Renter messages")} lists the latest messages with their booking. Open the booking to reply, then press {B("Send")}.',
+        f'{B("Messages")} lists every conversation with the newest first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
         f'{B("Find a renter")}: search by name, email, phone or booking number.',
         f'To open a renter\'s private details, press {B("Open with a reason")}. The reason is kept in the access log.',
     ], shot=S('va-cs/06-messages-desktop', 0, 60, 1440, 320, pins=[(1, 470, 186)]))
@@ -766,11 +766,14 @@ def build():
 
     train2.va(g)
     train3.va(g)
+    outage1.va(g)
+    messages.staff(g)
     g.reference(
         nav_rows=[('To do', 'Next up, your lanes with their timers, then every open task'),
                   ('Today at a glance', 'Pickups, returns, what is due'),
                   ('Working as', 'Switch function (above the menu)'),
-                  ('Customer service', 'Requests, New quote, Renter messages, Owner forms'),
+                  ('Messages', 'Every conversation that is yours, and your team chats'),
+                  ('Customer service', 'Requests, New quote, Unanswered, Owner forms'),
                   ('Finance', 'Payments, Tolls and tickets, Reconciliation, Turo trips'),
                   ('Fleet', 'Field jobs, Field hours, Daily checks, Photo reviews, Listings, Similar cars'),
                   ('Sales', 'Requests and offers, New quote, Add a rental, Owner leads'),

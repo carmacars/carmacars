@@ -114,12 +114,12 @@ function PhoneThread({ id, portal, fn, open, onChange }: { id: string; portal: '
       <View accessibilityLabel="Calls and texts" style={{ gap: space.md, marginVertical: space.md }}>
         {t.items.map((m) => m.kind === 'call' ? (
           <View key={m.id} testID="phone-call" style={{ gap: space.xs, paddingLeft: space.md, borderLeftWidth: 3, borderLeftColor: m.missed ? color.red : color.line }}>
-            <Text style={type.small}><Bold>{m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out'}</Bold> {dayClock(m.at)}</Text>
+            <Text style={type.small}><Bold>{m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out'}</Bold> {dayClock(m.at)}{m.direction === 'out' && m.by ? ` · Called by ${m.by}` : ''}</Text>
             <CallBodyView m={m} />
           </View>
         ) : (
           <View key={m.id} accessibilityLabel={m.direction === 'out' ? 'Sent' : 'Received'} style={{ alignSelf: m.direction === 'out' ? 'flex-end' : 'flex-start', maxWidth: '90%', backgroundColor: m.direction === 'out' ? color.track : color.field, borderRadius: 12, padding: space.md, gap: 2 }}>
-            <Text style={type.small}>{m.direction === 'in' ? c.who : (m.by ?? (m.sms_kind && m.sms_kind !== 'staff' ? SMS_WORDS[m.sms_kind] ?? 'Automatic text' : 'CarmaCars'))} {clock(m.at)}
+            <Text style={type.small}>{m.direction === 'in' ? c.who : (m.by ? `Sent by ${m.by}` : (m.sms_kind && m.sms_kind !== 'staff' ? SMS_WORDS[m.sms_kind] ?? 'Automatic text' : 'CarmaCars'))} {clock(m.at)}
               {m.direction === 'out' && m.status && m.status !== 'sent' ? <Text style={{ color: m.status === 'failed' || m.status === 'undelivered' ? color.red : color.muted }}>{` · ${m.status}`}</Text> : null}</Text>
             <Text style={type.body}>{m.body}</Text>
             {m.media?.length > 0 ? <Wrap>{m.media.map((x, i) => <Lnk key={i} label={`Picture ${i + 1}`} onPress={() => void Linking.openURL(x.url)} />)}</Wrap> : null}

@@ -1,13 +1,4 @@
-import { pageMeta } from '@/features/seo/meta';
-import { page } from '@/server/admin/api';
-import { PageHead } from '@/features/admin/ui';
-import { Inbox } from '@/features/inbox/Inbox';
+import { redirect } from 'next/navigation';
 
-export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Inbox', path: '/admin/inbox', noindex: true, description: 'Every message, text, chat and lead.' });
-
-// REQ-698: the central inbox, everything, for Admins.
-export default async function AdminInbox() {
-  const { user } = await page('/admin/inbox');
-  return (<><PageHead title="Inbox" purpose="Every message, text, live chat and lead that came in, newest first." /><Inbox userId={user.id} base="/admin" /></>);
-}
+// REQ-984 (merge pages before adding): the Inbox (REQ-698) is now Messages, which lists the same conversations and leads.
+export default function AdminInbox() { redirect('/admin/messages'); }

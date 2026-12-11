@@ -38,13 +38,15 @@ export function CarLine({ car, number, href, compact }: { car: Car; number: stri
   );
 }
 
-export function Who({ r, booking }: { r: Renter | null; booking?: string | null }) {
+/** REQ-993: `profile` is the renter's page (their bookings, calls, texts, chats, emails and payments): one tap from a request, an offer or a lead. */
+export function Who({ r, booking, profile }: { r: Renter | null; booking?: string | null; profile?: string | null }) {
   if (!r) return <span className="bn-who muted">No renter</span>;
   // r27 consolidation: Call and Text through Quo (features/phone/QuoButtons.tsx; tel: and sms: when Quo is off)
   const tel = phoneHref(r.phone, 'tel');
   return (
     <span className="bn-who">
       <span className="bn-who__name">{r.name}</span>
+      {profile && <Link prefetch={false} className="link small" href={profile} data-testid="renter-profile-link">Renter profile</Link>}
       {tel && <span className="bn-who__acts"><ContactButtons phone={r.phone} name={r.name} booking={booking} look="icons" testId="bn-contact" /></span>}
     </span>
   );
