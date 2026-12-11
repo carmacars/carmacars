@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { Card, Table, Tiles } from '@/features/admin/ui';
 import { rankCarTypes, rankClasses, type CarsToBuyData, type Ranked, type Verdict } from './model';
 
-// REQ-858: the page that says which cars to buy next, from every demand signal the system holds (6330 cars_to_buy).
+// REQ-853: the page that says which cars to buy next, from every demand signal the system holds (6330 cars_to_buy).
 // The same page for Admin, Fleet and Growth.
 const LABEL: Record<Verdict, string> = { buy: 'Buy more', hold: 'Hold', pass: 'Do not buy', few: 'Too little data' };
 const DAYS = [30, 90, 180, 365];
