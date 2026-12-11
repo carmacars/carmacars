@@ -504,7 +504,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               "From sale to pickup" tracker. This card keeps only what is not shown elsewhere. */}
           <Card title="Renter and sale" testId="booking-renter-sale">
             <Kv rows={[...(b.insurer_name ? [['Insurer', `${b.insurer_name} claim ${b.insurer_claim_number ?? ''}`]] as Array<[string, React.ReactNode]> : []),
-              ['Renter', renterContact ? renterContact('renter-phone-2') : b.renter?.legal_name ?? ''],
+              ['Renter', renterContact ? renterContact('renter-phone-2') : b.renter?.mobile
+                // REQ-864 (BR-477): staff call or text the renter from the overview too, not only from the review tab
+                ? <>{b.renter.legal_name} · <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId="renter-phone-2">{b.renter.mobile}</ContactButtons></>
+                : b.renter?.legal_name ?? ''],
               ...(can.admin ? [['Identity', label(b.renter?.identity_status)]] as Array<[string, React.ReactNode]> : [['Deposit', b.deposit ? depositStatus(b.deposit.status) : 'not taken']] as Array<[string, React.ReactNode]>),
               ...(can.admin && b.added_by_staff ? [['Added by hand', <span key="a" data-testid="booking-added">{b.added_mode === 'past' ? 'A past rental recorded by staff' : b.added_mode === 'in_progress' ? 'Added by staff while already underway (recorded as on trip at the pickup)' : 'Added by staff'}; source {label(b.source)}; payment: {label(b.payment_mode)}{b.do_not_email ? '; renter not emailed' : ''}{b.clash_override_reason ? `; added over a clash: ${String(b.clash_override_reason)}` : ''}</span>] as [string, React.ReactNode]] : []),
               ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
