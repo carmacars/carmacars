@@ -1,4 +1,4 @@
-// Mirrors web/src/features/messenger/Messenger.tsx (Messenger): Messages (REQ-981, REQ-982) for staff, the renter and the
+// Mirrors web/src/features/messenger/Messenger.tsx (Messenger): Messages (REQ-982, REQ-983) for staff, the renter and the
 // owner. The same list, thread, reply-by and tick rules (web/src/features/messenger/model.ts through @/shared), the same
 // reads and actions (mobile routes msg.read and msg.do run server/messenger.ts). On a phone the list, and a chat opens
 // full screen with a back button; on a tablet the list beside the chat. Photos from the camera or the library, PDFs

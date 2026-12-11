@@ -6,7 +6,7 @@ export { GROUPS, NAV } from './nav-groups';
 
 export function AdminSearch({ staff = false }: { staff?: boolean }) {
   // ONE box (r32): pages and records. Enter searches both; Ctrl K opens the quick list (AdminCommand), / focuses the box.
-  // REQ-983: the staff portal has the same box (booking number, name or plate), its results by role (/staff/search).
+  // REQ-984: the staff portal has the same box (booking number, name or plate), its results by role (/staff/search).
   return (
     <form className="gn-search" action={staff ? '/staff/search' : '/admin/search'} role="search" data-testid={staff ? 'staff-search' : 'admin-search'}>
       <label className="vh" htmlFor="gn-q">{staff ? 'Search bookings, renters, cars and leads by booking number, name or plate' : 'Search pages, bookings, cars, owners, partners and renters'}</label>

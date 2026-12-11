@@ -9,7 +9,7 @@ import {
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
 } from './model';
 
-// Messages (REQ-981, REQ-982; migration 6480): one screen like iMessage and WhatsApp for Admin, every staff role, the
+// Messages (REQ-982, REQ-983; migration 6490): one screen like iMessage and WhatsApp for Admin, every staff role, the
 // renter and the owner (Mahad doc 2, edit 30). The list beside the chat on a desktop; on a phone the list, and a chat
 // opens full screen with a back button. Bubbles, ticks, typing, photos, files and voice notes; for staff also pin, mute,
 // search, filters, staff-only notes, hand over, quick replies and the person's bookings beside the chat. The list

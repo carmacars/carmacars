@@ -6,7 +6,7 @@ import { Messenger } from '@/features/messenger/Messenger';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Messages', path: '/admin/messages', noindex: true, description: 'Every conversation: renters, owners, leads, live chats and staff chats.' });
 
-// REQ-981, REQ-982 (Mahad doc 2 edit 30): Messages for Admins: every conversation (an Admin can read any, for a
+// REQ-982, REQ-983 (Mahad doc 2 edit 30): Messages for Admins: every conversation (an Admin can read any, for a
 // dispute), the staff team chats and the quick replies. It replaced the Inbox (REQ-698). The email log that lived at
 // this address until r27 is Settings > Logs > Emails.
 export default async function AdminMessages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

@@ -565,7 +565,7 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- crawler answers per minute (6020, REQ-785): counts written only by app.heal_agent_crawl every minute; no
                             -- money, pricing or status (the incidents they raise are audited by self-healing)
                             'crawler_minutes',
-                            -- who is typing in Messages (6480, REQ-981): one row a person and conversation, overwritten every few
+                            -- who is typing in Messages (6490, REQ-982): one row a person and conversation, overwritten every few
                             -- seconds while they type; no money, pricing or status (the messages, notes and hand overs are audited)
                             'msg_typing')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);

@@ -1,4 +1,4 @@
-/* Messages (REQ-981, REQ-982): the list beside the chat on a desktop, one or the other full screen on a phone. Tokens only. */
+/* Messages (REQ-982, REQ-983): the list beside the chat on a desktop, one or the other full screen on a phone. Tokens only. */
 .msg { display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: 0; height: calc(100dvh - var(--header-h, 64px) - 140px); min-height: 32rem;
   border: 1px solid var(--line); border-radius: var(--ui-r-card); background: var(--surface); overflow: hidden; }
 .msg--info { grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr) minmax(15rem, 19rem); }

@@ -1,7 +1,7 @@
 'use client';
 import type { Side } from './model';
 
-// Messages (REQ-981): the website's calls to /api/messages (the app calls the same reads and actions through its own
+// Messages (REQ-982): the website's calls to /api/messages (the app calls the same reads and actions through its own
 // mobile actions, apps/carmacars-native/src/ui/clients/msg).
 export async function msgRead<T>(side: Side, what: string, p: Record<string, string | number | undefined> = {}): Promise<T> {
   const q = new URLSearchParams({ side, what });

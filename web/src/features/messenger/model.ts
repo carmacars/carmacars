@@ -1,4 +1,4 @@
-// Messages (REQ-981, REQ-982; migration 6480): the shapes the server sends and the rules both the website and the app
+// Messages (REQ-982, REQ-983; migration 6490): the shapes the server sends and the rules both the website and the app
 // use (web/src/features/messenger and apps/carmacars-native/src/ui/clients/msg). Pure: no imports.
 
 export type Side = 'staff' | 'renter' | 'owner';

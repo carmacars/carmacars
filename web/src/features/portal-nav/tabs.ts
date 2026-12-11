@@ -7,8 +7,8 @@
 export type MenuIcon = 'home' | 'car' | 'doc' | 'star' | 'user' | 'card' | 'chart' | 'play' | 'search' | 'chat' | 'help';
 /** A menu link. `exact`: current only on its own address. `also`: other addresses where it is current (its merged
  *  pages and their detail pages). `when`: shown only when the portal frame says so (a flag of the person). `count`: a
- *  number shown on the link (`unread`: the unread notifications; `messages`: the unread conversations, REQ-981). An
- *  address with `?tab=` is current only on that tab (REQ-983: the owner's Cars and Bookings are two tabs of one page). */
+ *  number shown on the link (`unread`: the unread notifications; `messages`: the unread conversations, REQ-982). An
+ *  address with `?tab=` is current only on that tab (REQ-984: the owner's Cars and Bookings are two tabs of one page). */
 export interface MenuLink { href: string; label: string; icon: MenuIcon; exact?: boolean; also?: string[]; when?: string; count?: 'unread' | 'messages' }
 /** A tab of a merged page: its key (`?tab=`), its address and label. `when`: shown only for that kind of person. */
 export interface PageTab { key: string; href: string; label: string; when?: string; not?: string }

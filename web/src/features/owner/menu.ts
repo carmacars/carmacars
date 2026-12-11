@@ -1,7 +1,7 @@
 import type { MenuLink, PageTab } from '../portal-nav/tabs.ts';
 import { ACCOUNT_TAB_LABELS, CARS_TAB_LABELS, MONEY_TAB_LABELS, OWNER_MENU_LINKS, OWNER_MORE_LINKS } from '../app-words/owner-cars.ts';
 
-// The owner portal's menu (REQ-983, Dec 11 2026: Cars, Bookings, Earnings, Statements, Messages; Documents, Rewards and
+// The owner portal's menu (REQ-984, Dec 11 2026: Cars, Bookings, Earnings, Statements, Messages; Documents, Rewards and
 // Account in the account menu); a partner rental company has the same menu without Rewards (its Money has no invoices). Cars holds the cars and their bookings; Money the statements, payouts and invoices on one page; Account the
 // profile, banking and notifications on one page. Pure: OwnerNav and the unit tests read it.
 export const OWNER_MENU: MenuLink[] = OWNER_MENU_LINKS as MenuLink[];

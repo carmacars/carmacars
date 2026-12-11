@@ -2,7 +2,7 @@ import { useApp } from '@/app-state';
 import { Screen } from '@/ui/kit';
 import { Messenger } from '@/ui/clients/msg/Messenger';
 
-// REQ-981 (Mahad doc 2 edit 30): the Messages tab. Staff and Admins: every conversation that is theirs (it replaced the
+// REQ-982 (Mahad doc 2 edit 30): the Messages tab. Staff and Admins: every conversation that is theirs (it replaced the
 // Inbox of REQ-698); an owner: their conversation with CarmaCars; a renter: one conversation a booking. The same screen
 // as the website's Messages page (src/ui/clients/msg/Messenger.tsx).
 export default function MessagesTab() {

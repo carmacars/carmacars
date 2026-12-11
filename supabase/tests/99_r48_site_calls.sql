@@ -113,10 +113,10 @@ select test.ok('the server doors are for the server only',
 
 update program_settings s set require_staff_two_step = x.t, phone_ai_summaries = x.s, phone_inbound_ring = x.r, phone_enabled = x.e from zsc_ps x where s.id = x.id;
 
--- ---------------------------------------------------------------- REQ-981, REQ-982, REQ-983 (migration 6480): Messages (folded here: test budget)
+-- ---------------------------------------------------------------- REQ-982, REQ-983, REQ-984 (migration 6490): Messages (folded here: test budget)
 -- Who may open a conversation, notes never reach the customer, unread and read, staff chats for members only, a renter
 -- reads only their own bookings, the staff search by role. Fixtures start with "m981"; every address is example.test.
-select test.suite('99 Messages (REQ-981)');
+select test.suite('99 Messages (REQ-982)');
 select test.mk_user('m981_cs', 'va', 'cs');
 select test.mk_user('m981_sales', 'va', 'sales');
 select test.mk_user('m981_field', 'field');
@@ -164,7 +164,7 @@ select test.ok('the colleague has it unread', (public.server_msg(test.id('m981_s
 select test.throws('a third person cannot read the direct chat',
   format($$select public.server_msg(%L, 'thread', jsonb_build_object('key', %L))$$, test.id('m981_field'), 'g:' || (select id from msg_groups where kind = 'direct' and direct_key like '%' || test.id('m981_cs') || '%' and direct_key like '%' || test.id('m981_sales') || '%')), 'not yours');
 
--- the staff search box (REQ-983): booking number, name, plate; renters only for the roles that open them
+-- the staff search box (REQ-984): booking number, name, plate; renters only for the roles that open them
 select test.ok('customer service finds the booking by the renter''s name',
   exists (select 1 from jsonb_array_elements(public.server_staff_search(test.id('m981_cs'), 'M981 Renter') -> 'groups') g, jsonb_array_elements(g -> 'rows') r where g ->> 'key' = 'bookings' and r ->> 'title' = 'CC-98101'));
 select test.eq('Sales gets no renter list', (select jsonb_array_length(g -> 'rows') from jsonb_array_elements(public.server_staff_search(test.id('m981_sales'), 'M981 Renter') -> 'groups') g where g ->> 'key' = 'renters'), 0);

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { msgRead } from './client';
 
-// REQ-981 (edit 30: "unread badges on menu"): the Messages button of the Admin and staff top bar, with the number of
+// REQ-982 (edit 30: "unread badges on menu"): the Messages button of the Admin and staff top bar, with the number of
 // conversations that have something unread. Read after the page shows, then every 30 seconds while someone uses the page.
 export function MessagesButton({ href }: { href: string }) {
   const [n, setN] = useState(0);

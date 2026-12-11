@@ -33,7 +33,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     rolesOf(user.id).catch(() => null),
     // r41: live updates (server/live.ts): the renter's own trips (status, payment, agreement) and alerts
     liveTokens(user.id, ['me', 'renter']),
-    // REQ-981: the conversations with a message the renter has not read (the Messages link's number)
+    // REQ-982: the conversations with a message the renter has not read (the Messages link's number)
     rpc('server_msg_renter' as never, { p_user: user.id, p_call: 'unread', p: {} } as never, { role: 'service_role' }).then((r) => Number((r as { n?: number } | null)?.n) || 0).catch(() => 0)
   ]);
   // an Admin account has no renter portal (the owner, November 7): its renter profile and bookings stay on file

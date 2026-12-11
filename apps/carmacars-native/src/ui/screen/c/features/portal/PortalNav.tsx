@@ -4,7 +4,7 @@ import { color, space, type } from '@/theme';
 import { registerClient } from '../../../registry';
 import { useScreen } from '../../../render';
 
-// REQ-983: the account menu's links that left the short menus (web/src/features/portal-nav/PortalMenu.tsx MenuMore):
+// REQ-984: the account menu's links that left the short menus (web/src/features/portal-nav/PortalMenu.tsx MenuMore):
 // the renter's Account and Rewards, the owner's Documents, Rewards and Account.
 function More({ links, unread }: { links: Array<{ href: string; label: string; count?: string }>; unread: number }) {
   const ctx = useScreen();

@@ -51,7 +51,7 @@ export function topCurrent(links: TopLink[], path: string): TopLink | null {
   return best;
 }
 
-// REQ-983 (Mahad doc 2 edit 36: "Create button for common tasks (offer, invoice, payment)"): the Create button of the
+// REQ-984 (Mahad doc 2 edit 36: "Create button for common tasks (offer, invoice, payment)"): the Create button of the
 // top bar, the common starts of each role in one place. Each opens the page where the task is done (the same pages as
 // the buttons on Bookings and Requests). `fns`: the staff functions it is for.
 export interface CreateLink { href: string; label: string; fns?: string }

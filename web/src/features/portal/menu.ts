@@ -1,6 +1,6 @@
 import type { MenuLink, PageTab } from '../portal-nav/tabs.ts';
 
-// The renter portal's menu (REQ-983, Mahad doc 2 edit 36: "Renters short menu (Search cars, My bookings, Messages,
+// The renter portal's menu (REQ-984, Mahad doc 2 edit 36: "Renters short menu (Search cars, My bookings, Messages,
 // Documents, Help)"). My bookings is the home (the trip that needs you now, first, with its next step); Rewards and the
 // account (profile and notifications) moved into the account menu at the top. Pure: PortalNav and the unit tests read it.
 export const RENTER_MENU: MenuLink[] = [

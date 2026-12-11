@@ -41,7 +41,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
     rpc('partner_agreement_state', { p_by: user.id }, { role: 'service_role' }).then((r) => !!r).catch(() => false),
     // r41: live updates (server/live.ts): the owner's own bookings and alerts
     liveTokens(user.id, ['me', 'owner']),
-    // REQ-981: the owner's unread messages from CarmaCars (the Messages link's number)
+    // REQ-982: the owner's unread messages from CarmaCars (the Messages link's number)
     rpc('server_msg_owner' as never, { p_user: user.id, p_call: 'unread', p: {} } as never, { role: 'service_role' }).then((r) => Number((r as { n?: number } | null)?.n) || 0).catch(() => 0)
   ]);
   return (

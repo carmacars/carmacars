@@ -3,7 +3,7 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 import { msgDo, msgRead, msgWho } from '@/server/messenger';
 import type { Side } from '@/features/messenger/model';
 
-// Messages (REQ-981, REQ-982; migration 6480): the reads and actions of the Messages screen for staff (side=staff), the
+// Messages (REQ-982, REQ-983; migration 6490): the reads and actions of the Messages screen for staff (side=staff), the
 // renter (side=renter) and the owner (side=owner). server/messenger.ts holds the rules; the database checks each call.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store' };

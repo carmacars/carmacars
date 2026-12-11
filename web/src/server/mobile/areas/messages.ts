@@ -4,7 +4,7 @@ import type { Side } from '@/features/messenger/model';
 import type { AreaHandlers } from '../routes';
 import { fail, ok } from '../util';
 
-// Handlers for the routes in src/features/mobile-api/routes/messages.ts (REQ-981). The same calls as the website's
+// Handlers for the routes in src/features/mobile-api/routes/messages.ts (REQ-982). The same calls as the website's
 // /api/messages (server/messenger.ts): the database decides who may open and answer each conversation.
 const words = (e: unknown) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'Something went wrong');
 const who = async (side: Side) => (await import('@/server/messenger')).msgWho(side);

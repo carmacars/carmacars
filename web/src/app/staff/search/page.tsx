@@ -11,7 +11,7 @@ export const metadata = pageMeta({ title: 'Search', path: '/staff/search', noind
 
 type Group = { key: string; label: string; rows: Array<{ title: string; sub: string; href: string }> };
 
-// REQ-983 (Mahad doc 2 edit 36: "global search (booking number, name, plate) always at top"): the staff portal's search
+// REQ-984 (Mahad doc 2 edit 36: "global search (booking number, name, plate) always at top"): the staff portal's search
 // box (the rail, on every page) lands here. The database gives each role only what it may open (server_staff_search).
 export default async function StaffSearch({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await currentUser();

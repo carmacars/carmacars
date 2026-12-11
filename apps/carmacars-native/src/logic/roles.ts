@@ -40,11 +40,11 @@ export function tabsFor(r: Roles | null, portal?: string | null): Tab[] {
   // REQ-844: the investor portal is native (app/(tabs)/investor.tsx and app/investor)
   if (r.investor) t.push('investor');
   // REQ-844: renters open on the website's home page (its menu holds the site's pages); staff and owners open on their
-  // work. REQ-983 (Mahad doc 2 edit 36): then the renter's short menu: Search cars, My bookings, Messages, and Account
+  // work. REQ-984 (Mahad doc 2 edit 36): then the renter's short menu: Search cars, My bookings, Messages, and Account
   if (!t.length) t.push('home');
   t.push('explore');
   if (r.renter || (!r.staff && !r.owner && !r.admin && !r.investor)) t.push('trips');
-  // REQ-981, REQ-983: Messages for the owner and the renter too (the renter's short menu: Search cars, My bookings, Messages)
+  // REQ-982, REQ-984: Messages for the owner and the renter too (the renter's short menu: Search cars, My bookings, Messages)
   if (!t.includes('inbox') && (r.owner || r.renter)) t.push('inbox');
   if (t.length < MAX_TABS - 1) t.push('more');
   return [...t.slice(0, MAX_TABS - 1), 'profile'];

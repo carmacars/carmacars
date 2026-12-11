@@ -7,7 +7,7 @@ import { staffDoor, staffReply } from '@/server/phone';
 import { viewAs } from '@/server/view-as';
 import type { Side } from '@/features/messenger/model';
 
-// Messages (REQ-981, REQ-982; migration 6480): every read and action of the Messages screen, for the website's
+// Messages (REQ-982, REQ-983; migration 6490): every read and action of the Messages screen, for the website's
 // /api/messages and the app's mobile actions (server/mobile). The database checks who may open a conversation
 // (app.msg_can); a reply by text goes through the phone line's own path (server/phone staffReply), a live chat reply
 // through the live chat's (door chat_reply), so every rule of those stays.

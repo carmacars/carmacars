@@ -39,7 +39,7 @@ export function PortalMenu({ menu, label, flags = {}, unread = 0, messages = 0, 
   );
 }
 
-/** The account menu's links (REQ-983): the pages the short menu left out, each with its icon and its count. */
+/** The account menu's links (REQ-984): the pages the short menu left out, each with its icon and its count. */
 export function MenuMore({ links, unread = 0 }: { links: MenuLink[]; unread?: number }) {
   return (<>{links.map((l) => (
     <Link prefetch={false} key={l.href} className="btn btn--quiet btn--sm hd-act" href={l.href} title={l.label} data-testid={`more-${l.href.split('/').pop()}`}>

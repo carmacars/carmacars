@@ -1,4 +1,4 @@
--- 6480 (REQ-981, REQ-982; Mahad doc 2 edit 30, Abbas Dec 11 "implement the stuff in Mahad's artifact"): one Messages inbox
+-- 6490 (REQ-982, REQ-983; Mahad doc 2 edit 30, Abbas Dec 11 "implement the stuff in Mahad's artifact"): one Messages inbox
 -- that works like iMessage and WhatsApp, for Admin, every staff role, the renter and the owner.
 --
 -- A conversation has a key, kind letter and id:
@@ -47,7 +47,7 @@ create table msg_groups (
   check ((kind = 'direct') = (direct_key is not null))
 );
 create index msg_groups_created_by_idx on msg_groups (created_by);
-comment on table msg_groups is 'Staff chats (6480, REQ-982): team groups (members from the staff roles), named groups (members listed) and direct chats between two people (direct_key = the two user ids, sorted).';
+comment on table msg_groups is 'Staff chats (6490, REQ-983): team groups (members from the staff roles), named groups (members listed) and direct chats between two people (direct_key = the two user ids, sorted).';
 
 create table msg_group_members (
   group_id  uuid not null references msg_groups (id) on delete cascade,
@@ -58,7 +58,7 @@ create table msg_group_members (
 );
 create index msg_group_members_user_idx on msg_group_members (user_id);
 create index msg_group_members_added_by_idx on msg_group_members (added_by);
-comment on table msg_group_members is 'Members of a named group or a direct chat (6480). A team group has no rows: its members are the people holding the role.';
+comment on table msg_group_members is 'Members of a named group or a direct chat (6490). A team group has no rows: its members are the people holding the role.';
 
 create table msg_files (
   id          uuid primary key default gen_random_uuid(),
@@ -75,7 +75,7 @@ create table msg_files (
 create index msg_files_convo_idx on msg_files (convo, created_at desc);
 create index msg_files_message_idx on msg_files (message_id) where message_id is not null;
 create index msg_files_uploaded_by_idx on msg_files (uploaded_by);
-comment on table msg_files is 'Photos, files and voice notes sent in Messages (6480): kept in the private documents bucket, opened only through /api/messages/file after the same check as the conversation. message_id: the portal message that carried it (messages is append-only, so the link lives here).';
+comment on table msg_files is 'Photos, files and voice notes sent in Messages (6490): kept in the private documents bucket, opened only through /api/messages/file after the same check as the conversation. message_id: the portal message that carried it (messages is append-only, so the link lives here).';
 
 create table msg_posts (
   id         bigint generated always as identity primary key,
@@ -89,7 +89,7 @@ create table msg_posts (
 create index msg_posts_group_idx on msg_posts (group_id, id desc);
 create index msg_posts_author_idx on msg_posts (author_id);
 create index msg_posts_file_idx on msg_posts (file_id) where file_id is not null;
-comment on table msg_posts is 'Posts in staff chats (6480, REQ-982). Kept: nobody edits or deletes a post (the record rule of edit 30).';
+comment on table msg_posts is 'Posts in staff chats (6490, REQ-983). Kept: nobody edits or deletes a post (the record rule of edit 30).';
 
 create table msg_state (
   user_id    uuid not null references users (id) on delete cascade,
@@ -101,7 +101,7 @@ create table msg_state (
   primary key (user_id, convo)
 );
 create index msg_state_convo_idx on msg_state (convo);
-comment on table msg_state is 'Per person and conversation (6480): read up to read_at, pinned to the top, muted (no alerts).';
+comment on table msg_state is 'Per person and conversation (6490): read up to read_at, pinned to the top, muted (no alerts).';
 
 create table msg_typing (
   convo   text not null check (convo ~ '^[rolpcg]:[0-9a-f-]{36}$'),
@@ -110,7 +110,7 @@ create table msg_typing (
   primary key (convo, user_id)
 );
 create index msg_typing_user_idx on msg_typing (user_id);
-comment on table msg_typing is 'Who is typing where (6480): shown for 6 seconds after the last key press.';
+comment on table msg_typing is 'Who is typing where (6490): shown for 6 seconds after the last key press.';
 
 create table msg_notes (
   id         uuid primary key default gen_random_uuid(),
@@ -121,7 +121,7 @@ create table msg_notes (
 );
 create index msg_notes_convo_idx on msg_notes (convo, created_at);
 create index msg_notes_author_idx on msg_notes (author_id);
-comment on table msg_notes is 'Staff-only notes in a customer conversation (6480): never shown or sent to the customer.';
+comment on table msg_notes is 'Staff-only notes in a customer conversation (6490): never shown or sent to the customer.';
 
 create table msg_assignments (
   convo        text primary key check (convo ~ '^[rolpc]:[0-9a-f-]{36}$'),
@@ -133,7 +133,7 @@ create table msg_assignments (
 );
 create index msg_assignments_user_idx on msg_assignments (user_id);
 create index msg_assignments_by_idx on msg_assignments (assigned_by);
-comment on table msg_assignments is 'Who a customer conversation is handed to (6480), with the staff-only note. The person is reminded when it waits unanswered (app.job_msg_unanswered).';
+comment on table msg_assignments is 'Who a customer conversation is handed to (6490), with the staff-only note. The person is reminded when it waits unanswered (app.job_msg_unanswered).';
 
 create table msg_quick_replies (
   id         uuid primary key default gen_random_uuid(),
@@ -144,7 +144,7 @@ create table msg_quick_replies (
   created_at timestamptz not null default now()
 );
 create index msg_quick_replies_created_by_idx on msg_quick_replies (created_by);
-comment on table msg_quick_replies is 'Quick replies in Messages (6480). Placeholders filled from the conversation: {first_name} {booking_number} {car} {pickup} {return} {total}.';
+comment on table msg_quick_replies is 'Quick replies in Messages (6490). Placeholders filled from the conversation: {first_name} {booking_number} {car} {pickup} {return} {total}.';
 
 insert into msg_quick_replies (label, body, sort) values
   ('Thanks, on it', 'Thanks {first_name}, we are on it and will get back to you shortly.', 10),
@@ -793,10 +793,10 @@ begin
     raise warning 'pg_cron could not be created in this database (%): the Messages reminder job is not scheduled', sqlerrm;
     return;
   end;
-  perform cron.schedule('carmacars-req981-msg-unanswered', '*/5 * * * *', $q$select app.job_msg_unanswered()$q$);
+  perform cron.schedule('carmacars-req982-msg-unanswered', '*/5 * * * *', $q$select app.job_msg_unanswered()$q$);
 end $$;
 
--- ================================================================ 8b. the staff search box (REQ-983, edit 36)
+-- ================================================================ 8b. the staff search box (REQ-984, edit 36)
 -- "global search (booking number, name, plate) always at top": the staff portal's box. Office staff (every function may
 -- open a booking's page) find bookings by number, renter name or plate; customer service, Fleet and Finance also renters
 -- and cars; Sales and customer service the leads (Sales: theirs and the open ones nobody claimed). Field staff find the

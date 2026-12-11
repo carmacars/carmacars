@@ -7,7 +7,7 @@ import { usePoll } from '@/ui/clients/ops/_kit';
 import { registerClient } from '../../../registry';
 import { useScreen } from '../../../render';
 
-// REQ-981: the Messages page of every portal (web/src/features/messenger/Messenger.tsx) and the top bar's Messages
+// REQ-982: the Messages page of every portal (web/src/features/messenger/Messenger.tsx) and the top bar's Messages
 // button with its unread number (MessagesButton.tsx), drawn natively.
 registerClient('features/messenger/Messenger.tsx#Messenger', ({ p }) => {
   const ctx = useScreen();

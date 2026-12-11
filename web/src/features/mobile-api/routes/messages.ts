@@ -1,4 +1,4 @@
-// Mobile API routes for Messages (REQ-981, REQ-982; migration 6480): the same reads and actions as the website's
+// Mobile API routes for Messages (REQ-982, REQ-983; migration 6490): the same reads and actions as the website's
 // /api/messages, for the app's Messages screen (staff, renter, owner). Spread into ROUTES in ../contract.ts.
 import { bag, obj, oneOf, opt, str } from '../shape.ts';
 import { photo, send, type RouteTable } from '../route-def.ts';

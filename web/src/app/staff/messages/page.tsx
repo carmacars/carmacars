@@ -9,10 +9,10 @@ import { currentUser } from '@/server/portal/data';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Messages', path: '/staff/messages', noindex: true, description: 'Every conversation that is yours: renters, owners, leads, live chats and staff chats.' });
 
-// REQ-981, REQ-982 (Mahad doc 2 edit 30): Messages for every staff role. One list of conversations (renters, owners, leads,
+// REQ-982, REQ-983 (Mahad doc 2 edit 30): Messages for every staff role. One list of conversations (renters, owners, leads,
 // numbers we do not know yet, live chats, team and direct staff chats) beside the open chat. The database shows each
 // person only the conversations that are theirs (app.msg_can: customer service all, Sales their leads and bookings,
-// Field the bookings of their jobs). It replaced the Inbox (REQ-698) and Renter messages pages (REQ-983: merge pages).
+// Field the bookings of their jobs). It replaced the Inbox (REQ-698) and Renter messages pages (REQ-984: merge pages).
 export default async function StaffMessages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await currentUser();
   if (!me) redirect('/sign-in?next=%2Fstaff%2Fmessages');

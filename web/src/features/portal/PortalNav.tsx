@@ -2,7 +2,7 @@
 import { MenuMore, PortalMenu } from '@/features/portal-nav/PortalMenu';
 import { RENTER_MENU, RENTER_MORE } from './menu';
 
-// The renter portal's menu (REQ-983): Search cars, My bookings, Messages, Documents, Help (features/portal/menu.ts).
+// The renter portal's menu (REQ-984): Search cars, My bookings, Messages, Documents, Help (features/portal/menu.ts).
 export function PortalNav({ unread, messages = 0 }: { unread: number; messages?: number }) {
   return <PortalMenu menu={RENTER_MENU} label="Your account" unread={unread} messages={messages} testId="renter-nav" />;
 }

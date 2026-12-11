@@ -15,7 +15,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 const ITEMS = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const dialogOpen = () => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
 
-// REQ-983: the same menu is the top bar's Create button (icon plus, its own test id).
+// REQ-984: the same menu is the top bar's Create button (icon plus, its own test id).
 export function AccountMenu({ children, label = 'Account', icon = 'user', testId = 'account-menu' }: { children: React.ReactNode; label?: string; icon?: 'user' | 'plus'; testId?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);

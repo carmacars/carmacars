@@ -21,7 +21,7 @@ test('Sales in person with field work: the Sales jobs and the field jobs in one 
   for (const p of ['/staff/money', '/staff/fleet', '/staff/owner-forms']) assert.ok(!reach(['sales', 'field']).includes(p), p);
 });
 
-test('field work only: their four tabs, Messages (REQ-981) and Me (my sales, referrals, profile, academy); adding a rental is a button on Sales (r35 part X)', () => {
+test('field work only: their four tabs, Messages (REQ-982) and Me (my sales, referrals, profile, academy); adding a rental is a button on Sales (r35 part X)', () => {
   assert.deepEqual(groups(['field']), ['Field work', 'Me']);
   assert.equal(count(['field']), 6);
   for (const p of ['/staff/field', '/staff/messages', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']) assert.ok(hrefs(['field']).includes(p), p);
@@ -101,7 +101,7 @@ test('the menu link of a merged page is current only on its own tab (REQ-152: Mo
 
 test('a person sees only the pages of their functions in a section or a group', () => {
   assert.ok(!reach(['fleet']).includes('/staff/owner-forms'));
-  // REQ-981: Messages is every staff role's (the database shows each only their own conversations)
+  // REQ-982: Messages is every staff role's (the database shows each only their own conversations)
   for (const f of ['cs', 'sales', 'fleet', 'finance', 'growth', 'field']) assert.ok(reach([f]).includes('/staff/messages'), f);
   assert.ok(!reach(['cs']).includes('/staff/calendar-sync'));
   assert.ok(reach(['cs', 'fleet']).includes('/staff/calendar-sync'));
@@ -120,7 +120,7 @@ test('the rows on a page: the section, then the group\'s tabs; Finance\'s money 
   assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').section?.current.label, 'Deposits');
   assert.equal(fin.hub?.tab.label, 'By day');
   assert.deepEqual(at(['finance'], '/staff/owner-money', 'tab=statements').hub?.tab.label, 'Statements');
-  // REQ-981: Messages is a page of To do for every office role
+  // REQ-982: Messages is a page of To do for every office role
   assert.equal(at(['cs'], '/staff/messages').section?.label, 'To do');
   // a fleet person on Find a renter: the Bookings section
   const fl = at(['fleet'], '/staff/renters');

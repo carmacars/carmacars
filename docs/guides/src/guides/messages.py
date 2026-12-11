@@ -1,4 +1,4 @@
-"""Messages (REQ-981, REQ-982) and the simpler menus (REQ-983, Mahad doc 2 edits 30 and 36), Dec 11 2026.
+"""Messages (REQ-982, REQ-983) and the simpler menus (REQ-984, Mahad doc 2 edits 30 and 36), Dec 11 2026.
 
 One chapter for every staff guide (Admin, staff, field), built once here. Text only: no screenshots. Button and menu
 names are copied from web/src/features/messenger/Messenger.tsx and the top bar (features/top-bar).

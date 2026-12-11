@@ -4,7 +4,7 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 import { fileKind, MAX_FILE_BYTES, type Side } from '@/features/messenger/model';
 import { msgFile, msgFileAdd, msgWho } from '@/server/messenger';
 
-// Messages files (REQ-981, migration 6480): a photo, a PDF or a voice note, read from its own bytes, kept in the private
+// Messages files (REQ-982, migration 6490): a photo, a PDF or a voice note, read from its own bytes, kept in the private
 // documents bucket and given back only after the conversation's own check. Never served as a page: images and audio
 // inline, everything else as a download, no sniffing.
 export const dynamic = 'force-dynamic';
