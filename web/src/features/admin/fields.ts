@@ -27,7 +27,7 @@ const LABELS: Record<string, string> = {
   staff_perk_days_per_free_day: 'Sales: rental days booked for 1 free rental day', staff_perk_handovers_per_free_day: 'Field: handovers for 1 free rental day',
   staff_perk_handover_kinds: 'Field job kinds that count as a handover', staff_perk_silver_days: 'Silver: rental days booked in a month', staff_perk_silver_bps: 'Silver: discount',
   staff_perk_gold_days: 'Gold: rental days booked in a month', staff_perk_gold_bps: 'Gold: discount', staff_perk_gold_bonus_days: 'Gold: bonus free days that month',
-  staff_perk_top_seller_days: 'Top seller of the month: free days (2 is a weekend)', staff_perk_max_ahead_hours: 'A staff perk rental is picked up within this many hours of booking',
+  staff_perk_top_seller_days: 'Top seller of the month: free days (1 by default)', staff_perk_max_ahead_hours: 'A staff perk rental is picked up within this many hours of booking',
   staff_perk_expiry_months: 'A free day ends after (months)', staff_perk_expiry_notice_days: 'Reminder before a free day ends (days)', staff_perk_count_from: 'Rental days and handovers count from',
   owner_reward_enabled: 'Owner rewards on', owner_reward_fleet_bps: 'Fleet discount while the owner\'s own car is not available', owner_reward_ff_bps: 'Friends and family: off a first rental',
   owner_use_bill: 'Owner-use bookings: bill their charges to the owner', owner_use_charge_due_days: 'Owner-use charges: days unpaid before the statement takes it', owner_use_reminder_days: 'Owner-use charges: days between reminders', owner_use_settle_minutes: 'Owner-use charges: minutes before a new charge is billed',

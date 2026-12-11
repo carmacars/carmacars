@@ -7920,6 +7920,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Staff shouldn't start off with a free rental day. They should earn one after some time of working and closing some sales. And some staff seem to have 2 free rental days already, which is too much to give them and too soon."
 - Rule: owned by Group 1 Sales rules.
 - Done when: no free day at start; granted after tenure and closed sales; over-granted staff fixed.
+- Owner, Dec 11 2026 22:17 UTC: "The top seller of the month should get 1 free day, not 2." (6417: setting staff_perk_top_seller_days = 1, notice and pages say the number of days; test 99_offer_claims.sql)
 
 ## REQ-878 Town hall calendar time is wrong (Dec 9 2026)
 - Status: in progress
