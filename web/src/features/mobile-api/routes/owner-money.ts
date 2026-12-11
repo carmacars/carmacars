@@ -24,5 +24,4 @@ export const OWNER_MONEY = {
   // Rewards: redeem a kit, ask for an upgrade, cancel it; the game card and the friends and family QR
   'owner.rewardDo': send('POST', '/owner/rewards', obj({ action: oneOf('redeem_kit', 'upgrade_ask', 'upgrade_cancel'), p: bag({ maxBytes: 4000 }) })),
   'owner.rewardsExtra': get('/owner/rewards/extra'),
-  'owner.rewardsPlay': bare('POST', '/owner/rewards/game')
 } as const satisfies RouteTable;

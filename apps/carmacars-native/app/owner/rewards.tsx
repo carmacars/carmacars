@@ -7,8 +7,10 @@ import { useAct, useApp, useLoad } from '@/app-state';
 import { dollars, fmtDay, pct } from '@/logic/owner-money';
 import { color, font, motion, radius, space, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Card, Chip, Empty, Field, H1, Notice, Row, Screen, Small, Wrap, useReducedMotion } from '@/ui/kit';
-import { More, Purpose, RollNumber } from '@/ui/owner-money';
-import { GAME, REWARD_ACTIONS, REWARDS, SHIRT_SIZES } from '../../../../web/src/features/app-words/owner-money.ts';
+import { More, Purpose } from '@/ui/owner-money';
+// build once (REQ-791): the same game card, with the 11 games, as the renter and staff Rewards
+import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
+import { REWARD_ACTIONS, REWARDS, SHIRT_SIZES } from '../../../../web/src/features/app-words/owner-money.ts';
 
 // Rewards (web app/owner/rewards/page.tsx, release 48): the game for Rewards points, the fleet discount while the owner's car is
 // out and the free upgrade to ask for, the friends and family code with its link and QR, the merch kits (a button, never
@@ -29,12 +31,11 @@ interface Rewards {
   rules?: string[];
 }
 interface Game { on: boolean; left: number; played_today: number; has_account: boolean; balance: number | null; waiting: number; prizes: Array<{ key: string; label: string }>; line: string; where: string }
-interface Play extends Game { game: string; prize: { points: number }; credited: boolean }
 interface Extra { game: Game | null; qr: string[] | null; view: { headline: string; milestones: Record<string, { state: 'shipped' | 'requested' | 'ready' | 'waiting'; line: string; fill: number }>; referred: string[]; refer_words: string } | null }
 type Res<T> = Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }>;
 
 export default function RewardsScreen() {
-  const { api } = useApp();
+  const { api, open } = useApp();
   const router = useRouter();
   const r = useLoad<Rewards>('owner.rewards', () => api.call('owner.rewards') as Res<Rewards>);
   const x = useLoad<Extra>('owner.rewardsExtra', () => api.call('owner.rewardsExtra') as Res<Extra>);
@@ -52,7 +53,7 @@ export default function RewardsScreen() {
       <Stack.Screen options={{ title: REWARDS.title }} />
       <H1>{REWARDS.title}</H1>
       {v ? <Purpose>{v.headline}</Purpose> : null}
-      {x.data?.game ? <GameCard initial={x.data.game} /> : null}
+      {x.data?.game ? <RewardsGameClient p={{ portal: 'owner', initial: x.data.game as never }} ctx={{ open, reload: x.reload, path: '/owner/rewards' }} /> : null}
 
       <Appear><Card testID="or-fleet">
         <Text style={s.eyebrow}>{REWARDS.fleetEyebrow}</Text>
@@ -245,42 +246,6 @@ function RedeemKit({ kind, name, address, onDone }: { kind: KitKind; name: strin
         <Button label={REWARD_ACTIONS.notNow} variant="ghost" disabled={!!a.busy} onPress={() => setOpen(false)} />
       </View>
     </Appear>
-  );
-}
-
-/** Today's game (RewardsGameClient, 5151): the database draws the prize; the points roll up to the new total. */
-function GameCard({ initial }: { initial: Game }) {
-  const { api } = useApp();
-  const a = useAct();
-  const [g, setG] = useState<Game>(initial);
-  const [won, setWon] = useState<Play | null>(null);
-  const points = g.has_account ? g.balance ?? 0 : g.waiting;
-  const play = async () => {
-    setWon(null);
-    const r = await a.act('play', () => api.call('owner.rewardsPlay'));
-    if (r.ok) { const p = r.data as Play; setG(p); setWon(p); success(); }
-  };
-  const off = !g.on || g.left <= 0;
-  return (
-    <Appear><Card testID="rewards-game">
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}><Text style={s.eyebrow}>{GAME.eyebrow}</Text><Text style={type.h3}>{GAME.title}</Text></View>
-        <View style={{ alignItems: 'flex-end' }}><RollNumber value={points} format={(n) => n.toLocaleString('en-CA')} style={type.h2} /><Small>{g.has_account ? GAME.points : GAME.saved}</Small></View>
-      </Row>
-      <Wrap style={{ marginVertical: space.sm }}>{g.prizes.map((p) => <View key={p.key} style={s.prize}><Text style={type.small}>{p.label}</Text></View>)}</Wrap>
-      {won ? (
-        <Appear style={{ alignItems: 'center', marginVertical: space.md }}>
-          <View testID="rewards-game-won" accessibilityLiveRegion="polite">
-            <Text style={[type.d1, { color: color.red, textAlign: 'center' }]}>{GAME.won(won.prize.points.toLocaleString('en-CA'))}</Text>
-            <Small style={{ textAlign: 'center' }}>{won.credited ? GAME.added : won.where}</Small>
-          </View>
-        </Appear>
-      ) : null}
-      <Button label={g.played_today > 0 && g.left > 0 ? GAME.again : GAME.now} disabled={off} busy={!!a.busy} hint={!g.on ? GAME.off : g.left <= 0 ? GAME.tomorrow : undefined} onPress={() => void play()} testID="rewards-game-play" />
-      <Text style={type.small} testID="rewards-game-line">{g.line}</Text>
-      {a.error ? <Notice tone="warn">{a.error}</Notice> : null}
-      <Small style={{ marginTop: space.xs, fontSize: 12 }}>{`${g.where}${GAME.never}`}</Small>
-    </Card></Appear>
   );
 }
 

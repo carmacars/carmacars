@@ -112,11 +112,5 @@ export const OWNER_MONEY_H: AreaHandlers<K> = {
       refer_words: words
     } : null;
     return ok({ game: game ? { ...game, line: g.gameLine(game), where: g.pointsWhere(game, 'owner') } : null, qr, view });
-  },
-  // the game's answer with its words (RewardsGameClient)
-  'owner.rewardsPlay': async () => {
-    const [{ rewardsGamePlay }, g] = await Promise.all([import('@/server/actions/rewards-game'), import('@/features/rewards/game-model')]);
-    const r = await rewardsGamePlay('owner');
-    return r.ok ? ok({ ...r.data, line: g.gameLine(r.data), where: g.pointsWhere(r.data, 'owner') }) : r;
   }
 };
