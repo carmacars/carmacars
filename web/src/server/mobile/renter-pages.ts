@@ -31,7 +31,8 @@ import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
 import type { CardList } from '@/features/coverage/cards';
 import { verifySteps } from '@/features/portal/verify-steps';
 import { licenceReadState } from '@/features/portal/LicenceNotice';
-import { myCoverage } from '@/server/portal/data';
+import { myCoverage, myTripPhotos } from '@/server/portal/data';
+import { photoUrl } from '@/lib/photo';
 import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
 import type { SessionUser } from '@/lib/auth';
 import { cancellationPreview, reviewState } from '@/server/portal/data';
@@ -207,7 +208,8 @@ async function signWords(user: SessionUser, b: MyBooking, noPay: boolean, live: 
 // ---------------------------------------------------------------- /verify: what the trip read does not carry
 export async function verifyView(user: SessionUser, b: MyBooking): Promise<VerifyView> {
   const early = ['requested', 'offered'].includes(b.status);
-  const [lic, rd] = await Promise.all([licenceState(b.id, user.id), licenceReadState(b.id, user.id)]);
+  const [lic, rd, photos] = await Promise.all([licenceState(b.id, user.id), licenceReadState(b.id, user.id), myTripPhotos(user)]);
+  const ph = photos[b.vehicle_id] ?? null;
   const me = lic?.drivers.find((d) => d.role === 'renter');
   const mine = rd?.drivers.find((x) => x.driver_id === me?.driver_id);
   const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
@@ -217,6 +219,7 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   const sw = cov?.last_switch;
   return {
     number: b.booking_number, early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
+    head: { meta: `${carName(b)} · ${when(b.pickup_at)} to ${when(b.return_at)}`, photo: ph ? { url: photoUrl(ph.path), alt: carName(b) } : null },
     confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
       title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,
       rows: [['Number', d.licence_number ?? 'Not read'], ['Class', d.licence_class ?? 'Not read'], ['Issued by', d.licence_issuer ?? 'Not read'], ['Expiry', d.licence_expiry ?? 'Not read']] })),

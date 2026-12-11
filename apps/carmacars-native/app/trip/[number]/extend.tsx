@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { money, when } from '@/logic/format';
-import { minutesToClock, shortDate, torontoParts, type ExtendOutcome, type ExtOffers } from '@/logic/renter/shared';
+import { minutesToClock, moneyOf, shortDate, torontoParts, whenTo as when, type ExtendOutcome, type ExtOffers } from '@/logic/renter/shared';
+import { RenterTop } from '@/ui/account/top';
+
+// the site's money on this page: always with cents ($0.00)
+const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Field, H1, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
@@ -28,7 +31,8 @@ export default function Extend() {
   const open = e.approved;
   return (
     <Screen testID="extend" onRefresh={again} refreshing={v.refreshing}>
-      <Stack.Screen options={{ title: 'Extend' }} />
+      <Stack.Screen options={{ title: `Booking ${e.number}` }} />
+      <RenterTop />
       <H1>Extend your rental</H1>
       <P>{e.discount}Your return: {when(e.return_at)}</P>
       <Section title={e.status === 'approved' ? 'Pay for your extension' : open ? 'Your request' : 'How much longer do you need?'} testID="extend-panel">
@@ -72,7 +76,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
   const [done, setDone] = useState<ExtendOutcome | null>(null);
   const [another, setAnother] = useState(false);
   const o = shown.find((x) => x.code === pick);
-  const $ = (c: number | null | undefined) => money(c ?? 0);
+  const $ = money;
   const run = async () => {
     if (!o) return;
     const r = await a.act('go', () => api.call('renter.extendOption', { params: { number: data.booking_number }, body: { option: o.code as never } }));

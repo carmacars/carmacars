@@ -157,6 +157,7 @@ export interface GiftState {
  *  Before pickup list and the coverage (src/app/account/bookings/[number]/verify/page.tsx). */
 export interface VerifyView {
   number: string; early: boolean; swap: boolean;
+  /** the site's StepHeader: the car's photo and "car (car code) · pickup to return" */ head: { meta: string; photo: { url: string; alt: string } | null };
   confirm: Array<{ driver_id: string; title: string; rows: Array<[string, string]>; mine: boolean }>;
   licence: { number: string; class: string; issuer: string; expiry: string; ask: boolean; hint: string; complete: boolean } | null;
   ready: { done: number; total: number; steps: Array<{ key: string; text: string; done: boolean }> } | null;
