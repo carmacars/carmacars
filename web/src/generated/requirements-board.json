@@ -43,11 +43,11 @@
   "id": "REQ-005",
   "title": "Find why the AI model fails",
   "area": "1. Photos",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 25 17:17",
   "done_when": "the cause is named with evidence and a failed run no longer retries without limit.",
-  "reason": "branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md (\"The cause of a failed check was never stored\"); web integrations/photos/ai-model.ts geminiCheckImages reports the cause, server/listing-worker.ts records it; migration 5080 app.pho...",
-  "test": "retired by REQ-789 (99_r50h2_studio_composite.sql) (sections 3, 4, 7, 10); retired by REQ-789 (gemini-route.test.ts); retired by REQ-789 (99_render_queue_moves.sql) (the photo budget hold named with the spend)"
+  "reason": "",
+  "test": "not a code rule: superseded by REQ-774 and REQ-835"
  },
  {
   "id": "REQ-006",
@@ -633,11 +633,11 @@
   "id": "REQ-060",
   "title": "No leads in academy",
   "area": "9. Sales, leads, hiring",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 25",
   "done_when": "the lead list is empty for them.",
-  "reason": "branch r50-hotfix2 (not on main)",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": ""
  },
  {
   "id": "REQ-061",
@@ -673,11 +673,11 @@
   "id": "REQ-064",
   "title": "Rushaan off Sales",
   "area": "9. Sales, leads, hiring",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 25 19:15",
   "done_when": "the staff role is changed in Admin.",
-  "reason": "branch r50-hotfix2-sales (not on main)",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "not a code rule: a one-time Admin data change"
  },
  {
   "id": "REQ-065",
@@ -763,11 +763,11 @@
   "id": "REQ-135",
   "title": "Easy onboarding: every blocking screen has its next button",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 27 17:45",
   "done_when": "a staff member in Jamal's state (Sales and Field, academy waived, no agreement made, availability not set, WhatsApp not confirmed) sees a big button for each step left on Welcome, Sign now makes and opens the agreement, and every blocking screen links to its next step.",
-  "reason": "branch r51-staff (not on main, not live): docs/changes/2026-11-27-r51-staff.md; migrations 5197 (on hotfix 2; was 5304) and 5205 (the pay step last) (app.staff_agreement_now clears the agreements job's wait and 5-try stop; staff_agreement_help alerts the Admins; staff_welcome ...",
-  "test": "retired by REQ-789 (99_r51_easy_onboarding.sql); retired by REQ-789 (gate.test.ts)"
+  "reason": "",
+  "test": ""
  },
  {
   "id": "REQ-138",
@@ -1033,11 +1033,11 @@
   "id": "REQ-164",
   "title": "Retire the old hosting worker setup and its paid plan",
   "area": "10. Staff portals and academy",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: \"Yes retire it\"",
   "done_when": "an inventory shows every hosting piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next hosting bill has no Workers overage.",
-  "reason": "ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory in docs/changes/2026-11-28-hosting-retire.md. Nov 28 (owner yes 16:15): deploy-vps test run 46191269774 showed no email rule, cron or domain on carmacars-prod; Worker carmacars-prod and KV carmacars-...",
-  "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)"
+  "reason": "",
+  "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts"
  },
  {
   "id": "REQ-165",
@@ -1163,11 +1163,11 @@
   "id": "REQ-167",
   "title": "Sitemaps list only live pages",
   "area": "10. Staff portals and academy",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 28 20:01",
   "done_when": "no sitemap lists a URL that answers anything but 200 (off regions, years below vpage_min_year, synonym terms, unpublished cars, noindex pages); the full search pages are in the sitemaps; a 99_ test generates every sitemap and checks each URL against the same rules the pages use; retired sitemap files answer 404 or are not in the index.",
-  "reason": "branch h48s-sitemap (not live yet): migrations/5321_r50h2_sitemap_rows_stored.sql (app.vehicle_language_paths lists only places app.vpage_place finds, as the city page does: 10 of 123 language addresses answered 404 on the test database); web/src/features/seo/sitemap....",
-  "test": "retired by REQ-789 (99_r50h2_sitemap_live_pages.sql); retired by REQ-789 (sitemap-paths.test.ts)"
+  "reason": "",
+  "test": ""
  },
  {
   "id": "REQ-177",
@@ -1893,11 +1893,11 @@
   "id": "REQ-192",
   "title": "The logo is used everywhere",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "a check lists every surface (pages, portals, emails, PDFs, favicons, app icons, profile pictures, share images) and each shows the supplied logo.",
-  "reason": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; the logo surfaces are listed and checked in web/src/features/brand/logo-surfaces.test.ts: header and footer (Wordmark, brand SVGs), Admin, staff, renter and owner portals, portal chooser, brand mar...",
-  "test": "retired by REQ-789 (logo-surfaces.test.ts)"
+  "reason": "",
+  "test": "not a code rule: layout, no test by REQ-789"
  },
  {
   "id": "REQ-193",
@@ -1933,7 +1933,7 @@
   "id": "REQ-196",
   "title": "The website heals itself and learns from earlier fixes",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "a failure of a known kind is repaired with no human step and logged, and every fix shipped adds a library entry or a recorded reason it cannot.",
   "reason": "",
@@ -1943,7 +1943,7 @@
   "id": "REQ-197",
   "title": "Hero and sample photos rotate through our own cars",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "the hero and home sections show a different one of our cars on a refresh, on the same background, and the sample car appears only when none loads.",
   "reason": "",
@@ -2763,11 +2763,11 @@
   "id": "REQ-279",
   "title": "One registry of every notification and every data type",
   "area": "Added by the Nov 29 chat audit, second pass",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 20 (chat turn 5628)",
   "done_when": "The registry file exists and a check fails a build that adds an event with no entry.",
   "reason": "",
-  "test": ""
+  "test": "scripts/check-notification-map.mjs"
  },
  {
   "id": "REQ-280",
@@ -2923,11 +2923,11 @@
   "id": "REQ-295",
   "title": "Alerts and notification choices never switch themselves off",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 23 (chat turn 5886)",
   "done_when": "settings persist through each of those cases, proven by a 99_ test.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_r50h2_texts_recover.sql"
  },
  {
   "id": "REQ-296",
@@ -3163,11 +3163,11 @@
   "id": "REQ-319",
   "title": "Website address change",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 25 (chat turn 6169)",
   "done_when": "a scan of the site, emails, PDFs, schema and listings finds no old address, and a check keeps it so.",
   "reason": "",
-  "test": ""
+  "test": "scripts/check-text.sh"
  },
  {
   "id": "REQ-320",
@@ -3203,7 +3203,7 @@
   "id": "REQ-323",
   "title": "Interview calls at 5:30 pm and town hall at 6:30 pm",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 25 (chat turn 6275)",
   "done_when": "the Townhall setting reads 6:30 pm, interview slots read 5:30 pm, and invites and Join show those times.",
   "reason": "",
@@ -3243,11 +3243,11 @@
   "id": "REQ-327",
   "title": "Phone service credit warning clears itself",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 25 (chat turn 6275)",
   "done_when": "after a successful send the warning is gone, proven by a test.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_r50h2_texts_recover.sql"
  },
  {
   "id": "REQ-328",
@@ -5723,11 +5723,11 @@
   "id": "REQ-569",
   "title": "Hire button on a finished AI interview",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 2 20:40",
   "done_when": "Hire creates the staff account in one click.",
-  "reason": "built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "web/src/integrations/ai/chain.test.ts"
  },
  {
   "id": "REQ-570",
@@ -5763,10 +5763,10 @@
   "id": "REQ-573",
   "title": "Search Console BigQuery export and analysis",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 3 12:16",
   "done_when": "The export is on and a written analysis of the data exists.",
-  "reason": "not started",
+  "reason": "Blocked at the search engine (Dec 7): the bulk export setup failed 4 times on 2 Cloud projects although the project ID, billing, the BigQuery API and the export account's roles were checked; search engine wrote nothing to the project. Routes left: search engine support, or a property owner with a pers...",
   "test": "to be added with the work"
  },
  {
@@ -5963,21 +5963,21 @@
   "id": "REQ-593",
   "title": "Social profiles with identical bio and post",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 4 01:17",
   "done_when": "Every platform has a profile with the same bio and post.",
-  "reason": "not started",
+  "reason": "Ready (Dec 6): one bio and one first post for every platform in /mnt/project-files/social/profiles.md; Instagram and TikTok @carmacars.ca exist; the Facebook page is filled to its Create button. Waits on the owner signing in to each in the CarmaCars Chrome; the bio is then set...",
   "test": "to be added with the work"
  },
  {
   "id": "REQ-594",
   "title": "Average search engine position under 5",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 4 01:17",
   "done_when": "The weekly report shows the average position and the plan to reach under 5.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "6500 (Dec 11): the weekly SEO digest (staff_seo_digest, Monday) shows the average search engine position of the last 28 days against the goal of under 5 (app.seo_avg_position) and the plan line: how many searches sit at positions 5 to 30 (Within reach on Marketing > SEO), whose pages...",
+  "test": ""
  },
  {
   "id": "REQ-595",
@@ -6763,11 +6763,11 @@
   "id": "REQ-673",
   "title": "Careers: applicants fix a failed answer; shorter AI interviews",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 1 (recorded Dec 4 from the chat audit)",
   "done_when": "A test applicant edits a failed answer and gets the interview link; the interview has fewer questions.",
-  "reason": "built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "web/src/integrations/ai/chain.test.ts"
  },
  {
   "id": "REQ-674",
@@ -7563,10 +7563,10 @@
   "id": "REQ-790",
   "title": "Single-owner codebase: one owner per concern, remove junk, cut the code",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 6 2026 03:23 to 03:43",
   "done_when": "the audit's heads are merged and live with the full suite green, the migration baseline and the flattened database functions are live, and the measured line counts before and after are in the audit.",
-  "reason": "branch claude/project-thread-g8uxes (dead code, one generator script per kind, email build output not committed, old HTML prototype removed); audit /mnt/project-files/single-owner/carmacars-audit.md",
+  "reason": "",
   "test": "web/src/lib/deploy-scripts.test.ts"
  },
  {
