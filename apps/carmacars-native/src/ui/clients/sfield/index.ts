@@ -3,6 +3,7 @@ import { TrackingSignal } from './ActivityBeat';
 import { AddButton } from './AddButton';
 import { AvailabilityGrid } from './AvailabilityGrid';
 import { FieldButton } from './FieldButton';
+import { FieldTabs } from './FieldTabs';
 import { JobCardSteps } from './JobCardSteps';
 import { JobChecklist } from './JobChecklist';
 import { LicenceReview } from './LicenceReview';
@@ -30,5 +31,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/field-portal/PayIdentityForm.tsx#PayIdentityForm': PayIdentityForm,
   'features/field-portal/SpendReceipt.tsx#SpendReceipt': SpendReceipt,
   'features/location/LocationCard.tsx#LocationCard': LocationCard,
-  'features/staff-clock/ActivityBeat.tsx#TrackingSignal': TrackingSignal
+  'features/staff-clock/ActivityBeat.tsx#TrackingSignal': TrackingSignal,
+  'features/field-portal/FieldTabs.tsx#FieldTabs': FieldTabs as ClientComp
 };
