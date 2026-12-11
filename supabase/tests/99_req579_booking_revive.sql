@@ -138,3 +138,27 @@ create temp table rv860c as select test.r579_do('r579_admin', 'booking_claim_cre
 select test.eq('claim: opened on the booking with the payment in its ledger',
   (select r ->> 'received_cents' from rv860c) || '/' || (select count(*) from claims where booking_id = test.b('r860B'))::text
   || '/' || (select coalesce(sum(amount_cents), 0) from claim_ledger_entries where claim_id = (select (r ->> 'claim_id')::uuid from rv860c) and kind = 'renter_at_cost')::text, '20000/1/20000');
+
+-- REQ-863 (migration 6372): the sign-in email change (folded in here, test budget)
+-- Fixtures start with "r863". Fictional people only.
+select test.mk_user('r863_admin', 'admin');
+select test.mk_user('r863_cs', 'va', 'cs');
+select test.mk_user('r863_u', 'renter');
+select test.mk_user('r863_other', 'renter');
+create function test.r863_do(p_user text, p jsonb) returns jsonb language sql as $$
+  select public.door(test.id(p_user), 'aal2', 'ops_do', 'account_email_change', p) $$;
+
+select test.throws('customer service does not change a sign-in email',
+  format($$select test.r863_do('r863_cs', jsonb_build_object('user', %L, 'email', 'new.r863@example.test', 'reason', 'owner asked'))$$, test.id('r863_u')), 'An Admin changes');
+select test.throws('a reason is needed',
+  format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', 'new.r863@example.test', 'reason', 'x'))$$, test.id('r863_u')), 'reason');
+select test.throws('an address another account signs in with is refused',
+  format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', (select email from users where id = test.id('r863_other')), 'reason', 'owner asked'))$$, test.id('r863_u')), 'another account');
+select test.throws('a bad address is refused',
+  format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', 'nope', 'reason', 'owner asked'))$$, test.id('r863_u')), 'email address');
+
+create temp table r863 as select test.r863_do('r863_admin', jsonb_build_object('user', test.id('r863_u'), 'email', 'New.R863@Example.test', 'reason', 'owner asked for a new address')) r;
+select test.eq('the same user takes the new address, in lower case', (select email from users where id = test.id('r863_u')) || '/' || (select r ->> 'user_id' from r863), 'new.r863@example.test/' || test.id('r863_u')::text);
+select test.eq('run again: nothing changes, the user comes back for the sign-in',
+  (test.r863_do('r863_admin', jsonb_build_object('user', test.id('r863_u'), 'email', 'new.r863@example.test', 'reason', 'owner asked for a new address')) ->> 'changed') || '/'
+  || (select r ->> 'old_email' is not null from r863)::text, 'false/true');
