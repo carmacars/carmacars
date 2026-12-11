@@ -57,7 +57,13 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.balancePay': async ({ params }) => {
     const { b } = await mine(params.number!);
     const form = new FormData(); form.set('booking', b.id);
-    return (await import('@/server/actions/balance')).renterPayBalance(form);
+    // the action ends in redirect() to the pay page: answer with that address for the app to open
+    try { await (await import('@/server/actions/balance')).renterPayBalance(form); } catch (e) {
+      const d = typeof e === 'object' && e !== null && 'digest' in e ? String((e as { digest: unknown }).digest) : '';
+      if (d.startsWith('NEXT_REDIRECT;')) return ok({ next: d.split(';')[2] ?? '' });
+      throw e;
+    }
+    return fail('failed', 'The payment could not be started. Try again.');
   },
   // by card: the payment link to open; options.card false (card payments off): the tip is pledged, paid by e-Transfer or cash (TipPicker)
   'renter.tipAdd': async ({ params, body }) => {
@@ -78,6 +84,7 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.walkGot': async ({ params, body }) => (await import('@/server/actions/walkthrough')).walkthroughGotIt(params.number!, body.step),
   'renter.checkinBook': async ({ params, body }) => (await import('@/server/actions/checkins')).bookCheckin(params.number!, { slot_at: body.slot_at, place: body.place, note: body.note, cancel: body.cancel }),
   'renter.infoReply': async ({ params, body }) => (await portal()).replyInfo(params.number!, params.id!, body.body),
+  'renter.linkedSeen': async () => (await portal()).dismissLinkedNotice(),
   'renter.requestNote': async ({ params, body }) => (await portal()).addRequestNote(params.number!, body.body),
   'renter.etransfer': async ({ params, req }) => {
     const got = await req.formData();

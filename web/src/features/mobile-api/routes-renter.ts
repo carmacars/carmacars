@@ -48,6 +48,8 @@ export const RENTER_ROUTES = {
   'renter.walkGot': send('POST', '/renter/trips/:number/walkthrough', obj({ step: str({ min: 2, max: 40 }) })),
   'renter.checkinBook': send('POST', '/renter/trips/:number/check-in', obj({ slot_at: opt(INSTANT), place: opt(oneOf('office', 'request')), note: opt(str({ max: 500 })), cancel: opt(bool) })),
   'renter.infoReply': send('POST', '/renter/trips/:number/questions/:id', obj({ body: str({ min: 1, max: 2000, what: 'Your answer' }) })),
+  // "Got it" on the notice of earlier requests found by the account's email (the site's LinkedNotice)
+  'renter.linkedSeen': bare('POST', '/renter/linked/seen'),
   'renter.requestNote': send('POST', '/renter/trips/:number/notes', obj({ body: str({ min: 1, max: 1000, what: 'Your note' }) })),
   // the e-Transfer screenshot (the file is the form's "file"; amount, covers and sender_name ride along)
   'renter.etransfer': photo('/renter/trips/:number/etransfer')
@@ -60,5 +62,5 @@ export interface RenterResponses {
   'renter.report': ReportView; 'renter.checkinVisit': CheckinVisitView; 'renter.addonPay': AddonPayView;
   'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string };
   'renter.tipAdd': { url?: string; amount_cents?: number; method?: string }; 'renter.walkGot': import('../walkthrough/model.ts').Walk; 'renter.etransfer': { report_number: string };
-  'renter.requestNote': Array<{ id: string; at: string; body: string }>;
+  'renter.requestNote': Array<{ id: string; at: string; body: string }>; 'renter.balancePay': { next: string };
 }

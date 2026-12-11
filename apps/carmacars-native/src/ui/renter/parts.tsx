@@ -240,6 +240,18 @@ export function Docs({ list, accent }: { list: DocRow[]; accent?: boolean }) {
     </Pressable>))}</View>;
 }
 
+/** The check-in visit card (the site's CheckinCard): the next visit, why it helps, and Pick a time. */
+export function CheckinLine({ line, number }: { line: string; number: string }) {
+  const go = useGo();
+  return (
+    <Appear><Card testID="checkin-card">
+      <Text style={[type.h3, { marginBottom: space.xs }]}>{line}</Text>
+      <Small>A quick, free visit about once a month (about 15 minutes): we keep the car in top shape for you and catch maintenance early. Nothing to pay.</Small>
+      <Button label="Pick a time" variant="ghost" onPress={() => go(`/account/bookings/${number}/check-in`)} testID="checkin-pick" />
+    </Card></Appear>
+  );
+}
+
 const s = StyleSheet.create({
   thumb: { width: 72, height: 54, borderRadius: radius.md, backgroundColor: color.field },
   timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },

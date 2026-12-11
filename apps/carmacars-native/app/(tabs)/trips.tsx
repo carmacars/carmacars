@@ -1,47 +1,122 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useApp, useLoad } from '@/app-state';
-import { carName, when } from '@/logic/format';
-import { nextStep, sortTrips, STATUS_WORD, type TripLike } from '@/logic/trip';
-import { color, radius, space, type } from '@/theme';
-import { Badge, Busy, Button, Card, Empty, Failed, H2, Notice, Row, Screen, Small } from '@/ui/kit';
+import { useAct, useApp, useLoad } from '@/app-state';
+import type { HomeView, TripRow } from '@/logic/renter/shared';
+import { color, font, radius, space, type } from '@/theme';
+import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { CheckinLine, HeroCard, NextPanel, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
 
-// My trips: what is on now and coming up, each with the one thing it needs next, then the past ones.
-type Trip = TripLike & { id: string; vehicle_year: number; vehicle_make: string; vehicle_model: string; cover: { url: string; alt: string | null } | null };
-
+// Your trips (the site's /account and /account/bookings): the notice of earlier requests found by the email, Do this
+// next for the nearest trip with its steps, the check-in visit, every other trip still to sign or pay, the nearest trip's
+// hero, the other trips, the past trips (folded when there are others) and the trips where you are a driver.
 export default function Trips() {
   const { api, session } = useApp();
   const router = useRouter();
-  const trips = useLoad<Trip[]>(session ? 'trips' : null, () => api.call('trips') as Promise<{ ok: true; data: Trip[] } | { ok: false; code: string; message: string }>);
+  const go = useGo();
+  const home = useLoad<HomeView>(session ? 'renter.home' : null, () => api.call('renter.home'));
+  const seen = useAct();
+  const [pastOpen, setPastOpen] = useState(false);
   if (!session) return <Screen><Empty title="Your trips live here" body="Sign in to see your bookings, sign your agreement, pay and check in." action={<Button label="Sign in" onPress={() => router.push('/sign-in')} />} /></Screen>;
-  if (trips.loading) return <Busy label="Loading your trips" />;
-  if (!trips.data) return <Failed message={trips.error ?? 'Your trips could not be loaded.'} onRetry={trips.reload} />;
-  const { current, past } = sortTrips(trips.data);
-  const row = (b: Trip) => {
-    const step = nextStep(b);
-    return (
-      <Card key={b.id} onPress={() => router.push(`/trip/${b.booking_number}` as never)} label={`${carName(b)}, ${STATUS_WORD[b.status] ?? b.status}`} testID={`trip-${b.booking_number}`}>
-        <Row style={{ alignItems: 'flex-start', gap: space.md }}>
-          {b.cover ? <Image source={{ uri: b.cover.url }} style={{ width: 84, height: 62, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel={b.cover.alt ?? carName(b)} /> : null}
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.h3}>{carName(b)}</Text>
-            <Small>{when(b.pickup_at)} to {when(b.return_at)}</Small>
-            <Row style={{ marginTop: space.xs }}><Badge label={STATUS_WORD[b.status] ?? b.status} tone={b.status === 'on_rent' ? 'red' : b.status === 'confirmed' ? 'ok' : 'dark'} /><Small>{b.booking_number}</Small></Row>
-          </View>
-        </Row>
-        {step.cta ? <Text style={[type.label, { color: color.red, marginTop: space.md }]}>{step.title} ›</Text> : null}
-      </Card>
-    );
-  };
+  if (home.loading) return <Busy label="Loading your trips" shape="cards" />;
+  if (!home.data) return <Failed message={home.error ?? 'Your trips could not be loaded.'} onRetry={home.reload} />;
+  const h = home.data;
+  const l = h.linked;
+  const n = l?.bookings.length ?? 0;
+  const pastList = <View style={{ gap: space.sm }}>{h.past.map((t) => <PastCard key={t.number} t={t} />)}</View>;
+
   return (
-    <Screen onRefresh={trips.reload} refreshing={trips.refreshing} testID="trips">
-      {trips.error ? <Notice tone="warn">{trips.error}</Notice> : null}
-      {!current.length && !past.length ? <Empty title="No trips yet" body="Find a car and send a request: it shows here as soon as it is sent." action={<Button label="See the cars" onPress={() => router.push('/')} />} /> : null}
-      {current.length ? <H2 style={{ marginTop: 0 }}>Now and coming up</H2> : null}
-      {current.map(row)}
-      {past.length ? <H2>Past trips</H2> : null}
-      {past.map(row)}
+    <Screen onRefresh={home.reload} refreshing={home.refreshing} testID="trips">
+      {home.error ? <Notice tone="warn">{home.error}</Notice> : null}
+      {l ? (
+        <Appear><Notice tone="ok" title="We found earlier requests made with your email">
+          <P>{n > 0 && n <= 3 ? `${n === 1 ? 'Request' : 'Requests'} ${l.bookings.join(', ')} ${n === 1 ? 'is' : 'are'} now in your trips. ` : ''}{n > 3 ? `${n} requests are now in your trips: ${l.bookings.join(', ')}. ` : ''}
+            {l.drivers > 0 ? `You are named as a driver on ${l.drivers === 1 ? 'a booking' : `${l.drivers} bookings`}; see below. ` : ''}</P>
+          <Button label="Got it" variant="ghost" busy={!!seen.busy} testID="linked-seen"
+            onPress={() => void seen.act('seen', () => api.call('renter.linkedSeen')).then((r) => { if (r.ok) home.reload(); })} />
+        </Notice></Appear>
+      ) : null}
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}><H1>Your trips</H1>{!h.empty ? <Small>Your next trip first, with what to do next. Then your other trips.</Small> : null}</View>
+        {!h.empty ? <Button label="Book a car" variant="ghost" onPress={() => router.push('/cars' as never)} testID="book-a-car" /> : null}
+      </Row>
+
+      {h.empty ? (
+        <Empty title="No trips yet" body="Pick a car and dates and send a request. Nothing is charged until you approve an offer." action={<Button label="Find a car" onPress={() => router.push('/cars' as never)} testID="trips-empty" />} />
+      ) : (<>
+        {h.next ? <NextPanel a={h.next} extra={<>
+          {h.phone ? <Button label="Call us" variant="ghost" onPress={() => go(`tel:${h.phone!.tel}`)} testID="now-call" /> : null}
+          {h.incident ? <Button label="Incident card" variant="ghost" onPress={() => go(h.incident!)} testID="now-incident-card" /> : null}
+        </>} /> : null}
+        {h.track ? <Tracker t={h.track} /> : null}
+        {h.checkin && h.hero ? <CheckinLine line={h.checkin} number={h.hero.number} /> : null}
+        {h.sign_pay.map((s) => (
+          <Appear key={s.number}><Card testID={`sign-pay-${s.number}`}>
+            <Text style={type.h3}>{s.title}<Text style={[type.small, { color: color.muted }]}> · {s.label}</Text></Text>
+            <P style={{ marginTop: space.xs }}>{s.left}</P>
+            <Button label={s.cta} variant="ghost" onPress={() => go(s.href)} />
+          </Card></Appear>
+        ))}
+        {h.hero ? <HeroCard h={h.hero} onPress={() => router.push(`/trip/${h.hero!.number}` as never)} /> : null}
+        {h.others.length ? <><H2>{h.others_title}</H2><View style={{ gap: space.sm }}>{h.others.map((t) => <TripCard key={t.number} t={t} />)}</View></> : null}
+        {h.past.length ? (h.past_folded ? (<>
+          <Button label={`Past trips (${h.past.length})`} variant="ghost" onPress={() => setPastOpen(!pastOpen)} testID="past-trips" style={{ marginTop: space.lg }} />
+          {pastOpen ? <Appear>{pastList}</Appear> : null}
+        </>) : <><H2>Past trips</H2>{pastList}</>) : null}
+      </>)}
+
+      {h.driver_trips.length ? (
+        <View testID="driver-trips">
+          <H2>Trips where you are a driver</H2>
+          {h.driver_trips.map((d) => (
+            <Card key={d.number}>
+              <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{d.car}</Text>
+              <Small>{d.dates}</Small>
+              <Small style={{ color: color.muted }}>{d.note}</Small>
+              <Text style={[type.small, { color: color.red, textDecorationLine: 'underline', marginTop: space.xs }]} onPress={() => go(`/account/incident?b=${encodeURIComponent(d.number)}`)} testID={`driver-incident-${d.number}`}>Incident card</Text>
+            </Card>
+          ))}
+        </View>
+      ) : null}
     </Screen>
   );
+
+  function TripCard({ t }: { t: TripRow }) {
+    return (
+      <Card onPress={() => router.push(`/trip/${t.number}` as never)} label={`${t.car}, ${t.status.label}`} testID="trip-row" style={{ marginBottom: 0 }}>
+        <Row style={{ alignItems: 'flex-start', gap: space.md }}>
+          <Thumb t={t} size={104} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Row><StatusBadge s={t.status} /><Small>{t.number}</Small></Row>
+            <Text style={type.h3}>{t.car}</Text>
+            <Small>{t.meta}</Small>
+          </View>
+        </Row>
+      </Card>
+    );
+  }
+  function PastCard({ t }: { t: TripRow }) {
+    return (
+      <Card onPress={() => router.push(`/trip/${t.number}` as never)} label={`${t.number}, ${t.car}`} testID="past-trip" style={{ marginBottom: 0 }}>
+        <Row style={{ alignItems: 'flex-start', gap: space.md }}>
+          <Thumb t={t} size={72} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Row><StatusBadge s={t.status} /><Small>{t.number}</Small></Row>
+            <Text style={type.h3}>{t.car}</Text>
+            <Small>{t.meta}</Small>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{t.total}</Text>
+              <Button label="Book again" variant="ghost" onPress={() => go(t.slug ? `/cars/${t.slug}` : '/cars')} testID="book-again" />
+            </Row>
+          </View>
+        </Row>
+      </Card>
+    );
+  }
+}
+
+function Thumb({ t, size }: { t: TripRow; size: number }) {
+  return t.photo ? <Image source={{ uri: t.photo.url }} style={{ width: size, height: size * 0.75, borderRadius: radius.md, backgroundColor: color.field }} contentFit="cover" transition={200} accessibilityLabel={t.photo.alt} />
+    : <View style={{ width: size, height: size * 0.75, borderRadius: radius.md, backgroundColor: color.field }} />;
 }
