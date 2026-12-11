@@ -37,6 +37,9 @@ const PROVIDER = Symbol.for('react.context');
 const CONSUMER = Symbol.for('react.consumer');
 /** HTML attributes the app reads; the rest (style, event handlers, aria noise) stays on the web. */
 const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-testid', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
+/** An icon's drawing (REQ-844: the app draws the site's inline SVG icons with react-native-svg). */
+const SVG_TAGS = new Set(['svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'ellipse']);
+const SVG_KEEP = ['viewBox', 'd', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillRule', 'clipRule', 'points', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity'] as const;
 const MAX_NODES = 40_000;
 
 type Ref = { $$typeof?: symbol; $$id?: string; name?: string };
@@ -109,7 +112,7 @@ export async function walk(node: ReactNode | Promise<ReactNode>, st: { n: number
   if (type === Fragment || type === Suspense) return walk(props.children, st);
   if (typeof type === 'string') {
     const n: SNode = { t: 'el', tag: type, kids: [] };
-    for (const k of KEEP) {
+    for (const k of SVG_TAGS.has(type) ? [...KEEP, ...SVG_KEEP] : KEEP) {
       const x = props[k];
       if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') (n.a ??= {})[k] = x;
     }

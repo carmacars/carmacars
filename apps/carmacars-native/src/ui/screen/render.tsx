@@ -10,6 +10,8 @@ import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/commo
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
 import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
+import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
+import { headingInherit, matchCss, rawStyles, ScopeCtx, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
 const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE3_CLIENTS, ...SLICE5_CLIENTS };
@@ -25,7 +27,7 @@ export const useScreen = (): ScreenCtx => { const c = useContext(Ctx); if (!c) t
 export function ScreenProvider({ ctx, children }: { ctx: ScreenCtx; children: ReactNode }) { return <Ctx.Provider value={ctx}>{children}</Ctx.Provider>; }
 
 const INLINE = new Set(['span', 'strong', 'b', 'em', 'i', 'small', 'code', 'time', 'abbr', 'a', 'label', 'sup', 'sub', 'br', 'mark', 's', 'u', 'kbd', 'data', 'q', 'cite', 'bdi', 'wbr']);
-const SKIP = new Set(['svg', 'script', 'style', 'template', 'iframe', 'canvas', 'video', 'audio', 'source', 'option', 'datalist', 'colgroup', 'col']);
+const SKIP = new Set(['script', 'style', 'template', 'iframe', 'canvas', 'video', 'audio', 'source', 'option', 'datalist', 'colgroup', 'col']);
 const hidden = (n: SNode) => { const c = classes(n); return c.includes('vh') || c.includes('sr-only') || c.includes('visually-hidden') || c.includes('print-only'); };
 
 /** True when a node is drawn inside a line of text. */
@@ -37,17 +39,33 @@ export function isInline(n: SNode): boolean {
 }
 const isButton = (n: SNode) => classes(n).some((c) => c === 'btn' || c.startsWith('btn--'));
 
+/** The site's Link component is an <a> in the page: drawn as one, so the site's CSS, buttons and boxes apply to it. */
+const LINK_IDS = new Set(['components/Link.tsx#default']);
+export function asHost(n: SNode): SNode {
+  if (n.t !== 'c' || !LINK_IDS.has(n.c)) return n;
+  const a: Record<string, string | number | boolean> = {};
+  for (const k of ['href', 'className', 'id', 'title', 'aria-label', 'data-testid'] as const) { const x = n.p[k]; if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') a[k] = x; }
+  return { t: 'el', tag: 'a', a, kids: n.kids ?? [] } as SNode;
+}
+
 /** Several nodes: runs of inline nodes become one paragraph; blocks are drawn in turn. */
-export function Nodes({ nodes, text }: { nodes: SNode[] | undefined; text?: TextStyle }) {
+export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; text?: TextStyle; inText?: boolean }) {
+  const scope = useScope();
   const out: ReactNode[] = [];
   let run: SNode[] = [];
   const flush = () => {
-    if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(<Text key={`t${out.length}`} style={[type.body, text]}>{run.map((n, i) => <Inline key={i} n={n} />)}</Text>);
+    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(<Text key={`c${out.length}-${i}`} style={[type.body, text ?? textOut(scope.text), scope.row ? s.shrink : null]}><Inline n={n} /></Text>); }); run = []; return; }
+    if (inText) out.push(...run.map((n, i) => <Inline key={`i${out.length}-${i}`} n={n} />));
+    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(<Text key={`t${out.length}`} style={[type.body, text ?? textOut(scope.text), scope.row ? s.shrink : null]}>{run.map((n, i) => <Inline key={i} n={n} />)}</Text>);
     run = [];
   };
-  for (const n of nodes ?? []) {
+  for (const n0 of nodes ?? []) {
+    const n = asHost(n0);
     if (n.t !== 'text' && (hidden(n) || (n.t === 'el' && SKIP.has(n.tag)))) continue;
-    if (isInline(n)) run.push(n);
+    // a span the site's CSS makes a box (display block, flex or grid) is drawn as one
+    if (n.t === 'el' && n.tag === 'svg') { flush(); out.push(<Icon key={`s${out.length}`} n={n} />); continue; }
+    const boxy = n.t === 'el' && (() => { const m = matchCss(n.tag, classes(n), scope.chain); return m.hide || m.h.block || m.h.flex || m.h.grid; })();
+    if (isInline(n) && !boxy) { run.push(n); if (scope.container) flush(); }
     else { flush(); out.push(<Block key={`b${out.length}`} n={n} />); }
   }
   flush();
@@ -59,7 +77,15 @@ function Inline({ n }: { n: SNode }) {
   if (n.t === 'text') return <>{n.v}</>;
   if (n.t === 'c') { const C = clientFor(n.c)!; return <C p={n.p} kids={n.kids} ctx={ctx} />; }
   if (n.tag === 'br') return <>{'\n'}</>;
-  const st = inlineStyle(n);
+  return <InlineEl n={n} />;
+}
+
+function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
+  const ctx = useScreen();
+  const scope = useScope();
+  const m = matchCss(n.tag, classes(n), scope.chain);
+  if (m.hide) return null;
+  const st = [inlineStyle(n), textOut(m.t)];
   if (n.tag === 'a' && typeof n.a?.href === 'string') {
     const href = n.a.href;
     return <Text accessibilityRole="link" style={[st, s.link]} onPress={() => ctx.open(href)}>{n.kids.map((k, i) => <Inline key={i} n={k} />)}</Text>;
@@ -80,9 +106,23 @@ function inlineStyle(n: SNode): TextStyle {
   return st;
 }
 
-/** One block element. */
+/** One block element: its CSS from the site matched in its place, passed down as the scope of what is inside it. */
 function Block({ n }: { n: SNode }) {
+  const parent = useScope();
+  const el = n.t === 'el' ? n : null;
+  const cls = el ? classes(el) : [];
+  const m0 = el ? matchCss(el.tag, cls, parent.chain) : null;
+  // custom properties set here (and above) give the colours of declarations that read them
+  const vars = useMemo(() => (m0 && Object.keys(m0.set).length ? { ...parent.vars, ...m0.set } : parent.vars ?? {}), [m0, parent.vars]);
+  const m = useMemo(() => { if (!m0 || !Object.keys(m0.raw).length) return m0; const r = rawStyles(m0.raw, vars); return { ...m0, v: { ...m0.v, ...r.v }, t: { ...m0.t, ...r.t } }; }, [m0, vars]);
+  const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol) } : parent), [parent, el, m, vars]);
+  if (m?.hide) return null;
+  return <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} /></ScopeCtx.Provider>;
+}
+
+function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: boolean; even: boolean }) {
   const ctx = useScreen();
+  const scope = useScope();
   if (n.t === 'text') return null;
   if (n.t === 'c') {
     const C = clientFor(n.c);
@@ -94,12 +134,15 @@ function Block({ n }: { n: SNode }) {
   }
   const c = classes(n);
   const tag = n.tag;
-  if (isButton(n)) return <HostButton n={n} />;
+  const css = m && m.any ? [m.v, inRow ? s.shrink : null, even ? s.even : null] : null;
+  if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
   if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
   if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
-  if (tag === 'dl') return <Kv n={n} />;
-  if (tag === 'ul' || tag === 'ol') return <List n={n} ordered={tag === 'ol'} />;
+  // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
+  const laidOut = !!m && (m.h.nolist || m.h.grid || m.h.flex);
+  if (tag === 'dl' && !laidOut) return <Kv n={n} />;
+  if ((tag === 'ul' || tag === 'ol') && !laidOut) return <List n={n} ordered={tag === 'ol'} />;
   if (tag === 'details') return <Details n={n} />;
   if (tag === 'img') return <Img n={n} />;
   if (tag === 'hr') return <View style={s.hr} />;
@@ -107,15 +150,64 @@ function Block({ n }: { n: SNode }) {
   if (tag === 'input' || tag === 'select' || tag === 'textarea') return <Input n={n} />;
   if (/^h[1-6]$/.test(tag)) {
     const lvl = c.includes('d1') || c.includes('d2') ? 1 : c.includes('d3') ? 1 : c.includes('d4') ? 3 : Number(tag[1]);
-    return <Text accessibilityRole="header" style={[lvl <= 1 ? type.h1 : lvl === 2 ? type.h2 : type.h3, s.head]}><Nodes nodes={n.kids} /></Text>;
+    return <Text accessibilityRole="header" style={[lvl <= 1 ? type.h1 : lvl === 2 ? type.h2 : type.h3, s.head, headingInherit(scope.parentText), textOut(m?.t), css ? { marginTop: m!.v.marginTop, marginBottom: m!.v.marginBottom } : null]}><Nodes nodes={n.kids} inText /></Text>;
   }
   if (tag === 'p' || tag === 'figcaption' || tag === 'blockquote' || tag === 'address' || tag === 'pre' || tag === 'caption') {
     const tx: TextStyle = { ...(c.includes('small') ? type.small : type.body), ...(c.includes('muted') ? { color: color.muted } : {}), ...(c.includes('pt-kicker') ? type.eyebrow : {}), ...(c.includes('lead') ? type.lead : {}) };
-    if (c.includes('ad-empty')) return <View style={s.empty}><Text style={[type.body, { color: color.muted, textAlign: 'center' }]}><Nodes nodes={n.kids} /></Text></View>;
-    return <View style={s.p}><Nodes nodes={n.kids} text={tx} /></View>;
+    if (c.includes('ad-empty')) return <View style={[s.empty, css]}><Text style={[type.body, { color: color.muted, textAlign: 'center' }, textOut(scope.text)]}><Nodes nodes={n.kids} inText /></Text></View>;
+    return <View style={[s.p, css]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
   }
-  if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} />;
-  return <View style={boxStyle(c)}><Nodes nodes={n.kids} text={c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined} /></View>;
+  if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
+  const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
+  const text = hand ? textOut(hand, scope.text) : undefined;
+  if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
+  return <View style={css ?? boxStyle(c)}><Nodes nodes={n.kids} text={text} /></View>;
+}
+
+/** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
+const SVG_PARTS: Record<string, unknown> = { path: Path, circle: Circle, rect: Rect, line: Line, polyline: Polyline, polygon: Polygon, g: G, ellipse: Ellipse };
+function Icon({ n }: { n: Extract<SNode, { t: 'el' }> }) {
+  const scope = useScope();
+  const m = matchCss('svg', classes(n), scope.chain);
+  if (m.hide || n.a?.['aria-hidden'] === 'false') return null;
+  const ink = (typeof scope.text.color === 'string' ? scope.text.color : color.ink) as string;
+  const a = n.a ?? {};
+  const w = typeof m.v.width === 'number' ? m.v.width : Number(a.width) || 20;
+  const h = typeof m.v.height === 'number' ? m.v.height : Number(a.height) || w;
+  const paint = (x: unknown) => (x === 'currentColor' ? ink : typeof x === 'string' ? x : undefined);
+  const draw = (k: SNode, i: number): ReactNode => {
+    if (k.t !== 'el') return null;
+    const P = SVG_PARTS[k.tag] as ((p: Record<string, unknown>) => ReactNode) | undefined;
+    if (!P) return null;
+    const { className: _c, ...rest } = (k.a ?? {}) as Record<string, unknown>;
+    const props: Record<string, unknown> = { ...rest, key: i };
+    if ('fill' in rest) props.fill = paint(rest.fill); if ('stroke' in rest) props.stroke = paint(rest.stroke);
+    return <P {...props}>{k.kids.map(draw)}</P>;
+  };
+  return (
+    <Svg width={w} height={h} viewBox={typeof a.viewBox === 'string' ? a.viewBox : `0 0 ${w} ${h}`} fill={paint(a.fill ?? 'none')} stroke={paint(a.stroke)} strokeWidth={a.strokeWidth as number | undefined}
+      strokeLinecap={a.strokeLinecap as 'round' | undefined} strokeLinejoin={a.strokeLinejoin as 'round' | undefined} style={[m.v as ViewStyle, { width: w, height: h }]}>
+      {n.kids.map(draw)}
+    </Svg>
+  );
+}
+
+/** A CSS grid of N columns: each child gets an equal share of the row, less the gaps (measured, as percentages and gaps do not add up in React Native). */
+function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode[] }) {
+  const [w, setW] = useState(0);
+  const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
+  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
+  const pad = (typeof flat.paddingLeft === 'number' ? flat.paddingLeft : 0) + (typeof flat.paddingRight === 'number' ? flat.paddingRight : 0);
+  const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) : undefined;
+  const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
+  return (
+    <View style={[style as ViewStyle, { flexDirection: 'row', flexWrap: 'wrap' }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {items.map((k, i) => {
+        const span = k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1;
+        return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%` }}><Nodes nodes={[k]} /></View>;
+      })}
+    </View>
+  );
 }
 
 /** The kit's boxes by class (web/src/styles: admin.css, portal.css). */
@@ -254,10 +346,10 @@ export function setSite(url: string | undefined | null) { if (url) SITE = url.re
 const siteOf = (_: ScreenCtx) => SITE;
 
 /** A link drawn as a block: a button when the kit says so, otherwise a pressable box (a tile, a card). */
-function LinkBlock({ href, kids, cls }: { href: string; kids: SNode[]; cls: string[] }) {
+function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls: string[]; css?: unknown }) {
   const ctx = useScreen();
   if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <Button label={textOf(kids)} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={cls.includes('btn--sm') ? s.smallBtn : undefined} />;
-  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [...boxStyle(cls), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
+  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
   cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
@@ -316,14 +408,19 @@ function Input({ n }: { n: SNode }) {
 }
 
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
-function HostButton({ n }: { n: SNode }) {
+function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {
   const ctx = useScreen();
   const f = useContext(FormCtx);
   const cls = classes(n);
   const label = textOf(n.t === 'el' ? n.kids : []);
   const href = n.t === 'el' ? n.a?.href : undefined;
-  if (typeof href === 'string') return <Button label={label} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={cls.includes('btn--sm') ? s.smallBtn : undefined} />;
-  return <Button label={label} variant={variantOf(cls)} disabled={!f} onPress={() => f?.submit()} style={cls.includes('btn--sm') ? s.smallBtn : undefined} />;
+  // the kit's button, in the colours and size the site's CSS gives it in this place (a ghost button on a dark card is white)
+  const v = m?.v ?? {}; const t = m?.t ?? {};
+  const look: ViewStyle = { ...(v.backgroundColor ? { backgroundColor: v.backgroundColor } : {}), ...(v.borderColor ? { borderColor: v.borderColor, borderWidth: typeof v.borderWidth === 'number' ? v.borderWidth : 1.5 } : {}) };
+  const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, even ? s.even : null, inRow && !even ? { alignSelf: 'flex-start' as const } : null];
+  const textStyle: TextStyle = { ...(t.color ? { color: t.color } : {}), ...(typeof t.fontSize === 'number' ? { fontSize: t.fontSize } : {}) };
+  if (typeof href === 'string') return <Button label={label} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
+  return <Button label={label} variant={variantOf(cls)} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
 }
 
 /** A client component with no native counterpart yet: its inner content if it has any, and the site for the rest. */
@@ -331,7 +428,7 @@ function Missing({ id, kids }: { id: string; kids?: SNode[] }) {
   const ctx = useScreen();
   if (kids?.length) return <Nodes nodes={kids} />;
   return (
-    <View style={s.missing} testID="screen-missing">
+    <View style={s.missing} testID="screen-missing" nativeID={`missing:${id}`}>
       <Small>{__DEV__ ? `No native part for ${id}.` : 'This part opens on carmacars.ca.'}</Small>
       <Button label="Open on carmacars.ca" variant="ghost" onPress={() => ctx.open(`web:${ctx.path}`)} style={s.smallBtn} />
     </View>
@@ -356,6 +453,8 @@ export function ScreenNodes({ nodes, ctx }: { nodes: SNode[]; ctx: ScreenCtx }) 
 export { Notice };
 
 const s = StyleSheet.create({
+  shrink: { flexShrink: 1, minWidth: 0 },
+  even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   link: { color: color.red, textDecorationLine: 'underline' },
   head: { marginBottom: space.sm },
   p: { marginBottom: space.sm },

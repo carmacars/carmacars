@@ -92,5 +92,9 @@ for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]
   for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'(\.[^']*web\/src\/[^']+)'/gm)) shared(path.resolve(path.dirname(f), m[1]), path.relative(APP, f));
 }
 
+// REQ-844: the app's portal pages wear the site's CSS (scripts/css-native.mjs); a changed style sheet needs the table made again
+try { execFileSync(process.execPath, [path.join(APP, 'scripts/css-native.mjs'), '--check'], { stdio: 'pipe' }); }
+catch (e) { problems.push(String(e.stderr || e.message).trim()); }
+
 if (problems.length) { console.error(`check-app: ${problems.length} problem(s)\n- ${problems.join('\n- ')}`); process.exit(1); }
 console.log(`check-app: ok (${cfg.name} ${cfg.version}, ${ID}, Expo SDK ${cfg.sdkVersion})`);
