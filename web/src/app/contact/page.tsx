@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { HEADS } from '@/features/site-pages/copy';
 import { Suspense } from 'react';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
@@ -29,7 +30,7 @@ export default async function Contact() {
   return (
     <div className="p-contact">
       <JsonLd graph={[breadcrumbLd(trail, '/contact'), businessLd(s, siteUrl(), { areas: bf.areas, price: bf.price })]} />
-      <PageHead trail={trail} h1="Talk to a person." lead={`Questions about a car, a booking or listing your own. ${t.reply}.`} />
+      <PageHead trail={trail} h1={HEADS.contact.h1} lead={`Questions about a car, a booking or listing your own. ${t.reply}.`} />
       <section className="section">
         <div className="wrap grid">
           <div className="c-5 stack-lg">

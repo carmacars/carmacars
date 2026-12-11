@@ -97,8 +97,11 @@ export function CostBlock({ sp, s, name }: { sp: Spec[]; s: { gas_cents: number;
 }
 
 /** A model's years: fuel use, powertrains and trims, each linking to its year page. */
-export function YearsTable({ years, current, caption }: { years: YearRow[]; current?: number; caption: string }) {
+export function YearsTable({ years, current, runs, caption }: { years: YearRow[]; current?: number | number[]; runs?: Array<{ last: number; years: number[] }>; caption: string }) {
   if (!years.length) return null;
+  const here = (y: number) => (Array.isArray(current) ? current.includes(y) : y === current);
+  // REQ-848: a year of a generation links to the generation's page (its newest year), where the older years answer 301
+  const href = (y: YearRow) => { const r = runs?.find((x) => x.years.includes(y.year)); return r && r.last !== y.year ? years.find((x) => x.year === r.last)?.path ?? y.path : y.path; };
   const use = (y: YearRow) => [y.l100_min !== null ? (y.l100_min === y.l100_max ? `${Number(y.l100_min).toFixed(1)} L/100 km` : `${Number(y.l100_min).toFixed(1)} to ${Number(y.l100_max).toFixed(1)} L/100 km`) : '',
     y.kwh100_min !== null ? `from ${Number(y.kwh100_min).toFixed(1)} kWh/100 km` : ''].filter(Boolean).join(', ') || 'Figures by trim';
   return (
@@ -106,8 +109,8 @@ export function YearsTable({ years, current, caption }: { years: YearRow[]; curr
       <table className="data" data-testid="vp-years"><caption className="vh">{caption}</caption>
         <thead><tr><th scope="col">Year</th><th scope="col">Combined use</th><th scope="col">Powertrains</th><th scope="col">Canadian trims</th></tr></thead>
         <tbody>{years.map((y) => (
-          <tr key={y.year} aria-current={y.year === current ? 'page' : undefined}>
-            <th scope="row">{y.year === current ? <b>{y.year}</b> : <Link prefetch={false} className="link" href={y.path}>{y.year}</Link>}</th>
+          <tr key={y.year} aria-current={here(y.year) ? 'page' : undefined}>
+            <th scope="row">{here(y.year) ? <b>{y.year}</b> : <Link prefetch={false} className="link" href={href(y)}>{y.year}</Link>}</th>
             <td data-label="Combined use">{use(y)}</td><td data-label="Powertrains">{y.powertrains || ''}{y.fuels.length ? ` (${y.fuels.map((f) => fuelWord(f).toLowerCase()).join(', ')})` : ''}</td>
             <td data-label="Canadian trims">{y.trims.length ? y.trims.map((t) => t.name).join(', ') : ''}</td>
           </tr>))}</tbody>
