@@ -31,6 +31,25 @@ export type TrimPage = Base & { level: 'trim'; model: Named & { vclass: string |
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** REQ-843 (migration 6300): a run of consecutive model years with the same powertrains and trims. Its newest year is its page. */
+export type Generation = { first: number; last: number; years: number[] };
+/** A model's runs (one cheap read per request); a failed read means no grouping. */
+export const generations = cache(async (make: string, model: string): Promise<Generation[]> => {
+  if (!ok(make, model)) return [];
+  try { return (((await rpc('vehicle_generations', { p_make: make, p_model: model })) ?? []) as unknown as Generation[]); } catch { return []; }
+});
+/** The run a model year belongs to, or null (no data, or a year of its own). */
+export async function generationOf(make: string, model: string, year: number): Promise<Generation | null> {
+  return (await generations(make, model)).find((g) => g.years.includes(year)) ?? null;
+}
+/** An older year of a run, or its trim, place or colour page, answers 301 with the same page of the run's newest year.
+ *  base: the tree ('/cars', '/buy', '/t/<term>'); tail: the segments after the year. */
+export async function toGeneration(base: string, make: string, model: string, year: string, tail: string[]): Promise<void> {
+  if (!ok(make, model) || !/^(19|20)\d\d$/.test(year)) return;
+  const g = await generationOf(make, model, Number(year));
+  if (g && g.last !== Number(year)) permanentRedirect([base, make, model, String(g.last), ...tail].join('/'));
+}
+
 /** 2000 (demand steering): the popular cars' ids, once a request; a failed read steers nothing. */
 export const popularIds = cache(async (): Promise<string[]> => {
   try { return (((await rpc('fleet_popular_ids', {})) ?? []) as unknown as string[]); } catch { return []; }

@@ -4,7 +4,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
 import { fill, getClasses, getTokens, siteUrl } from '@/lib/site';
 import { descriptionOptions, dimsFor, fit, fuelWord, list, ptName, rentalFaq, specs, titleOptions, trimDiffs, ratingRange, ratingText, yearChanges, priceBasis, dollars } from './content';
-import { type MakePage, type ModelPage, type TrimPage, type YearPage, tiers as getTiers, vehicleMeta } from './data';
+import { type MakePage, type ModelPage, type TrimPage, type YearPage, tiers as getTiers, vehicleMeta, generationOf, generations, type Generation } from './data';
 import { StatsBlock, TierLinks, vehicleProps } from './deep';
 import { CostBlock, InventoryBlock, productLd, Questions, SimilarModels, SpecsTable, standIn, VehicleHead, YearsTable, fromPrice } from './parts';
 import { chooseText, writeKit } from '@/features/kit';
@@ -22,6 +22,8 @@ import '@/styles/vehicles.css';
 
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((c) => [c.code, c.label]));
 const lower = (s: string | null) => (s ?? '').toLowerCase();
+/** REQ-843: "2019-2021" for a generation of several model years, else the year. */
+const yearLabel = (g: Generation | null, year: number) => (g && g.first !== g.last ? `${g.first}-${g.last}` : String(year));
 /** The writing kit's text for a vehicle page (docs/changes/2026-10-24-writing-kit.md): written text first, else the kit's. */
 function Kit({ p, sp, dims, t }: { p: VehicleRead & { written?: Parameters<typeof chooseText>[0] }; sp: Spec[]; dims?: ReturnType<typeof dimsFor>; t: Record<string, string> }) {
   const x = chooseText(p.written, writeKit(vehicleKit(vehicleInput(p, { sp, dims }), t)));
@@ -119,7 +121,7 @@ export async function ModelView({ p }: { p: ModelPage }) {
       <div className="wrap vp-body">
         {p.years.length > 0 && <section className="vp-sec" aria-labelledby="h-years">
           <h2 className="d3" id="h-years">Every {name} year</h2>
-          <YearsTable years={p.years} caption={`${name} model years`} />
+          <YearsTable years={p.years} runs={await generations(p.make.slug, p.model.slug)} caption={`${name} model years`} />
           <p className="xs muted">{EPA_NOTE}</p>
         </section>}
         <Kit p={p} sp={[]} t={t} />
@@ -136,22 +138,27 @@ export async function ModelView({ p }: { p: ModelPage }) {
 
 // ---------------------------------------------------------------- year
 export async function yearMeta(p: YearPage): Promise<Metadata> {
-  const [t, photo] = await Promise.all([getTokens(), stockPhoto(p.make.slug, p.model.slug, p.year)]);
+  const [t, photo, g] = await Promise.all([getTokens(), stockPhoto(p.make.slug, p.model.slug, p.year), generationOf(p.make.slug, p.model.slug, p.year)]);
   const sp = specs(p.variants, p.settings);
-  return vehicleMeta({ title: fit(titleOptions({ make: p.make.name, model: p.model.name, year: p.year }), (x) => fill(x, t), 70), path: p.path, indexable: p.indexable, canonical: p.canonical, photo,
-    description: fit(descriptionOptions({ make: p.make.name, model: p.model.name, year: p.year, use: ratingRange(sp), trims: p.trims.map((x) => x.name), cars: p.inventory.exact.length }), (x) => fill(x, t), 170, 70),
-    image: standIn({ path: p.path, group: p.body_group, vclass: p.vclass, model: p.model.name }), imageAlt: `${p.year} ${p.make.name} ${p.model.name} studio image` });
+  const label = yearLabel(g, p.year);
+  return vehicleMeta({ title: fit(titleOptions({ make: p.make.name, model: p.model.name, year: label }), (x) => fill(x, t), 70), path: p.path, indexable: p.indexable, canonical: p.canonical, photo,
+    description: fit(descriptionOptions({ make: p.make.name, model: p.model.name, year: label, use: ratingRange(sp), trims: p.trims.map((x) => x.name), cars: p.inventory.exact.length }), (x) => fill(x, t), 170, 70),
+    image: standIn({ path: p.path, group: p.body_group, vclass: p.vclass, model: p.model.name }), imageAlt: `${label} ${p.make.name} ${p.model.name} studio image` });
 }
 
 export async function YearView({ p }: { p: YearPage }) {
-  const [t, labels, photo] = await Promise.all([getTokens(), labelsOf(), stockPhoto(p.make.slug, p.model.slug, p.year)]);
-  const name = `${p.year} ${p.make.name} ${p.model.name}`;
+  const [t, labels, photo, runs] = await Promise.all([getTokens(), labelsOf(), stockPhoto(p.make.slug, p.model.slug, p.year), generations(p.make.slug, p.model.slug)]);
+  // REQ-843: the page of a generation (the run's newest year) names every year of the run
+  const g = runs.find((r) => r.years.includes(p.year)) ?? null;
+  const label = yearLabel(g, p.year);
+  const inRun = g && g.years.length > 1 ? g.years : null;
+  const name = `${label} ${p.make.name} ${p.model.name}`;
   const modelPath = `/cars/${p.make.slug}/${p.model.slug}`;
-  const trail: Trail = [['Home', '/'], ['Fleet', '/cars'], [p.make.name, `/cars/${p.make.slug}`], [p.model.name, modelPath], [String(p.year)]];
+  const trail: Trail = [['Home', '/'], ['Fleet', '/cars'], [p.make.name, `/cars/${p.make.slug}`], [p.model.name, modelPath], [label]];
   const img = standIn({ path: p.path, group: p.body_group, vclass: p.vclass, model: p.model.name });
   const sp = specs(p.variants, p.settings);
   const prevSp = p.prev ? specs(p.prev.variants, p.settings) : [];
-  const changes = yearChanges({ year: p.year, cur: sp, prevYear: p.prev?.year ?? null, prev: prevSp, curTrims: p.trims.map((x) => x.name), prevTrims: p.prev?.trims ?? [] });
+  const changes = yearChanges({ year: p.year, cur: sp, prevYear: inRun && p.prev && inRun.includes(p.prev.year) ? null : p.prev?.year ?? null, prev: prevSp, curTrims: p.trims.map((x) => x.name), prevTrims: p.prev?.trims ?? [] });
   const cheapest = sp.filter((x) => x.cost100 !== null)[0];
   const lead = `${sp.length ? `The ${name} came with ${sp.length === 1 ? `one powertrain, the ${ptName(sp[0]!)}` : `${sp.length} powertrains`}, rated ${ratingRange(sp)} combined.` : `The ${name}.`}${p.trims.length ? ` In Canada it was sold as the ${list(p.trims.map((x) => x.name))}.` : ''}${p.vclass ? ` EPA class: ${lower(p.vclass)}.` : ''}`;
   const seats = p.inventory.exact.find((c) => c.seats)?.seats ?? null;
@@ -168,6 +175,11 @@ export async function YearView({ p }: { p: YearPage }) {
       <VehicleHead trail={trail} h1={`Rent a ${name} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
         facts={[['Powertrains', String(sp.length || '')], ['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''], ['Trims', String(p.trims.length || '')], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
       <div className="wrap vp-body">
+        {inRun && <section className="vp-sec" aria-labelledby="h-gen" data-testid="vp-generation">
+          <h2 className="d3" id="h-gen">{p.make.name} {p.model.name} {inRun[0]} to {inRun[inRun.length - 1]}: one generation</h2>
+          <p>The {inRun.join(', ').replace(/, (\d+)$/, ' and $1')} {p.model.name} share the same engines, drive and fuel ratings and the same Canadian trims, so this one page covers all {inRun.length} model years.</p>
+          <YearsTable years={p.other_years.filter((y) => inRun.includes(y.year))} current={inRun} runs={runs} caption={`${p.make.name} ${p.model.name} ${label} model years`} />
+        </section>}
         <section className="vp-sec" aria-labelledby="h-specs">
           <h2 className="d3" id="h-specs">{name} specs</h2>
           <SpecsTable sp={sp} seats={seats} caption={`${name} powertrains`} />
@@ -177,7 +189,7 @@ export async function YearView({ p }: { p: YearPage }) {
         <DepthSections d={depth} look="vehicle" />
         <SiteReviews look="vehicle" />
         {p.trims.length > 0 && <section className="vp-sec" aria-labelledby="h-trims">
-          <h2 className="d3" id="h-trims">{p.year} {p.model.name} trims in Canada</h2>
+          <h2 className="d3" id="h-trims">{label} {p.model.name} trims in Canada</h2>
           <ul className="hub-grid" data-testid="vp-trims">{p.trims.map((x) => { const s1 = specs(p.variants, p.settings, x.variant_ids); return (
             <li key={x.slug}><Link prefetch={false} className="hub-card" href={x.path}><h3>{x.name}</h3><p>{s1.length ? `${list([...new Set(s1.map((y) => y.engine))])}, ${ratingRange(s1)}` : 'Figures by trim'}</p></Link></li>); })}</ul>
         </section>}
@@ -187,7 +199,7 @@ export async function YearView({ p }: { p: YearPage }) {
         </section>}
         <section className="vp-sec" aria-labelledby="h-years">
           <h2 className="d3" id="h-years">Other {p.make.name} {p.model.name} years</h2>
-          <YearsTable years={p.other_years} current={p.year} caption={`${p.make.name} ${p.model.name} model years`} />
+          <YearsTable years={p.other_years} current={inRun ?? p.year} runs={runs} caption={`${p.make.name} ${p.model.name} model years`} />
           <p className="xs muted">{EPA_NOTE}</p>
         </section>
         <p className="small"><Link prefetch={false} className="link" href={`/buy${p.path.slice(5)}`}>Buying a {name}? Specs, recalls and what to check</Link></p>

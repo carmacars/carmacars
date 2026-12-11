@@ -132,14 +132,14 @@ export function priceBasis(x: Pick<Spec, 'fuel'>, s: Pick<Settings, 'gas_cents' 
 
 /** Unique titles and descriptions: every page's own name and numbers, longest first; the page takes the first that fits
  *  (titles 70 characters, descriptions 70 to 170, after the tokens are filled). The brand and city come from tokens. */
-export function titleOptions(o: { make: string; model?: string; year?: number; trim?: string }): string[] {
+export function titleOptions(o: { make: string; model?: string; year?: number | string; trim?: string }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
   if (!o.model) return [`${o.make} rentals in {{city}}: models, years and fuel use | {{brand}}`, `${o.make} rentals in {{city}}: models and fuel use | {{brand}}`, `${o.make} rentals in {{city}} | {{brand}}`];
   return [`Rent a ${name} in {{city}} | {{brand}}`, `${name} rental in {{city}} | {{brand}}`, `${name} in {{city}} | {{brand}}`, `${name} | {{brand}}`];
 }
 export const titleFor = (o: Parameters<typeof titleOptions>[0]) => titleOptions(o)[0]!;
 
-export function descriptionOptions(o: { make: string; model?: string; year?: number; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; trims?: string[] }): string[] {
+export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; trims?: string[] }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
   const have = o.cars > 0 ? `${o.cars} available to rent now` : 'request one, or rent a similar car now';
   const haveShort = o.cars > 0 ? `${o.cars} to rent now` : 'request one';
