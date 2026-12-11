@@ -60,4 +60,5 @@ export interface RenterResponses {
   'renter.report': ReportView; 'renter.checkinVisit': CheckinVisitView; 'renter.addonPay': AddonPayView;
   'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string };
   'renter.tipAdd': { url?: string; amount_cents?: number; method?: string }; 'renter.walkGot': import('../walkthrough/model.ts').Walk; 'renter.etransfer': { report_number: string };
+  'renter.requestNote': Array<{ id: string; at: string; body: string }>;
 }

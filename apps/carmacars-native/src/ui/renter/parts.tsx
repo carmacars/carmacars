@@ -48,6 +48,25 @@ export function Timer({ until, label }: { until: string; label: string }) {
   );
 }
 
+/** The pickup countdown (the site's PickupCountdown): days, hours, minutes and seconds, then "It's pickup time". */
+export function PickupCountdown({ until, place }: { until: string; place: string | null }) {
+  const [left, setLeft] = useState(new Date(until).getTime() - Date.now());
+  useEffect(() => { const t = setInterval(() => setLeft(new Date(until).getTime() - Date.now()), 1000); return () => clearInterval(t); }, [until]);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const sec = Math.max(0, Math.floor(left / 1000));
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+  return (
+    <View style={s.now} testID="pickup-countdown" accessibilityLabel={left <= 0 ? 'It’s pickup time' : `Pickup in ${d} days ${h} hours ${m} minutes`}>
+      <Text style={type.eyebrow}>{left <= 0 ? 'It’s pickup time' : 'Pickup in'}</Text>
+      {left > 0 ? <Row style={{ marginTop: space.sm, gap: space.sm }}>
+        {([[String(d), d === 1 ? 'day' : 'days'], [two(h), 'hours'], [two(m), 'min'], [two(x), 'sec']] as Array<[string, string]>).map(([v, w]) => (
+          <View key={w} style={s.cd}><Text style={[type.h2, { color: color.white, fontVariant: ['tabular-nums'] }]}>{v}</Text><Text style={[type.small, { color: color.line }]}>{w}</Text></View>))}
+      </Row> : null}
+      {place ? <Text style={[type.body, { color: color.line, marginTop: space.sm }]}>{place}</Text> : null}
+    </View>
+  );
+}
+
 /** The header of a step page: the car's thumbnail, the kicker, the title, the car and the dates. */
 export function StepHead({ kicker, title, meta, photo }: { kicker?: string; title: string; meta?: string; photo?: { url: string; alt: string } | null }) {
   return (
@@ -224,6 +243,7 @@ export function Docs({ list, accent }: { list: DocRow[]; accent?: boolean }) {
 const s = StyleSheet.create({
   thumb: { width: 72, height: 54, borderRadius: radius.md, backgroundColor: color.field },
   timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },
+  cd: { flex: 1, alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.ink },
   now: { backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
   track: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: space.md },
   node: { flex: 1, alignItems: 'center', gap: 4, minHeight: 48 },

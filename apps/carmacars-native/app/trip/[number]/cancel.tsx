@@ -6,24 +6,10 @@ import { font, type } from '@/theme';
 import { Busy, Button, Failed, Field, Notice, P, Screen, Small } from '@/ui/kit';
 import { Dl, Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
+import { Withdraw } from '@/ui/renter/forms';
 
 // Cancel (the site's /account/bookings/[number]/cancel): the times, the rule and the refund from
 // public.my_cancellation_preview, then type the booking number to confirm. Before confirmation a request is withdrawn.
-export function Withdraw({ number, onDone }: { number: string; onDone: () => void }) {
-  const { api } = useApp();
-  const [sure, setSure] = useState(false);
-  const a = useAct();
-  if (!sure) return <Button label="Withdraw request" variant="ghost" onPress={() => setSure(true)} testID="withdraw" />;
-  return (
-    <Notice>
-      <P>Withdraw this request? No money has moved, so nothing is refunded or charged.</P>
-      {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
-      <Button label={a.busy ? 'Withdrawing' : 'Yes, withdraw'} busy={!!a.busy} onPress={() => void a.act('w', () => api.call('renter.withdraw', { params: { number } })).then((r) => { if (r.ok) { forgetTrip(); onDone(); } })} />
-      <Button label="Keep it" variant="ghost" onPress={() => setSure(false)} />
-    </Notice>
-  );
-}
-
 export default function Cancel() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const { api } = useApp();

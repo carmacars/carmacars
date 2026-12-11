@@ -155,3 +155,16 @@ test('signing: one step at a time, in the order the site asks, and the code only
   assert.deepEqual(progress(view({ code_required: true, verified: true })), { done: 1, total: 8 });
   assert.equal(initialsOf(' rita marie  renter '), 'RMR');
 });
+
+// REQ-844: every booking page of the site opens its own screen; Sign and pay is one screen that links to the signing
+test('links: the booking pages open their native screens, messages with the ask prefill', () => {
+  const at = (u: string) => targetFor(u);
+  assert.deepEqual(at('/account/bookings/cc-1042/offer'), { kind: 'screen', href: '/trip/CC-1042/offer' });
+  assert.deepEqual(at('/account/bookings/CC-1042/addons/pay'), { kind: 'screen', href: '/trip/CC-1042/addons-pay' });
+  assert.deepEqual(at('/account/bookings/CC-1042/checkout'), { kind: 'screen', href: '/trip/CC-1042/pay' });
+  assert.deepEqual(at('/account/bookings/CC-1042/returned'), { kind: 'screen', href: '/trip/CC-1042/checkout' });
+  assert.deepEqual(at('/account/bookings/CC-1042/check-in'), { kind: 'screen', href: '/trip/CC-1042/check-in' });
+  assert.deepEqual(at('/account/bookings/CC-1042?ask=driver#messages'), { kind: 'screen', href: '/trip/CC-1042/chat?ask=driver' });
+  assert.deepEqual(at('/account/bookings/CC-1042#documents'), { kind: 'screen', href: '/trip/CC-1042' });
+  assert.deepEqual(at('/account'), { kind: 'screen', href: '/trips' });
+});
