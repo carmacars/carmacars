@@ -42,7 +42,7 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'renters', label: 'Renters', tabs: [{ href: '/admin/renters?tab=renters', label: 'Renters' }, { href: '/admin/unanswered', label: 'Unanswered' }] },
   // REQ-152: every lead in one group (All leads with its Lead type chips, the renter leads of the offers, forms and the game),
   // with the people who work them: the Sales team's numbers, the lead generators (5134), the flagged calls and texts (5137)
-  { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/inbox', label: 'Inbox' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
+  { key: 'leads', label: 'Leads', tabs: [{ href: '/admin/sales-leads', label: 'All leads' }, { href: '/admin/renters?tab=leads', label: 'Renter leads' },
     { href: '/admin/sales-leads?tab=team', label: 'Sales team' }, { href: '/admin/lead-generators', label: 'Lead generators' }, { href: '/admin/call-flags', label: 'Call flags' }] },
   { key: 'vehicles', label: 'Vehicles', tabs: [
     { href: '/admin/vehicles', label: 'All cars' }, { href: '/admin/vehicles/tracking', label: 'Fleet tracking' },
@@ -124,7 +124,7 @@ export const STAFF_HUBS: Hub[] = [
   { key: 'requests', label: 'Requests and offers', tabs: [{ href: '/staff/requests', label: 'Requests and offers', fns: 'cs sales' }, { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'cs sales' }] },
   // REQ-152: every lead in one group; the renter leads (expired offers, contacts typed in forms, the game) were a "Leads" tab of Renters
   { key: 'leads', label: 'Leads', tabs: [{ href: '/staff/sales-leads', label: 'All leads', fns: 'cs sales' }, { href: '/staff/sales-leads?mine=1', label: 'Mine', fns: 'cs sales' }, { href: '/staff/game-leads', label: 'Renter leads', fns: 'cs sales' }] },
-  { key: 'renters', label: 'Renters', tabs: [{ href: '/staff/messages', label: 'Messages', fns: 'cs' }, { href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' }] },
+  { key: 'renters', label: 'Renters', tabs: [{ href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' }] },
   { key: 'owners', label: 'Owners', tabs: [{ href: '/staff/owners', label: 'Owners', fns: 'cs fleet' },
     // REQ-152 (Nov 28): Leads and Owner and buyer leads showed the leads of Leads > All leads again: they redirect there
     { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs sales fleet growth' },
@@ -231,7 +231,7 @@ export const ADMIN_SECTIONS: Section[] = [
 // functions like tabs do; a person sees only their items. At most five items a role (r27 consolidation).
 const OFFICE = 'cs fleet finance sales';
 export const STAFF_SECTIONS: Section[] = [
-  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: `${OFFICE} growth` }, { href: '/staff/inbox', label: 'Inbox', fns: OFFICE }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }, { href: '/staff/agents', label: 'Ask an agent', fns: OFFICE }] },
+  { key: 'todo', label: 'To do', items: [{ href: '/staff', label: 'To do', fns: `${OFFICE} growth` }, { href: '/staff/messages', label: 'Messages', fns: `${OFFICE} growth` }, { href: '/staff/today', label: 'Today at a glance', fns: OFFICE }, { href: '/staff/agents', label: 'Ask an agent', fns: OFFICE }] },
   // REQ-152 (Nov 28): a role's section is its menu group (staff/nav.ts): every page of the role in at most seven links, by
   // the day's work, no "More" link and no page listed twice
   { key: 'cs', label: 'Customer service', items: ['requests', { href: '/staff/visitors', label: 'Visitors', fns: 'cs' }, 'renters', 'leads', 'owners', 'listings', 'visits'] },

@@ -8,7 +8,7 @@ import '@/components/portal-ui/portal-ui.css';
 import '@/styles/portal-revamp.css';
 import '@/styles/ui-kit.css';
 import { rpc } from '@/lib/db/repo';
-import { OwnerNav } from '@/features/owner/OwnerNav';
+import { OwnerMore, OwnerNav } from '@/features/owner/OwnerNav';
 import { currentUser } from '@/server/portal/data';
 import { DataCheckModal } from '@/features/data-checks/DataCheckModal';
 import { dataChecks } from '@/server/data-checks';
@@ -36,21 +36,23 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
   // the refusal page of someone who is not an owner: no owner frame (its menu, alerts, live reads and their server
   // actions are not theirs; an action there with a stray view-as cookie was sent to Read only)
   if (at && /^\/owner\/not-an-owner\/?$/.test(at.path)) return <div className="pt pt--lux"><div className="wrap pt__body">{children}</div></div>;
-  const [unread, partner, live] = await Promise.all([
+  const [unread, partner, live, messages] = await Promise.all([
     rpc('my_unread_count', {}, { role: 'authenticated', userId: user.id }).then(Number).catch(() => 0),
     rpc('partner_agreement_state', { p_by: user.id }, { role: 'service_role' }).then((r) => !!r).catch(() => false),
     // r41: live updates (server/live.ts): the owner's own bookings and alerts
-    liveTokens(user.id, ['me', 'owner'])
+    liveTokens(user.id, ['me', 'owner']),
+    // REQ-982: the owner's unread messages from CarmaCars (the Messages link's number)
+    rpc('server_msg_owner' as never, { p_user: user.id, p_call: 'unread', p: {} } as never, { role: 'service_role' }).then((r) => Number((r as { n?: number } | null)?.n) || 0).catch(() => 0)
   ]);
   return (
     <div className="pt pt--lux pt--rv">
       <div className="wrap pt__top">
         <div className="pt__hello">
           <p className="small muted">{partner ? 'Partner portal' : 'Owner portal'} · <b data-testid="account-email">{user.email}</b></p>
-          <span className="gd-frame-links"><AccountMenu><WhatsNew portal={partner ? 'partner' : 'owner'} userId={user.id} /><GuideMe portal="owner" /><SignOutOrExit /></AccountMenu></span>
+          <span className="gd-frame-links"><AccountMenu><OwnerMore unread={unread || 0} partner={partner} /><WhatsNew portal={partner ? 'partner' : 'owner'} userId={user.id} /><GuideMe portal="owner" /><SignOutOrExit /></AccountMenu></span>
         </div>
         <PortalSwitch current="owner" />
-        <OwnerNav unread={unread || 0} partner={partner} />
+        <OwnerNav unread={unread || 0} messages={messages} partner={partner} />
         <GuideBanner portal="owner" userId={user.id} /><StuckHelp portal="owner" />
         <PushInvite portal="owner" home="/owner" userId={user.id} />
         <LocationSharer />

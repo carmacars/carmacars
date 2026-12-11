@@ -46,7 +46,6 @@ export const ADMIN_MOVED: Record<string, [string, string, Record<string, string>
   '/admin/reconciliation': ['/admin/money', 'reconciliation'],
   '/admin/audit': ['/admin/logs', 'changes', { changes: 'changes', access: 'access' }],
   '/admin/leads': ['/admin/renters', 'leads'],
-  '/admin/messages': ['/admin/logs', 'emails', { outbox: 'emails', suppressions: 'blocked' }],
   '/admin/payments': ['/admin/money', 'day'],
   '/admin/payouts': ['/admin/owner-money', 'payouts'],
   '/admin/statements': ['/admin/owner-money', 'statements'],
