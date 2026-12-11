@@ -124,7 +124,7 @@ export const STAFF_HUBS: Hub[] = [
   { key: 'requests', label: 'Requests and offers', tabs: [{ href: '/staff/requests', label: 'Requests and offers', fns: 'cs sales' }, { href: '/staff/chauffeur', label: 'Chauffeur', fns: 'cs sales' }] },
   // REQ-152: every lead in one group; the renter leads (expired offers, contacts typed in forms, the game) were a "Leads" tab of Renters
   { key: 'leads', label: 'Leads', tabs: [{ href: '/staff/sales-leads', label: 'All leads', fns: 'cs sales' }, { href: '/staff/sales-leads?mine=1', label: 'Mine', fns: 'cs sales' }, { href: '/staff/game-leads', label: 'Renter leads', fns: 'cs sales' }] },
-  { key: 'renters', label: 'Renters', tabs: [{ href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/comms-unmatched', label: 'Unmatched', fns: 'cs sales fleet' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' }] },
+  { key: 'renters', label: 'Renters', tabs: [{ href: '/staff/unanswered', label: 'Unanswered', fns: 'cs' }, { href: '/staff/comms-unmatched', label: 'Unmatched', fns: 'cs' }, { href: '/staff/review-requests', label: 'Review requests', fns: 'cs' }] },
   { key: 'owners', label: 'Owners', tabs: [{ href: '/staff/owners', label: 'Owners', fns: 'cs fleet' },
     // REQ-152 (Nov 28): Leads and Owner and buyer leads showed the leads of Leads > All leads again: they redirect there
     { href: '/staff/owner-pipeline', label: 'Owner pipeline', fns: 'cs sales fleet growth' },
