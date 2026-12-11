@@ -995,8 +995,12 @@ jobs:
       # r39 (2400): the site checks itself (web/scripts/verify-live.mjs --selfqa, no browser, under three minutes): a 5xx or Error 1101
       # on a key public page or the sign-in page fails the deploy; listing photo and SEO problems are warnings, saved for the Admins
       # with the staff alert site_selfqa (server_site_selfqa, with the database's own findings)
-      - name: Self-check of the live site (fails on a 5xx or Error 1101; warnings to the Admins)
+      # REQ-857 (Abbas Dec 11 "Deploy failed just now"): this runs against the OLD site, before deploy-vps ships the new build, so
+      # a cold cache or a slow page there is not a bad release. It still saves its findings and alerts the Admins, but it no
+      # longer fails the deploy step. The check that gates the release runs after the website deploy (deploy-vps.yml).
+      - name: Self-check of the live site (before the website deploy, warns the Admins and does not fail)
         if: inputs.environment == 'production'
+        continue-on-error: true
         working-directory: web
         timeout-minutes: 4
         env:
