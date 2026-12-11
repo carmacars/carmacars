@@ -389,7 +389,7 @@ export const SHIRT_SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const;
 
 /** The game card in Rewards (5151; shared by the renter, owner and staff Rewards). */
 export const GAME = {
-  eyebrow: 'Today\'s game',
+  eyebrow: "Today's game",
   title: 'Play for Rewards points',
   points: 'points',
   saved: 'points saved',
