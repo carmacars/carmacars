@@ -97,7 +97,7 @@ Count: 512 web pages, 225 with a native screen.
 | /link-expired | /auth/link-expired | native |
 | /list-your-car | /info/list-your-car | native, checked at 375 px |
 | /makes | /p/makes | native |
-| /meet/[token] | /link/meet/[token] | native; Join the call opens the site
+| /meet/[token] | /link/meet/[token] | native; Join the call opens the site |
 | /my-request | /my-request | native, checked at 375 px |
 | /notes | /p/notes | native |
 | /notes/[slug] | /p/notes/[slug] | native |
