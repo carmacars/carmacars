@@ -19,7 +19,10 @@ const here = (f: string) => path.join(__dirname, f);
 const iosFirebase = existsSync(here('GoogleService-Info.plist')) ? './GoogleService-Info.plist' : undefined;
 const androidFirebase = existsSync(here('google-services.json')) ? './google-services.json' : undefined;
 // the pages the app shows natively; any other page of the site opens in the in-app browser
-const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app', '/sign-in'];
+// REQ-844 slice 1: the links an email or a text sends a renter, signer, applicant or guest open the native screen too
+const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app', '/sign-in', '/book', '/my-request', '/saved', '/auth/callback', '/update-password',
+  '/reset-password', '/link-expired', '/two-step', '/verify', '/careers/book', '/careers/interview', '/careers/sales-yes', '/call/i', '/pay/', '/review/', '/returned/',
+  '/sign/', '/gift-cards/card', '/meet/', '/unsubscribe'];
 // the phone's location questions (store review reads these): what it is for, and never off duty
 const LOC_IN_USE = 'CarmaCars uses your location to clock staff in and out at the car, to record where an agreement was signed, and to show you on the team\'s live map only while you are on shift or on a job, or around your pickup or return.';
 const LOC_ALWAYS = 'CarmaCars staff keep sharing their location with the team\'s live map while on shift or on an active job, also with the app closed. It is never taken off duty, and you can turn it off in Profile, Location on the live map.';
