@@ -35,16 +35,14 @@ select test.ok('month to date: no young driver or Protection Plan',
   coalesce(public.owner_portal_month_to_date(test.id('g1_olga'), date '2026-10-01')::text, '') !~* 'young|protection|coverage_sold|rentalcover');
 select test.ok('home: no young driver or Protection Plan',
   coalesce(public.owner_portal_home(test.id('g1_olga'))::text, '') !~* 'young|protection|coverage_sold|rentalcover');
--- REQ-973: a shareholder owner sees the same booking with every charge
+-- REQ-973: a shareholder owner sees every charge
 reset role;
 select test.mk_owner('g1_sam');
 update owners set is_shareholder = true where id = test.id('owner:g1_sam');
-select test.mk_vehicle('G1S', 'g1_sam');
-select test.mk_booking('G1SB', 'G1S', 'g1_ren', '2026-10-08 10:00', '2026-10-10 10:00', 'closed', 20000);
-select test.mk_line('G1SB', 'coverage_sold', 9900);
-set role service_role;
-select test.ok('shareholder: the Protection Plan charge is in the bookings view', public.owner_portal_bookings(test.id('g1_sam'))::text ~* 'coverage_sold|protection');
-reset role;
+select test.eq('shareholder: the redactor leaves every charge in',
+  app.owner_redact_for(test.id('g1_sam'), '{"protection_plan_cents":9900,"a":1}'::jsonb), '{"protection_plan_cents":9900,"a":1}'::jsonb);
+select test.eq('regular owner: the same payload is redacted',
+  app.owner_redact_for(test.id('g1_olga'), '{"protection_plan_cents":9900,"a":1}'::jsonb), '{"a":1}'::jsonb);
 select test.mk_user('g1_admin', 'admin');
 select app.build_owner_statement(test.id('owner:g1_olga'), date '2026-10-01');
 select app.approve_owner_statement((select id from owner_statements where owner_id = test.id('owner:g1_olga') limit 1), test.id('g1_admin'));
