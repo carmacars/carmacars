@@ -117,7 +117,7 @@
 @keyframes car-drive-floor { 0%, 14% { opacity: 1; } 60%, 100% { opacity: 0; } }
 
 /* Save and Compare on a card, the lists bar and the compare table (REQ-658, src/features/car-lists) */
-.car-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.car-actions { position: relative; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .car-actions__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--grey-200); border-radius: var(--ui-r-pill); background: var(--white); color: var(--black); font: inherit; font-weight: 600; cursor: pointer; }
 .on-dark .car-actions__btn { background: transparent; color: var(--white); border-color: var(--grey-700); }
 .on-dark .car-actions__btn[aria-pressed="true"] { border-color: var(--white); }
