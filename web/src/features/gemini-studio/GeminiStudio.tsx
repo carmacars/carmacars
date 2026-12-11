@@ -29,6 +29,28 @@ async function copyImage(s: StudioSource): Promise<void> {
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }
 
+/** REQ-841: every source of a view in one labelled picture ("Image 1" to "Image 6", the words' numbering): one copy and one paste in Gemini, not six. */
+async function copyAll(list: StudioSource[]): Promise<void> {
+  const bmps = await Promise.all(list.map(async (s) => {
+    const r = await fetch(srcUrl(s), { cache: 'no-store' });
+    if (!r.ok) throw new Error(`the image could not be read (${r.status})`);
+    return createImageBitmap(await r.blob());
+  }));
+  const cols = bmps.length > 4 ? 3 : 2, W = 768, H = 576, T = 56;
+  const c = document.createElement('canvas');
+  c.width = cols * W; c.height = Math.ceil(bmps.length / cols) * H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  bmps.forEach((b, i) => {
+    const x = (i % cols) * W, y = Math.floor(i / cols) * H, k = Math.min((W - 8) / b.width, (H - T - 4) / b.height);
+    g.drawImage(b, x + (W - b.width * k) / 2, y + T + (H - T - 4 - b.height * k) / 2, b.width * k, b.height * k);
+    g.fillStyle = '#000'; g.font = 'bold 44px sans-serif'; g.fillText(`Image ${i + 1}`, x + 12, y + 44);
+    g.strokeStyle = '#999'; g.lineWidth = 4; g.strokeRect(x + 2, y + 2, W - 4, H - 4);
+  });
+  const png = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('the image could not be copied'))), 'image/png'));
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+}
+
 function View({ it, onDone }: { it: Job; onDone: () => void }) {
   const [st, setSt] = useState<State>({ kind: 'idle', text: '' });
   const [preview, setPreview] = useState<string | null>(null);
@@ -50,6 +72,10 @@ function View({ it, onDone }: { it: Job; onDone: () => void }) {
     <li className="gs-view" data-testid={it.testId}>
       <div className="gs-view__head"><strong>{it.label}</strong>{it.refused ? <span className="gs-note">Last paste refused: {it.refused}</span> : null}</div>
       <div className="gs-actions">
+        <button type="button" className="btn btn--sm" data-testid="gs-copy-all"
+          onClick={() => copyAll(it.sources).then(() => say('idle', 'All images copied as one picture. Paste it into Gemini, then paste the words.'), (e: unknown) => say('error', `Not copied: ${e instanceof Error ? e.message : 'error'}`))}>
+          Copy all images in one picture
+        </button>
         {it.sources.map((s) => (
           <button key={s.path} type="button" className="btn btn--ghost btn--sm" data-testid="gs-copy-image"
             onClick={() => copyImage(s).then(() => say('idle', `${s.label.split(':')[0]} copied. Paste it into Gemini.`), (e: unknown) => say('error', `Not copied: ${e instanceof Error ? e.message : 'error'}`))}>

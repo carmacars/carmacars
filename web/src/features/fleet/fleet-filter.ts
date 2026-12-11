@@ -8,7 +8,9 @@ export interface Avail { vehicle_id: string; billable_days: number; rental_charg
 export interface FleetRow<C> { c: C; i: number; ok: boolean; busy: boolean; a: Avail | undefined; sortPrice: number }
 
 export function fleetRows<C extends FleetCar>(cars: C[], f: FleetFilters, o: { avail: Map<string, Avail> | null; hasDates: boolean; sort: string; labels: Record<string, string>;
-  makeOf: (c: C) => string; familyOf: (c: C) => string; colourOf: (c: C) => string }): FleetRow<C>[] {
+  makeOf: (c: C) => string; familyOf: (c: C) => string; colourOf: (c: C) => string;
+  /** REQ-849: the which-car quiz's answers, when given: only cars that fit, best fit first in Featured */
+  fits?: (c: C) => boolean; score?: (c: C) => number }): FleetRow<C>[] {
   const list = cars.map((c, i) => {
     let ok = true;
     if (f.cls.length && !f.cls.some((k) => c.classes.includes(k))) ok = false;
@@ -20,6 +22,7 @@ export function fleetRows<C extends FleetCar>(cars: C[], f: FleetFilters, o: { a
     if (f.model && o.familyOf(c) !== f.model) ok = false;
     if (f.col.length && !f.col.includes(o.colourOf(c))) ok = false;
     if (c.daily_rate_cents / 100 > f.maxDollars) ok = false;
+    if (o.fits && !o.fits(c)) ok = false;
     if (f.words.length) { const hay = [c.year, c.make, c.model, c.trim, c.body_style, c.fuel, ...c.classes.map((k) => o.labels[k] ?? k)].join(' ').toLowerCase(); if (!f.words.every((w) => hay.includes(w))) ok = false; }
     const a = o.avail?.get(c.vehicle_id);
     const busy = ok && o.hasDates && o.avail !== null && !a;
@@ -30,7 +33,7 @@ export function fleetRows<C extends FleetCar>(cars: C[], f: FleetFilters, o: { a
   const by: Record<string, (x: R, y: R) => number> = {
     'price-asc': (x, y) => x.sortPrice - y.sortPrice, 'price-desc': (x, y) => y.sortPrice - x.sortPrice,
     name: (x, y) => `${x.c.make} ${x.c.model}`.localeCompare(`${y.c.make} ${y.c.model}`),
-    seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => x.i - y.i
+    seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => (o.score ? o.score(y.c) - o.score(x.c) : 0) || x.i - y.i
   };
   // real cars always before the sample cars (0104), whatever the sort
   return list.sort((x, y) => Number(x.busy) - Number(y.busy) || Number(!!x.c.is_sample) - Number(!!y.c.is_sample) || (by[o.sort] ?? by.featured!)(x, y));

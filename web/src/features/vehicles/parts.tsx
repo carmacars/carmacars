@@ -119,15 +119,18 @@ export const yearCells = (y: YearRow): [string, string, string] => [
   y.trims.length ? y.trims.map((t) => t.name).join(', ') : ''];
 export const YEARS_HEAD = ['Year', 'Combined use', 'Powertrains', 'Canadian trims'];
 /** A model's years: fuel use, powertrains and trims, each linking to its year page. */
-export function YearsTable({ years, current, caption }: { years: YearRow[]; current?: number; caption: string }) {
+export function YearsTable({ years, current, runs, caption }: { years: YearRow[]; current?: number | number[]; runs?: Array<{ last: number; years: number[] }>; caption: string }) {
   if (!years.length) return null;
+  const here = (y: number) => (Array.isArray(current) ? current.includes(y) : y === current);
+  // REQ-848: a year of a generation links to the generation's page (its newest year), where the older years answer 301
+  const href = (y: YearRow) => { const r = runs?.find((x) => x.years.includes(y.year)); return r && r.last !== y.year ? years.find((x) => x.year === r.last)?.path ?? y.path : y.path; };
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="data" data-testid="vp-years"><caption className="vh">{caption}</caption>
         <thead><tr><th scope="col">Year</th><th scope="col">Combined use</th><th scope="col">Powertrains</th><th scope="col">Canadian trims</th></tr></thead>
         <tbody>{years.map((y) => (
-          <tr key={y.year} aria-current={y.year === current ? 'page' : undefined}>
-            <th scope="row">{y.year === current ? <b>{y.year}</b> : <Link prefetch={false} className="link" href={y.path}>{y.year}</Link>}</th>
+          <tr key={y.year} aria-current={here(y.year) ? 'page' : undefined}>
+            <th scope="row">{here(y.year) ? <b>{y.year}</b> : <Link prefetch={false} className="link" href={href(y)}>{y.year}</Link>}</th>
             <td data-label="Combined use">{yearCells(y)[0]}</td><td data-label="Powertrains">{yearCells(y)[1]}</td>
             <td data-label="Canadian trims">{yearCells(y)[2]}</td>
           </tr>))}</tbody>

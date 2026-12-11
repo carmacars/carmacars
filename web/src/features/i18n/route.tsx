@@ -15,7 +15,7 @@ import { getClasses, getFacts, getFleet, getSettings, siteUrl } from '@/lib/site
 import type { CarRow } from '@/lib/types';
 import { localizedIndexable, translator } from './catalog';
 import { rpc } from '@/lib/db/repo';
-import { yearPage, yearPlacePage } from '@/features/vehicles/data';
+import { generationPath, yearPage, yearPlacePage } from '@/features/vehicles/data';
 import { termTree } from '@/features/vehicles/twin';
 import { getBundle, getLang, getLanguages, langAlternates, type Lang } from './data';
 import '@/styles/seo.css';
@@ -72,6 +72,9 @@ export async function localizedBuild(code: string, kind: Kind, slug: string): Pr
     // only a path a real car backs has a language version (public.vehicle_language_ok); an old trim address redirects to its year
     const seg = slug.split('/').filter(Boolean);
     const head = seg[0] === 't' ? 2 : 1;
+    // REQ-848: an older year of a generation answers 301 with the language version of the run's newest year
+    const gen = await generationPath(slug);
+    if (gen) permanentRedirect(`/${code}${gen}`);
     if (!(await rpc('vehicle_language_ok', { p_path: slug }).catch(() => false))) {
       const year = `/${seg.slice(0, head + 3).join('/')}`;
       if (seg.length > head + 3 && year !== slug && (await rpc('vehicle_language_ok', { p_path: year }).catch(() => false))) permanentRedirect(`/${code}${year}`);

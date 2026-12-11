@@ -30,6 +30,6 @@ export default async function OwnerSignForms({ params }: { params: Promise<{ veh
       <p data-testid="gov-form-sign-summary">{summary || GOV_SIGN.lead}</p></header>
     {!data.due || data.forms.length === 0
       ? <p className="pt-card" data-testid="gov-form-sign-none">{GOV_SIGN.none}</p>
-      : <GovFormSign forms={data.forms} signerName={data.signer_name} action={(specs, input) => signGovernmentForms(vehicle, specs, input)} />}
+      : <GovFormSign forms={data.forms} signerName={data.signer_name} action={signGovernmentForms.bind(null, vehicle)} />}
   </>);
 }
