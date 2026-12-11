@@ -4,6 +4,7 @@ import { photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
 import { carFitOf } from '@/lib/car-fit';
+import { loopTarget } from './carousel-loop.ts';
 import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, OPEN_FALLBACK_MS, READY_WAIT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
 
 // The car card's photos and drive-off (release 50, 5030; docs/changes/2026-11-25-r50-car-cards.md). One delegated listener
@@ -303,6 +304,17 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
       else { c.want = i; fill(c, i, true); c.track.scrollTo({ left: i * c.track.clientWidth, behavior: motionOK() ? 'smooth' : 'auto' }); }
     });
   };
+  // REQ-979: a swipe pushed against the last photo goes round to the first, and against the first to the last
+  let swipe: { c: Card; x: number; left: number } | null = null;
+  const onTouchStart = (e: TouchEvent) => {
+    const t = e.touches[0]; const c = t && (e.target as Element | null)?.closest?.('.car-card__track') ? cardOf(e.target) : null;
+    swipe = c && t ? { c, x: t.clientX, left: c.track.scrollLeft } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const s = swipe; swipe = null; const t = e.changedTouches[0]; if (!s || !t || Math.abs(s.c.track.scrollLeft - s.left) > 2) return;
+    const i = loopTarget(t.clientX - s.x, s.c.track.scrollLeft, s.c.track.clientWidth, s.c.track.scrollWidth, s.c.n); if (i === null) return;
+    s.c.want = i; fill(s.c, i, true); s.c.track.scrollTo({ left: i * s.c.track.clientWidth, behavior: motionOK() ? 'smooth' : 'auto' });
+  };
   const onFocusIn = (e: FocusEvent) => { const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); fetchPage(c); } };
   const onFocusOut = (e: FocusEvent) => {
     const c = cardOf(e.target); if (!c || (e.relatedTarget && c.el.contains(e.relatedTarget as Node))) return;
@@ -315,6 +327,8 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
   document.addEventListener('pointerdown', onDown, { passive: true });
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   document.addEventListener('keydown', onKey);
+  document.addEventListener('touchstart', onTouchStart, { passive: true });
+  document.addEventListener('touchend', onTouchEnd, { passive: true });
   document.addEventListener('focusin', onFocusIn);
   document.addEventListener('focusout', onFocusOut);
   window.addEventListener('click', onClick, true); // before the page transition's own capture listener (Effects)
@@ -332,6 +346,8 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
     document.removeEventListener('pointerdown', onDown);
     document.removeEventListener('scroll', onScroll, { capture: true });
     document.removeEventListener('keydown', onKey);
+    document.removeEventListener('touchstart', onTouchStart);
+    document.removeEventListener('touchend', onTouchEnd);
     document.removeEventListener('focusin', onFocusIn);
     document.removeEventListener('focusout', onFocusOut);
     window.removeEventListener('click', onClick, true);

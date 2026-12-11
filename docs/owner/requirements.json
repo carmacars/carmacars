@@ -9516,6 +9516,18 @@
     "test": "scripts/train-precheck.sh"
   },
   {
+    "id": "REQ-998",
+    "title": "The app looks and works like an app, not the website inside it (Dec 11 2026)",
+    "area": "REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 21:00 to 21:17 UTC",
+    "owner_quote": "\"The app still looks like shit. better, but clearly you haven't worked hard enough on it, and a lot of the design stuff that we've discussed and the design kit that we've created isn't even implemented fully.\" \"The app icon should be the one with the red background, not the black background.\" \"How is it at 332% used but under the $5 a month… And why does the app look like u just loaded the website inside of it? All the SEO pages are in it… and there's literally a menu button inside of the website… this is unacceptable\"",
+    "rule": "the app uses native chrome everywhere: a tab bar with line icons, a native title bar, no website menu, no website header strip in portals and no public SEO pages for staff or Admin. Every screen follows docs/style-guide.md and the web design tokens. The app icon is the red one. A usage line over its free allowance says the allowance is used up and what the extra costs, never a bare percentage.",
+    "done_when": "1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.",
+    "proof": "apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own black title bar), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(tabs)/more.tsx (staff and Admin see no public page groups), src/ui/screen/frame-strip.tsx and src/ui/clients/sframe/parts.tsx (the portal strip's Alerts, Assistant, Guide and Report a bug become icons in the header bar; the \"Admin, name\" line and the site search are gone), src/ui/screen/render.tsx and css.ts (CSS grid cells stretch to the row, gap counted once, line height inherited as a factor), assets/icon.png and icon-background.png (red icon), web/src/features/usage/model.ts and UsageCards.tsx (usage line says the free allowance is used up and what the extra costs)",
+    "test": "web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots"
+  },
+  {
     "id": "REQ-981",
     "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
@@ -9524,7 +9536,7 @@
     "owner_quote": "\"A double insurance charge is first and last. That should only be applicable once a car starts, and should only happen once on a car. Afterwards, it should always be $300 per month.\"",
     "rule": "The upfront invoice funds the prepaid first and last month as soon as it is issued, however it is collected (bank debit, deducted from payouts, paid by hand). The monthly invoices then apply the prepaid first month, so no month is billed twice. A voided upfront invoice takes back a prepaid month nothing used.",
     "done_when": "no car has a monthly Insurance Fee invoice for its first month without the \"Prepaid first month\" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.",
-    "proof": "supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month)",
+    "proof": "supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month); 6481 resyncs stale prepaid rows (source on a voided upfront, applied amounts) and reruns the repair",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section I)"
   },
   {
@@ -9612,9 +9624,45 @@
     "test": "web/src/lib/answer-within.test.ts"
   },
   {
+    "id": "REQ-982",
+    "title": "One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 30); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Messaging like iMessage and WhatsApp (screen and speed). One Messages inbox: conversation list left (name, last message, time, unread count), chat on right; on phone list opens to full-screen chat with back button. Bubbles sent right/received left, timestamps, delivered/read ticks, typing indicator, live arrival. Send photos, files, voice notes. Unread badges on menu, push notifications, mute and pin; search by person, booking number, car or word. Sales: each conversation shows lead/booking beside it (car, dates, price, status, buttons to send offer, send payment link, request documents); quick replies/templates with renter name and booking details; assign/hand over a conversation with staff-only note; internal notes look clearly different from messages the renter sees; show who waits longest, remind rep when unanswered; text and email replies into same thread, reply goes back the way the person wrote. Guardrails: staff only see conversations they should; Admin can read any for disputes; keep record of every message; renters can stop texts; keys and phone numbers out of code.\"",
+    "rule": "One shared Messages screen (web and app) for Admin, every staff role and the renter. A customer conversation is one person (a renter, a lead, an unknown number, a live chat): their emails, portal messages, texts and WhatsApp in one thread. A reply goes back the way the person last wrote (text by text, email or portal by portal and email). Who sees what is the central inbox's rule (REQ-698): Admin and customer service, Finance and Fleet see all, Sales their leads, field staff their jobs' renters; a conversation handed to someone is theirs too. Messages are never deleted. Keeps REQ-980 (Sent by name and position) and REQ-613 (no contact details in staff text).",
+    "done_when": "a staff member opens Messages on a phone and a desktop, sees every conversation they may see with unread counts, opens one, reads texts and emails in one thread with ticks and typing, replies and the renter receives it by the channel they used, adds a staff-only note, hands it over, pins and mutes it, sends a photo, a file and a voice note, and searches by name, booking number, car and word; the renter does the same from their portal's Messages.",
+    "proof": "branch claude/project-thread-mgvkqe (not live): docs/changes/2026-12-11-req982-messages-navigation.md; migration 6490 (msg_* tables, public.server_msg, server_msg_renter, server_msg_owner, app.job_msg_unanswered); web features/messenger/Messenger.tsx on /admin/messages, /staff/messages, /account/messages, /owner/messages; app apps/carmacars-native/src/ui/clients/msg/Messenger.tsx and the Messages tab",
+    "test": "supabase/tests/99_r48_site_calls.sql (section REQ-982: who may open a conversation, notes never reach the renter, unread, renter isolation)"
+  },
+  {
+    "id": "REQ-983",
+    "title": "Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin.\"",
+    "rule": "Team groups (All staff, Customer service, Sales, Fleet, Finance, Field team) have their members from the staff roles, so a new hire is in and a leaver is out with no step. Any staff member can start a direct chat with another, and Admin can make a named group. Every post is kept; a member gets an alert unless they muted the chat.",
+    "done_when": "a field staff member and a salesperson each see their team group and All staff, post in it, start a direct chat with a colleague, and the colleague gets the alert and an unread badge on the Messages menu link.",
+    "proof": "branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen",
+    "test": "supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)"
+  },
+  {
+    "id": "REQ-984",
+    "title": "Simpler navigation in every portal (Mahad doc 2 edit 36)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow.\"",
+    "rule": "Renter menu: Search cars, My bookings, Messages, Documents, Help (Rewards and the profile under the account button). Owner and partner menu: Cars, Bookings, Earnings, Statements, Messages. Staff and Admin: the role's menu, Messages in it with its unread count, search always in the top bar, one Create button (Send an offer, New invoice, Record a payment, Add a rental) for the roles allowed. Old addresses keep working. No sideways scroll at 375 and 1440. The five-task check per role runs as an automated test; asking real renters and staff is a step for the team.",
+    "done_when": "each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.",
+    "proof": "branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492",
+    "test": "supabase/tests/99_r48_site_calls.sql (staff search by role); web/src/features/staff/nav.test.ts; real renters and staff asked: GAP (a step for the team)"
+  },
+  {
     "id": "REQ-995",
     "title": "The car drive-off always plays before the car page opens",
-    "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
     "status": "done",
     "asked": "Dec 11 2026 21:19 UTC",
     "owner_quote": "\"The car drive-off animation works sometimes, but usually it jumps to the next page before the drive-off happens.\" Then: \"Or you can have the animation of the drive off happen into the next page as well. Like just make sure the animation is always there of the drive off. Just that the page loading isn't cut off or whatever.\"",

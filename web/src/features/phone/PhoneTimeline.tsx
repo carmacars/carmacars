@@ -1,4 +1,5 @@
 'use client';
+import { SentBy } from '@/features/sent-by/SentBy';
 import './phone.css';
 import Link from '@/components/Link';
 import { when } from '@/features/agreement/model';
@@ -15,7 +16,7 @@ export function PhoneTimeline({ t, inbox }: { t: PhoneTimelineData | null; inbox
       <ol className="ph-tl">{t.items.map((m) => (
         <li key={m.id} className={m.missed ? 'is-missed' : undefined}>
           <p className="small"><b>{m.kind === 'call' ? (m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out') : m.direction === 'in' ? 'Text in' : 'Text out'}</b>{' '}
-            <span className="muted">{when(m.at)} · {m.number}{m.booking_number ? ` · ${m.booking_number}` : ''}{m.by ? ` · ${m.by}` : ''}</span></p>
+            <span className="muted">{when(m.at)} · {m.number}{m.booking_number ? ` · ${m.booking_number}` : ''}</span>{m.direction === 'out' && m.by && <> · <SentBy kind={m.kind === 'call' ? 'call' : 'message'} by={m.by} /></>}</p>
           {m.kind === 'text' ? <p className="small">{m.body}</p> : <CallBody m={m} />}
         </li>))}</ol>
       {t.threads.length > 0 && <p className="small">{t.threads.map((x) => <Link key={x.id} prefetch={false} className="link" href={addQuery(inbox, { inbox: 'phone', id: x.id })}>Open {x.display} in Texts and calls</Link>)}</p>}
