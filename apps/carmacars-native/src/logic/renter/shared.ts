@@ -12,3 +12,4 @@ export { REQUEST_POINTS, REQUEST_TITLE } from '../../../../../web/src/features/b
 export { ASK } from '../../../../../web/src/features/portal/ask-prefill.ts';
 export { span } from '../../../../../web/src/components/portal-ui/time.ts';
 export type * from '../../../../../web/src/features/mobile-api/renter-views.ts';
+export { pickupNotRecorded } from '../../../../../web/src/features/returns/claim.ts';
