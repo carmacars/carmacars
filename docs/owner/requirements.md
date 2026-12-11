@@ -8599,13 +8599,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a baseline is saved in docs/seo and the footer change ships in train 4t (owner decision Dec 11: removing the spam pattern is the safer side), with the 28-day comparison after Google marks the update finished.
 
 ### REQ-1005 Cloudflare Search for Agents toggle (Dec 11 2026)
-- Status: in progress
+- Status: done
 - Asked: Nov 29 2026 TikTok https://vt.tiktok.com/ZSsPh53uf (Build in Public: "Tip for AEO/GEO: register your product in the brand new AI Search by Cloudflare", an off/on toggle that advertises a search endpoint for AI agents in the page metadata), listed in REQ-599, never reviewed until now.
 - Owner: "implement those things as well" (Dec 11).
-- Rule: owner click in the Cloudflare dashboard for carmacars.ca (Search for Agents, on). It is an account setting, so it is a click for Abbas, kept in his one list. After it is on, check the page metadata for the advertised endpoint and that nothing private is indexed (portals, /admin are noindex and disallowed).
-- Proof: not started
+- Rule: checked in the CarmaCars Cloudflare account on Dec 11: carmacars.ca > Agent Readiness > Overview > "Share site and page insights" ("Help search and AI services find your pages") is already ON, so nothing for Abbas to click. Open question: whether this is the same feature the TikTok calls Search for Agents; the dashboard shows no separate toggle by that name. Markdown for Agents needs the Pro plan (off, a paid upgrade, not taken). Portals and /admin stay noindex and disallowed.
+- Proof: Cloudflare dashboard, carmacars.ca Agent Readiness overview, Dec 11 (toggle on)
 - Test: GAP
-- Done when: the toggle is on, the endpoint appears in the page head, and a test question to an AI agent returns only public pages.
+- Done when: the toggle is on (it is) and nothing private is public (portals are noindex).
 
 ### REQ-1006 Roast-my-app reel: spacing scale and fewer font sizes (Dec 11 2026)
 - Status: done

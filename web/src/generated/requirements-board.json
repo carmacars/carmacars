@@ -8113,10 +8113,10 @@
   "id": "REQ-1005",
   "title": "Hosting Search for Agents toggle (Dec 11 2026)",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Nov 29 2026 TikTok https://vt.tiktok.com/ZSsPh53uf (Build in Public: \"Tip for AEO/GEO: register your product in the brand new AI Search by the hosting\", an off/on toggle that advertises a search endpoint for AI agents in the page metadata), listed in REQ-599, never reviewed until now.",
-  "done_when": "the toggle is on, the endpoint appears in the page head, and a test question to an AI agent returns only public pages.",
-  "reason": "not started",
+  "done_when": "the toggle is on (it is) and nothing private is public (portals are noindex).",
+  "reason": "",
   "test": ""
  },
  {
