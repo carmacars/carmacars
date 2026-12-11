@@ -24,7 +24,9 @@ export async function requestPath(): Promise<string | null> {
 /** The portal page's path and its query as searchParams, from the front, or null. */
 export async function requestUrl(): Promise<{ path: string; sp: Record<string, string | string[]> } | null> {
   let v: string | null = null;
-  try { v = (await headers()).get(PATH_HEADER); } catch { return null; }
+  // the app's screen route (REQ-844): the page it draws is the request's path
+  v = (await import('@/server/mobile/context')).screenPath();
+  if (!v) try { v = (await headers()).get(PATH_HEADER); } catch { return null; }
   if (!v || !v.startsWith('/')) return null;
   const i = v.indexOf('?');
   const sp: Record<string, string | string[]> = {};

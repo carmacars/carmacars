@@ -15,7 +15,6 @@ const HOSTS = ['carmacars.ca', 'www.carmacars.ca'];
 /** The public pages the app draws (the mobile API's PAGES, without home). */
 const PAGES = ['how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides', 'terms', 'privacy', 'cancellation-policy'];
 const NUMBER = '[A-Za-z]{1,4}-[0-9A-Za-z]{1,12}';
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 /** The portals the screen route draws (web/src/server/mobile/routes.ts checks the same list). */
 export const PORTAL = /^\/(staff|staff-restore|admin|owner|investor|account|partners)(\/|$)/;
 /** The app's screen of a portal page: its path and query, without the #part. */
@@ -68,11 +67,7 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
   }
   // the alerts settings are in the app's Profile; the profile's own details (address, licence) are edited on the site
   if (path === '/account/notifications') return { kind: 'screen', href: '/profile' };
-  if (path === '/staff/field' || path === '/staff/field/today') return { kind: 'screen', href: '/field' };
-  if (path === '/staff/field/shifts') return { kind: 'screen', href: '/field/shifts' };
-  if ((m = new RegExp(`^/staff/field/jobs/(${UUID})$`).exec(path))) return { kind: 'screen', href: `/field/job/${m[1]}` };
-  if (path === '/staff/sales-leads' || path === '/staff/leads') return { kind: 'screen', href: '/leads' };
-  if ((m = new RegExp(`^/staff/sales-leads/(${UUID})$`).exec(path))) return { kind: 'screen', href: `/sales/lead/${m[1]}` };
+  // REQ-844 slice 3: staff pages are the website's own pages (the PORTAL line below), not the earlier app-only screens
   if (path === '/owner') return { kind: 'screen', href: '/owner' };
   if (path === '/owner/bookings') return { kind: 'screen', href: '/owner/bookings' };
   if ((m = /^\/owner\/statements\/([0-9A-Za-z-]{1,40})$/.exec(path))) return { kind: 'screen', href: `/owner/statement/${m[1]}` };
