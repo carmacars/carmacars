@@ -61,16 +61,17 @@ const ADDRESS_NAME = /^(.*?)(address_line1|street_address|street|address)$/;
  * The fields a chosen suggestion fills in a form of named fields (the admin forms, 2026-10-24): beside an address field
  * named <prefix>street, <prefix>address, <prefix>street_address or <prefix>address_line1, the same form's
  * <prefix>city, <prefix>province or <prefix>region, <prefix>postal_code, <prefix>address_line2 or <prefix>unit,
- * <prefix>country, <prefix>latitude and <prefix>longitude. With a city field beside it, the address field takes the
+ * <prefix>country, <prefix>latitude and <prefix>longitude (or lat and lng). With a city field beside it, the address field takes the
  * street alone; without one, the whole address on one line.
  */
 export function siblingFill(name: string, names: readonly string[], p: AddressParts, label: string, geo?: { lat: number; lng: number }): Record<string, string> {
   const pre = ADDRESS_NAME.exec(name)?.[1] ?? `${name}_`;
   const has = (k: string) => (k !== name && names.includes(k) ? k : undefined);
   const city = has(`${pre}city`), prov = has(`${pre}province`) ?? has(`${pre}region`), postal = has(`${pre}postal_code`);
-  // 1701: the delivery origin's coordinates keep their older names (company_latitude, company_longitude)
+  // 1701: the delivery origin's coordinates keep their older names (company_latitude, company_longitude); the event pages
+  // (2003) name them lat and lng
   const geoPre = pre === 'delivery_origin_' ? 'company_' : pre;
-  const unit = has(`${pre}address_line2`) ?? has(`${pre}unit`), country = has(`${pre}country`), lat = has(`${geoPre}latitude`), lng = has(`${geoPre}longitude`);
+  const unit = has(`${pre}address_line2`) ?? has(`${pre}unit`), country = has(`${pre}country`), lat = has(`${geoPre}latitude`) ?? has('lat'), lng = has(`${geoPre}longitude`) ?? has('lng');
   const out: Record<string, string> = {};
   out[name] = city && p.street ? (unit || !p.unit ? p.street : `${p.street}, Unit ${p.unit}`) : label;
   if (city && p.city) out[city] = p.city;

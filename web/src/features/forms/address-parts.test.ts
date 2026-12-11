@@ -45,5 +45,7 @@ test('a form of named fields: the address field\'s siblings are filled (2026-10-
   // the mailing address with the coordinates beside it
   assert.deepEqual(siblingFill('company_address', ['company_latitude', 'company_longitude', 'company_address'], p, label, { lat: 1, lng: 2 }), { company_address: label, company_latitude: '1', company_longitude: '2' });
   // alone in its form
+  // an event's venue (Admin > Event pages) fills lat and lng
+  assert.deepEqual(siblingFill('venue_address', ['venue', 'venue_address', 'lat', 'lng'], p, label, { lat: 1, lng: 2 }), { venue_address: label, lat: '1', lng: '2' });
   assert.deepEqual(siblingFill('place', ['place', 'odometer'], p, label), { place: label });
 });
