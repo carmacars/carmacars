@@ -38,6 +38,8 @@ node --experimental-strip-types --no-warnings scripts/check-seo-copy.mjs
 # no email, banner or screen text names Supabase, Resend or Cloudflare to customers or staff (REQ-198)
 node scripts/check-vendor-names.mjs
 node scripts/check-checkin-wording.mjs
+# a server page passes only server actions to client components (Dec 11, /owner/sign/forms)
+node scripts/check-server-props.mjs
 # the owner's standing requirements: ids, status, Done when, proof and test for done items
 node scripts/check-requirements.mjs
 # the Admin progress board lists every requirement of that file (REQ-530)
