@@ -149,7 +149,12 @@ export const Countdown: ClientComp<{ to: string; at: number; left?: string; over
 // app's coach listens here. With no coach listening the link is not drawn (never a button that does nothing).
 type GuideListener = (flow: string) => void;
 export const guideListeners = new Set<GuideListener>();
+// the coach mounts after the page's links have drawn: the links draw again when it starts listening or stops
+const linkWatchers = new Set<() => void>();
+export function guideListenersChanged() { for (const f of linkWatchers) f(); }
 export const GuideMeLink: ClientComp<{ flow: string; label?: string }> = ({ p }) => {
+  const [, redraw] = useState(0);
+  useEffect(() => { const f = () => redraw((n) => n + 1); linkWatchers.add(f); return () => { linkWatchers.delete(f); }; }, []);
   if (!guideListeners.size) return null;
   const label = p.label ?? 'Guide me through this';
   return (
