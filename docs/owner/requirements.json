@@ -9516,6 +9516,30 @@
     "test": "scripts/train-precheck.sh"
   },
   {
+    "id": "REQ-997",
+    "title": "Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 11 2026",
+    "owner_quote": "\"For O1 Motors, we seem to have a different structure than what I previously thought, and same thing with Saga City Rentals. They are giving us their rates, and we're manually requesting the rates from them, and then we're renting it out at a higher price. So you have to change it up so that they're not getting paid per booking or whatever. Instead, we have to manually write down how much we are renting it out from them, and then you have to calculate the profits and add what we pay them as an expense.\"",
+    "rule": "A partner on the purchase basis gets no share, statement or payout. Staff write what we pay the partner on each booking; it is a company expense (a change voids the old one). Profit = what the renter is charged for the rental minus that cost, per booking and by month (Admin and Finance only). Every confirmed booking without a cost raises a To do.",
+    "done_when": "01 Motors and Sauga City are on the purchase basis, their draft statements are voided without any message to them, each of their confirmed bookings since Oct 1 has a cost To do, and writing a cost shows the expense and the profit on the booking and in the monthly report.",
+    "proof": "supabase/migrations/6434_req997_partner_purchase.sql (payout basis purchase, bookings.partner_cost_*, app.partner_cost_set writes one company expense per booking in category partner_rental_cost and account 5020, app.booking_partner_money, app.partner_profit_report, compute_booking_split and build_owner_statement wrappers, To do partner_cost_missing, 01 Motors and Sauga City moved with their draft statements voided and nothing sent), web/src/features/partner-portal/BookingPartnerCard.tsx (Write the partner cost on the booking), web/src/features/partners-section/Partners.tsx (Profit on partner cars we re-rent, by month)",
+    "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-997 section)"
+  },
+  {
+    "id": "REQ-989",
+    "title": "Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 31); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Partner portals (01 Motors, Blind Spot Car Rental, others). Partner as account type; extend existing owner portal with a Partner type. Invite link (Admin makes it, register in a minute, one use, can expire). Minimal listing (plate or VIN, year, make, model, photos, daily price; staff fill the rest; spreadsheet upload). Prices: partner sets price per car, goes to Admin as request; Admin approves, denies or adds upcharge; renter sees only final price. Bookings: partner sees own cars' bookings, dates, status, not renter documents or other partners' cars. Availability: partner can block dates. Agreements: partner can sign their side. Requirements per partner/car shown on renter page only when applicable. Insurance: partner policy per partner/car, warn before expiry; booking shows whose policy applies; show owner of car and contracting party on every booking, agreement and invoice; keep partner cars out of investor/public numbers.\" (Mahad Hussain, edit 31, shortened)",
+    "rule": "A partner is an owner account of kind partner with a Partner desk. Invite links work once and expire (hash stored, never the link). A partner's price is a request; Admin approves (with an upcharge the partner never sees) or denies. Partner rules apply at booking and show only for its cars. Statements per car stay with edit 18.",
+    "done_when": "an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.",
+    "proof": "supabase/migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and company numbers), 6435_req989_guides_partner_desk.sql (guides and academy), web/src/app/owner/partner (Partner desk), web/src/app/partner-invite/[token], web/src/features/partners-section/PartnerPortalCards.tsx (Admin), web/src/features/partner-portal (rules and parties words, forms, CSV), parties on the renter booking page, agreement, receipt and renter statement; partner rules on the car page; app screens apps/carmacars-native/app/owner/partner*.tsx and app/partner-invite/[token].tsx",
+    "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)"
+  },
+  {
     "id": "REQ-981",
     "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",

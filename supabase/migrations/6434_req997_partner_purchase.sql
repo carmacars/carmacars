@@ -1,4 +1,4 @@
--- 6434 (REQ-PCOST, Abbas Dec 11 2026): partner cars we buy and re-rent. For 01 Motors and Sauga City Rentals we ask their rate by
+-- 6434 (REQ-997, Abbas Dec 11 2026): partner cars we buy and re-rent. For 01 Motors and Sauga City Rentals we ask their rate by
 -- hand and rent the car out at a higher price: they are not owners in the program, so no booking split share, no owner statement
 -- and no payout. Staff write down on each booking what we pay the partner; that cost is a company expense (Partner car rental cost)
 -- and the profit is what the renter is charged less the cost, per booking and in the partner profit report.
@@ -46,7 +46,7 @@ on conflict (code) do nothing;
 
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description) values
   ('partner_cost_missing', 'finance', 'Partner cost to write down', 'normal', 'opening_minutes', 480,
-   'A booking of a partner car we buy and re-rent has no cost yet. Write down what we pay the partner on the booking (Money, Partner cost) so the expense and the profit are right (6434, REQ-PCOST)')
+   'A booking of a partner car we buy and re-rent has no cost yet. Write down what we pay the partner on the booking (Money, Partner cost) so the expense and the profit are right (6434, REQ-997)')
 on conflict (task_type) do nothing;
 
 -- ================================================================ 2. reads

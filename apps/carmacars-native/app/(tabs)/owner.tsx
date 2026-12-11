@@ -23,7 +23,7 @@ export default function OwnerHome() {
   if (!o.data) return <><Stack.Screen options={{ title: HOME.kicker }} /><Failed message={o.error ?? 'Your owner portal could not be loaded.'} onRetry={o.reload} /></>;
   const h = o.data;
   const partner = !!h.partner;
-  const menu = OWNER_APP_MENU.filter((m) => !(partner && m.href === '/owner/rewards')).map((m) => ({ ...m, items: m.items.filter((i) => (partner ? i.href !== '/owner/vehicles/add' : i.href !== '/owner/partner-agreement')) }));
+  const menu = OWNER_APP_MENU.filter((m) => (partner ? m.href !== '/owner/rewards' : m.href !== '/owner/partner')).map((m) => ({ ...m, items: m.items.filter((i) => (partner ? i.href !== '/owner/vehicles/add' : i.href !== '/owner/partner-agreement')) }));
   return (
     <Screen onRefresh={o.reload} refreshing={o.refreshing} testID="owner">
       <Stack.Screen options={{ title: HOME.kicker }} />

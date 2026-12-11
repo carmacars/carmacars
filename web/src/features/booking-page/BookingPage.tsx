@@ -47,6 +47,7 @@ import { BookingSummary } from '@/features/admin/BookingSummary';
 import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
+import { BookingPartnerCard } from '@/features/partner-portal/BookingPartnerCard';
 import { MarketingSource, type MarketingData } from '@/features/ads/MarketingSource';
 import { ClaimBanner, ClaimGate, RequestClaim } from '@/features/offers/RequestClaim';
 import { BookingConversation } from '@/features/messages/BookingConversation';
@@ -477,6 +478,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {/* conflicting dates on this car (0284), once the booking is past the request */}
       {can.admin && on('overview') && b.competing.length > 0 && <Card title="Also on this car for these dates" testId="date-conflicts-card"><DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} /></Card>}
       {on('overview') && editForm && <More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} testId="booking-edit-fold"><div className="stack"><BookingEdit x={editForm} fees={fees} />{versions && <BookingVersions x={versions} />}</div></More>}
+      {/* REQ-989, REQ-997: a partner's car: the parties, its rules, what we pay the partner and the profit */}
+      {(on('overview') || on('money')) && <BookingPartnerCard userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={[base]} showMoney={can.admin || fn === 'finance' || fn === 'cs' || fn === 'sales'} />}
       {(on('overview') || on('money')) && insurerCard?.billed_to_insurer && <BookingInsurer x={insurerCard} />}
       {adjusters && <InsurerClaimEdit compact={!['insurer', 'split'].includes(b.bill_to)} insurers={ins.rows} adjusters={adjusters} x={{
         booking: b.booking_number, bill_to: b.bill_to, insurer_id: b.insurer_id, claim_number: b.insurer_claim_number, adjuster_name: b.insurer_adjuster_name,

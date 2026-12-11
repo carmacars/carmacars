@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
 import { cardPhotoCap } from '@/features/phone-gate/rules';
 import { ShareButton } from '@/features/app-shell/ShareButton';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -112,6 +113,8 @@ export default async function CarPage({ params }: Params) {
     rpc('handover_places', { p_vehicle: c.vehicle_id }) as unknown as Promise<{ owner_location: boolean; area: string | null } | null>,
     perDayFees(c.vehicle_id), getSeoLinks()
   ]);
+  // REQ-989 (6433): a partner's car shows its owner's rules for renters (only the rules that apply; null for every other car)
+  const partner = (await rpc('server_car_partner_facts', { p_vehicle: c.vehicle_id }, { role: 'service_role' }).catch(() => null)) as unknown as { rules: PartnerRules | null } | null;
   // release 28 (B7): the priority place pages, linked from every car (the cached hub list of 0533: no read of its own)
   const hubs = await getHubLinks();
   const F = (x: string) => fill(x, t);
@@ -263,6 +266,7 @@ export default async function CarPage({ params }: Params) {
             <h2 className="d2" id="h-need">What you need</h2>
             <table className="spec"><tbody>
               {CC.need(c, F, { ydA, ydB, addPerDay }).map(([k, v, id]) => <tr key={k}><th scope="row">{k}</th><td data-testid={id}>{v}</td></tr>)}
+              {ruleLines(partner?.rules).map(([k, v]) => <tr key={`p-${k}`}><th scope="row">{k}</th><td data-testid="car-partner-rule">{v}</td></tr>)}
             </tbody></table>
             <p><Link className="link link--go" href="/requirements">{CC.NEED_LINK} <Icon name="arrow" /></Link></p>
           </section>

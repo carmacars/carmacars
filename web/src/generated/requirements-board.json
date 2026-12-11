@@ -7930,6 +7930,26 @@
   "test": "scripts/train-precheck.sh"
  },
  {
+  "id": "REQ-997",
+  "title": "Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)",
+  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026",
+  "done_when": "01 Motors and Sauga City are on the purchase basis, their draft statements are voided without any message to them, each of their confirmed bookings since Oct 1 has a cost To do, and writing a cost shows the expense and the profit on the booking and in the monthly report.",
+  "reason": "migrations/6434_req997_partner_purchase.sql (payout basis purchase, bookings.partner_cost_*, app.partner_cost_set writes one company expense per booking in category partner_rental_cost and account 5020, app.booking_partner_money, app.partner_profit_report, compute_boo...",
+  "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-997 section)"
+ },
+ {
+  "id": "REQ-989",
+  "title": "Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)",
+  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 31); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+  "done_when": "an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.",
+  "reason": "migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and compan...",
+  "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)"
+ },
+ {
   "id": "REQ-981",
   "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
   "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",

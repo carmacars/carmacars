@@ -432,7 +432,7 @@ select test.ok('6433: row-level security and the audit trigger on the four new t
   (select bool_and(c.relrowsecurity) from pg_class c where c.relname in ('partner_invites', 'partner_price_requests', 'partner_requirements', 'partner_policies'))
   and (select count(*) from pg_trigger where tgname in ('audit_partner_invites', 'audit_partner_price_requests', 'audit_partner_requirements', 'audit_partner_policies')) = 4);
 
--- ================================================================ REQ-PCOST (6434): partner cars we buy and re-rent
+-- ================================================================ REQ-997 (6434): partner cars we buy and re-rent
 -- The partner is not paid a share or by statement: staff write down what we pay it on each booking, that is a company expense,
 -- and the profit is the renter's charge less it.
 update partners set payout_basis = 'purchase' where id = test.zzpp_v('pid')::uuid;

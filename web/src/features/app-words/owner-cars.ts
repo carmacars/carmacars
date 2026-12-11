@@ -2,12 +2,14 @@
 // copy, so a change shows in both). No imports.
 
 // ---------------------------------------------------------------- the owner portal's menu (features/owner/menu.ts)
-export interface MenuEntry { href: string; label: string; icon: string; exact?: boolean; also?: string[]; count?: 'unread' }
+export interface MenuEntry { href: string; label: string; icon: string; exact?: boolean; also?: string[]; count?: 'unread'; partner?: true }
 export const OWNER_MENU_LINKS: MenuEntry[] = [
   { href: '/owner', label: 'Home', icon: 'home', exact: true },
   { href: '/owner/vehicles', label: 'Cars', icon: 'car', also: ['/owner/bookings'] },
   { href: '/owner/money', label: 'Money', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices'] },
   { href: '/owner/documents', label: 'Documents', icon: 'doc', also: ['/owner/sign', '/owner/review', '/owner/partner-agreement'] },
+  // REQ-989 (6433): a partner rental company's desk: cars and prices, availability, rules and insurance, agreements (partners only)
+  { href: '/owner/partner', label: 'Partner desk', icon: 'chart', partner: true, also: ['/owner/partner/add'] },
   // r48 (3262): the owner's rewards (not for a partner rental company: OwnerNav leaves it out)
   { href: '/owner/rewards', label: 'Rewards', icon: 'star' },
   { href: '/owner/account', label: 'Account', icon: 'user', count: 'unread', also: ['/owner/profile', '/owner/banking', '/owner/notifications'] }
@@ -20,6 +22,7 @@ export const OWNER_APP_MENU: Array<{ label: string; href: string; items: Array<{
   { label: 'Cars', href: '/owner/vehicles', items: [{ label: CARS_TAB_LABELS.cars, href: '/owner/vehicles' }, { label: CARS_TAB_LABELS.bookings, href: '/owner/bookings' }, { label: 'Add cars', href: '/owner/vehicles/add' }] },
   { label: 'Money', href: '/owner/money', items: [{ label: MONEY_TAB_LABELS.statements, href: '/owner/statements' }, { label: MONEY_TAB_LABELS.payouts, href: '/owner/payouts' }, { label: MONEY_TAB_LABELS.invoices, href: '/owner/invoices' }] },
   { label: 'Documents', href: '/owner/documents', items: [{ label: 'Sign', href: '/owner/sign' }, { label: 'Review your details', href: '/owner/review' }, { label: 'Partner agreement', href: '/owner/partner-agreement' }] },
+  { label: 'Partner desk', href: '/owner/partner', items: [{ label: 'Cars and prices', href: '/owner/partner' }, { label: 'Add cars', href: '/owner/partner/add' }] },
   { label: 'Rewards', href: '/owner/rewards', items: [] },
   { label: 'Account', href: '/owner/account', items: [{ label: ACCOUNT_TAB_LABELS.profile, href: '/owner/profile' }, { label: ACCOUNT_TAB_LABELS.banking, href: '/owner/banking' }, { label: ACCOUNT_TAB_LABELS.notifications, href: '/owner/notifications' }] },
   { label: 'Guide', href: '/owner/guide', items: [] }
