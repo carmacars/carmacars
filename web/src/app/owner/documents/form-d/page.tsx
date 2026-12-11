@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { COMMON, WITNESS_FORM } from '@/features/app-words/owner-docs';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -26,9 +27,9 @@ export default async function FormDScreen() {
   const f = forms.find((x) => x.code === 'D1');
   if (!f) notFound();
   if (f.status === 'approved' || f.status === 'uploaded') {
-    return (<><Back href="/owner/documents">Documents</Back><header className="stack"><h1 className="d2">{FORM_TITLE.D1}</h1></header>
-      <section className="ow-status ow-status--paid" data-testid="form-d-done"><h2 className="d3">{f.status === 'approved' ? 'Signed' : 'Waiting for our review'}</h2>
-        <p>Nothing else to do for this form.</p><p><Link prefetch={false} className="btn btn--ghost" href="/owner/documents">Back to Documents</Link></p></section></>);
+    return (<><Back href="/owner/documents">{COMMON.documents}</Back><header className="stack"><h1 className="d2">{FORM_TITLE.D1}</h1></header>
+      <section className="ow-status ow-status--paid" data-testid="form-d-done"><h2 className="d3">{f.status === 'approved' ? COMMON.signed : COMMON.waitingReview}</h2>
+        <p>{COMMON.nothingElseForm}</p><p><Link prefetch={false} className="btn btn--ghost" href="/owner/documents">{COMMON.backToDocuments}</Link></p></section></>);
   }
   const [facts, signers] = await Promise.all([formDFacts(user.id), companySigners()]);
   if (!facts) notFound();
@@ -37,15 +38,15 @@ export default async function FormDScreen() {
   const open = viewing ? null : (await findOpen(user.id, [spec])).get(spec.key) ?? null;
   return (
     <>
-      <Back href="/owner/documents">Documents</Back>
+      <Back href="/owner/documents">{COMMON.documents}</Back>
       <header className="stack"><h1 className="d2">{FORM_TITLE.D1}</h1>
-        <p className="muted">Filled in from your records. Sign it here with your two witnesses beside you on the same device. CarmaCars signs Part 2 at the same moment.</p></header>
+        <p className="muted">{WITNESS_FORM.leadD}</p></header>
       <div className="stack-lg" style={{ maxWidth: '48rem' }}>
         <AgreementView blocks={screenFormDBlocks(facts, signers)} id="form-d" label={FORM_TITLE.D1} />
-        {open ? <section className="pt-card stack" aria-labelledby="fd-sign"><h2 className="d4" id="fd-sign">Sign Form D</h2>
+        {open ? <section className="pt-card stack" aria-labelledby="fd-sign"><h2 className="d4" id="fd-sign">{WITNESS_FORM.signTitle('D')}</h2>
           <WitnessSignForm form="D" ownerName={facts.owner.legal_name} statement={witnessStatement(facts.owner.legal_name)}
             esign={{ kind: 'documents', role: 'owner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: FORM_TITLE.D1 }] }} action={signWitnessForm.bind(null, 'D', open.id, open.sha)} /></section>
-          : viewing ? <p className="small muted">Read only.</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
+          : viewing ? <p className="small muted">{COMMON.readOnly}</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
       </div>
     </>
   );

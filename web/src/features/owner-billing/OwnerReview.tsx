@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
+import { SCHEDULE } from '@/features/app-words/owner-docs';
 import { AddressLookup } from '@/features/forms/AddressFields';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -83,13 +84,13 @@ export function ScheduleSign({ changeId, sha256, owner, title, signed }: { chang
   const router = useRouter();
   const a = useAct<{ schedule_number: string }>();
   const [ready, setReady] = useState<EsignReady | null>(null);
-  if (signed || a.res?.ok) return <p className="alert alert--ok" role="status" data-testid="schedule-signed"><span>Signed. Your updated Vehicle Schedule{a.res?.ok ? ` ${a.res.data.schedule_number}` : ''} is in force from its date. The signed copy is in Documents.</span></p>;
+  if (signed || a.res?.ok) return <p className="alert alert--ok" role="status" data-testid="schedule-signed"><span>{SCHEDULE.signed(a.res?.ok ? a.res.data.schedule_number : undefined)}</span></p>;
   return (
     <form className="stack" noValidate aria-label="Sign the updated Vehicle Schedule" data-testid="schedule-sign" onSubmit={(e) => { e.preventDefault(); if (ready) a.run(() => signScheduleChange(changeId, owner, sha256, ready), (r) => { if (r.ok) router.refresh(); }); }}>
-      <EsignFlow ctx={{ kind: 'documents', role: 'owner', docs: [{ kind: 'schedule_change', ref: changeId, sha: sha256, title }] }} terms={DOC_TERMS} docsLabel="this updated Vehicle Schedule" onReady={setReady} />
+      <EsignFlow ctx={{ kind: 'documents', role: 'owner', docs: [{ kind: 'schedule_change', ref: changeId, sha: sha256, title }] }} terms={DOC_TERMS} docsLabel={SCHEDULE.docsLabel} onReady={setReady} />
       {a.err('signature') && <p className="error" role="alert">{a.err('signature')}</p>}
       {a.res && !a.res.ok && !a.res.fieldErrors && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}
-      <div className="row"><><button className="btn btn--primary" type="submit" disabled={a.pending || !ready} data-testid="schedule-sign-submit" aria-describedby="why-ownerreview-91">{a.pending ? 'Signing' : 'Sign'}</button><WhyDisabled id="why-ownerreview-91" why={((!ready)) ? 'Finish the signing steps above first: the code, the reading, the consents and the signature' : null} /></></div>
+      <div className="row"><><button className="btn btn--primary" type="submit" disabled={a.pending || !ready} data-testid="schedule-sign-submit" aria-describedby="why-ownerreview-91">{a.pending ? SCHEDULE.signing : SCHEDULE.button}</button><WhyDisabled id="why-ownerreview-91" why={((!ready)) ? SCHEDULE.why : null} /></></div>
     </form>
   );
 }
