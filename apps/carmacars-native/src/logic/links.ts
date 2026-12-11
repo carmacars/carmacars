@@ -4,6 +4,8 @@
 export type Target = { kind: 'screen'; href: string } | { kind: 'web'; path: string } | null;
 
 const HOSTS = ['carmacars.ca', 'www.carmacars.ca'];
+/** The public pages the app draws (the mobile API's PAGES, without home). */
+const PAGES = ['how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides', 'terms', 'privacy', 'cancellation-policy'];
 const NUMBER = '[A-Za-z]{1,4}-[0-9A-Za-z]{1,12}';
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const TRIP_PAGES: Record<string, string> = { checkout: 'sign', sign: 'sign', pay: 'pay', verify: 'verify', pickup: 'checkin', returned: 'checkout', extend: 'extend' };
@@ -30,7 +32,15 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
   const path = (full.split(/[?#]/)[0] ?? '/').replace(/\/+$/, '') || '/';
   const hash = full.includes('#') ? full.slice(full.indexOf('#') + 1) : '';
   let m: RegExpExecArray | null;
-  if (path === '/' || path === '/app' || path === '/cars') return { kind: 'screen', href: '/' };
+  if (path === '/' || path === '/app') return { kind: 'screen', href: '/' };
+  if (path === '/cars') {
+    const q = new URLSearchParams(full.includes('?') ? full.slice(full.indexOf('?') + 1).split('#')[0] : '');
+    const from = q.get('from'); const to = q.get('to');
+    return { kind: 'screen', href: from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) ? `/cars?from=${from}&to=${to}` : '/cars' };
+  }
+  // REQ-844: the public pages are native screens drawn from the site's own blocks
+  if (PAGES.includes(path.slice(1))) return { kind: 'screen', href: `/info/${path.slice(1)}` };
+  if ((m = /^\/deals\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path))) return { kind: 'screen', href: `/deal/${m[1]}` };
   if ((m = new RegExp(`^/cars/([a-z0-9-]{1,120})$`).exec(path))) return { kind: 'screen', href: `/car/${m[1]}` };
   if (path === '/account' || path === '/account/bookings') return { kind: 'screen', href: '/trips' };
   if ((m = new RegExp(`^/account/bookings/(${NUMBER})(?:/([a-z-]+))?$`).exec(path))) {

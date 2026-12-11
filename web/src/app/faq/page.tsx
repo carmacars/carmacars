@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { HEADS } from '@/features/site-pages/copy';
 import { CtaBand, PageHead } from '@/components/Blocks';
 import { Faq } from '@/components/Faq';
 import { FaqFilter } from '@/components/FaqFilter';
@@ -26,7 +27,7 @@ export default async function FaqPage() {
   return (
     <div className="p-faq">
       <JsonLd graph={[breadcrumbLd(trail, '/faq'), faqLd(groups.flatMap((g) => g.items))]} />
-      <PageHead trail={trail} h1="Straight answers." lead="Sorted by topic. Type a word to narrow them down." />
+      <PageHead trail={trail} h1={HEADS.faq.h1} lead={HEADS.faq.lead} />
       <section className="section">
         <div className="wrap grid">
           <aside className="c-4"><div className="how__sticky stack-lg">
@@ -44,7 +45,7 @@ export default async function FaqPage() {
           </div>
         </div>
       </section>
-      <CtaBand h="Ask a person." p="We would rather answer now than surprise you later." btn={['Contact us', '/contact']} />
+      <CtaBand h={HEADS.faq.ctaH} p={HEADS.faq.ctaP} btn={['Contact us', '/contact']} />
     </div>
   );
 }

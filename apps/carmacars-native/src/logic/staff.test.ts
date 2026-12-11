@@ -68,20 +68,20 @@ test('clock: the phone\'s location, or the reason it cannot give it', () => {
 // ---------------------------------------------------------------- roles
 const roles = (o: Partial<Roles> = {}): Roles => ({ admin: false, va: null, field: false, owner: false, renter: false, investor: false, staff: false, two_step_required: false, name: null, ...o });
 test('tabs: one app for every role, each person sees what their account holds', () => {
-  assert.deepEqual(tabsFor(null), ['explore', 'profile']);
-  assert.deepEqual(tabsFor(roles({ renter: true })), ['explore', 'trips', 'profile']);
-  assert.deepEqual(tabsFor(roles()), ['explore', 'trips', 'profile']);
-  assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['field', 'inbox', 'explore', 'profile']);
-  assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true })), ['inbox', 'leads', 'explore', 'profile']);
-  assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'explore', 'trips', 'profile']);
+  assert.deepEqual(tabsFor(null), ['home', 'explore', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles({ renter: true })), ['home', 'explore', 'trips', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles()), ['home', 'explore', 'trips', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['field', 'inbox', 'explore', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true })), ['inbox', 'leads', 'explore', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'explore', 'trips', 'more', 'profile']);
   assert.deepEqual(tabsFor(roles({ field: true, staff: true, va_functions: ['sales'] })), ['field', 'inbox', 'leads', 'explore', 'profile']);
   assert.equal(homeTab(roles({ field: true, staff: true })), 'field');
-  assert.equal(homeTab(roles({ renter: true })), 'explore');
+  assert.equal(homeTab(roles({ renter: true })), 'home');
 });
 test('tabs: Finance and Fleet staff have no leads; staff who are held have no work tabs and are told why', () => {
   assert.equal(holdsSales(roles({ va: 'finance', staff: true, va_functions: ['finance', 'fleet'] })), false);
   assert.equal(holdsSales(roles({ va: 'finance', staff: true, va_functions: ['finance', 'cs'] })), true);
-  assert.deepEqual(tabsFor(roles({ field: true, staff: true, onboarding_locked: true })), ['explore', 'profile']);
+  assert.deepEqual(tabsFor(roles({ field: true, staff: true, onboarding_locked: true })), ['home', 'explore', 'more', 'profile']);
   assert.match(heldMessage(roles({ field: true, staff: true, onboarding_locked: true }))!, /onboarding/);
   assert.match(heldMessage(roles({ field: true, staff: true, inactive_locked: true }))!, /locked/);
   assert.equal(heldMessage(roles({ renter: true })), null);
