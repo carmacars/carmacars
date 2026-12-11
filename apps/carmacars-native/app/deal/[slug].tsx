@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import { Busy, Failed, Screen } from '@/ui/kit';
-import { PageBlocks, PageHead } from '@/ui/page';
+import { Busy, Failed } from '@/ui/kit';
+import { PageMissing, PageScreen } from '@/ui/page';
 import { publicSlots } from '@/ui/public';
 
 // One deal (/deals/<slug>): the offer, its code and end date, the cars, and its questions (REQ-844).
@@ -10,12 +10,12 @@ export default function DealPage() {
   const { api } = useApp();
   const doc = useLoad(`deal:${slug}`, () => api.call('content.deal', { params: { slug } }));
   if (doc.loading) return <Busy label="Loading the deal" />;
-  if (!doc.data) return <Failed message={doc.error ?? 'This deal could not be loaded.'} onRetry={doc.reload} />;
+  // a deal that has ended is the site's 404, as on the website
+  if (!doc.data) return doc.code === 'not_found' ? <PageMissing /> : <Failed message={doc.error ?? 'This deal could not be loaded.'} onRetry={doc.reload} />;
   return (
-    <Screen padded={false} onRefresh={doc.reload} refreshing={doc.refreshing} testID="deal">
+    <>
       <Stack.Screen options={{ title: doc.data.title }} />
-      <PageHead doc={doc.data} />
-      <PageBlocks doc={doc.data} slots={publicSlots} />
-    </Screen>
+      <PageScreen doc={doc.data} slots={publicSlots} onRefresh={doc.reload} refreshing={doc.refreshing} testID="deal" />
+    </>
   );
 }

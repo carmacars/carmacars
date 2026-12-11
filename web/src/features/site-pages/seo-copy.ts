@@ -16,6 +16,8 @@ export const SEO_WORDS = {
   ctaH: 'Pick a car, send a request.',
   ctaP: 'No payment until we confirm the car and the price.',
   ctaBtn: 'Find a car',
+  /** the phone's sticky action (kit/Kit.tsx KitSticky) when a page names none */
+  sticky: { title: 'Pick a car, send a request', sub: 'No payment until we confirm', cta: 'See the cars' },
   answerH: 'The short answer',
   questions: 'Questions',
   related: 'Related pages',

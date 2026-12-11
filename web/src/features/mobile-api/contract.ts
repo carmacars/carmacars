@@ -264,24 +264,46 @@ export const PAGES = ['home', 'how-it-works', 'faq', 'contact', 'about', 'requir
 export type PageId = (typeof PAGES)[number];
 /** A link inside a page: a path of the site; the app opens its own screen for it, or the site's page. */
 export interface PageLink { label: string; to: string; note?: string }
+/** Text with links in it, as the site's sentences hold links: plain runs and links in order. */
+export type Rich = string | Array<string | PageLink>;
 export type PageBlock =
   | { t: 'h'; text: string; level?: 2 | 3 }
-  | { t: 'p'; text: string; tone?: 'lead' | 'small' | 'muted' }
-  | { t: 'list'; items: string[]; ordered?: boolean; title?: string }
-  | { t: 'facts'; rows: Array<[string, string]>; title?: string; dark?: boolean }
+  | { t: 'p'; text: Rich; tone?: 'lead' | 'small' | 'muted' }
+  // dots: the site's plain bullets (legal text); the default is its ticks
+  | { t: 'list'; items: string[]; ordered?: boolean; title?: string; dots?: boolean }
+  | { t: 'facts'; rows: Array<[string, Rich]>; title?: string; dark?: boolean }
   | { t: 'steps'; items: Array<{ title: string; body: string; who?: string; detail?: { title: string; items: string[] } }> }
   | { t: 'faq'; title?: string; items: Array<{ question: string; answer: string }> }
-  | { t: 'table'; head: string[]; rows: string[][]; caption?: string }
+  // a data table as on the site: a head row, then the rows; wide tables scroll sideways
+  | { t: 'table'; head: string[]; rows: Rich[][]; caption?: string }
   | { t: 'options'; items: Array<{ title: string; body: string }> }
-  | { t: 'links'; title?: string; items: PageLink[]; chips?: boolean }
-  | { t: 'cta'; title?: string; body?: string; label: string; to: string; tone?: 'red' | 'dark' }
+  // go: one link with an arrow ("The full walkthrough"); plain items are the site's link list, "name: note"
+  | { t: 'links'; title?: string; items: PageLink[]; chips?: boolean; go?: boolean }
+  | { t: 'cta'; title?: string; body?: string; label: string; to: string; tone?: 'red' | 'dark'; second?: PageLink }
   | { t: 'band'; title: string; body: string; photo: Photo | null; facts?: Array<[string, string]>; note?: string; link?: PageLink; tone?: 'dark' | 'red' }
-  | { t: 'alert'; title: string; body: string; tone: 'bad' | 'ok' | 'warn' }
+  | { t: 'alert'; title: string; body: Rich; tone: 'bad' | 'ok' | 'warn' }
   | { t: 'contact'; items: Array<{ kind: 'call' | 'whatsapp' | 'email' | 'roadside'; label: string; value: string; href: string }> }
-  | { t: 'reviews'; items: Array<{ rating: number; title: string | null; body: string | null; by: string | null; meta: string; reply: string | null }>; empty: string }
+  // google: the site's "Reviews from Google" part (components/Reviews.tsx), with its honest empty state
+  | { t: 'reviews'; items: Array<{ rating: number; title: string | null; body: string | null; by: string | null; meta: string; reply: string | null }>; empty: string; emptyTitle?: string;
+      google?: { source: string; emptyTitle: string; empty: string; foot: string; link: PageLink | null } }
   | { t: 'cars'; title?: string; lead?: string; limit?: number }
   | { t: 'search' }
-  | { t: 'form'; form: 'contact' }
+  | { t: 'form'; form: 'contact'; reply?: string }
+  // REQ-844 wave 3 (pages): a place an in-page link ("#id") scrolls to, and the site's in-page section links (requirements,
+  // legal pages, FAQ topics), with plain links under them (the legal pages' other pages)
+  | { t: 'anchor'; id: string }
+  | { t: 'nav'; items: Array<{ label: string; id: string }>; plain?: PageLink[]; note?: string }
+  // two big numbers side by side (requirements: "If the car is damaged")
+  | { t: 'twofacts'; items: Array<{ n: string; title: string; body: string }> }
+  // the phone's sticky action at the foot of the screen (features/seo/kit/Kit.tsx KitSticky)
+  | { t: 'sticky'; title: string; sub?: string; label: string; to: string }
+  // the guides list: a kicker, a title and a line each
+  | { t: 'articles'; items: Array<{ kicker?: string; title: string; body: string; meta?: string; to: string }> }
+  // the FAQ's "Search the answers" box: narrows every faq block of the page as you type
+  // count: the line under the box, "{n} answer{s}"
+  | { t: 'faqSearch'; label: string; placeholder: string; count: string; none: string; noneBody: Rich }
+  // List your car's earnings calculator: the page's numbers (public.owner_calc_data); the maths is features/owner/earnings.ts
+  | { t: 'earnings'; data: import('../owner/earnings.ts').CalcData | null }
   // ---- group A blocks
   // REQ-844 slice 1 (pages A): the search page kit (seo/kit/Kit.tsx) and the data board of REQ-815 (seo/Depth.tsx, seo/viz/Viz.tsx).
   // seoCars: the page's own cars (a landing page's matching cars, the cars ready to book), with "Request this exact car"

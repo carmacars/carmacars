@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { HEADS } from '@/features/site-pages/copy';
+import { FAQ_SEARCH, HEADS } from '@/features/site-pages/copy';
 import { CtaBand, PageHead } from '@/components/Blocks';
 import { Faq } from '@/components/Faq';
 import { FaqFilter } from '@/components/FaqFilter';
@@ -41,7 +41,7 @@ export default async function FaqPage() {
                 <Faq items={g.items} />
               </section>
             ))}
-            <div className="empty" data-faq-none hidden><p className="d3">Nothing matches that.</p><p className="muted">Try one word, like “deposit”. Or <Link className="link" href="/contact">ask us directly</Link>.</p></div>
+            <div className="empty" data-faq-none hidden><p className="d3">{FAQ_SEARCH.none}</p><p className="muted">{FAQ_SEARCH.noneP[0]}<Link className="link" href="/contact">{FAQ_SEARCH.noneP[1]}</Link>{FAQ_SEARCH.noneP[2]}</p></div>
           </div>
         </div>
       </section>

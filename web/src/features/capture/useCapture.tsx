@@ -2,6 +2,7 @@
 import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
 import { visitorId } from '@/features/live/beacon';
+import { SAVED_AS_YOU_TYPE } from '@/features/site-pages/copy';
 import { captureNote, cleanFields, keepReply, type CaptureFields, type CaptureForm, type CaptureReply } from './fields';
 
 // Contact capture (migration 0090), the browser's side: when a field loses focus and is valid, what the person typed
@@ -67,7 +68,7 @@ export function CaptureNote({ reply, next }: { reply: CaptureReply | null; next?
 }
 
 /** The text under every form contact capture covers (migration 0094): what is typed is saved as it is typed. */
-export const SAVED_AS_YOU_TYPE = 'Saved as you type so you can pick up where you left off.';
+export { SAVED_AS_YOU_TYPE };
 
 /** The short, muted line under each form contact capture covers (migration 0094; the consent made explicit). */
 export function SavedAsYouType({ className = 'xs muted', newTab }: { className?: string; newTab?: boolean }) {

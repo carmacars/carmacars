@@ -10,8 +10,8 @@ import { napAddress } from '@/features/seo/business';
 import { businessInfoRows, coreLinks, CORE_PLACES, CORE_USES, type BusinessInfoIn } from '@/features/seo/landing-ld';
 import { KIT_ICON } from '@/features/kit/KitText';
 import type { KitSection } from '@/features/kit';
-import { promoCards, type ServiceKey } from '@/features/services/catalog';
-import { getServiceFacts } from '@/features/services/data';
+import type { ServiceKey } from '@/features/services/catalog';
+import { promo } from './seo-b/kit';
 import { requestHref } from '@/features/vehicles/parts';
 import { SEO_WORDS as W, type TrustLine } from '@/features/site-pages/seo-copy';
 import { photoUrl } from '@/lib/photo';
@@ -90,18 +90,15 @@ export async function business(prices?: BusinessInfoIn['prices']): Promise<PageB
     ...(places.length ? [{ t: 'links', title: 'Car rental by city', items: places.map((l) => ({ label: `Car rental in ${l.name.replace(/ \(.*\)$/, '')}`, to: l.path })) } as PageBlock] : [])];
 }
 
-/** ServicePromo: the other services as cards with their line, price and link. */
-export async function services(exclude: ServiceKey | readonly ServiceKey[] | null, pageKey: string): Promise<PageBlock[]> {
-  const f = await getServiceFacts().catch(() => null);
-  if (!f) return [];
-  const cards = promoCards(f, exclude, pageKey, 10);
-  if (!cards.length) return [];
-  return [{ t: 'h', text: W.servicesH.replace('CarmaCars', f.brand) }, { t: 'p', text: W.servicesP, tone: 'muted' },
-    { t: 'links', items: [...cards.map((c) => ({ label: c.title, to: c.href, note: [c.line, c.fact].filter(Boolean).join(' ') })), { label: W.servicesLink, to: '/services' }] }];
-}
+/** ServicePromo: the other services as cards with their line, price and link (seo-b/kit.ts promo, the one copy). */
+export const services = (exclude: ServiceKey | readonly ServiceKey[] | null, pageKey: string): Promise<PageBlock[]> => promo(exclude, pageKey);
 
-export const answer = (lead: string, rows: Array<[string, string]>, updated?: string | null): PageBlock[] => [
-  { t: 'h', text: W.answerH }, { t: 'p', text: lead, tone: 'lead' }, ...(rows.length ? [{ t: 'facts', rows } as PageBlock] : []),
+/** KitSticky: the phone's action at the foot of the screen. */
+export const sticky = (x?: { title: string; sub?: string; cta: string; href: string } | null, fallback = '/cars'): PageBlock =>
+  ({ t: 'sticky', title: x?.title ?? W.sticky.title, sub: x?.sub ?? W.sticky.sub, label: x?.cta ?? W.sticky.cta, to: x?.href ?? fallback });
+
+export const answer = (lead: string, rows: Array<[string, string]>, updated?: string | null, title: string = W.answerH): PageBlock[] => [
+  { t: 'h', text: title }, { t: 'p', text: lead, tone: 'lead' }, ...(rows.length ? [{ t: 'facts', rows } as PageBlock] : []),
   ...(updated && /^\d{4}-\d{2}-\d{2}/.test(updated) ? [{ t: 'p', text: `Updated ${new Date(`${updated.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}`, tone: 'small' } as PageBlock] : [])];
 export const faqBlock = (items: Faq, title: string = W.questions): PageBlock[] => (items.length ? [{ t: 'faq', title, items }] : []);
 export const linksBlock = (title: string, items: Array<{ href: string; label: string }>, chips = false): PageBlock[] => (items.length ? [{ t: 'links', title, items: items.map(link), ...(chips ? { chips } : {}) }] : []);
@@ -113,7 +110,7 @@ export async function shellBlocks(x: ShellProps, extra: PageBlock[] = []): Promi
   const cars: PageBlock[] = !x.cars ? [] : x.cars.length > 0 && x.want === undefined ? [ownCars(x.carsTitle ?? W.carsReady, x.cars, undefined, 9)] : [readyCars(x.carsTitle ?? W.carsReady, x.cars, x.want ?? 'the car you need', x.path)];
   return [
     ...(x.facts?.length ? [{ t: 'facts', rows: x.facts, dark: true } as PageBlock] : []),
-    ...cars,
+    ...(cars.length ? [{ t: 'anchor', id: 'cars' } as PageBlock] : []), ...cars,
     ...(x.lang ? [] : [trust(W.trustRent)]),
     ...extra,
     ...board(x.depth),
@@ -121,6 +118,7 @@ export async function shellBlocks(x: ShellProps, extra: PageBlock[] = []): Promi
     ...faqBlock(x.faq ?? []),
     ...linksBlock(x.linksTitle ?? W.related, x.links ?? []),
     ...sv,
-    ctaBand(x.cta?.h, x.cta?.p)
+    ctaBand(x.cta?.h, x.cta?.p),
+    ...(x.sticky !== null && !x.lang ? [sticky(x.sticky, x.cars ? '#cars' : '/cars')] : [])
   ];
 }

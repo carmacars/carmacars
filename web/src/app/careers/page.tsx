@@ -22,7 +22,7 @@ export default async function Careers() {
       <PageHead trail={trail} h1={HEADS.careers.h1} lead={HEADS.careers.lead} />
       <section className="section" aria-labelledby="cr-open">
         <div className="wrap grid">
-          <div className="c-4 stack"><h2 className="d2" id="cr-open">Open roles</h2><p className="muted">Pick a role to read what it involves, then apply.</p></div>
+          <div className="c-4 stack"><h2 className="d2" id="cr-open">Open roles</h2><p className="muted">{HEADS.careers.pick}</p></div>
           <div className="c-8 stack-lg">
             {roles.length === 0
               ? <p className="lead" data-testid="careers-none">{HEADS.careers.none}</p>
@@ -39,7 +39,7 @@ export default async function Careers() {
           </div>
         </div>
       </section>
-      <CtaBand h="Renting a car?" p="Browse the fleet, then send a request. A person confirms the car and the price." />
+      <CtaBand h={HEADS.careers.ctaH} p={HEADS.careers.ctaP} />
     </div>
   );
 }

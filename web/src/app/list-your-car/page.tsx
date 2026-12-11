@@ -96,7 +96,7 @@ export default async function Owners() {
       </section>
       {/* r48: the other services (the tracker first), and the phone's sticky action */}
       <ServicePromo exclude="owner" pageKey="/list-your-car" />
-      <KitSticky title="List your car and earn" sub="We find and check the renters" cta="Apply" href="/list-your-car/apply" />
+      <KitSticky title={OWNERS.sticky[0]} sub={OWNERS.sticky[1]} cta={OWNERS.sticky[2]} href="/list-your-car/apply" />
     </div>
   );
 }

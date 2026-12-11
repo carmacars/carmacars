@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { Crumbs } from '@/components/Crumbs';
-import { DELIVERY, DELIVERY_RULES, DELIVERY_STEPS } from '@/features/site-pages/copy';
+import { DELIVERY_ANSWER as DA, DELIVERY, DELIVERY_RULES, DELIVERY_STEPS } from '@/features/site-pages/copy';
 import { AnswerBlock } from '@/components/AnswerBlock';
 import { CtaBand } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
@@ -44,9 +44,9 @@ export default async function Delivery() {
           <p><Link className="btn btn--primary btn--lg" href="/cars?mode=delivery">Find a car for delivery</Link></p>
         </div></div>
       </section>
-      <AnswerBlock lead={F(`{{brand}} delivers rental cars anywhere in {{deliveryArea}}: homes, offices, hotels and {{airports}}, day or night, and can collect the car at the end.${delFrom !== null ? ` Delivery costs from ${money(delFrom)} each way plus the distance.` : ''} Choose delivery when you send a request; you pay nothing until we confirm.`)}
-        rows={[...(delFrom !== null ? [['Delivery from', `${money(delFrom)} each way, plus distance`] as [string, string]] : []), ['Where', F('{{deliveryArea}}, and {{airports}}')], ['When', 'Any time, day or night'],
-          ['How to book', 'Pick a car, choose delivery and type the address. We price the distance in your offer.'], ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]}
+      <AnswerBlock lead={F(DA.lead(delFrom !== null ? money(delFrom) : null))}
+        rows={[...(delFrom !== null ? [['Delivery from', DA.from(money(delFrom))] as [string, string]] : []), ['Where', F(DA.where)], ['When', DA.when],
+          ['How to book', DA.how], ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]}
         updated={updated} />
       <section className="section" aria-labelledby="dl-how">
         <div className="wrap grid">
@@ -73,10 +73,10 @@ export default async function Delivery() {
           </div>
         </div>
       </section>
-      <CtaBand h="Delivery is one tick in the request." p="Pick the car first. The delivery fee is on its page." />
+      <CtaBand h={DA.ctaH} p={DA.ctaP} />
       {/* r48: the other services, and the phone's sticky action */}
       <ServicePromo exclude="delivery" pageKey="/delivery" />
-      <KitSticky title="Delivered to your door" sub="Pick the car first" cta="Find a car" href="/cars" />
+      <KitSticky title={DA.sticky[0]} sub={DA.sticky[1]} cta={DA.sticky[2]} href="/cars" />
     </div>
   );
 }

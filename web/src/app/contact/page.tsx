@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { HEADS } from '@/features/site-pages/copy';
+import { CONTACT_FORM, HEADS } from '@/features/site-pages/copy';
 import { Suspense } from 'react';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
@@ -49,8 +49,8 @@ export default async function Contact() {
               {E.billing && <tr><th scope="row">A charge or a statement</th><td><Mail a={E.billing} /></td></tr>}
               {E.privacy && <tr><th scope="row">Your personal information</th><td><Mail a={E.privacy} /></td></tr>}
             </tbody></table>
-            <div className="alert alert--error"><span className="alert__title">After an accident</span><span>If anyone is hurt, call 911 first. Then call our 24-hour line{s.roadside_phone ? <>, {tel(s.roadside_phone, s.roadside_phone_display)},</> : ''} as soon as it is safe, and within {t.callHours} hours.</span></div>
-            <p className="small">Most questions are answered in the <Link className="link" href="/faq">FAQ</Link>.</p>
+            <div className="alert alert--error"><span className="alert__title">{HEADS.contact.accidentH}</span><span>{HEADS.contact.accident[0]}{s.roadside_phone ? <>, {tel(s.roadside_phone, s.roadside_phone_display)},</> : ''}{fill(HEADS.contact.accident[1], t)}</span></div>
+            <p className="small">{CONTACT_FORM.faq[0]}<Link className="link" href="/faq">{CONTACT_FORM.faq[1]}</Link>{CONTACT_FORM.faq[2]}</p>
           </div>
           <div className="c-6 s-7">
             <Suspense fallback={null}><ContactForm reply={t.reply!} /></Suspense>
