@@ -25,6 +25,7 @@ declare
   v_why text := nullif(btrim(coalesce(p ->> 'reason', '')), '');
   v_who text := nullif(btrim(coalesce(p ->> 'user', p ->> 'owner', '')), '');
   u users;
+  z users;
   v_old text;
   r jsonb;
 begin
@@ -36,8 +37,21 @@ begin
      or (v_who like '%@%' and lower(email) = lower(v_who)) limit 1;
   if u.id is null then raise exception 'No account found for %', v_who using errcode = 'P0002'; end if;
   if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' or length(v_email) > 200 then raise exception 'Enter an email address like name@example.com' using errcode = '22023'; end if;
-  if exists (select 1 from users z where lower(z.email) = v_email and z.id <> u.id) then
-    raise exception 'The address % is already the sign-in of another account', v_email using errcode = '23505';
+  select * into z from users where lower(email) = v_email and id <> u.id;
+  if z.id is not null then
+    -- Dec 11: the owner already signed in on the new address, which made an empty second account (a sign-in with no data).
+    -- That account takes over the owner and investor records and roles of the old one (relink); one that holds data is refused.
+    if exists (select 1 from owners where user_id = z.id) or exists (select 1 from investors where user_id = z.id) or exists (select 1 from staff_profiles where user_id = z.id)
+       or exists (select 1 from renters rr join bookings bb on bb.renter_id = rr.id where rr.user_id = z.id) then
+      raise exception 'The address % is already the sign-in of another account that holds data', v_email using errcode = '23505';
+    end if;
+    update owners set user_id = z.id, email = v_email where user_id = u.id;
+    update investors set user_id = z.id, email = v_email where user_id = u.id;
+    insert into user_roles (user_id, role, granted_by) select z.id, ur.role, p_by from user_roles ur where ur.user_id = u.id and ur.role::text in ('owner', 'investor') on conflict do nothing;
+    delete from user_roles where user_id = u.id and role::text in ('owner', 'investor');
+    update users set email_verified_at = coalesce(email_verified_at, now()) where id = z.id;
+    return jsonb_build_object('user_id', z.id, 'email', v_email, 'old_email', u.email, 'changed', true, 'relinked', true, 'from_user_id', u.id, 'reason', v_why,
+      'owner', (select jsonb_build_object('id', o.id, 'name', o.legal_name) from owners o where o.user_id = z.id limit 1));
   end if;
   v_old := u.email;
   r := app.account_email_changed(u.id, v_email);
