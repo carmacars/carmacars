@@ -10806,6 +10806,8 @@ export type Database = {
           clock_minutes: number;
           currency: string;
           academy_held_at: string | null;
+          reimbursement_cents: number;
+          reimbursement_ids: string[];
         };
         Insert: {
           id?: string;
@@ -10842,6 +10844,8 @@ export type Database = {
           clock_minutes?: number;
           currency?: string;
           academy_held_at?: string | null;
+          reimbursement_cents?: number;
+          reimbursement_ids?: string[];
         };
         Update: {
           id?: string;
@@ -10878,6 +10882,8 @@ export type Database = {
           clock_minutes?: number;
           currency?: string;
           academy_held_at?: string | null;
+          reimbursement_cents?: number;
+          reimbursement_ids?: string[];
         };
         Relationships: [];
       };
@@ -24990,6 +24996,8 @@ export type Database = {
           staff_perk_min_sales: number;
           staff_perk_min_handovers: number;
           commission_request_max_bps: number;
+          payroll_pay_day: number;
+          payroll_approval_sends: boolean;
         };
         Insert: {
           id?: string;
@@ -26052,6 +26060,8 @@ export type Database = {
           staff_perk_min_sales?: number;
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
+          payroll_pay_day?: number;
+          payroll_approval_sends?: boolean;
         };
         Update: {
           id?: string;
@@ -27114,6 +27124,8 @@ export type Database = {
           staff_perk_min_sales?: number;
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
+          payroll_pay_day?: number;
+          payroll_approval_sends?: boolean;
         };
         Relationships: [];
       };
@@ -32287,6 +32299,8 @@ export type Database = {
           owner_recruit_request_id: string | null;
           addon_base_cents: number;
           referral_partner_id: string | null;
+          earned_override_at: string | null;
+          earned_override_note: string | null;
         };
         Insert: {
           id?: string;
@@ -32318,6 +32332,8 @@ export type Database = {
           owner_recruit_request_id?: string | null;
           addon_base_cents?: number;
           referral_partner_id?: string | null;
+          earned_override_at?: string | null;
+          earned_override_note?: string | null;
         };
         Update: {
           id?: string;
@@ -32349,6 +32365,8 @@ export type Database = {
           owner_recruit_request_id?: string | null;
           addon_base_cents?: number;
           referral_partner_id?: string | null;
+          earned_override_at?: string | null;
+          earned_override_note?: string | null;
         };
         Relationships: [];
       };

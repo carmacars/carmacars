@@ -8068,5 +8068,15 @@
   "done_when": "the car page, the request form, the sent page, the app and the email each say \"not a booking\" once.",
   "reason": "",
   "test": "not a code rule: wording, no test by REQ-789"
+ },
+ {
+  "id": "REQ-1008",
+  "title": "Staff pay is worked out every month and paid on the 10th",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 23:10 UTC",
+  "done_when": "on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends payment account provider payouts to verified bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.",
+  "reason": "migrations/6503_req1008_monthly_payroll.sql (fp_period month, payroll_month_tick and cron carmacars-payroll-monthly, fp_run_refresh, field_pay_run_approve wrapper, field_pay_line_paid wrapper, payroll_line_guard triggers); 6504 guides and academy; 6505_req1008_insurer...",
+  "test": "supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)"
  }
 ]
