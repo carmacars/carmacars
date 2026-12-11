@@ -21,6 +21,42 @@ export function staffPool(fn: string, role: 'anon' | 'authenticated' | 'service_
   return !PUBLIC_SERVICE_FN.test(fn);
 }
 
+/** REQ-847 (Dec 11): the public lane. Every call a public page or sitemap makes (pool 'public') waits for one of `size` turns
+ *  before it reaches the database, so crawler traffic can use at most that many of the database's 8 cores and staff,
+ *  Admin and the jobs keep the rest (Dec 10-11: load 33 on 8 cores, the staff lead page failed while bots read car pages).
+ *  A call that cannot get a turn before its own deadline, or within `maxWaitMs`, fails as busy without touching the
+ *  database; the server then answers the page's last good copy. */
+export class Lane {
+  private busy = 0;
+  private readonly queue: Array<() => void> = [];
+  readonly size: number; readonly maxWaitMs: number;
+  constructor(size: number, maxWaitMs: number) { this.size = size; this.maxWaitMs = maxWaitMs; }
+  get inUse(): number { return this.busy; }
+  get waiting(): number { return this.queue.length; }
+  async run<T>(fn: string, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (this.busy >= this.size) await this.wait(fn, signal);
+    else this.busy++;
+    try { return await work(); } finally { this.release(); }
+  }
+  private wait(fn: string, signal?: AbortSignal): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      const give = () => { clearTimeout(timer); signal?.removeEventListener('abort', quit); resolve(); };
+      const quit = () => {
+        const i = this.queue.indexOf(give);
+        if (i < 0) return;
+        this.queue.splice(i, 1); clearTimeout(timer); signal?.removeEventListener('abort', quit);
+        reject(new RpcError(`Database call ${fn} gave up: the database is busy`, DEADLINE_CODE));
+      };
+      const timer = setTimeout(quit, this.maxWaitMs);
+      if (signal?.aborted) { clearTimeout(timer); reject(new RpcError(`Database call ${fn} gave up: the database is busy`, DEADLINE_CODE)); return; }
+      signal?.addEventListener('abort', quit, { once: true });
+      this.queue.push(give);
+    });
+  }
+  /** the turn passes straight to the next waiter (busy stays the same), else it is freed */
+  private release() { const next = this.queue.shift(); if (next) next(); else this.busy--; }
+}
+
 /** 0106: a public page's anonymous read gives up after this long (the database's own limit for anon is 2.5 s): a busy
  *  database (an import, a load spike) then fails the page fast, and the Worker answers from the last good copy
  *  (src/lib/edge/page-cache.ts serveEdge) instead of holding the visitor for 30 s or more. */
