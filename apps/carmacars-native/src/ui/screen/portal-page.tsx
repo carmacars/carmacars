@@ -9,6 +9,7 @@ import type { ScreenCtx } from '@/ui/screen/registry';
 import { PullActions, type PullAction } from '@/ui/screen/pull-actions';
 import '@/ui/screen/c';
 import { OverlayHost } from '@/ui/screen/overlay';
+import { FrameStrip } from '@/ui/screen/frame-strip';
 
 // REQ-844: one portal page of the website (Admin, staff, owner, investor, account) drawn natively from the page itself
 // (the screen route runs the web page as this person and sends its tree), inside the shared pull-down (REQ-845): pull to
@@ -50,6 +51,7 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
     <OverlayHost>
     <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`}>
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
+      <FrameStrip menu={d.menu} ctx={ctx} />
       {d.status === 404 ? <Empty title="This page is not available" body="It may have moved, or your account does not open it." /> : <ScreenNodes nodes={d.nodes} ctx={ctx} />}
     </PullActions>
     </OverlayHost>

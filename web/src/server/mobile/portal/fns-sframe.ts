@@ -26,6 +26,8 @@ const bugForm = (p: Record<string, unknown>) => {
 };
 
 export const FNS: Record<string, PortalFn> = {
+  // the inactivity tracker's beat: the website's own handler, as the signed-in person (204 when signed out)
+  'sframe.activityBeat': async () => answer(await (await import('@/app/api/staff/activity/route')).POST()),
   'sframe.guideDismiss': async (p) => (await import('@/server/actions/guides')).dismissGuideBanner(s(p.portal)),
   // live updates: the versions of the page's topics (the browser reads the same function as anon)
   'sframe.livePoll': async (p) => ({ ok: true, data: await (await import('@/lib/db/repo')).rpc('live_poll', { p_topics: (Array.isArray(p.topics) ? p.topics : []).map(String).slice(0, 24) } as never, { role: 'anon' }) }),

@@ -8,3 +8,4 @@ export { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES, type Severity } fr
 export { createLiveHub, type LiveHub } from '../../../../../../web/src/features/live/realtime/hub.ts';
 export { createSocket, socketUrl, type WsLike } from '../../../../../../web/src/features/live/realtime/socket.ts';
 export { topicsFor as liveTopicsFor, REFRESH_GAP_MS, TYPING_WAIT_MS, type LiveArea } from '../../../../../../web/src/features/live/realtime/areas.ts';
+export { beatDue, nudgeDue } from '../../../../../../web/src/features/staff-clock/model.ts';

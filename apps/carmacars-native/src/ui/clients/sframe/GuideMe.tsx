@@ -4,7 +4,7 @@ import { color, font, motion, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Small, useReducedMotion } from '@/ui/kit';
 import { getFlag, setFlag } from '@/native';
 import type { ClientComp } from '../types';
-import { listenGuide } from '../common/misc';
+import { guideListeners, guideListenersChanged } from '../common/misc';
 import { Sheet } from '../common/parts';
 import { DarkButton, HeadButton, Icon, useFn } from './parts';
 import { FLOWS, baseOf, currentStep, flowById, flowsFor, guideBack, onPage, pageFirst, progress, routeMatches, startFor, startRun, type Flow, type GuidePortal, type Run, type Step } from './web';
@@ -97,7 +97,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
   }, [mine, portal, base, post, ctx, path]);
 
   // "Guide me through this" links and the Stuck? prompt
-  useEffect(() => listenGuide((id: string) => start(id)), [start]);
+  useEffect(() => { const l = (id: string) => start(id); guideListeners.add(l); guideListenersChanged(); return () => { guideListeners.delete(l); guideListenersChanged(); }; }, [start]);
   // the page's first workflow, for the Stuck? prompt
   useEffect(() => { guideHere.flow = pageFirst(mine, portal, path, search).here[0]?.id ?? null; }, [mine, portal, path, search]);
 
