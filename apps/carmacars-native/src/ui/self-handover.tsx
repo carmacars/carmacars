@@ -8,7 +8,9 @@ import { ANGLES, FUEL_EIGHTHS, anglesDone, emptyReading, readingPayload, reading
 import { locate, photoProblem, takePhoto } from '@/native';
 import { loadTrip, type TripData } from '@/trip-data';
 import { color, radius, space, type } from '@/theme';
-import { Badge, Busy, Button, Card, Chip, Failed, Field, H2, Notice, P, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Badge, Busy, Button, Card, Chip, Failed, Field, H1, H2, Notice, P, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { carName, when } from '@/logic/format';
+import { pickupNotRecorded } from '@/logic/renter/shared';
 
 // Check in at the car, or check out when you bring it back, by yourself: photos of each side, the dashboard (odometer
 // and fuel), a selfie at the car, then one button. The same records as the site's own check-in and "I've returned the
@@ -48,6 +50,7 @@ export function SelfHandover({ number, kind }: { number: string; kind: 'pickup' 
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
     if (p) { setSelfieUri(p.uri); setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } })); }
   };
+  const b = trip.data.booking;
   const covered = anglesDone(photos);
   const walk = ANGLES.filter(([k]) => !['odometer', 'fuel', 'damage'].includes(k));
   const missing = walk.filter(([k]) => !covered.has(k));
@@ -62,7 +65,7 @@ export function SelfHandover({ number, kind }: { number: string; kind: 'pickup' 
       : await api.call('trip.checkin', { params: { number }, body: { at: undefined, odometer_km: v.odometer_km, fuel_pct: v.fuel_pct, note: note.trim() || undefined, photos: all, reading: readingPayload(reading) } });
     setBusy(null);
     if (!r.ok) { setError(r.message); return; }
-    forgetLoaded('trip'); setDone(r.data);
+    forgetLoaded('trip'); forgetLoaded('renter.'); setDone(r.data);
   };
   const submit = () => {
     if (problem) { setError(problem); return; }
@@ -74,8 +77,8 @@ export function SelfHandover({ number, kind }: { number: string; kind: 'pickup' 
   if (done) {
     return (
       <Screen testID="checked-in">
-        <Notice tone="ok" title={out ? 'Return reported' : done.status === 'on_rent' || done.status === 'completed' ? 'You are checked in' : 'Check-in sent'}>
-          {done.reason ?? (out ? 'Thank you. Your photos and readings are saved; we confirm the return and release your deposit as the agreement says.' : 'Enjoy the drive. Your photos and readings are saved with your trip.')}
+        <Notice tone="ok" title={out ? 'We have your report' : done.status === 'on_rent' || done.status === 'completed' ? 'You are checked in' : 'Check-in sent'}>
+          {done.reason ?? (out ? `You told us the ${carName(trip.data.booking)} is back. The late notices are stopped while we check the car and confirm the return.` : 'Enjoy the drive. Your photos and readings are saved with your trip.')}
         </Notice>
         <Button label="Open my trip" onPress={() => router.replace(`/trip/${number}` as never)} />
       </Screen>
@@ -84,6 +87,17 @@ export function SelfHandover({ number, kind }: { number: string; kind: 'pickup' 
   return (
     <Screen testID={out ? 'checkout' : 'checkin'} footer={<><Button label={out ? 'I have returned the car' : 'Check in'} onPress={submit} busy={busy === 'submit'} testID="submit" />{problem ? <Small style={{ textAlign: 'center' }}>{problem}</Small> : null}</>}>
       <Stack.Screen options={{ title: out ? 'Check out' : 'Check in' }} />
+      {out ? (<>
+        <H1>I've returned the car</H1>
+        <P>Booking {number}, the {carName(b)}, was due back {when(b.return_at)}{b.return_place ? ` at ${b.return_place}` : ''}. Tell us it is back: the late notices stop at once while we check.</P>
+        {b.status === 'confirmed' ? <Notice>We never recorded your pickup. That is fine: sending this records the pickup at your booked time and your return together. Documents we are still checking, the deposit or anything owed never stop a return: we sort them out with you afterwards.</Notice> : null}
+      </>) : (<>
+        <H1>Check in your car</H1>
+        <P>Take the photos yourself when you get the car. We add ours if anything is missing.</P>
+        {b.sign_pay?.step === 'sign' && b.status !== 'on_rent' ? <Notice tone="warn">Sign the rental agreement first.<Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => router.push(`/trip/${number}/pay` as never)}> Sign now</Text>.</Notice> : null}
+        {pickupNotRecorded(b) ? <Notice>Your pickup time has passed. You can still check in here: your photos, km and fuel are kept and we confirm the pickup. Returning the car?<Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => router.replace(`/trip/${number}/checkout` as never)}> Return it here</Text>: documents still being checked never stop a return.</Notice> : null}
+        {b.status === 'on_rent' ? <Notice tone="ok">Your trip has started. You can still add your check-in photos, km and fuel here: they join the pickup report.</Notice> : null}
+      </>)}
       <P>{out ? 'Walk around the car and take each photo where you left it. They show how you returned it.' : 'Walk around the car and take each photo. They protect you: anything already on the car is on record before you drive.'}</P>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       <H2 style={{ marginTop: 0 }}>The car ({walk.length - missing.length} of {walk.length})</H2>

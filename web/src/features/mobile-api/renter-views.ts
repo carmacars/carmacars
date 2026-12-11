@@ -84,7 +84,24 @@ export interface ChangeView {
   ask: { pickup_date: string; pickup_time: string; return_date: string; return_time: string } | null;
 }
 
-export interface ExtendView { number: string; return_at: string; return_date: string; return_time: string; approved: { id: string; total_cents: number; new_return_at: string } | null; has_card: boolean; status: string }
+/** The extension offers (public.my_extension_offers), as the site's ExtendOffers reads them. */
+export interface ExtOption {
+  code: string; label: string; new_return_at: string; available: boolean; reason: string | null; pricing: string | null; fallback_to: string | null;
+  total_cents: number | null; regular_total_cents: number | null; save_cents: number | null; save_pct: number; late_cost_cents: number | null; hours: number; days: number;
+}
+export interface ExtOffers {
+  booking_number: string; return_at: string; offers: boolean; message: string | null; options: ExtOption[];
+  discount_bps: number; short_discount_bps: number; available_until: string | null; available_until_text: string | null;
+  late: { minutes: number; owed_cents: number } | null; card: { brand: string; last4: string } | null;
+  /** 1201: the booking's all-in price a day (fees and HST included), what each added day costs */
+  per_day_cents?: number | null;
+}
+/** What one tap on an extension offer did (the site's extendWithOption). */
+export interface ExtendOutcome { state: 'paid' | 'approved' | 'requested' | 'link'; newReturnAt: string; totalCents: number; extensionId?: string; url?: string; message?: string }
+export interface ExtendView {
+  number: string; return_at: string; return_date: string; return_time: string; approved: { id: string; total_cents: number; new_return_at: string } | null; has_card: boolean; status: string;
+  offers: ExtOffers | null; card_off: boolean; offline: { email: string | null; amount: string } | null; message: string | null; discount: string;
+}
 
 export interface CheckoutView {
   number: string; step: 'offer' | 'sign' | 'drivers' | 'pay' | 'none'; kicker: string; title: string; words: { title: string; left: string } | null;

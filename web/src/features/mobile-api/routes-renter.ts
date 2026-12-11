@@ -3,7 +3,7 @@
 // action the site's page calls. The views' types are in renter-views.ts (no imports, shared with the app).
 import { arr, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import { bare, get, photo, send } from './route-def.ts';
-import type { AccidentView, AddonPayView, BookingView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, HomeView, OfferView, ReportView, ReviewView, RideshareView, TipView, WalkView } from './renter-views.ts';
+import type { AccidentView, AddonPayView, ExtendOutcome, BookingView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, HomeView, OfferView, ReportView, ReviewView, RideshareView, TipView, WalkView } from './renter-views.ts';
 import type { EsignView } from './contract.ts';
 
 const PLATFORMS = ['uber', 'lyft', 'doordash', 'uber_eats', 'instacart', 'other'] as const;
@@ -39,6 +39,8 @@ export const RENTER_ROUTES = {
   'renter.changeAccept': send('POST', '/renter/trips/:number/change/:id/accept', obj({ agree: bool, stamp: str({ max: 200 }), session: str({ min: 10, max: 60 }), drawnPath: opt(str({ max: 200 })) })),
   'renter.changePay': bare('POST', '/renter/trips/:number/change/:id/pay'),
   'renter.changeDecline': send('POST', '/renter/trips/:number/change/:id/decline', obj({ reason: opt(str({ max: 500 })) })),
+  // one tap on an extension offer (the site's ExtendOffers): paid with the card on file, a request, or the pay link
+  'renter.extendOption': send('POST', '/renter/trips/:number/extension/option', obj({ option: oneOf('1h', '3h', '6h', '1d', '3d', '1w', '1m') })),
   'renter.extendLink': bare('POST', '/renter/trips/:number/extension/:id/link'),
   'renter.balancePay': bare('POST', '/renter/trips/:number/balance'),
   'renter.tipAdd': send('POST', '/renter/trips/:number/tip', obj({ cents: num({ int: true, min: 100, max: 1_000_000 }), percent: opt(num({ int: true, min: 0, max: 10_000 })), source: oneOf('checkout', 'receipt', 'link') })),
@@ -48,6 +50,8 @@ export const RENTER_ROUTES = {
   'renter.walkGot': send('POST', '/renter/trips/:number/walkthrough', obj({ step: str({ min: 2, max: 40 }) })),
   'renter.checkinBook': send('POST', '/renter/trips/:number/check-in', obj({ slot_at: opt(INSTANT), place: opt(oneOf('office', 'request')), note: opt(str({ max: 500 })), cancel: opt(bool) })),
   'renter.infoReply': send('POST', '/renter/trips/:number/questions/:id', obj({ body: str({ min: 1, max: 2000, what: 'Your answer' }) })),
+  // "Got it" on the notice of earlier requests found by the account's email (the site's LinkedNotice)
+  'renter.linkedSeen': bare('POST', '/renter/linked/seen'),
   'renter.requestNote': send('POST', '/renter/trips/:number/notes', obj({ body: str({ min: 1, max: 1000, what: 'Your note' }) })),
   // the e-Transfer screenshot (the file is the form's "file"; amount, covers and sender_name ride along)
   'renter.etransfer': photo('/renter/trips/:number/etransfer')
@@ -58,7 +62,7 @@ export interface RenterResponses {
   'renter.home': HomeView; 'renter.booking': BookingView; 'renter.offer': OfferView; 'renter.cancel': CancelView; 'renter.change': ChangeView; 'renter.extend': ExtendView;
   'renter.checkout': CheckoutView; 'renter.tip': TipView; 'renter.accident': AccidentView; 'renter.review': ReviewView; 'renter.rideshare': RideshareView; 'renter.walkthrough': WalkView;
   'renter.report': ReportView; 'renter.checkinVisit': CheckinVisitView; 'renter.addonPay': AddonPayView;
-  'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string };
+  'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string }; 'renter.extendOption': ExtendOutcome;
   'renter.tipAdd': { url?: string; amount_cents?: number; method?: string }; 'renter.walkGot': import('../walkthrough/model.ts').Walk; 'renter.etransfer': { report_number: string };
   'renter.requestNote': Array<{ id: string; at: string; body: string }>;
 }

@@ -52,11 +52,13 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.changeAccept': async ({ params, body }) => (await portal()).acceptChange(params.number!, params.id!, { agree: body.agree, stamp: body.stamp, session: body.session, drawnPath: body.drawnPath }),
   'renter.changePay': async ({ params }) => (await portal()).retryChangePayment(params.number!, params.id!),
   'renter.changeDecline': async ({ params, body }) => (await portal()).declineChangeProposal(params.number!, params.id!, body.reason ?? ''),
+  'renter.extendOption': async ({ params, body }) => (await portal()).extendWithOption(params.number!, body.option),
   'renter.extendLink': async ({ params }) => (await portal()).extensionPayLink(params.number!, params.id!),
   // the balance's pay link (0132): the site's form action, which answers with the link's address (next)
   'renter.balancePay': async ({ params }) => {
     const { b } = await mine(params.number!);
     const form = new FormData(); form.set('booking', b.id);
+    // the action ends in redirect() to the pay page: the mobile API answers with that address as next (respond.ts)
     return (await import('@/server/actions/balance')).renterPayBalance(form);
   },
   // by card: the payment link to open; options.card false (card payments off): the tip is pledged, paid by e-Transfer or cash (TipPicker)
@@ -78,6 +80,7 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.walkGot': async ({ params, body }) => (await import('@/server/actions/walkthrough')).walkthroughGotIt(params.number!, body.step),
   'renter.checkinBook': async ({ params, body }) => (await import('@/server/actions/checkins')).bookCheckin(params.number!, { slot_at: body.slot_at, place: body.place, note: body.note, cancel: body.cancel }),
   'renter.infoReply': async ({ params, body }) => (await portal()).replyInfo(params.number!, params.id!, body.body),
+  'renter.linkedSeen': async () => (await portal()).dismissLinkedNotice(),
   'renter.requestNote': async ({ params, body }) => (await portal()).addRequestNote(params.number!, body.body),
   'renter.etransfer': async ({ params, req }) => {
     const got = await req.formData();

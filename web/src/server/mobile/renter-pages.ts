@@ -25,7 +25,7 @@ import { carWords, type LetterKind, type RideshareFacts } from '@/features/rides
 import type { Facts, Walk } from '@/features/walkthrough/model';
 import type { TipOptions } from '@/features/money/tips';
 import type { MyBooking } from '@/features/portal/types';
-import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
+import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
 import type { SessionUser } from '@/lib/auth';
 import { cancellationPreview, reviewState } from '@/server/portal/data';
 import { cardPayments } from '@/server/card-provider';
@@ -121,14 +121,15 @@ export async function changeView(user: SessionUser, b: MyBooking): Promise<Chang
   return { number: b.booking_number, mode: asked ? 'asked' : 'ask', answer: null, ask: { pickup_date: p.date, pickup_time: hm(p.minutes), return_date: r.date, return_time: hm(r.minutes) } };
 }
 
-export async function extendView(user: SessionUser, b: MyBooking): Promise<ExtendView & { offline: { email: string | null; amount: string } | null; message: string | null; discount: string }> {
-  const [offers, card] = await Promise.all([rpc('my_extension_offers', { p_booking: b.id }, { role: 'authenticated', userId: user.id }).catch(() => null) as unknown as Promise<{ offers?: unknown[]; discount_bps?: number; card?: unknown; message?: string } | null>, cardPayments()]);
+export async function extendView(user: SessionUser, b: MyBooking): Promise<ExtendView> {
+  const [offers, card] = await Promise.all([rpc('my_extension_offers', { p_booking: b.id }, { role: 'authenticated', userId: user.id }).catch(() => null) as unknown as Promise<ExtOffers | null>, cardPayments()]);
   const cardOff = !cardOn(card);
   const r = torontoParts(b.return_at);
   const open = b.extensions.find((e) => ['requested', 'approved'].includes(e.status));
   return { number: b.booking_number, status: open?.status ?? b.status, return_at: b.return_at, return_date: r.date, return_time: hm(Math.round(r.minutes / 30) * 30 % 1440),
     approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at } : null, has_card: offers ? !!offers.card : true,
     offline: open?.status === 'approved' && cardOff ? { email: card?.e_transfer_email ?? null, amount: c$(open.total_cents ?? 0) } : null,
+    offers: offers?.offers && !cardOff ? offers : null, card_off: cardOff,
     message: offers?.message ?? null, discount: offers?.offers && offers.discount_bps ? `Extensions are ${offers.discount_bps / 100}% off the regular price. ` : '' };
 }
 
