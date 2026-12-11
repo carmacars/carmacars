@@ -4,12 +4,13 @@ import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import type { AgreementBlock } from '@/shared';
 import type { SignStage } from '@/logic/esign';
-import { money } from '@/logic/format';
-import { torontoInstant, type ChangeView } from '@/logic/renter/shared';
+import { clock, moneyOf, timeSlots, torontoInstant, whenTo, type ChangeView } from '@/logic/renter/shared';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Check, Failed, Field, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Section, Timer } from '@/ui/renter/parts';
+import { Select } from '@/ui/renter/booking';
+import { RenterTop } from '@/ui/account/top';
 import { Block, EsignSteps, type EsignState } from '@/ui/renter/esign';
 import { forgetTrip, useView } from '@/ui/renter/load';
 
@@ -17,6 +18,9 @@ import { forgetTrip, useView } from '@/ui/renter/load';
 // renter asked for that we approved, is answered here (what changes, the money, the amendment to sign, then sign and
 // pay any difference, or decline). Otherwise the renter asks for new dates and sees the difference first.
 type Preview = { ok?: boolean; total_difference_cents: number; problems?: Array<{ message: string }>; message?: string; after?: { total_cents: number } };
+
+// the site's DateTime (SelfService.tsx): the time is one of the half-hour slots
+const SLOTS = timeSlots().map((t) => [t, clock(t)] as [string, string]);
 
 function Ask({ number, a: ask }: { number: string; a: NonNullable<ChangeView['ask']> }) {
   const { api } = useApp();
@@ -32,20 +36,20 @@ function Ask({ number, a: ask }: { number: string; a: NonNullable<ChangeView['as
       <Text style={type.label}>New pickup</Text>
       <Row style={{ alignItems: 'flex-start' }}>
         <WhenField label="Date" mode="date" value={v.pd} onChange={(x) => { setV({ ...v, pd: x }); setP(null); }} />
-        <WhenField label="Time" mode="time" value={v.pt} onChange={(x) => { setV({ ...v, pt: x }); setP(null); }} />
+        <View style={{ flex: 1 }}><Select label="Time" value={v.pt} options={SLOTS} onChange={(x) => { setV({ ...v, pt: x }); setP(null); }} /></View>
       </Row>
       <Text style={type.label}>New return</Text>
       <Row style={{ alignItems: 'flex-start' }}>
         <WhenField label="Date" mode="date" value={v.rd} min={v.pd} onChange={(x) => { setV({ ...v, rd: x }); setP(null); }} />
-        <WhenField label="Time" mode="time" value={v.rt} onChange={(x) => { setV({ ...v, rt: x }); setP(null); }} />
+        <View style={{ flex: 1 }}><Select label="Time" value={v.rt} options={SLOTS} onChange={(x) => { setV({ ...v, rt: x }); setP(null); }} /></View>
       </Row>
       <Button variant="ghost" label={prev.busy ? 'Pricing' : 'See the difference'} busy={!!prev.busy} testID="change-preview"
         onPress={() => void prev.act('preview', () => api.call('renter.changePreview', { params: { number }, body: changes() })).then((r) => { if (r.ok) setP(r.data as unknown as Preview); })} />
       {prev.error ? <Notice tone="bad">{prev.error}</Notice> : null}
       {p && (p.ok === false || p.problems?.length) ? <Notice tone="warn">{p.message ?? p.problems?.map((x) => x.message).join(' ')}</Notice> : null}
       {p && p.ok !== false ? <Appear>
-        <Pair k="New total" v={money(p.after?.total_cents ?? 0)} />
-        <Pair k={p.total_difference_cents >= 0 ? 'You would pay' : 'You would get back'} v={money(Math.abs(p.total_difference_cents))} strong />
+        <Pair k="New total" v={moneyOf(p.after?.total_cents ?? 0, { cents: true })} />
+        <Pair k={p.total_difference_cents >= 0 ? 'You would pay' : 'You would get back'} v={moneyOf(Math.abs(p.total_difference_cents), { cents: true })} strong />
         <Field label="Note (optional)" multiline maxLength={500} value={note} onChangeText={setNote} />
         {req.error ? <Notice tone="bad">{req.error}</Notice> : null}
         <Button label={req.busy ? 'Sending' : 'Ask to change dates'} busy={!!req.busy} testID="change-ask"
@@ -120,12 +124,13 @@ export default function Change() {
   return (
     <Screen testID="renter-change" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
+      <RenterTop />
       {x ? <>
         {x.accept_by && x.open ? <Timer until={x.accept_by} label="Time left to answer" /> : null}
         <Text style={[type.eyebrow, { color: color.red }]}>{x.kicker}</Text>
         <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>Review the change to your booking</Text>
         {x.reason ? <Text style={[type.lead, { marginVertical: space.sm }]} testID="change-reason">{x.reason}</Text> : null}
-        {x.accept_by ? <P style={{ color: color.muted }}>Answer by <Text style={{ fontFamily: font.semi }}>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(x.accept_by))}</Text>. Until you accept, your booking stays as it is.</P> : null}
+        {x.accept_by ? <P style={{ color: color.muted }}>Answer by <Text style={{ fontFamily: font.semi }}>{whenTo(x.accept_by)}</Text>. Until you accept, your booking stays as it is.</P> : null}
         <Section title="What changes" testID="change-rows">
           {x.rows.map((r) => (
             <View key={r.label} style={{ paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: color.line }}>

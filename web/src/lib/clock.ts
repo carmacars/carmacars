@@ -26,6 +26,14 @@ const hm = (p: TorontoParts, seconds = false) => `${((p.hour + 11) % 12) + 1}:${
 export function clockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? hm(p) : ''; }
 /** "3:05:09 p.m." */
 export function clockSecondsTo(t: string | number | Date): string { const p = torontoAt(t); return p ? hm(p, true) : ''; }
+/** "Fri, Dec 18, 2026, 10:00 a.m." (withTime false: "Fri, Dec 18, 2026"): the site's when(), read by the agreement model and the app. */
+export function whenTo(t: string | number | Date | null | undefined, withTime = true): string {
+  if (t === null || t === undefined || t === '') return '';
+  const p = torontoAt(t);
+  if (!p) return '';
+  const date = `${DAY[p.weekday]}, ${MON[p.month - 1]} ${p.day}, ${p.year}`;
+  return withTime ? `${date}, ${hm(p)}` : date;
+}
 /** "Nov 8, 3:05 p.m." */
 export function dayClockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${MON[p.month - 1]} ${p.day}, ${hm(p)}` : ''; }
 /** "Sat 3:05 p.m." */

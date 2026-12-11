@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { money } from '@/logic/format';
-import { REQUEST_POINTS, REQUEST_TITLE } from '@/logic/renter/shared';
+import { ASK, REQUEST_POINTS, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
+import { TripMessages } from '@/ui/renter/messages';
+import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
-import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, useGo } from '@/ui/renter/parts';
+import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -19,10 +20,11 @@ import { AccidentReport } from '../../account/incident';
 // countdown, the steps and to-dos, the trip hero, the request notice, the check-in visit, the deposit and balance, a
 // change or a question waiting, the walkthrough, Manage your trip, notes, the tip, the accident card, the return
 // receipt, add-ons, drivers, changes and extensions, More, messages, documents, then the money card with its price.
+const money = (c: number) => moneyOf(c, { cents: true });
+
 export default function TripScreen() {
-  const { number, paid, changed, declined } = useLocalSearchParams<{ number: string; paid?: string; changed?: string; declined?: string }>();
+  const { number, paid, changed, declined, ask } = useLocalSearchParams<{ number: string; paid?: string; changed?: string; declined?: string; ask?: string }>();
   const { api, config } = useApp();
-  const router = useRouter();
   const go = useGo();
   const v = useView('renter.booking', number);
   const { busy, error, act } = useAct();
@@ -49,6 +51,7 @@ export default function TripScreen() {
   return (
     <Screen onRefresh={again} refreshing={v.refreshing} testID="trip">
       <Stack.Screen options={{ title: b.number }} />
+      <RenterTop />
       {v.error ? <Notice tone="warn">{v.error}</Notice> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
 
@@ -135,7 +138,8 @@ export default function TripScreen() {
         <Section title="Accident card" testID="renter-accident" aside={<Button label="Print it" variant="ghost" onPress={() => go(path('accident-card'))} testID="accident-card-open" />}>
           <Button label="Open the digital incident card" onPress={() => go(b.accident!.incident)} testID="incident-card-open" />
           {b.accident_report?.on ? <AccidentReport booking={b.id} number={b.number} phone={b.accident_report.phone} /> : null}
-          {b.accident.steps.map((s, i) => <P key={s}>{`${i + 1}. ${s}`}</P>)}
+          <View accessibilityRole="list" testID="accident-summary">{b.accident.steps.map((s, i) => (
+            <Row key={s} style={{ alignItems: 'flex-start', gap: space.sm }}><Small style={{ width: 18 }}>{`${i + 1}.`}</Small><Small style={{ flex: 1 }}>{s}</Small></Row>))}</View>
           <View testID="accident-summary-coverage">
             <P><Text style={{ fontFamily: font.semi }}>{b.accident.coverage.title}</Text>{b.accident.coverage.waiting ? ' (waiting for our check)' : ''}</P>
             <Small>{b.accident.coverage.lead}</Small>
@@ -198,10 +202,7 @@ export default function TripScreen() {
         </Section>
       ) : null}
 
-      <Section title="Messages" testID="messages">
-        <Small>{b.messages ? `${b.messages} ${b.messages === 1 ? 'message' : 'messages'} on this booking` : 'About this booking'}</Small>
-        <Button label="Message us" variant="outline" onPress={() => router.push(`/trip/${number}/chat` as never)} style={{ marginTop: space.sm }} testID="go-chat" />
-      </Section>
+      <TripMessages key={ask ?? 'none'} number={b.number} thread={b.thread} prefill={ask ? ASK[ask] : undefined} onSent={again} />
 
       <Section title="Documents" testID="booking-documents">
         {b.documents.length ? <Docs list={b.documents} /> : <Small style={{ color: color.muted }}>Your agreement, receipts and statements appear here.</Small>}
@@ -221,6 +222,7 @@ function DetailsBox({ d, number, onDone }: { d: import('@/logic/renter/shared').
   const [open, setOpen] = useState(true);
   return (
     <View testID="todo-details" style={{ marginTop: space.md }}>
+      <Vh>Complete your details</Vh>
       <Text accessibilityRole="button" onPress={() => setOpen(!open)} style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Your details for the agreement  <Text style={[type.label, { color: color.red }]}>Needed</Text></Text>
       {open ? <Appear><DetailsForm number={number} d={d} onDone={onDone} /></Appear> : null}
     </View>

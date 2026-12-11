@@ -5,7 +5,7 @@ import { photoUrl } from '@/lib/photo';
 import { getFleet, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
 import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, nextStep, progress } from '@/features/portal/status';
-import { nextAction, stageSummary, stages, todos } from '@/features/portal/next-action';
+import { nextAction, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
 import { stageMilestones } from '@/features/portal/stage-hints';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
@@ -77,8 +77,10 @@ export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, setti
     clock: clock ? { label: clock.label, until: clock.until, before: clock.before, after: clock.after, initial: clock.initial } : null, tiles };
 }
 
-function nextOf(a: ReturnType<typeof nextAction>): NextActionView {
-  return { kicker: a.kicker, headline: a.headline, detail: a.detail, urgent: a.urgent, actions: a.actions.map((x) => ({ key: x.key, label: x.label, href: x.href, primary: x.primary })),
+/** NextActionPanel's split (splitActions): the booking page drops the "Open the trip" action (dropTrip). */
+function nextOf(a: ReturnType<typeof nextAction>, dropTrip = false): NextActionView {
+  const { shown, more } = splitActions(a.actions.filter((x) => !(dropTrip && x.key === 'trip')));
+  return { kicker: a.kicker, headline: a.headline, detail: a.detail, urgent: a.urgent, actions: [...shown, ...more].map((x) => ({ key: x.key, label: x.label, href: x.href, primary: x.primary })), in_view: shown.length,
     deadline: a.deadline ? { label: a.deadline.label, at: a.deadline.at, late: a.deadline.late, soon: a.deadline.soon } : null };
 }
 function trackOf(b: MyBooking, licMissing: boolean, details: DetailsView | null = null): TrackView {
@@ -237,7 +239,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     number: n, status: b.status,
     hero: (() => { const h = heroOf(b, photo, s, { kmDriven: report?.km_driven ?? null, prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel) });
       return { ...h, status: { ...h.status, blurb: h.status.blurb + (b.status === 'confirmed' ? ` Bring your original licence${card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.` : '') } }; })(),
-    next: nextOf(act), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
+    next: nextOf(act, true), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
       calendar: { car: `${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`, pickup: b.pickup_at, ret: b.return_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true) } } : null,
     track: !closedish ? trackOf(b, (licMissing?.length ?? 0) > 0, rd.missing.length ? { missing: rd.missing, known: rd.known } : null) : null, still_needed: stillNeeded,
@@ -262,7 +264,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     changes: b.change_requests.map((c) => ({ id: c.id, status: c.status, text: `${CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}${c.decline_reason ? `. ${c.decline_reason}` : ''}` })),
     extensions: b.extensions.map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
     more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
-    messages: thread.length,
+    messages: thread.length, thread: thread as BookingView['thread'],
     documents: [...b.documents.filter((d) => !d.purged).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
     money: { paid_cents: m.paidCents, owing_cents: m.owingCents + (b.link_due ? 0 : balanceDue), parts,

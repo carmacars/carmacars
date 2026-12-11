@@ -30,6 +30,8 @@ export const RENTER_ROUTES = {
   'renter.checkinVisit': get('/renter/trips/:number/check-in'),
   'renter.addonPay': get('/renter/trips/:number/addons-pay'),
   'renter.verify': get('/renter/trips/:number/verify'),
+  // "Return the car yourself" (the site's /returned page): the booking's return link, whose page says what applies now
+  'renter.returnLink': get('/renter/trips/:number/return-link'),
   // ---- writes: the site's server actions
   'renter.withdraw': bare('POST', '/renter/trips/:number/withdraw'),
   'renter.reopen': send('POST', '/renter/trips/:number/reopen', obj({ pickup: opt(INSTANT) })),
@@ -79,7 +81,7 @@ export interface RenterResponses {
   'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string }; 'renter.extendOption': ExtendOutcome;
   'renter.tipAdd': { url?: string; amount_cents?: number; method?: string }; 'renter.walkGot': import('../walkthrough/model.ts').Walk; 'renter.etransfer': { report_number: string };
   'renter.requestNote': Array<{ id: string; at: string; body: string }>;
-  'renter.verify': VerifyView; 'renter.protection': { text: string }; 'renter.protectionProof': { url: string; headers: Record<string, string>; ticket: string };
+  'renter.verify': VerifyView; 'renter.returnLink': { token: string }; 'renter.protection': { text: string }; 'renter.protectionProof': { url: string; headers: Record<string, string>; ticket: string };
   'renter.addonAdd': { status: string; message: string | null }; 'renter.driverLink': { url: string; emailed: string | null; expiresAt: string };
   'renter.cardCheck': Record<string, unknown> | null; 'renter.gift': GiftState | { ok: boolean; message?: string; reason?: string };
 }

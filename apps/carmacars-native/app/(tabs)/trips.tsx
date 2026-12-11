@@ -8,6 +8,7 @@ import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { CheckinLine, HeroCard, NextPanel, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
 import { LoyaltyCard } from '@/ui/renter/loyalty';
+import { RenterTop } from '@/ui/account/top';
 import { Discounts } from '../account/rewards';
 import type { SavedDiscount } from '@/logic/account/shared';
 
@@ -21,6 +22,7 @@ export default function Trips() {
   const home = useLoad<HomeView>(session ? 'renter.home' : null, () => api.call('renter.home'));
   const seen = useAct();
   const [pastOpen, setPastOpen] = useState(false);
+  const [numbersOpen, setNumbersOpen] = useState(false);
   if (!session) return <Screen><Empty title="Your trips live here" body="Sign in to see your bookings, sign your agreement, pay and check in." action={<Button label="Sign in" onPress={() => router.push('/sign-in')} />} /></Screen>;
   if (home.loading) return <Busy label="Loading your trips" shape="cards" />;
   if (!home.data) return <Failed message={home.error ?? 'Your trips could not be loaded.'} onRetry={home.reload} />;
@@ -32,10 +34,14 @@ export default function Trips() {
   return (
     <Screen onRefresh={home.reload} refreshing={home.refreshing} testID="trips">
       {home.error ? <Notice tone="warn">{home.error}</Notice> : null}
+      <RenterTop />
       {l ? (
         <Appear><Notice tone="ok" title="We found earlier requests made with your email">
-          <P>{n > 0 && n <= 3 ? `${n === 1 ? 'Request' : 'Requests'} ${l.bookings.join(', ')} ${n === 1 ? 'is' : 'are'} now in your trips. ` : ''}{n > 3 ? `${n} requests are now in your trips: ${l.bookings.join(', ')}. ` : ''}
+          {/* past three numbers, the count and the list folded (the site's LinkedNotice) */}
+          <P>{n > 0 && n <= 3 ? `${n === 1 ? 'Request' : 'Requests'} ${l.bookings.join(', ')} ${n === 1 ? 'is' : 'are'} now in your trips. ` : ''}{n > 3 ? `${n} requests are now in your trips. ` : ''}
             {l.drivers > 0 ? `You are named as a driver on ${l.drivers === 1 ? 'a booking' : `${l.drivers} bookings`}; see below. ` : ''}</P>
+          {n > 3 ? <Text accessibilityRole="button" accessibilityState={{ expanded: numbersOpen }} onPress={() => setNumbersOpen(!numbersOpen)} style={[type.small, { color: color.red, textDecorationLine: 'underline' }]} testID="linked-numbers">Show the numbers</Text> : null}
+          {n > 3 && numbersOpen ? <Appear><Small>{l.bookings.join(', ')}</Small></Appear> : null}
           <Button label="Got it" variant="ghost" busy={!!seen.busy} testID="linked-seen"
             onPress={() => void seen.act('seen', () => api.call('renter.linkedSeen')).then((r) => { if (r.ok) home.reload(); })} />
         </Notice></Appear>

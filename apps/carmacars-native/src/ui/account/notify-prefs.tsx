@@ -5,7 +5,8 @@ import { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote
 import { ADMIN_EMAIL_NOTE, BOOKING_NOTE_CODES, minutesToTime, timeToMinutes } from '@/logic/account/shared';
 import { color, font, space, type } from '@/theme';
 import { Badge, Busy, Check, Chip, Failed, Small, Wrap } from '@/ui/kit';
-import { WhenField } from '@/ui/inputs';
+import { Select } from '@/ui/renter/booking';
+import { clock12, timeOptions } from '@/logic/renter/shared';
 import { Section } from '@/ui/account/parts';
 
 // Notification preferences (release 48, web features/notifications/NotificationPrefs.tsx): the summary line, the channel
@@ -79,11 +80,12 @@ export function NotifyPrefs({ portal, idp = 'np' }: { portal: PrefPortal; idp?: 
           </Wrap></View>
           <Small style={{ marginVertical: space.sm }}>{CADENCES.find((c) => c.key === s.profile.cadence)?.hint} The kinds marked Always on come at once, whatever you choose.</Small>
           <Check label="Quiet hours" on={s.profile.quiet_on} onChange={(v) => { if (!busy.has('quiet_on')) void send({ quiet_on: v }, 'quiet_on'); }} testID={`${idp}-quiet-on`} />
-          {s.profile.quiet_on ? (
-            <Wrap>
-              <WhenField label="From" mode="time" value={minutesToTime(s.profile.quiet_from)} onChange={(v) => quietTime('quiet_from', v)} testID={`${idp}-quiet-from`} />
-              <WhenField label="Until" mode="time" value={minutesToTime(s.profile.quiet_until)} onChange={(v) => quietTime('quiet_until', v)} testID={`${idp}-quiet-until`} />
-            </Wrap>) : null}
+          {/* the site's two 15-minute time lists, shown always and off while quiet hours are off */}
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            {(['quiet_from', 'quiet_until'] as const).map((k) => { const v = minutesToTime(s.profile[k]); return (
+              <View key={k} style={{ flex: 1 }}><Select label={k === 'quiet_from' ? 'From' : 'Until'} value={v} disabled={!s.profile.quiet_on} options={timeOptions(15, v).map((t) => [t, clock12(t)] as [string, string])}
+                onChange={(x) => quietTime(k, x)} testID={`${idp}-${k === 'quiet_from' ? 'quiet-from' : 'quiet-until'}`} /></View>); })}
+          </View>
           <Small style={{ marginBottom: space.sm }}>{s.profile.quiet_on ? `Optional phone alerts and texts wait from ${clockWords(s.profile.quiet_from)} until ${clockWords(s.profile.quiet_until)}, Toronto time.` : 'Optional phone alerts and texts wait until morning while quiet hours are on.'}</Small>
           <Check label="Turn every optional notification off" on={s.profile.all_off}
             onChange={(v) => { if (!busy.has('all_off')) void send({ all_off: v }, 'all_off', v ? 'Every optional notification is off.' : 'Your own choices are back on.'); }} testID={`${idp}-all-off`} />

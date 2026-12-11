@@ -7,7 +7,9 @@ import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Row, Screen, Smal
 import { WhenField } from '@/ui/inputs';
 import { Dl, PriceLines, Section, Timer, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
-import { torontoInstant } from '@/logic/renter/shared';
+import { moneyOf, torontoInstant, whenTo } from '@/logic/renter/shared';
+import { RenterTop } from '@/ui/account/top';
+
 
 // Review the offer (the site's /account/bookings/[number]/offer): the version, what changed, the trip, the price, the
 // time left and the rule that an offer does not hold the car; then approve (the licence first), ask for a change or decline.
@@ -53,7 +55,8 @@ export default function Offer() {
   return (
     <Screen testID="offer" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
-      {o.expires_at ? <Timer until={o.expires_at} label={`Offer open until ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(o.expires_at))}`} /> : null}
+      <RenterTop />
+      {o.expires_at ? <Timer until={o.expires_at} label={`Offer open until ${whenTo(o.expires_at)}`} /> : null}
       <Appear>
         <Text style={[type.eyebrow, { color: color.red }]}>Offer, version {o.version}</Text>
         <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{o.title}</Text>
@@ -72,7 +75,7 @@ export default function Offer() {
       </Section> : null}
       <Section title="Trip"><Dl rows={o.trip} /></Section>
       <Section title="If you cancel">
-        {o.cancel.non_refundable ? <P>This booking is non-refundable once confirmed.</P> : <>{o.cancel.tiers.map((t) => <Text key={t} style={type.body}>• {t}</Text>)}
+        {o.cancel.non_refundable ? <P>This booking is non-refundable once confirmed.</P> : <>{o.cancel.tiers.map((t) => <Text key={t} style={type.body}>{t}</Text>)}
           <Button label="Cancellation policy" variant="ghost" onPress={() => go('/cancellation-policy')} /></>}
       </Section>
       <Section title="Price">

@@ -55,6 +55,7 @@ export function RequestNotes({ number, notes: first }: { number: string; notes: 
         onPress={() => void a.act('note', () => api.call('renter.requestNote', { params: { number }, body: { body: text } })).then((r) => {
           if (r.ok) { setNotes(r.data); setText(''); setAdded(true); }
         })} />
+      {why ? <Small>{why}</Small> : null}
     </View>
   );
 }
