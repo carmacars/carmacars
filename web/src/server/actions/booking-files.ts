@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { storage } from '@/integrations/storage';
 import { fail, me } from './common';
 
-// REQ-981 (Mahad edit 17): remove a file, tie it to a cost line, a toll or a claim, and list what it can be tied to. The upload and
+// REQ-987 (Mahad edit 17): remove a file, tie it to a cost line, a toll or a claim, and list what it can be tied to. The upload and
 // the opening of a file are the /api/booking-files route. The database decides who may do what on this booking (6432).
 const SR = { role: 'service_role' as const };
 const uuid = (s: string) => /^[0-9a-f-]{36}$/.test(s);

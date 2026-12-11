@@ -1,4 +1,4 @@
-/* REQ-981: the files on a booking. Text wraps; nothing runs off a small screen. */
+/* REQ-987: the files on a booking. Text wraps; nothing runs off a small screen. */
 .bf { min-width: 0; }
 .bf__file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .bf__buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }

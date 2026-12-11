@@ -28,7 +28,7 @@ select test.throws('pickup now: the reason is asked',
   format($$select test.rn_do('rn_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', ''))$$, test.b('rnA')), 'Say why');
 create temp table rn_p as select test.rn_do('rn_admin', 'handover_record_now', jsonb_build_object('booking', test.b('rnA'), 'kind', 'pickup',
   'reason', 'Phone died at the lot', 'odometer_km', 20000, 'at', now() - interval '10 minutes')) r;
-select test.eq('pickup now: no deposit and no signature still records, and one Fleet To do lists both gaps (REQ-980)',
+select test.eq('pickup now: no deposit and no signature still records, and one Fleet To do lists both gaps (REQ-986)',
   (select count(*) || ':' || (min(detail) like '%deposit is not taken%') || ':' || (min(detail) like '%has not signed the check-in report%') from tasks where booking_id = test.b('rnA') and task_type = 'pickup_gap' and status = 'open'),
   '1:true:true');
 select app.record_deposit_taken(test.b('rnA'), test.op_deposit_payment('rnA'), test.id('rn_fin'));
@@ -52,10 +52,10 @@ select test.eq('details: the report is complete, the readings follow, the bookin
   || '/' || (select odometer_out_km from bookings where id = test.b('rnA'))
   || '/' || (select status from tasks where booking_id = test.b('rnA') and task_type = 'handover_details'), 'on_rent/true:true/20010/done');
 
--- REQ-980: a deposit taken before the offer is approved records, and CS gets a To do
+-- REQ-986: a deposit taken before the offer is approved records, and CS gets a To do
 select test.rq_new('rnO', 'rn_r', 'RNV', test.ho_local(interval '30 days'), test.ho_local(interval '32 days'));
 select app.record_offline_deposit(test.id('rn_admin'), test.b('rnO'), 'cash', (select deposit_cents from bookings where id = test.b('rnO')), null, app.today(), 'before approval');
-select test.eq('deposit before approval: recorded, one CS To do (REQ-980)',
+select test.eq('deposit before approval: recorded, one CS To do (REQ-986)',
   (select (select status::text from bookings where id = test.b('rnO')) || ':' || (select count(*) from deposits where booking_id = test.b('rnO') and status = 'captured')
      || ':' || (select count(*) || min(queue) from tasks where booking_id = test.b('rnO') and task_type = 'out_of_order' and status = 'open')), 'requested:1:1cs');
 

@@ -1,4 +1,4 @@
--- REQ-981 (Mahad edit 17): uploads on every booking page.
+-- REQ-987 (Mahad edit 17): uploads on every booking page.
 -- One table of files a renter or staff add to a booking (insurance slip and policy, receipts, tickets and tolls, damage photos, other)
 -- and one log of every view. The emergency contact is the existing secondary contact (1302: on the booking and the renter's profile,
 -- shown to staff), renamed on screen: built once.

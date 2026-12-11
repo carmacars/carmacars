@@ -1,4 +1,4 @@
-// REQ-981: one row of the booking's gallery, as the database lists it (app.booking_files_list, 6432).
+// REQ-987: one row of the booking's gallery, as the database lists it (app.booking_files_list, 6432).
 export interface BookingFileRow {
   source: 'upload' | 'report'; id: string; kind: string; stage: string; label: string; mime_type: string; created_at: string;
   amount_cents?: number | null; note?: string | null; uploaded_by_name?: string | null; uploaded_role: string;

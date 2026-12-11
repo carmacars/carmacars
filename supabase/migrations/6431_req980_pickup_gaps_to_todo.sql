@@ -1,4 +1,4 @@
--- REQ-980 (Mahad edit 22, Abbas chose "Pickup, deposit and paper sign only"): a pickup recorded now no longer stops for a missing
+-- REQ-986 (Mahad edit 22, Abbas chose "Pickup, deposit and paper sign only"): a pickup recorded now no longer stops for a missing
 -- deposit, the renter's signature on the check-in report, or the agreement's claim details. It records, and each gap becomes a Fleet To do.
 -- The car release rule (booking_signature_guard) stays a hard stop.
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description) values

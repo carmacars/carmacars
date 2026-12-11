@@ -6,7 +6,7 @@ import { sha256Hex } from '@/server/links';
 import { mediaKind } from '@/features/accident-card/report';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
-// REQ-981 (Mahad edit 17): the files on a booking, for the renter's page and the Admin and staff pages alike.
+// REQ-987 (Mahad edit 17): the files on a booking, for the renter's page and the Admin and staff pages alike.
 // POST adds one file (a photo made smaller on the phone first, or a PDF; up to 10 MB; its real type is read from its first bytes).
 // GET opens one: the database checks who the person is on this booking, logs the view, and the browser goes to a short-lived
 // private link. The renter's page and the staff pages both call this; who sees what is decided in the database (6432).

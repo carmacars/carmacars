@@ -8,7 +8,7 @@ import { attachBookingFile, bookingFileTargets, removeBookingFile, type FileTarg
 import { FILE_KINDS, type BookingFileRow } from './types';
 import './booking-files.css';
 
-// REQ-981 (Mahad edit 17): the files on a booking, one component for the renter's page and the Admin and staff pages.
+// REQ-987 (Mahad edit 17): the files on a booking, one component for the renter's page and the Admin and staff pages.
 // Add: pick what it is, one or many photos or PDFs at once (camera or library), an amount and a note. The gallery shows the
 // check-in and check-out photos under their stage next to what was added. Staff can tie a file to a toll, claim or cost line.
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;

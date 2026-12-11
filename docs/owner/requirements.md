@@ -8248,7 +8248,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/lib/carousel-loop.ts, card-photos.ts (phone swipe), card-photos-model.ts stepIndex (arrow keys), features/car/Gallery.tsx; apps/carmacars-native app/car/[slug].tsx, src/ui/book/CarCard.tsx. App not type-checked locally (no app dependencies installed); needs a store build.
 - Test: GAP (UI behaviour, no mandatory test)
 
-## REQ-980 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
+## REQ-986 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
 - Status: built
 - Asked: Mahad's edit list, Dec 7 2026; scope chosen by Abbas on a decision card Dec 11 19:07 UTC ("Pickup, deposit and paper sign only")
 - Owner: "Tasks must not depend on each other. Steps often out of order ... Remove hard blocks where one step must finish before another can be saved: replace with a warning and a visible To do for the missing step."
@@ -8257,7 +8257,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: migration 6431 (patches app.handover_record_now and app.record_offline_deposit), branch claude/project-thread-o0yer7.
 - Test: supabase/tests/99_record_now_renter_details_vlf.sql (pickup gaps, deposit before approval)
 
-## REQ-981 Files on every booking and the emergency contact (Mahad edit 17, Dec 11 2026)
+## REQ-987 Files on every booking and the emergency contact (Mahad edit 17, Dec 11 2026)
 - Status: built
 - Asked: Mahad's edit list, Dec 7 2026; scope confirmed by the coordinator Dec 11 (everything except the credit card photo)
 - Owner: "Uploads section on every booking page in Admin and renter portal (like Turo trip photos) ... insurance slip and policy, receipts (car wash, gas, oil change, parking), tickets/tolls/fines, damage or condition photos, any other with free note ... add one or many photos at once ... Emergency contact is a separate form (name, phone, relationship) saved to booking and renter profile, shown to staff on booking and check-in, reusable next booking."

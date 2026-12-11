@@ -3,7 +3,7 @@ import { realUser } from '@/server/portal/data';
 import { BookingFiles } from './BookingFiles';
 import type { BookingFileRow } from './types';
 
-// REQ-981 (Mahad edit 17): the files card of a booking page. The person's part on this booking (renter, staff, Admin, field, owner) is
+// REQ-987 (Mahad edit 17): the files card of a booking page. The person's part on this booking (renter, staff, Admin, field, owner) is
 // decided in the database; a person with no part sees nothing.
 export async function BookingFilesCard({ bookingId, staff }: { bookingId: string; staff: boolean }) {
   const user = await realUser();
