@@ -14,7 +14,7 @@ import { carName, COLOURS, detailLine, MAKES, vinMessage, vinState, yearChoices,
 
 // The owner application (/list-your-car/apply, web features/owner/ApplyWizard.tsx): the start (name, mobile, email and
 // the car), about you, each vehicle, how each will work, then review and submit through the site's own server action
-// (owner.applySubmit runs submitApplication). The rules and the words are the site's own (app-words/owner-apply.ts).
+// (owner.apply.submit runs submitApplication). The rules and the words are the site's own (app-words/owner-apply.ts).
 // Signed in, every change is saved to the account's draft as on the site; signed out, the answers stay on this screen.
 interface Facts { install_fee_cents: number; trackers_available: boolean; payout_day_text?: string; grid: Array<{ min_vehicles: number; max_vehicles: number | null; insurance_fee_cents: number; tracker_fee_cents: number; revenue_share_bps: number }> }
 interface Start { initial: ApplyState; facts: Facts; signedIn: boolean; ownerOnFile: boolean; fleetOnFile: boolean; fleetFacts: { regular_cents: number; troubled_cents: number } | null; resumed: number | null }
@@ -58,7 +58,7 @@ function YearMakeModel({ value, onChange, errs }: { value: { year: string; make:
     setModels(null);
     const y = Number(value.year);
     if (!value.make || !(y >= 1980)) return;
-    void api.call('owner.applyModels', { body: { make: value.make, year: y } }).then((r) => setModels(r.ok ? (r.data as string[]) : []));
+    void api.call('apply.models', { body: { make: value.make, year: y } }).then((r) => setModels(r.ok ? (r.data as string[]) : []));
   }, [api, value.make, value.year]);
   const makeMatches = value.make && !MAKES.includes(value.make) ? MAKES.filter((m) => m.toLowerCase().startsWith(value.make.toLowerCase())).slice(0, 8) : [];
   return (
@@ -90,7 +90,7 @@ export default function Apply() {
   const { api } = useApp();
   const q = useLocalSearchParams<Record<string, string>>();
   const query = Object.fromEntries(['year', 'make', 'model', 'vin', 'est', 'route', 'invite'].filter((k) => q[k]).map((k) => [k, String(q[k])]));
-  const start = useLoad<Start>(`owner.applyStart:${JSON.stringify(query)}`, () => as<Start>(api.call('owner.applyStart', { query })));
+  const start = useLoad<Start>(`owner.applyStart:${JSON.stringify(query)}`, () => as<Start>(api.call('apply.start', { query })));
   const head = <Stack.Screen options={{ title: APPLY_PAGE.title }} />;
   if (start.loading) return <>{head}<Busy label="Loading the application" rows={4} /></>;
   if (!start.data) return <>{head}<Failed message={start.error ?? 'The application could not be loaded.'} onRetry={start.reload} /></>;
@@ -123,7 +123,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
     if (done || !signedIn) return;
     const t = setTimeout(() => {
       setSaved((x) => ({ ...x, state: 'saving' }));
-      void api.call('owner.applySave', { body: { state: s as never } }).then((r) => setSaved(r.ok ? { at: (r.data as { savedAt: string }).savedAt, state: 'saved' } : { at: null, state: 'error' }));
+      void api.call('apply.save', { body: { state: s as never } }).then((r) => setSaved(r.ok ? { at: (r.data as { savedAt: string }).savedAt, state: 'saved' } : { at: null, state: 'error' }));
     }, 1200);
     return () => clearTimeout(t);
   }, [s, done, signedIn, api]);
@@ -143,7 +143,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
       if (!v.held_by || !v.title_status || !v.management_mode) return;
       const key = `${v.held_by}:${v.title_status}:${v.management_mode}`;
       if (options[key]) return;
-      void api.call('owner.applyMethods', { body: { held_by: v.held_by, title_status: v.title_status, mode: v.management_mode } }).then((r) => { if (r.ok) setOptions((x) => ({ ...x, [key]: r.data as MethodOption[] })); });
+      void api.call('apply.methods', { body: { held_by: v.held_by, title_status: v.title_status, mode: v.management_mode } }).then((r) => { if (r.ok) setOptions((x) => ({ ...x, [key]: r.data as MethodOption[] })); });
     });
   }, [s.step, s.vehicles, options, api]);
   const optsFor = (v: ApplyVehicle) => options[`${v.held_by}:${v.title_status}:${v.management_mode}`] ?? null;
@@ -184,7 +184,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
     const vin = cleanVin(v.vin);
     asked.current[v.key] = vin;
     setVinMsg((m) => ({ ...m, [v.key]: APPLY.lookingUp }));
-    const r = await api.call('owner.applyVin', { body: { vin } });
+    const r = await api.call('apply.vin', { body: { vin } });
     if (asked.current[v.key] !== vin) return;
     if (!r.ok) { setVinMsg((m) => ({ ...m, [v.key]: '' })); setErrs((e) => ({ ...e, [`v${i}.vin`]: r.message })); return; }
     clearErr(`v${i}.vin`);
@@ -230,7 +230,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
     const send = async () => {
       const token = await bot.ask();
       if (token === null) return null;
-      return api.call('owner.applySubmit', { body: { state: s as never, password, turnstile: token || undefined } });
+      return api.call('apply.submit', { body: { state: s as never, password, turnstile: token || undefined } });
     };
     let r = await send();
     // a token refused (expired or already used): one more try with a new one, as the site does
@@ -248,7 +248,7 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
   };
   const sendLink = async () => {
     setResumeMsg(null);
-    const r = await api.call('owner.applyLink', { body: { email: resumeEmail } });
+    const r = await api.call('apply.link', { body: { email: resumeEmail } });
     setResumeMsg(r.ok ? APPLY.resumeSent(resumeEmail) : r.message);
   };
 

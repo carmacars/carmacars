@@ -24,7 +24,9 @@ test('no two routes share a method and a path', () => {
 
 test('only the listed routes work without a session: the public catalogue, the public pages and contact form (REQ-844, the bot check guards it), and the ways to sign in', () => {
   const open = ROUTE_IDS.filter((id) => def(id).auth === 'public').sort();
-  assert.deepEqual(open, ['auth.passkeyOptions', 'auth.passkeyVerify', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.signIn', 'car', 'car.quote', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal']);
+  // REQ-844 slice 4: apply.* is the list-your-car application (the same public actions as /list-your-car/apply);
+  // investor.file opens a five minute signed link that investor.fileLink makes for a signed-in investor
+  assert.deepEqual(open, ['apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.signIn', 'car', 'car.quote', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path', 'investor.file']);
   for (const id of ROUTE_IDS) if (/^(me|trip|trips|field|sales|owner|notices|request|upload)\b/.test(id)) assert.equal(def(id).auth, 'user', id);
 });
 

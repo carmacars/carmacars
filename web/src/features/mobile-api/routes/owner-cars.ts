@@ -28,13 +28,13 @@ export const OWNER_CARS = {
   'owner.vinPreview': send('POST', '/owner/vin-list/preview', obj({ owner_id: str({ re: UUID }), vins: arr(str({ max: 30 }), { max: 50 }) })),
   'owner.vinCreate': send('POST', '/owner/vin-list', obj({ owner_id: str({ re: UUID }), rows: arr(bag({ maxBytes: 2000 }), { max: 50 }) })),
   // the application (/list-your-car/apply): anyone may apply; the draft is kept on the account once signed in
-  'owner.applyStart': get('/owner/apply', 'public'),
-  'owner.applySave': send('PUT', '/owner/apply/draft', obj({ state: bag({ maxBytes: 100_000 }) })),
-  'owner.applyVin': send('POST', '/owner/apply/vin', obj({ vin: str({ max: 30 }) }), 'public'),
-  'owner.applyModels': send('POST', '/owner/apply/models', obj({ make: str({ min: 1, max: 60 }), year: num({ int: true, min: 1980, max: 2100 }) }), 'public'),
-  'owner.applyMethods': send('POST', '/owner/apply/methods', obj({ held_by: str({ max: 20 }), title_status: str({ max: 20 }), mode: str({ max: 20 }) }), 'public'),
-  'owner.applySubmit': send('POST', '/owner/apply', obj({ state: bag({ maxBytes: 100_000 }), password: str({ max: 200, trim: false }), turnstile: opt(str({ max: 4000 })) }), 'public'),
-  'owner.applyLink': send('POST', '/owner/apply/link', obj({ email: str({ max: 200 }) })),
+  'apply.start': get('/owner/apply', 'public'),
+  'apply.save': send('PUT', '/owner/apply/draft', obj({ state: bag({ maxBytes: 100_000 }) })),
+  'apply.vin': send('POST', '/owner/apply/vin', obj({ vin: str({ max: 30 }) }), 'public'),
+  'apply.models': send('POST', '/owner/apply/models', obj({ make: str({ min: 1, max: 60 }), year: num({ int: true, min: 1980, max: 2100 }) }), 'public'),
+  'apply.methods': send('POST', '/owner/apply/methods', obj({ held_by: str({ max: 20 }), title_status: str({ max: 20 }), mode: str({ max: 20 }) }), 'public'),
+  'apply.submit': send('POST', '/owner/apply', obj({ state: bag({ maxBytes: 100_000 }), password: str({ max: 200, trim: false }), turnstile: opt(str({ max: 4000 })) }), 'public'),
+  'apply.link': send('POST', '/owner/apply/link', obj({ email: str({ max: 200 }) })),
   // the owner landing pages (/list-your-car/[slug], REQ-701) as page blocks
-  'owner.landing': get('/owner/landing/:slug', 'public')
+  'apply.landing': get('/owner/landing/:slug', 'public')
 } as const satisfies RouteTable;

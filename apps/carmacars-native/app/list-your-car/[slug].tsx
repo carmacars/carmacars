@@ -11,7 +11,7 @@ import { as } from '@/ui/owner-cars';
 export default function OwnerLanding() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { api } = useApp();
-  const doc = useLoad<PageDoc>(`owner.landing:${slug}`, () => as<PageDoc>(api.call('owner.landing', { params: { slug } })));
+  const doc = useLoad<PageDoc>(`owner.landing:${slug}`, () => as<PageDoc>(api.call('apply.landing', { params: { slug } })));
   if (doc.loading) return <><Stack.Screen options={{ title: '' }} /><Busy label="Loading" /></>;
   if (!doc.data) return <><Stack.Screen options={{ title: '' }} /><Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} /></>;
   return (

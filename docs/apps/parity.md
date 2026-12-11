@@ -3,7 +3,7 @@
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 
 Status: native = a native screen exists (check it against the web page); todo = no native screen yet.
-Count: 512 web pages, 37 with a native screen.
+Count: 512 web pages, 78 with a native screen.
 
 ## Slice 1 Renter and public (133 pages)
 
@@ -341,50 +341,50 @@ Count: 512 web pages, 37 with a native screen.
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
-| /investor |  | todo |
-| /investor/deck |  | todo |
-| /investor/documents |  | todo |
-| /investor/guide |  | todo |
-| /investor/model |  | todo |
-| /investor/no-access |  | todo |
-| /investor/profile |  | todo |
-| /investor/sign |  | todo |
-| /investor/sign/[id] |  | todo |
-| /investor/statements |  | todo |
-| /investor/statements/[id] |  | todo |
-| /investor/updates |  | todo |
-| /investors |  | todo |
-| /list-your-car/[slug] |  | todo |
-| /list-your-car/apply |  | todo |
+| /investor | Investments tab | native |
+| /investor/deck | investor/deck | native |
+| /investor/documents | investor/documents | native |
+| /investor/guide | investor/guide | native |
+| /investor/model | investor/model | native |
+| /investor/no-access | investor/no-access | native |
+| /investor/profile | investor/profile | native |
+| /investor/sign | investor/sign/index | native |
+| /investor/sign/[id] | investor/sign/[id] | native |
+| /investor/statements | investor/statements/index | native |
+| /investor/statements/[id] | investor/statements/[id] | native |
+| /investor/updates | investor/updates | native |
+| /investors | investors | native |
+| /list-your-car/[slug] | list-your-car/[slug] | native |
+| /list-your-car/apply | list-your-car/apply | native |
 | /owner | My cars tab | native |
-| /owner/account |  | todo |
-| /owner/banking |  | todo |
+| /owner/account | owner/account | native |
+| /owner/banking | owner/banking | native |
 | /owner/bookings | owner/bookings | native |
-| /owner/documents |  | todo |
-| /owner/documents/form-c/[vehicle] |  | todo |
-| /owner/documents/form-d |  | todo |
-| /owner/documents/forms/[id]/official |  | todo |
-| /owner/documents/screen/[code] |  | todo |
-| /owner/guide |  | todo |
-| /owner/invoices |  | todo |
-| /owner/invoices/[number] |  | todo |
-| /owner/money |  | todo |
-| /owner/not-an-owner |  | todo |
-| /owner/notifications |  | todo |
-| /owner/partner-agreement |  | todo |
-| /owner/payouts |  | todo |
-| /owner/profile |  | todo |
-| /owner/referral-agreement/[id] |  | todo |
-| /owner/review |  | todo |
-| /owner/rewards |  | todo |
-| /owner/sign |  | todo |
-| /owner/sign/forms/[vehicle] |  | todo |
-| /owner/sign/schedule/[id] |  | todo |
-| /owner/statements |  | todo |
-| /owner/statements/[id] | owner/statement | native |
-| /owner/vehicles |  | todo |
-| /owner/vehicles/[id] |  | todo |
-| /owner/vehicles/add |  | todo |
+| /owner/documents | owner/documents/index | native |
+| /owner/documents/form-c/[vehicle] | owner/documents/form-c/[vehicle] | native |
+| /owner/documents/form-d | owner/documents/form-d | native |
+| /owner/documents/forms/[id]/official | owner/documents/forms/[id]/official | native |
+| /owner/documents/screen/[code] | owner/documents/screen/[code] | native |
+| /owner/guide | owner/guide | native |
+| /owner/invoices | owner/invoices/index | native |
+| /owner/invoices/[number] | owner/invoices/[number] | native |
+| /owner/money | owner/money | native |
+| /owner/not-an-owner | owner/not-an-owner | native |
+| /owner/notifications | owner/notifications | native |
+| /owner/partner-agreement | owner/partner-agreement | native |
+| /owner/payouts | owner/payouts | native |
+| /owner/profile | owner/profile | native |
+| /owner/referral-agreement/[id] | owner/referral-agreement/[id] | native |
+| /owner/review | owner/review | native |
+| /owner/rewards | owner/rewards | native |
+| /owner/sign | owner/sign/index | native |
+| /owner/sign/forms/[vehicle] | owner/sign/forms/[vehicle] | native |
+| /owner/sign/schedule/[id] | owner/sign/schedule/[id] | native |
+| /owner/statements | owner/statements/index | native |
+| /owner/statements/[id] | owner/statements/[id] | native |
+| /owner/vehicles | owner/vehicles/index | native |
+| /owner/vehicles/[id] | owner/vehicles/[id] | native |
+| /owner/vehicles/add | owner/vehicles/add | native |
 
 ## Slice 5 Admin rest (151 pages)
 

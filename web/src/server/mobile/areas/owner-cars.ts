@@ -442,12 +442,12 @@ export const OWNER_CARS_H: AreaHandlers<keyof typeof OWNER_CARS> = {
   'owner.appAnswer': async ({ params, body }) => (await import('@/server/actions/applications')).answerApplication(params.id!, body.reply),
   'owner.vinPreview': async ({ body }) => (await import('@/server/actions/onboarding')).vinListPreview(body.owner_id, body.vins),
   'owner.vinCreate': async ({ body }) => (await import('@/server/actions/onboarding')).vinListCreate(body.owner_id, body.rows as never, ['/owner/vehicles', '/owner']),
-  'owner.applyStart': applyStart,
-  'owner.applySave': async ({ body }) => (await import('@/server/actions/apply')).saveApplyDraft(body.state as never),
-  'owner.applyVin': async ({ body }) => (await import('@/server/actions/apply')).lookupVin(body.vin),
-  'owner.applyModels': async ({ body }) => (await import('@/server/actions/vin')).vinModels(body.make, body.year),
-  'owner.applyMethods': async ({ body }) => (await import('@/server/actions/apply')).methodOptions(body.held_by, body.title_status, body.mode),
-  'owner.applySubmit': async ({ body }) => (await import('@/server/actions/apply')).submitApplication(body.state as never, body.password, body.turnstile ?? null),
-  'owner.applyLink': async ({ body }) => (await import('@/server/actions/apply')).emailResumeLink(body.email),
-  'owner.landing': landing
+  'apply.start': applyStart,
+  'apply.save': async ({ body }) => (await import('@/server/actions/apply')).saveApplyDraft(body.state as never),
+  'apply.vin': async ({ body }) => (await import('@/server/actions/apply')).lookupVin(body.vin),
+  'apply.models': async ({ body }) => (await import('@/server/actions/vin')).vinModels(body.make, body.year),
+  'apply.methods': async ({ body }) => (await import('@/server/actions/apply')).methodOptions(body.held_by, body.title_status, body.mode),
+  'apply.submit': async ({ body }) => (await import('@/server/actions/apply')).submitApplication(body.state as never, body.password, body.turnstile ?? null),
+  'apply.link': async ({ body }) => (await import('@/server/actions/apply')).emailResumeLink(body.email),
+  'apply.landing': landing
 };

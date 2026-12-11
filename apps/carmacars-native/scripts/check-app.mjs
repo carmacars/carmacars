@@ -43,7 +43,6 @@ ok(existsSync(path.join(APP, 'app/settings/delete-account.tsx')), 'the Delete my
 ok(readFileSync(path.join(APP, 'app/(tabs)/profile.tsx'), 'utf8').includes('/settings/delete-account'), 'Profile links to Delete my account');
 // every screen a link can open exists
 // REQ-844: every href in links.ts and the slice files (links-*.ts) is a screen file under app/
-import { readdirSync } from 'node:fs';
 const linkFiles = readdirSync(path.join(APP, 'src/logic')).filter((f) => /^links(-[a-z]+)?\.ts$/.test(f));
 const screenExists = (href) => {
   const first = href.split('/')[0];
