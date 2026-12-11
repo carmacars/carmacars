@@ -1,6 +1,6 @@
 // REQ-853: which cars to buy next. app.cars_to_buy (6330) returns the counts per make and model; the ranking is here.
 
-export interface CarTypeRow { make: string; model: string; class: string; cars: number; views: number; requests: number; offers: number; bookings: number; calls: number; messages: number; emails: number; leads: number; days: number }
+export type CarTypeRow = { make: string; model: string; class: string; cars: number; views: number; requests: number; offers: number; bookings: number; calls: number; messages: number; emails: number; leads: number; days: number };
 export interface CarsToBuyData { days: number; since: string; rows: CarTypeRow[] }
 export type Verdict = 'buy' | 'hold' | 'pass' | 'few';
 
@@ -13,7 +13,7 @@ export const PASS_RATIO = 0.5;
 /** A type with less demand than this has too little data to judge. */
 export const MIN_DEMAND = 20;
 
-export interface Ranked extends CarTypeRow { demand: number; perCar: number; utilisation: number; verdict: Verdict; reason: string }
+export type Ranked = CarTypeRow & { demand: number; perCar: number; utilisation: number; verdict: Verdict; reason: string };
 
 export const demandOf = (r: CarTypeRow): number =>
   (Object.keys(WEIGHTS) as Array<keyof typeof WEIGHTS>).reduce((s, k) => s + r[k] * WEIGHTS[k], 0);
