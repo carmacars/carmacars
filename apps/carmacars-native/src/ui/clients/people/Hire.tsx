@@ -66,7 +66,7 @@ export const Hire: ClientComp<{ id: string; name: string; status: HireStatus | n
       {pv.will_do.map((w, i) => <Small key={w}>{i + 1}. {w}</Small>)}
       <Row style={{ marginTop: space.md }}>
         <Button label={busy ? 'Hiring' : 'Confirm: hire and start onboarding'} onPress={confirm} busy={busy} testID="hire-confirm" />
-        <Button label="Cancel" variant="ghost" onPress={() => setPv(null)} disabled={busy} />
+        <Button label="Cancel" variant="outline" onPress={() => setPv(null)} disabled={busy} />
       </Row>
       {err ? <Notice tone="bad">{err}</Notice> : null}
     </View>

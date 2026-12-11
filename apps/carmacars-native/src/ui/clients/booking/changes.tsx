@@ -99,7 +99,7 @@ export const DriverLinks: ClientComp<{ rows: DriverLinkRow[] }> = ({ p, ctx }) =
           {!r.signed_at ? <>
             <Button label="Send a new link" variant="outline" disabled={pending} testID={`staff-driver-resend-${r.signer_id}`}
               onPress={() => run(async () => { const x = await fn<{ url: string; emailed: string | null }>('booking.resendDriverLink', { signer: r.signer_id }); setOut((o) => ({ ...o, [r.signer_id]: x.ok ? { url: x.data.url, text: x.data.emailed ? `Emailed to ${x.data.emailed}.` : 'New link made: copy it and send it.' } : { url: '', text: x.message } })); if (x.ok) ctx.reload(); })} />
-            {out[r.signer_id]?.url ? <Button label="Copy the new link" variant="ghost" onPress={() => void Share.share({ message: out[r.signer_id]!.url })} /> : null}
+            {out[r.signer_id]?.url ? <Button label="Copy the new link" variant="outline" onPress={() => void Share.share({ message: out[r.signer_id]!.url })} /> : null}
           </> : null}
           {out[r.signer_id] ? <Small>{out[r.signer_id]!.text}</Small> : null}
         </View>))}

@@ -44,7 +44,7 @@ export const DataCheckModal: ClientComp<{ issues: DataIssue[]; inline?: boolean 
     <View testID="data-check">
       <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.md }]}>{issues.length === 1 ? 'One thing to check on your record' : `${issues.length} things to check on your record`}</Text>
       {issues.map((i) => <IssueForm key={i.key} i={i} ctx={ctx} done={(open) => { setIssues(order(open)); ctx.reload(); }} />)}
-      {canClose && !p.inline ? <Button label="Remind me later" variant="ghost" style={small} testID="data-check-later"
+      {canClose && !p.inline ? <Button label="Remind me later" variant="outline" style={small} testID="data-check-later"
         onPress={() => { void Promise.all(issues.map((i) => fn('dataAnswer', { key: i.key, action: 'dismiss' }).catch(() => null))); setHidden(true); }} /> : null}
     </View>
   );

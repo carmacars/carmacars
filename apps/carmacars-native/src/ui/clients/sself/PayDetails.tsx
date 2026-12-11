@@ -47,7 +47,7 @@ export const PayDetails: ClientComp<{ portal: 'va' | 'field'; view: View_ | null
       {cur ? <Text style={[type.small, { marginBottom: space.sm }]} testID="pay-current">{cur.shown}, in the name of {cur.account_holder}. {cur.verified ? 'Verified.' : 'An Admin will confirm them with you.'}</Text>
         : <Text style={[type.small, { marginBottom: space.sm }]}>How you want to be paid. Only the last 4 digits of an account number are ever shown again.</Text>}
       {canada ? <Small style={{ marginBottom: space.sm }}>Pay to a Canadian bank account goes out by itself once it is approved each week. Other ways are paid by hand and can take longer.</Small> : null}
-      {!open ? <Button label="Change my pay details" variant="ghost" onPress={() => setOpen(true)} style={small} testID="pay-change" /> : (
+      {!open ? <Button label="Change my pay details" variant="outline" onPress={() => setOpen(true)} style={small} testID="pay-change" /> : (
         <View accessibilityLabel="Pay details">
           <Text style={[type.label, { marginBottom: space.xs }]}>How you are paid</Text>
           <Wrap style={{ marginBottom: space.md }}>

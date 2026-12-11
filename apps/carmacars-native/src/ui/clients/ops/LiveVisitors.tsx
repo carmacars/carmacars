@@ -186,7 +186,7 @@ function NameForm({ v, onDone, contact = true }: { v: Visitor; onDone: (msg: str
       {err ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{err}</Text> : null}
       <Wrap>
         <Button label="Save the name" busy={busy} disabled={!name.trim()} hint={!name.trim() ? 'Enter the name first' : undefined} onPress={() => void send(false)} testID="name-save" />
-        {l ? <Button label="Remove the name" variant="ghost" disabled={busy} onPress={() => void send(true)} testID="name-remove" /> : null}
+        {l ? <Button label="Remove the name" variant="outline" disabled={busy} onPress={() => void send(true)} testID="name-remove" /> : null}
       </Wrap>
     </View>
   );

@@ -3,7 +3,7 @@
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 
 Status: native = a native screen exists (check it against the web page); todo = no native screen yet.
-Count: 512 web pages, 225 with a native screen.
+Count: 512 web pages, 259 with a native screen.
 
 ## Slice 1 Renter and public (133 pages)
 
@@ -147,40 +147,40 @@ Count: 512 web pages, 225 with a native screen.
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
-| /admin |  | todo |
-| /admin/bookings |  | todo |
-| /admin/bookings/[number] |  | todo |
-| /admin/bookings/[number]/accident-card |  | todo |
-| /admin/bookings/[number]/deposit-review |  | todo |
-| /admin/bookings/[number]/handover/[job] |  | todo |
-| /admin/bookings/[number]/report |  | todo |
-| /admin/bookings/[number]/rideshare |  | todo |
-| /admin/bookings/[number]/sign-now |  | todo |
-| /admin/bookings/new |  | todo |
-| /admin/bookings/past-trips |  | todo |
-| /admin/calendar |  | todo |
-| /admin/chat |  | todo |
-| /admin/inbox |  | todo |
-| /admin/leads |  | todo |
-| /admin/listings |  | todo |
-| /admin/listings/[id] |  | todo |
-| /admin/messages |  | todo |
-| /admin/overview |  | todo |
-| /admin/payments |  | todo |
-| /admin/renters |  | todo |
-| /admin/renters/[id] |  | todo |
-| /admin/requests |  | todo |
-| /admin/sales-leads |  | todo |
-| /admin/sales-leads/[id] |  | todo |
-| /admin/tasks |  | todo |
-| /admin/vehicles |  | todo |
-| /admin/vehicles/[id] |  | todo |
-| /admin/vehicles/bulk-rates |  | todo |
-| /admin/vehicles/import-photos |  | todo |
-| /admin/vehicles/incident-cards |  | todo |
-| /admin/vehicles/new |  | todo |
-| /admin/vehicles/samples |  | todo |
-| /admin/vehicles/tracking |  | todo |
+| /admin | To do tab (site page drawn natively) | native |
+| /admin/bookings | Bookings tab (site page drawn natively) | native |
+| /admin/bookings/[number] | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/[number]/accident-card | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/[number]/deposit-review | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/[number]/handover/[job] | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/[number]/report | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/[number]/rideshare | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/[number]/sign-now | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/new | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/bookings/past-trips | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/calendar | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/chat | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/inbox | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/leads | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/listings | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/listings/[id] | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/messages | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/overview | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/payments | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/renters | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/renters/[id] | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/requests | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/sales-leads | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/sales-leads/[id] | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/tasks | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/vehicles | Cars tab (site page drawn natively) | native |
+| /admin/vehicles/[id] | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/vehicles/bulk-rates | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/vehicles/import-photos | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/vehicles/incident-cards | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/vehicles/new | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/vehicles/samples | /s screen: site page drawn natively, slice 2 counterparts | native |
+| /admin/vehicles/tracking | /s screen: site page drawn natively, slice 2 counterparts | native |
 
 ## Slice 3 Staff (150 pages)
 

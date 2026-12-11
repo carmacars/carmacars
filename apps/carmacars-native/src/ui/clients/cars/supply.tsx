@@ -378,7 +378,7 @@ export const SampleCarsToggle: ClientComp<{ publicCount: number; compact?: boole
         <Line>Hide all {publicCount} sample cars from the site?</Line>
         <Row style={{ flexWrap: 'wrap' }}>
           <Button label={pending ? 'Hiding' : 'Hide them'} busy={pending} onPress={go} testID="sample-cars-hide-yes" />
-          <Button label="Keep them" variant="ghost" disabled={pending} onPress={() => setConfirming(false)} testID="sample-cars-hide-no" />
+          <Button label="Keep them" variant="outline" disabled={pending} onPress={() => setConfirming(false)} testID="sample-cars-hide-no" />
         </Row>
       </Appear> : <Button label={pending ? 'Showing' : shown ? `Hide sample cars (${publicCount})` : 'Show sample cars'} variant={shown ? 'outline' : 'primary'} busy={pending}
         onPress={shown ? () => { setMsg(null); setConfirming(true); } : go} testID={shown ? 'sample-cars-hide' : 'sample-cars-show'} />}

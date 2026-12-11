@@ -120,7 +120,7 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
 
   if (phase === 'left') return (
     <Card testID="call-left"><H3>You left the call</H3>
-      <Row><Button label="Join again" onPress={() => setPhase('lobby')} testID="call-rejoin" /><Button label="Back" variant="ghost" onPress={() => ctx.open(p.leaveHref)} /></Row></Card>);
+      <Row><Button label="Join again" onPress={() => setPhase('lobby')} testID="call-rejoin" /><Button label="Back" variant="outline" onPress={() => ctx.open(p.leaveHref)} /></Row></Card>);
   if (phase !== 'in') return (
     <Card testID="call-lobby">
       <H3>{p.title}</H3>
@@ -129,7 +129,7 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
       <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Camera on</Text><Switch value={cam} onValueChange={setCam} trackColor={{ true: color.red }} testID="call-lobby-cam" accessibilityLabel="Camera on" /></Row>
       {error ? <View testID="call-error"><Notice tone="bad">{error}</Notice></View> : null}
       <Button label={phase === 'joining' ? 'Joining...' : 'Join the call'} onPress={() => void start()} busy={phase === 'joining'} testID="call-join" />
-      {outside ? <Button label="Use the outside call link" variant="ghost" testID="call-fallback" onPress={() => void Linking.openURL(outside)} /> : null}
+      {outside ? <Button label="Use the outside call link" variant="outline" testID="call-fallback" onPress={() => void Linking.openURL(outside)} /> : null}
     </Card>);
 
   const slide = slides?.[shown];
@@ -158,9 +158,9 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
           {slide.points.map((x) => <View key={x.label} style={{ marginBottom: space.xs }}><Small>{x.label}</Small><Text style={type.body}>{x.value}</Text></View>)}
           {slide.lines.map((l) => <Text key={l} style={type.body}>• {l}</Text>)}
           <Row style={{ flexWrap: 'wrap', marginTop: space.sm }}>
-            <Button label="Previous" variant="ghost" onPress={() => go(shown - 1)} disabled={shown === 0} hint={shown === 0 ? 'This is the first slide' : undefined} testID="call-slide-prev" />
+            <Button label="Previous" variant="outline" onPress={() => go(shown - 1)} disabled={shown === 0} hint={shown === 0 ? 'This is the first slide' : undefined} testID="call-slide-prev" />
             <Button label="Next" variant={presenting ? 'primary' : 'ghost'} onPress={() => go(shown + 1)} disabled={shown >= n - 1} hint={shown >= n - 1 ? 'This is the last slide' : undefined} testID="call-slide-next" />
-            {!presenting && !follow ? <Button label="Back to the presenter" variant="ghost" onPress={() => setFollow(true)} testID="call-slide-follow" /> : null}
+            {!presenting && !follow ? <Button label="Back to the presenter" variant="outline" onPress={() => setFollow(true)} testID="call-slide-follow" /> : null}
           </Row>
         </View>) : null}
       {tab === 'side' ? <View>{kids}</View> : null}

@@ -56,7 +56,7 @@ export const GovFormEditor: ClientComp<{ fill: string; canEdit: boolean; fields:
               <Field label="Reason (kept in the audit log)" value={reason} onChangeText={setReason} testID="gov-form-reason" />
               <Button label={busy ? 'Saving' : 'Save as a new version'} onPress={() => save(false)} busy={busy} disabled={short} hint={short ? 'Write the reason first (3 characters or more)' : undefined} testID="gov-form-save" />
               {picked.edited ? <Button label="Back to the records" variant="outline" onPress={() => save(true)} disabled={busy || short} hint={short ? 'Write the reason first (3 characters or more)' : undefined} testID="gov-form-restore" /> : null}
-              <Button label="Close" variant="ghost" onPress={() => { setName(''); setOpen(false); }} />
+              <Button label="Close" variant="outline" onPress={() => { setName(''); setOpen(false); }} />
             </View>) : null}
         </View>) : null}
       <View testID="gov-form-msg"><MsgLine m={msg} /></View>
@@ -79,7 +79,7 @@ export const GovFormVersions: ClientComp<{ versions: GovVersion[]; base: '/admin
       {p.versions.map((v) => (
         <View key={v.id} testID="gov-form-version" style={{ marginBottom: space.sm }}>
           <Small>Version {v.version}{v.current ? ' (current)' : ''}: {STATUS[v.status] ?? v.status}, {whenToronto(v.generated_at)}, {v.by === 'automatic' ? 'by itself' : `by ${v.by}`}{v.edits ? `, ${v.edits} value${v.edits === 1 ? '' : 's'} changed by hand` : ''}</Small>
-          <Row><Button label={`Version ${v.version}`} variant="ghost" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}`)} /><Button label="Data sheet" variant="ghost" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}/sheet`)} /></Row>
+          <Row><Button label={`Version ${v.version}`} variant="ghost" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}`)} /><Button label="Data sheet" variant="outline" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}/sheet`)} /></Row>
         </View>))}
     </Card>
   );

@@ -43,7 +43,7 @@ function ChangeEmail({ current, path, reload }: { current: string; path: string;
       {!open ? <Button label="Change my email" variant="outline" onPress={() => { setOpen(true); setMsg(null); }} testID="change-email-open" />
         : <View>
           <Field label="New email" help="We send a link to confirm it to this address and tell your current one. Nothing changes until the link is opened." error={msg && !msg.ok ? msg.text : undefined} keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} testID="change-email-input" />
-          <Row><Button label={busy ? 'Sending' : 'Send the link'} busy={busy} disabled={!email.trim()} onPress={() => void send()} testID="change-email-send" /><Button label="Cancel" variant="ghost" onPress={() => { setOpen(false); setMsg(null); }} /></Row>
+          <Row><Button label={busy ? 'Sending' : 'Send the link'} busy={busy} disabled={!email.trim()} onPress={() => void send()} testID="change-email-send" /><Button label="Cancel" variant="outline" onPress={() => { setOpen(false); setMsg(null); }} /></Row>
           {!email.trim() ? <Small>Enter the email address first</Small> : null}
         </View>}
     </View>
@@ -126,13 +126,13 @@ export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
           {!sentTo ? (
             <View>
               <Field label="Phone number" keyboardType="phone-pad" value={phone} onChangeText={setPhone} error={err('phone')} help={state.us_allowed ? 'Canadian and US mobile numbers. We text you a 6-digit code.' : 'Canadian mobile numbers. We text you a 6-digit code.'} />
-              <Row><Button label={busy ? 'Sending' : 'Text me a code'} busy={busy} onPress={() => void ask()} testID="phone-send" /><Button label="Cancel" variant="ghost" onPress={() => { setAdding(false); setMsg(null); }} /></Row>
+              <Row><Button label={busy ? 'Sending' : 'Text me a code'} busy={busy} onPress={() => void ask()} testID="phone-send" /><Button label="Cancel" variant="outline" onPress={() => { setAdding(false); setMsg(null); }} /></Row>
             </View>
           ) : (
             <View>
               <Small>{`We texted a 6-digit code to ${sentTo.display}.`}</Small>
               <Field label="6-digit code" keyboardType="number-pad" textContentType="oneTimeCode" autoFocus value={code} error={err('code')} onChangeText={(v) => { setCode(v); if (cleanCode(v) && !busy) void check(v); }} />
-              <Row><Button label={busy ? 'Checking' : 'Verify'} busy={busy} onPress={() => void check()} testID="phone-verify" /><Button label="Use another number" variant="ghost" onPress={() => { setSentTo(null); setSentAt(0); setMsg(null); }} /></Row>
+              <Row><Button label={busy ? 'Checking' : 'Verify'} busy={busy} onPress={() => void check()} testID="phone-verify" /><Button label="Use another number" variant="outline" onPress={() => { setSentTo(null); setSentAt(0); setMsg(null); }} /></Row>
               <View testID="phone-no-code">
                 <Small>No text yet? Texts can take a minute. Check the number above is your mobile.</Small>
                 <Row style={{ flexWrap: 'wrap' }}>

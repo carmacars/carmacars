@@ -413,7 +413,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
         {totalCents !== undefined && done.total_cents !== totalCents ? <Notice tone="warn">{`${totalDifference(done.total_cents, totalCents, fmt)} Check the booking's price.`}</Notice> : null}
         <Small style={{ marginVertical: space.sm }}>Total {fmt(done.total_cents)}.{done.open_cents ? ` Still to collect: ${fmt(done.open_cents)} (the booking's Money tab).` : ''} The renter signs the rental agreement in their portal (the e-signature; never on paper).</Small>
         {field ? <Button label="Open My sales" onPress={() => ctx.open('/staff/field/sales')} testID="mr-open" /> : <Button label="Open the booking" onPress={() => ctx.open(`${base}/bookings/${done.booking_number}`)} testID="mr-open" />}
-        <Button label="Add another" variant="ghost" onPress={() => { setDone(null); setQuote(null); setRenter(null); setChoice(isAdmin ? 'for_carmacars' : ''); }} />
+        <Button label="Add another" variant="outline" onPress={() => { setDone(null); setQuote(null); setRenter(null); setChoice(isAdmin ? 'for_carmacars' : ''); }} />
       </Card>
     );
   }
@@ -437,7 +437,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
       <View testID="mr-draft-bar" accessibilityLiveRegion="polite" style={{ marginBottom: space.md }}>
         <Small>{saveErr ? `Not saved: ${saveErr}. Kept on this device.` : savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}. Finish it any time from Unfinished rentals.` : 'Saved as a draft as you type: nothing is required to save.'}</Small>
         <View style={st.row}>
-          <Button label="Save draft" variant="ghost" disabled={pending} onPress={() => start(async () => { await saveDraft(); })} testID="mr-save-draft" style={st.sm} />
+          <Button label="Save draft" variant="outline" disabled={pending} onPress={() => start(async () => { await saveDraft(); })} testID="mr-save-draft" style={st.sm} />
           {draftId ? <Button label="Discard" variant="ghost" onPress={discard} testID="mr-discard-draft" style={st.sm} /> : null}
         </View>
         {localDraft && !draftId ? <Button label="Restore what you were typing on this device" variant="ghost" testID="mr-restore-local" onPress={() => { const d = localDraft.data; if (d.f) setF((x) => ({ ...x, ...d.f })); if (d.renter) setRenter(d.renter); if (d.fees) setFees(d.fees); if (d.parts) setParts(d.parts); if (d.paid_by) setPaidBy(d.paid_by); if (d.deposit_by) setDepositBy(d.deposit_by); if (d.customs) setCustoms(d.customs); setTaxMode(d.tax_mode ?? (d.f?.price_tax === 'included' ? 'after' : 'before')); if (d.total) setTotalTyped(d.total); setLocalDraft(null); }} /> : null}
@@ -447,7 +447,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
         <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Quick start at pickup</Text>
         {!quick ? <>
           <Small>Standing with the renter? Take the name, phone, car, kilometres and fuel now; the car is held and you finish the rest later (you get a task).</Small>
-          <Button label="Start at pickup" variant="ghost" style={{ marginTop: space.sm }} testID="mr-quick-open" onPress={() => { setQuick(true); setFlags((x) => ({ ...x, new_renter: true })); const n = new Date(); n.setSeconds(0, 0); setF((x) => ({ ...x, pickup_at: local(n), return_at: local(new Date(n.getTime() + 86_400_000)), source: 'walk_in' })); setQuote(null); }} />
+          <Button label="Start at pickup" variant="outline" style={{ marginTop: space.sm }} testID="mr-quick-open" onPress={() => { setQuick(true); setFlags((x) => ({ ...x, new_renter: true })); const n = new Date(); n.setSeconds(0, 0); setF((x) => ({ ...x, pickup_at: local(n), return_at: local(new Date(n.getTime() + 86_400_000)), source: 'walk_in' })); setQuote(null); }} />
         </> : quickDone ? (
           <View testID="mr-quick-done"><Notice tone="ok">{`Started and saved${f.odometer_out ? `: ${f.odometer_out} km` : ''}${f.fuel_out ? `, fuel ${FUEL.find(([v]) => v === f.fuel_out)?.[1] ?? f.fuel_out}` : ''}. The car is held for 2 hours (renewed while you work on it) and you have a task to finish it. Finish now below, or later from Unfinished rentals on any device.`}</Notice></View>
         ) : (<>
@@ -504,7 +504,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
           {!flags.new_renter ? (
             <View>
               <Field label="Find a renter" placeholder="Name, email or phone" value={q} onChangeText={setQ} returnKeyType="search" onSubmitEditing={search} autoCapitalize="none" testID="mr-renter-q" />
-              <Button label="Find" variant="ghost" onPress={search} disabled={pending || q.trim().length < 3} hint={q.trim().length < 3 ? 'Type what to look for first (3 characters or more)' : undefined} testID="mr-renter-search" />
+              <Button label="Find" variant="outline" onPress={search} disabled={pending || q.trim().length < 3} hint={q.trim().length < 3 ? 'Type what to look for first (3 characters or more)' : undefined} testID="mr-renter-search" />
               {found.length === 0 && q.trim().length >= 3 ? <View><Small>No renter found.</Small><Button label="Add them as a new renter" variant="ghost" testID="mr-new-from-search" onPress={() => { const t = q.trim();
                 setFlags((x) => ({ ...x, new_renter: true })); setF((x) => ({ ...x, email: t.includes('@') ? t : x.email ?? '', mobile: /^[\d\s()+-]{7,}$/.test(t) ? t : x.mobile ?? '', full_name: !t.includes('@') && !/\d/.test(t) ? t : x.full_name ?? '' })); }} /></View> : null}
               {found.length > 0 ? <View testID="mr-renter-results">{found.map((r) => (
@@ -535,7 +535,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
             <Field label="Email" value={d.email} keyboardType="email-address" autoCapitalize="none" onChangeText={(v) => setDrivers((s) => s.map((x, j) => (j === i ? { ...x, email: v } : x)))} />
             <Button label="Remove" variant="ghost" onPress={() => setDrivers((s) => s.filter((_, j) => j !== i))} style={st.sm} />
           </View>))}
-        <Button label="Add a driver" variant="ghost" onPress={() => setDrivers((s) => [...s, { full_name: '', date_of_birth: '', email: '' }])} />
+        <Button label="Add a driver" variant="outline" onPress={() => setDrivers((s) => [...s, { full_name: '', date_of_birth: '', email: '' }])} />
       </Step>
 
       <Step title="3. The rental">
@@ -679,7 +679,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
             {needsReference(x.method) ? <Field label={`Payment ${i + 2}: reference`} placeholder="Reference" value={x.reference} onChangeText={(v) => setParts((a) => a.map((y, j) => (j === i ? { ...y, reference: v } : y)))} testID={`mr-part-${i}-reference`} /> : null}
             <Button label="Remove" variant="ghost" onPress={() => setParts((a) => a.filter((_, j) => j !== i))} style={st.sm} />
           </View>)) : null}
-        {offline ? <Button label="Add another payment (paid in parts)" variant="ghost" testID="mr-add-payment" onPress={() => setParts((a) => [...a, { method: paidBy === 'cash' ? 'e_transfer' : 'cash', amount: '', reference: '' }])} /> : null}
+        {offline ? <Button label="Add another payment (paid in parts)" variant="outline" testID="mr-add-payment" onPress={() => setParts((a) => [...a, { method: paidBy === 'cash' ? 'e_transfer' : 'cash', amount: '', reference: '' }])} /> : null}
         <Pick label="The deposit is paid by" value={depositBy} onChange={(v) => setDepositBy(v as DepositPay)} testID="mr-deposit-by" options={DEPOSIT_PAY.filter(([v]) => isAdmin || v !== 'none').map(([v, l]) => [v, l])} hint={DEPOSIT_PAY.find(([v]) => v === depositBy)?.[2]} />
         {depositBy === 'e_transfer' ? text('deposit_reference', 'Deposit e-Transfer reference') : null}
         {depositBy === 'e_transfer' || depositBy === 'cash' ? text('deposit_received_on', 'Deposit received on', { type: 'date', hint: 'Empty: the same day as the rental payment' }) : null}

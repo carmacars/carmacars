@@ -103,7 +103,7 @@ export function ReusePreview({ items, from, readings, note, busy, onUse, onCance
       <Wrap style={{ marginVertical: space.sm }}>{items.map((x) => <Badge key={x.i} label={x.ok ? x.label : `${x.label}: file not found`} tone={x.ok ? 'muted' : 'red'} />)}</Wrap>
       {note ? <Hint>{note}</Hint> : null}
       <Button label={busy ? 'Copying the photos' : 'Use these photos'} busy={busy} disabled={!usable} hint={!busy && !usable ? 'None of the photos can be found' : undefined} onPress={onUse} testID={`${testId}-use`} />
-      <Button label="Do not use" variant="ghost" disabled={busy} onPress={onCancel} testID={`${testId}-cancel`} />
+      <Button label="Do not use" variant="outline" disabled={busy} onPress={onCancel} testID={`${testId}-cancel`} />
     </View></Appear>
   );
 }
