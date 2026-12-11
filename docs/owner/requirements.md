@@ -7702,6 +7702,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Make sure every single rental is recorded properly on the system, especially salahs cars. Also, I'm going to send you a new email to assign to the owner account and make sure that he's able to get in properly. alhandanis@gmail.com"
 - Rule: An Admin changes an account's sign-in email (Admin > Owners > the owner > Change sign-in email, and the connector tool change_signin_email). It is the same sign-in user and the same data. The contact records follow, the reason is kept, and a set-password link goes to the new address. Another account's address is refused.
 - Done when: Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.
+### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).
+- Owner: Abbas
+- Plan: https://claude.ai/artifact/Dy9nYbSmVCz6RGhRXRqv1w (causes: the Nov 13-16 own cut, "Busy" 503 to Googlebot Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, and about 450,000 sitemap files against 4,000 to 10,000 Google crawls a day).
+- Rule: every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.
+- Proof: web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success").
+- Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
+- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851)
+
+### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 11 2026 15:15 UTC "Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?"; 15:16 UTC "Make sure that's done every single time from now on."
+- Owner: Abbas
+- Rule: every removed, merged or cut page answers one permanent redirect to its closest live page, never a bare 410 or 404, and is in no sitemap. A deleted place's term page goes to the same term at its country or province page (United States, Mexico, the province), or to the country page when the term is gone; a vehicle page of a deleted place or a model year before 2005 goes to the model's renting page. 410 only when no live target exists. Synonym terms (2402, 6250) and trim pages (5994) already answered 301. Standing rule in docs/engineering-rules.md; Almash brands get the same rule.
+- Proof: web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).
+- Done when: live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.
+- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-858)
 
 ### REQ-976 Record payments on the fly, split them and match the unmatched (Dec 11 2026)
 - Status: in progress

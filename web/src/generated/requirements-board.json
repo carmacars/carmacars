@@ -7920,6 +7920,26 @@
   "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
  },
  {
+  "id": "REQ-851",
+  "title": "Grow indexed pages on the search engine and Brave (Dec 11 2026)",
+  "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as search engine.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
+  "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
+  "reason": "web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, clean...",
+  "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851)"
+ },
+ {
+  "id": "REQ-858",
+  "title": "Removed pages move to their closest live page (Dec 11 2026)",
+  "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 15:15 UTC \"Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?\"; 15:16 UTC \"Make sure that's done every single time from now on.\"",
+  "done_when": "live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.",
+  "reason": "web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).",
+  "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
+ },
+ {
   "id": "REQ-976",
   "title": "Record payments on the fly, split them and match the unmatched (Dec 11 2026)",
   "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
