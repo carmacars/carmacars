@@ -8373,3 +8373,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a renter and a staff member each add several photos at once to a booking, the other side sees them with the right label, a stranger and an owner see none of the insurance files, every open is in booking_file_views.
 - Proof: migration 6432, web/src/app/api/booking-files/route.ts, BookingFiles.tsx, branch claude/project-thread-o0yer7.
 - Test: supabase/tests/99_record_now_renter_details_vlf.sql (add, who sees, view log, remove)
+
+## REQ-988 Team section names and Verified rental on reviews (Mahad edits 21 and 37, part, Dec 11 2026)
+- Status: in progress
+- Asked: Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11
+- Owner: "Staff and team section easier to navigate: tabs People, Pay and commissions, Onboarding, Schedule and tasks, Documents; search and filters; one profile page per person; quick link from any booking/task/receipt to the person; inactive people and past hires out of main list unless filtered in." And: "Reviews on our own site ... marked Verified rental ... same link on booking page in renter portal."
+- Rule: the Admin Team group names its tabs Staff and roles, Onboarding (hiring), Schedule and tasks. The staff list already has search and hides inactive people and past hires (REQ-611, 708). Published reviews show a Verified rental badge, and the Review your rental link shows from the return, not only once closed. The review ask by text and email, a day after return with one reminder, already exists (0146).
+- Done when: NOT YET DONE. Still open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt, and the rest of item 37 (the original text of its second half was not readable).
+- Proof: web/src/features/admin/hubs.ts, web/src/components/Reviews.tsx, branch claude/project-thread-o0yer7.
+- Test: web/src/features/admin/hubs.test.ts
