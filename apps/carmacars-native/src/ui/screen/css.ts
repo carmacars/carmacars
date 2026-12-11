@@ -7,7 +7,7 @@ import { CSS_RULES, ROOT_VARS, type CssRule } from './css.gen';
 // inherited by the text inside it, as CSS color, font and alignment are.
 
 export type Comp = { tag: string; cls: string[] };
-export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; span?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean };
+export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; tracks?: Array<number | 'fr' | 'auto'>; span?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean };
 export type Match = { v: ViewStyle; t: TextStyle; h: Hints; any: boolean; hide: boolean; set: Record<string, string>; raw: Record<string, string> };
 
 type Part = { tag: string | null; cls: string[] };
@@ -53,8 +53,19 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
   for (const key of [...cls.map((c) => `.${c}`), `<${tag}`]) for (const r of INDEX.get(key) ?? []) if (fits(r.parts[r.parts.length - 1]!, me) && upward(r.parts, chain)) found.push(r);
   found.sort((a, b) => a.i - b.i);
   const v: Record<string, unknown> = {}; const t: Record<string, unknown> = {};
-  for (const r of found) { Object.assign(v, r.v); Object.assign(t, r.t); }
-  const h: Hints = { autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, span: (v.$span as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap };
+  // later rules win property by property, also between a declaration kept as written ($raw) and a resolved one
+  const RAW_OF: Record<string, string[]> = { color: ['color'], backgroundColor: ['background', 'background-color'], borderColor: ['border-color', 'border'] };
+  for (const r of found) {
+    const raw = { ...(v.$raw as Record<string, string> | undefined), ...(r.v.$raw as Record<string, string> | undefined) };
+    for (const k of Object.keys({ ...r.v, ...r.t })) for (const x of RAW_OF[k] ?? []) if (!(r.v.$raw as Record<string, string> | undefined)?.[x]) delete raw[x];
+    if ((r.v.$raw as Record<string, string> | undefined)?.color) delete t.color;
+    if ((r.v.$raw as Record<string, string> | undefined)?.background || (r.v.$raw as Record<string, string> | undefined)?.['background-color']) delete v.backgroundColor;
+    const set = { ...(v.$set as Record<string, string> | undefined), ...(r.v.$set as Record<string, string> | undefined) };
+    Object.assign(v, r.v); Object.assign(t, r.t);
+    v.$raw = Object.keys(raw).length ? raw : undefined;
+    v.$set = Object.keys(set).length ? set : undefined;
+  }
+  const h: Hints = { autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, tracks: (v.$tracks as Array<number | 'fr' | 'auto'>) || undefined, span: (v.$span as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap };
   const vs: Record<string, unknown> = {}; for (const [x, y] of Object.entries(v)) if (!x.startsWith('$')) vs[x] = y;
   const ts: Record<string, unknown> = {}; for (const [x, y] of Object.entries(t)) if (!x.startsWith('$')) ts[x] = y;
   if (typeof t.$lh === 'number') ts.$lh = t.$lh;
@@ -62,6 +73,8 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
   if (h.grid) delete vs.flexWrap; // a grid never wraps as a flex row does
   if (h.grid && h.autocol) vs.flexDirection = 'row';
   else if (h.grid && !h.cols) vs.flexDirection = 'column';
+  // one grid column: align-items is the cell's vertical alignment, and a cell fills the column's width (justify-items stretch)
+  if (h.grid && !h.autocol && (h.cols ?? 1) <= 1) { vs.flexDirection = 'column'; vs.alignItems = 'stretch'; }
   const out: Match = { v: vs as ViewStyle, t: ts as TextStyle, h, any: Object.keys(vs).length > 0 || !!h.grid || !!h.flex || !!v.$raw, hide: v.display === 'none', set: (v.$set as Record<string, string>) ?? {}, raw: (v.$raw as Record<string, string>) ?? {} };
   memo.set(k, out);
   return out;
