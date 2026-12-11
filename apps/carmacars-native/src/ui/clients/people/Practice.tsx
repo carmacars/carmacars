@@ -69,7 +69,7 @@ export const Practice: ClientComp<{ run: Run; base: string; done: boolean }> = (
         <Text style={type.body}>{run.blurb}</Text>
         <Small style={{ marginVertical: space.sm }}>{run.steps.length} steps on a copy of {run.real}{both ? `, switching between the renter's phone and your portal so you see both sides` : ''}, with a sample customer and car. Nothing you do here is saved or sent: no offer, booking, payment, email or text. Codes and messages show up on the sample phone.{done ? ' You finished this run before; do it again any time.' : ''}</Small>
         <Button label="Show me each step" onPress={() => start('show')} testID="practice-show" />
-        <Button label="Try it on my own" variant="ghost" onPress={() => start('own')} testID="practice-own" />
+        <Button label="Try it on my own" variant="outline" onPress={() => start('own')} testID="practice-own" />
       </Card>
     );
   }

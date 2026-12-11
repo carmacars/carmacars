@@ -24,7 +24,7 @@ test('no two routes share a method and a path', () => {
 
 test('only the listed routes work without a session: the public catalogue, the public pages and contact form (REQ-844, the bot check guards it), and the ways to sign in', () => {
   const open = ROUTE_IDS.filter((id) => def(id).auth === 'public').sort();
-  assert.deepEqual(open, ['auth.passkeyOptions', 'auth.passkeyVerify', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.signIn', 'car', 'car.quote', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path']);
+  assert.deepEqual(open, ['auth.passkeyOptions', 'auth.passkeyVerify', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.signIn', 'car', 'car.quote', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path', 'site']);
   for (const id of ROUTE_IDS) if (/^(me|trip|trips|field|sales|owner|notices|request|upload)\b/.test(id)) assert.equal(def(id).auth, 'user', id);
 });
 

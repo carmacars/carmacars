@@ -74,7 +74,7 @@ export const GuideTools: ClientComp<{ mode: 'print' | 'search' }> = ({ p, ctx })
         await Print.printAsync({ html });
       } catch { /* the person closed the print sheet */ } finally { setBusy(false); }
     };
-    return <Button label="Print or save as PDF" variant="ghost" busy={busy} testID="guide-print" onPress={() => void print()} />;
+    return <Button label="Print or save as PDF" variant="outline" busy={busy} testID="guide-print" onPress={() => void print()} />;
   }
   return (
     <View>

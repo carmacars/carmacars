@@ -262,7 +262,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
                     </View>); })}
                 </View>
                 {vehicles.length === 0 ? <View testID="cal-empty" style={{ padding: space.md, width: 260 }}><Text style={type.body}>{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</Text>
-                  {dirty ? <Button label="Clear the search and filters" variant="ghost" onPress={clear} /> : null}</View> : null}
+                  {dirty ? <Button label="Clear the search and filters" variant="outline" onPress={clear} /> : null}</View> : null}
                 {rows.map((r, i) => {
                   const h = tops[i + 1]! - tops[i]!;
                   if (r.kind === 'group') return <View key={r.key} style={[st.groupLane, { height: h }]} />;
@@ -306,10 +306,10 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
               <Field label="Reason" value={reason} onChangeText={setReason} autoFocus />
               {confirm.preview.renter_must_approve || confirm.preview.offer_must_be_resent ? <Field label="Message to the renter" value={msg} onChangeText={setMsg} multiline /> : null}
               <Button label={pending ? 'Working' : 'Confirm the move'} busy={pending} disabled={!reason.trim()} hint={!reason.trim() ? 'Write the reason first' : undefined} onPress={() => void apply()} testID="cal-apply" />
-              <Button label="Cancel" variant="ghost" onPress={cancel} />
+              <Button label="Cancel" variant="outline" onPress={cancel} />
             </View> : null}
           </> : null}
-          {confirm.error || confirm.preview?.refusal ? <Button label="Close" variant="ghost" onPress={cancel} /> : null}
+          {confirm.error || confirm.preview?.refusal ? <Button label="Close" variant="outline" onPress={cancel} /> : null}
         </View> : null}
       </Sheet>
       {sel && !confirm ? <SidePanel sel={sel} vehicles={data.vehicles} base={doorBase} ctx={ctx} onClose={() => setSel(null)} onDone={() => { setSel(null); void load(new Date(from)); }} /> : null}
@@ -548,7 +548,7 @@ function SidePanel({ sel, vehicles, base, ctx, onClose, onDone }: { sel: Sel; ve
         {job?.kind === 'cleaning' ? <Small>Post-trip cleaning is its own job, apart from the return check-out: the car is cleaned and checked clean before it goes out again.</Small> : null}
         {e?.type === 'booking' && e.booking_number ? <Button label="Open the booking" onPress={() => open(e.booking_number!)} style={{ marginTop: space.md }} /> : null}
         {e?.type === 'block' ? <View style={{ marginTop: space.md }}>
-          <Button label="End now" variant="ghost" disabled={pending} onPress={() => void run('block_end', { block: e.id })} />
+          <Button label="End now" variant="outline" disabled={pending} onPress={() => void run('block_end', { block: e.id })} />
           {cleaning ? <Small>Added after the trip for cleaning. Remove it if the car is ready sooner.</Small> : null}
           <Field label="Reason for removing" value={f.remove} onChangeText={(x) => setF({ ...f, remove: x })} />
           <Button label="Remove the block" variant="danger" disabled={pending || !f.remove.trim()} hint={!f.remove.trim() ? 'Say why it is removed first' : undefined} testID="block-remove"

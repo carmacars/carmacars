@@ -65,7 +65,7 @@ export const PdfLayoutEditor: ClientComp<{ document: string; version: string; si
             <View testID="pdf-selected" style={{ marginTop: space.sm }}>
               <Choice label="Box type" value={cur.kind} options={KINDS.map((k) => ({ v: k, l: BOX_LABEL[k] }))} onChange={(k) => patch(sel, { kind: k })} />
               <Choice label="Signer" value={cur.signer} options={signerOptions} onChange={(s) => patch(sel, { signer: s })} />
-              <Button label="Remove this box" variant="ghost" testID="pdf-remove" onPress={() => { setBoxes((b) => b.filter((_, n) => n !== sel)); setSel(null); }} />
+              <Button label="Remove this box" variant="outline" testID="pdf-remove" onPress={() => { setBoxes((b) => b.filter((_, n) => n !== sel)); setSel(null); }} />
             </View>) : null}
         </>) : null}
       <PageBoxes uri={uri} pages={numPages} aspects={aspects} sel={sel === null ? null : String(sel)} readOnly={readOnly} onSelect={(id) => setSel(id === null ? null : Number(id))} onChange={(id, x) => patch(Number(id), x)}
@@ -77,7 +77,7 @@ export const PdfLayoutEditor: ClientComp<{ document: string; version: string; si
         <>
           {problems.length > 0 ? <View testID="pdf-problems"><Small>{problems.join(' ')}</Small></View> : null}
           <Row style={{ flexWrap: 'wrap' }}>
-            <Button label="Save the boxes" variant="ghost" disabled={busy} onPress={() => save(false)} testID="pdf-save" />
+            <Button label="Save the boxes" variant="outline" disabled={busy} onPress={() => save(false)} testID="pdf-save" />
             <Button label={busy ? 'Working' : 'Save and send for signing'} busy={busy} disabled={problems.length > 0} hint={problems.length > 0 ? 'Fix what the layout check lists first' : undefined} onPress={() => save(true)} testID="pdf-send" />
           </Row>
           <MsgLine m={msg} testID="pdf-msg" />

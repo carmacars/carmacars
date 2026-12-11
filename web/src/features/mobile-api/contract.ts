@@ -68,6 +68,8 @@ import { SCREEN_ROUTES, type ScreenResponses } from './routes-screen.ts';
 export const ROUTES = {
   // ---- anyone
   config: get('/config', 'public'),
+  // REQ-844: what the app's site header, menu, footer and chat button need (src/server/mobile/site.ts)
+  site: get('/site', 'public'),
   cars: get('/cars', 'public'),
   'cars.available': send('POST', '/cars/available', obj({ from: str({ re: DAY, what: 'the pickup date' }), to: str({ re: DAY, what: 'the return date' }), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })) }), 'public'),
   car: get('/cars/:slug', 'public'),
@@ -245,6 +247,9 @@ export interface AppConfig {
   mover?: { url: string; width: number; height: number; facing: 'left' | 'right' } | null;
   rules: { min_age: number; max_days: number; notice_minutes: number; licence_classes: string[] };
   airports: Array<{ code: string; name: string }>;
+  /** REQ-844: live updates of portal pages through the website's Realtime socket (both values are public, as in every
+   *  browser). null: the app reads changes every 2 seconds instead. */
+  realtime?: { url: string; key: string } | null;
 }
 export interface Photo { url: string; alt?: string | null; width?: number | null; height?: number | null }
 export interface CarCard {
@@ -321,3 +326,15 @@ export function compareVersions(a: string, b: string): number {
   for (let i = 0; i < 3; i++) { const d = (x![i] ?? 0) - (y![i] ?? 0); if (d) return d; }
   return 0;
 }
+
+/** REQ-844: the site's header and footer facts for the app (the link lists are web/src/features/site-pages/nav.ts). */
+export interface SiteShell {
+  brand: string; tagline: string | null; city: string; area: string;
+  phone: string | null; phone_display: string | null; whatsapp: string | null; email: string | null;
+  /** opening hours and the reply promise, as one line */ hours: string; address: string | null;
+  socials: Array<{ label: string; url: string }>; careers: boolean; tracker: boolean;
+  uses: Array<{ name: string; path: string }>; places: Array<{ name: string; path: string }>;
+  hubs: { places: Array<{ name: string; path: string }>; services: Array<{ name: string; path: string }>; makes: Array<{ name: string; path: string }>; models: Array<{ name: string; path: string }> };
+  accident: { title: string; sub: string; link: string; href: string };
+}
+export interface Responses { site: SiteShell }

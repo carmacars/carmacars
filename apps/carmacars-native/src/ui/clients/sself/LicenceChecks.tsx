@@ -60,7 +60,7 @@ export const PrimarySwapBox: ClientComp<{ booking: string; swap: PrimarySwap; ca
         {openAdmin ? <View>
           <Field label="Reason (needed to let it go)" value={reason} onChangeText={setReason} testID="primary-swap-reason" />
           <Wrap>
-            <Button label="Undo the swap" variant="ghost" style={small} disabled={busy} onPress={() => void decide('undo')} testID="primary-swap-undo" />
+            <Button label="Undo the swap" variant="outline" style={small} disabled={busy} onPress={() => void decide('undo')} testID="primary-swap-undo" />
             <Button label="Let it go" variant="ghost" style={small} disabled={busy || short} onPress={() => void decide('override')} testID="primary-swap-override"
               hint={short ? 'Write the reason first (5 characters or more)' : undefined} />
           </Wrap>

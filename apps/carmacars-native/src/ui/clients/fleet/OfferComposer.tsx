@@ -331,7 +331,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           <Button label="Sign and pay on this device" onPress={() => ctx.open(`${base}/bookings/${encodeURIComponent(sent.booking_number)}/sign-now`)} testID="oc-sign-now" />
         </View>
         <Button label="Open the booking" variant="outline" onPress={() => ctx.open(`${base}/bookings/${encodeURIComponent(sent.booking_number)}`)} testID="offer-open" />
-        <Button label="Send another" variant="ghost" onPress={() => { setSent(null); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }} />
+        <Button label="Send another" variant="outline" onPress={() => { setSent(null); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }} />
       </View></Appear>
     );
   }

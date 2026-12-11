@@ -59,12 +59,12 @@ export const BulkAssign: ClientComp<{ people: Person[]; filter: Record<string, u
   return (
     <Card testID="lead-bulk" label="Assign leads in bulk">
       <Text accessibilityRole="header" style={[type.label, { marginBottom: space.sm }]}>Assign in bulk</Text>
-      <Button label="Select all on this page" variant="ghost" onPress={selectAll} testID="lead-bulk-all" />
+      <Button label="Select all on this page" variant="outline" onPress={selectAll} testID="lead-bulk-all" />
       <Choice label="Which" value={scope} onChange={(v) => setScope(v as 'chosen' | 'filter')} options={[['chosen', 'The ticked leads'], ['filter', 'Everything the filter matches']]} testID="lead-bulk-scope" />
       {scope === 'filter' ? <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>({count} in the list)</Small> : null}
       <Choice label="Assign to" value={to} onChange={setTo} options={[...people.map((x): [string, string] => [x.id, x.name]), ['pool', 'Return to the pool']]} testID="lead-bulk-to" />
       <Button label="Assign" busy={pending} onPress={go} testID="lead-bulk-go" />
-      <Button label="Assign every unassigned lead older than today" variant="ghost" disabled={pending} onPress={() => void run({ filter: BEFORE_TODAY_FILTER }, 'Every open lead nobody has that came in before today')} testID="lead-bulk-old" />
+      <Button label="Assign every unassigned lead older than today" variant="outline" disabled={pending} onPress={() => void run({ filter: BEFORE_TODAY_FILTER }, 'Every open lead nobody has that came in before today')} testID="lead-bulk-old" />
       {msg ? <Text accessibilityLiveRegion="polite" style={[type.small, !msg.ok && { color: color.red }]} testID="lead-bulk-msg">{msg.text}</Text> : null}
       {!people.length ? <Small>Nobody can take leads yet: only active, fully onboarded Sales staff can.</Small> : null}
     </Card>

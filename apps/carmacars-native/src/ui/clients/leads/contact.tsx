@@ -32,7 +32,7 @@ export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: str
         : call.view.kind === 'ringing' ? <Notice tone="ok">{`Your phone${call.view.calling ? ` (${call.view.calling})` : ''} rings now. Answer it and we connect ${who}. They see the CarmaCars number. The call is noted on their history.`}</Notice>
           : call.view.kind === 'ask_number' ? <MyNumber why={call.view.message} onSaved={() => void start()} />
             : <Notice tone="warn">{call.view.message}</Notice>}
-      {call.view?.kind === 'problem' && !call.busy ? <Button label="Try again" variant="ghost" onPress={() => void start()} testID="twilio-again" /> : null}
+      {call.view?.kind === 'problem' && !call.busy ? <Button label="Try again" variant="outline" onPress={() => void start()} testID="twilio-again" /> : null}
       {call.view?.kind !== 'ask_number' || call.busy ? <Button label="Done" onPress={() => setSheet(null)} /> : null}
     </Sheet>
   </>);

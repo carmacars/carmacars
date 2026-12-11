@@ -75,7 +75,7 @@ export const ResignForm: ClientComp<{ facts: ResignFacts; refresh: string[]; tes
         {sent.ended
           ? <><T>Your access has ended. Thank you for your time with CarmaCars.</T>
               <Button label="Sign out" onPress={() => void signOut()} testID={`${testId}-signout`} /></>
-          : <Button label="Back to my profile" variant="ghost" onPress={() => { setStep('idle'); ctx.reload(); }} testID={`${testId}-close`} />}
+          : <Button label="Back to my profile" variant="outline" onPress={() => { setStep('idle'); ctx.reload(); }} testID={`${testId}-close`} />}
       </View>
     );
   }
@@ -99,10 +99,10 @@ export const ResignForm: ClientComp<{ facts: ResignFacts; refresh: string[]; tes
                     if (!x || !x.ok) { setErr(x && !x.ok ? x.message : 'Something went wrong. Try again.'); return; }
                     setStep('idle'); ctx.reload();
                   })()} />
-                <Button label="Keep my resignation" variant="ghost" style={small} onPress={() => setStep('idle')} />
+                <Button label="Keep my resignation" variant="outline" style={small} onPress={() => setStep('idle')} />
               </Wrap>
             </View>
-          : <Button label="Withdraw my resignation" variant="ghost" style={small} onPress={() => { setErr(null); setStep('withdraw'); }} testID={`${testId}-withdraw`} />) : null}
+          : <Button label="Withdraw my resignation" variant="outline" style={small} onPress={() => { setErr(null); setStep('withdraw'); }} testID={`${testId}-withdraw`} />) : null}
       </View>
     );
   }

@@ -39,7 +39,7 @@ export const SoundSettings: ClientComp<{ userId: string }> = ({ p }) => {
         <View key={k}>
           <Row>
             <View style={{ flex: 1 }}><Check label={KIND_LABEL[k]} on={prefs ? !prefs.off.includes(k) : true} onChange={(on) => { if (prefs && prefs.on) set({ ...prefs, off: on ? prefs.off.filter((x) => x !== k) : [...prefs.off, k] }); }} testID={`sound-kind-${k}`} /></View>
-            <Button label="Hear it" variant="ghost" onPress={() => hear(k)} testID={`sound-hear-${k}`} />
+            <Button label="Hear it" variant="outline" onPress={() => hear(k)} testID={`sound-hear-${k}`} />
           </Row>
         </View>
       ))}

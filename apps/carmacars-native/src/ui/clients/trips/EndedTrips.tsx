@@ -83,7 +83,7 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
             <Text style={type.body}><Text style={{ fontFamily: font.semi, color: color.ink }}>{r.booking_number}</Text>: {DEPOSIT_WORDS[r.decision!.decision]} ({moneyLine(r.money)}), chosen by {r.decision!.by ?? 'staff'}</Text>
             {admin ? <View style={{ marginTop: space.sm }}>
               <Button label="Release" disabled={pending} onPress={() => void release(r.booking_id, false)} testID={`ended-release-${r.booking_number}`} />
-              <Button label="Release now (tolls window)" variant="ghost" disabled={pending} onPress={() => void release(r.booking_id, true)} />
+              <Button label="Release now (tolls window)" variant="outline" disabled={pending} onPress={() => void release(r.booking_id, true)} />
             </View> : <Small>An Admin presses Release.</Small>}
           </View>))}
       </Card>

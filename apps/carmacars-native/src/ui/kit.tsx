@@ -68,7 +68,7 @@ function usePress(depth = 0.97) {
   const to = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
   return { pressed, transform: [{ scale }], onPressIn: () => { setPressed(true); to(depth); }, onPressOut: () => { setPressed(false); to(1); } };
 }
-export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle> }) {
+export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style, textStyle }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
   const off = disabled || busy;
   const press = usePress();
   const fill = variant === 'primary' ? color.red : variant === 'dark' ? color.black : 'transparent';
@@ -83,7 +83,7 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
-        <Text style={[type.button, { color: text, opacity: busy ? 0.85 : 1 }]} numberOfLines={1}>{label}</Text>
+        <Text style={[type.button, { color: text, opacity: busy ? 0.85 : 1 }, textStyle]} numberOfLines={1}>{label}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -221,7 +221,7 @@ const s = StyleSheet.create({
   input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
   notice: { borderRadius: radius.md, padding: space.md, marginBottom: space.md },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
+  chip: { maxWidth: '100%', minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
   box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },

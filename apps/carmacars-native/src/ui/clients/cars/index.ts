@@ -1,5 +1,8 @@
 import type { ClientComp } from '../types';
 import { GeminiRedoCar, ListingCapture, ListingReview, ListingSteps, NeedCell, PhotoStandard, ProgressCell, ShowroomAll } from './listing';
+import { StudioSet } from './StudioSet';
+import { ListingCover } from './Cover';
+import { ExtraOrder } from './ExtraOrder';
 import { DriveImport } from './drive-import';
 import { CarCopyPanel, DeleteCar, DeleteSampleCars, HashTab, MakeAgain, OwnerHandoffForm, RecordService, Registration, RepairCostForm } from './vehicle';
 import { BulkRates, CarLeadTime, PriceLimitsForm, PriceLimitsView, RateCardForm } from './rates';
@@ -16,6 +19,9 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/listing/Showroom.tsx#ShowroomAll': ShowroomAll,
   'features/listing/Showroom.tsx#GeminiRedoCar': GeminiRedoCar,
   'features/listing/PhotoStandard.tsx#PhotoStandard': PhotoStandard,
+  'features/listing/StudioSet.tsx#StudioSet': StudioSet,
+  'features/listing/Cover.tsx#ListingCover': ListingCover,
+  'features/listing/ExtraOrder.tsx#ExtraOrder': ExtraOrder,
   'features/admin/ListingReview.tsx#ListingReview': ListingReview,
   'features/listing/ListingCapture.tsx#ListingCapture': ListingCapture,
   'features/drive-import/DriveImport.tsx#DriveImport': DriveImport,

@@ -5,6 +5,14 @@ import Svg, { Path } from 'react-native-svg';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Check, Field, Notice, Row, Wrap } from '@/ui/kit';
 import { CarCopyView, type CarCopyData } from './vehicle';
+import { StudioSet } from './StudioSet';
+import { ListingCover } from './Cover';
+import { ExtraOrder } from './ExtraOrder';
+import { MarketingPhotos } from '../marketing/Marketing';
+import { MissingAngles } from '../marketing/MissingAngle';
+import { ShortVideo } from '../marketing/ShortVideo';
+import { SocialPictures } from '../marketing/SocialPictures';
+import { isExtra } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, pickPhotos, useCall, usePhotoUrls, useRun, wire, type Picked, type Res } from './parts';
 
@@ -477,7 +485,13 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
             if (r.ok && r.data.queued) ctx.reload();
           })} /> : null}
         <ShowroomCar vehicle={l.vehicle_id} studio={studio} ctx={ctx} />
-        <Button variant="outline" label="Make the photos in the Gemini studio" onPress={() => ctx.open(`/admin/gemini-studio?vehicle=${l.vehicle_id}`)} testID="gemini-redo" />
+        <GeminiRedoCar p={{ vehicle: l.vehicle_id }} ctx={ctx} />
+        <StudioSet p={{ vehicle: l.vehicle_id }} ctx={ctx} />
+        <MarketingPhotos p={{ vehicle: l.vehicle_id }} ctx={ctx} />
+        <ListingCover p={{ vehicle: l.vehicle_id }} ctx={ctx} />
+        <MissingAngles p={{ vehicle: l.vehicle_id }} ctx={ctx} />
+        <ShortVideo p={{ vehicle: l.vehicle_id }} ctx={ctx} />
+        <SocialPictures p={{ vehicle: l.vehicle_id }} ctx={ctx} />
         {l.photos.map((x) => {
           const path = x.processed_path && x.processed_path !== x.original_path ? urls[x.processed_path] : x.original_url ?? null;
           const label = x.shot_label ?? x.shot_type;
@@ -505,6 +519,7 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
               </View> : null}
             </View>);
         })}
+        <ExtraOrder key={l.photos.filter((x) => isExtra(x.shot_type)).map((x) => x.id).join()} p={{ vehicle: l.vehicle_id, photos: l.photos.filter((x) => isExtra(x.shot_type) && x.status !== 'rejected') }} ctx={ctx} />
         {!l.photos.length ? <Line muted>No photos uploaded yet.</Line> : null}
       </Section>
       <Section title="Before publishing">

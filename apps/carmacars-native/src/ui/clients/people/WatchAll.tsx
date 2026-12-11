@@ -20,9 +20,9 @@ export const WatchAll: ClientComp<{ items: Array<{ id: string; url: string; labe
       <Text style={[type.h3, { marginVertical: space.xs }]}>{cur.prompt}</Text>
       <Played key={cur.id} url={siteUrl(cur.url)} label={`${cur.label}: video`} testID="cand-ai-watch-video" autoPlay onEnd={() => { if (i + 1 < items.length) setI(i + 1); }} />
       <Row style={{ flexWrap: 'wrap' }}>
-        <Button label="Previous" variant="ghost" disabled={i === 0} hint={i === 0 ? 'This is the first one' : undefined} onPress={() => setI(i - 1)} />
-        <Button label="Next" variant="ghost" disabled={i + 1 >= items.length} hint={i + 1 >= items.length ? 'This is the last one' : undefined} onPress={() => setI(i + 1)} testID="cand-ai-watch-next" />
-        <Button label="Close" variant="ghost" onPress={() => setOpen(false)} />
+        <Button label="Previous" variant="outline" disabled={i === 0} hint={i === 0 ? 'This is the first one' : undefined} onPress={() => setI(i - 1)} />
+        <Button label="Next" variant="outline" disabled={i + 1 >= items.length} hint={i + 1 >= items.length ? 'This is the last one' : undefined} onPress={() => setI(i + 1)} testID="cand-ai-watch-next" />
+        <Button label="Close" variant="outline" onPress={() => setOpen(false)} />
       </Row>
     </View>
   );

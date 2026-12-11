@@ -71,7 +71,7 @@ function DocView({ upload, label, purgedAt, testId }: { upload: string; label: s
   return (
     <View testID={testId}>
       {!shown ? <Button label={pending ? 'Opening' : 'View'} variant="outline" busy={pending} onPress={() => void open()} testID={`${testId}-open`} style={s.small} /> : null}
-      {shown ? (shown.pdf ? <Button label="Open the PDF (link valid one minute)" variant="ghost" onPress={() => void WebBrowser.openBrowserAsync(shown.url)} testID={`${testId}-link`} />
+      {shown ? (shown.pdf ? <Button label="Open the PDF (link valid one minute)" variant="outline" onPress={() => void WebBrowser.openBrowserAsync(shown.url)} testID={`${testId}-link`} />
         : <Image source={{ uri: shown.url }} style={s.img} contentFit="contain" cachePolicy="none" accessibilityLabel={label} testID={`${testId}-img`} />) : null}
       {shown ? <Button label="Hide" variant="ghost" onPress={() => setShown(null)} style={s.small} /> : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}
@@ -104,7 +104,7 @@ function Shot({ u, pending, reject }: { u: Upload; pending: boolean; reject: (re
         <Badge label={u.status === 'submitted' ? 'Waiting' : u.status === 'approved' ? 'Approved' : 'Rejected'} tone={u.status === 'approved' ? 'ok' : u.status === 'rejected' ? 'red' : 'muted'} />
       </View>
       {u.status === 'submitted' && u.url ? (u.mime_type === 'application/pdf'
-        ? <Button label="Open the PDF (link valid one minute)" variant="ghost" onPress={() => void WebBrowser.openBrowserAsync(u.url!)} />
+        ? <Button label="Open the PDF (link valid one minute)" variant="outline" onPress={() => void WebBrowser.openBrowserAsync(u.url!)} />
         : <Image source={{ uri: u.url }} style={s.img} contentFit="contain" cachePolicy="none" accessibilityLabel={kindOf(u.kind)} />) : null}
       {u.status !== 'submitted' || u.purged_at ? <DocView upload={u.id} label={kindOf(u.kind)} purgedAt={u.purged_at} testId={`licence-${u.kind}-view`} /> : null}
       {u.status === 'rejected' && u.reject_reason ? <Small>Rejected: {u.reject_reason}</Small> : null}
