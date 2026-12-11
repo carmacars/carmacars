@@ -2,11 +2,12 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useAct } from '../act';
 import { color, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Appear, Button, Card, H2, H3, Notice, P, Row, Small, Wrap } from '@/ui/kit';
-import { Disclosure, fileOf, pickPhoto, useCopy } from './_ui';
+import * as Clipboard from 'expo-clipboard';
+import { useAct } from '../act';
+import { Disclosure, pickPhoto, useCopy, useFetchFile, useSend } from './_ui';
 
 // REQ-743: the Gemini studio screen. Per view: copy each image (in the words' numbering) and the words into the Gemini app,
 // then paste the image Gemini made here (the app takes the file from the photo library).
@@ -19,20 +20,31 @@ const fromView = (it: StudioItem): Job => ({ kind: 'view', id: it.photoId, testI
 const fromCopy = (it: MarketingItem): Job => ({ kind: 'marketing', id: it.copyId, testId: 'gs-copy', label: it.label, car: it.car, prompt: it.prompt, sources: it.sources, refused: it.note && /^Refused|could not be read/.test(it.note) ? it.note : null });
 type State = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string };
 
+/** The website's copyImage: the picture is fetched through a named step (marketing.geminiSource) and put on the clipboard. */
+function useCopyImage() {
+  const fetchFile = useFetchFile();
+  return async (s: Source): Promise<void> => {
+    const f = await fetchFile('marketing.geminiSource', { bucket: s.bucket, path: s.path }, `gemini-source-${s.path.replace(/[^A-Za-z0-9]/g, '_').slice(-60)}`);
+    if ('problem' in f) throw new Error(f.problem.replace(/\.$/, '').toLowerCase());
+    await Clipboard.setImageAsync(f.b64);
+  };
+}
+
 function View1({ it, onDone }: { it: Job; onDone: () => void }) {
-  const act = useAct();
+  const send1 = useSend();
+  const copyImage = useCopyImage();
   const [st, setSt] = useState<State>({ kind: 'idle', text: '' });
   const [preview, setPreview] = useState<string | null>(null);
-  const [, copyWords] = useCopy();
+  const [, copy] = useCopy();
   const say = (kind: State['kind'], text: string) => setSt({ kind, text });
-  const send = async () => {
+  const paste = async () => {
     const f = await pickPhoto();
     if (!f) return;
     if ('problem' in f) return say('error', f.problem);
     if (!/^image\/(png|jpeg)$/.test(f.type)) return say('error', 'Paste a PNG or JPEG image.');
     setPreview(f.uri);
     say('busy', 'Saving the image...');
-    const r = await act<{ message?: string }>('fn', 'marketing.geminiPaste', { kind: it.kind, id: it.id, file: fileOf(f) });
+    const r = await send1<{ message?: string }>('marketing.geminiPaste', { kind: it.kind, id: it.id }, { file: f });
     if (!r.ok) return say('error', r.message || 'The image could not be saved. Try again.');
     say('done', it.kind === 'view' ? 'Saved. The site puts it on the backdrop and publishes it within a few minutes.' : 'Saved. It shows in the car\'s Marketplace and social photos within a few minutes.');
     onDone();
@@ -43,11 +55,11 @@ function View1({ it, onDone }: { it: Job; onDone: () => void }) {
       {it.refused ? <Small>Last paste refused: {it.refused}</Small> : null}
       <Wrap>
         {it.sources.map((s) => <Button key={s.path} label={`Copy ${s.label}`} variant="outline" testID="gs-copy-image"
-          onPress={() => say('error', 'Not copied: the app cannot copy an image yet. Copy it from the website.')} />)}
-        <Button label="Copy the words" variant="dark" testID="gs-copy-words" onPress={() => { copyWords(it.prompt); say('idle', 'The words are copied. Paste them into Gemini after the images.'); }} />
+          onPress={() => copyImage(s).then(() => say('idle', `${s.label.split(':')[0]} copied. Paste it into Gemini.`), (e: unknown) => say('error', `Not copied: ${e instanceof Error ? e.message : 'error'}`))} />)}
+        <Button label="Copy the words" variant="dark" testID="gs-copy-words" onPress={() => void copy(it.prompt).then((ok) => say(ok ? 'idle' : 'error', ok ? 'The words are copied. Paste them into Gemini after the images.' : 'The words could not be copied.'))} />
       </Wrap>
       <Disclosure title="Show the words"><P>{it.prompt}</P></Disclosure>
-      <Pressable testID="gs-paste" accessibilityRole="button" accessibilityLabel={`Paste the image Gemini made: ${it.car}, ${it.label}`} onPress={() => void send()}
+      <Pressable testID="gs-paste" accessibilityRole="button" accessibilityLabel={`Paste the image Gemini made: ${it.car}, ${it.label}`} onPress={() => void paste()}
         style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.md, padding: space.lg, alignItems: 'center', backgroundColor: color.field }}>
         {preview ? <Image source={{ uri: preview }} accessibilityLabel={`The pasted ${it.label}`} style={{ width: '100%', aspectRatio: 4 / 3 }} contentFit="contain" />
           : <Text style={[type.body, { textAlign: 'center' }]}>Tap here, then choose the image Gemini made</Text>}

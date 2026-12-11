@@ -1,19 +1,24 @@
-// Mirrors features/calls/CallRoom.tsx: the lobby, the call (tiles, controls, slides, chat, people) and the end screen.
-// Video and audio need a WebRTC package the app does not have: see callSession.ts. Everything else is drawn.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Mirrors features/calls/CallRoom.tsx: the lobby, the call (video tiles, microphone, camera and screen share, raise hand,
+// chat, the deck in sync with the presenter, the people and, for Admin, who is in, who left and who has not joined) and the
+// end screen. The ticket, the attendance (join, a heartbeat every 30 s, leave) and the live list come from the website's own
+// routes (people.callToken, people.callPresence, people.callLive); the media is LiveKit on the phone (callSession.ts).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Switch, Text, View } from 'react-native';
+import { VideoTrack } from '@livekit/react-native';
 import { Appear, Button, Card, Field, H3, Notice, Row, Small } from '@/ui/kit';
-import { color, radius, space, type } from '@/theme';
+import { color, font, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { Choice } from './bits';
+import { Choice, usePeopleFn } from './bits';
 
 import { acceptSlide, openSession, orderPeople, type CallMsg, type MediaSession, type Person, type Ticket } from './callSession';
 
 interface DeckSlide { key: string; title: string; points: Array<{ label: string; value: string }>; lines: string[] }
 interface Chat { id: string; from: string; name: string; text: string; at: number }
+interface Live { in: Array<{ identity: string; name: string; role: string; since: string }>; left: Array<{ identity: string; name: string; minutes: number }>; not_joined: Array<{ user_id: string; name: string }> }
 type Tab = 'deck' | 'chat' | 'people' | 'side';
 
 export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?: boolean; meetGuest?: boolean }; title: string; slides?: DeckSlide[]; sideTitle?: string; live?: boolean; fallbackUrl?: string | null; leaveHref: string; side?: unknown }> = ({ p, kids, ctx }) => {
+  const fn = usePeopleFn();
   const slides = p.slides;
   const n = slides?.length ?? 0;
   const hasSide = !!kids;
@@ -32,16 +37,19 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
   const [mySlide, setMySlide] = useState(0);
   const [follow, setFollow] = useState(true);
   const [text, setText] = useState('');
+  const [liveList, setLiveList] = useState<Live | null>(null);
+  const [session, setSession] = useState<MediaSession | null>(null);
   const s = useRef<MediaSession | null>(null);
   const meRole = useRef<Person['role'] | null>(null);
   const mySlideRef = useRef(0);
   const tabRef = useRef(tab);
   useEffect(() => { tabRef.current = tab; }, [tab]);
   useEffect(() => { mySlideRef.current = mySlide; }, [mySlide]);
-  useEffect(() => () => s.current?.disconnect(), []);
   const presenting = me?.role === 'presenter';
   const shown = follow && !presenting ? presenterSlide : mySlide;
   const outside = useMemo(() => p.fallbackUrl ?? null, [p.fallbackUrl]);
+  const body = useMemo(() => JSON.stringify(p.join), [p.join]);
+  const presence = useCallback((event: 'joined' | 'seen' | 'left') => { void fn('callPresence', { ...JSON.parse(body), event }).catch(() => undefined); }, [body]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMsg = (from: string, name: string, m: CallMsg, fromRole: Person['role'] | undefined) => {
     if (m.t === 'slide' && acceptSlide(fromRole, m)) setPresenterSlide(m.i);
@@ -52,21 +60,44 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
   async function start() {
     setPhase('joining'); setError(null);
     try {
-      const t: Ticket = { provider: 'livekit', url: null, token: null, room: '', identity: '', name: '', role: 'member' };
+      const r = await fn<Ticket>('callToken', JSON.parse(body));
+      if (!r.ok) throw new Error(r.message || 'The call could not be opened');
+      const t = r.data;
+      if (t.provider === 'off') throw new Error('The call in the site is off right now. Use the outside call link.');
       const sess = await openSession(t);
-      s.current = sess; meRole.current = t.role; setMe(t);
+      s.current = sess; meRole.current = t.role; setMe(t); setSession(sess);
       sess.onChange(() => setPeople(orderPeople(sess.people())));
-      sess.onMessage((r) => onMsg(r.from, r.name, r.msg, sess.people().find((x) => x.identity === r.from)?.role));
-      sess.onEnded(() => setPhase('left'));
+      sess.onMessage((rcv) => onMsg(rcv.from, rcv.name, rcv.msg, sess.people().find((x) => x.identity === rcv.from)?.role));
+      sess.onEnded(() => { setPhase('left'); presence('left'); });
       await sess.connect();
       await sess.setMic(mic).catch(() => setMic(false));
       await sess.setCam(cam).catch(() => setCam(false));
       setPeople(orderPeople(sess.people()));
       setPhase('in');
+      presence('joined');
       if (t.role !== 'presenter') sess.send({ t: 'ask' }); else sess.send({ t: 'slide', i: mySlideRef.current });
     } catch (e) { setError((e as Error).message); setPhase('lobby'); }
   }
-  function leave() { s.current?.disconnect(); s.current = null; setPhase('left'); }
+  function leave() { s.current?.disconnect(); s.current = null; setSession(null); setPhase('left'); presence('left'); }
+
+  // the heartbeat; the presenter repeats the slide for whoever came in late; leaving the screen leaves the call
+  useEffect(() => {
+    if (phase !== 'in') return;
+    const hb = setInterval(() => presence('seen'), 30_000);
+    const rep = setInterval(() => { if (meRole.current === 'presenter') s.current?.send({ t: 'slide', i: mySlideRef.current }); }, 8_000);
+    return () => { clearInterval(hb); clearInterval(rep); };
+  }, [phase, presence]);
+  useEffect(() => () => { if (s.current) { s.current.disconnect(); presence('left'); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Admin: who is in now, who left, who has not joined
+  useEffect(() => {
+    if (!p.live || phase !== 'in' || !me) return;
+    let stop = false;
+    const load = () => void fn<Live>('callLive', { room: me.room }).then((r) => { if (!stop && r.ok && Array.isArray(r.data.in)) setLiveList(r.data); }).catch(() => undefined);
+    load();
+    const i = setInterval(load, 10_000);
+    return () => { stop = true; clearInterval(i); };
+  }, [p.live, phase, me]); // eslint-disable-line react-hooks/exhaustive-deps
   function go(i: number) {
     const j = Math.max(0, Math.min(n - 1, i));
     setMySlide(j);
@@ -109,13 +140,7 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
   return (
     <View testID="call-room">
       <View testID="call-tiles">
-        {people.map((x) => (
-          <Appear key={x.identity}>
-            <View testID={`call-tile-${x.local ? 'me' : x.identity}`} style={{ backgroundColor: color.black, borderRadius: radius.md, minHeight: 120, marginBottom: space.sm, alignItems: 'center', justifyContent: 'center', borderWidth: x.speaking ? 3 : 0, borderColor: color.red }}>
-              <Text style={[type.h2, { color: color.white, marginTop: 0 }]}>{x.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</Text>
-              <Text style={[type.small, { color: color.quiet }]}>{x.local ? 'You' : x.name}{x.mic ? '' : ' (muted)'}{hands[x.identity] ? ' (hand up)' : ''}</Text>
-            </View>
-          </Appear>))}
+        {people.map((x) => <Appear key={x.identity}><Tile p={x} session={session} hand={!!hands[x.identity]} /></Appear>)}
       </View>
       {error ? <Notice tone="warn">{error}</Notice> : null}
       <Row style={{ flexWrap: 'wrap', marginBottom: space.md }} >
@@ -141,7 +166,7 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
       {tab === 'side' ? <View>{kids}</View> : null}
       {tab === 'chat' ? (
         <View testID="call-chat">
-          {chat.map((c) => <Text key={c.id} accessibilityLiveRegion="polite" style={type.body}><Text style={{ fontFamily: 'inter-600' }}>{c.from === me?.identity ? 'You' : c.name}</Text> {c.text}</Text>)}
+          {chat.map((c) => <Text key={c.id} accessibilityLiveRegion="polite" style={type.body}><Text style={{ fontFamily: font.semi }}>{c.from === me?.identity ? 'You' : c.name}</Text> {c.text}</Text>)}
           {!chat.length ? <Small>Messages here go to everyone in the call and are not kept after it.</Small> : null}
           <Field label="Message" placeholder="Write to everyone" value={text} onChangeText={setText} maxLength={500} autoComplete="off" testID="call-chat-input" onSubmitEditing={say} />
           <Button label="Send" onPress={say} testID="call-chat-send" />
@@ -150,7 +175,25 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
         <View testID="call-people">
           {people.map((x) => <View key={x.identity} style={{ marginBottom: space.xs }}><Text style={type.body}>{x.local ? `${x.name} (you)` : x.name}</Text>
             <Small>{x.role === 'presenter' ? 'Presenter' : x.role === 'host' ? 'Interviewer' : x.role === 'guest' ? 'Candidate' : ''}{hands[x.identity] ? ' · hand raised' : ''}{x.mic ? '' : ' · muted'}</Small></View>)}
+          {p.live && liveList ? (
+            <View testID="call-live" style={{ marginTop: space.sm }}>
+              <Text style={type.small}><Text style={{ fontFamily: font.semi }}>In the call now ({liveList.in.length})</Text>: recorded as there by itself.</Text>
+              {liveList.left.length > 0 ? <Text style={type.small}><Text style={{ fontFamily: font.semi }}>Left</Text>: {liveList.left.map((x) => `${x.name} (${x.minutes} min)`).join(', ')}</Text> : null}
+              {liveList.not_joined.length > 0 ? <Text testID="call-not-joined" style={type.small}><Text style={{ fontFamily: font.semi }}>Not joined yet ({liveList.not_joined.length})</Text>: {liveList.not_joined.map((x) => x.name).join(', ')}</Text> : null}
+            </View>) : null}
         </View>) : null}
     </View>
   );
 };
+
+function Tile({ p, session, hand }: { p: Person; session: MediaSession | null; hand: boolean }) {
+  const ref = session && (p.cam || p.screen) ? session.trackRef(p.identity, p.screen ? 'screen' : 'camera') : null;
+  const initials = p.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  return (
+    <View testID={`call-tile-${p.local ? 'me' : p.identity}`} style={{ backgroundColor: color.black, borderRadius: radius.md, aspectRatio: 16 / 9, marginBottom: space.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: p.speaking ? 3 : 0, borderColor: color.red }}>
+      {ref ? <VideoTrack trackRef={ref as never} objectFit={p.screen ? 'contain' : 'cover'} mirror={p.local && !p.screen} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+        : <Text accessibilityElementsHidden style={[type.h2, { color: color.white, marginTop: 0 }]}>{initials}</Text>}
+      <Text style={[type.small, { color: color.white, position: 'absolute', left: space.sm, bottom: space.xs }]}>{p.local ? 'You' : p.name}{p.mic ? '' : ' (muted)'}{hand ? ' (hand up)' : ''}</Text>
+    </View>
+  );
+}

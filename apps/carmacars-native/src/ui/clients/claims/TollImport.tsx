@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Appear, Badge, Button, Card, Field, H2, P, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
-import { Pick, Status, pickPics, useCall, type Say } from './_ui';
+import { Pick, Status, pickDoc, textOf, useCall, type Say } from './_ui';
 import { money, parseCsv } from './web';
 
 const TARGETS: Array<[string, string]> = [['plate', 'Plate'], ['transponder', 'Transponder'], ['occurred_at', 'Date and time'], ['date', 'Date only'], ['time', 'Time only'], ['amount', 'Amount ($)'],
@@ -55,7 +55,9 @@ export const TollImport: ClientComp = ({ ctx }) => {
     if (r.ok) { setRes(r.data); ctx.reload(); } else setErr(r.message);
   };
   const attach = async () => {
-    const f = (await pickPics({}))[0]; if (!f) return;
+    const f = await pickDoc(['application/pdf', 'image/jpeg', 'image/png']);
+    if (!f) return;
+    if (typeof f === 'string') { setErr(f); return; }
     const r = await fn<{ id: string }>('claims.uploadAdminDocument', { file: f, kind: 'toll_ticket_notice', title: `${operator} statement ${statement}`.trim() });
     if (r.ok) setDoc({ id: r.data.id, name: f.name }); else setErr(r.message);
   };
@@ -69,9 +71,10 @@ export const TollImport: ClientComp = ({ ctx }) => {
         <Field label="Statement number" value={statement} onChangeText={setStatement} />
         <Field label="Statement total ($, to check)" value={total} onChangeText={setTotal} keyboardType="decimal-pad" />
         <P>The statement itself (PDF), attached to every notice so the renter can be charged</P>
-        <Button variant="outline" label={doc ? 'Choose another photo' : 'Choose a photo of the statement'} disabled={busy} onPress={() => void attach()} />
+        <Button variant="outline" label={doc ? 'Choose another file' : 'Choose the statement (PDF, JPEG or PNG)'} disabled={busy} onPress={() => void attach()} />
         {doc ? <Small>Attached: {doc.name}</Small> : null}
-        <Field label="CSV file" value={csv} onChangeText={(t) => void load(t)} multiline autoCapitalize="none" autoCorrect={false} help="Open the CSV, copy its text and paste it here." />
+        <Button variant="outline" label="CSV file" disabled={busy} onPress={async () => { const f = await pickDoc(['text/csv', 'text/comma-separated-values', 'text/plain']); if (typeof f === 'string') setErr(f); else if (f) await load(textOf(f.b64)); }} />
+        <Field label="or paste the CSV text" value={csv} onChangeText={(t) => void load(t)} multiline autoCapitalize="none" autoCorrect={false} />
       </Card>
       {header.length > 0 ? (
         <Card style={{ marginBottom: 12 }}><H2>2. Columns</H2>

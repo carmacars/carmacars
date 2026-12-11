@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { Appear, Button, Field, Notice, P, Row, Small } from '@/ui/kit';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
+import { AddressInput } from './AddressInput';
 import { fmtWhen, Pick, Problem, FileField, Sheet, useAct, type PickedFile } from './lib';
 
 interface GenField { key: string; label: string; value: string; hint?: string; required?: boolean; options?: Array<[string, string]>; hiddenWhen?: { key: string; value: string } }
@@ -106,6 +107,7 @@ export const SendGenerated: ClientComp<{ docType: 'investment_agreement' | 'staf
       <P><Text style={{ fontWeight: '700' }}>{title}</Text>, filled in from the record. Check these values; everything else is the standard text.{reissue ? ' Sending it replaces the agreement waiting for their signature; a signed one stays on file, marked superseded.' : ''}</P>
       {fields.filter((f) => fieldShown(f, vals)).map((f) => f.options
         ? <Pick key={f.key} label={`${f.label}${f.required ? '' : ' (optional)'}`} value={vals[f.key] ?? ''} onChange={(v) => setVals((x) => ({ ...x, [f.key]: v }))} options={f.options} help={f.hint} testID={`gen-${f.key}`} />
+        : /(^|_)address$/.test(f.key) ? <AddressInput key={f.key} label={`${f.label}${f.required ? '' : ' (optional)'}`} help={f.hint} value={vals[f.key] ?? ''} onChange={(v) => setVals((x) => ({ ...x, [f.key]: v }))} testID={`gen-${f.key}`} anywhere />
         : <Field key={f.key} label={`${f.label}${f.required ? '' : ' (optional)'}`} help={f.hint} value={vals[f.key] ?? ''} onChangeText={(v) => setVals((x) => ({ ...x, [f.key]: v }))} testID={`gen-${f.key}`} />)}
       {p.docType === 'investment_agreement' ? <Pick label="Exemption" value={category} onChange={setCategory} options={EXEMPT} /> : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}

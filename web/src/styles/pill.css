@@ -1,0 +1,22 @@
+/* The notification pill (src/lib/pill.ts): one black pill, top centre, that morphs. */
+.pill { position: fixed; z-index: 2147482500; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--s-3)); translate: -50% 0;
+  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; box-sizing: border-box; width: max-content; min-width: 9rem; max-width: min(28rem, calc(100vw - 1.5rem));
+  padding: 0.6rem 0.5rem 0.6rem 0.75rem; background: var(--black); color: var(--white); border-radius: 1.5rem; overflow: hidden; overflow-wrap: anywhere;
+  font-size: var(--fs-sm); font-weight: 500; box-shadow: 0 10px 30px rgb(0 0 0 / 0.3); touch-action: pan-x; user-select: none; cursor: default; }
+.pill.is-out { opacity: 0; transition: opacity 200ms; pointer-events: none; }
+.pill.is-pinned { outline: 2px solid var(--grey-400); outline-offset: 2px; }
+.pill__icon { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--red-400); }
+.pill[data-tone="ok"] .pill__icon { background: var(--ui-ok-on-ink, #5BD08A) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 6.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 0.95rem no-repeat; }
+.pill[data-tone="info"] .pill__icon { background: var(--white); box-shadow: inset 0 0 0 5px var(--black), inset 0 0 0 9px var(--white); }
+.pill[data-tone="loading"] .pill__icon { background: none; border: 3px solid var(--grey-400); border-top-color: var(--white); animation: pill-spin 700ms linear infinite; } /* design-allow: spinner */
+.pill__text { flex: 1 1 0; min-width: 0; display: grid; gap: 0.1rem; }
+.pill__msg { font-weight: 600; }
+.pill__detail { color: var(--grey-300); font-weight: 400; }
+.pill__num { font-variant-numeric: tabular-nums; font-weight: 700; }
+.pill__bar { order: 5; flex: 1 0 100%; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.2); overflow: hidden; }
+.pill__fill { display: block; height: 100%; background: var(--white); transition: width 300ms var(--ease); }
+.pill__act { min-height: 36px; padding: 0 0.85rem; border: 0; border-radius: 999px; background: var(--white); color: var(--black); font: inherit; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
+.pill__x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--grey-400); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.pill__x:hover { color: var(--white); background: rgb(255 255 255 / 0.1); }
+@keyframes pill-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pill__icon { animation: none !important; } .pill__fill { transition: none; } }

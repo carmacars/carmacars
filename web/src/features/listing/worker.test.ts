@@ -8,7 +8,6 @@ import { draftProblems, normalizeDraft, systemPrompt, userPrompt, DEFAULT_RULES 
 import { fakeDraft, fakeText } from '../../integrations/llm/fake.ts';
 import { fakePhotos } from '../../integrations/photos/fake.ts';
 import { cloudflareImages } from '../../integrations/photos/cloudflare.ts';
-import { localText } from '../../integrations/llm/local.ts';
 import type { TextGenerator } from '../../integrations/llm/types.ts';
 import type { PhotoProcessor } from '../../integrations/photos/types.ts';
 
@@ -93,7 +92,7 @@ test('draft: a valid draft is stored with its model, prompt version and proposed
 
 test('draft: a rule-breaking answer is rewritten once with the problems listed, then stored as it is', async () => {
   const prompts: string[] = [];
-  const bad: TextGenerator = { name: 'local', model: 'm', async generate<T>(req: { prompt: string }) {
+  const bad: TextGenerator = { name: 'api', model: 'm', async generate<T>(req: { prompt: string }) {
     prompts.push(req.prompt);
     return { ok: true as const, data: { ...fakeDraft(FACTS), headline: 'Too short — yes' } as T, model: 'm', usage: { inputTokens: 2500, outputTokens: 900, neurons: 251 } }; } };
   const r = await runJob(deps({ text: bad }), job('draft_copy'), budget);
@@ -106,28 +105,12 @@ test('draft: a rule-breaking answer is rewritten once with the problems listed, 
 });
 
 test('draft: above the free daily neurons the paid rate is recorded; a model outage is retried', async () => {
-  const pricey: TextGenerator = { name: 'local', model: 'm', async generate<T>() { return { ok: true as const, data: fakeDraft(FACTS) as T, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 300 } }; } };
+  const pricey: TextGenerator = { name: 'api', model: 'm', async generate<T>() { return { ok: true as const, data: fakeDraft(FACTS) as T, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 300 } }; } };
   const r = await runJob(deps({ text: pricey }), job('draft_copy'), { ...budget, ai_neurons_today: 9900 });
   assert.equal(r.cost_microusd, 200 * 11);
-  const down: TextGenerator = { name: 'local', model: 'm', async generate() { return { ok: false as const, reason: 'unavailable' as const, message: '5xx' }; } };
+  const down: TextGenerator = { name: 'api', model: 'm', async generate() { return { ok: false as const, reason: 'unavailable' as const, message: '5xx' }; } };
   const f = await runJob(deps({ text: down }), job('draft_copy'), budget);
   assert.deepEqual([f.ok, f.retryable], [false, true]);
-});
-
-test('the server\'s own model: JSON out of Ollama, no neurons, a down container is unavailable, text without JSON is invalid', async () => {
-  const sent: Array<Record<string, unknown>> = [];
-  const ollama = (content: string): typeof fetch => (async (_u: unknown, init?: RequestInit) => { sent.push(JSON.parse(String(init!.body))); return new Response(JSON.stringify({ message: { content }, prompt_eval_count: 2500, eval_count: 900 })); }) as typeof fetch;
-  const t = localText('http://llm', 'qwen2.5:3b', 1000, ollama(JSON.stringify(fakeDraft(FACTS))));
-  const r = await t.generate({ task: 'listing_draft', system: 's', prompt: 'p', schema: { type: 'object' }, maxOutputTokens: 1400 });
-  assert.equal(r.ok, true);
-  assert.equal(sent[0]!.model, 'qwen2.5:3b');
-  assert.equal(r.ok && r.usage.neurons, 0);
-  const down = localText('http://llm', 'm', 1000, (async () => { throw new TypeError('connect ECONNREFUSED'); }) as typeof fetch);
-  const q = await down.generate({ task: 'listing_draft', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 });
-  assert.deepEqual([q.ok, !q.ok && q.reason], [false, 'unavailable']);
-  const junk = localText('http://llm', 'm', 1000, ollama('Sure! Here is your listing.'));
-  const jr = await junk.generate({ task: 'listing_draft', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 });
-  assert.deepEqual([jr.ok, !jr.ok && jr.reason], [false, 'invalid_output']);
 });
 
 test('photo: an exterior is cut out, placed on the backdrop with the shadow, stored public under its SEO name', async () => {

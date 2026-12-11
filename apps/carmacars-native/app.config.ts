@@ -109,8 +109,8 @@ const config: ExpoConfig = {
       locationAlwaysAndWhenInUsePermission: LOC_ALWAYS, locationAlwaysPermission: LOC_ALWAYS,
       isIosBackgroundLocationEnabled: true, isAndroidBackgroundLocationEnabled: true, isAndroidForegroundServiceEnabled: true }],
     ['expo-notifications', { icon: './assets/notification/icon.png', color: '#d0111b', defaultChannel: 'alerts' }],
-    // Firebase on iPhone needs static frameworks; both platforms build with the new architecture (React Native's default)
-    ['expo-build-properties', { ios: { useFrameworks: 'static', deploymentTarget: '16.4' }, android: { minSdkVersion: 28 } }],
+    // Firebase on iPhone (react-native-firebase 27, Swift Package based) needs dynamic frameworks: static linkage fails pod install; both platforms build with the new architecture (React Native's default)
+    ['expo-build-properties', { ios: { useFrameworks: 'dynamic', deploymentTarget: '16.4' }, android: { minSdkVersion: 28 } }],
     ...(iosFirebase || androidFirebase ? ['@react-native-firebase/app', '@react-native-firebase/messaging'] : []),
     // REQ-844: the live map (the site's own MapLibre tiles), video calls (LiveKit, as on the site), recordings, lessons
     '@maplibre/maplibre-react-native',

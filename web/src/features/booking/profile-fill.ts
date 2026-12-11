@@ -3,8 +3,8 @@ import type { RequestData, RequestRules } from './schema';
 // Release 45 (2860): a signed-in renter's request fills itself from their profile (public.server_request_profile), and
 // staff picking an existing renter see the same profile (ops_read renter_profile_fill). Only empty fields are filled, so
 // a draft or what the person typed always wins; what is out of date is flagged for them to update.
-import type { ProfileDriver, RenterProfile } from './profile-words';
-export { addressWords, licenceWords, profileFlags, type ProfileDriver, type RenterProfile } from './profile-words';
+import type { ProfileDriver, RenterProfile } from './profile-words.ts';
+export { addressWords, licenceWords, profileFlags, type ProfileDriver, type RenterProfile } from './profile-words.ts';
 
 const dobParts = (iso: string | null) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');

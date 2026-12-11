@@ -6,13 +6,15 @@ import { WhenField } from '@/ui/inputs';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { dollars, dollarsText, FileField, moneyText, Pick, pctOf, Problem, Sheet, toCents, useAct, type PickedFile } from './lib';
+import { AddressLookup } from './AddressInput';
+import { PermitScan } from './PermitScan';
+import type { PermitRead } from './_web';
 import { inv, InvoiceChoice, type Inv } from './ApproveStep';
 import { ColourSwatches, emptyVin, vinPayload, vinProblem, VinEntry, type VinValue } from './vin-entry';
 
 // Add a car for an owner: Admin, customer service and fleet enter everything for the owner in one flow: the owner (found,
 // or new), the car (VIN first), the documents, who sourced the owner, how the owner signs, and for an Admin the terms and
 // first invoices (an assistant's go to an Admin as a proposal). Sales: a new owner only, no terms or invoices.
-// The permit photo reader and the address lookup are website-only for now: the permit fields are typed.
 const LEASED_NOT_ADVISED = "Not advised. A leased car belongs to the lease company, and most leases forbid renting it out or changing its registration. The lease company may end the lease or take the car back. You can still go ahead the same way as a financed car: get the lease company's written permission first.";
 type Owner = { id: string; legal_name: string; email: string | null; phone: string | null; cars?: number };
 type Facts = { admin: boolean; today: string; hst_bps: number; insurance_fee_hst?: boolean; trackers_available: boolean; owner: (Owner & { has_account: boolean }) | null;
@@ -62,6 +64,18 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, v.management_mode]);
+  const [permitPhoto, setPermitPhoto] = useState(false);
+  const permitRead = (r: PermitRead, photo: PickedFile) => {
+    if (r.vin) setCar({ ...emptyVin(), class: car.class, classSource: car.classSource, mode: 'vin', vin: r.vin, colour: r.colour ?? car.colour });
+    else if (r.plate) setCar({ ...emptyVin(), mode: 'plate', plate: r.plate, colour: r.colour ?? car.colour, edits: r.year ? { year: String(r.year) } : {} });
+    else if (r.colour) setCar({ ...car, colour: r.colour });
+    const n = { ...v };
+    if (r.vin && r.plate) n.plate = r.plate;
+    if (r.permit_number) n.permit_number = r.permit_number;
+    if (r.sticker_expires_on) n.sticker_expires_on = r.sticker_expires_on;
+    setV(n);
+    if (!files.ownership_permit || permitPhoto) { setFiles({ ...files, ownership_permit: photo }); setPermitPhoto(true); }
+  };
   const search = () => void look.fn('pickOwner', { q }, (r) => { if (r.ok) setHits(r.data as unknown as Owner[]); });
   const field = (k: string, label: string, opts: { req?: boolean; mode?: 'decimal-pad' | 'number-pad' | 'email-address' | 'phone-pad'; obj?: 'o' | 'v'; hint?: string } = {}) => {
     const obj = opts.obj ?? 'v'; const val = obj === 'o' ? o : v; const set = obj === 'o' ? setO : setV;
@@ -146,6 +160,7 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
               {o.owner_type === 'corporation' ? field('corporation_name', 'Corporation name', { req: true, obj: 'o' }) : null}
               {field('email', 'Email', { req: true, obj: 'o', mode: 'email-address', hint: 'The set-up email goes here, with the invitation to choose a password.' })}
               {field('phone', 'Phone', { req: true, obj: 'o', mode: 'phone-pad' })}
+              <AddressLookup idp="addcar-oaddr" onParts={(pp) => setO((x) => ({ ...x, ...(pp.street ? { address_line1: pp.street } : {}), ...(pp.unit ? { address_line2: pp.unit } : {}), ...(pp.city ? { city: pp.city } : {}), ...(pp.province ? { province: pp.province } : {}), ...(pp.postal_code ? { postal_code: pp.postal_code } : {}) }))} />
               {field('address_line1', 'Street address', { obj: 'o' })}{field('address_line2', 'Unit', { obj: 'o' })}{field('city', 'City', { obj: 'o' })}{field('postal_code', 'Postal code', { obj: 'o' })}
             </View>)}
         </>)}
@@ -153,6 +168,7 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
 
       <Sheet>
         <H3>2. The car</H3>
+        <PermitScan prefix="addcar-permit" onRead={permitRead} />
         <VinEntry value={car} onChange={setCar} prefix="addcar" allowNone err={a.err('vin')} onOpenCar={base === '/admin' ? (id) => ctx.open(`/admin/vehicles/${id}`) : undefined} />
         <ColourSwatches value={car.colour} onChange={(c) => setCar((x) => ({ ...x, colour: c }))} prefix="addcar" legend="Colour (optional)" hint="Not in the VIN. Leave it empty and it is read from the cover photo once there is one." />
         {car.mode === 'vin' ? field('plate', 'Plate') : null}

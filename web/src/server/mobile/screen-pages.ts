@@ -413,3 +413,14 @@ export const SCREEN_PAGES: Record<string, () => Promise<PageModule>> = {
   "/staff/visitors": () => import("@/app/staff/visitors/page"),
   "/staff/welcome": () => import("@/app/staff/welcome/page"),
 };
+/** The portal frames (layout.tsx) by the route they wrap, outermost first when sorted. */
+export const SCREEN_LAYOUTS: Record<string, () => Promise<{ default: unknown }>> = {
+  "/account": () => import("@/app/account/layout"),
+  "/admin": () => import("@/app/admin/layout"),
+  "/admin/bookings/[number]": () => import("@/app/admin/bookings/[number]/layout"),
+  "/investor": () => import("@/app/investor/layout"),
+  "/owner": () => import("@/app/owner/layout"),
+  "/staff": () => import("@/app/staff/layout"),
+  "/staff/bookings/[number]": () => import("@/app/staff/bookings/[number]/layout"),
+  "/staff/field": () => import("@/app/staff/field/layout"),
+};

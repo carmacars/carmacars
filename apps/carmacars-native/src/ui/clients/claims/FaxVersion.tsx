@@ -1,19 +1,19 @@
 // Mirrors web/src/features/insurance/FaxVersion.tsx: fax one sent version by hand through a free fax site (REQ-694).
 import { useEffect, useState } from 'react';
-import { Linking, Share, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { space } from '@/theme';
 import { Appear, Button, Field, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
-import { Status, Why, useCall, type Say } from './_ui';
+import { Status, Why, useCall, useFileView, type Say } from './_ui';
 import { FAX_SENDER, FREE_FAX_SITE, faxCover } from './web';
 
-// The phone has no clipboard module installed: Copy opens the share sheet, which has Copy in it.
 function Copy({ label, value, testID }: { label: string; value: string; testID: string }) {
   const [done, setDone] = useState(false);
   return (
     <View style={{ marginBottom: space.sm }}>
       <Small><Text style={{ fontWeight: '700' }}>{label}:</Text> <Text testID={`${testID}-value`} selectable>{value || 'type the number above'}</Text></Small>
-      <Button variant="ghost" label={done ? 'Copied' : 'Copy'} disabled={!value} testID={testID} onPress={() => { void Share.share({ message: value }).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }} />
+      <Button variant="ghost" label={done ? 'Copied' : 'Copy'} disabled={!value} testID={testID} onPress={() => { void Clipboard.setStringAsync(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }} />
     </View>
   );
 }
@@ -21,6 +21,7 @@ function Copy({ label, value, testID }: { label: string; value: string; testID: 
 type P = { booking: string; version: number; invoiceId: string; invoiceNumber: string; claim: string | null; kind: 'invoice' | 'estimate'; mayMoney: boolean };
 export const FaxVersion: ClientComp<P> = ({ p, ctx }) => {
   const { busy, fn } = useCall();
+  const view = useFileView();
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState('');
   const [msg, setMsg] = useState<Say>(null);
@@ -45,12 +46,13 @@ export const FaxVersion: ClientComp<P> = ({ p, ctx }) => {
             <Copy label="To (fax number)" value={to.trim()} testID="ins-fax-copy-number" />
             <Copy label="From (name)" value={FAX_SENDER} testID="ins-fax-copy-sender" />
             <Copy label="Cover text" value={faxCover({ kind: p.kind, invoiceNumber: p.invoiceNumber, version: p.version, claim: p.claim })} testID="ins-fax-copy-cover" />
-            <Button variant="outline" label="Download the PDF to attach" testID="ins-fax-pdf" onPress={() => ctx.open(`/files/insurer_invoice/${p.invoiceId}:v${p.version}?download=1`)} />
+            <Button variant="outline" label="Download the PDF to attach" testID="ins-fax-pdf" onPress={() => void view.open(`/files/insurer_invoice/${p.invoiceId}:v${p.version}?download=1`)} />
             <Button label={busy ? 'Saving' : 'Mark faxed'} busy={busy} disabled={busy || !to.trim()} onPress={() => void mark()} testID="ins-fax-mark" />
             <Why why={!to.trim() && 'Type the fax number first.'} />
           </View>
         </Appear>)}
       <Status s={msg} />
+      {view.node}
     </View>
   );
 };

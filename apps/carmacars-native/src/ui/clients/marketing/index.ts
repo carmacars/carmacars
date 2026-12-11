@@ -6,7 +6,7 @@ import { CopyFeed } from './CopyFeed';
 import { DeckFrame } from './DeckFrame';
 import { AssumptionsForm } from './AssumptionsForm';
 import { GeminiStudio } from './GeminiStudio';
-import { SceneReferences } from './Marketing';
+import { MarketingPhotos, SceneReferences } from './Marketing';
 import { MissingAngles } from './MissingAngle';
 import { ShowroomPlates } from './ShowroomPlates';
 import { CopyValue } from './CopyValue';
@@ -31,6 +31,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/deck/DeckFrame.tsx#DeckFrame': DeckFrame,
   'features/finance-model/AssumptionsForm.tsx#AssumptionsForm': AssumptionsForm,
   'features/gemini-studio/GeminiStudio.tsx#GeminiStudio': GeminiStudio,
+  'features/listing/Marketing.tsx#MarketingPhotos': MarketingPhotos,
   'features/listing/Marketing.tsx#SceneReferences': SceneReferences,
   'features/listing/MissingAngle.tsx#MissingAngles': MissingAngles,
   'features/listing/ShowroomPlates.tsx#ShowroomPlates': ShowroomPlates,

@@ -1,11 +1,12 @@
-// Mirrors features/careers/admin/WatchAll.tsx: every answer's video one after the other with its question above.
-// Playing a video in the app needs expo-video, which is not installed: each video opens in the phone's player.
+// Mirrors features/careers/admin/WatchAll.tsx: every answer's video one after the other in one player (expo-video), with
+// the question it answers above it. Previous and Next jump between answers; the next one starts when one ends.
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button, Row, Small } from '@/ui/kit';
-import { type } from '@/theme';
+import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { siteUrl } from './bits';
+import { Played } from './LessonVideo';
 
 export const WatchAll: ClientComp<{ items: Array<{ id: string; url: string; label: string; prompt: string }> }> = ({ p: { items } }) => {
   const [open, setOpen] = useState(false);
@@ -16,8 +17,8 @@ export const WatchAll: ClientComp<{ items: Array<{ id: string; url: string; labe
   return (
     <View testID="cand-ai-watch">
       <Small>{cur.label} of {items.length} videos</Small>
-      <Text style={[type.h3]}>{cur.prompt}</Text>
-      <Button label={`Play ${cur.label}: video`} onPress={() => void Linking.openURL(siteUrl(cur.url))} testID="cand-ai-watch-video" />
+      <Text style={[type.h3, { marginVertical: space.xs }]}>{cur.prompt}</Text>
+      <Played key={cur.id} url={siteUrl(cur.url)} label={`${cur.label}: video`} testID="cand-ai-watch-video" autoPlay onEnd={() => { if (i + 1 < items.length) setI(i + 1); }} />
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label="Previous" variant="ghost" disabled={i === 0} hint={i === 0 ? 'This is the first one' : undefined} onPress={() => setI(i - 1)} />
         <Button label="Next" variant="ghost" disabled={i + 1 >= items.length} hint={i + 1 >= items.length ? 'This is the last one' : undefined} onPress={() => setI(i + 1)} testID="cand-ai-watch-next" />

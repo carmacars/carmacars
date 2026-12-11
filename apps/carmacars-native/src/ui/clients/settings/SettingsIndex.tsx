@@ -1,7 +1,7 @@
 // Mirrors web/src/features/admin/settings-index/SettingsIndex.tsx
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Appear, Card, Chip, Field, H2, Small, Wrap } from '@/ui/kit';
+import { Appear, Card, Chip, Field, H2, Small, useScrollTo, Wrap } from '@/ui/kit';
 import { color, type } from '@/theme';
 import type { ClientComp } from '../types';
 
@@ -12,15 +12,19 @@ const matches = (c: Card_, q: string) => { const w = q.toLowerCase().split(/\s+/
 
 export const SettingsIndex: ClientComp<{ sections: Section[] }> = ({ p, ctx }) => {
   const [q, setQ] = useState('');
-  const [only, setOnly] = useState<string | null>(null);
-  const shown = p.sections.map((s) => ({ ...s, cards: s.cards.filter((c) => matches(c, q)) })).filter((s) => s.cards.length && (!only || s.id === only));
+  const scrollTo = useScrollTo();
+  // each section's y inside this block, and the block's own y on the screen (the web's #section anchors)
+  const at = useRef<Record<string, number>>({});
+  const top = useRef(0);
+  const shown = p.sections.map((s) => ({ ...s, cards: s.cards.filter((c) => matches(c, q)) })).filter((s) => s.cards.length);
   return (
-    <View testID="settings-index">
+    <View testID="settings-index" onLayout={(e) => { top.current = e.nativeEvent.layout.y; }}>
       <Field label="Find a setting" placeholder="Find a setting: fees, reviews, staff, email" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} returnKeyType="search" testID="settings-search" />
-      <Wrap style={{ marginBottom: 12 }}>{p.sections.map((s) => <Chip key={s.id} label={s.title} on={only === s.id} onPress={() => setOnly(only === s.id ? null : s.id)} />)}</Wrap>
+      <Wrap style={{ marginBottom: 12 }}>{p.sections.map((s) => <Chip key={s.id} label={s.title} on={false} onPress={() => { const y = at.current[s.id]; if (y !== undefined) scrollTo(top.current + y); }} testID={`settings-jump-${s.id}`} />)}</Wrap>
       {shown.length === 0 ? <Small>{`No setting matches "${q}". Try one word, for example fees or email.`}</Small> : null}
       {shown.map((s, i) => (
-        <Appear key={s.id} delay={Math.min(i, 5) * 40}>
+        <View key={s.id} onLayout={(e) => { at.current[s.id] = e.nativeEvent.layout.y; }}>
+        <Appear delay={Math.min(i, 5) * 40}>
           <View testID={`settings-sec-${s.id}`}>
             <H2>{s.title}</H2>
             <Small>{s.about}</Small>
@@ -33,6 +37,7 @@ export const SettingsIndex: ClientComp<{ sections: Section[] }> = ({ p, ctx }) =
             ))}
           </View>
         </Appear>
+        </View>
       ))}
     </View>
   );

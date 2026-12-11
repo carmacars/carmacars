@@ -10,8 +10,11 @@ const MAX_BYTES = 30_000_000;
 const NAME = /^[a-z_][a-zA-Z0-9_.]{1,60}$/;
 
 export async function portalUpload(req: Request): Promise<unknown> {
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES) return { ok: false, code: 'too_large', message: 'That file is too large to send.' };
-  const form = await req.formData().catch(() => null);
+  const tooLarge = { ok: false, code: 'too_large', message: 'That file is too large to send.' };
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES) return tooLarge;
+  const body = await capped(req, MAX_BYTES);
+  if (!body) return tooLarge;
+  const form = await new Response(body, { headers: { 'content-type': req.headers.get('content-type') ?? '' } }).formData().catch(() => null);
   if (!form) return { ok: false, code: 'invalid', message: 'Send the file again.' };
   const target = form.get('target');
   const action = typeof target === 'string' && target ? `fleet.${target}` : String(form.get('action') ?? '');
@@ -26,6 +29,25 @@ export async function portalUpload(req: Request): Promise<unknown> {
     p[k] = typeof v === 'string' ? v : { name: v.name || 'file', type: v.type || 'application/octet-stream', b64: Buffer.from(await v.arrayBuffer()).toString('base64') } satisfies FilePart;
   }
   return portalAct('fn', action, p);
+}
+
+/** The request body, read up to max bytes whatever Content-Length says; null when it is longer. */
+async function capped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!req.body) return new Uint8Array(new ArrayBuffer(0));
+  const reader = req.body.getReader();
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) { await reader.cancel().catch(() => undefined); return null; }
+    parts.push(value);
+  }
+  const out = new Uint8Array(new ArrayBuffer(n));
+  let at = 0;
+  for (const part of parts) { out.set(part, at); at += part.byteLength; }
+  return out;
 }
 
 /** The website form a fleet upload step posts: every text value as a field, every file as a File. */

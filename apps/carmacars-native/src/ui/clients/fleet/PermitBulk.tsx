@@ -1,12 +1,14 @@
 // Mirrors web/src/features/vehicles/PermitBulk.tsx: ownership documents in bulk (migration 5144).
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { useAct } from '../act';
+import * as FileSystem from 'expo-file-system/legacy';
+import { useAct } from './act';
+import { useAct as usePlain } from '../act';
 import { color, space, type } from '@/theme';
 import { Badge, Button, Card, Field, H2, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Small, Select } from './parts';
-import { pickPhotos, useFleetUpload } from './upload';
+import { pickPhotoOrPdf, useFleetUpload, type Picked } from './upload';
 
 type Waiting = { id: string; file_name: string | null; vin: string | null; plate: string | null; note: string | null; suggested_vehicle_id?: string | null; document_id: string | null; created_at: string };
 type Filed = { id: string; file_name: string | null; vin: string | null; plate: string | null; vehicle_name: string | null; matched_by: string | null; note: string | null; document_id: string | null; filed_at: string };
@@ -19,6 +21,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
   const { waiting, filed, cars, base } = p;
   const act = useAct();
   const send = useFleetUpload();
+  const plain = usePlain();
   const [rows, setRows] = useState<Row_[]>([]);
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState<Record<string, string>>({});
@@ -27,16 +30,31 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
   const [pending, setPending] = useState(false);
   const put = (key: string, r: Partial<Row_>) => setRows((x) => x.map((y) => (y.key === key ? { ...y, ...r } : y)));
 
+  const firstPage = async (f: Picked): Promise<Picked | null> => {
+    try {
+      const b64 = await FileSystem.readAsStringAsync(f.uri, { encoding: 'base64' });
+      const r = await plain<{ scans?: Array<string | null> }>('fn', 'claims.pdfRead', { file: { b64 }, maxPages: 1 });
+      const jpeg = r.ok ? r.data.scans?.[0] : null;
+      if (!jpeg) return null;
+      const uri = `${FileSystem.cacheDirectory}permit-page-${Date.now()}.jpg`;
+      await FileSystem.writeAsStringAsync(uri, jpeg, { encoding: 'base64' });
+      return { uri, name: 'permit-page.jpg', type: 'image/jpeg', takenAt: null, size: jpeg.length };
+    } catch { return null; }
+  };
+
   const run = async () => {
-    const got = await pickPhotos({ many: true });
+    const got = await pickPhotoOrPdf({ many: true });
     if (!got.ok) return;
     setBusy(true);
     const list = got.files.slice(0, 100).map((f, i) => ({ f, key: `${Date.now()}-${i}` }));
     setRows((x) => [...list.map(({ f, key }) => ({ key, name: f.name, state: 'reading' as const, text: 'Reading the VIN and plate' })), ...x]);
     for (const { f, key } of list) {
       let read: Read | null = null;
-      const rd = await send<{ read?: Read }>('permit_read', f);
-      if (rd.ok && rd.data.read) read = rd.data.read;
+      // a PDF is filed as it is; its first page (a scan's JPEG, from the server's claims.pdfRead) is what is read, as the website does
+      let shot: Picked | null = f;
+      if (f.type === 'application/pdf') shot = await firstPage(f);
+      const rd = shot ? await send<{ read?: Read }>('permit_read', shot) : null;
+      if (rd?.ok && rd.data.read) read = rd.data.read;
       put(key, { state: 'filing', text: read?.vin || read?.plate ? `Read ${[read.vin && `VIN ${read.vin}`, read.plate && `plate ${read.plate}`].filter(Boolean).join(', ')}: filing` : 'Nothing read: filing it for a pick' });
       const r = await send<{ status: string; vehicle_name?: string; matched_by?: string | null; note?: string | null; suggested_vehicle_id?: string | null }>('permit_file', f, {
         ...(read?.vin ? { vin: read.vin } : {}), ...(read?.plate ? { plate: read.plate } : {}),

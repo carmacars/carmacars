@@ -1,6 +1,11 @@
-// Helpers of the marketing area's counterparts (no website module): staff calls, photo address, copy, file pick, messages.
+// Helpers of the marketing area's counterparts (no website module): staff calls, photo address, copy, file pick and send, messages.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Pressable, Share, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, Text, View } from 'react-native';
+import ReactNativeBlobUtil from 'react-native-blob-util';
+import * as Clipboard from 'expo-clipboard';
+import { File, Paths } from 'expo-file-system';
+import { useApp } from '@/app-state';
+import type { ActResult } from '@/api/portal';
 import { useAct } from '../act';
 import { takePhoto, photoProblem } from '@/native';
 import { color, space, type } from '@/theme';
@@ -42,26 +47,59 @@ export function usePhotoUrl(): (path: string) => string {
   return (path: string) => (/^https?:\/\//.test(path) ? path : `${b ?? ''}${path.startsWith('/sample-photos/') || path.startsWith('/addon-photos/') || path.startsWith('/studio/') ? path : `/${path.replace(/^\//, '')}`}`);
 }
 
-/** Copy: the phone has no clipboard package installed, so the share sheet (with Copy in it) opens. */
-export function useCopy(ms = 1500): [boolean, (text: string) => void] {
+/** The website's navigator.clipboard.writeText: copies to the phone's clipboard, "Copied" shows for ms. */
+export function useCopy(ms = 1500): [boolean, (text: string) => Promise<boolean>] {
   const [done, setDone] = useState(false);
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
-  return [done, (text) => { void Share.share({ message: text }).then(() => { setDone(true); t.current = setTimeout(() => setDone(false), ms); }, () => undefined); }];
+  return [done, async (text) => {
+    try { await Clipboard.setStringAsync(text); } catch { return false; }
+    setDone(true); if (t.current) clearTimeout(t.current); t.current = setTimeout(() => setDone(false), ms); return true;
+  }];
 }
 
-export interface Picked { uri: string; name: string; type: string; b64: string; width: number; height: number }
-async function toB64(uri: string): Promise<string> {
-  const blob = await (await fetch(uri)).blob();
-  return new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = () => rej(new Error('The file could not be read.')); r.readAsDataURL(blob); });
-}
-/** A photo from the library, with its bytes (base64) for a function that takes a file. Null when cancelled. */
+/** A file on the phone, sent by its address (never read into the app's memory). */
+export interface Picked { uri: string; name: string; type: string; width: number; height: number }
+/** A photo from the library. Null when cancelled. */
 export async function pickPhoto(): Promise<Picked | { problem: string } | null> {
   const r = await takePhoto({ library: true });
   if (!r.ok) { const p = photoProblem(r); return p ? { problem: p } : null; }
-  try { return { uri: r.shot.uri, name: r.shot.name, type: r.shot.type, b64: await toB64(r.shot.uri), width: r.shot.width, height: r.shot.height }; } catch (e) { return { problem: e instanceof Error ? e.message : 'The file could not be read.' }; }
+  return { uri: r.shot.uri, name: r.shot.name, type: r.shot.type, width: r.shot.width, height: r.shot.height };
 }
-export const fileOf = (x: Picked) => ({ b64: x.b64, name: x.name, type: x.type });
+
+/** A portal step with files (portal.upload, web/src/server/mobile/portal/upload.ts): the values go as JSON, each file as a form part by its address. */
+export function useSend() {
+  const { api } = useApp();
+  return async <T = unknown>(action: string, p: Record<string, unknown>, files: Record<string, Pick1 | null | undefined> = {}): Promise<ActResult<T>> =>
+    (await api.form('portal.upload', () => {
+      const f = new FormData();
+      f.append('action', action); f.append('p', JSON.stringify(p));
+      for (const [k, x] of Object.entries(files)) if (x) f.append(k, { uri: x.uri, name: x.name, type: x.type } as unknown as Blob);
+      return f;
+    })) as unknown as ActResult<T>;
+}
+type Pick1 = { uri: string; name: string; type: string };
+
+/** Fetches a file through a named action (the website's cookie route as a step): saved to the cache, its address returned. */
+export function useFetchFile() {
+  const act = useAct();
+  return async (action: string, p: Record<string, unknown>, name: string): Promise<{ uri: string; type: string; b64: string } | { problem: string }> => {
+    const r = await act<{ b64: string; type: string }>('fn', action, p);
+    if (!r.ok) return { problem: r.message || 'The file could not be read.' };
+    try {
+      const f = new File(Paths.cache, name);
+      f.create({ overwrite: true, intermediates: true });
+      f.write(r.data.b64, { encoding: 'base64' });
+      return { uri: f.uri, type: r.data.type, b64: r.data.b64 };
+    } catch { return { problem: 'The file could not be saved on the phone.' }; }
+  };
+}
+
+/** Opens a saved file in the phone's viewer (Android) or the share sheet (iOS): the website's download. */
+export async function shareFile(uri: string, type: string) {
+  if (Platform.OS === 'android') await ReactNativeBlobUtil.android.actionViewIntent(uri.replace(/^file:\/\//, ''), type);
+  else await Share.share({ url: uri });
+}
 
 /** One choice of a few (the website's select), as chips. */
 export function Pick<T extends string>({ label, value, options, onChange, testID }: { label?: string; value: T; options: Array<[T, string]>; onChange: (v: T) => void; testID?: string }) {

@@ -4,6 +4,7 @@ import { useApp } from '@/app-state';
 import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, sectionItems } from '@/shared';
 import { color, font, space, type } from '@/theme';
 import { Screen } from '@/ui/kit';
+import { PortalMenu } from '@/ui/screen/menu';
 
 // More: every public page of the website's menu and footer, each a native screen (REQ-844).
 const GROUPS: Array<[string, Array<[string, string]>]> = [
@@ -25,8 +26,11 @@ export default function More() {
   const { open, me } = useApp();
   const router = useRouter();
   const admin = !!me?.roles.admin;
+  // REQ-844 slice 3: staff get the staff portal's own menu (the website's rail), above the public pages
+  const staff = !admin && !!(me?.roles.va || me?.roles.field);
   return (
     <Screen testID="more">
+      {staff ? <PortalMenu home={me?.roles.va ? '/staff' : '/staff/field'} /> : null}
       {admin ? adminGroups().map(([title, items]) => (
         <View key={title} style={{ marginBottom: space.lg }}>
           <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{title}</Text>

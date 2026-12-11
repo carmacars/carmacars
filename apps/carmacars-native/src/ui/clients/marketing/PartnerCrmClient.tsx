@@ -79,7 +79,7 @@ export const CopyField: ClientComp<{ label: string; value: string; testId?: stri
       <Text style={type.label}>{p.label}</Text>
       <Row style={{ marginTop: space.xs }}>
         <TextInput testID={p.testId} accessibilityLabel={p.label} editable={false} selectTextOnFocus value={p.value} style={[type.body, { flex: 1, borderWidth: 1, borderColor: color.line, borderRadius: radius.sm, padding: space.md, backgroundColor: color.field }]} />
-        <Button label={copied ? 'Copied' : 'Copy'} variant="outline" onPress={() => copy(p.value)} />
+        <Button label={copied ? 'Copied' : 'Copy'} variant="outline" onPress={() => void copy(p.value)} />
       </Row>
     </View>
   );

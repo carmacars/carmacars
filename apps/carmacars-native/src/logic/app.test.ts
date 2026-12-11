@@ -15,8 +15,9 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout'), screen('/trip/CC-1042/sign'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/verify'), screen('/trip/CC-1042/verify'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/pickup'), screen('/trip/CC-1042/checkin'));
-  assert.deepEqual(targetFor(`/staff/field/jobs/${J}`), screen(`/field/job/${J}`));
-  assert.deepEqual(targetFor(`https://carmacars.ca/staff/sales-leads/${J}?from=alert`), screen(`/sales/lead/${J}`));
+  // REQ-844: staff pages are the website's own pages drawn natively
+  assert.deepEqual(targetFor(`/staff/field/jobs/${J}`), screen(`/s?path=${encodeURIComponent(`/staff/field/jobs/${J}`)}`));
+  assert.deepEqual(targetFor(`https://carmacars.ca/staff/sales-leads/${J}?from=alert`), screen(`/s?path=${encodeURIComponent(`/staff/sales-leads/${J}?from=alert`)}`));
   assert.deepEqual(targetFor('/owner/statements/ST-1029'), screen('/owner/statements/ST-1029'));
   assert.deepEqual(targetFor('carmacars://account'), screen('/trips'));
   assert.deepEqual(targetFor('https://carmacars.ca/'), screen('/'));
@@ -36,8 +37,8 @@ test('links: every other portal page is the page itself as a native screen, with
 test('links: the address the phone hands over when a link opens the app is read the same way', () => {
   // expo-router gives the whole link or only its path, depending on how the app was opened
   assert.deepEqual(targetFor('https://carmacars.ca/account/bookings/CC-1042/checkout#pay'), { kind: 'screen', href: '/trip/CC-1042/pay' });
-  assert.deepEqual(targetFor('/staff/field'), { kind: 'screen', href: '/field' });
-  assert.deepEqual(targetFor('carmacars://staff/sales-leads'), { kind: 'screen', href: '/leads' });
+  assert.deepEqual(targetFor('/staff/field'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ffield' });
+  assert.deepEqual(targetFor('carmacars://staff/sales-leads'), { kind: 'screen', href: '/s?path=%2Fstaff%2Fsales-leads' });
   assert.deepEqual(targetFor('carmacars://'), { kind: 'screen', href: '/' });
 });
 test('links: another site, a look-alike host, plain http and script URLs go nowhere', () => {

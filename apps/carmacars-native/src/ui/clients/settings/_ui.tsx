@@ -1,7 +1,8 @@
 // Shared pieces for the settings counterparts (the website's selects, switches, details and status lines on a phone).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { type ActKind, type ActResult } from '@/api/portal';
+import * as Clipboard from 'expo-clipboard';
 import { useAct } from '../act';
 import { color, space, type } from '@/theme';
 import { Appear, Check, Chip, Notice, Wrap } from '@/ui/kit';
@@ -84,12 +85,14 @@ export function usePhotoUrl(): (path: string) => string {
   useEffect(() => { if (base !== null) return; void act<{ base: string }>('fn', 'settings.photoBase', {}).then((r) => { if (r.ok) { base = r.data.base; setB(base); } }, () => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   return (path) => (/^https?:\/\//.test(path) ? path : `${b ?? ''}${path.startsWith('/sample-photos/') || path.startsWith('/addon-photos/') || path.startsWith('/studio/') ? path : `/${path.replace(/^\//, '')}`}`);
 }
-/** Copy: the phone has no clipboard package installed, so the share sheet (with Copy in it) opens. */
-export function useCopy(ms = 1500): [boolean, (text: string) => void] {
-  const [done, setDone] = useState(false);
+/** The website's copy button: puts the text on the clipboard and says Copied for a moment. Returns [copied, copy, which key was copied]. */
+export function useCopy(ms = 1500): [boolean, (text: string, key?: string) => void, string | null] {
+  const [done, setDone] = useState<string | null>(null);
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
-  return [done, (text) => { void Share.share({ message: text }).then(() => { setDone(true); t.current = setTimeout(() => setDone(false), ms); }, () => undefined); }];
+  return [done !== null, (text, key = '') => {
+    void Clipboard.setStringAsync(text).then(() => { setDone(key); if (t.current) clearTimeout(t.current); t.current = setTimeout(() => setDone(null), ms); }, () => setDone(null));
+  }, done];
 }
 
 /** A select with many options (the website's long select): minus and plus move through them, the chosen one is shown. */
