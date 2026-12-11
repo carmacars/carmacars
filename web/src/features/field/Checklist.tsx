@@ -9,6 +9,7 @@ import { CarDiagram, type Mark } from './CarDiagram';
 import { ResolveDeposit, ResolveIdentity, ResolveSignature, TrackerOverride } from './ReadyResolve';
 import { preparePhoto, uploads, useUploads } from './queue';
 import { FdIcon } from './icons';
+import { SpeakButton } from '@/features/dictation/SpeakButton';
 import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, cleanMissing } from '@/features/fee-evidence/model';
 import { Plate } from './Plate';
 import type { FieldJob } from './types';
@@ -314,7 +315,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
           </li>))}</ol>
         <p className="small" data-testid="clean-count">{cleanPhotos} of at least 3 photos taken</p>
         <label className="field"><span className="label">Describe it: the smell, where, how strong (the renter sees this)</span>
-          <textarea className="input" value={r.clean_description ?? ''} onChange={(e) => set({ clean_description: e.target.value })} data-testid="clean-description" placeholder="Strong cigarette smell in the whole cabin; ash in both cupholders; a burn on the rear seat" /></label>
+          <textarea className="input" value={r.clean_description ?? ''} onChange={(e) => set({ clean_description: e.target.value })} data-testid="clean-description" placeholder="Strong cigarette smell in the whole cabin; ash in both cupholders; a burn on the rear seat" /><SpeakButton value={r.clean_description ?? ''} onText={(t) => set({ clean_description: t })} testId="clean-speak" /></label>
         <label className="btn btn--ghost btn--sm fd-cam">{r.clean_video_ref ? 'Video kept: replace it' : 'Add a short video (optional)'}
           <input className="vh" type="file" accept="video/*" capture="environment" data-testid="clean-video" onChange={(e) => { void cleanVideo(e.target.files?.[0]); e.target.value = ''; }} /></label>
       </div>) },
@@ -335,8 +336,8 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
         : <p className="small">The office chooses the late return charge on the booking.</p>) : null },
     { id: 'notes', title: 'Notes and belongings', ok: true, optional: true, body: (
       <details className="fd-more" open={Boolean(r.notes || r.belongings_found) || undefined}><summary data-testid="notes-open">{pickup ? 'Add a note for Fleet (optional)' : 'Belongings left in the car, or a note (optional)'}</summary><div className="stack">
-        {!pickup && <label className="field"><span className="label">Anything left in the car (bag and label it with {j.booking?.booking_number})</span><textarea className="input" value={r.belongings_found ?? ''} onChange={(e) => set({ belongings_found: e.target.value })} /></label>}
-        <label className="field"><span className="label">{pickup ? 'Note for Fleet (anything missing or not clean)' : 'The renter\'s note, if they dispute a finding'}</span><textarea className="input" value={r.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} /></label>
+        {!pickup && <label className="field"><span className="label">Anything left in the car (bag and label it with {j.booking?.booking_number})</span><textarea className="input" value={r.belongings_found ?? ''} onChange={(e) => set({ belongings_found: e.target.value })} /><SpeakButton value={r.belongings_found ?? ''} onText={(t) => set({ belongings_found: t })} testId="belongings-speak" /></label>}
+        <label className="field"><span className="label">{pickup ? 'Note for Fleet (anything missing or not clean)' : 'The renter\'s note, if they dispute a finding'}</span><textarea className="input" value={r.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} /><SpeakButton value={r.notes ?? ''} onText={(t) => set({ notes: t })} testId="notes-speak" /></label>
       </div></details>) },
     { id: 'sign', title: 'Review and sign', ok: signOk, need: renterToSign ? 'The renter\'s signature' : 'Your signature', body: (
       <div className="stack">

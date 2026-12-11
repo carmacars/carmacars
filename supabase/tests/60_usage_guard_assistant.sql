@@ -204,24 +204,24 @@ select test.eq('nothing to retry while paused or without fallbacks', app.usage_r
 select test.eq('the hourly job reports every state', (select count(*) from jsonb_object_keys(app.job_usage_refresh() -> 'states')), 16::bigint);  -- 0222, 0229, 5234 (ses_day, server_disk)
 update usage_services set enabled = false where service = 'workers_ai';  -- as 5940 leaves it
 
--- ================================================================ 11. REQ-836: the paid AI API's monthly spend guard (6254)
+-- ================================================================ 11. REQ-836/860: the paid AI API's monthly spend guard (6254, lines 6380: US$5 alert, US$6 stop)
 delete from app.ai_served;
 select test.lives('a paid call is recorded with its cost', $$select public.server_ai_served('{"purpose": "seo_car", "provider": "workers_ai", "ok": true, "ms": 900, "usd": "0.0012"}')$$);
 select test.eq('its cost is kept', (select usd from app.ai_served where purpose = 'seo_car'), 0.0012::numeric(12,6));
 update app.ai_served set at = (date '2026-03-02' + time '10:00') at time zone 'America/Toronto';
 insert into app.ai_served (purpose, provider, ok, usd, at) values
-  ('seo_car', 'workers_ai', true, 15, (date '2026-03-03' + time '10:00') at time zone 'America/Toronto'),
+  ('seo_car', 'workers_ai', true, 3, (date '2026-03-03' + time '10:00') at time zone 'America/Toronto'),
   ('seo_car', 'workers_ai', true, 30, (date '2026-02-27' + time '10:00') at time zone 'America/Toronto');  -- last month: not counted
-select test.eq('under US$20: no To do, not stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
+select test.eq('under US$5: no To do, not stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
 select test.eq('no alert yet', exists (select 1 from tasks where dedupe_key = 'ai_spend_alert:2026-03'), false);
-insert into app.ai_served (purpose, provider, ok, usd, at) values ('car_value', 'workers_ai', true, 6, (date '2026-03-04' + time '10:00') at time zone 'America/Toronto');
-select test.eq('US$21: still running', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
-select test.eq('one Admin To do at US$20', (select count(*) from tasks where dedupe_key = 'ai_spend_alert:2026-03' and queue = 'admin'), 1::bigint);
+insert into app.ai_served (purpose, provider, ok, usd, at) values ('car_value', 'workers_ai', true, 2, (date '2026-03-04' + time '10:00') at time zone 'America/Toronto');
+select test.eq('US$5: still running', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
+select test.eq('one Admin To do at US$5', (select count(*) from tasks where dedupe_key = 'ai_spend_alert:2026-03' and queue = 'admin'), 1::bigint);
 update tasks set status = 'done', completed_at = now() where dedupe_key = 'ai_spend_alert:2026-03';
 select test.lives('asked again after the Admin closed it', $$select app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto')$$);
 select test.eq('the alert is not opened again that month', (select count(*) from tasks where dedupe_key = 'ai_spend_alert:2026-03'), 1::bigint);
-insert into app.ai_served (purpose, provider, ok, usd, at) values ('interview_score', 'workers_ai', true, 20, (date '2026-03-05' + time '10:00') at time zone 'America/Toronto');
-select test.eq('US$41: stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, true);
+insert into app.ai_served (purpose, provider, ok, usd, at) values ('interview_score', 'workers_ai', true, 1, (date '2026-03-05' + time '10:00') at time zone 'America/Toronto');
+select test.eq('US$6: stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, true);
 select test.eq('an urgent To do says so', (select priority from tasks where dedupe_key = 'ai_spend_stop:2026-03'), 'urgent');
 select test.eq('a new month starts at US$0', (app.ai_spend((date '2026-04-01' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
 select test.eq('the site can read it, nobody else', has_function_privilege('authenticated', 'public.server_ai_spend()', 'execute'), false);

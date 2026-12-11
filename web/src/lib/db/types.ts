@@ -4608,6 +4608,8 @@ export type Database = {
           overlap_override_by: string | null;
           overlap_override_reason: string | null;
           overlap_override_with: string[];
+          insurer_cheque_mailed_on: string | null;
+          insurer_cheque_arrived_on: string | null;
         };
         Insert: {
           id?: string;
@@ -4842,6 +4844,8 @@ export type Database = {
           overlap_override_by?: string | null;
           overlap_override_reason?: string | null;
           overlap_override_with?: string[];
+          insurer_cheque_mailed_on?: string | null;
+          insurer_cheque_arrived_on?: string | null;
         };
         Update: {
           id?: string;
@@ -5076,6 +5080,8 @@ export type Database = {
           overlap_override_by?: string | null;
           overlap_override_reason?: string | null;
           overlap_override_with?: string[];
+          insurer_cheque_mailed_on?: string | null;
+          insurer_cheque_arrived_on?: string | null;
         };
         Relationships: [];
       };
@@ -14437,6 +14443,30 @@ export type Database = {
           km_per_day?: number | null;
           taxes_note?: string | null;
           note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      insurer_rental_notes: {
+        Row: {
+          id: string;
+          booking_id: string;
+          body: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          body: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          body?: string;
           created_by?: string | null;
           created_at?: string;
         };
@@ -38679,6 +38709,8 @@ export type Database = {
           purchase_price_cents: number | null;
           purchased_on: string | null;
           lettering_name: string | null;
+          tire_size: string | null;
+          tire_season: string | null;
         };
         Insert: {
           id?: string;
@@ -38775,6 +38807,8 @@ export type Database = {
           purchase_price_cents?: number | null;
           purchased_on?: string | null;
           lettering_name?: string | null;
+          tire_size?: string | null;
+          tire_season?: string | null;
         };
         Update: {
           id?: string;
@@ -38871,6 +38905,8 @@ export type Database = {
           purchase_price_cents?: number | null;
           purchased_on?: string | null;
           lettering_name?: string | null;
+          tire_size?: string | null;
+          tire_season?: string | null;
         };
         Relationships: [];
       };

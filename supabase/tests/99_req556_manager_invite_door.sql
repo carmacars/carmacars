@@ -117,6 +117,16 @@ begin
   perform test.ok('a failure opens a high To do', (select count(*) from tasks where task_type = 'agent_failed' and priority = 'high') = 1);
   perform test.eq('a finished item cannot finish twice', (public.server_agent_op(h, 'finish', jsonb_build_object('id', (select id from agent_escalations where status = 'failed'), 'result', 'done'), 'test') ->> 'status')::integer, 404);
 end $$;
+-- 6340 (REQ-856): the spend alert opens one Admin To do for each level and credit period
+do $$
+declare h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); r jsonb;
+begin
+  r := public.server_agent_op(h, 'spend', '{"level":"pause","spent":181.5,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.ok('the pause alert opens a high Admin To do', (r ->> 'ok')::boolean and (select count(*) from tasks where task_type = 'agent_handback' and queue = 'admin' and title like 'Agents paused:%' and priority = 'high') = 1);
+  perform public.server_agent_op(h, 'spend', '{"level":"pause","spent":182,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.eq('the same level and period is one To do', (select count(*)::integer from tasks where task_type = 'agent_handback' and title like 'Agents paused:%'), 1);
+  perform test.eq('a bad level is refused', (public.server_agent_op(h, 'spend', '{"level":"x"}', 'test') ->> 'status')::integer, 400);
+end $$;
 select test.ok('a failed item can be retried by an Admin', public.server_agent_cancel(test.id('rq6150_admin'), (select id from agent_escalations where status = 'failed'), true) ->> 'ok' = 'true');
 select test.throws('staff may not retry', format($$ select public.server_agent_cancel(%L, %L, true) $$, test.id('rq6150_other'), (select id from agent_escalations where asked_by = test.id('rq6150_other'))), 'Only an Admin');
 

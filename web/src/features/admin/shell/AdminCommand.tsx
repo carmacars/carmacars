@@ -29,7 +29,7 @@ export function AdminCommand({ groups }: { groups: NavGroup[] }) {
     });
   }, [groups]);
   const found = useMemo(() => rank(items, q).slice(0, 12), [items, q]);
-  const search: Item[] = q.trim() ? [{ href: `/admin/search?q=${encodeURIComponent(q.trim())}`, label: `Search records for "${q.trim()}"`, where: 'Bookings, cars, owners, partners and renters' }] : [];
+  const search: Item[] = q.trim() ? [{ href: `/admin/search?q=${encodeURIComponent(q.trim())}`, label: `Search records for "${q.trim()}"`, where: 'Bookings, cars, owners, partners, renters, staff, leads and applicants' }] : [];
   const options: Item[] = [...search, ...found];
 
   const open = () => { setQ(''); setAt(0); dlg.current?.showModal(); requestAnimationFrame(() => input.current?.focus()); };

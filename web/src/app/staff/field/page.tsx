@@ -114,6 +114,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       </section>}
       <p className="small fp-links"><Link prefetch={false} className="link" href="/staff/field/now">Cars now</Link> · <Link prefetch={false} className="link" href="/staff/field/map">Map of your cars</Link> · <Link prefetch={false} className="link" href="/staff/field/check-ins" data-testid="field-checkins-link">Check-in visits</Link> · <Link prefetch={false} className="link" href="/staff/field/old-photos" data-testid="field-old-photos-link">Add old photos</Link>
         {tk.phone ? <> · <a className="link" href={tel(tk.phone)}>Call CarmaCars, {tk.phone}</a></> : null}</p>
+      {!tomorrow && <p className="gm-links"><Link prefetch={false} className="link" href="/staff/field/photos" data-testid="field-bulk-photos">Upload many photos from the camera roll</Link></p>}
       {!tomorrow && <AddButton cars={cars} bookings={bookings} reportCars={report.vehicles} preps={preps} startOpen={sp.add === 'problem' ? 'problem' : sp.add === 'money' ? 'money' : null} />}
     </>
   );
