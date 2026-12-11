@@ -75,6 +75,10 @@ test('tabs: one app for every role, each person sees what their account holds', 
   assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true })), ['inbox', 'leads', 'explore', 'more', 'profile']);
   assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'explore', 'trips', 'more', 'profile']);
   assert.deepEqual(tabsFor(roles({ field: true, staff: true, va_functions: ['sales'] })), ['field', 'inbox', 'leads', 'explore', 'profile']);
+  // REQ-844: an investor has the Investments tab, first when they hold nothing else; with My cars it sits after it
+  assert.deepEqual(tabsFor(roles({ investor: true })), ['investor', 'explore', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles({ investor: true, owner: true, renter: true })), ['owner', 'investor', 'explore', 'trips', 'profile']);
+  assert.equal(homeTab(roles({ investor: true })), 'investor');
   assert.equal(homeTab(roles({ field: true, staff: true })), 'field');
   assert.equal(homeTab(roles({ renter: true })), 'home');
 });
@@ -86,9 +90,9 @@ test('tabs: Finance and Fleet staff have no leads; staff who are held have no wo
   assert.match(heldMessage(roles({ field: true, staff: true, inactive_locked: true }))!, /locked/);
   assert.equal(heldMessage(roles({ renter: true })), null);
 });
-test('the long tail opens on the site: the Admin portal for an Admin, the staff portal for staff, none for a renter', () => {
+test('the long tail opens on the site: the Admin portal for an Admin, the staff portal for staff, none for a renter or an investor', () => {
   assert.equal(portalPath(roles({ admin: true, staff: true })), '/admin');
   assert.equal(portalPath(roles({ va: 'finance', staff: true })), '/staff');
-  assert.equal(portalPath(roles({ investor: true })), '/investor');
+  assert.equal(portalPath(roles({ investor: true })), null);
   assert.equal(portalPath(roles({ renter: true })), null);
 });
