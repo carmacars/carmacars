@@ -7586,3 +7586,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: none yet
 - Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
 - Test: GAP
+
+## REQ-842 One notification pill replaces every toast (Dec 7 2026)
+- Status: done
+- Proof: web/src/lib/pill.ts (one pill, morphing spring, success, error with Retry, loading to done, progress, link; swipe up to dismiss, tap to pin, hover or focus pauses; reduced motion fades only), web/src/styles/pill.css; lib/toast.ts, features/admin/shell/toast.ts, features/motion/moment.ts (pulseToast) and features/app-shell/AppShell.tsx (the app's alerts) all show in it; the old .toast, .ad-toast, .mo-toast and .as-toast styles are gone. The pill sends a cc:pill window event; the REQ-724 sounds are unchanged.
+- Test: web/src/lib/pill.test.ts (layout and motion get no test: REQ-789; checked by screenshots at 375 and 1440, /mnt/project-files/pill/)
+- Asked: Dec 7 2026 02:55 Toronto, a bare Instagram reel link from Abbas (https://www.instagram.com/reel/DfuE3puo50n/, the "dynaura" Dynamic Island style toast demo); coordinator: build our own, no dependency, for the site, every portal, the Almash kit and the apps.
+- Owner: (link only, no words)
+- Rule: one pill at the top of the screen, never a stack; a new message morphs it. No library: the spring is CSS linear() built in code. Almash: the same component goes in the kit (open, see Open).
+- Done when: a saved action, an Admin Undo, a failed action with Retry, a new request alert and an app alert all show in the one pill on the site, Admin, staff and the app at 375 and 1440, and nothing runs off the screen. Open: Almash kit port (separate repo, almashdev), renter and owner portals use toast() already so they are covered.
