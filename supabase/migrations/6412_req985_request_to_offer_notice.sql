@@ -1,4 +1,4 @@
--- 6412 (REQ-943, Abbas Dec 11): "when people submit requests, they get notified that they can turn their request into a real offer by
+-- 6412 (REQ-985, Abbas Dec 11): "when people submit requests, they get notified that they can turn their request into a real offer by
 -- completing their profile." The request received text and the push/preheader say it (the email and the sent page say it in their own files).
 -- No email address or phone number in the words (REQ-613). SCHEMA_MARKER 6412.
 update sms_templates
