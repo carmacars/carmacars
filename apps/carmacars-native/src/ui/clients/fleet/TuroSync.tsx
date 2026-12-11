@@ -8,6 +8,7 @@ import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { Small, Disclose, Select } from './parts';
 import { torontoToUtc } from './web';
+import { ContactButtons } from './ContactButtons';
 
 export interface TuroTrip { id: string; trip_id: string; starts_at: string; ends_at: string; guest_first_name: string | null; guest_name?: string | null; guest_phone?: string | null;
   guest_email?: string | null; source: 'email' | 'manual'; last_kind: string; blocked: boolean }
@@ -221,7 +222,7 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
             <View key={t.id} style={{ marginBottom: space.sm }}>
               <Small>{at(t.starts_at)} to {at(t.ends_at)}: Turo trip {t.trip_id.startsWith('M-') ? '(added by hand)' : t.trip_id}{guestOf(t) ? ` (${guestOf(t)})` : ''}{t.blocked ? '' : ' (block removed by staff)'}</Small>
               <Row>
-                {t.guest_phone ? <Button label="Call" variant="ghost" testID="turo-guest-call" onPress={() => void Linking.openURL(`tel:${t.guest_phone}`)} /> : null}
+                {t.guest_phone ? <ContactButtons phone={t.guest_phone} name={t.guest_name ?? t.guest_first_name ?? 'the guest'} testId="turo-guest" /> : null}
                 <Button label="Cancelled" variant="ghost" disabled={pending} onPress={() => sure('Cancelled on Turo? This frees the car here.', () => void run('turo_trip_cancel', { id: t.id }, 'Trip cancelled: the car is free again'))} />
               </Row>
             </View>))}

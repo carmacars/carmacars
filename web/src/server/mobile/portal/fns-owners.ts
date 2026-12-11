@@ -9,7 +9,7 @@ import { addCarFacts, addOwner, approveWithTerms, carModeChange, carPaySet, carT
 import { ownerStageAct } from '@/server/actions/owner-stages';
 import { savePartnerPayout } from '@/server/actions/supply';
 import { staffDo } from '@/server/actions/staff-tools';
-import { vinClassHint, vinFacts } from '@/server/actions/vin';
+import { vinClassHint, vinClassOptions, vinFacts } from '@/server/actions/vin';
 import { instantOfTorontoInput } from '@/lib/dates';
 import { POST as chequePhoto } from '@/app/api/staff/partner-invoice/route';
 import { POST as permitRead } from '@/app/api/permit/read/route';
@@ -69,6 +69,7 @@ export const FNS: Record<string, PortalFn> = {
   'owners.partnerInvoice': (p) => staffDo(p.action as string, p.p as Record<string, unknown>, paths(p)),
   'owners.savePartnerPayout': (p) => savePartnerPayout(form(p)),
   'owners.vinFacts': (p) => vinFacts(p.vin as string),
+  'owners.vinClassOptions': () => vinClassOptions(),
   'owners.chequePhoto': (p) => route(chequePhoto, '/api/staff/partner-invoice', { method: 'POST', body: formOf(p) }),
   'owners.permitRead': (p) => route(permitRead, '/api/permit/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image: dataUrl(p.file) }) }),
   'owners.addressSuggest': (p) => route(addressSuggest, `/api/address?q=${encodeURIComponent(String(p.q ?? ''))}&s=${encodeURIComponent(String(p.s ?? ''))}${p.w ? '&w=1' : ''}`),

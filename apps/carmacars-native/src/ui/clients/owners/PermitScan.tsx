@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Button, Row, Small } from '@/ui/kit';
 import { color, radius, space, type } from '@/theme';
 import { permitScore, type PermitRead } from './_web';
-import { Sheet, useAct, type PickedFile } from './lib';
+import { Sheet, standardPhoto, useAct, type PickedFile } from './lib';
 
 // Read the ownership permit from a photo, through the website's own permit read (the photo is read by the vision model and
 // checked), and hand the details to the form, which fills its fields; the person reviews each one before saving.
@@ -35,13 +35,13 @@ export function PermitScan({ onRead, prefix = 'permit', note }: { onRead: (r: Pe
     try {
       const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) { setErr("CarmaCars cannot use the photos. Allow it in the phone's Settings, then try again."); return; }
-      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, base64: true };
+      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
       const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
       const a = r.canceled ? null : r.assets[0];
-      if (!a?.base64) return;
-      const photo: PickedFile = { name: 'ownership-permit.jpg', type: 'image/jpeg', b64: a.base64 };
+      if (!a) return;
       setBusy(true);
-      setPreview(`data:image/jpeg;base64,${a.base64}`);
+      const photo: PickedFile = await standardPhoto(a.uri, a.width, a.height, 'ownership-permit.jpg');
+      setPreview(`data:image/jpeg;base64,${photo.b64}`);
       const res = await act.fn('permitRead', { file: photo });
       const got = res.ok ? (res.data as { read?: PermitRead }).read : undefined;
       if (!res.ok || !got) { setErr(res.ok ? 'The permit could not be read. Type the details from the permit.' : res.message || 'The permit could not be read. Type the details from the permit.'); return; }

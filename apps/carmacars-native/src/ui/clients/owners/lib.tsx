@@ -4,6 +4,8 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { fitScale, QUALITIES } from './_web';
 import { type ActKind, type ActResult } from '@/api/portal';
 import { useAct as useFileAct } from '../act';
 import { color, radius, space, type } from '@/theme';
@@ -88,14 +90,23 @@ export const Sheet = ({ children, testID }: { children: ReactNode; testID?: stri
 );
 
 export interface PickedFile { name: string; type: string; b64: string }
+/** The website's toStandardImage: a photo as a JPEG of 2000 px at most, location data gone (the re-draw drops it). */
+export async function standardPhoto(uri: string, w: number, h: number, name = 'photo.jpg'): Promise<PickedFile> {
+  const ctx = ImageManipulator.manipulate(uri);
+  const s = fitScale(w, h);
+  if (s < 1) ctx.resize(w >= h ? { width: Math.round(w * s) } : { height: Math.round(h * s) });
+  const out = await (await ctx.renderAsync()).saveAsync({ compress: QUALITIES[0], format: SaveFormat.JPEG, base64: true });
+  return { name: name.replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', b64: out.base64 ?? '' };
+}
 /** A file input: a photo from the library, and a PDF when `pdf` is set (the phone's document picker). */
 export function FileField({ label, hint, value, onChange, error, pdf = false, testID }: { label: string; hint?: string; value: PickedFile | null; onChange: (f: PickedFile | null) => void; error?: string | null; pdf?: boolean | 'both'; testID?: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const photo = async () => {
     setProblem(null);
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, base64: true });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     const a = r.canceled ? null : r.assets[0];
-    if (a?.base64) onChange({ name: a.fileName ?? 'photo.jpg', type: a.mimeType ?? 'image/jpeg', b64: a.base64 });
+    if (!a) return;
+    try { onChange(await standardPhoto(a.uri, a.width, a.height, a.fileName ?? 'photo.jpg')); } catch { setProblem('We could not read that file. Take a new photo, flat and in good light.'); }
   };
   const doc = async () => {
     setProblem(null);

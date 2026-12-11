@@ -1,8 +1,8 @@
 // Mirrors web/src/features/caller/RenterNotes.tsx (RenterNotes, RenterNotesLoader): what staff noted about the renter.
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 import { Button, Field, Small } from '@/ui/kit';
-import { color, space, type } from '@/theme';
+import { color, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { ROLE_WORDS, noteProblem, type CallerNote, type NotesRead } from './_web';
 import { dayClockTo } from './_web';
@@ -32,14 +32,17 @@ export function RenterNotesView({ renterId, initial, total, canRemove = false, c
     } catch (e) { setMsg({ ok: false, text: sentence(e, 'Not saved. Try again.') }); }
     setBusy(false);
   };
-  const remove = (n: CallerNote) => {
-    // the website's window.prompt: a reason of at least 3 characters
-    Alert.prompt('Remove note', 'Why remove this note? (kept in the audit log)', async (reason) => {
-      if (!reason || reason.trim().length < 3) return;
-      try { await phoneDo('renter_note_remove', { id: n.id, reason: reason.trim() }); setNotes((x) => x.filter((y) => y.id !== n.id)); setMsg({ ok: true, text: 'Note removed.' }); }
-      catch (e) { setMsg({ ok: false, text: sentence(e, 'Not removed. Try again.') }); }
-    });
+  // the website's window.prompt: a reason of at least 3 characters (a small modal, so it works on both phones)
+  const [removing, setRemoving] = useState<CallerNote | null>(null);
+  const [reason, setReason] = useState('');
+  const confirmRemove = async () => {
+    const n = removing;
+    if (!n || reason.trim().length < 3) return;
+    setRemoving(null);
+    try { await phoneDo('renter_note_remove', { id: n.id, reason: reason.trim() }); setNotes((x) => x.filter((y) => y.id !== n.id)); setMsg({ ok: true, text: 'Note removed.' }); }
+    catch (e) { setMsg({ ok: false, text: sentence(e, 'Not removed. Try again.') }); }
   };
+  const remove = (n: CallerNote) => { setReason(''); setRemoving(n); };
   return (
     <View testID="renter-notes" style={{ gap: space.sm }}>
       <Field label={compact ? 'Note about this call' : 'Add a note'} multiline maxLength={4000} value={body} onChangeText={setBody} placeholder="What they asked, what you told them, what happens next" testID="renter-note-body" />
@@ -54,6 +57,16 @@ export function RenterNotesView({ renterId, initial, total, canRemove = false, c
               {canRemove ? <Button label="Remove" variant="ghost" onPress={() => remove(n)} testID="renter-note-remove" /> : null}
             </View>))}
         </View>)}
+      <Modal visible={!!removing} transparent animationType="fade" onRequestClose={() => setRemoving(null)}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: space.lg, backgroundColor: 'rgba(0,0,0,0.4)' }}>
+          <View testID="renter-note-remove-dialog" style={{ backgroundColor: color.white, borderRadius: radius.md, padding: space.lg, gap: space.sm }}>
+            <Text style={type.label}>Remove note</Text>
+            <Field label="Why remove this note? (kept in the audit log)" value={reason} onChangeText={setReason} autoFocus testID="renter-note-remove-reason" />
+            <Button label="Remove" disabled={reason.trim().length < 3} onPress={() => void confirmRemove()} testID="renter-note-remove-ok" />
+            <Button label="Cancel" variant="ghost" onPress={() => setRemoving(null)} />
+          </View>
+        </View>
+      </Modal>
       {compact && older > 0 ? <Small>{older} older on the renter&apos;s page.</Small> : null}
     </View>
   );

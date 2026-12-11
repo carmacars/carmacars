@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { Appear, Badge, Button, Card, Check, Chip, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { CAR_HOW, FLEET_STATUS, MAX_BOUNDS, colourOfPerson, countPeople, filtersFor, initials, photoPins, spread, visiblePeople, type PeopleFilter, type PeopleView, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, onTheRoad, reasonOf, roleLabel,
+import { CAR_HOW, FLEET_STATUS, MAX_BOUNDS, colourOfPerson, countPeople, filtersFor, initials, photoPins, spread, visiblePeople, type PeopleFilter, type PeopleView, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, isNew, NEW_MS, personLabel, onTheRoad, reasonOf, roleLabel,
   shortAgo, spotlight, staffHref, stageOf, tally, timeLine, verbOf, weekdayClockTo, withoutContact, type Celebration, type Kpi, type MapView, type Pin, type Stage } from './_web';
 import { useApp } from '@/app-state';
 import { Bold, Group, Lnk, money, sentence, useOps, usePhoto, usePoll } from './_kit';
@@ -92,17 +92,17 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
     return on.map((x): DotSpec => {
       const a = at.get(x.id)!;
       const src = x.car?.photo && !x.car.photo.sample ? photoSrc(x.car.photo.variants?.filter((v) => v.width >= 96).sort((p1, p2) => p1.width - p2.width)[0]?.path ?? x.car.photo.path) : null;
-      return { id: x.id, lng: a.lng, lat: a.lat, colour: colourOf(x), hot: x.band === 'hot' && isLead(x), live: x.online, who: x.who, known: !x.anonymous,
-        photo: withPhoto.has(x.id) ? { src, initial: carLabel(x.car).initial ?? '' } : undefined };
+      return { id: x.id, lng: a.lng, lat: a.lat, colour: colourOf(x), hot: x.band === 'hot' && isLead(x), live: x.online, fresh: isNew(x.at, NEW_MS, now), lead: isLead(x), who: x.who, known: !x.anonymous,
+        photo: withPhoto.has(x.id) ? { src, initial: carLabel(x.car).initial ?? '', route: x.type === 'on_rent' || x.type === 'booking' } : undefined };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownPins, site]);
+  }, [shownPins, site, view?.at]);
   const dots = layers.leads ? placed : [];
-  const cars = useMemo((): CarSpec[] => (view?.fleet ?? []).filter((c) => inArea(c.lng, c.lat)).map((c) => ({ id: c.vehicle_id, lng: c.lng, lat: c.lat, status: c.status,
+  const cars = useMemo((): CarSpec[] => (view?.fleet ?? []).filter((c) => inArea(c.lng, c.lat)).map((c) => ({ id: c.vehicle_id, lng: c.lng, lat: c.lat, status: c.status, heading: c.heading,
     label: `${c.name}${c.code ? ` (${c.code})` : ''}: ${FLEET_STATUS[c.status].label}`, photo: c.photo && !c.photo.sample ? photoSrc(c.photo.path) : null })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [view?.fleet, site]);
-  const peopleOnMap = useMemo((): PersonSpec[] => visiblePeople(people, offRoles).filter((x) => inArea(x.lng, x.lat)).map((x) => ({ id: x.id, lng: x.lng, lat: x.lat, colour: colourOfPerson(x), initials: initials(x.name), job: x.reason === 'job' })), [people, offRoles]);
+  const peopleOnMap = useMemo((): PersonSpec[] => visiblePeople(people, offRoles).filter((x) => inArea(x.lng, x.lat)).map((x) => ({ id: x.id, lng: x.lng, lat: x.lat, colour: colourOfPerson(x), initials: initials(x.name), kind: x.kind, label: personLabel(x), job: x.reason === 'job' })), [people, offRoles]);
   const spotPin = spots.length ? spots[spot % spots.length]! : null;
   const spotFocus = useMemo(() => (spotPin && spotPin.lat !== null && spotPin.lng !== null ? { id: spotPin.id, lng: spotPin.lng, lat: spotPin.lat } : null), [spotPin]);
   const feed = [...pins].sort((a, b) => (b.at > a.at ? 1 : b.at < a.at ? -1 : 0)).slice(0, 6);
@@ -115,7 +115,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
       <Check label="Show contact" on={contact} onChange={showContact} testID="lm-contact" />
       {!tv && portal === 'admin' ? <Lnk label="Open TV mode" onPress={() => ctx.open('/admin/live-map?tv=1')} /> : null}
       {party ? <Appear><View testID="lm-celebration"><Notice tone="ok">{celebrationText(party)}</Notice></View></Appear> : null}
-      <NativeMap site={site} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={setCard} />
+      <NativeMap site={site} hq={view?.hq ?? null} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={setCard} />
       {!tv ? (
         <View accessibilityLabel="Layers" style={{ gap: space.xs }}>
           <Check label="Leads" on={layers.leads} onChange={(v) => setLayers((l) => ({ ...l, leads: v }))} />

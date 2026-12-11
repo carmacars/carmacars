@@ -18,3 +18,5 @@ export { ownerChoiceInitial, ownerChoicePayload, VISIBILITY, type OwnerDefaults,
 export { readMessage, type VinRead } from '../../../../../../web/src/features/vin/vin-read.ts';
 export { torontoToUtc } from '../../../../../../web/src/features/turo/email.ts';
 export { TAX_MODE_KEY } from '../../../../../../web/src/features/sales/taxIncluded.ts';
+export { callPlan, e164, prettyNumber, telHref } from '../../../../../../web/src/features/phone/quo-links.ts';
+export { callView, checkMyNumber, type CallAnswer, type CallView } from '../../../../../../web/src/features/phone/my-number.ts';

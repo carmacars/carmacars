@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { Button, Chip, Field, Notice, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
 import { Select } from '../fleet/parts';
+import { VinScan } from '../fleet/VinScan';
 import { MAKES, yearChoices } from './_web';
 import { Pick, useAct } from './lib';
 
@@ -54,6 +55,20 @@ export const COLOURS: Array<{ name: string; hex: string }> = [
   { name: 'Black', hex: '#111111' }, { name: 'White', hex: '#f6f6f4' }, { name: 'Grey', hex: '#7b7f85' }, { name: 'Silver', hex: '#c4c7cc' }, { name: 'Blue', hex: '#1f4fa3' }, { name: 'Red', hex: '#b3202a' },
   { name: 'Green', hex: '#2f6b3a' }, { name: 'Brown', hex: '#6b4a2f' }, { name: 'Beige', hex: '#d8c8a8' }, { name: 'Gold', hex: '#c8a24a' }, { name: 'Orange', hex: '#e06a1b' }, { name: 'Yellow', hex: '#f2c81f' }, { name: 'Purple', hex: '#5d3b8a' }];
 const CLASS_LABEL: Array<[string, string]> = [['economy', 'Economy'], ['standard', 'Standard'], ['premium', 'Premium'], ['suv', 'SUV'], ['luxury', 'Luxury'], ['exotic', 'Exotic']];
+// the picker shows the class list of Settings > Vehicle classes (read once); these are shown until it arrives
+let classList: Promise<Array<[string, string]>> | null = null;
+function useClasses(): Array<[string, string]> {
+  const act = useAct<Array<{ code: string; label: string }>>();
+  const [list, setList] = useState<Array<[string, string]>>(CLASS_LABEL);
+  useEffect(() => {
+    let live = true;
+    classList ??= act.fn('vinClassOptions', {}).then((r) => (r.ok && r.data.length ? r.data.map((c) => [c.code, c.label] as [string, string]) : [])).catch(() => []).then((l) => { if (!l.length) classList = null; return l; });
+    void classList.then((l) => { if (live && l.length) setList(l); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return list;
+}
 
 export function effectiveCar(v: VinValue) {
   const d = v.facts?.decode;
@@ -153,6 +168,7 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowNone = false, e
   const vref = useRef(value);
   vref.current = value;
   const set = (p: Partial<VinValue>) => onChange({ ...vref.current, ...p });
+  const classes = useClasses();
   const st = vinState(value.vin);
   // the 17th character: look it up at once
   useEffect(() => {
@@ -182,6 +198,7 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowNone = false, e
         <Field label="VIN" value={value.vin} maxLength={24} autoCapitalize="characters" autoCorrect={false} placeholder="17 characters" testID={`${prefix}-vin`} error={err ?? (st.kind === 'bad_chars' || st.kind === 'too_long' ? msg : null)}
           help={msg ?? "On the ownership permit, the insurance slip and the driver's door frame. The car's details come from it."}
           onChangeText={(t) => set({ vin: t.toUpperCase(), ...(cleanVin(t) !== value.facts?.vin ? { facts: null, edits: {}, rate: null } : {}) })} />
+        <VinScan prefix={prefix} onVin={(vin) => { setProblem(null); set({ vin, facts: null, edits: {}, rate: null }); }} />
         <Button variant="ghost" label="No VIN at hand? Add the car by its plate" onPress={() => { setProblem(null); set({ mode: 'plate', facts: null, edits: {} }); }} testID={`${prefix}-use-plate`} />
         {allowNone ? <Button variant="ghost" label="Neither the VIN nor the plate yet?" onPress={() => { setProblem(null); set({ mode: 'none', facts: null, edits: {} }); }} testID={`${prefix}-use-none-vin`} /> : null}
       </> : null}
@@ -220,7 +237,7 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowNone = false, e
         <YearMakeModel value={value.edits} onChange={(e) => set({ edits: e })} prefix={prefix} />
       </View> : null}
       {c.make || value.mode !== 'vin' || notDecoded ? <View>
-        <Pick label="Class" value={value.class} onChange={(t) => set({ class: t, classSource: 'person', classWhy: null })} options={CLASS_LABEL} testID={`${prefix}-class`} />
+        <Pick label="Class" value={value.class} onChange={(t) => set({ class: t, classSource: 'person', classWhy: null })} options={[...classes, ...(value.class && !classes.some(([k]) => k === value.class) ? [[value.class, CLASS_LABEL.find(([k]) => k === value.class)?.[1] ?? value.class] as [string, string]] : [])]} testID={`${prefix}-class`} />
         <View testID={`${prefix}-class-why`}><Small>{`${value.classSource === 'person' ? 'Chosen by you.' : value.classWhy ? `${value.classWhy}. Change it if it is wrong.` : 'Set from the make and model.'}${value.rate ? ` Rates start at ${value.rate.text}.` : ''}`}</Small></View>
       </View> : null}
     </View>
