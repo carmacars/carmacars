@@ -7922,7 +7922,7 @@
  {
   "id": "REQ-861",
   "title": "AI spend alert at US$5 a month (Dec 11 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "REQ-860 Revive expired bookings in silence (Dec 11 2026)",
   "status": "done",
   "asked": "Dec 11 2026 15:27 UTC",
   "done_when": "migration 6380 is live and a month past US$5 opens one Admin To do.",
@@ -7932,7 +7932,7 @@
  {
   "id": "REQ-862",
   "title": "Signing and ID checks never wait on the AI (Dec 11 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "REQ-860 Revive expired bookings in silence (Dec 11 2026)",
   "status": "done",
   "asked": "Dec 11 2026 15:27 UTC",
   "done_when": "on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.",

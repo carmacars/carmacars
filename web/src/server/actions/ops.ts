@@ -43,7 +43,8 @@ export async function opsAct<T = Record<string, unknown>>(action: string, p: Rec
     // 0770: an offer booked now (an Admin approved staff's Book it now): its agreement now, and the renter's Sign and pay link
     if (action === 'override_decide') await bookNowAgreement(data);
     // REQ-579 (5531): a revived booking is booked now: its agreement and the renter's Sign and pay link
-    if (action === 'booking_revive') await bookNowAgreement(data);
+    // REQ-860 (6370): silent = the renter is not contacted, so no agreement email or Sign and pay link
+    if (action === 'booking_revive' && !p.silent) await bookNowAgreement(data);
     // 1063: an Admin pressed Release on Close ended trips: the money steps of the settlement run at Stripe now
     if (action === 'trip_close_release') {
       const s = data as unknown as { booking_id?: string; status?: string; server_actions?: Array<{ action: string; payment_id: string }> };

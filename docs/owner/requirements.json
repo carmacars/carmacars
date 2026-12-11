@@ -9506,7 +9506,7 @@
   {
     "id": "REQ-861",
     "title": "AI spend alert at US$5 a month (Dec 11 2026)",
-    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "area": "REQ-860 Revive expired bookings in silence (Dec 11 2026)",
     "status": "done",
     "asked": "Dec 11 2026 15:27 UTC",
     "owner_quote": "\"I think you should alert me at $5 spend, because it's not really worth more than $5. It's not that good.\"",
@@ -9518,7 +9518,7 @@
   {
     "id": "REQ-862",
     "title": "Signing and ID checks never wait on the AI (Dec 11 2026)",
-    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "area": "REQ-860 Revive expired bookings in silence (Dec 11 2026)",
     "status": "done",
     "asked": "Dec 11 2026 15:27 UTC",
     "owner_quote": "\"are you sure most things have been moved to Code? Because it seems like a lot of very vital components of the website are still not using Code. If you look through the QUO and the email, you'll see a bunch of bookings that we couldn't input in the last week that were caused by signatures not being able to go through and IDs not being able to get checked\"",
