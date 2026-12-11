@@ -14,6 +14,9 @@ export interface AlertItem {
   read_at: string | null;
   snoozed_until: string | null;
   group: string;
+  /** REQ-865: copies of one notice folded into this entry (groupFanout): every id, and the names behind a tap */
+  ids?: string[];
+  names?: string[];
 }
 
 export interface AlertPrefs {

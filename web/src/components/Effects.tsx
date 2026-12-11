@@ -1,5 +1,5 @@
 'use client';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
 import { cardPhotos } from '@/lib/card-photos';
@@ -246,7 +246,9 @@ export function Effects() {
   }, [path]);
 
   // the car cards' photos: hover cycles them, a swipe moves through them (one listener set for every card)
-  useEffect(() => cardPhotos(), []);
+  // the car page is fetched ahead while the car drives off (Dec 11), so it shows as soon as the car has left
+  const router = useRouter();
+  useEffect(() => cardPhotos({ prefetch: (href) => router.prefetch(href) }), [router]);
 
   // ripple from the pointer on buttons
   useEffect(() => {

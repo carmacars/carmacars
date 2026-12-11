@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2, train3
+from guides import messages, outage1, train2, train3
 
 
 def build():
@@ -1048,7 +1048,7 @@ def build():
         f'You press {B("Approve")}, then {B("Record all payments")} (one method and reference; each stub number is added to it) or {B("Record payment")} line by line. Each person gets their stub by email and in their portal.',
     ])
     g.tip('Admin > Team also has Schedules (each role\'s days and hours, anyone\'s own, who is late today) and KPIs (every staff member\'s KPIs for a week against the targets in Program settings).')
-    g.tip('The townhall page: pick the craziest story, enter the week\'s social media figures, add the recording link, and mark anyone present or absent. Staff who miss two townhalls in a row are locked until you press Unlock on the staff list.', 'Good to know')
+    g.tip('The townhall page: pick the craziest story, enter the week\'s social media figures, add the recording link, and mark anyone present or absent. Staff who miss three townhalls in a row are locked until you press Unlock on the staff list.', 'Good to know')
     g.tip(f'Meetings, on the townhall page: a townhall nobody attended is recorded as not held and counts nobody absent. {B("This townhall did not happen")} does the same for a past one (its absences and alerts are cleared, and a lockout it caused is lifted); {B("Cancel this townhall")} on an upcoming one sends no reminders for it, and {B("Put it back on")} undoes that.', 'Good to know')
     g.tip('Each renter and lead shows an Intent card (hot, warm or cold, with the budget, car, length, dates, urgency, delivery and coverage they mentioned). The live map shows it on each pin. An AI reading fills the gaps within the free daily allowance only (Program settings, intent_ai_enabled).', 'Good to know')
     g.tip('Investors see Search traction under the deck: Google clicks and impressions of the last 28 days, indexed pages and the weekly trend. Type the indexed pages from Search Console on the investor deck page under Investors (no API exists for it).', 'Good to know')
@@ -1061,7 +1061,7 @@ def build():
         f'{B("Finalize")} freezes the month. {B("Rebuild")} works until then.',
     ], shot=S('admin/18-company-statements-desktop', 0, 0, 1440, 760, pins=[(1, 300, 213), (2, 279, 451), (3, 1110, 118), (4, 676, 118)]))
 
-    g.task('Record a payment and match the unmatched', f'{P("Money", "Finance")}, or {B("New")} in the top bar, then {B("Record a payment")}. The booking\'s Money tab has the same button.')
+    g.task('Record a payment and match the unmatched', f'{P("Money", "Finance")}, or {B("Create")} in the top bar, then {B("Record a payment")}. The booking\'s Money tab has the same button.')
     g.steps([
         'Type the amount, the date, how it came and who received it. Add who paid, a note and a photo or PDF of the receipt if you have one.',
         f'Type the booking number. One payment for two bookings: press {B("Split across another booking")} and give each its amount. No booking yet: leave it empty.',
@@ -1069,7 +1069,7 @@ def build():
         f'Money with no booking waits under {B("Unmatched payments")} on Finance. Press {B("Match")} on a suggested booking (or type one); {B("Set aside")} parks one that is not a rental payment.',
     ])
     g.para('Money for a cancelled or expired booking stays unmatched and you get a To do to revive the booking, then match it. Card and Airwallex money records itself; one taken outside the site is linked from Unmatched payments.')
-    g.task('Invoices to anyone', f'{B("New")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed.')
+    g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed.')
     g.steps([
         'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one.',
         f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
@@ -1939,6 +1939,8 @@ def build():
 
     train2.admin(g)
     train3.admin(g)
+    outage1.admin(g)
+    messages.staff(g, admin=True)
     g.reference(
         nav_rows=[('To do', 'What needs you now, most urgent first'),
                   ('Search', 'Any booking, plate, VIN, name or email'),

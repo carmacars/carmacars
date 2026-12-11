@@ -54,6 +54,7 @@ export function VehicleCard({ v, compact = false, trackers = true, photo, live, 
         <div className="ow-car__head">
           <h3 className="ow-car__name"><Link href={`/owner/vehicles/${v.vehicle_id}`} className="pu-car__link">{v.name}</Link></h3>
           {live?.key === 'onboarding' && <span className="badge badge--outline">{status}</span>}
+          {live?.schedulePending && <span className="badge badge--outline" data-testid="schedule-pending">Schedule pending</span>}
         </div>
         <p className="small muted">{[v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode, v.insurance_fee_cents !== null ? (trackers ? `${money(v.insurance_fee_cents)} insurance, ${money(v.tracker_fee_cents)} tracker a month` : `${money(v.insurance_fee_cents)} insurance a month`) : null, v.revenue_share_bps !== null && v.management_mode !== 'self_managed' ? `${pct(v.revenue_share_bps)} Revenue Share` : null].filter(Boolean).join(' · ')}</p>
         {enrolled && month && (
