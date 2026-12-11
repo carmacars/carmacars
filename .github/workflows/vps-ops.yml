@@ -45,7 +45,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, offer-expiry-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -372,20 +372,6 @@ jobs:
           PY
           REMOTE
 
-  offer-expiry-check:
-    if: inputs.action == 'offer-expiry-check'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Offers expired against REQ-253 (read only, counts only)
-        continue-on-error: true
-        run: |
-          source scripts/deploy/vps.sh
-          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
-          set -uo pipefail
-          docker exec supabase-db psql -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 -c "set default_transaction_read_only = on; with e as (select distinct on (booking_id) booking_id, created_at from booking_events where kind = 'offer_expired' and created_at >= timestamptz '2026-11-05 00:00 America/Toronto' order by booking_id, created_at desc), x as (select (o.expires_at > e.created_at) as early, (e.created_at between b.pickup_at - interval '75 minutes' and b.pickup_at - interval '45 minutes') as at_cutoff, (e.created_at >= b.pickup_at) as after_pickup from e join bookings b on b.id = e.booking_id and b.status = 'expired' join booking_offers o on o.booking_id = b.id and o.version = b.current_offer_version) select count(*) filter (where early) as early, count(*) filter (where early and at_cutoff) as early_at_1h_cutoff, count(*) filter (where early and after_pickup) as early_after_pickup, (select setting from pg_settings where name = 'x') as none from x" 2>&1 | head -n 20
-          REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
     runs-on: ubuntu-24.04
