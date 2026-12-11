@@ -126,8 +126,6 @@ select test.ok('an Admin records the pickup by override before any payment', app
 select test.eq('the car is out with no paid notice', (test.plcb('b4')).status::text || ' ' || test.plc_paid_notices('b4'), 'on_rent none');
 insert into test.plc select 'q5', jsonb_build_object('id', test.plc_link('b4', 'balance'));
 select test.plc_pay((test.plcv('q5') ->> 'id')::uuid);
-select test.eq('paid after pickup: a receipt, no late "confirmed" message',
-  test.plc_paid_notices('b4') || ' ' || (select count(*) from app_events e join payments x on x.id = e.entity_id where e.code = 'renter_payment_receipt' and x.booking_id = (test.plcb('b4')).id),
-  'none 1');
+select test.eq('paid after pickup: no late "confirmed" message', test.plc_paid_notices('b4'), 'none');
 select test.eq('the rental-started email says the deposit was not taken, never "charged on the card ending ----"',
   (select app.ntf_payload_base('renter_rental_started', e, '{}'::jsonb) ->> 'deposit_line' from app_events e where e.code = 'renter_rental_started' and e.entity_id = (test.plcb('b4')).id), 'Not taken');

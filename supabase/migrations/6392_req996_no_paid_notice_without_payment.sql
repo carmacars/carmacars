@@ -4,8 +4,8 @@
 -- "Confirmed and paid: ... paid $0.00. Start verification". Payments themselves were right ($184.02 + $1,326.21 cash).
 -- Now: when a renter booking is confirmed with an amount due and no payment yet, the two paid notices
 -- (renter_booking_confirmed, staff_offer_approved_paid) wait. They go out when the first payment succeeds while the
--- booking is still confirmed (same dedupe keys, so never twice). If the car is already out by then, the renter gets the
--- payment receipt instead (0023 sends none for a booking_total payment, because the confirmation carries it).
+-- booking is still confirmed (same dedupe keys, so never twice). If the car is already out by then, nothing more is sent:
+-- the renter has the rental-started email, and 0023's rule stays (a booking_total payment gets no separate receipt).
 
 create or replace function app.booking_paid_cents(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
@@ -15,6 +15,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
        - coalesce((select sum(f.amount_cents) from refunds f where f.booking_id = p_booking and f.status = 'paid'), 0)
 $$;
 revoke execute on function app.booking_paid_cents(uuid) from public, anon, authenticated;
+grant execute on function app.booking_paid_cents(uuid) to service_role;
 
 create or replace function app.ntf_paid_notices(p_booking uuid, p_pickup_at timestamptz) returns void
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -27,6 +28,7 @@ begin
     pl || jsonb_build_object('_immediate', p_pickup_at <= now() + make_interval(hours => s.notify_offer_paid_immediate_hours)));
 end $$;
 revoke execute on function app.ntf_paid_notices(uuid, timestamptz) from public, anon, authenticated;
+grant execute on function app.ntf_paid_notices(uuid, timestamptz) to service_role;
 
 create or replace function app.ntf_bookings_status_after() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -43,6 +45,10 @@ begin
       if new.bill_to <> 'renter' or new.rental_pay_method in ('insurer', 'platform_payout')
          or coalesce(new.renter_due_at_booking_cents, new.total_due_at_booking_cents, 0) <= 0 or app.booking_paid_cents(new.id) > 0 then
         perform app.ntf_paid_notices(new.id, new.pickup_at);
+      else
+        -- held: the first payment sends them (only a booking marked here, never one added as a past or manual rental)
+        insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
+        values (app.uid(), 'paid_notices_held', 'bookings', new.id::text, null, jsonb_build_object('reason', 'confirmed with nothing paid'));
       end if;
     end if;
   elsif new.status = 'on_rent' and new.booking_type <> 'owner' then
@@ -64,11 +70,8 @@ begin
   if coalesce(current_setting('app.insurer_payment', true), '') = 'on' then return null; end if;
   select * into b from bookings where id = new.booking_id;
   if b.id is null or b.booking_type = 'owner' or app.booking_paid_cents(b.id) <= 0 then return null; end if;
-  if b.status = 'confirmed' then
+  if b.status = 'confirmed' and exists (select 1 from audit_log a where a.entity_table = 'bookings' and a.entity_id = b.id::text and a.action = 'paid_notices_held') then
     perform app.ntf_paid_notices(b.id, b.pickup_at);
-  elsif b.status in ('on_rent', 'returned', 'closed') and new.purpose = 'booking_total' and new.renter_id is not null
-        and not exists (select 1 from app_events e where e.entity_id = b.id and e.code = 'renter_booking_confirmed') then
-    perform app.ntf_emit('renter_payment_receipt', 'payment', new.id, 'succeeded', jsonb_build_object('booking_id', b.id, 'renter_id', new.renter_id));
   end if;
   return null;
 end $$;
