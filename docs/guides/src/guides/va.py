@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2, train3
+from guides import outage1, train2, train3
 
 
 def build():
@@ -766,6 +766,7 @@ def build():
 
     train2.va(g)
     train3.va(g)
+    outage1.va(g)
     g.reference(
         nav_rows=[('To do', 'Next up, your lanes with their timers, then every open task'),
                   ('Today at a glance', 'Pickups, returns, what is due'),

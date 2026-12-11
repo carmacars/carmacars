@@ -325,7 +325,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const hstShown = b ? b.hst_at_booking_cents + b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + hstDelta(l), 0) : 0;
   const difference = b && fresh ? totalDifference(b.total_due_at_booking_cents, totalCents, fmt) : '';
   const tw = taxMode === 'after' ? 'HST included' : 'before tax';
-  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { const k = carQ.trim().toLowerCase(); return (!k || `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''}`.toLowerCase().includes(k))
+  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { const k = carQ.trim().toLowerCase(); const hay = `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''} ${c.body_type ?? ''} ${c.class ?? ''}`.toLowerCase(); return (!k || k.split(/\s+/).every((w) => hay.includes(w)))
     && (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
   const bodyTypes = [...new Set((form?.cars ?? []).map((c) => c.body_type).filter((x): x is string => !!x))].sort();
   const classes = [...new Set((form?.cars ?? []).map((c) => c.class).filter((x): x is string => !!x))].sort();
@@ -426,10 +426,10 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           </div>
         </>, { testId: 'oc-step-renter', guide: 'offer-renter' })}
 
-        {step(n, 'Which car', 'Search by car code, plate or name. Each car says whether it is free for these dates.', <>
+        {step(n, 'Which car', 'Type any part: make, model, year, plate, type or car code. Each car says whether it is free for these dates; a car that is not free can still be picked, with a warning.', <>
           <div className="ad-fields">
             <div className="field ad-field ad-field--wide"><label className="label" htmlFor="oc-car-q">Find the car</label>
-              <input className="input" id="oc-car-q" type="search" placeholder="Car code, plate or name" value={carQ} onChange={(e) => {
+              <input className="input" id="oc-car-q" type="search" placeholder="Make, model, year, plate, type or car code" value={carQ} onChange={(e) => {
                 setCarQ(e.target.value); const k = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
                 const hit = k.length >= 4 ? form?.cars.find((c) => (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === k || (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === `CC${k}` || (c.plate ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '') === k) : undefined;
                 if (hit) set('vehicle_id')(hit.id);

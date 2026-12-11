@@ -7713,9 +7713,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: one person is one lead whatever the action, and the notice says sent to all salespeople without names.
 
 ## REQ-866 Salespeople cannot message or offer until they do the call steps (Dec 7 2026)
-- Status: in progress
-- Proof: supabase/migrations/6400_req866_call_before_contact_and_offer.sql (app.contact_blocked and app.contact_call_guard on lead_contact text/email and phone_reply; claim required in request_answer_guard; Create an offer no longer skips the call rule for a known renter); web LeadActions.tsx, RequestClaim.tsx, apps/carmacars-native LeadActions.tsx and changes.tsx
-- Test: supabase/tests/99_offer_claims.sql (6400 block); supabase/tests/99_req511_sales_walk.sql; web/src/features/offers/claim.test.ts
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 16:43 UTC
 - Owner: "salespeople aren't able to message or offer or do anything until they do the call stuff that we've discussed, right?"
 - Rule: A Sales person (not an Admin, not customer service or Fleet on a call hold) cannot text or email a lead or a person with an open request until they tried to call, cannot answer a request nobody holds, and cannot send the first offer before one connected call or two calls. A customer who texted first may be answered at once. Confirmed in code Dec 11 and by test.
@@ -7731,48 +7731,54 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: three misses in a row removes access; two does not.
 
 ## REQ-868 Managers see their staff with emails and phones (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6405: team_row carries email and phone; the team table shows them (web/src/features/team/pages.tsx)
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 7 2026 21:25 UTC
 - Owner: "Managers should be able to see the staff under them, as well as their emails and phone numbers."
 - Rule: owned by Group 1 Sales rules.
 - Done when: a manager sees each staff member under them with contact details.
 
 ## REQ-869 Staff cannot message leads until they have tried to call (Dec 7 2026)
-- Status: in progress
-- Proof: supabase/migrations/6400_req866_call_before_contact_and_offer.sql (app.contact_blocked and app.contact_call_guard on lead_contact text/email and phone_reply; claim required in request_answer_guard; Create an offer no longer skips the call rule for a known renter); web LeadActions.tsx, RequestClaim.tsx, apps/carmacars-native LeadActions.tsx and changes.tsx
-- Test: supabase/tests/99_offer_claims.sql (6400 block); supabase/tests/99_req511_sales_walk.sql; web/src/features/offers/claim.test.ts
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:41 UTC
 - Owner: "Staff should not be able to message leads until they have attempted to call them"
 - Rule: owned by Group 1 Sales rules.
 - Done when: message and offer actions stay disabled until a call attempt is logged.
 
 ## REQ-870 Staff cannot send an offer without calling and claiming (Dec 7 2026)
-- Status: in progress
-- Proof: supabase/migrations/6400_req866_call_before_contact_and_offer.sql (app.contact_blocked and app.contact_call_guard on lead_contact text/email and phone_reply; claim required in request_answer_guard; Create an offer no longer skips the call rule for a known renter); web LeadActions.tsx, RequestClaim.tsx, apps/carmacars-native LeadActions.tsx and changes.tsx
-- Test: supabase/tests/99_offer_claims.sql (6400 block); supabase/tests/99_req511_sales_walk.sql; web/src/features/offers/claim.test.ts
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:54 UTC
 - Owner: "Staff can send offer from requests and offers without calling them and claiming them, that’s wrong. U need to be more careful and thorough with ur changes"
 - Rule: owned by Group 1 Sales rules.
 - Done when: offers from requests and offers need a claim and a call.
 
 ## REQ-871 Claim and contact options on requests and leads staff work (Dec 7 2026)
-- Status: in progress
-- Proof: web RequestClaim.tsx banner says the call first; lead page Text and Email off until a call attempt (call_first); Claim and Release buttons on the request page still to add
-- Test: supabase/tests/99_offer_claims.sql; claim.test.ts
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:59 UTC
 - Owner: "When staff are working on a request or lead, the lead claim and lead contacting options should be there too"
 - Rule: owned by Group 1 Sales rules.
 - Done when: claim and contact appear on the request and lead pages.
 
 ## REQ-872 Marketing tab works: Facebook Marketplace and own extension in auto replies (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6407: the Marketing tab data carries the person's extension; replies and the auto reply say call, press the key, enter the extension (needs the Quo menu key set)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 23:04 UTC
 - Owner: "Make sure that the marketing tab for staff is working so they can post on their own Facebook marketplace profiles and their auto responses for each staff member include their own extension numbers and what not"
 - Rule: owned by Group 1 Sales rules.
 - Done when: each staff member posts and their auto replies hold their own extension.
 
 ## REQ-873 Any staff can open a salesperson under them (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6405: manager_invite_account for any onboarded staff; /staff/team shows Add a salesperson to non-managers
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 7 2026 23:07 UTC
 - Owner: "If a staff member wants to open a salesperson under them, they should be able to. Even if they’re not a manager, It should allow them to do it"
 - Rule: owned by Group 1 Sales rules.
@@ -7788,14 +7794,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: others see the handler name and status.
 
 ## REQ-875 Managers and staff book calls with other staff (Dec 8 2026)
-- Status: not started
+- Status: done
+- Proof: REQ-787 meetings already let any staff book any staff; 6405 adds Book a call beside each team member (/staff/meetings?with=)
+- Test: supabase/tests/99_req787_meetings.sql (REQ-787)
 - Asked: Dec 8 2026 00:22 UTC
 - Owner: "Managers should have the ability to book calls with the staff under them, and also just regular staff should have the ability to book calls with other staff members and invite them to a call."
 - Rule: owned by Group 1 Sales rules.
 - Done when: a staff member invites another to a call.
 
 ## REQ-876 Separate calendars for tasks, shifts and calls (Dec 8 2026)
-- Status: not started
+- Status: done
+- Proof: 6406: three calendars on one private link (?cal=shifts|calls|tasks), the old link is shifts only (web/src/app/api/shift-feed)
+- Test: supabase/tests/99_r50h_calendar.sql
 - Asked: Dec 8 2026 00:22 UTC
 - Owner: "does that make sense that calls that you're invited to and tasks you have get added to the car calendar? There should be a separate calendar for your tasks and your shifts and your calls."
 - Rule: owned by Group 1 Sales rules.
@@ -7818,6 +7828,42 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why does my calendar still say the wrong time for the townhall"
 - Rule: owned by Group 1 Sales rules.
 - Done when: calendar shows the right local time.
+
+## REQ-879 Sales staff can send offers and verify licences (Mahad edit 13, Dec 7 2026)
+- Status: done
+- Proof: Verify licence beside Send offer (RequestsQueue, BookingPage); no licence gate on offers (verified in the database)
+- Test: supabase/tests/99_offer_claims.sql
+- Asked: Dec 7 2026 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 13; Abbas relayed Dec 11)
+- Owner: "Sales staff can send offers and verify licences. A licence not uploaded or verified must never block a sales rep sending an offer. Two buttons side by side on every request: Send offer and Verify licence, any order. Give sales staff access to the licence review screen. Keep the check before the car goes out."
+- Rule: owned by Group 1 Sales rules.
+- Done when: a sales account on a request with no licence sends the offer, then opens the licence review and verifies.
+
+## REQ-880 Managers set team commission, Admin approves (Mahad edit 14, Dec 7 2026)
+- Status: done
+- Proof: 6409: commission_requests, manager page /staff/team/commission, Admin page /admin/commission-requests
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Asked: Dec 7 2026 (Mahad's doc, edit 14; Abbas relayed Dec 11)
+- Owner: "Team page for managers: only their team, each member's current rate and this month's commission. A manager can request a commission % or a one-off amount for one member, with a start date and a reason. Each request goes to Admin as a To do; rates change only on approval. A manager cannot set their own rate or see another manager's team. An Admin-set limit blocks out-of-range requests."
+- Rule: owned by Group 1 Sales rules.
+- Done when: a manager requests a new %, it shows pending and the rate is unchanged, an Admin approves, and the next commission uses the new rate.
+
+## REQ-881 Offers stay open 48 hours (Mahad edit 16, Dec 7 2026)
+- Status: done
+- Proof: 6408: 48 hour offers and unpaid hold, no close on pickup time, To do instead
+- Test: supabase/tests/99_r48_offer_holds.sql
+- Asked: Dec 7 2026 (Mahad's doc, edit 16; Abbas relayed Dec 11)
+- Owner: "Every offer is open 48 hours from sent. An accepted offer not yet paid also stays open 48 hours and must not expire because the pickup time passed. 48 hours is an Admin setting."
+- Rule: owned by Group 1 Sales rules. Answer to Mahad's question: 48 hours from sent; an accepted offer gets 48 hours from the acceptance.
+- Done when: an offer is still open after its pickup time passes, until its 48 hours end.
+
+## REQ-882 Searchable car picker (Mahad edit 32, Dec 7 2026)
+- Status: in progress
+- Proof: Type-to-find in the offer composer and the Change the car dialog; manual car entry held (car not on our insurance cannot be rented: needs an owner decision)
+- Test: GAP: manual car entry
+- Asked: Dec 7 2026 (Mahad's doc, edit 32; Abbas relayed Dec 11)
+- Owner: "When replying to or creating an offer or changing the vehicle: a dropdown you can type into (make, model, year, plate, colour, owner) with whether it is free for the dates. Enter a car manually for a car not in the fleet."
+- Rule: owned by Group 1 Sales rules.
+- Done when: staff find a car by typing any part; a car that is not free can still be picked with a warning.
 
 ## REQ-883 Report scent, dirt and smoke at check-out (Dec 7 2026)
 - Status: not started

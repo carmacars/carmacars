@@ -1,0 +1,28 @@
+# Outage group 1: Sales rules and lead handling (REQ-865 to REQ-882)
+
+Migrations 6400 to 6410. Branch claude/project-thread-mvz83z.
+
+| REQ | What | Where |
+|---|---|---|
+| 866, 869, 870, 871 | Call before text or email; claim and a call before an offer | 6400 (app.contact_call_guard, request_answer_guard, staff_offer_create), RequestClaim banners (web and app) |
+| 867 | Town hall lock after three missed in a row | 6401 |
+| 878 | Town hall invite resent (stale sig) | 6402 |
+| 877 | Free rental day earned (30 days, 5 sales, 20 handovers), one open at a time; unearned unused days held back (not deleted) | 6403 |
+| 874, 865 | Handled by on every request; one person across leads; alerts go to the handler | 6404 |
+| 868, 873, 875 | Team contacts; any staff adds a salesperson; Book a call | 6405 |
+| 876 | Shifts, calls and tasks as three calendars on one private link | 6406, /api/shift-feed/<token>.ics?cal= |
+| 872 | Own extension in Marketplace replies and the auto reply | 6407 |
+| 879 | Verify licence beside Send offer; no licence gate on offers | RequestsQueue, BookingPage |
+| 880 | Manager commission requests, Admin approves | 6409, /staff/team/commission, /admin/commission-requests |
+| 881 | Offers open 48 hours (setting), accepted offer waits 48 hours, no close on pickup time | 6408 |
+| 882 | Type-to-find car picker (offer composer, Change the car) | OfferComposer, CarChange |
+
+Decisions: a customer who texted first may be answered; Admins and staff on call hold (CS, Fleet) are exempt; people locked under the old two-miss rule stay locked until an Admin unlocks them; REQ-878 cause is not provable from the server (server time is right), so the series invites are resent; manual car entry (REQ-882) is held: a car not on our insurance cannot be rented, so it needs an owner decision.
+
+Tests folded into: 99_offer_claims, 99_req511_sales_walk, 99_r50_in_site_calls, 99_r44_staff_in_canada, 99_req556_manager_invite_door, 99_r50h_calendar, 99_r48_offer_holds.
+
+Guides: docs/guides/src/guides/outage1.py, content va.json and admin.json, migration 6410. export.py needs the screens folder (not in this checkout): content was edited by hand to match.
+
+## Guides
+
+`va/selling-rules-call-first-claim-and-who-handles-it`, `va/team-contacts-calls-and-commission-requests`, `admin/selling-rules-call-first-claim-and-who-handles-it`, `admin/team-contacts-calls-and-commission-requests`, `admin/commission-requests` (migration 6410).

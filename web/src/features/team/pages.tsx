@@ -33,6 +33,7 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
               </span>
             </li>))}</ul>}
       </Card>
+      <p className="small"><Link prefetch={false} className="link" href="/staff/team/commission" data-testid="team-commission-link">Ask for a commission change</Link></p>
       <Card title="Add a salesperson" testId="team-add-card"><p className="small muted">They get an invitation email, then the academy and onboarding. They join your team.</p><AddSalesperson /></Card>
       <Card title={`Your team (${r.members.length})`} testId="team">
         <Table rows={r.members as unknown as Array<TeamRow & Record<string, unknown>>} testId="team-list" empty="Nobody is assigned to you yet. An Admin assigns staff on Settings > Staff." cols={[

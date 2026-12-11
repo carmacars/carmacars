@@ -188,6 +188,20 @@
    "body_md": "An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.\n\n4. Open **To do** > **Ask an agent**.\n5. Choose **Which agent**. Type **What should it do** and the details (booking number, name, what you already tried).\n6. Press **Send to the agent**. It shows under **Your requests** as Waiting, Working, Done, Needs a person, Failed or Cancelled.\n7. When it answers you get the notice \"An agent answered: ...\".\n\n> Watch out: An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.\n"
   },
   {
+   "kind": "chapter",
+   "slug": "selling-rules-call-first-claim-and-who-handles-it",
+   "title": "Selling rules: call first, claim, and who handles it",
+   "blurb": "Call first, claim the request, send the offer, and see who has it.",
+   "body_md": "The order of work on a request or a lead, and how the portal shows who is handling it.\n\n## Call before you text, email or send an offer\n\n1. A new lead or request needs a call attempt before anything else. Until you have called (or the customer texted us first), Text and Email on the lead stay greyed out and say why.\n2. On a request, press **Claim** first. One person answers a request; the page shows who has it. Press **Release** to hand it back.\n3. The offer needs your claim and a call: the call must have connected, or you tried twice. Then press **Send offer**. **Verify licence** sits beside it: the licence never blocks the offer, but it must be verified before the car goes out.\n\n## Who is handling it\n\n1. Every request, lead, booking and offer shows \"Handled by\" with the person. A lead someone already worked stays visible to you, with their name on it.\n2. The same customer on two leads is one person: you see them once, and alerts go to whoever already worked them. A new lead is \"sent to all salespeople\" only when nobody has it yet.\n\n## Add a salesperson under you\n\nAnyone on staff can add a salesperson. Open Me > Add a salesperson (managers: Me > My team), type the name and email and press the add button. They join your team and start the academy.\n"
+  },
+  {
+   "kind": "chapter",
+   "slug": "team-contacts-calls-and-commission-requests",
+   "title": "Team contacts, calls and commission requests",
+   "blurb": "Contacts, Book a call and Team commission.",
+   "body_md": "A manager sees how to reach each person on the team, books a call with them, and asks an Admin for a commission change.\n\n1. Open Me > My team. Each person shows an email and a phone number, and **Book a call** opens the meeting form with them ticked.\n2. Open **Ask for a commission change**. Press **Ask for a rate** or **Ask for a one-off**, fill in the amount, the date and why, and press **Send to an Admin**.\n3. The request shows as waiting. The rate changes only when an Admin approves it. You cannot ask for your own rate or for someone else's team, and there is a largest rate an Admin sets.\n\n## Your calendars\n\nYour shifts, your calls (townhall and meetings) and your tasks are three separate calendars. On your profile, choose Connect Google Calendar once for each, so tasks and calls never sit on the car calendar.\n\n## Your free rental day\n\nA free rental day is earned: after 30 days on the team, 5 sales and 20 handovers. Only one is open at a time. Three town halls missed in a row lock the portal until you talk to an Admin.\n"
+  },
+  {
    "kind": "reference",
    "slug": "quick-reference",
    "title": "Quick reference",

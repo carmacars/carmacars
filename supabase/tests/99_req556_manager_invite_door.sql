@@ -152,3 +152,22 @@ select test.eq('team row: the email and phone are on the line', (app.team_row(te
 select test.throws('invite: a person who is not staff cannot add a salesperson', format($$select app.manager_invite_account(%L, jsonb_build_object('user_id', gen_random_uuid(), 'email', 'x@example.test', 'full_name', 'X'))$$, test.id('mi6405_renter')), 'Only a staff member who finished onboarding%');
 select app.manager_invite_account(test.id('mi6405_staff'), jsonb_build_object('user_id', test.id('mi6405_new'), 'email', 'mi6405_new@example.test', 'full_name', 'Mi New'));
 select test.eq('invite: a staff member who is not a manager adds a salesperson under themselves', (select manager_id from staff_profiles where user_id = test.id('mi6405_new')), test.id('mi6405_staff'));
+
+-- 6409 (REQ-880): a manager asks for a rate for their own team member; nothing changes until an Admin approves
+select test.mk_user('cr6409_admin', 'admin');
+select test.mk_user('cr6409_mgr', 'va', 'sales');
+select test.mk_user('cr6409_mem', 'va', 'sales');
+select test.mk_user('cr6409_other', 'va', 'sales');
+update staff_profiles set is_manager = true where user_id = test.id('cr6409_mgr');
+update staff_profiles set manager_id = test.id('cr6409_mgr') where user_id = test.id('cr6409_mem');
+select test.throws('commission request: not a manager', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_other'), test.id('cr6409_mem')), 'Only a manager%');
+select test.throws('commission request: not on their team', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_other')), 'That person is not on your team');
+select test.throws('commission request: not their own rate', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mgr')), 'Choose a member%');
+select test.throws('commission request: above the Admin limit', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 60, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), 'The most you may ask for%');
+select app.commission_request_make(test.id('cr6409_mgr'), jsonb_build_object('member', test.id('cr6409_mem'), 'percent', 12, 'reason', 'Strong month'));
+select test.eq('commission request: pending and the rate has not changed', (select status || '/' || coalesce(sp.commission_bps::text, 'default') from commission_requests q join staff_profiles sp on sp.user_id = q.member_id where q.member_id = test.id('cr6409_mem')), 'pending/default');
+select test.ok('commission request: an Admin To do names it', exists (select 1 from tasks t where t.task_type = 'commission_request' and t.related_id = (select id from commission_requests where member_id = test.id('cr6409_mem'))));
+select test.throws('commission request: the manager cannot decide', format($$select app.commission_request_decide(%L, jsonb_build_object('id', (select id from commission_requests where member_id = %L), 'approve', true))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), '%');
+select app.commission_request_decide(test.id('cr6409_admin'), jsonb_build_object('id', (select id from commission_requests where member_id = test.id('cr6409_mem')), 'approve', true));
+select test.eq('commission request: approved, the rate is now the requested one', (select commission_bps from staff_profiles where user_id = test.id('cr6409_mem')), 1200);
+select test.eq('commission request: the manager reads it as approved', (select (x ->> 'status') from jsonb_array_elements(app.commission_requests_read(test.id('cr6409_mgr')) -> 'requests') x limit 1), 'approved');

@@ -89,6 +89,7 @@ begin
   return array_to_string(v_out, E'\r\n') || E'\r\n';
 end $$;
 revoke all on function app.shift_feed_cal(text, text, timestamptz) from public, anon, authenticated;
+grant execute on function app.shift_feed_cal(text, text, timestamptz) to service_role;
 
 create function public.server_shift_feed_cal(p_token text, p_cal text) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$ select app.shift_feed_cal(lower(p_token), p_cal) $$;
