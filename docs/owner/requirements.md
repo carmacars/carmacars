@@ -7758,12 +7758,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## REQ-865 Combine leads by person, and say sent to all salespeople (Dec 7 2026)
 - Status: done
 - Proof: supabase/migrations/6404 (app.person_handler: hot visitor, new-lead and unfinished-request alerts about a person someone already works go to that person and the Admins; lead waves skip them). No product notice lists salespeople by name (grep Dec 11); the long name list was in a status message, now "sent to all salespeople".
-- Test: supabase/tests/99_offer_claims.sql (6404 and 6413 blocks)
+- Test: supabase/tests/99_offer_claims.sql (6404 and 6413 blocks), web/src/features/alerts/group.test.ts
 - Asked: Dec 7 2026 16:11 UTC
 - Owner: "Leads need to be combined by the renter, not by action. So for example, a hot visitor should not be combined with a request, because I just sent back an offer on a request, but all the salespeople were notified of a hot visitor, which is the same person that I just sent the offer for. So you have to combine leads as individuals, as people. And also when you notify me of leads being sent to all the salespeople, there's no reason to list out all of their names. You can just say sent to all salespeople."
 - Rule: owned by Group 1 Sales rules.
 - Owner, Dec 11 2026 21:05 UTC: "I told you to change this that the notifications change to being a group of people that it's sent to. Like, for example, it shouldn't be telling me that it's sent to Darren P and then listing all of the staff that it's sent to. Just simply say it's sent to all staff, but you didn't do it. That makes me worried that one of the changes or you haven't been implemented or you've ignored the instructions. Please be very thorough with implementing every single thing I've told you."
-- Proof (6413): app.audience_label gives "All Sales", "All owners", "All staff" ...; the four lead alerts and their burst notice end with "Sent to All Sales."; the owner and investor "Sent to" mirror says "All owners" when a notice went to more than one. No notice lists staff names (grep of web, apps, emails and migrations).
+- Proof (6413): app.audience_label gives "All Sales", "All owners", "All staff" ...; the four lead alerts and their burst notice end with "Sent to All Sales."; the owner and investor "Sent to" mirror says "All owners" when a notice went to more than one. The Alerts feed (Admin and staff, web and app) folds the copies of one notice into one "Sent to All owners" entry with the names behind a tap (web/src/features/alerts/group.ts). No notice lists staff names (grep of web, apps, emails and migrations).
 - Done when: one person is one lead whatever the action, and every notice about a group says "Sent to All Sales" (or All staff, All owners) without names.
 
 ## REQ-866 Salespeople cannot message or offer until they do the call steps (Dec 7 2026)

@@ -19,7 +19,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
 
   const read = (ids: string[] | null) => {
     const now = new Date().toISOString();
-    setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) ? { ...x, read_at: x.read_at ?? now } : x)));
+    setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) || x.ids?.some((i) => ids.includes(i)) ? { ...x, read_at: x.read_at ?? now } : x)));
     start(async () => { const r = await markAlertsRead(ids); if (!r.ok) setMsg(r.message); });
   };
   const snooze = (id: string) => start(async () => {
@@ -52,10 +52,11 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
             <li key={x.id} className={`al__item al__item--${x.tier}${x.read_at ? '' : ' is-unread'}`} data-testid="alert-item" data-tier={x.tier}>
               <span className="al__dot" aria-hidden="true" />
               <div className="al__main">
-                <Link prefetch={false} href={x.url || '/'} className="al__title" onClick={() => { if (!x.read_at) read([x.id]); }}>
+                <Link prefetch={false} href={x.url || '/'} className="al__title" onClick={() => { if (!x.read_at) read(x.ids ?? [x.id]); }}>
                   {!x.read_at && <span className="vh">Unread: </span>}{x.title}
                 </Link>
                 {x.body && <p className="al__body">{x.body}</p>}
+                {x.names && x.ids && x.ids.length > 1 && <details className="al__who small" data-testid="alert-who"><summary>Who ({x.names.length})</summary>{x.names.join(', ')}</details>}
                 <p className="al__meta">
                   <span className={`al__tier al__tier--${x.tier}`}>{TIER_LABEL[x.tier]}</span>
                   <span>{x.group}</span>
@@ -66,7 +67,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
               {!x.read_at && (
                 <div className="al__acts">
                   {x.tier === 'urgent' && <button type="button" className="btn btn--ghost btn--sm" onClick={() => snooze(x.id)} disabled={pending} data-testid="alert-snooze">Snooze 30 min</button>}
-                  <button type="button" className="btn btn--quiet btn--sm" onClick={() => read([x.id])} disabled={pending} data-testid="alert-read">Mark read</button>
+                  <button type="button" className="btn btn--quiet btn--sm" onClick={() => read(x.ids ?? [x.id])} disabled={pending} data-testid="alert-read">Mark read</button>
                 </div>
               )}
             </li>
