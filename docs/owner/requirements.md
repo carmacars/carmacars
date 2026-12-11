@@ -7577,6 +7577,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a car's every standard view is made and approved in the standard order at the sample angles with no plate, and the same renders show on the hero, the listing page and the Marketplace kit; the studio page lists these rules above the views.
 
 ## Added Dec 7 (pull-down gesture, Instagram link)
+### REQ-847 Crawler traffic can never take the database from staff (Dec 11 2026)
+- Status: in progress
+- Asked: staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): "server going down every 5 minutes while trying to close a lead." Expected: "for server not to be shutting off." Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly "database is busy" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.
+- Cause (vps-ops db-load run 48733292358, Dec 11 07:04 UTC): the server's 8 cores were full (load 33): the database 4.1 cores, the old local AI model 1.6 (removed by REQ-836 in train 4l). The fleet read ran again for every public page render with no shared copy (15,557 of the 23,756 statements over 2 s in 96 h); vehicle tier sitemaps caused 63,210 of the API's 5xx. The self-heal restarted the website on each busy spike (7 times on Dec 10-11) because the restart playbook's success rate beat the database-busy fix; each restart dropped every shared read and kept copy, so the next minutes rendered everything again. The staff pool (REQ-561) kept staff connections apart but the same CPU served both. React #441 is how a staff page shows a server render that failed as busy: the portal error panel then retries by itself.
+- Fix: the fleet and the other small reads every public page makes are shared reads (one call a minute for the fleet, five for the rest; web/src/lib/db/repo.ts); every public call waits for one of DB_PUBLIC_LANE turns (6) before it reaches the database (postgrest.ts Lane), so crawls can never fill every core; kept page and sitemap copies count from the build's first start, not the process's (scripts/vps-server.mjs), so a restart keeps them; migration 6290: the restart playbook never matches database-busy errors, and the app's busy texts never count as a bad build. With the crawler thread: sitemap files at most 2 at once, kept 24 h (REQ-785, e2475c85f).
+- Done when: live, the Admin site errors show no "database is busy" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.
+- Test: web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-847 lines)
+
 ### REQ-845 Pull down on a list to reveal actions (Dec 7 2026)
 - Status: in progress
 - Asked: Dec 7 2026 08:15 UTC, Abbas sent only the link https://www.instagram.com/p/DgRqoGtk8qH/ (60fps.design, "1 gesture. 10 different responses": pulling down on a list runs different actions in 10 iOS apps, for example new task in Clear, search in Bear). Coordinator read it as "build our own version of this", as with the earlier reel link.
@@ -7595,6 +7603,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: (link only, no words)
 - Rule: one pill at the top of the screen, never a stack; a new message morphs it. No library: the spring is CSS linear() built in code. Almash: the same component goes in the kit (open, see Open).
 - Done when: a saved action, an Admin Undo, a failed action with Retry, a new request alert and an app alert all show in the one pill on the site, Admin, staff and the app at 375 and 1440, and nothing runs off the screen. Open: Almash kit port (separate repo, almashdev), renter and owner portals use toast() already so they are covered.
+
+## REQ-843 Shrink the cookie banner (Dec 7 2026)
+- Status: built
+- Proof: web/src/components/CookieBanner.tsx, web/src/styles/core.css (compact cookie bar, cookie chip)
+- Test: web/tests/e2e/legible-controls.spec.ts
+- Asked: Dec 7 2026 08:00 UTC
+- Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
+- Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
+- Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.
 
 ## REQ-844 The app is fully native and does everything the website does (Dec 7 2026)
 - Asked: Dec 7 2026 08:06 to 08:17 UTC. Abbas: "The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has." "And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows." On a WebView shell: "No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps." "It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after." "We already made the website amazing so just mimic it page by page, every text and word and image and button." "All animations and ui and ux and functionalities and portals and everything should be in the app builds too."

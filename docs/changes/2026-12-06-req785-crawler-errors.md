@@ -33,3 +33,11 @@ Per property: a billing-enabled Google Cloud project; BigQuery API and BigQuery 
 
 ## Guides
 - `admin/email-backups-and-site-health`: the Self-healing part names crawler errors as a problem it finds and explains the "Search engine crawlers" card.
+
+## Dec 11: sitemap gate (search scope Full)
+
+After the owner switched the search scope to Full (Dec 7), Google and Bing read the vehicle tier sitemaps (about 190,000
+files, each 80 database reads). From Dec 10 the database pool ran dry: the home page failed for visitors ("fleet gave up:
+the database is busy", 358 in 24 hours) and crawlers got 503s and hung-up sitemap files. vps-server.mjs now lets at most
+SITEMAP_RENDERS (2) sitemap files be made at once; past that a crawler gets the file's last kept copy of any age, else a
+503 with Retry-After 600. Kept copies count as fresh for 24 hours (was 6).
