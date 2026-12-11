@@ -10,7 +10,8 @@ import { foreignOrigin } from '@/lib/security/same-origin';
 // Live chat (migration 0060), the visitor's side: open or continue a conversation, send a message (the assistant
 // answers while no person has the chat), ask for a person, leave contact details, end the chat. The conversation's
 // secret (token) lives in the visitor's browser; the database checks it, rate-limits and records everything. Reading
-// new messages and the typing signal go straight from the browser to the database (public.chat_poll).
+// new messages and the typing signal go straight from the browser to the database (public.chat_poll); the app polls
+// through action 'poll'.
 export const dynamic = 'force-dynamic';
 const SR = { role: 'service_role' as const };
 const H = { 'cache-control': 'no-store' };
@@ -55,6 +56,11 @@ export async function POST(req: Request) {
           await staffNote(token, pausedNote(st.reason ?? 'the AI assistant is turned off'));
           await rpc('server_chat_handoff', { p_token: token, p_reason: st.reason ?? 'the AI assistant is turned off' }, SR);
         }
+        return NextResponse.json(await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR), { headers: H });
+      }
+      // REQ-844: the app reads new messages here (the website reads public.chat_poll straight from the browser)
+      case 'poll': {
+        if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
         return NextResponse.json(await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR), { headers: H });
       }
       case 'person': {

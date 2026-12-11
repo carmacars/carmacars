@@ -5,6 +5,7 @@ import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, sectionItems } from '@/shared
 import { color, font, space, type } from '@/theme';
 import { Screen } from '@/ui/kit';
 import { PortalMenu } from '@/ui/screen/menu';
+import { ChatButton, SiteFooter } from '@/ui/site';
 
 // More: every public page of the website's menu and footer, each a native screen (REQ-844).
 const GROUPS: Array<[string, Array<[string, string]>]> = [
@@ -29,7 +30,9 @@ export default function More() {
   // REQ-844 slice 3: staff get the staff portal's own menu (the website's rail), above the public pages
   const staff = !admin && !!(me?.roles.va || me?.roles.field);
   return (
-    <Screen testID="more">
+    <>
+    <Screen padded={false} testID="more">
+      <View style={{ padding: space.lg }}>
       {staff ? <PortalMenu home={me?.roles.va ? '/staff' : '/staff/field'} /> : null}
       {admin ? adminGroups().map(([title, items]) => (
         <View key={title} style={{ marginBottom: space.lg }}>
@@ -54,7 +57,11 @@ export default function More() {
         </View>
       ))}
       <Pressable accessibilityRole="link" onPress={() => router.push('/profile' as never)} style={s.row}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, flex: 1 }]}>Account and settings</Text><Text style={{ color: color.red, fontSize: 20 }}>›</Text></Pressable>
+      </View>
+      <SiteFooter />
     </Screen>
+    <ChatButton />
+    </>
   );
 }
 const s = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line } });

@@ -8,5 +8,6 @@ const config = getDefaultConfig(__dirname);
 // REQ-844: the whole of web/src, so each slice shares the site's pure rule files without editing a list (a shared file
 // still imports nothing from packages or '@/': scripts/check-app.mjs checks every one).
 config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../../web/src')];
+config.watchFolders.push(path.resolve(__dirname, '../../web/public/brand'));
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;

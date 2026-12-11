@@ -26,7 +26,7 @@ test('only the listed routes work without a session: the public catalogue, the p
   const open = ROUTE_IDS.filter((id) => def(id).auth === 'public').sort();
   // REQ-844 slice 4: apply.* is the list-your-car application (the same public actions as /list-your-car/apply);
   // vin.read is the site's public /api/vin/read (its daily gate counts visitors); investor.file opens a five minute signed link that investor.fileLink makes for a signed-in investor
-  assert.deepEqual(open, ['apply.calc', 'apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.signIn', 'car', 'car.quote', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path', 'investor.file', 'vin.read']);
+  assert.deepEqual(open, ['apply.calc', 'apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.signIn', 'car', 'car.quote', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path', 'investor.file', 'site', 'vin.read']);
   for (const id of ROUTE_IDS) if (/^(me|trip|trips|field|sales|owner|notices|request|upload)\b/.test(id)) assert.equal(def(id).auth, 'user', id);
 });
 

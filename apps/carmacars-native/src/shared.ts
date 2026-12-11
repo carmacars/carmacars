@@ -22,3 +22,6 @@ export { currentLink } from '../../../web/src/features/admin/current-link.ts';
 export { STAFF_TOP, staffTop, type TopLink } from '../../../web/src/features/top-bar/links.ts';
 // REQ-844: the extra photos' order (web/src/features/listing/extra-order.ts)
 export { EXTRA_SHOTS, isExtra, moveItem } from '../../../web/src/features/listing/extra-order.ts';
+export * from '../../../web/src/features/site-pages/nav.ts';
+export { GROUP_LABEL, rankItems, type Item as SearchItem } from '../../../web/src/features/search/index-items.ts';
+export { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '../../../web/src/features/live/chat-words.ts';
