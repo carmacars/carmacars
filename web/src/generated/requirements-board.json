@@ -7928,5 +7928,15 @@
   "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
   "reason": "web/src/features/seo/sitemap.ts (SITEMAP_FOCUS, unlistedVehicleFile). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each \"Success\").",
   "test": ""
+ },
+ {
+  "id": "REQ-858",
+  "title": "Removed pages move to their closest live page (Dec 11 2026)",
+  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 15:15 UTC \"Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?\"; 15:16 UTC \"Make sure that's done every single time from now on.\"",
+  "done_when": "live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.",
+  "reason": "web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).",
+  "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  }
 ]
