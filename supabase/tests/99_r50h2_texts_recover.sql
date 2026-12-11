@@ -94,8 +94,9 @@ select test.ok('the new functions are not open to browsers',
 -- ================================================================ 5. phone alerts never switch themselves off (REQ-295, 3113, 5640)
 -- A device stays on through a save again, a refused delivery and the push service dropping it (the browser subscribes again
 -- by itself); only the person's own Turn off keeps it off.
+create or replace function test.zrh2_uid() returns uuid language sql as $$ select user_id from renters where id = test.id('renter:zrh2_rita') $$;
 create or replace function test.zrh2_push(p_ep text, p_auto boolean default false) returns jsonb language sql as $$
-  select app.push_subscribe(test.id('renter:zrh2_rita'), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-' || p_ep,
+  select app.push_subscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-' || p_ep,
     'p256dh', 'k', 'auth', 'a', 'portal', 'renter', 'device', 'Phone', 'auto', p_auto)) $$;
 create or replace function test.zrh2_push_answer(p_ep text, p_outcome text) returns jsonb language plpgsql as $$
 declare v uuid := gen_random_uuid();
@@ -105,7 +106,7 @@ begin
   return app.server_push_result(jsonb_build_object('results', jsonb_build_array(jsonb_build_object('id', v, 'outcome', p_outcome, 'error', 'zrh2 ' || p_outcome))));
 end $$;
 create or replace function test.zrh2_push_on(p_ep text) returns boolean language sql as $$
-  select exists (select 1 from push_subscriptions where endpoint = 'https://push.example.test/zrh2-' || p_ep and user_id = test.id('renter:zrh2_rita')) $$;
+  select exists (select 1 from push_subscriptions where endpoint = 'https://push.example.test/zrh2-' || p_ep and user_id = test.zrh2_uid()) $$;
 
 select test.zrh2_push('one');
 select test.zrh2_push('one');
@@ -121,12 +122,12 @@ select test.eq('alerts: a device the push service dropped is recorded as expired
   (select reason from push_lost where endpoint = 'https://push.example.test/zrh2-one' order by at desc, id desc limit 1), 'expired');
 select test.zrh2_push('one', true);
 select test.ok('alerts: the browser turns them back on by itself after the push service dropped it', test.zrh2_push_on('one'));
-select app.push_unsubscribe(test.id('renter:zrh2_rita'), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one'));
+select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one'));
 select test.ok('alerts: after the person''s own Turn off the browser does not turn them back on',
   coalesce((test.zrh2_push('one', true) ->> 'auto_refused')::boolean, false) and not test.zrh2_push_on('one'));
 select test.zrh2_push('one');
 select test.ok('alerts: the person turns them on again themselves', test.zrh2_push_on('one'));
-select app.push_unsubscribe(test.id('renter:zrh2_rita'), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one', 'signout', true));
+select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one', 'signout', true));
 select test.zrh2_push('one', true);
 select test.ok('alerts: signing out and in again on the same phone turns them back on by itself (5103)', test.zrh2_push_on('one'));
 delete from push_subscriptions where endpoint like 'https://push.example.test/zrh2-%';
