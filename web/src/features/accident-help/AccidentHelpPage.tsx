@@ -5,7 +5,7 @@ import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
 import { getSettings, siteUrl } from '@/lib/site';
-import { ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_INSURERS, CALL_SUB, FAQ, HUB_TITLE, STEPS, cityPath, insurerPath } from './content';
+import { ACCIDENT_BAND, ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_INSURERS, CALL_SUB, FAQ, HUB_TITLE, STEPS, cityPath, insurerPath } from './content';
 import '@/styles/seo.css';
 
 // The accident help pages (REQ-703): the hub, a page per city and a page per insurer share this body. The steps are
@@ -47,10 +47,10 @@ export async function AccidentHelpPage({ h1, lead, path, trail, crumbName }: { h
 export function AccidentBand({ phone, phoneDisplay }: { phone: string | null; phoneDisplay: string | null }) {
   return (
     <section className="accident-band" aria-label="Accident help" data-testid="accident-band">
-      <p className="accident-band__t"><strong>In an accident? Call us first.</strong> <span>{CALL_SUB}</span></p>
+      <p className="accident-band__t"><strong>{ACCIDENT_BAND.title}</strong> <span>{CALL_SUB}</span></p>
       <p className="accident-band__a">
         {phone && <a className="btn btn--primary" href={`tel:${phone}`}>Call {phoneDisplay || 'us'}</a>}
-        <Link prefetch={false} className="btn btn--ghost" href={ACCIDENT_HUB}>What to do after an accident</Link>
+        <Link prefetch={false} className="btn btn--ghost" href={ACCIDENT_HUB}>{ACCIDENT_BAND.link}</Link>
       </p>
     </section>
   );

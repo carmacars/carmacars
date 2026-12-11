@@ -3,6 +3,10 @@ import { Tabs } from 'expo-router';
 import { useApp } from '@/app-state';
 import { TAB_LABEL, tabsFor, type Tab } from '@/logic/roles';
 import { color, font } from '@/theme';
+import { SiteHeader } from '@/ui/site';
+
+// REQ-844: the public tabs wear the website's header (logo, search, Find a car, menu); the work tabs keep a titled bar.
+const PUBLIC: Tab[] = ['home', 'explore', 'more'];
 
 // One app for every role: the tabs are the parts this account holds (src/logic/roles.ts). A tab the account does not
 // hold is not there at all (href: null), and the database refuses its data anyway.
@@ -17,7 +21,7 @@ export default function TabsLayout() {
     <Tabs screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display },
       tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line }, tabBarLabelStyle: { fontSize: 12, fontFamily: font.semi } }}>
       {ALL.map((t) => (
-        <Tabs.Screen key={t} name={FILE[t]} options={{ title: t === 'home' ? 'CarmaCars' : TAB_LABEL[t], tabBarLabel: TAB_LABEL[t], href: mine.includes(t) ? undefined : null,
+        <Tabs.Screen key={t} name={FILE[t]} options={{ title: t === 'home' ? 'CarmaCars' : TAB_LABEL[t], tabBarLabel: TAB_LABEL[t], href: mine.includes(t) ? undefined : null, ...(PUBLIC.includes(t) ? { header: () => <SiteHeader /> } : {}),
           tabBarAccessibilityLabel: TAB_LABEL[t], tabBarIcon: ({ color: c }) => <Text style={{ color: c, fontSize: 20, lineHeight: 24 }} accessibilityElementsHidden importantForAccessibility="no">{GLYPH[t]}</Text> }} />
       ))}
     </Tabs>
