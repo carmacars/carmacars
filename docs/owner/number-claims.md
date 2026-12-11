@@ -15,7 +15,8 @@ Ask the release thread for a number; do not take "the next free one" yourself. C
 | 848 | car generations (rc3z0i) | 6300 |
 | 849 | which-car quiz | 6310-6319 block |
 | 850 | payment link text (kchrn4) | 6292 |
-| 851 | indexing sitemap focus (l3zqzn) | 6330-6339 block if needed |
+| 851 | indexing sitemap focus (l3zqzn) | none |
+| 853 | track which cars to buy next (PR 21) | 6330-6339 |
 | 852 | instant booking for verified profiles (wv80b0) | 6320-6329 block |
 
-Next free: REQ-853, migration 6340.
+Next free: REQ-854, migration 6340.
