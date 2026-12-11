@@ -227,7 +227,7 @@ export function SecondaryForm({ number, initial }: { number: string; initial: Bo
 }
 
 // ---------------------------------------------------------------- Complete your details (the agreement's blanks)
-export function DetailsForm({ number, d, onDone }: { number: string; d: DetailsView; onDone: () => void }) {
+export function DetailsForm({ number, d, onDone, then }: { number: string; d: DetailsView; onDone: () => void; then?: 'sign' | 'pay' }) {
   const { api } = useApp();
   const a = useAct();
   const fields = detailFields(d.missing);
@@ -247,7 +247,7 @@ export function DetailsForm({ number, d, onDone }: { number: string; d: DetailsV
   };
   return (
     <View testID="complete-details">
-      <P>{`Your rental agreement needs ${n ? 'this' : 'these'} before you sign or pay. Add ${n ? 'it' : 'them'} once; the agreement then shows ${n ? 'it' : 'them'}.`}</P>
+      <P>{`Your rental agreement needs ${n ? 'this' : 'these'} before you ${then ?? 'sign or pay'}. Add ${n ? 'it' : 'them'} once; the agreement then shows ${n ? 'it' : 'them'}.`}</P>
       {Object.keys(d.known).length ? <Small style={{ marginBottom: space.sm }} >We filled in what you gave us last time. Check it is still right, then save.</Small> : null}
       {fields.map((f) => {
         if (f.input === 'address') return <AddressFields key={f.name} idp="pt-cd" value={v as unknown as AddressValue} onChange={(p) => setV((x) => ({ ...x, ...p }))} streetLabel="Home address" lookupLabel="Find your home address"

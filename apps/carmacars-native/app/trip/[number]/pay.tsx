@@ -4,7 +4,9 @@ import { useAct, useApp } from '@/app-state';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
-import { PriceLines, Section, StepHead, useGo } from '@/ui/renter/parts';
+import { ChecklistProgress, Dl, PriceLines, Section, StepHead, Tick, Vh, useGo } from '@/ui/renter/parts';
+import { DetailsForm } from '@/ui/renter/booking';
+import { RenterTop } from '@/ui/account/top';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { GiftBox } from '@/ui/renter/gift';
@@ -40,19 +42,21 @@ export default function Pay() {
 
   return (
     <Screen testID="pay" onRefresh={again} refreshing={v.refreshing}>
-      <Stack.Screen options={{ title: c.kicker }} />
-      <StepHead kicker={c.kicker} title={c.title} meta={`Booking ${c.number}`} />
+      <Stack.Screen options={{ title: `Booking ${c.number}` }} />
+      <RenterTop />
+      <StepHead kicker={c.kicker} title={c.title} meta={c.head.meta} photo={c.head.photo} />
       {c.words ? (
         <Appear><View style={st.left} testID="sign-pay-left">
           <Text style={type.h3}>{c.words.title}</Text>
           <P style={{ marginTop: space.xs }}>{c.words.left}</P>
+          {many ? <ChecklistProgress done={c.steps.filter((x) => x.state === 'done').length} total={c.steps.length} label="Sign and pay" testID="sign-pay-progress" /> : null}
           {many ? <View testID="sign-pay-steps" accessibilityLabel="Steps">
             {c.steps.map((x, i) => (
               <Row key={x.label} style={{ paddingVertical: 4 }}>
                 <View style={[st.dot, x.state === 'done' && { backgroundColor: color.ok, borderColor: color.ok }, x.state === 'now' && { borderColor: color.red }]}>
-                  <Text style={[type.label, { color: x.state === 'done' ? color.white : x.state === 'now' ? color.red : color.muted }]}>{x.state === 'done' ? '✓' : i + 1}</Text>
+                  {x.state === 'done' ? <Tick /> : <Text style={[type.label, { color: x.state === 'now' ? color.red : color.muted }]}>{i + 1}</Text>}
                 </View>
-                <Text style={[type.body, { color: x.state === 'next' ? color.muted : color.ink, fontFamily: x.state === 'now' ? font.semi : undefined, flexShrink: 1 }]}>{x.label}</Text>
+                <Text style={[type.body, { color: x.state === 'next' ? color.muted : color.ink, fontFamily: x.state === 'now' ? font.semi : undefined, flexShrink: 1 }]}>{x.label}{x.state === 'done' ? <Vh> (done)</Vh> : null}</Text>
               </Row>
             ))}
           </View> : null}
@@ -76,10 +80,12 @@ export default function Pay() {
         </Section>
       ) : (
         <Section next testID="sign-pay-sign">
-          <P>Read your rental agreement and sign it here. {c.no_pay ? '' : `Then pay ${c.due} below.`}</P>
-          <Small style={{ marginBottom: space.md }}>Car, dates or price not right? Message us from your booking before you sign.</Small>
-          <Button label={c.no_pay ? 'Sign the agreement' : `Sign, then pay ${c.due} below`} onPress={() => router.push(`/trip/${number}/sign` as never)} testID="sign-open" />
-          <Button label="Message us from your booking" variant="ghost" onPress={() => router.push(`/trip/${number}/chat` as never)} />
+          {c.summary ? <View testID="sign-summary" accessibilityLabel="Summary"><Dl rows={c.summary} /></View> : null}
+          <Small style={{ marginVertical: space.sm }}>Car, dates or price not right? <Text style={{ color: color.red, textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push(`/trip/${number}` as never)}>Message us from your booking</Text> before you sign.</Small>
+          {c.details ? (<View testID="complete-details-box">
+            <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.xs }]}>Complete your details</Text>
+            <DetailsForm number={number} d={c.details} then="sign" onDone={again} />
+          </View>) : <Button label={c.sign?.button ?? (c.no_pay ? 'Sign the agreement' : `Sign, then pay ${c.due} below`)} onPress={() => router.push(`/trip/${number}/sign` as never)} testID="sign-open" />}
         </Section>
       )}
 

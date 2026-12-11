@@ -84,6 +84,20 @@ export function StepHead({ kicker, title, meta, photo }: { kicker?: string; titl
   );
 }
 
+/** The site's ChecklistProgress (features/motion/Progress.tsx): the bar filling to done of total, then "n of m done". */
+export function ChecklistProgress({ done, total, label, testID }: { done: number; total: number; label: string; testID?: string }) {
+  if (total <= 0) return null;
+  const p = Math.max(0, Math.min(1, done / total));
+  return (
+    <View testID={testID} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: total, now: done, text: `${done} of ${total} done` }} style={{ marginVertical: space.sm }}>
+      <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden' }}>
+        <Appear><View style={{ width: `${Math.round(p * 100)}%`, height: 8, backgroundColor: done >= total ? color.ok : color.red }} /></Appear>
+      </View>
+      <Small style={{ marginTop: space.xs }}>{done >= total ? 'All done' : `${done} of ${total} done`}</Small>
+    </View>
+  );
+}
+
 export const Section = ({ title, children, aside, testID, next }: { title?: string; children: ReactNode; aside?: ReactNode; testID?: string; next?: boolean }) => (
   <Appear><Card testID={testID} style={next ? { borderColor: color.red, borderWidth: 1.5 } : undefined}>
     {title || aside ? <Row style={{ justifyContent: 'space-between', marginBottom: space.sm, alignItems: 'flex-start' }}>{title ? <Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>{title}</Text> : <View />}{aside}</Row> : null}

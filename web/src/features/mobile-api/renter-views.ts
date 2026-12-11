@@ -145,6 +145,8 @@ export interface CheckoutView {
   gift: GiftState | null; deposit_cents: number; debit_fee: string | null;
   /** the signing part's words (the site's checkout #sign): the summary strip, the charge note, the button and the countersign line */
   sign: { rows: Array<[string, string]>; charge_note: string | null; button: string; countersign: string; companion: string | null } | null;
+  /** the site's StepHeader; the sign step's summary strip; "Complete your details" while a blank stops the signature */
+  head: VerifyView['head']; summary: Array<[string, string]> | null; details: DetailsView | null;
 }
 export interface GiftState {
   due_cents: number; applied_cents: number; card_due_cents: number; has_saved_card: boolean; min_card_cents: number; room_cents: number;
