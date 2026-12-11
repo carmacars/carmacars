@@ -8238,3 +8238,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Would this $200 of api credits suffice for the websites AI usage?"
 - Rule: owned by Switch site AI to a paid API.
 - Done when: estimate stated.
+
+## REQ-979 Photo carousels loop round (Dec 11 2026)
+- Status: built
+- Asked: Dec 11 2026 18:59 UTC
+- Owner: "Photos should cycle back to the beginning once you swipe on the last photo."
+- Rule: every photo carousel, swipe, arrow keys and buttons, goes from the last photo to the first and from the first to the last, on the website and in the phone app, from one rule each (web/src/lib/carousel-loop.ts, apps/carmacars-native/src/ui/loopPaging.ts). Number taken from the unassigned range after 978: the deploy thread confirms it.
+- Done when: a swipe on the last photo of a car card, the car page gallery and the full-screen viewer (web and app) shows the first photo, and a swipe right on the first shows the last; the Next and Previous buttons and the arrow keys wrap too.
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/lib/carousel-loop.ts, card-photos.ts (phone swipe), card-photos-model.ts stepIndex (arrow keys), features/car/Gallery.tsx; apps/carmacars-native app/car/[slug].tsx, src/ui/book/CarCard.tsx. App not type-checked locally (no app dependencies installed); needs a store build.
+- Test: GAP (UI behaviour, no mandatory test)

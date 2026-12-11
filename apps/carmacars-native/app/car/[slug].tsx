@@ -13,6 +13,7 @@ import { CarCard } from '@/ui/book/CarCard';
 import { rememberCar } from '@/ui/book/lists';
 import { img } from '@/ui/book/img';
 import { PageBlocks } from '@/ui/page';
+import { onLoopDrag } from '@/ui/loopPaging';
 import { usePhoneGate } from '@/ui/book/Gate';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
 
@@ -57,6 +58,7 @@ export default function CarScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const tops = useRef<Record<string, number>>({});
   const gallery = useRef<FlatList>(null);
+  const fullList = useRef<FlatList>(null);
   const width = Dimensions.get('window').width;
 
   const gate = usePhoneGate(page.data?.gate);
@@ -126,7 +128,7 @@ export default function CarScreen() {
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
           {photos.length ? (
             <View>
-              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe}
+              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}
                 accessibilityLabel={`${w.name} photos`}
                 renderItem={({ item, index }) => (
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
@@ -299,7 +301,7 @@ export default function CarScreen() {
 
       <Modal visible={full !== null} animationType="fade" onRequestClose={() => setFull(null)} supportedOrientations={['portrait', 'landscape']}>
         <View style={{ flex: 1, backgroundColor: color.black, justifyContent: 'center' }}>
-          <FlatList data={photos} horizontal pagingEnabled initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
+          <FlatList ref={fullList} data={photos} horizontal pagingEnabled onScrollEndDrag={onLoopDrag(photos.length, (i) => fullList.current?.scrollToIndex({ index: i }))} initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
             showsHorizontalScrollIndicator={false} renderItem={({ item, index }) => <Image source={{ uri: img(item.url) }} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`} />} />
           <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Text style={[s.icon, { color: color.white }]}>×</Text></Pressable>
         </View>
