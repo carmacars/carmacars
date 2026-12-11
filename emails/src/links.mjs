@@ -66,6 +66,7 @@ export const PATHS = {
   owner_statement: '/owner/statements/{{statement_number}}',
   owner_claim: '/owner/claims/{{incident_number}}',
   owner_cosign: '/sign/owner/{{token}}',
+  owner_partner: '/owner/partner',
   owner_rewards: '/owner/rewards',
   owner_vehicles: '/owner/vehicles',
 
