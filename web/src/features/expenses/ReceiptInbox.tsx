@@ -11,7 +11,7 @@ export function ReceiptInbox({ rows, base }: { rows: ReceiptInboxRow[]; base: '/
   return (
     <section className="pt-card ad-card stack" aria-labelledby="rin-h" data-testid="receipt-inbox">
       <h2 className="d4" id="rin-h">Receipts sent in ({rows.length})</h2>
-      <p className="small muted">Forward a receipt photo from your own email to receipts@in.carmacars.ca (under 1 MB: choose a smaller size when the phone asks), or send it by text or WhatsApp to the CarmaCars number. It waits here until it is logged.</p>
+      <p className="small muted">Forward a receipt photo from your own email to receipts@in.carmacars.ca (photos up to 25 MB in all), or send it by text or WhatsApp to the CarmaCars number. It waits here until it is logged.</p>
       {rows.length > 0 && <Table<ReceiptInboxRow> testId="receipt-inbox-rows" rows={rows} cols={[
         { key: 'received_at', label: 'Sent', render: (r) => d(r.received_at) },
         { key: 'person', label: 'From', render: (r) => (r.mine ? 'You' : r.person) },
