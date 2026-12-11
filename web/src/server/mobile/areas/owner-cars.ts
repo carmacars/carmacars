@@ -266,7 +266,13 @@ async function vehiclePage(c: C) {
     fleetCar ? Promise.resolve(null) : (rpc('server_owner_car_terms', { p_by: user.id }, SR).catch(() => null) as Promise<unknown>),
     rpc('server_owner_handoffs' as never, { p_by: user.id, p_vehicle: id } as never, { ...SR, skipViewAs: true }).catch(() => null) as Promise<unknown>,
     // the site shows Listing photos (StartListing) only while no listing capture is open
-    listable ? door<{ open: boolean } | null>(user.id, 'ops_read', 'listing_current', { vehicle: id }).catch(() => null) : Promise.resolve(null)]);
+    listable ? door<{ intake_id: string; open: boolean } | null>(user.id, 'ops_read', 'listing_current', { vehicle: id }).catch(() => null) : Promise.resolve(null)]);
+  // while a listing is open the site draws its steps and the photo capture (ListingSteps, ListingCapture) in its place
+  const [cap, prog, lsteps] = current?.open
+    ? await Promise.all([door<{ intake_id: string }>(user.id, 'ops_read', 'listing_capture', { intake: current.intake_id }).catch(() => null),
+      door<Record<string, unknown>>(user.id, 'ops_read', 'listing_progress', { intake: current.intake_id }).catch(() => null),
+      door<unknown>(user.id, 'ops_read', 'listing_steps', { intake: current.intake_id }).catch(() => null)])
+    : [null, null, null];
   const events = (loc as OwnerLoc | null)?.tracker ? await door<{ days: number; events: OwnerEvent[] }>(user.id, 'ops_read', 'owner_tracker_events', { vehicle: id }).catch(() => null) : null;
   const terms: ExitTerms = leaving?.terms ?? { exit_notice_months: 2, free_retransfer_months: 6, buyout_premium_bps: 1000 };
   const exit = home.exits.find((x) => x.vehicle_id === id && x.status === 'notice');
@@ -296,6 +302,7 @@ async function vehiclePage(c: C) {
         { kind: 'owner_insurance_proof', title: UPLOAD_TEXT.owner_insurance_proof!.title, hint: UPLOAD_TEXT.owner_insurance_proof!.hint, done: false }] : [])] : null,
     estimate: v.checklist && v.status === 'onboarding' && !track && v.estimate_cents !== null && !home.fleet_supplier ? VEHICLE.estimate(money(v.estimate_cents)) : null,
     listing: listable && !current?.open ? (v.listing_path ? VEHICLE.listingOn : VEHICLE.listingNew) : null,
+    capture: cap ? { cap, steps: lsteps ?? null, progress: prog?.[cap.intake_id] ?? null } : null,
     months: live.key !== 'onboarding' ? monthsView(view.months) : null,
     coming: upcoming(bookings, new Date(), 5).map((b) => comingView(b, b.booking_number ?? 'Unavailable', true)),
     handoffs: ho.length ? ho.map((h) => ({ title: `${h.kind === 'pickup_from_owner' ? 'Pickup from owner' : 'Return to owner'} ${when(h.at)}${h.odometer_km != null ? ` · ${h.odometer_km.toLocaleString('en-CA')} km` : ''}${h.recorded_by_name ? ` · by ${h.recorded_by_name}` : ''}`, notes: h.notes, photos: h.photos.length })) : null,

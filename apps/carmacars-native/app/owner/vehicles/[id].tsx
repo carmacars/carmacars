@@ -7,6 +7,7 @@ import { color, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Empty, Failed, Field, H1, H2, Notice, Pair, Row, Screen, Small, Busy } from '@/ui/kit';
 // build once (REQ-791): the same Start a listing button the staff screens draw (web features/listing/StartListing.tsx)
 import { StartListing } from '@/ui/clients/ssales/StartListing';
+import { ListingCapture, ListingSteps } from '@/ui/clients/cars/listing';
 import { as, ChecklistCard, ComingList, EXIT, InvoiceRows, Kicker, LimitsForm, LinkText, MonthsChart, OwnBookingForm, Photo, PillBadge, StagesCard, UploadTiles, useGo, VEHICLE, type OwnerVehiclePage } from '@/ui/owner-cars';
 
 // One car (/owner/vehicles/[id], web app/owner/vehicles/[id]/page.tsx): its steps and documents, its months and
@@ -102,6 +103,8 @@ export default function OwnerVehicle() {
           {v.listingPath ? <LinkText label={VEHICLE.seeListing} onPress={() => go(v.listingPath!)} /> : null}
         </Card>
       ) : null}
+      {v.capture?.steps ? <ListingSteps p={{ initial: v.capture.steps as never, progress: v.capture.progress as never, refresh: [`/owner/vehicles/${v.vehicle_id}`] }} ctx={{ open, reload: p.reload, path: `/owner/vehicles/${v.vehicle_id}` }} /> : null}
+      {v.capture ? <ListingCapture p={{ initial: v.capture.cap as never, refresh: [`/owner/vehicles/${v.vehicle_id}`] }} ctx={{ open, reload: p.reload, path: `/owner/vehicles/${v.vehicle_id}` }} /> : null}
 
       {v.months ? <View style={{ marginTop: space.lg }}><MonthsChart months={v.months} only={v.vehicle_id} money={(c) => money(c)} /></View> : null}
       {v.coming.length ? <><H2>{VEHICLE.comingUp}</H2><ComingList rows={v.coming} testID="owner-car-coming" /></> : null}

@@ -70,7 +70,10 @@ export interface UploadTile { kind: string; title: string; hint: string; done: b
 export interface OwnerVehiclePage {
   vehicle_id: string; name: string; photo: PhotoView | null; pill: Pill; kicker: string; badge: string;
   plateStep: boolean; stages: StagesView | null; onboarding: ChecklistView | null; uploads: UploadTile[] | null; photos: UploadTile[] | null; estimate: string | null;
-  listing: string | null; months: MonthView[] | null; coming: ComingView[];
+  listing: string | null;
+  /** the open listing (web ListingSteps and ListingCapture props), drawn by the shared counterparts */
+  capture: { cap: unknown; steps: unknown; progress: unknown } | null;
+  months: MonthView[] | null; coming: ComingView[];
   handoffs: Array<{ title: string; notes: string | null; photos: number }> | null;
   location: { line: string; at: string | null; map: string | null; trips: string[]; tripsTitle: string | null; note: string | null } | null;
   tracker: string[] | null; trackerNote: string | null;
