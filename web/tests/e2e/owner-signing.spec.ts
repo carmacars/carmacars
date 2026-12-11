@@ -255,6 +255,8 @@ test('an owner signs a government form on /owner/sign/forms (Dec 11: the page fa
       ${sql.json([{ name: 'vin_box', type: 'text', label: 'Vehicle Identification Number', max_length: 17 }, { name: 'name_box', type: 'text', label: 'Name' }])},
       ${sql.json({ vin_box: { source: 'vehicle.vin', transform: 'upper', required: true }, name_box: { source: 'owner.legal_name', transform: 'upper' } })},
       true, ${admin.id}, now(), true, ${admin.id}, ${admin.id}, now())`;
+  // the registry forms name our own RIN: a fictional one when the local stack has none
+  await sql`update program_settings set company_rin = coalesce(company_rin, 'TESTRIN0001')`;
   await sql`update vehicles set body_type = 'Sedan' where id = ${vehicleId}`;
   await sql`update vehicle_onboardings set government_forms = array[${code}] where vehicle_id = ${vehicleId}`;
   await sql`select app.fill_government_form(${vehicleId}, ${code}, null)`;
@@ -272,9 +274,11 @@ test('an owner signs a government form on /owner/sign/forms (Dec 11: the page fa
   await shot(op, 'gov-forms');
   await strongSign(op, op.getByTestId('gov-form-sign-form'), 'sms');
   await op.getByTestId('package-sign').click();
-  await expect(op.getByTestId('package-signed')).toContainText('Signed the form', { timeout: 30_000 });
-  const [sig] = await sql`select count(*)::int n from government_form_signatures where vehicle_id = ${vehicleId} and form_code = ${code}`;
-  expect(sig!.n, 'one signature recorded beside the form').toBe(1);
+  // the success message shows, then the page goes on to Documents (result.next)
+  await expect.poll(async () => (await sql`select count(*)::int n from government_form_signatures where vehicle_id = ${vehicleId} and form_code = ${code}`)[0]!.n,
+    { timeout: 30_000, message: 'one signature recorded beside the form' }).toBe(1);
+  await op.goto(`/owner/sign/forms/${vehicleId}`, { waitUntil: 'networkidle' });
+  await expect(op.getByTestId('gov-form-all-signed')).toBeVisible();
   expect(errors.filter((e) => /Functions cannot be passed|Application error|digest/i.test(e))).toEqual([]);
   await op.context().close();
   await sql.end();
