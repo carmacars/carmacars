@@ -27,7 +27,14 @@ import type { BookingSummary, MyBooking } from '@/features/portal/types';
 import type { Photo, SiteSettings } from '@/lib/types';
 import type { TipOptions } from '@/features/money/tips';
 import type { RequestNote } from '@/server/actions/portal';
-import type { BookingView, Hero, HomeView, NextActionView, Price, StatusView, TodoView, TrackView, TripRow } from '@/features/mobile-api/renter-views';
+import type { AddonBox, BookingView, DetailsView, Hero, HomeView, LoyaltyView, NextActionView, Price, ProtectionView, StatusView, TodoView, TrackView, TripRow } from '@/features/mobile-api/renter-views';
+import { TITLE, changeText, label, planText, whatHappens, type ProtectionOptions } from '@/features/protection/model';
+import { addonNotes, addonPrice, selectable } from '@/features/addons/model';
+import { ladderView, type RewardsState } from '@/features/rewards/types';
+import { stampsOf } from '@/features/loyalty/stamps';
+import type { SavedDiscount } from '@/features/rewards/discounts';
+import type { CardList } from '@/features/coverage/cards';
+import { bookingDriverLinks } from '@/server/portal/driver-links';
 import { myBookings, myTripPhotos, reviewState } from '@/server/portal/data';
 import { renterCheckin } from '@/server/checkins';
 import { renterDetails } from '@/server/portal/renter-details';
@@ -74,10 +81,10 @@ function nextOf(a: ReturnType<typeof nextAction>): NextActionView {
   return { kicker: a.kicker, headline: a.headline, detail: a.detail, urgent: a.urgent, actions: a.actions.map((x) => ({ key: x.key, label: x.label, href: x.href, primary: x.primary })),
     deadline: a.deadline ? { label: a.deadline.label, at: a.deadline.at, late: a.deadline.late, soon: a.deadline.soon } : null };
 }
-function trackOf(b: MyBooking, licMissing: boolean, detailsMissing: string[] = []): TrackView {
+function trackOf(b: MyBooking, licMissing: boolean, details: DetailsView | null = null): TrackView {
   const t = stages(progress(b), b.status);
   return { summary: stageSummary(t).text, stages: stageMilestones(t).map((m) => ({ key: m.key, label: m.label, state: m.state, hint: m.hint, href: m.href, yours: m.yours })),
-    todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)), details_missing: detailsMissing };
+    todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)), details };
 }
 export function priceOf(lines: Parameters<typeof priceLabel>[0][], hst: number, total: number, totalLabel: string, insurer: number | null | undefined, deposit: number | null): Price {
   return { lines: lines.map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
@@ -107,6 +114,9 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
   const others = [...current, ...upcoming].filter((b) => b.id !== nearest?.id);
   const checkin = full && ['confirmed', 'on_rent'].includes(full.status) ? await renterCheckin(user.id, full.booking_number) : null;
   const phone = settings?.phone_display ?? settings?.phone ?? null;
+  // the loyalty card and the saved discounts under the trips (r40 2423, queue 240)
+  const [loyalty, codes] = await Promise.all([loyaltyOf(user.id, list.filter((b) => b.status === 'closed' && b.booking_type !== 'owner').length),
+    rpc('server_my_discounts' as never, { p_user: user.id } as never, SR).then((x) => (x ?? []) as unknown as SavedDiscount[]).catch(() => [] as SavedDiscount[])]);
   const row = (b: BookingSummary, isPast: boolean): TripRow => {
     const clock = tripClock(b);
     return { number: b.booking_number, car: carTitle(b), status: statusOf(b), meta: !isPast && clock ? clock.label : `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`,
@@ -129,7 +139,8 @@ export async function homeView(user: SessionUser): Promise<HomeView> {
     others: others.map((b) => row(b, false)), past: past.map((b) => row(b, true)), past_folded: current.length + upcoming.length > 0,
     driver_trips: (links?.driver_trips ?? []).map((d) => ({ number: d.booking_number, car: d.vehicle_name, dates: `${when(d.pickup_at)} to ${when(d.return_at)} · booking ${d.booking_number}`,
       note: d.accepted ? 'You accepted the agreement.' : 'Use the link in your email from CarmaCars to accept the agreement before pickup.' })),
-    linked: links && links.new.length ? { bookings: links.new.filter((l) => l.kind === 'booking').map((l) => l.booking_number ?? ''), drivers: links.new.filter((l) => l.kind === 'driver').length } : null
+    linked: links && links.new.length ? { bookings: links.new.filter((l) => l.kind === 'booking').map((l) => l.booking_number ?? ''), drivers: links.new.filter((l) => l.kind === 'driver').length } : null,
+    loyalty, discounts: codes
   };
 }
 
@@ -155,6 +166,12 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const second = b.booking_type !== 'owner' && !open(['closed', 'cancelled', 'declined', 'expired'])
     ? await rpc('server_secondary_contact', { p_by: user.id, p_booking: b.id }, SR).then((x) => x as unknown as { profile: { name: string; relationship: string } | null; booking: { name: string; relationship: string } | null }).catch(() => null) : null;
   const rideshareOpen = b.booking_type !== 'owner' && open(['pending_payment', 'confirmed', 'on_rent']);
+  // r41 (2540, 2541): Change my protection, once the offer is approved and until the return
+  const protection = b.booking_type !== 'owner' && open(['pending_payment', 'confirmed', 'on_rent'])
+    ? await rpc('renter_protection_options' as never, { p_booking: b.id, p_by: user.id } as never, SR).then((x) => x as unknown as ProtectionOptions).catch(() => null) : null;
+  const protectionCards = protection && protection.option !== 4 ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? [])
+    .filter((c) => c.is_active && c.coverage !== 'none').map((c) => ({ id: c.id, label: `${c.issuer} ${c.card}` })) : [];
+  const links = b.agreement && b.drivers.some((d) => d.role === 'additional') ? await bookingDriverLinks(b.id, user.id) : [];
   const readingCharges = (report?.charges ?? []).filter((c) => READING_CHARGE_KEYS.has(c.key) && c.amount_cents !== 0);
   const laterLines = new Set((addons?.items ?? []).filter((a) => a.after_booking).map((a) => a.line_item_id).filter(Boolean));
   const step = nextStep(b);
@@ -223,7 +240,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     next: nextOf(act), wallet: { apple: live && walletReady(), google: live && googleWalletReady() }, phone: phone ? { display: phone, tel: tel ?? phone } : null,
     pickup_countdown: countdownOn ? { on: b.status === 'confirmed', until: b.pickup_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true),
       calendar: { car: `${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`, pickup: b.pickup_at, ret: b.return_at, place: placeText(b.pickup_place ?? addr, b.pickup_method, true) } } : null,
-    track: !closedish ? trackOf(b, (licMissing?.length ?? 0) > 0, rd.missing.map(String)) : null, still_needed: stillNeeded,
+    track: !closedish ? trackOf(b, (licMissing?.length ?? 0) > 0, rd.missing.length ? { missing: rd.missing, known: rd.known } : null) : null, still_needed: stillNeeded,
     request_notice: b.status === 'requested', checkin: checkin?.on ? nextLine(checkin) : null,
     etransfer: showEtDep ? etDep : null,
     deposit_owed: depOwed?.pending && !showEtDep ? money(Number(depOwed.amount_cents ?? b.deposit_cents ?? 0), { cents: true }) : null,
@@ -244,7 +261,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
       line: `${d.identity_verified_on ? 'Verified' : 'Not verified yet'}${d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}` })),
     changes: b.change_requests.map((c) => ({ id: c.id, status: c.status, text: `${CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}${c.decline_reason ? `. ${c.decline_reason}` : ''}` })),
     extensions: b.extensions.map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
-    more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}).` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
+    more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
     messages: thread.length,
     documents: [...b.documents.filter((d) => !d.purged).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
@@ -253,6 +270,63 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
       price_title: b.status === 'requested' ? 'Estimated price (not final)' : 'Price details', price_open: open(['offered', 'pending_payment', 'requested']),
       price: priceOf(b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id)), b.hst_at_booking_cents, b.renter_due_at_booking_cents,
         b.link_due ? 'Due now' : open(['confirmed', 'on_rent', 'returned', 'closed']) ? 'Paid at booking' : 'Due at booking', b.insurer_pays_cents, b.deposit_cents),
-      receipts }
+      receipts },
+    id: b.id,
+    moments: {
+      paid: b.status === 'confirmed' ? `Your card was charged ${c$(card?.amount_cents ?? b.renter_due_at_booking_cents)} and the car is reserved for you. Your signed agreement and receipt are below.` : null,
+      paid_live: b.status === 'on_rent' && b.added_live && !b.link_due ? `Your card was charged ${c$(b.renter_due_at_booking_cents)} for your rental. Your signed agreement and receipt are below.` : null,
+      confirmed: b.status === 'confirmed', done: b.status === 'closed' && b.booking_type !== 'owner',
+      vault: b.payments.some((p) => p.purpose === 'deposit' && p.kind === 'release' && p.status === 'succeeded'), push: b.status === 'confirmed' },
+    protection: protection ? protectionOf(protection, protectionCards) : null,
+    addon_box: addons && (addons.items.length > 0 || addons.can_add) ? addonBoxOf(addons) : null,
+    driver_links: b.drivers.flatMap((d) => {
+      const l = links.find((x) => x.booking_driver_id === d.id && !x.signed_at);
+      return l && !d.accepted_at ? [{ driver_id: d.id, signer_id: l.signer_id, name: d.full_name, url: l.url, expired: l.expired, expires: when(l.expires_at), sent: l.sent_at ? `Last emailed ${when(l.sent_at)}.` : null }] : [];
+    }),
+    secondary: second ? (second.booking ?? second.profile) as BookingView['secondary'] : null,
+    accident_report: accident && cov ? { on: b.status === 'on_rent', phone: phone ?? null } : null
   };
+}
+
+const PR_STATUS: Record<string, string> = { pending: 'Waiting for our review', approved: 'Approved', declined: 'Not approved', withdrawn: 'Withdrawn', superseded: 'Replaced by a later change' };
+const fmt = (c: number | null | undefined) => c$(Number(c ?? 0));
+/** MyProtection's words (features/protection/MyProtection.tsx), each option's line and preview from the site's model. */
+function protectionOf(x: ProtectionOptions, cards: Array<{ id: string; label: string }>): ProtectionView {
+  const req = x.request && x.request.status !== 'superseded' ? x.request : null;
+  return {
+    now: label(x.option_label), may: x.may, why_not: x.why_not,
+    request: req ? { status: req.status, title: `Change to ${req.to_label}: ${PR_STATUS[req.status] ?? req.status}`,
+      text: req.status === 'pending' ? 'Our team checks your proof, usually within 2 hours. The Protection Plan stays until then.' : req.decision_note ?? '',
+      tone: req.status === 'declined' ? 'bad' : req.status === 'pending' ? 'warn' : 'ok' } : null,
+    waiting: req?.status === 'pending',
+    options: x.options.map((o) => ({ option: o.option, title: TITLE[o.option], change: changeText(o), disabled: o.current || !o.available, review: o.applies === 'review', change_cents: o.change_cents ?? 0,
+      body: `${o.option === 3 && x.plan_cents !== null ? `${planText(x)}. ` : ''}You provide: ${o.needs.replace(/the renter's/g, 'your').replace(/the renter/g, 'you')}.${!o.current && o.problem ? ` ${o.problem}.` : ''}`,
+      preview: `${whatHappens(o, x)} New total ${fmt(o.new_total_cents)}.` })),
+    card: x.card?.id ?? '', cards
+  };
+}
+/** PortalAddons' list and its Add form; the options as the booking form's list reads them (handlers-book.ts book.addons). */
+function addonBoxOf(a: MyAddons): AddonBox {
+  return {
+    items: a.items.map((x) => ({ id: x.id, name: `${x.quantity > 1 ? `${x.quantity} x ` : ''}${x.name}${x.hours ? `, ${+x.hours} hours` : ''}`,
+      note: x.status === 'pending' ? ' · waiting for our confirmation' : x.after_booking && !x.paid ? ' · to pay' : '', amount: x.amount_cents !== null ? c$((x.amount_cents ?? 0) + (x.hst_cents ?? 0)) : '' })),
+    can_add: a.can_add && a.options.length > 0, until: when(a.add_until), cutoff_hours: a.cutoff_hours, card_last4: a.card?.last4 ?? null,
+    pay_due: a.items.some((x) => x.after_booking && !x.paid && x.status === 'confirmed'),
+    options: a.options.map((o) => ({ code: o.code, name: o.name, description: o.description, photo: o.photo_path ? photoUrl(o.photo_path) : null, price: addonPrice(o), notes: addonNotes(o).join(' · '),
+      can: selectable(o), max: o.max_per_booking, available: o.available, per_hour: o.pricing_unit === 'per_hour', min_hours: o.min_hours, hst: !!o.hst_applies, confirm: !!o.needs_confirmation }))
+  };
+}
+
+const day = (d: string) => new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(d));
+/** The loyalty card (features/loyalty/LoyaltyCard.tsx): null when Rewards are paused or the renter has none yet. */
+export async function loyaltyOf(userId: string, trips: number): Promise<LoyaltyView | null> {
+  const r = await rpc('my_rewards', {}, { role: 'authenticated', userId }).then((x) => x as unknown as RewardsState).catch(() => null);
+  if (!r?.enabled || !r.renter) return null;
+  const lv = r.ladder ? ladderView(r.ladder) : null;
+  const next = r.occasions?.holidays?.[0] ?? null;
+  const pct = r.occasions?.holiday_pct ?? null;
+  const st = stampsOf(trips);
+  return { tier: `${r.tier.name} member`, points: r.balance.toLocaleString('en-CA'), ladder: lv ? { progress: lv.progress, line: lv.line } : null, stamps: { on: st.onCard, of: st.of, line: st.line },
+    wallet: { apple: walletReady(), google: googleWalletReady() },
+    season: next ? `${next.name} weekend, ${day(next.from)} to ${day(next.to)}: ${pct ? `${pct} off when you book direct.` : 'book direct and earn points.'}` : null, referral_url: r.referral_url };
 }

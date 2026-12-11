@@ -18,6 +18,8 @@ export function renterTarget(path: string, full: string, hash: string): string |
   const n = m[1]!.toUpperCase();
   const sub = m[2];
   const ask = /[?&]ask=([a-z]+)/.exec(full)?.[1];
-  if (!sub) return hash === 'messages' || ask ? `/trip/${n}/chat${ask ? `?ask=${ask}` : ''}` : `/trip/${n}`;
+  // the panels after a payment or a change answered (?paid=1, ?changed=1, ?declined=1)
+  const done = /[?&](paid|changed|declined)=1/.exec(full)?.[1];
+  if (!sub) return hash === 'messages' || ask ? `/trip/${n}/chat${ask ? `?ask=${ask}` : ''}` : `/trip/${n}${done ? `?${done}=1` : ''}`;
   return SUBS[sub] ? `/trip/${n}/${SUBS[sub]}` : null;
 }
