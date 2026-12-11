@@ -1,6 +1,8 @@
 import 'server-only';
 import { pdfLines } from '@/features/tolls/pdf-lines';
 import type { PortalFn } from './fns';
+import { currentUser } from '@/server/portal/data';
+import { rolesOf } from '@/server/door';
 import { uploadAdminDocument } from '@/server/actions/admin-portal';
 import { financeFeedSync } from '@/server/actions/finance';
 import { payIdentityReveal, spendDo } from '@/server/actions/field-work';
@@ -39,7 +41,15 @@ const fetchFile = async (p: Record<string, unknown>) => {
 };
 
 // 2) PDF text, as the website reads it in the browser: the same pdfLines (features/tolls/pdf-lines.ts) on the server's pdf.js. A page with no text (a scan) comes back as its embedded JPEG, which the app sends to the vision model.
+// Staff only: the website reads these PDFs in a staff page, so the app's step answers no one else.
+export async function isStaff(): Promise<boolean> {
+  const u = await currentUser();
+  if (!u) return false;
+  const r = await rolesOf(u.id);
+  return Boolean(r.admin || r.va || r.field || r.staff);
+}
 const pdfRead = async (p: Record<string, unknown>) => {
+  if (!(await isStaff())) return { ok: false, code: 'forbidden', message: 'Only staff can read this file.' };
   const f = p.file as { b64: string };
   const bytes = new Uint8Array(Buffer.from(f.b64, 'base64'));
   const maxPages = Math.max(1, Math.min(40, Number(p.maxPages) || 40));

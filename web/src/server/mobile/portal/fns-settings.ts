@@ -12,9 +12,7 @@ import { placesAct, seoAct } from '@/server/actions/seo';
 import { leadAct } from '@/server/actions/sales-leads';
 import { setShiftFeed } from '@/server/actions/shift-feed';
 import { staffRead } from '@/server/actions/staff-tools';
-import { lineBuy, lineQuote, lineRelease } from '@/server/staff-lines';
-import { voiceSelfCheck } from '@/server/twilio-call';
-import { currentUser } from '@/server/portal/data';
+import { FNS as ops } from './fns-ops';
 import { photoUrl } from '@/lib/photo';
 
 // REQ-842 slice 5: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
@@ -26,7 +24,6 @@ const form = (fields: Record<string, string>, f: Img) => {
   fd.set('file', new File([Buffer.from(f.b64, 'base64')], f.name, { type: f.type }));
   return fd;
 };
-const who = async () => (await currentUser())?.id ?? '';
 
 export const FNS: Record<string, PortalFn> = {
   'settings.photoBase': async () => ({ ok: true, data: { base: photoUrl('').replace(/\/$/, '') } }),
@@ -55,12 +52,9 @@ export const FNS: Record<string, PortalFn> = {
   'settings.staffRead': (p) => staffRead(p.what as never, p.p as Record<string, unknown>),
   'settings.saveNotifyPref': (p) => (p.user ? saveNotifyPrefFor(p.user as string, p.portal as never, p.change as never) : saveMyNotifyPref(p.portal as never, p.change as never)),
   'settings.savePartnerNotifyPref': (p) => savePartnerNotifyPref(p.id as string, p.key as string, p.change as never),
-  'settings.staffLine': async (p) => {
-    const b = p.body as { action: string; user_id: string; confirm?: string; currency?: string };
-    const me = await who();
-    return { ok: true, data: b.action === 'line_quote' ? await lineQuote(me, b.user_id) : b.action === 'line_buy' ? await lineBuy(me, b.user_id, { monthly: String(b.confirm ?? ''), currency: String(b.currency ?? '') }) : await lineRelease(me, b.user_id) };
-  },
-  'settings.voiceSelfCheck': async () => ({ ok: true, data: await voiceSelfCheck(await who()) }),
+  // the website's phone route, with its Admin-only and no view-as gate (staff lines, the voice self check)
+  'settings.staffLine': (p) => ops['ops.phoneDo']!(p.body as Record<string, unknown>),
+  'settings.voiceSelfCheck': () => ops['ops.phoneRead']!({ what: 'voice_selfcheck' }),
   'settings.placesAct': (p) => placesAct(p.a as never, p.p as Record<string, unknown>),
   'settings.seoAct': (p) => seoAct(p.action as never, p.p as Record<string, unknown>, p.paths as string[]),
   'settings.leadAct': (p) => leadAct(p.action as string, p.p as Record<string, unknown>),

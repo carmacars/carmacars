@@ -14,7 +14,7 @@ import { currentUser } from '@/server/portal/data';
 import { door, sessionAal } from '@/server/door';
 import { guideFor, isGuidePortal } from '@/server/guides';
 import { storage } from '@/integrations/storage';
-import { FNS as claims } from './fns-claims';
+import { FNS as claims, isStaff } from './fns-claims';
 
 // REQ-842 slice 5: named portal buttons of the people area (academy, hiring, calls, meetings, guides, company documents, forms),
 // see ./fns.ts. One line each: the app's name, the website's action. A file the app picked comes as base64 and is made a File here.
@@ -46,6 +46,7 @@ const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
 // the text of each page as pdf.js gives it (what PdfLayoutEditor and PartnerFields read in the browser), and a scan's pages as
 // their JPEG (claims.pdfRead), for the vision model
 const pdfText = async (p: Record<string, unknown>) => {
+  if (!(await isStaff())) return { ok: false, code: 'forbidden', message: 'Only staff can read this file.' };
   const bytes = await pdfBytes(p.path);
   if (!bytes) return NO_PDF;
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -88,7 +89,7 @@ const lessonVideo = async (p: Record<string, unknown>) => {
   const k = await door<{ lessons: Array<{ video: { path: string; mime: string } | null }> }>(user.id, 'ops_read', 'academy_videos', { lesson: p.lesson }, await sessionAal()).catch(() => null);
   const v = k?.lessons[0]?.video;
   if (!v) return { ok: false, code: 'not_found', message: 'No video yet.' };
-  return { ok: true, data: { url: await (await storage()).signedDownloadUrl('documents', v.path, 3600), mime: v.mime } };
+  return { ok: true, data: { url: await (await storage()).signedDownloadUrl('documents', v.path, 300), mime: v.mime } };
 };
 const guideRead = async (p: Record<string, unknown>) => {
   const user = await currentUser();
