@@ -154,6 +154,12 @@ const TAIL_WAIT_MS = 3_000;
 // week old) or a turn in its own lane, waiting up to 20 s, so Search Console stops seeing "Busy" 503 on the pages we keep
 const crawlGate = new RenderGate(Number(env.CRAWLER_RENDERS) || 2, 100);
 const CRAWL_WAIT_MS = 20_000;
+// REQ-785 (Dec 11): sitemap files made by the app, at most SITEMAP_RENDERS at once. A tier file streams 50,000 addresses in
+// about 80 database reads; with the search scope Full, crawlers asked for dozens at once and took every database
+// connection (the home page failed for visitors). Past the gate a crawler gets the file's last kept copy, of any age, or a
+// 503 with Retry-After, which Google and Bing answer by coming back later (never a 500).
+const sitemapGate = new RenderGate(Number(env.SITEMAP_RENDERS) || 2, 20);
+const SITEMAP_WAIT_MS = 10_000;
 const isSearchCrawler = crawlerVerifier({ reverse: (ip) => dns.reverse(ip), lookup: (h, o) => dns.lookup(h, o) });
 // REQ-785: every answer to a verified Google or Bing crawler counted per minute and logged as "[web] crawl {json}" for the heal
 // agent (src/lib/platform/crawl-watch.ts). A public page that failed a crawler is rendered again 2 minutes later, as a
@@ -335,6 +341,21 @@ async function handle(req, res) {
       res.end(method === 'HEAD' ? undefined : c.body);
       return;
     }
+    const leave = await sitemapGate.enter(SITEMAP_WAIT_MS);
+    if (!leave) {
+      req.resume();
+      if (c) {
+        res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_BROWSER_CC, 'content-length': String(c.body.length), [EDGE_HEADER]: 'STALE', ...secHeaders(), ...(altHost ? { 'x-robots-tag': 'noindex' } : {}) });
+        res.end(method === 'HEAD' ? undefined : c.body);
+        return;
+      }
+      res.crawlCause = 'busy';
+      res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '600', ...secHeaders() });
+      res.end('Busy: try again in a few minutes.');
+      return;
+    }
+    if (res.destroyed || !res.socket || res.socket.destroyed) { leave(); req.resume(); return; }
+    res.on('close', leave);
   }
   // r50 hotfix 2 (dbbusy): a long-tail page kept by this build within its time answers from the copy, as the Worker's
   // edge copy did, with no render and no database call
