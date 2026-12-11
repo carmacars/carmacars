@@ -86,7 +86,7 @@ select test.eq('Book instantly (book_choice) on a 01 Motors car stays a request'
 insert into vehicle_listings (vehicle_id, slug, headline, status, home_area) values (test.id('vehicle:H2FM'), 'h2f-01-motors', 'Partner car', 'published', 'Leslieville'), (test.id('vehicle:H2FA'), 'h2f-own-car', 'Own car', 'published', 'Leslieville');
 select test.eq('the booking form: the 01 Motors car is not instant, the other owner''s car is', (select string_agg(coalesce(x ->> 'instant_book', 'absent'), ':' order by x ->> 'vehicle_id' = test.id('vehicle:H2FA')::text)
   from jsonb_array_elements(app.booking_cars()) x where x ->> 'vehicle_id' in (test.id('vehicle:H2FM')::text, test.id('vehicle:H2FA')::text)), 'false:true');
-select test.eq('the Rewards tiers no longer list Instant Book', (select enabled from reward_tier_perks where code = 'instant_book'), false);
+select test.eq('Instant Book is a Gold perk again (6310, REQ-848: a verified complete profile is Gold)', (select enabled from reward_tier_perks where code = 'instant_book'), true);
 
 -- ---------------------------------------------------------------- 5. confirm pay later, start a rental already out (5114)
 select test.mk_booking('H2F-PAY', 'H2FA', 'h2f_r', test.h2ft(interval '1 day'), test.h2ft(interval '4 days'), 'pending_payment');
