@@ -26,3 +26,5 @@ Guides: docs/guides/src/guides/outage1.py, content va.json and admin.json, migra
 ## Guides
 
 `va/selling-rules-call-first-claim-and-who-handles-it`, `va/team-contacts-calls-and-commission-requests`, `admin/selling-rules-call-first-claim-and-who-handles-it`, `admin/team-contacts-calls-and-commission-requests`, `admin/commission-requests` (migration 6410).
+
+REQ-865 follow-up (Abbas Dec 11 21:05 UTC, migration 6413): a notice to a group says the group, never the names. `app.audience_label` gives "All Sales", "All owners", "All staff". The new lead, unfinished request, owner lead and hot visitor alerts, and the lead burst notice, end with "Sent to All Sales."; the owner and investor mirror says "Sent to All owners" when a notice went to more than one person.

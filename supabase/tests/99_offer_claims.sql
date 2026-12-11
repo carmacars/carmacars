@@ -255,3 +255,12 @@ select test.ok('the Marketing tab data holds the salesperson''s own extension', 
 select test.throws('privileges: a browser session cannot claim', format($$set local role authenticated; select app.request_claim(%L, %L)$$, test.id('ocl_cs'), test.oclb('OCL-2')), 'permission denied%');
 select test.throws('privileges: nor read the claims table', $$set local role authenticated; select count(*) from public.request_claims$$, 'permission denied%');
 select test.throws('privileges: a renter cannot use the claim door', format($$select app.door(%L, 'aal1', 'ops_do', 'request_claim', %L::jsonb)$$, test.id('ocl_r'), jsonb_build_object('booking', test.oclb('OCL-2'))), 'Not permitted');
+
+-- 6413 (REQ-865, Abbas Dec 11): a group is named by one label, never by the names of its people
+select test.eq('audience label: Sales', app.audience_label('staff_va_sales'), 'All Sales');
+select test.eq('audience label: owners', app.audience_label('owner'), 'All owners');
+select test.eq('audience label: any other staff group', app.audience_label('staff_something'), 'All staff');
+select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'grp6413', 'Hot visitor: Test', 'Score 9', '{}'::jsonb);
+select test.ok('lead alert to the group ends "Sent to All Sales."', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Test' and (e.payload ->> 'alert_body') = 'Score 9 Sent to All Sales.'));
+select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'one6413', 'Hot visitor: Worked', 'Score 9', jsonb_build_object('assigned_to', gen_random_uuid()));
+select test.ok('a person someone already works is not announced as a group', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Worked' and (e.payload ->> 'alert_body') = 'Score 9'));

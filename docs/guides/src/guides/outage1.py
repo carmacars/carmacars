@@ -19,7 +19,7 @@ def _selling(g):
     g.task('Who is handling it')
     g.steps([
         'Every request, lead, booking and offer shows "Handled by" with the person. A lead someone already worked stays visible to you, with their name on it.',
-        'The same customer on two leads is one person: you see them once, and alerts go to whoever already worked them. A new lead is "sent to all salespeople" only when nobody has it yet.',
+        'The same customer on two leads is one person: you see them once, and alerts go to whoever already worked them. A new lead is "sent to all salespeople" only when nobody has it yet, and the alert says "Sent to All Sales", never a list of names.',
     ])
     g.task('A car that is not in our fleet')
     g.para(f'When the car for an offer is not in the list, press {B("The car is not in our fleet: add it")} under the car list. Type the year, make, model and plate, who owns it, and the daily price, then press {B("Add the car")}. It is picked for the offer at once. The car is NOT on our insurance: the offer form says so, and an Admin gets a To do to confirm the insurance before any pickup. Never hand the car over until that To do is done.')
