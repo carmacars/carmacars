@@ -8301,3 +8301,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Would this $200 of api credits suffice for the websites AI usage?"
 - Rule: owned by Switch site AI to a paid API.
 - Done when: estimate stated.
+
+## REQ-980 Show who sent each message or made each call (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 11 2026 18:56 UTC
+- Owner: "On the inbox or whatever on the website, we should be able to see who sent which message. It should be like a small, like writing somewhere saying sent by or called by, and it should say the name and their position."
+- Rule: owned by Make calls and texts reliable. One SQL helper (app.sent_by_line, migration 6476) and one component (features/sent-by/SentBy) for every inbox, conversation and timeline.
+- Done when: every outgoing text, call, email and booking message in the staff and Admin inboxes and conversations shows "Sent by" or "Called by", the name and the position.
+- Proof: supabase/migrations/6476_req980_sent_by_line.sql, web/src/features/sent-by/SentBy.tsx
+- Test: GAP (display only, not a mandatory test)
