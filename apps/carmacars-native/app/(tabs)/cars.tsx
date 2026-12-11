@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, View } from 'react-native';
+import { ChatButton, SiteFooter } from '@/ui/site';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import type { Available } from '@/shared';
@@ -56,9 +57,10 @@ export default function Explore() {
   if (!fleet.data) return <Failed message={fleet.error ?? 'The cars could not be loaded.'} onRetry={fleet.reload} />;
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="explore">
-      <FlatList data={hits} keyExtractor={(h) => h.car.vehicle_id} ListHeaderComponent={head} onRefresh={fleet.reload} refreshing={fleet.refreshing} contentContainerStyle={{ paddingBottom: space.xxl }}
+      <FlatList data={hits} keyExtractor={(h) => h.car.vehicle_id} ListHeaderComponent={head} ListFooterComponent={<SiteFooter />} onRefresh={fleet.reload} refreshing={fleet.refreshing} contentContainerStyle={{ paddingBottom: space.xxl }}
         ListEmptyComponent={dated && avail.loading ? <Busy /> : <Empty title="No cars match" body={dated ? 'Try other dates or fewer filters.' : 'Try fewer filters.'} action={count ? <Button label="Clear filters" variant="outline" onPress={() => setFilters(noFilters())} /> : undefined} />}
         renderItem={({ item, index }) => <CarRow hit={item} index={index} onPress={() => router.push({ pathname: '/car/[slug]', params: { slug: item.car.slug, from, to } } as never)} />} />
+      <ChatButton />
       <Modal visible={panel} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPanel(false)}>
         <Screen footer={<><Button label={`Show ${hits.length} car${hits.length === 1 ? '' : 's'}`} onPress={() => setPanel(false)} testID="apply" /><Button label="Clear filters" variant="ghost" onPress={() => setFilters(noFilters())} /></>}>
           <H2 style={{ marginTop: 0 }}>Type</H2>

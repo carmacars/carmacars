@@ -112,6 +112,7 @@ export const HANDLERS: Handlers = {
         return publicEnv.dataBackend === 'supabase' && publicEnv.supabaseUrl && publicEnv.supabaseAnonKey ? { url: publicEnv.supabaseUrl, key: publicEnv.supabaseAnonKey } : null; })()
     });
   },
+  site: async () => ok(await (await import('./site')).siteShell()),
   cars: async () => {
     const [fleet, classes] = await Promise.all([getFleet(), getClasses()]);
     return ok({ classes, cars: fleet.map((c) => ({ vehicle_id: c.vehicle_id, slug: c.slug, year: c.year, make: c.make, model: c.model, trim: c.trim, classes: c.classes, seats: c.seats, transmission: c.transmission,
