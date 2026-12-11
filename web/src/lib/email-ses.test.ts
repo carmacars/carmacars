@@ -146,3 +146,11 @@ test('edge functions: a JSON argument is bound as ::text::jsonb, never ::jsonb',
   }
   assert.deepEqual(bad, []);
 });
+
+test('ses mime: a calendar invite is also a part of the body (so Gmail and Outlook move the event), and stays an attachment', () => {
+  const raw = mimeMessage({ from: 'a@b.ca', to: 'c@d.ca', subject: 'Townhall', html: '<p>x</p>', text: 'x',
+    attachments: [{ filename: 'carmacars-townhall.ics', content: 'QkVHSU46VkNBTEVOREFS', content_type: 'text/calendar; method=REQUEST; charset=UTF-8' }] }, { boundary: 'B' });
+  const alt = raw.slice(raw.indexOf('--Ba\r\n'), raw.indexOf('--Bm\r\nContent-Type: text/calendar'));
+  assert.match(alt, /Content-Type: text\/calendar; method=REQUEST; charset=UTF-8\r\nContent-Transfer-Encoding: base64/);
+  assert.match(raw, /Content-Disposition: attachment; filename="carmacars-townhall.ics"/);
+});

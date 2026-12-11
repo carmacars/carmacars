@@ -9480,6 +9480,18 @@
     "test": "GAP"
   },
   {
+    "id": "REQ-850",
+    "title": "Payment links from the API are the website pay page (Dec 9 2026)",
+    "area": "REQ-843 Shrink the cookie banner (Dec 7 2026)",
+    "status": "in progress",
+    "asked": "Dec 9 2026 23:33 UTC",
+    "owner_quote": "\"When we ask for payment links via the CarmaCars api, it should send a link for the website payment link not the airwallex link. Set that up properly\"",
+    "rule": "airwallex_payment_link returns carmacars.ca/pay/<token> (open 3 days, one use), never the raw Airwallex link; paying it records itself. Same change: a calendar invite email also carries the invite in its body so calendars update (townhall time).",
+    "done_when": "the connector returns a carmacars.ca/pay link that opens the pay page and records the payment on the booking, and a changed townhall time moves the event in a calendar.",
+    "proof": "web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), migrations/6292_req850_pay_link_preview.sql, the invite email sender (calendar invite also in the body)",
+    "test": "web/src/lib/email-ses.test.ts (invite in body)"
+  },
+  {
     "id": "REQ-846",
     "title": "Design tips from the UI/UX reel (Dec 10 2026)",
     "area": "REQ-843 Shrink the cookie banner (Dec 7 2026)",

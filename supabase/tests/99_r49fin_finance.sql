@@ -15,14 +15,14 @@ grant all on x49_base to public;
 insert into payout_reconciliations (id, processor, processor_payout_ref, paid_on, amount_cents)
 values (test.id('x49:po1'), 'stripe', 'po_x49_1', app.today() - 3, 152040), (test.id('x49:po2'), 'stripe', 'po_x49_2', app.today() - 3, 99999);
 insert into payouts (id, payee_type, owner_id, kind, amount_cents, scheduled_for, status, approved_by, paid_at)
-values (test.id('x49:pay1'), 'owner', test.id('owner:x49_o'), 'other', 64000, app.today() - 3, 'paid', test.id('x49_admin'), now() - interval '3 days');
+values (test.id('x49:pay1'), 'owner', test.id('owner:x49_o'), 'other', 64017, app.today() - 3, 'paid', test.id('x49_admin'), now() - interval '3 days');
 insert into company_expenses (id, expense_on, category, description, amount_cents, hst_cents, created_by)
 values (test.id('x49:exp1'), app.today() - 2, 'fleet_insurance', 'X49 test premium', 10000, 1300, test.id('x49_admin'));
 
 create function test.x49_lines(p_extra boolean default false) returns jsonb language sql as $$
   select jsonb_agg(x) from (
     select jsonb_build_object('posted_on', app.today() - 3, 'amount_cents', 152040, 'description', 'STRIPE  PAYOUT') x
-    union all select jsonb_build_object('posted_on', app.today() - 3, 'amount_cents', -64000, 'description', 'E-TRANSFER SENT X49 OWNER')
+    union all select jsonb_build_object('posted_on', app.today() - 3, 'amount_cents', -64017, 'description', 'E-TRANSFER SENT X49 OWNER')
     union all select jsonb_build_object('posted_on', app.today() - 2, 'amount_cents', -11300, 'description', 'INSURER X49')
     union all select jsonb_build_object('posted_on', app.today() - 2, 'amount_cents', -600, 'description', 'MONTHLY FEE')
     union all select jsonb_build_object('posted_on', app.today() - 2, 'amount_cents', -600, 'description', 'MONTHLY FEE')
@@ -111,7 +111,7 @@ select test.eq('the bank balance is the latest one', (select (d -> 'bank' ->> 't
 select test.eq('HST paid on the expense counts for the quarter', (select (d -> 'hst' ->> 'paid_cents')::bigint - (b -> 'hst' ->> 'paid_cents')::bigint from x49_d, x49_base),
   case when date_trunc('quarter', app.today() - 2) = date_trunc('quarter', app.today()) then 1300::bigint else 0::bigint end);
 select test.eq('the owner payout paid this month', (select (d -> 'money_out' -> 'owner_payouts' ->> 'paid_month_cents')::bigint - (b -> 'money_out' -> 'owner_payouts' ->> 'paid_month_cents')::bigint from x49_d, x49_base),
-  case when date_trunc('month', app.today() - 3) = date_trunc('month', app.today()) then 64000::bigint else 0::bigint end);
+  case when date_trunc('month', app.today() - 3) = date_trunc('month', app.today()) then 64017::bigint else 0::bigint end);
 select test.eq('twelve months of money in and out', (select jsonb_array_length(d -> 'pnl') from x49_d), 12);
 select test.ok('the reconciliation counts the lines', (select (d -> 'reconciliation' ->> 'matched')::int >= 5 and (d -> 'reconciliation' ->> 'unmatched')::int >= 1 from x49_d));
 select test.ok('every section is there', (select d ?& array['bank', 'money_in', 'deposits', 'insurers', 'renters_overdue', 'money_out', 'hst', 'pnl', 'reconciliation'] from x49_d));

@@ -7614,6 +7614,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
 - Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.
 
+### REQ-850 Payment links from the API are the website pay page (Dec 9 2026)
+- Status: in progress
+- Proof: web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), migrations/6292_req850_pay_link_preview.sql, the invite email sender (calendar invite also in the body)
+- Asked: Dec 9 2026 23:33 UTC
+- Owner: "When we ask for payment links via the CarmaCars api, it should send a link for the website payment link not the airwallex link. Set that up properly"
+- Rule: airwallex_payment_link returns carmacars.ca/pay/<token> (open 3 days, one use), never the raw Airwallex link; paying it records itself. Same change: a calendar invite email also carries the invite in its body so calendars update (townhall time).
+- Done when: the connector returns a carmacars.ca/pay link that opens the pay page and records the payment on the booking, and a changed townhall time moves the event in a calendar.
+- Test: web/src/lib/email-ses.test.ts (invite in body)
+
 ### REQ-846 Design tips from the UI/UX reel (Dec 10 2026)
 - Status: done
 - Asked: Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, "10 design tips for better UI/UX"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as "apply the idea", as with earlier reels.
@@ -7637,3 +7646,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: the app (apps/carmacars-native) and the website change together from now on (APP+WEB rule, docs/engineering-rules.md)
 - Rule: every public page and every portal (renter, owner, investor, every staff role, Admin) has native screens with the website's words, images, buttons, design kit, animations and workflows; nothing opens the website in a browser. Shared once: page words in web/src/features/site-pages/copy.ts, design tokens in web/src/features/design/tokens.ts (checked against tokens.css by the app's npm run check), data through the mobile API (web/src/server/mobile). Public pages are blocks from the content route drawn by apps/carmacars-native/src/ui/page.tsx. Parity map: docs/apps/parity.md.
 - Done when: every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.
+
+## REQ-853 Track which cars to buy next (Dec 9 2026)
+- Status: built
+- Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
+- Test: web/src/features/cars-to-buy/model.test.ts, supabase/tests/99_person_roles.sql
+- Asked: Dec 9 2026 23:31 UTC
+- Owner: "Also need a feature to track best type of cars to purchase based off the requests and views and bookings and offers and calls and messages and emails and leads"
+- Rule: Admin (Marketing > Channels > Cars to buy), Fleet (Listings tab) and Growth see every make, model and class of the fleet with views, requests, offers, bookings, calls, messages, emails, leads, days rented and demand per car over 30, 90, 180 or 365 days, and one advice per type: Buy more, Hold, Do not buy, or Too little data. Plain code, no AI. Calls, messages and emails count when the message names the car; leads count when the contact form's vehicle matches the make and model.
+- Done when: the page loads for an Admin, a Fleet and a Growth staff member at 375 and 1440, other roles are refused by the database, and a type with high rented days and demand shows Buy more. Open: cars we do not own cannot be ranked because nothing records demand for a car type we do not hold (searches store dates only); live check on production data after the deploy.
