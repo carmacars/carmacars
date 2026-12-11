@@ -6,7 +6,7 @@
 set local check_function_bodies = off;
 
 create or replace function app.townhall_lockouts(p_now timestamptz default now()) returns integer
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   m1 townhall_meetings; m2 townhall_meetings; m3 townhall_meetings;
   r record;
