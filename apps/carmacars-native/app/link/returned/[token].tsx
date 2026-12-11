@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { AtField, DashReading, PhotoPicker, nowParts, type Picked } from '@/ui/renter/pickup';
-import { torontoInstant, whenTo } from '@/logic/renter/shared';
+import { torontoInstant } from '@/logic/renter/shared';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { claimPayload, reportNote, type AccountResponses } from '@/logic/account/shared';
@@ -17,7 +17,8 @@ import { Say, Section } from '@/ui/account/parts';
 // note. Everything is optional: without the reading and the selfie staff confirm the return.
 type Data = AccountResponses['link.returned'];
 // the site's when(): "Fri, Dec 18, 2026, 10:00 a.m."
-const when = (iso: string) => whenTo(iso);
+// the returned page's own words (web app/returned/[token]/page.tsx): no year
+const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export default function Returned() {
   const { token } = useLocalSearchParams<{ token: string }>();

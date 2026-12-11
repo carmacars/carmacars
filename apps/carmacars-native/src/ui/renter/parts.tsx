@@ -113,7 +113,7 @@ export function PriceLines({ p }: { p: Price }) {
       <Pair k="HST" v={money(p.hst_cents)} />
       {p.insurer_cents ? <Pair k="Billed to your insurer" v={money(-p.insurer_cents)} /> : null}
       <Pair k={p.total_label} v={money(p.total_cents)} strong />
-      {p.deposit_cents !== null ? <Small style={{ marginTop: space.xs }}>Refundable deposit of {money(p.deposit_cents)} is a hold on the day of pickup, not today.</Small> : null}
+      {p.deposit_cents !== null ? <Small style={{ marginTop: space.xs }}>Refundable deposit of {moneyOf(p.deposit_cents)} is a hold on the day of pickup, not today.</Small> : null}
     </View>
   );
 }
