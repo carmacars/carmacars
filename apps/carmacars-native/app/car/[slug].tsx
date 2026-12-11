@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, FlatList, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { money, torontoDay } from '@/logic/format';
-import { BOOKING as W, type BookHow, type BookResponses } from '@/logic/book/web';
+import { BOOKING as W, photoLocked, type BookHow, type BookResponses } from '@/logic/book/web';
+import { COLOR } from '@/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Badge, Busy, Button, Chip, Failed, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
-import { rememberCar, useCarList } from '@/ui/book/lists';
-import { AddonList, BookChoice, Calendar, Choice, Estimate, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
+import { rememberCar } from '@/ui/book/lists';
+import { img } from '@/ui/book/img';
+import { usePhoneGate } from '@/ui/book/Gate';
+import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
 
 // /cars/[slug] in the app: the website's car page, section by section, in its words (the server sends them, filled).
 // Every price is the server's: the rates and fees from book.car, the estimate from book.quote (public.quote_booking).
@@ -22,19 +24,18 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function CarScreen() {
-  const p = useLocalSearchParams<{ slug: string; from?: string; to?: string; tf?: string; tt?: string }>();
+  const p = useLocalSearchParams<{ slug: string; from?: string; to?: string; tf?: string; tt?: string; deliver?: string; collect?: string }>();
   const { api, config, session, open } = useApp();
   const router = useRouter();
   const today = torontoDay();
   const page = useLoad<Page>(`book.car:${p.slug}`, () => api.call('book.car', { params: { slug: p.slug } }));
   const account = useLoad<{ canBookNow: boolean; cardsOn: boolean }>(session ? 'request.account' : null, () => api.call('request.account') as never);
-  const saved = useCarList('saved');
   const [from, setFrom] = useState(DAY.test(p.from ?? '') && p.from! >= today ? p.from! : '');
   const [to, setTo] = useState(DAY.test(p.to ?? '') && from ? p.to! : '');
   const [tf, setTf] = useState(TIME.test(p.tf ?? '') ? p.tf! : '10:00');
   const [tt, setTt] = useState(TIME.test(p.tt ?? '') ? p.tt! : '10:00');
-  const [deliver, setDeliver] = useState(false);
-  const [collect, setCollect] = useState(false);
+  const [deliver, setDeliver] = useState(!!p.deliver);
+  const [collect, setCollect] = useState(!!p.collect);
   const [age, setAge] = useState<Age>('26_plus');
   const [ageOpen, setAgeOpen] = useState(false);
   const [addons, setAddons] = useState<AddonPick[]>([]);
@@ -48,6 +49,7 @@ export default function CarScreen() {
   const gallery = useRef<FlatList>(null);
   const width = Dimensions.get('window').width;
 
+  const gate = usePhoneGate(page.data?.gate);
   useEffect(() => { if (p.slug) void rememberCar(p.slug); }, [p.slug]);
   // a slug that is not a car (a make page, a car no longer listed): the website's page for that path
   useEffect(() => { if (page.code === 'not_found') router.replace(`/p/cars/${p.slug}` as never); }, [page.code, p.slug, router]);
@@ -70,7 +72,6 @@ export default function CarScreen() {
   const c = d.car;
   const w = d.words;
   const q = ready ? quote.data : null;
-  const isSaved = saved.list.includes(c.slug);
   const carOk = !c.is_sample && c.instant_book !== false && !(ready && (!!q?.problem || q?.quote?.available === false));
   const canBookNow = account.data?.canBookNow ?? false;
   const cardsOn = account.data?.cardsOn ?? true;
@@ -80,7 +81,6 @@ export default function CarScreen() {
   const go = (id: string) => scroll.current?.scrollTo({ y: Math.max(0, (tops.current[id] ?? 0) - space.md), animated: true });
   const mark = (id: string) => (e: { nativeEvent: { layout: { y: number } } }) => { tops.current[id] = e.nativeEvent.layout.y; };
   const share = () => { const url = `${config?.site_url ?? 'https://carmacars.ca'}${c.canonical_path}`; void Share.share({ title: w.name, message: url, url }); };
-  const save = () => { void Haptics.selectionAsync(); void saved.flip(c.slug); };
   const book = () => {
     const params: Record<string, string> = { slug: c.slug };
     if (ready) Object.assign(params, { from, to, tf, tt });
@@ -90,7 +90,16 @@ export default function CarScreen() {
     if (chosen.length) params.addons = chosen.map((x) => [x.code, x.quantity, x.hours ?? ''].join(':').replace(/:$/, '')).join(',');
     router.push({ pathname: '/book/[slug]', params } as never);
   };
-  const onSwipe = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.x / width));
+  // the gallery's phone number box (Gallery.tsx): the studio renders and the first free photos are open, the rest ask
+  const rendered = photos.filter((x) => x.generated).length;
+  const ungated = rendered < photos.length ? rendered : 0;
+  const free = Math.max(1, d.gate?.free_photos ?? 4) + ungated;
+  const locked = (i: number) => !gate.passed && i >= ungated && photoLocked(i - ungated, photos.length - ungated, d.gate as never);
+  const show = (i: number) => {
+    const to = (n: number) => { gallery.current?.scrollToIndex({ index: n }); setAt(n); };
+    if (locked(i)) gate.ask('gallery', () => to(i), () => to(Math.min(free, photos.length) - 1)); else to(i);
+  };
+  const onSwipe = (e: NativeSyntheticEvent<NativeScrollEvent>) => { const i = Math.round(e.nativeEvent.contentOffset.x / width); if (locked(i)) show(i); else setAt(i); };
   const ages: Array<[Age, string]> = [['26_plus', W.ageOlder(d.tokens.fullAge)], ['21_to_25', d.tokens.youngB], ...(c.allows_18_to_20 ? [['18_to_20', d.tokens.youngA] as [Age, string]] : [])];
   const barNote = ready && q?.quote && q.dates.days !== null
     ? `${q.dates.days} ${q.dates.days === 1 ? 'day' : 'days'}, ${q.dates.from.split(', ')[1]} to ${q.dates.to.split(', ')[1]}, with HST` : W.barPick;
@@ -99,7 +108,6 @@ export default function CarScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="car">
       <Stack.Screen options={{ title: w.name, headerRight: () => (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={save} accessibilityRole="button" accessibilityLabel={isSaved ? 'Saved' : 'Save'} accessibilityState={{ selected: isSaved }} hitSlop={10} testID="car-save"><Text style={[s.icon, isSaved && { color: color.red }]}>{isSaved ? '♥' : '♡'}</Text></Pressable>
           <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Text style={s.icon}>⇪</Text></Pressable>
         </View>) }} />
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
@@ -111,16 +119,16 @@ export default function CarScreen() {
                 accessibilityLabel={`${w.name} photos`}
                 renderItem={({ item, index }) => (
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
-                    <Image source={{ uri: item.url }} style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} contentFit="cover" transition={150} />
+                    <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} contentFit="cover" transition={150} />
                   </Pressable>)} />
-              <View style={{ position: 'absolute', right: space.md, bottom: space.md }}><Badge label={`${at + 1} / ${photos.length}`} /></View>
+              <View style={s.count} accessibilityLiveRegion="polite"><Text style={s.countT}><Text style={{ fontFamily: font.semi, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text> {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text></View>
             </View>
           ) : <View style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} />}
           {photos.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs, padding: space.sm }} accessibilityLabel="Choose a photo">
               {photos.map((ph, i) => (
-                <Pressable key={`${i}-${ph.url}`} onPress={() => { gallery.current?.scrollToIndex({ index: i }); setAt(i); }} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}: ${ph.alt}`} accessibilityState={{ selected: i === at }}>
-                  <Image source={{ uri: ph.url }} style={[s.thumb, i === at && { borderColor: color.white }]} contentFit="cover" />
+                <Pressable key={`${i}-${ph.url}`} onPress={() => show(i)} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}: ${ph.alt}`} accessibilityState={{ selected: i === at }}>
+                  <Image source={{ uri: img(ph.url) }} style={[s.thumb, i === at && { borderColor: color.white }]} contentFit="cover" />
                 </Pressable>))}
             </ScrollView>) : null}
 
@@ -139,14 +147,14 @@ export default function CarScreen() {
             <Text style={{ marginTop: space.md }}><Text style={[type.small, { color: color.quiet }]}>From </Text><Text style={[type.h1, { color: color.white }]} testID="car-from-price">{w.from}</Text><Text style={[type.small, { color: color.quiet }]}> a day</Text></Text>
             {w.guideline ? <Text style={[type.small, { color: color.quiet }]}>{w.guideline}</Text> : null}
             {w.code ? <Text style={[type.small, { color: color.quiet }]}>{w.code}</Text> : null}
-            {w.clarity.map((x) => <Text key={x} style={[type.small, { color: color.white }]}>• {x}</Text>)}
+            {w.clarity.map((x) => <Item key={x} tone={color.white}>{x}</Item>)}
             {c.taking_requests ? (
               <View style={{ gap: space.sm, marginTop: space.md }}>
                 <Button label={w.cta.check} onPress={() => go('dates')} testID="car-check" />
                 {!c.is_sample ? <Button label={w.cta.direct} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white }} onPress={book} testID="car-request-direct" /> : null}
               </View>
             ) : <Notice><Text style={type.body}>{w.cta.bookedUp} <Text style={s.link} onPress={() => go('similar')}>{w.cta.similarReady}</Text>.</Text></Notice>}
-            {w.trust.length ? <View style={{ marginTop: space.md, gap: space.xs }}>{w.trust.map((x) => <Text key={x} style={[type.small, { color: color.white }]}>✓ {x}</Text>)}</View> : null}
+            {w.trust.length ? <View style={{ marginTop: space.md, gap: space.xs }}>{w.trust.map((x) => <Item key={x} tick tone={color.white}>{x}</Item>)}</View> : null}
             {w.popular ? <Text style={[type.small, { color: color.white, marginTop: space.md }]}><Text style={{ fontFamily: font.semi }}>{w.popular.lead}</Text> {w.popular.body} <Text style={s.linkOnDark} onPress={() => go('similar')}>{w.popular.link}</Text> {w.popular.after}</Text> : null}
             <Text style={[type.small, { color: color.quiet, marginTop: space.md }]}>{w.note}</Text>
           </View>
@@ -167,18 +175,20 @@ export default function CarScreen() {
           {c.taking_requests ? (
             <Section id="dates" title={W.title} mark={mark}>
               {d.maxDays && Object.keys(d.days).length === 0 && !page.data ? <Notice tone="warn" title={W.noLive}>{W.noLiveBody}</Notice> : null}
-              <Text style={[type.small, { marginBottom: space.sm }]}>{W.crossed}</Text>
-              <Calendar min={today} days={d.days} maxDays={d.maxDays} from={from} to={to} onChange={(v) => { setFrom(v.from); setTo(v.to); }} />
+              <Text style={[type.small, { marginBottom: space.sm }]} testID="full-availability">{gate.gated('dates')
+                ? <Text style={s.link} accessibilityRole="button" onPress={() => gate.ask('dates', () => undefined)} testID="see-full-availability">{W.seeFull}</Text> : W.crossed}</Text>
+              <Calendar min={today} days={gate.gated('dates') ? {} : d.days} maxDays={d.maxDays} from={from} to={to} onChange={(v) => { setFrom(v.from); setTo(v.to); }} />
               <View style={{ flexDirection: 'row', gap: space.sm }}><TimeSelect label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect label={W.returnTime} value={tt} onChange={setTt} /></View>
               {c.delivery_fee_cents > 0 ? <Toggle label={W.deliver} note={W.plusDistance(money(c.delivery_fee_cents))} on={deliver} onChange={setDeliver} /> : null}
               {c.pickup_fee_cents > 0 ? <Toggle label={W.collect} note={W.plusDistance(money(c.pickup_fee_cents))} on={collect} onChange={setCollect} /> : null}
               <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>{W.age}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={`${W.age}: ${ages.find(([v]) => v === age)?.[1] ?? ''}`} onPress={() => setAgeOpen(true)} style={s.select}><Text style={type.body}>{ages.find(([v]) => v === age)?.[1]}</Text><Text style={type.small}>▾</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${W.age}: ${ages.find(([v]) => v === age)?.[1] ?? ''}`} onPress={() => setAgeOpen(true)} style={s.select}><Text style={[type.body, { color: color.black }]}>{ages.find(([v]) => v === age)?.[1]}</Text><Chevron /></Pressable>
               <Sheet open={ageOpen} onClose={() => setAgeOpen(false)} title={W.age}>{ages.map(([v, l]) => <Choice key={v} label={l} on={v === age} onPress={() => { setAge(v); setAgeOpen(false); }} />)}</Sheet>
               {hasAddons && (addonList.data ?? []).length ? (
                 <View style={{ marginTop: space.md }}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: addonsOpen || addons.length > 0 }} onPress={() => { LayoutAnimation.easeInEaseOut(); setAddonsOpen(!addonsOpen); }} style={{ paddingVertical: space.sm }}>
-                    <Text style={type.label}>{W.addons} <Text style={type.small}>{W.optional}</Text>{addons.length ? <Text style={type.small}>{W.chosen(addons.length)}</Text> : null} {addonsOpen || addons.length ? '▴' : '▾'}</Text>
+                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: addonsOpen || addons.length > 0 }} onPress={() => { LayoutAnimation.easeInEaseOut(); setAddonsOpen(!addonsOpen); }} style={{ paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                    <View style={{ transform: [{ rotate: addonsOpen || addons.length ? '0deg' : '-90deg' }] }}><Chevron /></View>
+                    <Text style={type.label}>{W.addons} <Text style={type.small}>{W.optional}</Text>{addons.length ? <Text style={type.small}>{W.chosen(addons.length)}</Text> : null}</Text>
                   </Pressable>
                   {addonsOpen || addons.length ? <AddonList options={addonList.data ?? []} value={addons} onChange={setAddons} /> : null}
                 </View>) : null}
@@ -196,7 +206,7 @@ export default function CarScreen() {
 
           <Section id="specs" title="Specs" mark={mark}>
             {[...w.specs.vehicle, ...w.specs.driving].map(([k, v]) => <Pair key={k} k={k} v={v} />)}
-            {w.specs.features.length ? <><Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{w.specs.featuresTitle}</Text>{w.specs.features.map((x) => <Text key={x} style={type.body}>• {x}</Text>)}</> : null}
+            {w.specs.features.length ? <><Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{w.specs.featuresTitle}</Text>{w.specs.features.map((x) => <Item key={x} style={type.body}>{x}</Item>)}</> : null}
             <Text style={[type.small, { marginTop: space.sm }]}>{w.specs.photosNote}</Text>
           </Section>
 
@@ -206,7 +216,7 @@ export default function CarScreen() {
 
           <Section id="need" title="What you need" mark={mark}>
             {w.need.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
-            <Text style={[s.link, { marginTop: space.sm }]} accessibilityRole="link" onPress={() => open('/requirements')}>{w.needLink} →</Text>
+            <Text style={[s.link, { marginTop: space.sm }]} accessibilityRole="link" onPress={() => open('/requirements')}>{w.needLink}</Text>
           </Section>
 
           <Section id="coverage" title="Coverage" mark={mark}>
@@ -256,13 +266,14 @@ export default function CarScreen() {
           {w.landing.length ? <Wrap style={{ marginBottom: space.md }}>{w.landing.map((x) => <Chip key={x.path} label={x.label} on={false} onPress={() => open(x.path)} />)}</Wrap> : null}
           <Text accessibilityRole="header" style={type.h2}>{w.similar.title}</Text>
           <Wrap style={{ marginVertical: space.sm }}>
-            <Text style={s.link} accessibilityRole="link" onPress={() => open(w.similar.morePath)}>{w.similar.more} →</Text>
-            <Text style={s.link} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{w.similar.all} →</Text>
+            <Text style={s.link} accessibilityRole="link" onPress={() => open(w.similar.morePath)}>{w.similar.more}</Text>
+            <Text style={s.link} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{w.similar.all}</Text>
           </Wrap>
           {d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}
         </View>
       </ScrollView>
 
+      {gate.sheet}
       {c.taking_requests ? (
         <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel={W.request}>
           <View style={{ flex: 1 }}>
@@ -276,7 +287,7 @@ export default function CarScreen() {
       <Modal visible={full !== null} animationType="fade" onRequestClose={() => setFull(null)} supportedOrientations={['portrait', 'landscape']}>
         <View style={{ flex: 1, backgroundColor: color.black, justifyContent: 'center' }}>
           <FlatList data={photos} horizontal pagingEnabled initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
-            showsHorizontalScrollIndicator={false} renderItem={({ item, index }) => <Image source={{ uri: item.url }} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`} />} />
+            showsHorizontalScrollIndicator={false} renderItem={({ item, index }) => <Image source={{ uri: img(item.url) }} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`} />} />
           <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Text style={[s.icon, { color: color.white }]}>×</Text></Pressable>
         </View>
       </Modal>
@@ -304,6 +315,7 @@ function Toggle({ label, note, on, onChange }: { label: string; note: string; on
   );
 }
 
+const GREY500 = COLOR['grey-500'];
 const s = StyleSheet.create({
   dark: { backgroundColor: color.black },
   thumb: { width: 64, height: 48, borderRadius: radius.sm, borderWidth: 2, borderColor: 'transparent' },
@@ -314,12 +326,14 @@ const s = StyleSheet.create({
   linkOnDark: { color: color.white, textDecorationLine: 'underline', fontFamily: font.semi },
   row: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   num: { ...type.body, color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] },
-  select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY500, backgroundColor: color.white, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cover: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm },
   review: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, gap: 2 },
   source: { ...type.small, color: color.ink, borderWidth: 1, borderColor: color.line },
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 48 },
   grey: { backgroundColor: color.field, padding: space.lg, marginTop: space.xl },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
+  count: { position: 'absolute', left: space.md, bottom: space.md, maxWidth: '80%', backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 },
+  countT: { ...type.small, color: color.white },
   close: { position: 'absolute', top: space.xxl, right: space.lg, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }
 });

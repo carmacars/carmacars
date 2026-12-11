@@ -111,7 +111,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
       car: { ...base, canonical_path: c.canonical_path, taking_requests: c.taking_requests, allows_18_to_20: c.allows_18_to_20, weekend_rate_cents: c.weekend_rate_cents, weekly_rate_cents: c.weekly_rate_cents,
         monthly_rate_cents: c.monthly_rate_cents, multi_day_rate_cents: c.multi_day_rate_cents ?? null, delivery_fee_cents: c.delivery_fee_cents, pickup_fee_cents: c.pickup_fee_cents,
         deposit_cents: c.deposit_cents, km_allowance_per_day: c.km_allowance_per_day, model_hub_path: c.model_hub_path },
-      photos: c.photos.map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '' })),
+      photos: c.photos.map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '', label: p.label ?? '', generated: !!p.generated, real: !!p.real })),
       words: {
         name: CC.name(c), heading: CC.heading(c), lead: CC.lead(c, s.city),
         perks: [...(c.insurance_included ? [CC.PERKS.insurance] : []), ...(c.no_credit_card ? [CC.PERKS.noCard] : [])],
@@ -133,7 +133,8 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
         estimate: { words: { ...ESTIMATE_WORDS }, rates: rateRows({ daily: c.daily_rate_cents, weekend: c.weekend_rate_cents, weekly: c.weekly_rate_cents, monthly: c.monthly_rate_cents, multi: c.multi_day_rate_cents ?? null }) }
       },
       tokens: { notice: t.notice!, offerHours: t.offerHours!, fullAge: t.fullAge!, youngA: t.youngA!, youngB: t.youngB!, hst: t.hst! },
-      days: cal.days, maxDays: f.max_rental_days, similar: similar.map((x) => card(x, labels)), addons: Array.isArray(addons) && addons.length > 0
+      days: cal.days, maxDays: f.max_rental_days, similar: similar.map((x) => card(x, labels)), addons: Array.isArray(addons) && addons.length > 0,
+      gate: f.phone_gate ? { gallery: !!f.phone_gate.gallery, free_photos: f.phone_gate.free_photos, dates: !!f.phone_gate.dates, verify: !!f.phone_gate.verify, allow_unverified: !!f.phone_gate.allow_unverified } : null
     });
   },
   'book.quote': async ({ body }) => {
@@ -254,6 +255,12 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
   },
   'book.referrers': async ({ query }) => ok(await (await import('@/server/actions/booking')).searchReferrers(query.get('q') ?? '')),
   'book.coverQuote': async ({ body }) => ok({ id: await (await import('@/server/actions/cover-quote')).checkoutCoverQuote(body).catch(() => null) }),
+  'book.gate': async ({ body }) => {
+    const a = await import('@/server/actions/phone-gate');
+    const r = body.action === 'code' ? await a.phoneGateSendCode({ phone: body.phone, gate: body.gate, vid: body.vid })
+      : await a.phoneGateSave({ phone: body.phone, gate: body.gate, vid: body.vid, code: body.code ?? null, page: body.page ?? null, marketing: false });
+    return r.ok ? ok(r.data) : fail(r.code ?? 'refused', r.message);
+  },
   'book.game': async ({ body, req }) => {
     // the website's own steps (GameGate, BookingGame, GamePopup): the settings and the reveal are the browser's reads, the rest is /api/games
     if (body.action === 'cfg') return ok((await rpc('game_cfg', {}).catch(() => null)) as unknown as Record<string, unknown> | null);

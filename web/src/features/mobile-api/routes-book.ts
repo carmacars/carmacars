@@ -43,6 +43,10 @@ export const BOOK_ROUTES = {
     first: str({ max: 80 }), last: str({ max: 80 }), email: str({ max: 200 }), dobY: str({ re: /^\d{4}$/ }), dobM: str({ re: /^\d{1,2}$/ }), dobD: str({ re: /^\d{1,2}$/ }) }), 'public'),
   // 0081: the discount game of the request form, as the website plays it: the settings (game_cfg), then /api/games (start
   // with context booking, the pump, the points, the claim) and game_reveal. The database draws every prize and checks every claim.
+  // 0280: the phone number box (the car page's "See full availability", the gallery's more photos): a code by text when
+  // the code setting is on, then the number, as the website's box sends them (server/actions/phone-gate.ts)
+  'book.gate': send('POST', '/book/gate', obj({ action: oneOf('code', 'save'), gate: oneOf('gallery', 'dates', 'request'), phone: str({ max: 40, what: 'the mobile number' }),
+    vid: str({ re: /^[0-9a-f-]{36}$/, what: 'this phone' }), code: opt(str({ max: 10 })), page: opt(str({ max: 300 })) }), 'public'),
   'book.game': send('POST', '/book/game', obj({ action: oneOf('cfg', 'start', 'reveal', 'pump', 'points', 'claim'), p: bag({ maxBytes: 4000 }) }), 'public')
 } as const;
 
@@ -70,7 +74,7 @@ export interface BookResponses {
   'book.car': {
     car: CardCar & { canonical_path: string; taking_requests: boolean; allows_18_to_20: boolean; vehicle_id: string; daily_rate_cents: number; weekend_rate_cents: number; weekly_rate_cents: number;
       monthly_rate_cents: number; multi_day_rate_cents: number | null; delivery_fee_cents: number; pickup_fee_cents: number; deposit_cents: number; km_allowance_per_day: number; model_hub_path: string };
-    photos: Array<{ url: string; alt: string }>;
+    photos: Array<{ url: string; alt: string; label: string; generated: boolean; real: boolean }>;
     words: {
       name: string; heading: { make: string; rest: string }; lead: string; perks: string[]; description: string[]; keySpecs: Array<[string, string]>; from: string; guideline: string | null; code: string | null;
       clarity: string[]; trust: string[]; popular: { lead: string; body: string; link: string; after: string } | null; note: string; example: boolean; cta: { check: string; direct: string; bookedUp: string; similarReady: string };
@@ -90,6 +94,8 @@ export interface BookResponses {
     };
     tokens: { notice: string; offerHours: string; fullAge: string; youngA: string; youngB: string; hst: string };
     days: Record<string, DayInfo>; maxDays: number; similar: CardCar[]; addons: boolean;
+    /** 0280: the phone number box settings (site_facts().phone_gate), null when there are none */
+    gate: { gallery: boolean; free_photos: number; dates: boolean; verify: boolean; allow_unverified: boolean } | null;
   };
   'book.quote': {
     quote: { total_cents: number; billable_days: number; deposit_cents: number; available: boolean; problems: Array<{ code: string; message: string }>; promo?: { code: string; applied: boolean; problem: string | null } | null } | null;
@@ -119,5 +125,6 @@ export interface BookResponses {
   'book.coverQuote': { id: string | null };
   /** the answer of /api/games (or game_cfg) as the website reads it, its own ok and reason included */
   'book.game': Record<string, unknown> | null;
+  'book.gate': { phone: string; display?: string; noTexts?: boolean; verified?: boolean };
   'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
 }
