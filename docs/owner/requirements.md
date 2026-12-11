@@ -7683,3 +7683,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The instant booking option should be available to anybody that completes a full profile, not just people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets verified, should, get the rewards tier given to them, which gives them the instant booking"
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
+
+## REQ-860 AI spend alert at US$5 a month (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6370_req860_ai_spend_5.sql (app.ai_spend: Admin To do at US$5 a month, background AI stops at US$6), docs/owner/ai-provider.md
+- Test: supabase/tests/60_usage_guard_assistant.sql (section 11)
+- Asked: Dec 11 2026 15:27 UTC
+- Owner: "I think you should alert me at $5 spend, because it's not really worth more than $5. It's not that good."
+- Rule: the paid AI API (REQ-836) alerts the Admins at US$5 of spend in a Toronto calendar month; at US$6 background AI work stops until the next month, and a person's call still runs.
+- Done when: migration 6370 is live and a month past US$5 opens one Admin To do.

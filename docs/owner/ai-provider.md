@@ -22,9 +22,9 @@ the rest retries of CPU timeouts. After the plain-code switch (REQ-835) what sta
 guide rewrites: at most about 200 calls a day, likely 30 to 60. About US$0.001 a text call. The free 10,000 neurons a day (about US$0.11)
 covers roughly the first 100 calls. Expected: US$0 to about US$4 a month above the US$5 plan.
 
-## Spend guard (migration 6254)
-Each API call records its cost in app.ai_served.usd (tokens x price). app.ai_spend sums the Toronto calendar month: at US$20 one
-Admin To do, at US$40 an urgent To do and background AI skips the API until next month. A person's call (chat, live checks, the staff
+## Spend guard (migration 6254; lines US$5 and US$6 since 6370, REQ-860)
+Each API call records its cost in app.ai_served.usd (tokens x price). app.ai_spend sums the Toronto calendar month: at US$5 one
+Admin To do, at US$6 an urgent To do and background AI skips the API until next month. A person's call (chat, live checks, the staff
 assistant) is never stopped. The staff assistant's calls are not recorded in app.ai_served (they do not go through the chain).
 
 ## Settings (no lock-in)
