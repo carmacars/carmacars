@@ -14,8 +14,8 @@ import { Notice, useReducedMotion } from '@/ui/kit';
 /** The website's calendar (features/calendar/Calendar.tsx): one month, taken days crossed out on a hatch, part days half
  *  marked, today dotted, the pickup and return in red with the days between; the status line says what was picked or
  *  why not, and the legend sits under it. */
-export function Calendar({ min, days, maxDays, from, to, onChange, hideTaken = false }: { min: string; days: Record<string, DayInfo>; maxDays: number; from: string; to: string;
-  onChange: (v: { from: string; to: string }) => void; hideTaken?: boolean }) {
+export function Calendar({ min, days, maxDays, from, to, onChange, hideTaken = false, months = 1 }: { min: string; days: Record<string, DayInfo>; maxDays: number; from: string; to: string;
+  onChange: (v: { from: string; to: string }) => void; hideTaken?: boolean; months?: 1 | 2 }) {
   const [view, setView] = useState((from || min).slice(0, 7));
   const [say, setSay] = useState<{ text: string; bad: boolean }>(() => {
     if (!from || !to) return { text: '', bad: false };
@@ -33,35 +33,39 @@ export function Calendar({ min, days, maxDays, from, to, onChange, hideTaken = f
     <View>
       <View style={s.calHead}>
         <Pressable accessibilityRole="button" accessibilityLabel={CAL.prev} disabled={first} onPress={() => setView(monthAdd(view, -1))} style={[s.icon, first && { opacity: 0.35 }]}><Text style={s.iconT}>‹</Text></Pressable>
-        <Text accessibilityLiveRegion="polite" style={s.calTitle}>{monthTitle(view)}</Text>
+        <Text accessibilityLiveRegion="polite" style={s.calTitle}>{months === 2 ? `${monthTitle(view).split(' ')[0]} and ${monthTitle(monthAdd(view, 1)).split(' ')[0]}` : monthTitle(view)}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={CAL.next} onPress={() => setView(monthAdd(view, 1))} style={s.icon}><Text style={s.iconT}>›</Text></Pressable>
       </View>
-      <Text style={s.monthName}>{monthTitle(view)}</Text>
-      <View style={s.grid}>
-        {CAL.dow.map((d) => <Text key={d} style={s.dow}>{d}</Text>)}
-        {monthCells(view).map((iso, i) => {
-          if (!iso) return <View key={`b${i}`} style={s.cell} />;
-          const info = map[iso];
-          const past = iso < min;
-          const start = iso === from; const end = !!to && iso === to;
-          const inside = !!from && !!to && iso > from && iso < to;
-          const full = !past && !!info?.full;
-          return (
-            <View key={iso} style={s.cell}>
-              <Pressable onPress={() => tap(iso)} disabled={past} accessibilityRole="button"
-                accessibilityLabel={`${longDate(iso)}${past ? ', in the past' : full ? ', not available' : info?.text ? `, partly available, ${info.text}` : ''}${start ? ', pickup date' : ''}${end ? ', return date' : ''}`}
-                accessibilityState={{ selected: start || end, disabled: past || full }}
-                style={({ pressed }) => [s.day, full && s.booked, inside && { backgroundColor: color.redLine, borderRadius: 0 },
-                  (start || end) && { backgroundColor: color.red }, start && !end && to ? s.startR : null, end && !start ? s.endR : null,
-                  pressed && !past && !full && { transform: [{ scale: 0.92 }] }]}>
-                {info && !info.full && !past ? <View style={s.partMark} /> : null}
-                <Text style={[s.dayT, past && { color: GREY[400] }, full && { color: GREY[500], textDecorationLine: 'line-through' }, (start || end) && { color: color.white, fontFamily: font.semi }]}>{Number(iso.slice(8))}</Text>
-                {iso === min ? <View style={[s.today, (start || end) && { backgroundColor: color.white }]} /> : null}
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+      {Array.from({ length: months }, (_, mi) => monthAdd(view, mi)).map((m) => (
+        <View key={m} style={{ marginBottom: months === 2 ? space.lg : 0 }}>
+          <Text style={s.monthName}>{monthTitle(m)}</Text>
+          <View style={s.grid}>
+            {CAL.dow.map((d) => <Text key={d} style={s.dow}>{d}</Text>)}
+            {monthCells(m).map((iso, i) => {
+              if (!iso) return <View key={`b${i}`} style={s.cell} />;
+              const info = map[iso];
+              const past = iso < min;
+              const start = iso === from; const end = !!to && iso === to;
+              const inside = !!from && !!to && iso > from && iso < to;
+              const full = !past && !!info?.full;
+              return (
+                <View key={iso} style={s.cell}>
+                  <Pressable onPress={() => tap(iso)} disabled={past} accessibilityRole="button"
+                    accessibilityLabel={`${longDate(iso)}${past ? ', in the past' : full ? ', not available' : info?.text ? `, partly available, ${info.text}` : ''}${start ? ', pickup date' : ''}${end ? ', return date' : ''}`}
+                    accessibilityState={{ selected: start || end, disabled: past || full }}
+                    style={({ pressed }) => [s.day, full && s.booked, inside && { backgroundColor: color.redLine, borderRadius: 0 },
+                      (start || end) && { backgroundColor: color.red }, start && !end && to ? s.startR : null, end && !start ? s.endR : null,
+                      pressed && !past && !full && { transform: [{ scale: 0.92 }] }]}>
+                    {info && !info.full && !past ? <View style={s.partMark} /> : null}
+                    <Text style={[s.dayT, past && { color: GREY[400] }, full && { color: GREY[500], textDecorationLine: 'line-through' }, (start || end) && { color: color.white, fontFamily: font.semi }]}>{Number(iso.slice(8))}</Text>
+                    {iso === min ? <View style={[s.today, (start || end) && { backgroundColor: color.white }]} /> : null}
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ))}
       <Text accessibilityLiveRegion="polite" style={[s.status, say.bad && { color: color.red, fontFamily: font.semi }]}>{say.text}</Text>
       <View style={s.legend} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {CAL.legend.map((l, i) => (

@@ -44,6 +44,15 @@ export default function CarScreen() {
   const [at, setAt] = useState(0);
   const [full, setFull] = useState<number | null>(null);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
+  // the sticky Request to book bar (CarBooking.tsx BookBar): on once the car's header has scrolled away, off while the
+  // estimate's own button is on screen
+  const [barOn, setBarOn] = useState(false);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y; const h = e.nativeEvent.layoutMeasurement.height; const t = tops.current;
+    const ctaIn = t.cta !== undefined && t.cta > y && t.cta < y + h;
+    const on = y > (t.top ?? Infinity) && !ctaIn;
+    if (on !== barOn) { LayoutAnimation.easeInEaseOut(); setBarOn(on); }
+  };
   const scroll = useRef<ScrollViewInstance>(null);
   const tops = useRef<Record<string, number>>({});
   const gallery = useRef<FlatList>(null);
@@ -78,7 +87,8 @@ export default function CarScreen() {
   const instant = how === 'instant' && canBookNow && carOk;
   const photos = d.photos;
 
-  const go = (id: string) => scroll.current?.scrollTo({ y: Math.max(0, (tops.current[id] ?? 0) - space.md), animated: true });
+  // sections sit in the padded body; Similar cars is outside it
+  const go = (id: string) => scroll.current?.scrollTo({ y: Math.max(0, (tops.current[id] ?? 0) + (id === 'similar' ? 0 : tops.current.body ?? 0) - space.md), animated: true });
   const mark = (id: string) => (e: { nativeEvent: { layout: { y: number } } }) => { tops.current[id] = e.nativeEvent.layout.y; };
   const share = () => { const url = `${config?.site_url ?? 'https://carmacars.ca'}${c.canonical_path}`; void Share.share({ title: w.name, message: url, url }); };
   const book = () => {
@@ -110,9 +120,9 @@ export default function CarScreen() {
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Text style={s.icon}>⇪</Text></Pressable>
         </View>) }} />
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
-        <View style={s.dark}>
+        <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
           {photos.length ? (
             <View>
               <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe}
@@ -165,7 +175,7 @@ export default function CarScreen() {
           {w.nav.map(([id, l]) => <Chip key={id} label={l} on={false} onPress={() => go(id === 'h-sim' ? 'similar' : id)} />)}
         </ScrollView>
 
-        <View style={{ paddingHorizontal: space.lg }}>
+        <View style={{ paddingHorizontal: space.lg }} onLayout={(e) => { tops.current.body = e.nativeEvent.layout.y; }}>
           <Section id="rates" title="Rates" mark={mark}>
             {w.rates.rows.map(([k, v, n]) => <View key={k} style={s.row}><View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{k}</Text>{n ? <Text style={type.small}>{n}</Text> : null}</View><Text style={s.num}>{v}</Text></View>)}
             <Text style={[type.small, { marginTop: space.sm }]}>{w.rates.note}</Text>
@@ -199,7 +209,7 @@ export default function CarScreen() {
               <Estimate words={w.estimate.words as never} rates={w.estimate.rates} q={q} loading={quote.loading} dated={ready} />
               {!instant ? <RequestNotice /> : null}
               <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={canBookNow} cardsOn={cardsOn} carOk={carOk} onRewards={() => open('/account/rewards')} />
-              <Button label={instant ? W.instant : W.request} onPress={book} testID="car-book-go" />
+              <View onLayout={(e) => { tops.current.cta = (tops.current.body ?? 0) + (tops.current.dates ?? 0) + e.nativeEvent.layout.y; }}><Button label={instant ? W.instant : W.request} onPress={book} testID="car-book-go" /></View>
               <Text style={[type.small, { marginTop: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[0]}</Text>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[1]}</Text>
             </Section>
           ) : null}
@@ -274,7 +284,7 @@ export default function CarScreen() {
       </ScrollView>
 
       {gate.sheet}
-      {c.taking_requests ? (
+      {c.taking_requests && barOn ? (
         <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel={W.request}>
           <View style={{ flex: 1 }}>
             {ready && q?.quote ? <Tween text={q.total} cents={q.quote.total_cents} /> : <Text style={[type.h3, { fontVariant: ['tabular-nums'] }]}>{W.barFrom(money(c.daily_rate_cents))}</Text>}

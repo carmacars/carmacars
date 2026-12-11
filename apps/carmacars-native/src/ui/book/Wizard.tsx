@@ -10,6 +10,7 @@ import { clock, longDate, MONTHS } from '@/logic/book/dates';
 import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } from '@/logic/book/form';
 import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, nonRefAllowed, noOwnerPlace, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, WIZ,
   type BookHow, type BookResponses, type Channel, type Place } from '@/logic/book/web';
+import { COLOR } from '@/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Busy, Button, Check, Failed, Field, Notice, useReducedMotion, Wrap } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
@@ -306,16 +307,16 @@ export function RequestWizard({ params }: { params: WizardParams }) {
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }]}>{WIZ.title}</Text>
         {!instant ? <RequestNotice /> : null}
         <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{WIZ.assure}</Text>{WIZ.assureRest}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.steps} accessibilityLabel="Progress">
+        <View style={s.steps} accessibilityLabel="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1; const cur = n === step; const done = n < step;
             return (
-              <Pressable key={b} disabled={!done} onPress={() => show(n)} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`}
-                style={[s.step, cur && { borderColor: color.black, backgroundColor: color.black }, done && { borderColor: color.ok }]}>
-                <Text style={[type.small, { fontFamily: font.semi, color: cur ? color.white : done ? color.ok : color.muted }]}>{done ? '✓ ' : `${n} `}{b}<Text style={{ fontFamily: font.text }}>{rest}</Text></Text>
+              <Pressable key={b} disabled={!done} onPress={() => show(n)} accessibilityRole={done ? 'button' : undefined} accessibilityState={{ selected: cur }} accessibilityLabel={`${b}${rest}${done ? WIZ.done : ''}`} style={s.step}>
+                <View style={[s.stepBar, (cur || done) && { backgroundColor: done ? color.black : color.red }]} />
+                <Text style={[s.stepT, cur && { color: color.black, fontFamily: font.semi }, done && { textDecorationLine: 'underline' }]}>{`${n}. ${b}`}{cur ? rest : ''}</Text>
               </Pressable>);
           })}
-        </ScrollView>
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{WIZ.stepOf(step, LAST)}</Text>
           {saved ? <Text style={type.small}>{WIZ.saved}</Text> : null}
@@ -336,7 +337,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Notice tone="ok" title={q.match.title}><Text style={type.body}>{q.match.body} <Text style={s.link} onPress={() => set('car', q.match!.slug)}>{q.match.name}</Text></Text></Notice>) : null}
             <Text style={s.legend}>{WIZ.dates}</Text>
             <Text style={[type.small, { marginBottom: space.sm }]}>{WIZ.datesHint(T.maxDays ?? String(rules.maxDays))}</Text>
-            <Calendar min={today} days={car ? w.days : {}} maxDays={rules.maxDays} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} />
+            <Calendar months={2} min={today} days={car ? w.days : {}} maxDays={rules.maxDays} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} />
             {err('dates') ? <ErrorText text={err('dates')!} /> : null}
             <View style={{ flexDirection: 'row', gap: space.sm }}><TimeSelect label={WIZ.pickupTime} value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect label={WIZ.returnTime} value={d.tt} onChange={(v) => set('tt', v)} /></View>
             <Text style={[type.small, { marginBottom: space.md }]}>{WIZ.timesHint(T.notice ?? '', T.turnaround ?? '')}</Text>
@@ -546,8 +547,10 @@ const s = StyleSheet.create({
   legend: { ...type.label, marginBottom: space.sm },
   group: { marginBottom: space.md },
   link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
-  steps: { gap: space.xs, paddingVertical: space.md },
-  step: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  steps: { flexDirection: 'row', gap: 6, marginVertical: space.md },
+  step: { flex: 1, paddingTop: 12 },
+  stepBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: COLOR['grey-300'] },
+  stepT: { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: color.muted },
   nav: { flexDirection: 'row', gap: space.sm, alignItems: 'center', marginTop: space.lg },
   select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   qty: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
