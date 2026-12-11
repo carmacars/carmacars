@@ -18,3 +18,7 @@ Done when: a run of consecutive model years with the same EPA powertrains and th
 ## Guides
 
 No guide change: a public page grouping, with no portal screen, button or step.
+
+## Hotfix 6301
+
+6300 made public.vehicle_generations security invoker; the website calls as anon, app.vpage_gen_all is service role only, the page code swallowed the refusal, and nothing was grouped on production. 6301 makes it security definer like the other public vehicle reads. The test checks the flag and anon execute.

@@ -55,3 +55,5 @@ select test.eq('inventory of a run reads', (app.vpage_inventory('g843make', 'cee
 select test.ok('the language address list reads', (select count(*) from app.vehicle_language_paths()) >= 0);
 select test.ok('the year x place list leaves the older years of a run', not exists (select 1 from app.vpage_year_indexed(0, 2147483647) x where x.make_slug = 'g843make' and x.year in (2019, 2020))
   and exists (select 1 from app.vpage_year_indexed(0, 2147483647) x where x.make_slug = 'g843make' and x.year = 2021));
+select test.ok('the generations read works for the website (security definer, anonymous may call it)',
+  (select prosecdef from pg_proc where oid = 'public.vehicle_generations(text,text)'::regprocedure) and has_function_privilege('anon', 'public.vehicle_generations(text,text)', 'execute'));
