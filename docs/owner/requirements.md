@@ -8540,3 +8540,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/lib/card-photos.ts (a click waits up to READY_WAIT_MS, 450 ms, for the drive-off pictures instead of opening without a drive-off; the page opens on the drive's animationend, DRIVE_NAV_MS = DRIVE_MS + 80 as fallback; the car page is prefetched on hover intent, touch, focus and click through the router, web/src/components/Effects.tsx); apps/carmacars-native/src/ui/book/CarCard.tsx (the car screen opens when the drive animation finishes, not 540 ms in).
 - Test: not a code rule: animation, no test by REQ-789
 - Done when: on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.
+
+### REQ-1000 "A request is not a booking" is said once on each screen
+- Status: done
+- Asked: Dec 11 2026 22:12 UTC
+- Owner: "the request being not a real booking is still visible at 3 places here, which I've mentioned before. So please fix that ASAP and make sure that every single thing I've also mentioned to you previously has also been fixed."
+- Rule: each screen says a request is not a booking once, in the one request notice (features/booking/RequestNotice.tsx, app parts.tsx). No second line under the button, in the option body, the summary sheet, the last step box or the button label. Website, app, sent page and the request-received email.
+- Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
+- Test: not a code rule: wording, no test by REQ-789
+- Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.

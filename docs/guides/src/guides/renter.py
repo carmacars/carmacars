@@ -80,7 +80,7 @@ def build():
     g.steps([
         'Step 5, Check it and send: read every line. Use Edit beside a line to change it.',
         'Tick the box to confirm you are 18 or older and agree to the Terms of use and Privacy policy.',
-        f'Press {B("Send request (not a booking)")}. A request is not a booking: nothing is charged, no card is needed, and the car is not held.',
+        f'Press {B("Send request")}. A request is not a booking: nothing is charged, no card is needed, and the car is not held.',
     ], shot=S('public/07-book-4-review-desktop', 0, 1480, 760, 1900, pins=[(14, 700, 1530), (15, 30, 1700), (16, 560, 1846)]), fig_w=3.4)
     g.steps([
         'The confirmation shows your request number, for example CC-10021. Keep it for any question.',

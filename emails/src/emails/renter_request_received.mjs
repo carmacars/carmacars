@@ -14,7 +14,7 @@ export default {
   preheader: 'This is a request, not a booking. Complete your profile to turn it into a real offer.',
   ref: 'Request {{booking_number}}',
   body: [
-    hero('Request received', 'We have your request, {{first_name}}', 'This is a request, not a booking. A person on our team is checking the car and your dates now. Nothing is booked and no card has been taken.'),
+    hero('Request received', 'We have your request, {{first_name}}', 'This is a request, not a booking: no card has been taken. A person on our team is checking the car and your dates now.'),
     vehicle(),
     trip(),
     facts(
