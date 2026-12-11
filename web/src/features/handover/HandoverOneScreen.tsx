@@ -12,6 +12,7 @@ import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentitySte
 import { reuseFuel, reuseNote } from './reuse';
 import { ReusePreview, type PreviewItem } from './ReusePreview';
 import { SkipPhotos } from './SkipPhotos';
+import { GuidedShots } from './GuidedShots';
 import { ConditionFound, anyFound, noneFound } from './ConditionFound';
 import { SpeakButton } from '@/features/dictation/SpeakButton';
 
@@ -44,6 +45,9 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   const [note, setNote] = useState('');
   const [photos, setPhotos] = useState<PickedPhoto[]>(initialPhotos);
   const [found, setFound] = useState(noneFound());
+  // 6416 (REQ-955): the guided photos, one step at a time (the renter's own check-in offers it first)
+  const [guided, setGuided] = useState(false);
+  const [skipped, setSkipped] = useState('');
   const [busy, setBusy] = useState(0);
   const [dep, setDep] = useState('');
   const [owed, setOwed] = useState('');
@@ -94,7 +98,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
     const rd = readingPayload(reading);
     if (who === 'renter') {
-      const r = await selfPickup({ number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd });
+      const r = await selfPickup({ number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note: [note, skipped].filter(Boolean).join(' '), photos: ph, reading: rd });
       setMsg(r.ok ? { ok: true, text: r.data.status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.' : `Thank you, we have your photos and readings. Not finished by itself yet${r.data.reason ? `: ${r.data.reason}` : ''}. A team member confirms the pickup with you shortly.` } : { ok: false, text: r.message });
       if (r.ok) router.refresh();
       return;
@@ -116,6 +120,8 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
           thumb={(i) => `/api/handover-photo/reuse?booking=${encodeURIComponent(booking)}&kind=${kind}&i=${i}`} onUse={reuse} onCancel={() => setPrev(null)}
           note="The photos are copied under this booking. You can still add or remove photos before saving." />}
         {reusedFrom && <p className="small" data-testid={`os-${kind}-reused`}>{reusedFrom}</p>}</div>}
+      {who === 'renter' && <div className="row"><button className="btn btn--ghost btn--sm" type="button" onClick={() => setGuided((g) => !g)} aria-pressed={guided} data-testid={`os-${kind}-guided-toggle`}>{guided ? 'Hide the step-by-step guide' : 'Guide me step by step'}</button></div>}
+      {guided && <GuidedShots scope="self-pickup" id={booking} photos={photos} onChange={setPhotos} onSkips={setSkipped} testId={`os-${kind}-guided`} />}
       <PhotoPicker scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} photos={photos} onChange={setPhotos} onBusy={setBusy}
         label={who === 'renter' ? 'Photos of the car as you get it (all sides, inside, any damage)' : 'Photos (add to the renter\'s, if they took some)'} testId={`os-${kind}-photos`} />
       {pickup && <PickupIdentityStep booking={booking} who={who} call="ops_read" />}
