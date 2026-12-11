@@ -7668,9 +7668,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-860 Revive expired bookings in silence (Dec 11 2026)
 - Status: built
-- Proof: supabase/migrations/6370_req860_revive_silent.sql (booking_revive silent), web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/features/offers/ReviveBooking.tsx, web/src/features/api-access/tools.ts
+- Proof: supabase/migrations/6370_req860_revive_silent.sql (booking_revive silent), web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/features/offers/ReviveBooking.tsx, web/src/features/api-access/tools.ts, supabase/migrations/6371_req860_time_fix_claim_create.sql
 - Test: supabase/tests/99_req579_booking_revive.sql
 - Asked: Dec 11 2026 15:35 UTC
 - Owner: "They already attempted to sign, and they've already picked up the car and returned them in most cases, so there's no point of a sign and pay link. And they've also already paid in most of these situations, so it doesn't make sense to send them a link. So you should bypass that and revive them and input them without contacting the renter and sending these links."
 - Rule: Revive (Admin dialog and the connector's revive_booking) has a silent option. The renter is not emailed or texted (the booking is marked do not email before anything moves), gets no Sign and pay link, and the history says the signature is overridden by the Admin with the reason. record_past_trip and record_handover follow.
+- Also (Dec 11 15:43 UTC, coordinator relay): the connector can correct a recorded pickup or return time with a reason (correct_handover_time, the Admin action of 0130) and open a claim on a booking with the damage payments received (create_claim, migration 6371, door booking_claim_create), so closed-out bookings can be finished.
 - Done when: a silent revive of an expired booking returns it to the same number with nothing queued for the renter and no agreement made by the auto job; live check on the expired bookings Abbas names after the deploy.

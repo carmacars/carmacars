@@ -49,7 +49,9 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   // REQ-579 (5531): revive_booking
   + readFileSync(new URL('../../../../supabase/migrations/5531_req579_booking_revive.sql', import.meta.url), 'utf8')
   // REQ-800 (5732): allow_booking_overlap
-  + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8')
+  // REQ-860 (6371): correct_handover_time, create_claim
+  + readFileSync(new URL('../../../../supabase/migrations/6371_req860_time_fix_claim_create.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
