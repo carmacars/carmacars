@@ -52,6 +52,9 @@ export interface CardCar {
   cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null } | null;
   /** how many photos the card may swipe through, the cover included */
   photos: number;
+  /** r48 (3040): over a sample cover, real cars' studio covers shown in turn (Picture.tsx StudioTurn): the photo, the room under
+   *  it, and the fit that puts the car at the sample car's size and place (lib/car-fit.ts: fractions of the photo) */
+  studio: Array<{ url: string; plate: string | null; fit: { s: number; mirror: boolean; tx: number; ty: number } | null }>;
 }
 export interface Line { k: string; note?: string; amount: string }
 export interface DayInfo { full?: boolean; freeFrom?: number; freeUntil?: number; text?: string }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -69,6 +69,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, tes
                 </Pressable>
               )} />
           ) : <View style={{ aspectRatio: 3 / 2, backgroundColor: color.field }} />}
+          {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} reduce={reduce} /> : null}
           {n > 1 ? <View style={s.dots} pointerEvents="none">{Array.from({ length: n }, (_, i) => <View key={i} style={[s.dot, i === at && s.dotOn]} />)}</View> : null}
           {c.cover?.sample && !c.cover.placeholder ? <Text style={s.caption}>{W.repPhoto}</Text> : null}
           {c.cover?.placeholder ? <Text style={s.caption}>{W.soon}</Text> : null}
@@ -94,6 +95,42 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, tes
         ) : <View style={{ height: space.md }} />}
       </Animated.View>
     </Appear>
+  );
+}
+
+/** The website's StudioTurn (components/Picture.tsx, lib/studio-covers.ts): real cars' studio covers in turn over a sample
+ *  photo, each 5 seconds with a 1-second cross-fade, the room (plate) once under them; each car at the sample car's size and
+ *  place (lib/car-fit.ts). One clock on the native driver; with Reduce Motion the first one only, still. */
+const STEP = 5000, FADE = 1000;
+type Studio = CardCar['studio'][number];
+function StudioTurn({ photos, width, reduce }: { photos: Studio[]; width: number; reduce: boolean }) {
+  const n = photos.length;
+  const cycle = n * STEP;
+  const clock = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce || n < 2) return;
+    clock.setValue(0);
+    const loop = Animated.loop(Animated.timing(clock, { toValue: cycle, duration: cycle, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [clock, cycle, n, reduce]);
+  const height = (width * 2) / 3;
+  const plate = photos.find((p) => p.plate)?.plate;
+  // photo i fades in at i * 5 s - 1 s (the first one is in at the start), stays 4 s, fades out as the next one comes in
+  const opacity = (i: number) => {
+    if (reduce || n < 2) return i === 0 ? 1 : 0;
+    const start = (i * STEP - FADE + cycle) % cycle;
+    return Animated.modulo(Animated.add(clock, cycle - start), cycle).interpolate({ inputRange: [0, FADE, STEP, STEP + FADE, cycle], outputRange: [0, 1, 1, 0, 0] });
+  };
+  const fit = (f: Studio['fit']) => (f ? [{ translateX: f.tx * width }, { translateY: f.ty * height }, { scaleX: f.mirror ? -f.s : f.s }, { scaleY: f.s }] : []);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="card-studio">
+      {plate ? <Image source={{ uri: plate }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {photos.map((p, i) => (
+        <Animated.View key={p.url} style={[StyleSheet.absoluteFill, { opacity: opacity(i), transform: fit(p.fit) }]}>
+          <Image source={{ uri: p.url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        </Animated.View>))}
+    </View>
   );
 }
 

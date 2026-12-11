@@ -9,6 +9,7 @@ import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems
 import type { CarPage, CarRow, Photo } from '@/lib/types';
 import { carIdentity, carMake } from '@/features/vin/car-identity';
 import { slidePhotos } from '@/lib/card-photos-model';
+import { carFitOf } from '@/lib/car-fit';
 import { blocksFromCalendar, dayState, partText, timeProblem, type Block } from '@/features/calendar/availability';
 import { ESTIMATE_WORDS, describe, rateRows, type Quote } from '@/features/booking/estimate-words';
 import * as CC from '@/features/car/car-copy';
@@ -35,7 +36,12 @@ function card(c: CarRow, labels: Record<string, string>, photosMax = 5): CardCar
     car_code: c.car_code ?? null, make_name: carMake(c.make), family: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model, colour_name: colourOf(c),
     cover: c.cover ? { url: photoUrl(c.cover.path), alt: c.cover.alt ?? '', sample: !!c.cover.sample, placeholder: !!c.cover.placeholder,
       facing: c.cover.cutout?.facing ?? (real ? (/right/.test(c.cover.shot ?? '') ? 'right' : 'left') : null) } : null,
-    photos: real ? Math.max(1, Math.min(photosMax, 5, c.rendered ?? 1)) : 1
+    photos: real ? Math.max(1, Math.min(photosMax, 5, c.rendered ?? 1)) : 1,
+    // the card's studio turn (CarCard.tsx): only over a sample cover that is not the "Photos coming soon" one
+    studio: c.cover?.sample && !c.cover.placeholder ? (c.studio ?? []).map((p) => {
+      const f = carFitOf(p);
+      return { url: photoUrl(p.path), plate: p.plate ? photoUrl(p.plate) : null, fit: f ? { s: f.s, mirror: f.mirror, tx: f.tx, ty: f.ty } : null };
+    }) : []
   };
 }
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((k) => [k.code, k.label]));
