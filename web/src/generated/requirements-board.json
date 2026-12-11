@@ -3073,10 +3073,10 @@
   "id": "REQ-310",
   "title": "Shareholder agreement is thorough, signable in Admin and listed there",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 24 to 25 (chat turns 6030, 6226, 6229, 6231)",
   "done_when": "both Admins can sign it in Admin, the two clauses are in the text, and Admin To do and alerts show no stale items.",
-  "reason": "",
+  "reason": "Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: Abbas the s1_ ite...",
   "test": ""
  },
  {
@@ -7627,7 +7627,7 @@
   "asked": "Dec 6 2026 05:00 UTC (coordinator, after the owner approved the event promos)",
   "done_when": "Admin > Event pages > Edit saves a new venue, address and coordinates, and the Honda Indy page shows Markham.",
   "reason": "",
-  "test": ""
+  "test": "web/src/features/forms/address-parts.test.ts"
  },
  {
   "id": "REQ-805",

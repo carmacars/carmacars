@@ -2893,8 +2893,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.
 
 ### REQ-310 Shareholder agreement is thorough, signable in Admin and listed there
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: Abbas the s1_ items, Mahad the s2_ items, and the first signer the shared items. Open: the two partners fill the blanks and sign.
 - Test: GAP
 - Asked: Nov 24 to 25 (chat turns 6030, 6226, 6229, 6231)
 - Owner: "Did u finish the shareholder agreement shit btw and is it available for us to sign on the admin portal" / "shareholder agreement for mahad and i hasnt been signed yet, u need to make it signable for us and make the entire agreement thorough (make sure he cant sell my cars and i cant sell his aka my amg gtc lol and the cars that are owned by the corp we must both agree to sell)" / "signable for us on the admin portal that is" / "dont forget to make sure the shareholder agreement is in the carmacars admin page and the tasks in there have been cleaned up, along with the alerts"
@@ -7285,8 +7285,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-809 An event page's venue can be corrected in Admin
 - Status: done
-- Proof: web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003)
-- Test: GAP
+- Proof: web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003); Dec 11: choosing a venue address fills its latitude and longitude (web/src/features/forms/address-parts.ts siblingFill accepts lat and lng)
+- Test: web/src/features/forms/address-parts.test.ts
 - Asked: Dec 6 2026 05:00 UTC (coordinator, after the owner approved the event promos)
 - Owner: approved the GTA event promos at 5% (REQ-669, Dec 5) and the 8 announced event dates (decision card Dec 6 04:58 UTC). The 2027 Honda Indy moved to Markham (Aug 13 to 15) and the page still named Exhibition Place.
 - Rule: when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.
