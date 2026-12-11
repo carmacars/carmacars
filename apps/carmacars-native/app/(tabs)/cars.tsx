@@ -12,6 +12,7 @@ import { Appear, Busy, Button, Check, Chip, Failed, Notice, Wrap } from '@/ui/ki
 import { CarCard } from '@/ui/book/CarCard';
 import { Chevron, Choice, DateRange, Sheet, TimeSelect } from '@/ui/book/parts';
 import { useCarList } from '@/ui/book/lists';
+import { useLayout } from '@/ui/layout';
 
 // Cars (/cars): the fleet with the website's dates, sorts and filters (features/fleet: the same filter rule and words),
 // the car cards with their swipe and drive-off, and with dates the free cars at the price for the whole trip.
@@ -22,6 +23,7 @@ export default function Cars() {
   const router = useRouter();
   const p = useLocalSearchParams<{ from?: string; to?: string; tf?: string; tt?: string; mode?: string }>();
   const fleet = useLoad('book.fleet', () => api.call('book.fleet'));
+  const lay = useLayout();
   const saved = useCarList('saved');
   const today = torontoDay();
   const [dates, setDates] = useState({ from: p.from && p.from >= today ? p.from : '', to: p.from && p.from >= today ? p.to ?? '' : '' });
@@ -130,7 +132,8 @@ export default function Cars() {
   );
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="explore">
-      <FlatList data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={<>{foot}<SiteFooter /></>} onRefresh={fleet.reload} refreshing={fleet.refreshing}
+      <FlatList key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
+        data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={<>{foot}<SiteFooter /></>} onRefresh={fleet.reload} refreshing={fleet.refreshing}
         contentContainerStyle={{ paddingBottom: space.xxl }}
         ListEmptyComponent={loading ? undefined : (
           <View style={s.empty}>
@@ -141,8 +144,8 @@ export default function Cars() {
             {hasDates ? <Button label={W.askUs} variant="ghost" onPress={() => router.push('/info/contact' as never)} /> : null}
           </View>)}
         renderItem={({ item, index }) => (
-          <View style={{ paddingHorizontal: space.lg }}>
-            <CarCard row c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
+          <View style={lay.cols > 1 ? { flex: 1 / lay.cols, marginBottom: space.lg } : { paddingHorizontal: space.lg }}>
+            <CarCard row={lay.cols === 1} c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
               price={item.a ? money(item.a.rental_charge_cents) : undefined} unit={item.a ? W.card.days(item.a.billable_days) : undefined} />
           </View>)} />
 

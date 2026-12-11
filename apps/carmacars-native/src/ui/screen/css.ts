@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
-import { CSS_RULES, ROOT_VARS, type CssRule } from './css.gen';
+import { CSS_WIDTHS, cssRulesAt, ROOT_VARS, type CssRule } from './css.gen';
 
 // REQ-844: the website's CSS (css.gen.ts, made by scripts/css-native.mjs) matched to a drawn element by its tag, its
-// classes and its ancestors, as the browser does at 375 px. The box part styles the element's View; the text part is
+// classes and its ancestors, as the browser does at the window's width (REQ-853: the widest of CSS_WIDTHS that fits, so an
+// iPad or a spanned dual screen gets the website's wider layouts, not a stretched phone). The box part styles the element's View; the text part is
 // inherited by the text inside it, as CSS color, font and alignment are.
 
 export type Comp = { tag: string; cls: string[] };
@@ -17,16 +18,33 @@ const parse = (sel: string): Part => {
   return { tag: m?.[1]?.toLowerCase() ?? null, cls: m?.[2] ? m[2].slice(1).split('.') : [] };
 };
 // rules indexed by the last part's first class, or by its tag when it has none; kept in the file's order (specificity, then source)
-const INDEX = new Map<string, Array<Rule & { i: number }>>();
-(CSS_RULES as CssRule[]).forEach(([sel, v, t], i) => {
-  const parts = sel.map(parse);
-  const last = parts[parts.length - 1];
-  if (!last) return;
-  const key = last.cls[0] ? `.${last.cls[0]}` : `<${last.tag}`;
-  const list = INDEX.get(key) ?? [];
-  list.push({ parts, v, t, i });
-  INDEX.set(key, list);
-});
+type Index = Map<string, Array<Rule & { i: number }>>;
+const INDEXES = new Map<number, Index>();
+function indexAt(w: (typeof CSS_WIDTHS)[number]): Index {
+  const hit = INDEXES.get(w);
+  if (hit) return hit;
+  const index: Index = new Map();
+  (cssRulesAt(w) as CssRule[]).forEach(([sel, v, t], i) => {
+    const parts = sel.map(parse);
+    const last = parts[parts.length - 1];
+    if (!last) return;
+    const key = last.cls[0] ? `.${last.cls[0]}` : `<${last.tag}`;
+    const list = index.get(key) ?? [];
+    list.push({ parts, v, t, i });
+    index.set(key, list);
+  });
+  INDEXES.set(w, index);
+  return index;
+}
+/** The rule set for a window this wide: the widest of CSS_WIDTHS that fits (a 1024 px iPad on its side takes 1024). */
+export const cssWidthFor = (width: number): (typeof CSS_WIDTHS)[number] => [...CSS_WIDTHS].reverse().find((w) => w <= width) ?? 375;
+let active: (typeof CSS_WIDTHS)[number] = 375;
+let INDEX: Index = indexAt(375);
+/** The renderer sets the window's width before it draws (render.tsx); later matches use that width's rules. */
+export function setCssWidth(width: number) {
+  const w = cssWidthFor(width);
+  if (w !== active) { active = w; INDEX = indexAt(w); }
+}
 
 const fits = (p: Part, c: Comp) => (!p.tag || p.tag === c.tag) && p.cls.every((x) => c.cls.includes(x));
 /** The ancestor parts in order, each found further up than the one after it (descendant and child combinators alike). */
@@ -41,11 +59,12 @@ function upward(parts: Part[], chain: Comp[]): boolean {
 }
 
 const cache = new WeakMap<Comp[], Map<string, Match>>();
+// matches are kept per width: the same element can look different on a phone and an iPad
 const EMPTY: Comp[] = [];
 export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Match {
   const memo = cache.get(chain) ?? new Map<string, Match>();
   cache.set(chain, memo);
-  const k = `${tag}|${cls.join(' ')}`;
+  const k = `${active}|${tag}|${cls.join(' ')}`;
   const hit = memo.get(k);
   if (hit) return hit;
   const me: Comp = { tag, cls };

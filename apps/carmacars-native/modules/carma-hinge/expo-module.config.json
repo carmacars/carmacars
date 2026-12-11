@@ -1,0 +1,4 @@
+{
+  "platforms": ["android"],
+  "android": { "modules": ["ca.carmacars.hinge.HingeModule"] }
+}

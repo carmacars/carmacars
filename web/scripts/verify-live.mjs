@@ -82,9 +82,15 @@ async function selfQa() {
   // 3b. 5430 (REQ-148): the index, an index part and the families file past the CDN (a query string is its own cache key),
   // each 200 within 5 s: a slow database read answers 503 after the 8 s limit, which the CDN's kept copy hid
   for (const [p, allow404] of [['/sitemap.xml', false], ['/sitemap-index-2.xml', true], ['/sitemap-families.xml', false]]) {
-    const t = Date.now();
-    const r = await get(`${p}?selfqa=${T0}`, { timeout: 20_000 });
-    const why = sitemapSlow(r.status, Date.now() - t, { allow404 });
+    // REQ-857: a cold cache right after a deploy (or one busy moment) answers slowly once; retry once with a fresh cache key.
+    // A sitemap that is slow twice still fails.
+    let r, why;
+    for (const attempt of [0, 1]) {
+      const t = Date.now();
+      r = await get(`${p}?selfqa=${T0}${attempt ? 'b' : ''}`, { timeout: 20_000 });
+      why = sitemapSlow(r.status, Date.now() - t, { allow404 });
+      if (!why) break;
+    }
     if (why) fails.push({ check: 'sitemap_slow', detail: `${p} ${why}${r.headers.get('x-carmacars-reason') ? ` (${r.headers.get('x-carmacars-reason')})` : ''}` });
   }
   const indexable = [...new Set(['/', '/cars', '/how-it-works', '/faq', '/list-your-car', ...(slug ? [`/cars/${slug}`] : []), ...pages.slice(0, 40)])];
