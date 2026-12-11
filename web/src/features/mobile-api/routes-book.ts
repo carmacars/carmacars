@@ -36,7 +36,11 @@ export const BOOK_ROUTES = {
   // "Who referred you?": team members and referral partners whose name starts with ?q= (3 letters or more)
   'book.referrers': get('/book/referrers', 'public'),
   // a signed-in renter's profile fills the empty fields of the form (profile-fill.ts), with what is out of date
-  'book.prefill': send('POST', '/book/prefill', obj({ data: bag({ maxBytes: 60_000 }) }))
+  'book.prefill': send('POST', '/book/prefill', obj({ data: bag({ maxBytes: 60_000 }) })),
+  // 1202: the Protection Plan's price from a RentalCover quote for this renter and these dates (checkoutCoverQuote): the
+  // quote's id goes with book.quote's options (rentalcover_quote_id), null keeps the table price
+  'book.coverQuote': send('POST', '/book/cover-quote', obj({ vehicleId: str({ re: /^[0-9a-f-]{36}$/i, what: 'the car' }), ...when, tf: str({ re: TIME }), tt: str({ re: TIME }),
+    first: str({ max: 80 }), last: str({ max: 80 }), email: str({ max: 200 }), dobY: str({ re: /^\d{4}$/ }), dobM: str({ re: /^\d{1,2}$/ }), dobD: str({ re: /^\d{1,2}$/ }) }), 'public')
 } as const;
 
 export interface CardCar {
@@ -106,5 +110,6 @@ export interface BookResponses {
   'book.prefill': { data: Record<string, unknown>; filled: string[]; notes: Array<{ key: 'licence' | 'address'; message: string }>; onFile: Array<{ label: string; row: Record<string, string> }>;
     licence: string | null; address: string | null; email: string | null; phone: string | null; emailOptional: boolean; channel: 'email' | 'text' | 'both'; channelHint: string;
     discounts: Array<{ code: string; what: string; days_left: number | null }>; canBookNow: boolean; cardsOn: boolean } | null;
+  'book.coverQuote': { id: string | null };
   'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
 }

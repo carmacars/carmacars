@@ -114,7 +114,22 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   const nonRefOk = nonRefAllowed(d.from, today, rules?.nonRefMinDays);
   const bookingType = nonRefOk ? d.bookingType : 'standard';
   const haveDates = !!(car && d.from && d.to);
-  const options = useMemo(() => quoteOptions(d, { todayIso: today, bookingType }), [d, today, bookingType]);
+  // 1202: the Protection Plan's price from a RentalCover quote for this renter and these dates, once their details are in
+  // (the website's checkoutCoverQuote, on the server); its id goes with the price check, null keeps the table price
+  const coverKey = car && d.coverage === '3' && car.planOffered !== false && d.from && d.to && d.first.trim() && d.last.trim() && d.email.includes('@') && d.dobY.length === 4 && d.dobM && d.dobD
+    ? JSON.stringify([car.vehicleId, d.from, d.to, d.tf, d.tt, d.first.trim(), d.last.trim(), d.email.trim(), d.dobY, d.dobM, d.dobD]) : '';
+  const [coverAsked, setCoverAsked] = useState<{ key: string; id: string | null }>({ key: '', id: null });
+  useEffect(() => {
+    if (!coverKey || !car) return;
+    let live = true;
+    const t = setTimeout(() => {
+      void api.call('book.coverQuote', { body: { vehicleId: car.vehicleId, from: d.from, to: d.to, tf: d.tf, tt: d.tt, first: d.first, last: d.last, email: d.email, dobY: d.dobY, dobM: d.dobM, dobD: d.dobD } })
+        .then((r) => { if (live) setCoverAsked({ key: coverKey, id: r.ok ? r.data.id : null }); });
+    }, 600);
+    return () => { live = false; clearTimeout(t); };
+  }, [coverKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coverQuote = coverKey && coverAsked.key === coverKey ? coverAsked.id : null;
+  const options = useMemo(() => quoteOptions(d, { todayIso: today, bookingType, coverQuote }), [d, today, bookingType, coverQuote]);
   const quote = useLoad<Quote>(haveDates ? `book.quote:${d.car}:${d.from}:${d.to}:${d.tf}:${d.tt}:${JSON.stringify(options)}` : null,
     () => api.call('book.quote', { body: { car: d.car, from: d.from, to: d.to, tf: d.tf, tt: d.tt, options } }));
   const [q, setQ] = useState<Quote | null>(null);

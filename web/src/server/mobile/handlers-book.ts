@@ -247,6 +247,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     return ok({ items: r.items.map((x: { id: string; label: string }) => ({ id: x.id, label: x.label })), limited: !!r.limited });
   },
   'book.referrers': async ({ query }) => ok(await (await import('@/server/actions/booking')).searchReferrers(query.get('q') ?? '')),
+  'book.coverQuote': async ({ body }) => ok({ id: await (await import('@/server/actions/cover-quote')).checkoutCoverQuote(body).catch(() => null) }),
   'book.prefill': async ({ body }) => {
     // the website's wizard fills from requestAccount and profile-fill.ts; only empty fields are filled, so what was typed wins
     const [{ requestAccount }, pf, { emptyRequest, migrateExtras }, { rules }, { formatPhone }] = await Promise.all([import('@/server/actions/booking'), import('@/features/booking/profile-fill'),
