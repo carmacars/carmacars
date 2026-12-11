@@ -9554,7 +9554,7 @@
   {
     "id": "REQ-851",
     "title": "Grow indexed pages on Google and Brave (Dec 11 2026)",
-    "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+    "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
     "status": "in progress",
     "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as Google.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
     "owner_quote": "Abbas",
@@ -9566,7 +9566,7 @@
   {
     "id": "REQ-858",
     "title": "Removed pages move to their closest live page (Dec 11 2026)",
-    "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+    "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
     "status": "in progress",
     "asked": "Dec 11 2026 15:15 UTC \"Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?\"; 15:16 UTC \"Make sure that's done every single time from now on.\"",
     "owner_quote": "Abbas",
