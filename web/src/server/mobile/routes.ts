@@ -100,6 +100,7 @@ export const HANDLERS: Handlers = {
       airports: f.airports.map((a) => ({ code: a.code, name: a.name }))
     });
   },
+  site: async () => ok(await (await import('./site')).siteShell()),
   cars: async () => {
     const [fleet, classes] = await Promise.all([getFleet(), getClasses()]);
     return ok({ classes, cars: fleet.map((c) => ({ vehicle_id: c.vehicle_id, slug: c.slug, year: c.year, make: c.make, model: c.model, trim: c.trim, classes: c.classes, seats: c.seats, transmission: c.transmission,
@@ -124,6 +125,23 @@ export const HANDLERS: Handlers = {
     if (!list.length && Array.isArray(car.photos)) list = car.photos as typeof list;
     return ok({ car: car as never, photos: list.filter((p) => typeof p?.path === 'string').map((p) => ({ url: photoUrl(p.path!), alt: p.alt ?? null, width: p.width ?? null, height: p.height ?? null })),
       places: places as never, unavailable: (calendar ?? []).map((d) => ({ unavailable_from: d.unavailable_from, unavailable_to: d.unavailable_to })), addons });
+  },
+  // REQ-844: the public pages as blocks (src/server/mobile/content.ts) and the contact form (the site's own action)
+  content: async ({ params }) => {
+    const { PAGES } = await import('@/features/mobile-api/contract');
+    const id = (PAGES as readonly string[]).includes(params.page ?? '') ? (params.page as (typeof PAGES)[number]) : null;
+    const doc = id ? await (await import('./content')).contentPage(id) : null;
+    return doc ? ok(doc) : fail('not_found', 'This page is not in the app.', 404);
+  },
+  'content.deal': async ({ params }) => {
+    const doc = await (await import('./content')).dealPage(params.slug ?? '');
+    return doc ? ok(doc) : fail('not_found', 'This deal has ended.', 404);
+  },
+  'contact.send': async ({ body }) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ topic: body.topic, name: body.name, email: body.email ?? '', phone: body.phone ?? '', ref: body.ref ?? '', message: body.message })) fd.set(k, v);
+    fd.set('cf-turnstile-response', body.turnstile ?? '');
+    return (await import('@/server/actions/leads')).submitContact(null, fd);
   },
   'car.quote': async ({ params, body }) => {
     const car = (await getFleet()).find((c) => c.slug === params.slug);

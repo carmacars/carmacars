@@ -5,7 +5,7 @@ import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
 import type { AgreementBlock, AgreementView, EsignView } from '@/shared';
 import { consentsLeft, initialsLeft, initialsOf, progress, stageOf } from '@/logic/esign';
 import { locate, openSite } from '@/native';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { Busy, Button, Card, Check, Failed, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
 
@@ -140,6 +140,6 @@ function Block({ b }: { b: AgreementBlock }) {
   if (b.t === 'h2' || b.t === 'h3') return <Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{b.text}</Text>;
   if (b.t === 'p') return <Text style={[type.body, { marginBottom: space.sm }]}>{b.text}</Text>;
   if (b.t === 'ul' || b.t === 'ol') return <View style={{ marginBottom: space.sm }}>{(b.items ?? []).map((it, i) => <Text key={i} style={type.body}>{b.t === 'ol' ? `${i + 1}. ` : '• '}{it}</Text>)}</View>;
-  if (b.t === 'table') return <View style={{ marginBottom: space.sm }}>{((b.rows ?? []) as string[][]).map((r, i) => <Text key={i} style={type.body}><Text style={{ fontWeight: '700' }}>{r[0]}</Text>{r.length > 1 ? `: ${r.slice(1).join(' · ')}` : ''}</Text>)}</View>;
+  if (b.t === 'table') return <View style={{ marginBottom: space.sm }}>{((b.rows ?? []) as string[][]).map((r, i) => <Text key={i} style={type.body}><Text style={{ fontFamily: font.semi }}>{r[0]}</Text>{r.length > 1 ? `: ${r.slice(1).join(' · ')}` : ''}</Text>)}</View>;
   return null;
 }

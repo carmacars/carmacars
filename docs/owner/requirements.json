@@ -9478,5 +9478,17 @@
     "done_when": "PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.",
     "proof": "none yet",
     "test": "GAP"
+  },
+  {
+    "id": "REQ-846",
+    "title": "Design tips from the UI/UX reel (Dec 10 2026)",
+    "area": "REQ-843 Shrink the cookie banner (Dec 7 2026)",
+    "status": "done",
+    "asked": "Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, \"10 design tips for better UI/UX\"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as \"apply the idea\", as with earlier reels.",
+    "owner_quote": "shared kit, web/src/portable/motion (build-once rule)",
+    "rule": "pulse to confirm, icon crossfade, rubber band, 44px targets and the car photo expand already exist (feedback.css, design.css, motion-kit.css). Added: .mo-reveal (clip wipe when new content appears, motion-allowed only) and a blur behind every modal dialog (off under Pause animations). Used in the Change protection dialog.",
+    "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
+    "proof": "web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md",
+    "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
   }
 ]
