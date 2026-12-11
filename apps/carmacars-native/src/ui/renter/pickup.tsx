@@ -18,18 +18,17 @@ import { useGo } from './parts';
 // many photos, each tagged with an angle if you like, the suggested angles as a checklist (the shared ANGLES list), the
 // time, the dashboard photo with the odometer and fuel, a selfie in front of the car, a note, then Check in. The same
 // action as the site (trip.checkin, selfPickup): the database checks the booking, the photos and the readings.
-interface Picked { bucket: string; path: string; angle: string | null; name: string; uri: string }
+export interface Picked { bucket: string; path: string; angle: string | null; name: string; uri: string }
 
 export function SelfPickup({ number }: { number: string }) {
   const { api } = useApp();
   const go = useGo();
   const trip = useLoad<TripData>(`trip:${number}`, () => loadTrip(api, number));
   const [photos, setPhotos] = useState<Picked[]>([]);
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [reading, setReading] = useState<ReadingState>(emptyReading);
-  const [opened] = useState(() => torontoParts(new Date()));
-  const [day, setDay] = useState(opened.date);
-  const [time, setTime] = useState(`${String(Math.floor(opened.minutes / 60)).padStart(2, '0')}:${String(opened.minutes % 60).padStart(2, '0')}`);
+  const [opened] = useState(nowParts);
+  const [day, setDay] = useState(opened.day);
+  const [time, setTime] = useState(opened.time);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -38,7 +37,6 @@ export function SelfPickup({ number }: { number: string }) {
   const b = trip.data.booking;
   const agreement = (b as unknown as { agreement?: { status?: string } | null }).agreement;
   const signed = agreement?.status === 'signed' || agreement?.status === 'completed';
-  const done = anglesDone(photos, ticked);
 
   const upload = async (key: string, o: { front?: boolean; library?: boolean } = {}) => {
     setMsg(null);
@@ -83,12 +81,39 @@ export function SelfPickup({ number }: { number: string }) {
       {pickupNotRecorded(b) ? <Notice>Your pickup time has passed. You can still check in here: your photos, km and fuel are kept and we confirm the pickup. Returning the car? {link('Return it here', path('returned'))}: documents still being checked never stop a return.</Notice> : null}
       {b.status === 'on_rent' ? <Notice tone="ok">Your trip has started. You can still add your check-in photos, km and fuel here: they join the pickup report.</Notice> : null}
 
-      <Text style={[type.label, { marginTop: space.sm }]}>Photos of the car as you get it (all sides, inside, any damage)</Text>
+      <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo'} testID="os-pickup-photos" />
+
+      <AtField label="Picked up at" day={day} time={time} onDay={setDay} onTime={setTime} />
+
+      <DashReading reading={reading} onChange={setReading} onDash={(library) => void dash(library)} onSelfie={() => void selfie()} busy={busy} testID="os-pickup-reading" />
+
+      <Field label="Note (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} />
+      {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
+      <Button label={busy === 'submit' ? 'Saving' : 'Check in'} busy={busy === 'submit'} disabled={!!busy} onPress={() => void send()} testID="os-pickup-go" />
+    </Screen>
+  );
+}
+
+/** The time the page opened, in Toronto, as the date and time boxes hold it. */
+export function nowParts(): { day: string; time: string } {
+  const p = torontoParts(new Date());
+  return { day: p.date, time: `${String(Math.floor(p.minutes / 60)).padStart(2, '0')}:${String(p.minutes % 60).padStart(2, '0')}` };
+}
+
+/** The site's PhotoPicker: photos added (camera or camera roll), each with an optional angle and Remove, then the
+ *  suggested angles (the shared ANGLES list) as a checklist ticked by a tagged photo or by hand. */
+export function PhotoPicker({ label, photos, onChange, onAdd, busy, testID }: { label: string; photos: Picked[]; onChange: (p: Picked[]) => void; onAdd: (library: boolean) => void; busy: boolean; testID: string }) {
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const done = anglesDone(photos, ticked);
+  const setPhotos = (f: (x: Picked[]) => Picked[]) => onChange(f(photos));
+  const add = onAdd;
+  return (<View testID={testID}>
+      <Text style={[type.label, { marginTop: space.sm }]}>{label}</Text>
       <Row style={{ gap: space.sm, marginTop: space.xs }}>
-        <Button label="Take a photo" variant="outline" busy={busy === 'photo'} onPress={() => void add(false)} style={{ flex: 1, marginBottom: 0 }} testID="os-pickup-photos-camera" />
-        <Button label="Camera roll" variant="outline" disabled={busy === 'photo'} onPress={() => void add(true)} style={{ flex: 1, marginBottom: 0 }} testID="os-pickup-photos-input" />
+        <Button label="Take a photo" variant="outline" busy={busy} onPress={() => add(false)} style={{ flex: 1, marginBottom: 0 }} testID={`${testID}-camera`} />
+        <Button label="Camera roll" variant="outline" disabled={busy} onPress={() => add(true)} style={{ flex: 1, marginBottom: 0 }} testID={`${testID}-input`} />
       </Row>
-      <Small style={{ marginTop: space.xs, marginBottom: space.sm }}>Pick many at once from the camera roll or Files (photos or PDF scans), or take them now. {photos.length ? `${photos.length} added.` : ''}{busy === 'photo' ? ' Uploading 1.' : ''}</Small>
+      <Small style={{ marginTop: space.xs, marginBottom: space.sm }}>Pick many at once from the camera roll or Files (photos or PDF scans), or take them now. {photos.length ? `${photos.length} added.` : ''}{busy ? ' Uploading 1.' : ''}</Small>
       {photos.map((p, i) => (
         <Row key={p.path} style={{ gap: space.sm, alignItems: 'flex-start', marginBottom: space.sm }}>
           <Image source={{ uri: p.uri }} style={{ width: 56, height: 56, borderRadius: radius.sm, backgroundColor: color.field }} contentFit="cover" accessibilityLabel={p.name} />
@@ -98,41 +123,50 @@ export function SelfPickup({ number }: { number: string }) {
           </View>
           <Button label="Remove" variant="ghost" onPress={() => setPhotos((x) => x.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
         </Row>))}
-      <View style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }} testID="os-pickup-angles">
+      <View style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }} testID={`${testID}-angles`}>
         <Text style={[type.small, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi }}>Suggested angles</Text> ({done.size} of {ANGLES.length})</Text>
         {ANGLES.map(([k, l]) => <Check key={k} label={l} on={done.has(k)} onChange={(on) => setTicked((s) => { const n = new Set(s); if (on) n.add(k); else n.delete(k); return n; })} />)}
       </View>
 
-      <Text style={[type.label, { marginBottom: space.xs }]}>Picked up at</Text>
-      <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}><WhenField label="Date" mode="date" value={day} onChange={setDay} /></View>
-        <View style={{ flex: 1 }}><Select label="Time" value={time} options={timeOptions(15, time).map((t) => [t, clock12(t)] as [string, string])} onChange={setTime} /></View>
-      </Row>
+  </View>);
+}
 
-      <View style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }} testID="os-pickup-reading">
+/** "Picked up at" or "When you returned it": the date and the site's 15-minute time list. */
+export function AtField({ label, day, time, onDay, onTime }: { label: string; day: string; time: string; onDay: (v: string) => void; onTime: (v: string) => void }) {
+  return (<>
+    <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
+    <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
+      <View style={{ flex: 1 }}><WhenField label="Date" mode="date" value={day} onChange={onDay} /></View>
+      <View style={{ flex: 1 }}><Select label="Time" value={time} options={timeOptions(15, time).map((t) => [t, clock12(t)] as [string, string])} onChange={onTime} /></View>
+    </Row>
+  </>);
+}
+
+/** The site's DashReading: "Odometer and fuel (required)", the dashboard photo with the km and the fuel, then the selfie. */
+export function DashReading({ reading, onChange, onDash, onSelfie, busy, testID }: { reading: ReadingState; onChange: (r: ReadingState) => void; onDash: (library: boolean) => void; onSelfie: () => void; busy: string | null; testID: string }) {
+  const setReading = (f: (s: ReadingState) => ReadingState) => onChange(f(reading));
+  const dash = onDash; const selfie = onSelfie;
+  return (
+      <View style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }} testID={testID}>
         <Text style={[type.label, { marginBottom: space.sm }]}>Odometer and fuel (required)</Text>
         <Text style={[type.label, { marginBottom: space.xs }]}>1. Photo of the dashboard: odometer and fuel gauge</Text>
         <Row style={{ gap: space.sm }}>
-          <Button label="Take it now" variant="outline" busy={busy === 'dashboard'} onPress={() => void dash(false)} style={{ flex: 1, marginBottom: 0 }} testID="os-pickup-reading-dash" />
-          <Button label="Camera roll" variant="outline" disabled={busy === 'dashboard'} onPress={() => void dash(true)} style={{ flex: 1, marginBottom: 0 }} />
+          <Button label="Take it now" variant="outline" busy={busy === 'dashboard'} onPress={() => dash(false)} style={{ flex: 1, marginBottom: 0 }} testID={`${testID}-dash`} />
+          <Button label="Camera roll" variant="outline" disabled={busy === 'dashboard'} onPress={() => dash(true)} style={{ flex: 1, marginBottom: 0 }} />
         </Row>
         <Small style={{ marginVertical: space.xs }}>{reading.dash ? 'Dashboard photo added.' : 'From the camera roll or take it now.'}</Small>
         {reading.dash ? (
           <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}><Field label="Odometer (km)" value={reading.km} onChangeText={(v) => setReading((s) => ({ ...s, km: v }))} keyboardType="number-pad" testID="os-pickup-reading-km" /></View>
-            <View style={{ flex: 1 }}><Select label="Fuel" value={reading.fuel} placeholder="Pick the level" options={FUEL_EIGHTHS.map(([l, p]) => [String(p), l] as [string, string])} onChange={(v) => setReading((s) => ({ ...s, fuel: v }))} testID="os-pickup-reading-fuel" /></View>
+            <View style={{ flex: 1 }}><Field label="Odometer (km)" value={reading.km} onChangeText={(v) => setReading((s) => ({ ...s, km: v }))} keyboardType="number-pad" testID={`${testID}-km`} /></View>
+            <View style={{ flex: 1 }}><Select label="Fuel" value={reading.fuel} placeholder="Pick the level" options={FUEL_EIGHTHS.map(([l, p]) => [String(p), l] as [string, string])} onChange={(v) => setReading((s) => ({ ...s, fuel: v }))} testID={`${testID}-fuel`} /></View>
           </Row>) : null}
         <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>2. Selfie in front of the car (taken now with the camera)</Text>
-        <Pressable onPress={() => void selfie()} accessibilityRole="button" testID="os-pickup-reading-selfie"
+        <Pressable onPress={() => selfie()} accessibilityRole="button" testID={`${testID}-selfie`}
           style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.md, borderWidth: 1.5, borderColor: color.ink, opacity: pressed ? 0.7 : 1 })}>
           {busy === 'selfie' ? <Busy /> : <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{reading.selfie ? 'Take it again' : 'Take the selfie'}</Text>}
         </Pressable>
         <Small style={{ marginTop: space.xs }}>{busy === 'selfie' ? 'Uploading the selfie' : reading.selfie ? 'Selfie added.' : 'Stand in front of the car so it shows behind you.'}</Small>
       </View>
 
-      <Field label="Note (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} />
-      {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
-      <Button label={busy === 'submit' ? 'Saving' : 'Check in'} busy={busy === 'submit'} disabled={!!busy} onPress={() => void send()} testID="os-pickup-go" />
-    </Screen>
   );
 }

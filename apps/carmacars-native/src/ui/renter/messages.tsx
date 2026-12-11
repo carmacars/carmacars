@@ -33,7 +33,9 @@ export function TripMessages({ number, thread, prefill, onSent }: { number: stri
         style={{ minHeight: 96, borderWidth: 1.5, borderColor: a.fieldErrors.body ? color.red : color.line, borderRadius: radius.md, padding: space.md, fontSize: 16, color: color.ink, backgroundColor: color.white, textAlignVertical: 'top' }} />
       {a.fieldErrors.body || a.error ? <Text accessibilityRole="alert" style={[type.small, { color: color.red, marginTop: space.xs }]}>{a.fieldErrors.body ?? a.error}</Text> : null}
       {sent ? <Text accessibilityLiveRegion="polite" style={[type.small, { marginTop: space.xs }]}>Sent. Our team will reply here and by email.</Text> : null}
-      <Button label={a.busy ? 'Sending' : 'Send'} busy={!!a.busy} disabled={!text.trim()} hint={!text.trim() ? 'Type the message first' : undefined} onPress={() => void send()} style={{ marginTop: space.sm }} testID="booking-message-send" />
+      <Button label={a.busy ? 'Sending' : 'Send'} busy={!!a.busy} disabled={!text.trim()} onPress={() => void send()} style={{ marginTop: space.sm, marginBottom: 0 }} testID="booking-message-send" />
+      {/* the hint beside a greyed-out button (the site's WhyDisabled) */}
+      {!text.trim() ? <Small style={{ marginTop: space.xs }}>Type the message first</Small> : null}
     </Section>
   );
 }

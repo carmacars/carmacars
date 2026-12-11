@@ -2,7 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
-import { money } from '@/logic/format';
+import { moneyOf } from '@/logic/renter/shared';
+
+// the site's money on the booking pages: always with cents ($0.00), a minus as the site writes it
+const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Pair, Row, Small } from '@/ui/kit';
@@ -127,6 +130,8 @@ export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionVie
 
 /** Words for a screen reader and the page text, out of sight (the site's .vh): ", done", ", to do". */
 export const Vh = ({ children }: { children: string }) => <Text style={s.vh}>{children}</Text>;
+/** The arrow of a tile or a row that opens something (drawn, as the site's svg). */
+export const Chevron = () => <View accessibilityElementsHidden importantForAccessibility="no" style={s.chev} />;
 /** The check of a done step, drawn (the site's svg path), so no glyph sits in the text. */
 export const Tick = ({ tint = color.white }: { tint?: string }) => <View style={[s.check, { borderColor: tint }]} />;
 
@@ -212,7 +217,7 @@ export function HeroCard({ h, children, onPress }: { h: Hero; children?: ReactNo
         <Row><StatusBadge s={h.status} /><Small>{h.number}</Small></Row>
         <Text accessibilityRole="header" style={[type.h2, { marginTop: space.sm }]}>{h.car}</Text>
         <Small>{h.subtitle}</Small>
-        {h.clock ? <Row style={{ marginTop: space.xs }}><Text accessibilityElementsHidden style={{ color: color.red }}>◷</Text><LiveCount c={h.clock} style={{ fontFamily: font.semi, color: color.ink }} /></Row> : null}
+        {h.clock ? <View style={{ marginTop: space.xs }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{h.clock.label}</Text><LiveCount c={h.clock} style={{ fontFamily: font.semi, color: color.ink }} /></View> : null}
         <View style={s.tiles}>
           {h.tiles.map((t) => (
             <Pressable key={t.key} disabled={!t.href} onPress={() => t.href && go(t.href)} accessibilityRole={t.href ? 'link' : undefined} style={({ pressed }) => [s.tile, pressed && { backgroundColor: color.track }]} testID={`trip-${t.key}`}>
@@ -235,7 +240,7 @@ export function QuickTiles({ list }: { list: QuickTile[] }) {
     <View style={{ gap: space.sm }}>
       {list.map((t) => (
         <Card key={t.key} onPress={() => go(t.href)} label={t.title} testID={`action-${t.key}`} style={[{ marginBottom: 0, padding: space.md }, t.tone === 'brand' && { borderColor: color.red }, t.tone === 'warn' && { borderColor: color.warnLine, backgroundColor: color.warnSoft }]}>
-          <Row><View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{t.title}</Text><Small>{t.note}</Small></View><Text accessibilityElementsHidden style={{ color: color.red, fontSize: 20 }}>›</Text></Row>
+          <Row><View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{t.title}</Text><Small>{t.note}</Small></View><Chevron /></Row>
         </Card>
       ))}
     </View>
@@ -271,7 +276,7 @@ export function Docs({ list, accent }: { list: DocRow[]; accent?: boolean }) {
     <Pressable key={d.key} onPress={() => go(d.href)} accessibilityRole="link" accessibilityLabel={d.title} style={({ pressed }) => [s.doc, pressed && { backgroundColor: color.field }]}>
       <View style={[s.docBadge, accent && { backgroundColor: color.redSoft }]}><Text style={[type.label, { fontSize: 10 }]}>{d.badge}</Text></View>
       <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{d.title}</Text><Small>{d.meta}</Small></View>
-      <Text accessibilityElementsHidden style={{ color: color.red, fontSize: 20 }}>›</Text>
+      <Chevron />
     </Pressable>))}</View>;
 }
 
@@ -300,6 +305,7 @@ const s = StyleSheet.create({
   flag: { width: 14, height: 16 },
   pole: { position: 'absolute', left: 2, top: 0, width: 2, height: 16, backgroundColor: color.muted },
   cloth: { position: 'absolute', left: 4, top: 1, width: 9, height: 7, backgroundColor: color.muted },
+  chev: { width: 9, height: 9, borderRightWidth: 2, borderTopWidth: 2, borderColor: color.red, transform: [{ rotate: '45deg' }], marginRight: 4 },
   vh: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   todo: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 2 },

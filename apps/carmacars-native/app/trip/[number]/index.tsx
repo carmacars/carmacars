@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
-import { money } from '@/logic/format';
-import { ASK, REQUEST_POINTS, REQUEST_TITLE } from '@/logic/renter/shared';
+import { ASK, REQUEST_POINTS, REQUEST_TITLE, moneyOf } from '@/logic/renter/shared';
 import { TripMessages } from '@/ui/renter/messages';
 import { RenterTop } from '@/ui/account/top';
 import { openSite } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
-import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, useGo } from '@/ui/renter/parts';
+import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, PriceLines, QuickTiles, Section, Todos, Tracker, Vh, useGo } from '@/ui/renter/parts';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -21,6 +20,8 @@ import { AccidentReport } from '../../account/incident';
 // countdown, the steps and to-dos, the trip hero, the request notice, the check-in visit, the deposit and balance, a
 // change or a question waiting, the walkthrough, Manage your trip, notes, the tip, the accident card, the return
 // receipt, add-ons, drivers, changes and extensions, More, messages, documents, then the money card with its price.
+const money = (c: number) => moneyOf(c, { cents: true });
+
 export default function TripScreen() {
   const { number, paid, changed, declined, ask } = useLocalSearchParams<{ number: string; paid?: string; changed?: string; declined?: string; ask?: string }>();
   const { api, config } = useApp();
@@ -221,6 +222,7 @@ function DetailsBox({ d, number, onDone }: { d: import('@/logic/renter/shared').
   const [open, setOpen] = useState(true);
   return (
     <View testID="todo-details" style={{ marginTop: space.md }}>
+      <Vh>Complete your details</Vh>
       <Text accessibilityRole="button" onPress={() => setOpen(!open)} style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Your details for the agreement  <Text style={[type.label, { color: color.red }]}>Needed</Text></Text>
       {open ? <Appear><DetailsForm number={number} d={d} onDone={onDone} /></Appear> : null}
     </View>

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { AtField, DashReading, PhotoPicker, nowParts, type Picked } from '@/ui/renter/pickup';
+import { torontoInstant, whenTo } from '@/logic/renter/shared';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import { claimPayload, MAX_PICKED_PHOTOS, reportNote, type AccountResponses } from '@/logic/account/shared';
-import { emptyReading, FUEL_EIGHTHS, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
+import { claimPayload, reportNote, type AccountResponses } from '@/logic/account/shared';
+import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
 import { locate, photoProblem, takePhoto } from '@/native';
-import { color, radius, space, type } from '@/theme';
-import { Appear, Badge, Busy, Button, Chip, Failed, Field, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { WhenField } from '@/ui/inputs';
+import { color, space, type } from '@/theme';
+import { Appear, Busy, Button, Failed, Field, Screen, Small } from '@/ui/kit';
 import { Say, Section } from '@/ui/account/parts';
 
 // The one-tap link of every overdue notice (/returned/[token], migration 0532): the renter's "I've returned the car" form,
@@ -16,7 +16,8 @@ import { Say, Section } from '@/ui/account/parts';
 // of the car where it was left, the time, the dashboard photo with the odometer and fuel, a selfie at the car (0910), a
 // note. Everything is optional: without the reading and the selfie staff confirm the return.
 type Data = AccountResponses['link.returned'];
-const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+// the site's when(): "Fri, Dec 18, 2026, 10:00 a.m."
+const when = (iso: string) => whenTo(iso);
 
 export default function Returned() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -52,22 +53,19 @@ export default function Returned() {
   );
 }
 
-interface Taken { bucket: string; path: string; uri: string }
-const pad = (n: number) => String(n).padStart(2, '0');
-const today = () => { const d = new Date(); return { day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes() - (d.getMinutes() % 15))}` }; };
-
 function ReturnedForm({ token }: { token: string }) {
   const { api } = useApp();
-  const [photos, setPhotos] = useState<Taken[]>([]);
-  const [at, setAt] = useState(today);
+  const [photos, setPhotos] = useState<Picked[]>([]);
+  const [at] = useState(nowParts);
+  const [day, setDay] = useState(at.day);
+  const [time, setTime] = useState(at.time);
   const [reading, setReading] = useState<ReadingState>(emptyReading);
-  const [dashUri, setDashUri] = useState<string | null>(null);
-  const [selfieUri, setSelfieUri] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
+  // the same picker and dashboard reading as a check-in (src/ui/renter/pickup.tsx), sent by this link
   const upload = async (key: string, o: { front?: boolean; library?: boolean } = {}) => {
     setErr(null);
     const shot = await takePhoto(o);
@@ -78,18 +76,17 @@ function ReturnedForm({ token }: { token: string }) {
     if (!x.ok) { setErr(x.message || 'The photo could not be uploaded.'); return null; }
     return { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, uri: shot.shot.uri, takenAt: shot.shot.takenAt };
   };
-  const add = async (library: boolean) => { const p = await upload('photo', { library }); if (p) setPhotos((xs) => [...xs, { bucket: p.bucket, path: p.path, uri: p.uri }]); };
-  const dash = async () => { const p = await upload('dashboard'); if (p) { setDashUri(p.uri); setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); } };
+  const add = async (library: boolean) => { const p = await upload('photo', { library }); if (p) setPhotos((xs) => [...xs, { bucket: p.bucket, path: p.path, angle: null, name: `Photo ${xs.length + 1}`, uri: p.uri }]); };
+  const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
-    if (p) { setSelfieUri(p.uri); setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } })); }
+    if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));
   };
   const send = async () => {
     setErr(null);
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
-    const t = new Date(`${at.day}T${at.time}:00`);
-    const v = claimPayload({ returned_at: Number.isNaN(t.getTime()) ? undefined : t.toISOString(), odometer_km: km, fuel_pct: fuel, note,
-      photos: [...photos.map(({ bucket, path }) => ({ bucket, path })), ...readingPhotos(reading)], reading: readingPayload(reading) });
+    const v = claimPayload({ returned_at: torontoInstant(day, time), odometer_km: km, fuel_pct: fuel, note,
+      photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)], reading: readingPayload(reading) });
     if (!v.ok) { setErr(v.message); return; }
     setBusy('send');
     const p = v.payload as { returned_at?: string; odometer_km?: number; fuel_pct?: number; note?: string; photos: Array<{ bucket: string; path: string; angle?: string | null }>; reading?: Record<string, unknown> };
@@ -109,29 +106,10 @@ function ReturnedForm({ token }: { token: string }) {
   const uploading = busy !== null && busy !== 'send';
   return (
     <View testID="returned-form">
-      <Section title="Photos of the car where you left it (all sides, keys)" testID="returned-photos" delay={60}>
-        {photos.length ? <Wrap style={{ marginBottom: space.sm }}>{photos.map((p) => <Image key={p.path} source={{ uri: p.uri }} style={{ width: 72, height: 72, borderRadius: radius.sm }} contentFit="cover" />)}</Wrap> : null}
-        <Small style={{ marginBottom: space.sm }}>{photos.length} of {MAX_PICKED_PHOTOS}</Small>
-        <Button label={busy === 'photo' ? 'Uploading photos' : 'Take a photo'} variant="outline" busy={busy === 'photo'} disabled={photos.length >= MAX_PICKED_PHOTOS || uploading} onPress={() => void add(false)} />
-        <Button label="Choose from my photos" variant="ghost" disabled={photos.length >= MAX_PICKED_PHOTOS || uploading} onPress={() => void add(true)} />
-      </Section>
+      <PhotoPicker label="Photos of the car where you left it (all sides, keys)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo'} testID="returned-photos" />
       <View testID="returned-note"><Small style={{ marginBottom: space.md }}>{reportNote(readingProblem(reading))}</Small></View>
-      <Row style={{ alignItems: 'flex-start' }}>
-        <WhenField label="When you returned it" mode="date" value={at.day} onChange={(d) => setAt((x) => ({ ...x, day: d }))} />
-        <WhenField label="Time" mode="time" value={at.time} onChange={(t) => setAt((x) => ({ ...x, time: t }))} />
-      </Row>
-      <Section testID="returned-reading" delay={120}>
-        <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1 }]}>Odometer and fuel gauge</Text><Badge label={reading.dash ? 'Taken' : 'Needed'} tone={reading.dash ? 'ok' : 'red'} /></Row>
-        {dashUri ? <Image source={{ uri: dashUri }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.sm, marginVertical: space.sm }} contentFit="cover" accessibilityLabel="Your photo of the dashboard" /> : null}
-        <Button label={reading.dash ? 'Take it again' : 'Photograph the dashboard'} variant={reading.dash ? 'outline' : 'primary'} onPress={() => void dash()} busy={busy === 'dashboard'} style={{ marginTop: space.sm }} />
-        <Field label="Odometer (km)" value={reading.km} onChangeText={(v) => setReading((s) => ({ ...s, km: v.replace(/[^\d,\s]/g, '') }))} keyboardType="number-pad" />
-        <Text style={[type.label, { marginBottom: space.xs }]}>Fuel</Text>
-        <Wrap style={{ marginBottom: space.md }}>{FUEL_EIGHTHS.map(([label, pct]) => <Chip key={pct} label={label} on={reading.fuel === String(pct)} onPress={() => setReading((s) => ({ ...s, fuel: String(pct) }))} />)}</Wrap>
-        <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1 }]}>A selfie in front of the car</Text><Badge label={reading.selfie ? 'Taken' : 'Needed'} tone={reading.selfie ? 'ok' : 'red'} /></Row>
-        <Small>Taken now with the camera: it shows when and where you returned the car.</Small>
-        {selfieUri ? <Image source={{ uri: selfieUri }} style={{ width: 140, aspectRatio: 3 / 4, borderRadius: radius.sm, marginVertical: space.sm }} contentFit="cover" accessibilityLabel="Your selfie" /> : null}
-        <Button label={reading.selfie ? 'Take it again' : 'Take the selfie'} variant={reading.selfie ? 'outline' : 'primary'} onPress={() => void selfie()} busy={busy === 'selfie'} style={{ marginTop: space.sm }} />
-      </Section>
+      <AtField label="When you returned it" day={day} time={time} onDay={setDay} onTime={setTime} />
+      <DashReading reading={reading} onChange={setReading} onDash={(library) => void dash(library)} onSelfie={() => void selfie()} busy={busy} testID="returned-reading" />
       <Field label="Where are the car and keys? (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} style={{ minHeight: 96, textAlignVertical: 'top' }} />
       {err ? <Say tone="bad">{err}</Say> : null}
       <Button label={busy === 'send' ? 'Sending' : uploading ? 'Uploading photos' : "I've returned the car"} busy={busy === 'send'} disabled={busy !== null} onPress={() => void send()} testID="returned-submit" />
