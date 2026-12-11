@@ -7648,6 +7648,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
 
+## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
+- Status: built
+- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (Staff agreements list drops test accounts), web/src/features/staff/test-accounts.ts
+- Test: web/src/features/staff/test-accounts.test.ts
+- Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
+- Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
+- Rule: the automated verify-...@carmacars.ca and resend.dev accounts never show in any live Admin staff list.
+- Done when: Admin > Settings > Staff and roles shows no Verify account in the staff table, Staff: data to check, or Staff agreements.
+
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
 - Status: built
 - Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
