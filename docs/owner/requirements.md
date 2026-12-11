@@ -8051,14 +8051,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the hero text advances with scroll position, not a timer, and reads Book with an extra.
 
 ## REQ-895 450 before tax must not show as 450 after tax (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 16:05 UTC
 - Owner: "I clicked 450 before tax and it shows 450 after tax"
 - Rule: owned by Group 3 portal and site bugs.
-- Done when: the before-tax and after-tax labels match what was entered.
+- Done when: a total typed ($450.00) is the total priced to the cent, or the screen says it cannot be.
+- Proof: his screenshot (uuid 85422356, CC-10837 on the price step) showed "The total priced is $449.99: $0.01 less than the $450.00 typed". The saved booking is right ($508.50 = $450 plus HST for the amount typed before tax). The cause: lines that follow the rental charge (short-notice pricing, discounts) round on their own, so the back-solve stepped past the target and back and stopped after 6 steps. Fix on branch claude/project-thread-o0yer7 (not live): taxIncluded.ts nextRental walks one cent at a time from the nearest rental charge tried; the offer composer and the booking review use it with 12 steps.
+- Test: web/src/features/sales/taxIncluded.test.ts
 
 ## REQ-896 Use the red app icon, not the black one (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/scripts/gen-app-icons.mjs renders every web icon, the staff icons and the phone app icon and adaptive layers from public/brand/carma-icon-red-rounded.svg; needs a new store build for the phone app
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 16:25 UTC
 - Owner: "Use the red background app icon and not the black one."
 - Rule: owned by Group 3 portal and site bugs.
@@ -8072,21 +8076,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every menu item opens its page on web and app.
 
 ## REQ-898 Save and compare on car cards must not open the cars page (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/styles/car-card.css .car-actions (z-index 4 above the card's stretched link)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:06 UTC
 - Owner: "You can't click save or compare because it just opens the cars tab, the cars page. Please fix that ASAP."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Save and Compare act in place.
 
 ## REQ-899 Live availability does not load (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/app/api/availability/route.ts shared read (repo.ts SHARED_READS, 60 s); FleetBrowser asks it when the browser read fails twice; cause: search_available is 2.5 s for 87 cars on an idle database, over the 5 s anon limit when busy
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:15 UTC
 - Owner: "Why is live availability not loading"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: live availability loads on every car page.
 
 ## REQ-900 Alerts clear when viewed, not only when marked read (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/alerts/AlertsFeed.tsx: unread alerts on screen are marked read after 1.5 s and stay listed
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "Alerts should go away once they're viewed and not when they're marked as read, because when you mark it as read, we can't see it again, which is kind of annoying."
 - Rule: owned by Group 3 portal and site bugs.
@@ -8121,35 +8131,45 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the birthday field accepts a date and saves.
 
 ## REQ-905 The Me tab shows content for staff (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): the Me header in the staff section bar is a link to the person's Profile (office: /staff/profile, field: /staff/field/profile), which is where the birthday is; it is not one of the section's items, so the REQ-152 limit of seven holds (features/admin/HubBar.tsx, app/staff/layout.tsx).
+- Test: GAP (a link in the header)
 - Asked: Dec 7 2026 21:46 UTC
 - Owner: "also staff dont see anything when they click 'me' either"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Me shows the staff member’s own profile and tasks.
 
 ## REQ-906 Live call popup floats over the page, not shifts it (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/caller/caller.css: the padding that moved the page over is gone, the panel floats
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:15 UTC
 - Owner: "why does the live call thing shift all the info over, the live call thing is a pop up, not a entire screen takeover type of thing, so no reason to shift info over, it should float over the other info like a POPUP"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the popup overlays the page with no layout shift.
 
 ## REQ-907 Dots outside the square (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): styles/core.css: bullets of plain lists inside .pt-card stay inside the card (offer page If you cancel)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Why are the dots outside of the square fix that"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the dots sit inside the square on every width.
 
 ## REQ-908 Visitor counts: last 7 days and last 30 days (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): migration 6430: app.visitor_weeks also returns last_7_days and last_30_days (Toronto days back from today)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 23:25 UTC
 - Owner: "the visitor count for the week shouldn't be for Monday to Monday or whatever. It should be for the last 7 days. And for the month, it should be the last 30 days. Because otherwise, it's going to look like we only have that many visitors for 1 day. Sorry, for 7 days, instead of it being for 1 day. You get what I mean?"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the week and month are rolling windows.
 
 ## REQ-909 Competing for these dates panel is clear (Dec 8 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): DateConflicts.tsx (presumed_out rows now say what they are) and BookingPage.tsx header: Car is free / Car not free with the reason
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 00:16 UTC
 - Owner: "The section under competing for these dates doesn't even make sense. It says car free, but then it shows you things that are competing for these dates. Which one is it? Make this more clear."
 - Rule: owned by Group 3 portal and site bugs.
@@ -8163,7 +8183,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: error log trends to zero with causes recorded.
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): components/FilterSelect.tsx used by Act select fields and the booking car field: a search box above any list over 8 options
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
 - Rule: owned by Group 3 portal and site bugs.
@@ -8453,3 +8475,49 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow."
 - Rule: Renter menu: Search cars, My bookings, Messages, Documents, Help (Rewards and the profile under the account button). Owner and partner menu: Cars, Bookings, Earnings, Statements, Messages. Staff and Admin: the role's menu, Messages in it with its unread count, search always in the top bar, one Create button (Send an offer, New invoice, Record a payment, Add a rental) for the roles allowed. Old addresses keep working. No sideways scroll at 375 and 1440. The five-task check per role runs as an automated test; asking real renters and staff is a step for the team.
 - Done when: each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.
+
+
+## REQ-979 Photo carousels loop round (Dec 11 2026)
+- Status: built
+- Asked: Dec 11 2026 18:59 UTC
+- Owner: "Photos should cycle back to the beginning once you swipe on the last photo."
+- Rule: every photo carousel, swipe, arrow keys and buttons, goes from the last photo to the first and from the first to the last, on the website and in the phone app, from one rule each (web/src/lib/carousel-loop.ts, apps/carmacars-native/src/ui/loopPaging.ts). Number taken from the unassigned range after 978: the deploy thread confirms it.
+- Done when: a swipe on the last photo of a car card, the car page gallery and the full-screen viewer (web and app) shows the first photo, and a swipe right on the first shows the last; the Next and Previous buttons and the arrow keys wrap too.
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/lib/carousel-loop.ts, card-photos.ts (phone swipe), card-photos-model.ts stepIndex (arrow keys), features/car/Gallery.tsx; apps/carmacars-native app/car/[slug].tsx, src/ui/book/CarCard.tsx. App not type-checked locally (no app dependencies installed); needs a store build.
+- Test: GAP (UI behaviour, no mandatory test)
+
+## REQ-986 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
+- Status: built
+- Asked: Mahad's edit list, Dec 7 2026; scope chosen by Abbas on a decision card Dec 11 19:07 UTC ("Pickup, deposit and paper sign only")
+- Owner: "Tasks must not depend on each other. Steps often out of order ... Remove hard blocks where one step must finish before another can be saved: replace with a warning and a visible To do for the missing step."
+- Rule: a pickup recorded now records even when the deposit is not taken, the renter has not signed the check-in report, or the agreement lacks claim details; one Fleet To do (pickup_gap) lists each gap. A deposit taken before the offer is approved records and raises a CS To do (out_of_order). The car release rule (booking_signature_guard) stays a hard stop. Paper signatures stay refused (REQ on 0720, own rule). Licence-before-offer and signature-before-payment were already removed (REQ-186). Audit: /mnt/project-files/outage/edit22-blocking-audit.md. Number taken from the unassigned range after 978: the deploy thread confirms it.
+- Done when: the three pickup gaps and a deposit on an unapproved offer record and leave a To do naming the missing step; the car release check still refuses an unsigned booking.
+- Proof: migration 6431 (patches app.handover_record_now and app.record_offline_deposit), branch claude/project-thread-o0yer7.
+- Test: supabase/tests/99_record_now_renter_details_vlf.sql (pickup gaps, deposit before approval)
+
+## REQ-987 Files on every booking and the emergency contact (Mahad edit 17, Dec 11 2026)
+- Status: built
+- Asked: Mahad's edit list, Dec 7 2026; scope confirmed by the coordinator Dec 11 (everything except the credit card photo)
+- Owner: "Uploads section on every booking page in Admin and renter portal (like Turo trip photos) ... insurance slip and policy, receipts (car wash, gas, oil change, parking), tickets/tolls/fines, damage or condition photos, any other with free note ... add one or many photos at once ... Emergency contact is a separate form (name, phone, relationship) saved to booking and renter profile, shown to staff on booking and check-in, reusable next booking."
+- Rule: one shared Photos and files card (web/src/features/booking-files) on the renter booking page and the Admin and staff booking page. Many files at once, camera or library, an amount and a note. Check-in and check-out photos show in the same gallery under their stage. Staff and Admin see everything with who added it and when, and can tie a file to a toll, claim or cost line. Renters see what they added and the stage photos, and remove their own before the trip starts. Field staff see damage photos, owners see receipts, tickets, tolls and damage of their own car only. A renter's upload raises a To do (Admin for a receipt with an amount, Finance for a ticket or toll, customer service otherwise). Every view is logged. Files are private, photos and PDFs up to 10 MB, the real type read from the first bytes. The emergency contact is the existing secondary contact (1302), renamed and on its own card. HELD: the credit card photo upload (card data: privacy officer and a lawyer first); a virus scan is not built (no scanner on the server).
+- Done when: a renter and a staff member each add several photos at once to a booking, the other side sees them with the right label, a stranger and an owner see none of the insurance files, every open is in booking_file_views.
+- Proof: migration 6432, web/src/app/api/booking-files/route.ts, BookingFiles.tsx, branch claude/project-thread-o0yer7.
+- Test: supabase/tests/99_record_now_renter_details_vlf.sql (add, who sees, view log, remove)
+
+## REQ-990 Team section names (Mahad edit 21, Dec 11 2026)
+- Status: in progress
+- Asked: Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11
+- Owner: "Staff and team section easier to navigate: tabs People, Pay and commissions, Onboarding, Schedule and tasks, Documents; search and filters (active, inactive, role, function); one profile page per person; quick link from any booking/task/receipt to the person; inactive people and past hires out of main list unless filtered in."
+- Rule: the Admin Team group names its tabs Staff and roles, Onboarding (hiring), Schedule and tasks. The staff list already has search and hides inactive people and past hires (REQ-611, 708).
+- Done when: NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.
+- Proof: web/src/features/admin/hubs.ts, branch claude/project-thread-o0yer7.
+- Test: web/src/features/admin/hubs.test.ts
+
+## REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)
+- Status: in progress
+- Asked: Mahad's edit list, Dec 7 2026
+- Owner: "Reviews on our own site (until Google page is live). Only renters with a completed booking can review, tied to that booking and car, marked Verified rental. Ask every renter the same way: after return send text and email with review link (about a day later, one reminder); same link on booking page in renter portal."
+- Rule: published reviews show a Verified rental badge; the Review your rental link shows from the return, not only once closed. The ask by text and email, a day after return with one reminder, already exists (0146).
+- Done when: NOT YET DONE for the rest of item 37 (its second half was not readable: the original is an image).
+- Proof: web/src/components/Reviews.tsx, web/src/app/account/bookings/[number]/page.tsx, branch claude/project-thread-o0yer7.
+- Test: GAP (wording and a badge)

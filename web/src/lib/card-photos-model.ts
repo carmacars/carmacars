@@ -1,3 +1,4 @@
+import { wrapIndex } from './carousel-loop.ts';
 // The car card's photo and drive-off rules (release 50, 5030; src/lib/card-photos.ts). Pure, unit tested.
 
 /** How long the mouse rests on a card before its photo list is read (a pass across the page reads nothing). */
@@ -24,11 +25,11 @@ export function snapIndex(scrollLeft: number, width: number, n: number): number 
   return Math.max(0, Math.min(n - 1, Math.round(scrollLeft / width)));
 }
 
-/** The next photo for an arrow key: no wrap (as the swipe, which stops at the ends). */
+/** The next photo for an arrow key, round the ends (REQ-979: after the last comes the first). */
 export function stepIndex(at: number, key: string, n: number): number | null {
   if (n <= 1) return null;
-  if (key === 'ArrowRight') return at < n - 1 ? at + 1 : null;
-  if (key === 'ArrowLeft') return at > 0 ? at - 1 : null;
+  if (key === 'ArrowRight') return wrapIndex(at + 1, n);
+  if (key === 'ArrowLeft') return wrapIndex(at - 1, n);
   return null;
 }
 

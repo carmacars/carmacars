@@ -1,0 +1,11 @@
+/* REQ-987: the files on a booking. Text wraps; nothing runs off a small screen. */
+.bf { min-width: 0; }
+.bf__file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.bf__buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.bf__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+.bf__item { display: grid; gap: var(--s-2); align-content: start; min-width: 0; border: 1px solid var(--grey-200); padding: var(--s-2); }
+.bf__img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--grey-100); }
+.bf__pdf { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--grey-100); font-weight: 600; }
+.bf__meta { overflow-wrap: anywhere; display: grid; gap: 2px; }
+.bf__row { display: flex; flex-wrap: wrap; gap: var(--s-2); min-width: 0; }
+.bf__row .select { max-width: 100%; min-width: 0; }

@@ -10,6 +10,7 @@ import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
 import { useCarList } from './lists';
 import { img } from './img';
+import { onLoopDrag } from '@/ui/loopPaging';
 
 // The website's car card (components/CarCard.tsx, R50 and REQ-823) drawn natively: a 3:2 photo that swipes through the
 // car's studio photos with dots under it, the name and price in the display face, the spec line, Save, and the badges.
@@ -31,6 +32,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const [width, setWidth] = useState(0);
   const [slides, setSlides] = useState<Array<{ url: string; alt: string }>>(c.cover ? [{ url: c.cover.url, alt: c.cover.alt }] : []);
   const [at, setAt] = useState(0);
+  const strip = useRef<FlatList>(null);
   const scale = useRef(new Animated.Value(1)).current;
   const drive = useRef(new Animated.Value(0)).current;
   const busy = useRef(false);
@@ -63,7 +65,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
       <Animated.View style={[row ? s.row : s.card, booked && { opacity: 0.6 }, { transform: [{ scale }] }]} testID={testID ?? `car-${c.slug}`}>
         <View style={row ? s.rowMedia : s.media} onLayout={onLayout}>
           {width > 0 && slides.length ? (
-            <FlatList data={slides} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(p, i) => `${i}-${p.url}`}
+            <FlatList ref={strip} data={slides} horizontal pagingEnabled getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} onScrollEndDrag={onLoopDrag(slides.length, (i) => { strip.current?.scrollToIndex({ index: i }); setAt(i); })} showsHorizontalScrollIndicator={false} keyExtractor={(p, i) => `${i}-${p.url}`}
               onScrollBeginDrag={more} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / width))} scrollEnabled={n > 1}
               accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
               renderItem={({ item, index: i }) => (
