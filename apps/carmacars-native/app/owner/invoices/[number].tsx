@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { cash, day } from '@/logic/owner-money';
 import { openSite } from '@/native';
+import { payByCard } from '@/ui/card-pay';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, Field, H1, Line, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
 import { MoneyRow, PayOffline, StatusBadge, type OfflineCard } from '@/ui/owner-money';
@@ -22,7 +23,7 @@ interface Invoice {
 }
 interface InvoicePage { invoice: Invoice; card: (OfflineCard & { on: boolean }) | null; trackers_available: boolean; late_fee_rule: string;
   view: { status: string; badge: string; title: string; debit: string | null; methods: Record<string, string> } }
-interface Started { provider: 'airwallex' | 'fake' | 'off'; intentId: string; amountCents: number }
+interface Started { provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number }
 type Res<T> = Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }>;
 
 export default function InvoiceScreen() {
@@ -140,8 +141,18 @@ function PayForm({ number, amountCents, onDone }: { number: string; amountCents:
   const pay = async () => {
     const s = p.data;
     if (!s) return;
+    if (s.provider === 'airwallex') {
+      // Airwallex's own native card sheet (src/ui/card-pay.ts): the card never touches the app; the server then reads the
+      // payment from Airwallex before recording it (owner.invoicePayFinish, the site's finalizeInvoicePayment)
+      setMsg(null);
+      const done = await payByCard(s.clientSecret, s.amountCents);
+      if (done.kind === 'cancelled') return;
+      if (done.kind === 'error') { setMsg({ kind: 'error', text: done.message }); return; }
+      if (done.kind === 'processing') { onDone(false); return; }
+      if (done.kind === 'paid') { await finish(done.intentId); return; }
+    }
     if (s.provider !== 'fake') {
-      // Airwallex's card form: the site's own pay form for this invoice, then this screen reads the invoice again
+      // the site's own pay form for this invoice, then this screen reads the invoice again
       await openSite(`/owner/invoices/${encodeURIComponent(number)}`, config?.site_url);
       onDone(false);
       return;

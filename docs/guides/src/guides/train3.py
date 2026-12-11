@@ -93,9 +93,46 @@ def _agents(g, admin):
         g.warn('An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.')
 
 
+def _photos(g, who):
+    g.chapter('Upload many photos',
+              'Pick the day\'s check-in and check-out photos from the camera roll in one go. Each photo\'s time is read and matched to the nearest check-in or check-out.',
+              blurb='Upload photos in bulk and let them find their booking.')
+    if who == 'field':
+        where = f'On your {B("Today")} page press the link {B("Upload many photos from the camera roll")}.'
+    else:
+        where = f'Open the tab {B("Check-ins and check-outs")} and press {B("Upload many photos")}.'
+    g.steps([
+        where,
+        f'Under {B("Photos from the camera roll")} pick every photo (up to 300). The page reads the time each was taken and groups them by booking, showing the renter, when the check-in or check-out was booked or recorded and how many photos.',
+        'Check the booking chosen for each photo (a list beside it lets you change it), then press "Upload these ... and continue" under the group. The photos are added to that booking and you carry on with it.',
+        f'Photos with no booking within 8 hours of when they were taken are listed apart. Add them from the booking itself, or press {B("Remove")}.',
+    ])
+    g.tip('A booking is matched by the camera time, so do not edit the photos first: an edited copy may lose its time.')
+
+
+def _checkout(g):
+    g.chapter('What you found in the car, and tires',
+              'At a check-out, Fleet and Admin say what they found inside the car; the cleaning fee is drafted from it. Tire size and season are kept on each car.',
+              blurb='The check-out findings box, the Tires card and the tire questions for a new owner car.')
+    g.task('At a check-out')
+    g.steps([
+        f'On the one-screen check-out, answer {B("What did you find inside the car?")}: tick {B("Dirt or mess")}, {B("A smell")}, {B("Smoke")} or {B("Pet hair")}. Leave all unticked when the car is clean.',
+        f'When you tick one, describe it in {B("Describe it (where, how strong)")}. Press {B("Speak instead of typing")} to say it instead; the same button is on the check-out note.',
+        'Take the photos of it first. The finding is written on the check-out report and drafts the cleaning fee, which Fleet and Finance review; the fee is not charged without the photos.',
+    ])
+    g.task('Tires')
+    g.steps([
+        f'Open the car\'s page: the card {B("Tires")} has {B("Tire size")} (as printed on the tire side, for example 225/45R17) and {B("On the car now")} (Summer, Winter, All-season or All-weather).',
+        f'Press {B("Save the tires")}.',
+        f'{B("Add a car for an owner")} asks {B("Tire size")} and {B("Tires on the car now")} too ("Not sure yet" is allowed).',
+    ])
+
+
 def admin(g):
     _meetings(g, True)
     _partners(g, True)
+    _photos(g, 'admin')
+    _checkout(g)
     _agents(g, True)
     _payouts(g, True)
 
@@ -178,6 +215,8 @@ def owner(g):
 def va(g):
     _meetings(g, False)
     _partners(g, False)
+    _photos(g, 'staff')
+    _checkout(g)
     _agents(g, False)
     _payouts(g, False)
     _practice(g, 'Customer service, Sales, Fleet, Finance and Growth')
@@ -185,6 +224,7 @@ def va(g):
 
 def field(g):
     _meetings(g, False)
+    _photos(g, 'field')
     _practice(g, 'Field work')
 
 

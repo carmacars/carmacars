@@ -26,6 +26,7 @@ import { $, Badge, Card, Kv, PageHead, Table, Tabs, t, label } from '@/features/
 import { REFUND_OF } from '@/features/admin/refunds';
 import { ExtensionMoney, type ExtensionRow } from '@/features/money/ExtensionMoney';
 import { FeeEvidence } from '@/features/fee-evidence/FeeEvidence';
+import { DepositChange } from '@/features/money/DepositChange';
 import { BookingMoney, type Money, type PanelLine } from '@/features/money/BookingMoney';
 import { EtransferReports } from '@/features/money/EtransferReports';
 import { waitingLine, type EtransferView } from '@/features/money/etransfer';
@@ -503,7 +504,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               "From sale to pickup" tracker. This card keeps only what is not shown elsewhere. */}
           <Card title="Renter and sale" testId="booking-renter-sale">
             <Kv rows={[...(b.insurer_name ? [['Insurer', `${b.insurer_name} claim ${b.insurer_claim_number ?? ''}`]] as Array<[string, React.ReactNode]> : []),
-              ['Renter', renterContact ? renterContact('renter-phone-2') : b.renter?.legal_name ?? ''],
+              ['Renter', renterContact ? renterContact('renter-phone-2') : b.renter?.mobile
+                // REQ-864 (BR-477): staff call or text the renter from the overview too, not only from the review tab
+                ? <>{b.renter.legal_name} · <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId="renter-phone-2">{b.renter.mobile}</ContactButtons></>
+                : b.renter?.legal_name ?? ''],
               ...(can.admin ? [['Identity', label(b.renter?.identity_status)]] as Array<[string, React.ReactNode]> : [['Deposit', b.deposit ? depositStatus(b.deposit.status) : 'not taken']] as Array<[string, React.ReactNode]>),
               ...(can.admin && b.added_by_staff ? [['Added by hand', <span key="a" data-testid="booking-added">{b.added_mode === 'past' ? 'A past rental recorded by staff' : b.added_mode === 'in_progress' ? 'Added by staff while already underway (recorded as on trip at the pickup)' : 'Added by staff'}; source {label(b.source)}; payment: {label(b.payment_mode)}{b.do_not_email ? '; renter not emailed' : ''}{b.clash_override_reason ? `; added over a clash: ${String(b.clash_override_reason)}` : ''}</span>] as [string, React.ReactNode]] : []),
               ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
@@ -563,6 +567,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
               {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && Number(b.deposit_cents ?? 0) > 0 && !(b as unknown as R).deposit_waived_at && <Act key="dep-waive" action="waive_deposit" payload={P} label="Waive the deposit" refresh={[base]} testId="bm-waive"
                 done="Waived. It is in the booking history. Nothing is sent to the renter."
                 fields={[{ name: 'amount_cents', label: 'Amount to waive (empty: all that is still owed)', type: 'money' }, { name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} />}
+              {!['cancelled', 'no_show', 'expired', 'declined'].includes(b.status) && <DepositChange key="dep-change" number={b.booking_number} nowCents={Number(b.deposit_cents ?? 0)} held={moneyByPart.deposit_pay_method === 'card'} refresh />}
               <MoreActions key="deposit-more" start label="More" testId="deposit-more">
               {/* 0262: the deposit with a debit or prepaid card, for this booking */}
               {moneyByPart.debit_deposit?.takes && <Act key="dep-debitdep" action="booking_debit_deposit" payload={{ booking: b.booking_number }} label="Change the debit deposit" refresh={refresh} testId="booking-debit-deposit"
