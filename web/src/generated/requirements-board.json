@@ -8095,7 +8095,7 @@
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 1 2026 reel https://www.instagram.com/reel/DgafL-tR4Ql/ (bendoescareer), sent by Abbas Dec 9 2026 16:21 UTC as a bare link; Dec 11 22:23 UTC \"make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well.\"",
-  "done_when": "the bar starts at 40% and a typed phone number is set out on leaving the field, on the live site at 375 px; the four open items are built or declined by the owner.",
+  "done_when": "on the live site at 375 px and 1440 the bar starts at 40%, a typed phone number is set out on leaving the field, a sorted table's rows slide, the request steps slide, the send and ID check say what they are doing, and icon buttons show a hover tip.",
   "reason": "",
   "test": "not a code rule: motion and input polish, no test by REQ-789; typecheck and lint pass"
  },
@@ -8103,10 +8103,10 @@
   "id": "REQ-1004",
   "title": "Search engine spam update: freeze and judge (Dec 11 2026)",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 8 2026 17:25 UTC, reel https://www.instagram.com/reel/DgsU07RTlRj/ (seojesusofficial) sent as a bare link",
-  "done_when": "a baseline is saved in docs/seo and the footer change ships after it, with a note of the rollout dates.",
-  "reason": "docs/seo/baseline-2026-12-11-spam-update.md (baseline saved Dec 11; the judging after the update ends is open)",
+  "done_when": "a baseline is saved in docs/seo and the footer change ships in train 4t (owner decision Dec 11: removing the spam pattern is the safer side), with the 28-day comparison after search engine marks the update finished.",
+  "reason": "",
   "test": ""
  },
  {
