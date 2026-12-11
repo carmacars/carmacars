@@ -14,8 +14,8 @@
 -- 2. A trigger on owner_invoices: an upfront invoice issued (or in any later status) makes them at once; voided, a
 --    prepaid month it made that nothing used yet goes with it (a replacement upfront then makes its own).
 -- 3. app.generate_owner_invoice makes sure of them first, so every monthly invoice applies the prepaid first month.
--- 4. One-time repair: every car with a live upfront invoice gets its prepaid months, and each monthly invoice not void
---    and with nothing paid or deducted yet, oldest month first, gets the "Prepaid first month's Insurance Fee applied"
+-- 4. One-time repair: every car with a live upfront invoice gets its prepaid months, and each monthly invoice
+--    still draft or issued with nothing paid or deducted (no debit in flight), oldest month first, gets the "Prepaid first month's Insurance Fee applied"
 --    credit it should have had (up to its Insurance Fee). The audit log keeps each invoice changed.
 -- SCHEMA_MARKER 6480. No applied migration is edited.
 set local check_function_bodies = off;
@@ -101,7 +101,7 @@ begin
     select * into p from vehicle_prepaids where vehicle_id = c.vehicle_id and kind = 'first_month_insurance';
     continue when p.id is null;
     for i in select m.* from owner_invoices m
-              where m.vehicle_id = c.vehicle_id and m.kind = 'monthly' and m.status not in ('void', 'paid', 'deducted')
+              where m.vehicle_id = c.vehicle_id and m.kind = 'monthly' and m.status in ('draft', 'issued')  -- never one with a debit in flight or money taken
                 and coalesce(m.paid_cents, 0) = 0 and coalesce(m.deducted_cents, 0) = 0
                 and not exists (select 1 from owner_invoice_lines x where x.owner_invoice_id = m.id and x.kind = 'prepaid_credit')
               order by m.period_month, m.created_at
