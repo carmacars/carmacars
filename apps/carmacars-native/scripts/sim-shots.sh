@@ -22,13 +22,21 @@ slug=$(curl -fsS "$API/api/m/v1/book/fleet" | node -e 'let s="";process.stdin.on
 
 SCREENS=("1-home|/" "2-cars|/cars" "3-car|/cars/$slug" "4-request|/book?car=$slug" "5-how-it-works|/how-it-works" "6-list-your-car|/list-your-car")
 
-newest() { xcrun simctl list devicetypes | grep -E "$1" | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/' | tail -1; }
-runtime=$(xcrun simctl list runtimes | grep -E '^iOS' | grep -v unavailable | sed -E 's/.* - (com\.apple[^ ]*).*/\1/' | tail -1)
+# an available device of that kind on the newest iOS runtime the runner has (device type and runtime must match)
+pick() {
+  xcrun simctl list devices available -j | node -e '
+    let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
+      const re=new RegExp(process.argv[1]); const all=[];
+      for (const [rt,ds] of Object.entries(JSON.parse(s).devices)) { const m=/iOS-(\d+)-(\d+)/.exec(rt); if (!m) continue;
+        for (const d of ds) if (re.test(d.name)) all.push({v:+m[1]*100+ +m[2], name:d.name, id:d.udid}); }
+      all.sort((x,y)=>y.v-x.v||y.name.localeCompare(x.name, undefined, {numeric:true}));
+      if (all[0]) { console.error("simulator: "+all[0].name); process.stdout.write(all[0].id); }
+    })' "$1"
+}
 
-for dev in "iphone|iPhone [0-9]+ Pro Max" "ipad|iPad Pro 13-inch"; do
-  name=${dev%%|*}; type=$(newest "${dev#*|}")
-  [ -n "$type" ] || { echo "::error::no simulator type for ${dev#*|}"; exit 1; }
-  id=$(xcrun simctl create "shots-$name" "$type" "$runtime")
+for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
+  name=${dev%%|*}; id=$(pick "${dev#*|}")
+  [ -n "$id" ] || { echo "::error::no available simulator matching ${dev#*|}"; xcrun simctl list devices available; exit 1; }
   xcrun simctl boot "$id"
   xcrun simctl bootstatus "$id" -b >/dev/null
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
@@ -43,6 +51,6 @@ for dev in "iphone|iPhone [0-9]+ Pro Max" "ipad|iPad Pro 13-inch"; do
     sleep 12
     xcrun simctl io "$id" screenshot --type=png "$OUT/$name/$file.png" >/dev/null
   done
-  xcrun simctl shutdown "$id"; xcrun simctl delete "$id"
+  xcrun simctl shutdown "$id"
 done
 ls -R "$OUT"
