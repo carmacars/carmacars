@@ -12,6 +12,8 @@ import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentitySte
 import { reuseFuel, reuseNote } from './reuse';
 import { ReusePreview, type PreviewItem } from './ReusePreview';
 import { SkipPhotos } from './SkipPhotos';
+import { ConditionFound, anyFound, noneFound } from './ConditionFound';
+import { SpeakButton } from '@/features/dictation/SpeakButton';
 
 // One screen for a check-in or a check-out (migration 0545): the time (now unless changed), many photos at once with the
 // suggested angles, a note; 0910: the odometer and fuel from a required dashboard photo (read, then confirmed or typed) and
@@ -26,8 +28,10 @@ const noop = () => () => {};
 const yes = () => true;
 const no = () => false;
 
-export function HandoverOneScreen({ booking, number, kind, who, refresh = [], isAdmin = false }: {
+export function HandoverOneScreen({ booking, number, kind, who, refresh = [], isAdmin = false, initialPhotos = [] }: {
   booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; refresh?: string[]; isAdmin?: boolean;
+  /** 6415: photos already uploaded (the bulk upload matched them to this booking) */
+  initialPhotos?: PickedPhoto[];
 }) {
   const router = useRouter();
   // the server and the first render in the browser show no time (#418 when the minute differed); then the time the page opened
@@ -38,7 +42,8 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   const [reading, setReading] = useState(emptyReading());
   const [readingBusy, setReadingBusy] = useState(false);
   const [note, setNote] = useState('');
-  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [photos, setPhotos] = useState<PickedPhoto[]>(initialPhotos);
+  const [found, setFound] = useState(noneFound());
   const [busy, setBusy] = useState(0);
   const [dep, setDep] = useState('');
   const [owed, setOwed] = useState('');
@@ -94,9 +99,9 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       if (r.ok) router.refresh();
       return;
     }
-    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, refresh, reused: !!reusedFrom });
+    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, refresh, reused: !!reusedFrom, condition: kind === 'return' && anyFound(found) ? found : undefined });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
-    if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); router.refresh(); }
+    if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
   });
   return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
@@ -119,8 +124,10 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
           <DateInput className="input" id={`os-${kind}-at`} type="datetime-local" value={at} max={hydrated ? localNow() : undefined} onChange={(e) => setAt(e.target.value)} /></div>
       </div>
       <DashReading scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} read={{ booking }} value={reading} onChange={setReading} onBusy={setReadingBusy} onBehalf={!!onBehalf} testId={`os-${kind}-reading`} />
+      {who === 'staff' && !pickup && <ConditionFound value={found} onChange={setFound} testId={`os-${kind}-found`} />}
       <div className="field"><label className="label" htmlFor={`os-${kind}-note`}>Note (optional)</label>
-        <textarea className="textarea" id={`os-${kind}-note`} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+        <textarea className="textarea" id={`os-${kind}-note`} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+        <SpeakButton value={note} onText={setNote} testId={`os-${kind}-speak`} /></div>
       {/* r48 (2970): the deposit still owed, for anyone who checks a car out: it is asked for each morning */}
       {who === 'staff' && pickup && <details><summary className="small link" data-testid="os-owed-toggle">Deposit not taken yet: let the car go owing it</summary>
         <div className="field"><label className="label" htmlFor="os-owed">Why the car goes before the deposit is taken</label><input className="input" id="os-owed" value={owed} onChange={(e) => setOwed(e.target.value)} data-testid="os-owed" />

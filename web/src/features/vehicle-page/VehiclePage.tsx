@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { Act } from '@/features/admin/Act';
 import { GeminiRedoCar } from '@/features/listing/Showroom';
 import { MoreActions } from '@/features/admin/NextStep';
+import { TiresForm } from '@/features/vehicles/TiresForm';
 import { Registration, type RegistrationData } from '@/features/vehicles/Registration';
 import { MasterCalendar, type CalData } from '@/features/admin/MasterCalendar';
 import { rangeFrom } from '@/features/admin/range';
@@ -72,6 +73,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
   const tab = vehicleTab(tabs, sp.tab, sp.record);
   const base = `/admin/vehicles/${id}`;
   const rc = v.rate_card ?? {};
+  const tires = await ops<{ tire_size: string | null; tire_season: string | null } | null>('vehicle_tires', { vehicle_id: id }).catch(() => null);
   const P = { vehicle: id };
   const refresh = [base, '/admin/vehicles'];
   // interest in the car on the site (0060)
@@ -158,6 +160,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
               </MoreActions>
             </div>
           </Card>
+          <Card title="Tires" testId="vehicle-tires"><TiresForm vehicleId={id} size={tires?.tire_size ?? null} season={tires?.tire_season ?? null} /></Card>
           <Card title="Edit details">
             <Act inline action="vehicle_save" payload={P} nest="values" label="Save details" refresh={refresh} testId="vehicle-save" fields={[
               { name: 'plate', label: 'Plate', value: v.plate }, { name: 'colour', label: 'Colour', value: v.colour }, { name: 'odometer_km', label: 'Odometer (km)', type: 'number', value: v.odometer_km },
