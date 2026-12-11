@@ -11,7 +11,10 @@ const D = (s) => new Date(s + 'T10:00:00Z');
 test('the agents pause at 90% of the credit and a run never passes the credit left', () => {
   const l = mk({ creditUsd: 200, pausePercent: 90 });
   assert.equal(l.status(D('2026-12-11')).paused, false);
-  l.add(179.99, D('2026-12-11'));
+  l.add(150, D('2026-12-11'));
+  assert.equal(l.status(D('2026-12-11')).warn, true);
+  assert.equal(l.status(D('2026-12-11')).paused, false);
+  l.add(29.99, D('2026-12-11'));
   assert.equal(l.status(D('2026-12-11')).paused, false);
   l.add(0.01, D('2026-12-12'));
   const s = l.status(D('2026-12-12'));

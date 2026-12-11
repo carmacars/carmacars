@@ -1,4 +1,4 @@
-# Office agents (REQ-781, REQ-855)
+# Office agents (REQ-781, REQ-856)
 
 One agent for each staff role (customer service, sales, fleet, finance, growth, general Admin tasks). The site's own model
 answers first. What it hands to a person (a live chat it escalates, an auto-reply it cannot answer) is queued for the agent of
@@ -35,7 +35,7 @@ one office PC with the Claude Agent SDK on Haiku, billed to the $200 a month of 
 ## Limits and costs
 - Model: `claude-haiku-5-5` by default; set `CARMA_AGENT_MODEL` to change it. The runner uses the API key only and removes any subscription login from the environment of the agent process. The site's own AI is separate (Workers AI).
 - Credits: $200 a month, no rollover, no overage: requests stop when they run out. `spend.json` (next to the runner) counts what each run cost (the SDK's estimate; a run cut off by the time limit counts its full cap, `CARMA_RUN_BUDGET_USD`). One run may never spend more than the credit that is left.
-- Spend guard: from 90% of the credit (`CARMA_PAUSE_PERCENT`) the runner starts nothing new. Each waiting item is handed back to a person (Admin > To do, "An agent needs a person", saying the agents are paused and when they restart). The Console estimate is the bill: check Console > Usage if `spend.json` and the Console differ, and keep the Console spend limit as the hard stop.
+- Spend guard: at 75% of the credit the runner tells the site and Admin gets one To do ("Agents have used 75%..."). From 90% (`CARMA_PAUSE_PERCENT`) it tells the site again (a high To do, even when nothing is waiting) and starts nothing new. Each waiting item is handed back to a person (Admin > To do, "An agent needs a person", saying the agents are paused and when they restart). The Console estimate is the bill: check Console > Usage if `spend.json` and the Console differ, and keep the Console spend limit as the hard stop.
 - Each agent has an hourly cap (Admin > Agents, default 12) and the runner stops a run after 20 minutes. A run that fails opens a To do for a person.
 - The Admin can switch any agent off at any time; its queue is then not filled and a person works as before.
 - Anyone who can open this PC can use the agents' keys. Keep it in the office, with a screen lock and a disk password.

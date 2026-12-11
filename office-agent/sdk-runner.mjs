@@ -1,4 +1,4 @@
-// REQ-855: the one shared runner for the role agents. It calls the Claude Agent SDK on an API key (Haiku by default, the model is a
+// REQ-856 (Almash REQ-099): the one shared runner for the role agents. It calls the Claude Agent SDK on an API key (Haiku by default, the model is a
 // setting) and keeps a monthly spend ledger so the agents pause before the plan's API credits run out. CarmaCars and the Almash hub
 // use this same file (the Almash copy is agents/sdk-runner.mjs, kept identical): change one, change both.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -19,8 +19,8 @@ export function nextPeriodStart(now, resetDay = 1) {
 
 /** What this month's agent runs cost, kept in a small file next to the runner. The Console shows the real bill; this is the guard. */
 export class Ledger {
-  constructor(file, { creditUsd = 200, pausePercent = 90, resetDay = 1 } = {}) {
-    Object.assign(this, { file, creditUsd, pausePercent, resetDay });
+  constructor(file, { creditUsd = 200, warnPercent = 75, pausePercent = 90, resetDay = 1 } = {}) {
+    Object.assign(this, { file, creditUsd, warnPercent, pausePercent, resetDay });
   }
   load(now = new Date()) {
     const start = periodStart(now, this.resetDay).toISOString().slice(0, 10);
@@ -35,11 +35,11 @@ export class Ledger {
     writeFileSync(this.file, JSON.stringify(j));
     return j;
   }
-  /** paused: true from the pause percent of the credit on. left: dollars to the full credit, which no single run may pass. */
+  /** warn: from the warn percent of the credit on. paused: from the pause percent on. left: dollars to the full credit, which no single run may pass. */
   status(now = new Date()) {
     const j = this.load(now);
     const limit = (this.creditUsd * this.pausePercent) / 100;
-    return { spent: j.usd, runs: j.runs, limit, credit: this.creditUsd, left: Math.max(0, this.creditUsd - j.usd), paused: j.usd >= limit, resumes: nextPeriodStart(now, this.resetDay) };
+    return { spent: j.usd, runs: j.runs, period: j.period, limit, credit: this.creditUsd, left: Math.max(0, this.creditUsd - j.usd), warn: j.usd >= (this.creditUsd * this.warnPercent) / 100, paused: j.usd >= limit, resumes: nextPeriodStart(now, this.resetDay) };
   }
 }
 

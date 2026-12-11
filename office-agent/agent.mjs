@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-781, REQ-855: the role agents' runner for the office PC (Node 20+). It calls the Claude Agent SDK on Haiku, billed to the API
+// REQ-781, REQ-856: the role agents' runner for the office PC (Node 20+). It calls the Claude Agent SDK on Haiku, billed to the API
 // credits of the owner's plan (key in CARMA_ANTHROPIC_KEY), through the shared sdk-runner.mjs, with a monthly spend guard. For each role it has a key for it:
 //   1. asks the site for the next escalation of that role (POST /api/agent, op next),
 //   2. starts the agent with the role's brief, the Admin connector (that agent's own key) and only the tools the role may use,
@@ -67,6 +67,16 @@ async function claude(opts) {
   return r;
 }
 
+/** Tell the site (REQ-856): it opens one Admin To do for each level and credit period. A failed call is logged and tried again next time. */
+const told = new Set();
+async function alertSpend(role, level) {
+  const st = LEDGER.status();
+  const key = `${level}:${st.period}`;
+  if (told.has(key)) return;
+  try { await site(role, 'spend', { level, spent: st.spent, credit: st.credit, period: st.period }); told.add(key); log(role, `told the Admin: ${level}, $${st.spent.toFixed(2)} of $${st.credit}`); }
+  catch (e) { log(role, 'spend alert failed:', e.message); }
+}
+
 async function runClaude(role, sys, text, dir) {
   const mcpServers = { carmacars: { type: 'http', url: `${SITE}/api/mcp`, headers: { Authorization: `Bearer ${KEYS[role]}` } } };
   let reads;
@@ -105,7 +115,9 @@ async function pausedFor(role, why) {
 
 async function work(role) {
   const st = LEDGER.status();
+  if (st.warn) await alertSpend(role, 'warn');
   if (st.paused) {
+    await alertSpend(role, 'pause');
     await pausedFor(role, `Agents are paused: $${st.spent.toFixed(2)} of the $${st.credit} monthly API credit is used. A person must handle this. They restart on ${st.resumes.toISOString().slice(0, 10)}, or when the Admin raises CARMA_CREDIT_USD.`);
     return false;
   }
