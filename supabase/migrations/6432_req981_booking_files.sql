@@ -47,6 +47,8 @@ alter table booking_files enable row level security;
 alter table booking_file_views enable row level security;
 create policy admin_all on booking_files for all to authenticated using (app.is_admin()) with check (app.is_admin());
 create policy admin_all on booking_file_views for all to authenticated using (app.is_admin()) with check (app.is_admin());
+-- the files hold amounts (receipts, evidence), so every change is logged; the view log is itself the audit of who opened a file
+create trigger audit_booking_files after insert or update or delete on booking_files for each row execute function app.audit_row();
 
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description) values
   ('renter_upload', 'cs', 'Look at what the renter uploaded', 'normal', 'business_days', 1,
