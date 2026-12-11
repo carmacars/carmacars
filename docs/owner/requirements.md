@@ -8328,3 +8328,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Would this $200 of api credits suffice for the websites AI usage?"
 - Rule: owned by Switch site AI to a paid API.
 - Done when: estimate stated.
+
+### REQ-989 The car drive-off always plays before the car page opens
+- Status: done
+- Asked: Dec 11 2026 21:19 UTC
+- Owner: "The car drive-off animation works sometimes, but usually it jumps to the next page before the drive-off happens." Then: "Or you can have the animation of the drive off happen into the next page as well. Like just make sure the animation is always there of the drive off. Just that the page loading isn't cut off or whatever."
+- Rule: a click or tap on a car card plays the whole drive-off, then opens the car page; the car page is fetched while the car drives, so loading is not slower. Website and app.
+- Proof: web/src/lib/card-photos.ts (a click waits up to READY_WAIT_MS, 450 ms, for the drive-off pictures instead of opening without a drive-off; the page opens on the drive's animationend, DRIVE_NAV_MS = DRIVE_MS + 80 as fallback; the car page is prefetched on hover intent, touch, focus and click through the router, web/src/components/Effects.tsx); apps/carmacars-native/src/ui/book/CarCard.tsx (the car screen opens when the drive animation finishes, not 540 ms in).
+- Test: not a code rule: animation, no test by REQ-789
+- Done when: on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.

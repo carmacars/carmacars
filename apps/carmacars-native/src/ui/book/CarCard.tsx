@@ -14,9 +14,10 @@ import { img } from './img';
 // The website's car card (components/CarCard.tsx, R50 and REQ-823) drawn natively: a 3:2 photo that swipes through the
 // car's studio photos with dots under it, the name and price in the display face, the spec line, Save, and the badges.
 // A tap sinks the card, then the car drives off its photo toward where it faces as the car page opens (the website's
-// drive-off, 620 ms, the page opening 540 ms in, once the car has driven out). With Reduce Motion on, the card simply opens.
+// drive-off, 620 ms; Dec 11: the page opens once the car has driven out, never before, as the owner saw the page jump in
+// while the car was still there). With Reduce Motion on, the card simply opens.
 const W = FLEET.card;
-const DRIVE_MS = 620; const DRIVE_NAV_MS = 540; const DRIVE_RESET_MS = 1600;
+const DRIVE_MS = 620; const DRIVE_NAV_MS = DRIVE_MS + 80; const DRIVE_RESET_MS = 1600;
 const photoCache = new Map<string, Promise<Array<{ url: string; alt: string }>>>();
 
 export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row = false, testID }: {
@@ -46,8 +47,11 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
     if (reduce || !c.cover || c.cover.sample || c.cover.placeholder) { onOpen(); return; }
     busy.current = true;
     const dir = c.cover.facing === 'right' ? 1 : -1;
-    Animated.timing(drive, { toValue: dir, duration: DRIVE_MS, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start();
-    setTimeout(onOpen, DRIVE_NAV_MS);
+    // the car page opens when the drive-off has finished (DRIVE_NAV_MS is the fallback if the end never reports)
+    let opened = false;
+    const go = () => { if (opened) return; opened = true; onOpen(); };
+    Animated.timing(drive, { toValue: dir, duration: DRIVE_MS, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(go);
+    setTimeout(go, DRIVE_NAV_MS);
     setTimeout(() => { drive.setValue(0); busy.current = false; }, DRIVE_RESET_MS);
   };
   const sink = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };

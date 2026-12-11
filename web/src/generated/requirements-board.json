@@ -8008,5 +8008,15 @@
   "done_when": "on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.",
   "reason": "",
   "test": "web/src/lib/answer-within.test.ts"
+ },
+ {
+  "id": "REQ-989",
+  "title": "The car drive-off always plays before the car page opens",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 11 2026 21:19 UTC",
+  "done_when": "on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.",
+  "reason": "",
+  "test": "not a code rule: animation, no test by REQ-789"
  }
 ]

@@ -9610,5 +9610,17 @@
     "done_when": "on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.",
     "proof": "web/src/integrations/vision/index.ts readForPerson (12 second answer, else \"timeout\"), web/src/lib/answer-within.ts, used by web/src/server/signature-match.ts (signature vs ID: late answer is unsure plus the staff To do), web/src/server/licence-read.ts (ID upload: staff read it), web/src/server/pickup-identity.ts (licence shown and face at pickup); web/src/features/signing/EsignFlow.tsx (the signature step now has the same 60 second limit as every other step instead of none). Replaces REQ-723's \"no time limit\", which was written for the local model.",
     "test": "web/src/lib/answer-within.test.ts"
+  },
+  {
+    "id": "REQ-989",
+    "title": "The car drive-off always plays before the car page opens",
+    "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 11 2026 21:19 UTC",
+    "owner_quote": "\"The car drive-off animation works sometimes, but usually it jumps to the next page before the drive-off happens.\" Then: \"Or you can have the animation of the drive off happen into the next page as well. Like just make sure the animation is always there of the drive off. Just that the page loading isn't cut off or whatever.\"",
+    "rule": "a click or tap on a car card plays the whole drive-off, then opens the car page; the car page is fetched while the car drives, so loading is not slower. Website and app.",
+    "done_when": "on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.",
+    "proof": "web/src/lib/card-photos.ts (a click waits up to READY_WAIT_MS, 450 ms, for the drive-off pictures instead of opening without a drive-off; the page opens on the drive's animationend, DRIVE_NAV_MS = DRIVE_MS + 80 as fallback; the car page is prefetched on hover intent, touch, focus and click through the router, web/src/components/Effects.tsx); apps/carmacars-native/src/ui/book/CarCard.tsx (the car screen opens when the drive animation finishes, not 540 ms in).",
+    "test": "not a code rule: animation, no test by REQ-789"
   }
 ]
