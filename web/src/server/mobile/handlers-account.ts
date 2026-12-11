@@ -38,6 +38,13 @@ const jsonReq = (req: Request, body: unknown) => {
 const params = <T extends Record<string, string>>(p: T) => ({ params: Promise.resolve(p) });
 
 export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
+  // ---------------------------------------------------------------- the account frame (app/account/layout.tsx)
+  'account.shell': async (c) => {
+    const { GUIDE_NAME, GUIDE_PATH, guideBanner } = await import('@/server/guides');
+    const show = await guideBanner(me(c).id, 'renter').catch(() => false);
+    return ok({ email: me(c).email ?? '', guide: show ? { href: GUIDE_PATH.renter, name: GUIDE_NAME.renter } : null });
+  },
+  'account.guideDismiss': async () => (await import('@/server/actions/guides')).dismissGuideBanner('renter'),
   // ---------------------------------------------------------------- /account/documents
   'account.documents': async (c) => {
     const { myBookings, myDocuments } = await import('@/server/portal/data');

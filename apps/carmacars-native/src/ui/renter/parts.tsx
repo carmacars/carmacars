@@ -105,8 +105,9 @@ export function PriceLines({ p }: { p: Price }) {
 export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionView; extra?: ReactNode; testID?: string }) {
   const go = useGo();
   const [more, setMore] = useState(false);
-  const shown = a.actions.slice(0, 2);
-  const rest = a.actions.slice(2);
+  // the red button and at most two others in view, the rest behind More (the site's splitActions, done on the server)
+  const shown = a.actions.slice(0, a.in_view);
+  const rest = a.actions.slice(a.in_view);
   const d = a.deadline;
   return (
     <Appear><View style={s.now} testID={testID}>
@@ -124,13 +125,18 @@ export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionVie
   );
 }
 
+/** Words for a screen reader and the page text, out of sight (the site's .vh): ", done", ", to do". */
+export const Vh = ({ children }: { children: string }) => <Text style={s.vh}>{children}</Text>;
+/** The check of a done step, drawn (the site's svg path), so no glyph sits in the text. */
+export const Tick = ({ tint = color.white }: { tint?: string }) => <View style={[s.check, { borderColor: tint }]} />;
+
 export function Todos({ list }: { list: TodoView[] }) {
   const go = useGo();
   return (
     <View testID="step-tracker-todo">
       {list.map((t) => (
-        <View key={t.key} style={s.todo}>
-          <View style={[s.mark, t.tone === 'ok' && { backgroundColor: color.ok, borderColor: color.ok }, t.tone === 'bad' && { borderColor: color.red }]}>{t.tone === 'ok' ? <Text style={s.tick}>✓</Text> : null}</View>
+        <View key={t.key} style={s.todo} testID={`todo-${t.key.split(':').pop()}`}>
+          <View style={[s.mark, t.tone === 'ok' && { backgroundColor: color.ok, borderColor: color.ok }, t.tone === 'bad' && { borderColor: color.red }]}>{t.tone === 'ok' ? <Tick /> : null}</View>
           <View style={{ flex: 1 }}>
             <Text style={[type.body, { color: color.ink }]}>{t.label}</Text>
             <Small style={t.tone === 'bad' ? { color: color.red } : undefined}>{t.state}{t.reason ? `: ${t.reason}` : ''}</Small>
@@ -142,31 +148,59 @@ export function Todos({ list }: { list: TodoView[] }) {
   );
 }
 
-/** The booking's stages on a line (done, now, later), each opening what it means, then the to-do list. */
-export function Tracker({ t, finish = false, children }: { t: TrackView; finish?: boolean; children?: ReactNode }) {
+const WORD = { done: 'done', now: 'now', later: 'later' } as const;
+/** The booking's steps (the site's StepTracker on the shared Milestones): the count, a node per step on a line (done: a
+ *  black node with a check; now: the red ring with its number and "Your turn"; later: grey), each opening what it means,
+ *  the finish flag "Trip complete", then the to-do list. */
+export function Tracker({ t, children }: { t: TrackView; children?: ReactNode }) {
   const go = useGo();
   const [openKey, setOpen] = useState<string | null>(t.stages.find((x) => x.state === 'now')?.key ?? null);
-  const shown = t.stages.find((x) => x.key === openKey);
+  const done = t.stages.filter((x) => x.state === 'done').length;
+  const complete = t.stages.length > 0 && done === t.stages.length;
   return (
     <Section title={t.summary} testID="trip-progress">
-      <View style={s.track} accessibilityRole="list">
-        {t.stages.map((x, i) => (
-          <Pressable key={x.key} onPress={() => setOpen(x.key)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${x.state === 'done' ? 'done' : x.state === 'now' ? 'now' : 'later'}`} style={s.node}>
-            <View style={[s.dot, x.state === 'done' && { backgroundColor: color.ok, borderColor: color.ok }, x.state === 'now' && { borderColor: color.red, backgroundColor: color.redSoft }]}>
-              {x.state === 'done' ? <Text style={s.tick}>✓</Text> : <Text style={[type.label, { color: x.state === 'now' ? color.red : color.muted }]}>{i + 1}</Text>}
-            </View>
-            <Text style={[type.small, { textAlign: 'center', color: x.key === openKey ? color.ink : color.muted }]} numberOfLines={2}>{x.label}</Text>
-          </Pressable>
-        ))}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.sm }} testID="step-tracker">
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={[type.h2, { color: color.ink }]}>{done}<Text style={[type.body, { color: color.muted }]}>/{t.stages.length}</Text></Text>
+        <Text style={[type.small, { flex: 1, color: color.body }]}>{t.summary}</Text>
       </View>
-      {shown?.hint ? <Appear key={shown.key}><Notice2>{shown.hint}</Notice2>{shown.href ? <Button label="Do it now" variant="outline" onPress={() => go(shown.href!)} /> : null}</Appear> : null}
-      {finish ? <Small>Trip complete. Thanks for driving with CarmaCars.</Small> : null}
+      <View accessibilityRole="list" accessibilityLabel="Steps for this booking">
+        {t.stages.map((x, i) => {
+          const open = openKey === x.key;
+          const detail = x.hint || (x.href && x.state !== 'done');
+          return (
+            <View key={x.key} style={s.step} testID={`step-tracker-${x.key}`}>
+              <View style={{ alignItems: 'center' }}>
+                <View style={[s.dot, x.state === 'done' && { backgroundColor: color.ink, borderColor: color.ink }, x.state === 'now' && { borderColor: color.red, borderWidth: 3 }]}>
+                  {x.state === 'done' ? <Tick /> : <Text style={[type.label, { color: x.state === 'now' ? color.red : color.muted }]}>{i + 1}</Text>}
+                </View>
+                <View style={[s.rail, { backgroundColor: x.state === 'done' ? color.ink : color.line }]} />
+              </View>
+              <View style={{ flex: 1, paddingBottom: space.md }}>
+                <Pressable disabled={!detail} onPress={() => setOpen(open ? null : x.key)} accessibilityRole={detail ? 'button' : undefined} accessibilityState={detail ? { expanded: open } : undefined}>
+                  <Text style={[type.body, { fontFamily: x.state === 'now' ? font.semi : font.text, color: x.state === 'later' ? color.muted : color.ink }]}>{x.label}<Vh>{`, ${WORD[x.state]}`}</Vh></Text>
+                </Pressable>
+                {x.state === 'now' ? <Text style={[s.turn, x.yours && { backgroundColor: color.redSoft, color: color.red }]}>{x.yours ? 'Your turn' : 'Our turn: nothing to do for now'}</Text> : null}
+                {open && detail ? <Appear>
+                  {x.hint ? <Small style={{ marginTop: space.xs }}>{x.hint}</Small> : null}
+                  {x.href && x.state !== 'done' ? <Button label="Do it now" variant={x.state === 'now' && x.yours ? 'primary' : 'ghost'} onPress={() => go(x.href!)} style={{ alignSelf: 'flex-start', marginTop: space.xs, marginBottom: 0 }} /> : null}
+                </Appear> : null}
+              </View>
+            </View>
+          );
+        })}
+        <View style={s.step} testID="step-tracker-finish">
+          <View style={[s.dot, complete && { backgroundColor: color.ink, borderColor: color.ink }]}><View style={s.flag}><View style={[s.pole, complete && { backgroundColor: color.white }]} /><View style={[s.cloth, complete && { backgroundColor: color.white }]} /></View></View>
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <Text style={[type.body, { color: complete ? color.ink : color.muted }]}>Trip complete</Text>
+            {complete ? <Small>Thanks for driving with CarmaCars.</Small> : null}
+          </View>
+        </View>
+      </View>
       {t.todos.length ? <><Text style={[type.eyebrow, { color: color.muted, marginTop: space.md }]}>To do</Text><Todos list={t.todos} /></> : null}
       {children}
     </Section>
   );
 }
-const Notice2 = ({ children }: { children: ReactNode }) => <Text style={[type.small, { color: color.body, backgroundColor: color.field, padding: space.md, borderRadius: radius.md, marginBottom: space.sm }]}>{children}</Text>;
 
 /** The trip hero: the car's photo with its name and status, the clock, then pickup, return and the key numbers. */
 export function HeroCard({ h, children, onPress }: { h: Hero; children?: ReactNode; onPress?: () => void }) {
@@ -258,10 +292,15 @@ const s = StyleSheet.create({
   timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },
   cd: { flex: 1, alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.ink },
   now: { backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
-  track: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: space.md },
-  node: { flex: 1, alignItems: 'center', gap: 4, minHeight: 48 },
+  step: { flexDirection: 'row', gap: space.md, minHeight: 48 },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
-  tick: { color: color.white, fontFamily: font.displayHeavy, fontSize: 13 },
+  rail: { width: 2, flex: 1, minHeight: 12 },
+  turn: { alignSelf: 'flex-start', marginTop: space.xs, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: color.field, color: color.body, fontFamily: font.semi, fontSize: 12, overflow: 'hidden' },
+  check: { width: 6, height: 11, borderRightWidth: 2.2, borderBottomWidth: 2.2, transform: [{ rotate: '45deg' }], marginTop: -3 },
+  flag: { width: 14, height: 16 },
+  pole: { position: 'absolute', left: 2, top: 0, width: 2, height: 16, backgroundColor: color.muted },
+  cloth: { position: 'absolute', left: 4, top: 1, width: 9, height: 7, backgroundColor: color.muted },
+  vh: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   todo: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },

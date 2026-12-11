@@ -54,7 +54,7 @@ export function AddressFields({ value, onChange, errors = {}, streetLabel = 'Str
     onChange(patch);
   };
   const line = (k: keyof AddressValue, label: string, auto: 'address-line1' | 'address-line2' | 'postal-code' | 'country' | 'off', opt = false) => (
-    <Field label={opt ? `${label} (optional)` : label} value={value[k]} onChangeText={(t) => onChange({ [k]: t })} error={errors[k]} autoComplete={auto} testID={`${idp}-${k}`}
+    <Field label={opt ? `${label} (optional)` : label} value={value[k] ?? ''} onChangeText={(t) => onChange({ [k]: t })} error={errors[k]} autoComplete={auto} testID={`${idp}-${k}`}
       autoCapitalize={k === 'postal_code' || k === 'province' ? 'characters' : 'words'} />
   );
   return (

@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { useApp } from '@/app-state';
 import { Screen } from '@/ui/kit';
 import { NotifyPrefs } from '@/ui/account/notify-prefs';
@@ -8,6 +8,8 @@ import { NotifyPrefs } from '@/ui/account/notify-prefs';
 export default function NotificationPreferences() {
   const { me } = useApp();
   const portal = me?.roles.admin ? 'admin' : me?.roles.staff || me?.roles.field ? 'staff' : me?.roles.owner ? 'owner' : me?.roles.investor ? 'investor' : 'renter';
+  // a renter's notifications are the site's Account > Notifications page: the messages, offers and news, then these choices
+  if (portal === 'renter') return <Redirect href={'/account/notifications' as never} />;
   return (
     <Screen testID="notify-prefs">
       <Stack.Screen options={{ title: 'Notifications' }} />

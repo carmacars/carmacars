@@ -21,3 +21,7 @@ export { BLOCKED_TEXT, applicable, giftLine } from '../../../../../web/src/featu
 export { verifySteps } from '../../../../../web/src/features/portal/verify-steps.ts';
 export { cardName, coverageLimitLines, searchCards, type CardRow } from '../../../../../web/src/features/coverage/cards.ts';
 export type { CardProductCheck, RenterCoverage } from '../../../../../web/src/features/coverage/types.ts';
+// the site's own date and money words: "Fri, Dec 18, 2026, 10:00 a.m." and "$0.00" (money with { cents: true })
+export { whenTo } from '../../../../../web/src/lib/clock.ts';
+export { money as moneyOf } from '../../../../../web/src/lib/format.ts';
+export { clock12, timeOptions } from '../../../../../web/src/lib/date-input.ts';

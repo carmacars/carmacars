@@ -19,6 +19,9 @@ export const ESIGN_LINKS = ['version', 'driver', 'cosigner'] as const;
 
 export const ACCOUNT_ROUTES = {
   // ---- the renter's account pages (signed in)
+  // the portal frame above every account page (app/account/layout.tsx): "Signed in as" and the guide's first-visit banner
+  'account.shell': get('/account/shell'),
+  'account.guideDismiss': bare('POST', '/account/guide/dismiss'),
   'account.documents': get('/account/documents'),
   'account.document': get('/account/documents/:id'),
   'account.giftCards': get('/account/gift-cards'),
@@ -105,6 +108,7 @@ export interface AccTerm { code: string; title: string; text: string }
 export interface AccBlock { t: string; text?: string; items?: string[]; head?: string[]; rows?: unknown[]; kv?: boolean }
 
 export interface AccountResponses {
+  'account.shell': { email: string; guide: { href: string; name: string } | null };
   'account.documents': { docs: AccDoc[]; reports: string[] };
   'account.document': { url: string };
   'account.giftCards': { cards: AccGiftCard[]; sent: AccGiftCard[]; balance_cents: number };

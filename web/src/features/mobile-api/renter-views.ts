@@ -6,7 +6,8 @@ export interface Line { label: string; amount_cents: number }
 export interface Price { lines: Line[]; hst_cents: number; total_cents: number; total_label: string; insurer_cents: number; deposit_cents: number | null }
 export interface Action { key: string; label: string; href: string; primary?: boolean }
 export interface NextActionView {
-  kicker: string; headline: string; detail: string | null; urgent: boolean; actions: Action[];
+  kicker: string; headline: string; detail: string | null; urgent: boolean;
+  /** shown first (the red one and at most two others), then the rest behind More: in_view says how many are shown */ actions: Action[]; in_view: number;
   deadline: { label: string; at: string; late: boolean; soon: boolean } | null;
 }
 export interface StageView { key: string; label: string; state: 'done' | 'now' | 'later'; hint: string | null; href: string | null; yours: boolean }
@@ -68,7 +69,7 @@ export interface BookingView {
   drivers: Array<{ id: string; name: string; role: string; line: string }>;
   changes: Array<{ id: string; text: string; status: string }>; extensions: Array<{ id: string; text: string; approved: boolean }>;
   more: { secondary: string | null; rideshare: boolean } | null;
-  messages: number; documents: DocRow[];
+  messages: number; thread: Array<{ id: string; direction: 'inbound' | 'outbound'; body: string; at: string; from: string }>; documents: DocRow[];
   money: { paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; receipts: DocRow[] };
   /** the booking's id (the accident report's upload names it) */
   id: string;

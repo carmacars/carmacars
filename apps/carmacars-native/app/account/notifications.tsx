@@ -8,6 +8,7 @@ import { color, font, radius, space, type } from '@/theme';
 import { Busy, Button, Check, Failed, H2, Screen, Small } from '@/ui/kit';
 import { AccountTabs, Head, Say, Section } from '@/ui/account/parts';
 import { NotifyPrefs } from '@/ui/account/notify-prefs';
+import { RenterTop } from '@/ui/account/top';
 
 // Account > Notifications (/account/profile?tab=notifications, web NotificationsTab.tsx): the messages from CarmaCars
 // with Mark as read, the offers and news email consent, then the notification preferences of the renter portal.
@@ -31,6 +32,7 @@ export default function Notifications() {
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-notifications">
       <Stack.Screen options={{ title: 'Account' }} />
+      <RenterTop />
       <Head title="Account" purpose="Messages from CarmaCars, and which optional emails you get." />
       <AccountTabs on="notifications" />
       {r.loading ? <Busy label="Loading your messages" /> : !r.data ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
