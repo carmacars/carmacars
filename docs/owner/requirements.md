@@ -7668,7 +7668,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
 - Status: built
-- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (Staff agreements list drops test accounts), web/src/features/staff/test-accounts.ts
+- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (both Staff agreements lists, AgreementGate and StaffAgreements, drop test accounts; the second was missed at first, BR-474 still showed them live Dec 11), web/src/features/staff/test-accounts.ts
 - Test: web/src/features/staff/test-accounts.test.ts
 - Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
 - Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
