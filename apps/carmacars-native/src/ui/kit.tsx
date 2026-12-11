@@ -83,7 +83,7 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
-        <Text style={[type.button, { color: text, opacity: busy ? 0.85 : 1 }, textStyle]} numberOfLines={1}>{label}</Text>
+        <Text style={[type.button, { color: text, opacity: busy ? 0.85 : 1, textAlign: 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
       </View>
     </AnimatedPressable>
   );

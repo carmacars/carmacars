@@ -169,6 +169,7 @@ function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: b
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
   const text = hand ? textOut(hand, scope.text) : undefined;
+  if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
   return <View style={css ?? boxStyle(c)}><Nodes nodes={n.kids} text={text} /></View>;
 }
@@ -217,6 +218,26 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
         const span = k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1;
         return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%` }}><Nodes nodes={[k]} /></View>;
       })}
+    </View>
+  );
+}
+
+/** A grid with sized columns ("2.6rem 1fr", "auto 1fr"): rows of cells, a length is that wide, auto is its content's
+ *  width, fr shares what is left. */
+function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'auto'>; style: unknown; kids: SNode[] }) {
+  const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
+  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
+  const rowGap = typeof flat.rowGap === 'number' ? flat.rowGap : 0;
+  const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
+  const rows: SNode[][] = [];
+  for (let i = 0; i < items.length; i += tracks.length) rows.push(items.slice(i, i + tracks.length));
+  return (
+    <View style={[style as ViewStyle, { flexDirection: 'column', flexWrap: 'nowrap', rowGap }]}>
+      {rows.map((r, i) => (
+        <View key={i} style={{ flexDirection: 'row', columnGap: gap, alignItems: (flat.alignItems as ViewStyle['alignItems']) ?? 'stretch' }}>
+          {r.map((k, j) => { const t = tracks[j]; return <View key={j} style={typeof t === 'number' ? { width: t, flexShrink: 0 } : t === 'auto' ? { flexShrink: 0, maxWidth: '60%' } : { flex: 1, minWidth: 0 }}><Nodes nodes={[k]} /></View>; })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -276,6 +297,19 @@ function TableCards({ n }: { n: SNode }) {
   };
   if (n.t === 'el') n.kids.forEach((k) => walkRows(k, false));
   if (!rows.length) return null;
+  // only the site's card tables (.ad-table--cards) become cards on a phone; any other table keeps its columns and scrolls
+  // (core.css: a table of three or more columns whose cells carry data-label stacks too)
+  const labelled = rows.some((cs) => cs.some((c) => c.t === 'el' && c.a?.['data-label'] !== undefined)) && Math.max(head.length, ...rows.map((r) => r.length)) >= 3;
+  if (!classes(n).includes('ad-table--cards') && !labelled) return (
+    <ScrollView horizontal style={{ marginBottom: space.md }} contentContainerStyle={{ flexDirection: 'column' }}>
+      {head.length ? <View style={[s.tRow, { borderBottomWidth: 1.5, borderBottomColor: color.ink }]}>{head.map((h, j) => <View key={j} style={s.tCell}><Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{h}</Text></View>)}</View> : null}
+      {rows.map((cs, i) => (
+        <View key={i} style={s.tRow}>
+          {cs.map((cell, j) => <View key={j} style={s.tCell}><Nodes nodes={cell.t === 'el' ? cell.kids : []} /></View>)}
+        </View>
+      ))}
+    </ScrollView>
+  );
   return (
     <View style={{ marginBottom: space.md }}>
       {rows.map((cs, i) => (
@@ -422,7 +456,7 @@ function Input({ n }: { n: SNode }) {
   }
   if (kind === 'checkbox') return <Check label={label} on={!!f?.value} onChange={(on) => f?.set(on ? String(a.value ?? 'on') : '')} />;
   return (
-    <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={color.muted} value={f?.value ?? String(a.value ?? '')} editable={!!f}
+    <TextInput accessibilityLabel={label} placeholder={String(a.placeholder ?? label)} placeholderTextColor={color.muted} value={f?.value ?? String(a.value ?? '')} editable={!!f}
       onChangeText={(v) => f?.set(v)} onSubmitEditing={() => f?.submit()} returnKeyType={kind === 'search' ? 'search' : 'done'}
       keyboardType={kind === 'number' ? 'numeric' : kind === 'email' ? 'email-address' : kind === 'tel' ? 'phone-pad' : 'default'}
       autoCapitalize={kind === 'email' || kind === 'search' ? 'none' : 'sentences'} multiline={n.t === 'el' && n.tag === 'textarea'} style={s.input} />
@@ -502,6 +536,8 @@ const s = StyleSheet.create({
   emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
   rowCard: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  tCell: { width: 150, paddingVertical: space.sm, paddingRight: space.md },
   cell: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 4, alignItems: 'flex-start' },
   cellLabel: { flexShrink: 0, maxWidth: '45%' },
   details: { borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md, marginBottom: space.md },

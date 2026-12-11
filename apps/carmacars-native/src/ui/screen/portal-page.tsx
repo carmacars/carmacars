@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -38,11 +38,15 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
   }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
   const [q, setQ] = useState(() => new URLSearchParams(path.split('?')[1] ?? '').get(pull?.search?.param ?? 'q') ?? '');
   const d = doc.data;
-  if (d?.status === 307 && d.redirect) {
-    const to = sitePath(d.redirect);
+  // a page that sends the person elsewhere: followed once, after the draw (never during it: a render loop)
+  const redirect = d?.status === 307 ? d.redirect ?? null : null;
+  useEffect(() => {
+    if (!redirect) return;
+    const to = sitePath(redirect);
     if (to && PORTAL.test(to)) { if (onPath && to.split('?')[0] === base) onPath(to); else router.replace(screenHref(to) as never); } else if (to) open(to);
-  }
+  }, [redirect]); // eslint-disable-line react-hooks/exhaustive-deps
   if (doc.loading && !d) return <Busy label="Loading" />;
+  if (redirect) return <Busy label="Opening" />;
   if (!d) return <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
   const search = pull?.search ? {
     value: q, onChange: setQ, placeholder: pull.search.placeholder,
