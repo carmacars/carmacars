@@ -55,10 +55,12 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
   const scope = useScope();
   const out: ReactNode[] = [];
   let run: SNode[] = [];
+  // the line box of a lone inline element is its own (a 13 px label with line-height 1.2 sat in 25 px body lines)
+  const lone = (r: SNode[]): TextStyle => { const e = r.filter((n) => n.t !== 'text' || n.v.trim()); const n = e[0]; return e.length === 1 && n?.t === 'el' ? textOut(text ?? scope.text, matchCss(n.tag, classes(n), scope.chain).t) : text ?? textOut(scope.text); };
   const flush = () => {
-    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(<Text key={`c${out.length}-${i}`} style={[type.body, text ?? textOut(scope.text), scope.row ? s.shrink : null]}><Inline n={n} /></Text>); }); run = []; return; }
+    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(<Text key={`c${out.length}-${i}`} style={[type.body, lone([n]), scope.row ? s.shrink : null]}><Inline n={n} /></Text>); }); run = []; return; }
     if (inText) out.push(...run.map((n, i) => <Inline key={`i${out.length}-${i}`} n={n} />));
-    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(<Text key={`t${out.length}`} style={[type.body, text ?? textOut(scope.text), scope.row ? s.shrink : null]}>{run.map((n, i) => <Inline key={i} n={n} />)}</Text>);
+    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(<Text key={`t${out.length}`} style={[type.body, lone(run), scope.row ? s.shrink : null]}>{run.map((n, i) => <Inline key={i} n={n} />)}</Text>);
     run = [];
   };
   for (const n0 of nodes ?? []) {
@@ -117,12 +119,12 @@ function Block({ n }: { n: SNode }) {
   // custom properties set here (and above) give the colours of declarations that read them
   const vars = useMemo(() => (m0 && Object.keys(m0.set).length ? { ...parent.vars, ...m0.set } : parent.vars ?? {}), [m0, parent.vars]);
   const m = useMemo(() => { if (!m0 || !Object.keys(m0.raw).length) return m0; const r = rawStyles(m0.raw, vars); return { ...m0, v: { ...m0.v, ...r.v }, t: { ...m0.t, ...r.t } }; }, [m0, vars]);
-  const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol) } : parent), [parent, el, m, vars]);
+  const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1) } : parent), [parent, el, m, vars]);
   if (m?.hide) return null;
-  return <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} /></ScopeCtx.Provider>;
+  return <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
 }
 
-function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: boolean; even: boolean }) {
+function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; inRow: boolean; even: boolean; cell: boolean }) {
   const ctx = useScreen();
   const scope = useScope();
   if (n.t === 'text') return null;
@@ -136,7 +138,8 @@ function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: b
   }
   const c = classes(n);
   const tag = n.tag;
-  const css = m && m.any ? [m.v, inRow ? s.shrink : null, even ? s.even : null] : null;
+  // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
+  const css = m && m.any ? [m.v, inRow ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null] : null;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
   if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
   if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
@@ -172,7 +175,7 @@ function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: b
   const text = hand ? textOut(hand, scope.text) : undefined;
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
-  return <View style={css ?? boxStyle(c)}><Nodes nodes={n.kids} text={text} /></View>;
+  return <View style={css ?? [boxStyle(c), cell ? s.gridCell : null]}><Nodes nodes={n.kids} text={text} /></View>;
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
@@ -208,19 +211,24 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
   const [w, setW] = useState(0);
   const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
   const lay = useLayout();
-  const cssGap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
+  // the CSS gap counts too when only `gap` is set (the To do board's 1px hairlines wrapped three tiles a row to two)
+  const cssGap = typeof flat.columnGap === 'number' ? flat.columnGap : typeof flat.gap === 'number' ? flat.gap : 0;
   // REQ-853: two columns across a spanned dual screen take the hinge as their gap, so no cell sits under it
   const gap = lay.split && cols === 2 && w > lay.width * 0.8 ? Math.max(cssGap, lay.split.gap) : cssGap;
   const num = (x: unknown) => (typeof x === 'number' ? x : 0);
   // the cells share the width inside the padding and the border (a bordered grid of two wrapped to one a row)
   const pad = num(flat.paddingLeft) + num(flat.paddingRight) + num(flat.borderLeftWidth ?? flat.borderWidth) + num(flat.borderRightWidth ?? flat.borderWidth);
   const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) : undefined;
+  // the gap between cells is placed by this grid: RN's own gap on the row would add it a second time
+  const own = { columnGap: gap, gap: undefined } as ViewStyle;
   const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
+  const scope = useScope();
+  const inCell = useMemo(() => ({ ...scope, cell: true }), [scope]);
   return (
-    <View style={[style as ViewStyle, { flexDirection: 'row', flexWrap: 'wrap' }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={[style as ViewStyle, own, { flexDirection: 'row', flexWrap: 'wrap', rowGap: typeof flat.rowGap === 'number' ? flat.rowGap : typeof flat.gap === 'number' ? flat.gap : 0 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {items.map((k, i) => {
         const span = k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1;
-        return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%` }}><Nodes nodes={[k]} /></View>;
+        return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%` }}><ScopeCtx.Provider value={inCell}><Nodes nodes={[k]} /></ScopeCtx.Provider></View>;
       })}
     </View>
   );
@@ -530,6 +538,7 @@ export { Notice };
 const s = StyleSheet.create({
   shrink: { flexShrink: 1, minWidth: 0 },
   even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
+  gridCell: { flexGrow: 1 },
   link: { color: color.red, textDecorationLine: 'underline' },
   head: { marginBottom: space.sm },
   p: { marginBottom: space.sm },

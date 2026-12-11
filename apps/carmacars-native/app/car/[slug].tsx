@@ -16,6 +16,7 @@ import { PageBlocks } from '@/ui/page';
 import { onLoopDrag } from '@/ui/loopPaging';
 import { usePhoneGate } from '@/ui/book/Gate';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
+import { Icon } from '@/ui/icons';
 
 // /cars/[slug] in the app: the website's car page, section by section, in its words (the server sends them, filled).
 // Every price is the server's: the rates and fees from book.car, the estimate from book.quote (public.quote_booking).
@@ -121,7 +122,7 @@ export default function CarScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="car">
       <Stack.Screen options={{ title: w.name, headerRight: () => (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Text style={s.icon}>⇪</Text></Pressable>
+          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Icon name="share" tint={color.white} size={22} /></Pressable>
         </View>) }} />
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
@@ -303,7 +304,7 @@ export default function CarScreen() {
         <View style={{ flex: 1, backgroundColor: color.black, justifyContent: 'center' }}>
           <FlatList ref={fullList} data={photos} horizontal pagingEnabled onScrollEndDrag={onLoopDrag(photos.length, (i) => fullList.current?.scrollToIndex({ index: i }))} initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
             showsHorizontalScrollIndicator={false} renderItem={({ item, index }) => <Image source={{ uri: img(item.url) }} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`} />} />
-          <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Text style={[s.icon, { color: color.white }]}>×</Text></Pressable>
+          <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Icon name="close" tint={color.white} size={26} /></Pressable>
         </View>
       </Modal>
     </SafeAreaView>
@@ -336,7 +337,6 @@ const s = StyleSheet.create({
   thumb: { width: 64, height: 48, borderRadius: radius.sm, borderWidth: 2, borderColor: 'transparent' },
   keyspecs: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.muted },
   keyspec: { width: '50%', paddingVertical: space.sm },
-  icon: { fontSize: 24, color: color.ink, lineHeight: 28 },
   link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
   linkOnDark: { color: color.white, textDecorationLine: 'underline', fontFamily: font.semi },
   row: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },

@@ -7,7 +7,8 @@ import { Screen } from '@/ui/kit';
 import { PortalMenu } from '@/ui/screen/menu';
 import { ChatButton, SiteFooter } from '@/ui/site';
 
-// More: every public page of the website's menu and footer, each a native screen (REQ-844).
+// More: the app's menu. Renters and visitors get the public pages; Admin and staff get their portal's menu and the
+// policies only (Abbas, Dec 11: no website pages inside a work app).
 const GROUPS: Array<[string, Array<[string, string]>]> = [
   ['Renting', [['How it works', '/how-it-works'], ['Requirements and coverage', '/requirements'], ['Delivery', '/delivery'], ['Airports', '/airport-car-rental'], ['Deals', '/deals'], ['FAQ', '/faq']]],
   ['CarmaCars', [['Contact us', '/contact'], ['About', '/about'], ['List your car', '/list-your-car'], ['Careers', '/careers'], ['Guides', '/guides']]],
@@ -45,7 +46,7 @@ export default function More() {
           ))}
         </View>
       )) : null}
-      {GROUPS.map(([title, items]) => (
+      {GROUPS.filter(([title]) => title === 'Policies' || (!admin && !staff)).map(([title, items]) => (
         <View key={title} style={{ marginBottom: space.lg }}>
           <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{title}</Text>
           {items.map(([label, path]) => (

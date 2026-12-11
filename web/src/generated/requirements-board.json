@@ -7930,6 +7930,16 @@
   "test": "scripts/train-precheck.sh"
  },
  {
+  "id": "REQ-998",
+  "title": "The app looks and works like an app, not the website inside it (Dec 11 2026)",
+  "area": "REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 21:00 to 21:17 UTC",
+  "done_when": "1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.",
+  "reason": "apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own black title bar), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(...",
+  "test": "web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots"
+ },
+ {
   "id": "REQ-981",
   "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
   "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
