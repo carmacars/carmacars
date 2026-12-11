@@ -7648,8 +7648,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
 
-## REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
-- Status: built
+### REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
+- Status: done
 - Proof: .github/train-base, .github/workflows/ci.yml (both train steps read it), scripts/train-precheck.sh, web/scripts/verify-live.mjs (sitemap_slow retries once)
 - Test: scripts/train-precheck.sh
 - Asked: Dec 11 2026 15:01 UTC
