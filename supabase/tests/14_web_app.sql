@@ -25,7 +25,7 @@ select test.eq('facts: the young driver bands are read from the fee codes',
   (select string_agg((b ->> 'from_age') || '-' || (b ->> 'to_age'), ',') from jsonb_array_elements(public.site_facts() -> 'young_driver_bands') b),
   '18-20,21-25');
 select test.eq('facts: the fee table carries the default amounts (young driver 18 to 20)',
-  (public.site_facts() #>> '{fees,young_driver_18_20,amount_cents}')::bigint, 3500::bigint);
+  (public.site_facts() #>> '{fees,young_driver_18_20,amount_cents}')::bigint, 3000::bigint);
 select test.eq('facts: the additional driver fee is a percentage of the daily rate',
   (public.site_facts() #>> '{fees,additional_driver,percent_bps}')::int, 2500);
 select test.ok('facts: internal lines are not in the public fee table',

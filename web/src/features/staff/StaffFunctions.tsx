@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { adminAct } from '@/server/actions/admin-portal';
 import { STAFF_FN_LABEL, type StaffFn } from '@/features/staff/nav';
 
-const ALL: StaffFn[] = ['cs', 'fleet', 'finance', 'sales', 'field'];
+const ALL: StaffFn[] = ['cs', 'fleet', 'finance', 'sales', 'growth', 'field'];
 
 // Admin > Staff (0197): the kinds of staff work a person does, any combination, with the Sales work mode (in person or
 // remote) and the field role. The person's staff portal shows the pages of every function ticked.

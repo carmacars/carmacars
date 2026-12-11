@@ -72,8 +72,10 @@ export async function GET(req: Request) {
   const user = await currentUser();
   if (!user) return new NextResponse('Sign in first.', { status: 401 });
   let shots: Shot[];
-  try { shots = ((await door<{ screenshots?: Shot[] }>(user.id, 'ops_read', 'bug_reports', { id }, await sessionAal())).screenshots ?? []); }
-  catch { return new NextResponse('Not permitted.', { status: 403 }); }
+  try {
+    const rep = await door<{ screenshots?: Shot[] }>(user.id, 'ops_read', 'bug_reports', { id }, await sessionAal());
+    shots = rep.screenshots ?? [];
+  } catch { return new NextResponse('Not permitted.', { status: 403 }); }
   const s = shots[n];
   if (!s || !s.path.startsWith(`bug-reports/${id}/`)) return new NextResponse('No such picture.', { status: 404 });
   const body = await (await storage()).get('documents', s.path).catch(() => null);

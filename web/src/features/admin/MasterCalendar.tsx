@@ -166,6 +166,9 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
   }), [data, q, onlyNonBlocking, onlyInsurer, supply, filter, avail]);
   const vehicles = useMemo(() => onlyFree ? matching.filter((v) => avail.get(v.id)?.freeAll) : matching, [matching, onlyFree, avail]);
   const freeToday = matching.filter((v) => avail.get(v.id)?.freeToday).length;
+  // REQ-453: the filters are always in view, each with how many cars it matches
+  const nbCount = data ? data.vehicles.filter((v) => v.entries.some((e) => e.type === 'booking' && e.blocks === false)).length : 0;
+  const insCount = data ? data.vehicles.filter((v) => v.entries.some((e) => e.bill_to && e.bill_to !== 'renter')).length : 0;
   const dirty = !!q.trim() || onlyFree || onlyNonBlocking || onlyInsurer || !!supply || filterCount(filter) > 0;
   const clear = () => { setQ(''); setOnlyFree(false); setOnlyNonBlocking(false); setOnlyInsurer(false); setSupply(''); setFilter(NO_FILTER); };
   // each car's row: its bars stacked, its jobs as chips under them, and the height that takes
@@ -291,19 +294,19 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
         <div className="row mcal__find">
           <label className="vh" htmlFor="cal-q">Find a plate, fleet number, booking or surname</label>
           <input className="input" id="cal-q" type="search" placeholder="Car, plate, booking, surname" value={q} onChange={(e) => setQ(e.target.value)} data-shortcut="/" enterKeyHint="search" />
-          <label className="check small"><input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="cal-only-free" /> <span>Only cars free for these dates</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="cal-only-free" /> <span>Only cars free for these dates</span></label>
           <button className="btn btn--primary btn--sm" type="button" onClick={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} data-testid="cal-new-block">New block</button>
         </div>
         {!vehicleId && <CalendarFleetBar cars={data.vehicles} filter={filter} onFilter={setFilter} groupBy={groupBy} onGroupBy={setGroupBy} shown={vehicles.length} freeToday={freeToday} groups={named.length}
           allFolded={named.length > 0 && named.every((g) => folded.has(g.key))} onFoldAll={(f) => { const n = new Set(f ? named.map((g) => g.key) : []); setFolded(n); keep(groupBy, n); }} onClear={clear} dirty={dirty} />}
-        {!vehicleId && <details className="ad-morefilters mcal__more"><summary>More filters</summary>
-          <div className="row">
-            <label className="check small"><input type="checkbox" checked={onlyNonBlocking} onChange={(e) => setOnlyNonBlocking(e.target.checked)} /> <span>Not blocking</span></label>
-            <label className="check small"><input type="checkbox" checked={onlyInsurer} onChange={(e) => setOnlyInsurer(e.target.checked)} /> <span>Insurer</span></label>
-            <label className="vh" htmlFor="cal-supply">Who supplies the car</label>
-            <select className="select" id="cal-supply" value={supply} onChange={(e) => setSupply(e.target.value)} data-testid="cal-supply">
-              <option value="">Every car</option><option value="program_owner">Program owners&apos; cars</option><option value="company">Company fleet</option><option value="partner">Partners&apos; cars</option></select>
-          </div></details>}
+        {!vehicleId && <div className="row mcal__more" data-testid="cal-more-filters">
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyNonBlocking} onChange={(e) => setOnlyNonBlocking(e.target.checked)} /> <span>Not blocking ({nbCount})</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyInsurer} onChange={(e) => setOnlyInsurer(e.target.checked)} /> <span>Insurer ({insCount})</span></label>
+          <label className="vh" htmlFor="cal-supply">Who supplies the car</label>
+          <select className="select" id="cal-supply" value={supply} onChange={(e) => setSupply(e.target.value)} data-testid="cal-supply">
+            <option value="">Every car ({data.vehicles.length})</option>
+            {([['program_owner', 'Program owners\u2019 cars'], ['company', 'Company fleet'], ['partner', 'Partners\u2019 cars']] as const).map(([k, l]) => <option key={k} value={k}>{l} ({data.vehicles.filter((v) => (v.supply_type ?? 'program_owner') === k).length})</option>)}</select>
+        </div>}
       </div>
       {problem && <p className="alert alert--error" role="alert"><span>{problem}</span></p>}
       <div className="mcal__legend" aria-hidden="true">

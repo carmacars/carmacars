@@ -162,7 +162,7 @@ export const HELP_PAGES: Record<Portal, ReadonlySet<string>> = {
     'quotes', 'card-coverage', 'today', 'cars', 'fleet', 'guide', 'sales-leads', 'deposit-reviews', 'referral-partners', 'owner-forms', 'owner-money', 'reviews', 'owner-leads', 'addons'])
 };
 const SAME_JOB: Record<Portal, Record<string, string>> = {
-  admin: { '/quotes/new': '/offers/new', '/card-coverage': '/settings/card-coverage', '/owner-leads': '/owners?view=leads', '/cars': '/vehicles', '/today': '/tasks' },
+  admin: { '/quotes/new': '/offers/new', '/card-coverage': '/settings/card-coverage', '/owner-leads': '/sales-leads?type=owner', '/cars': '/vehicles', '/today': '/tasks' },
   va: { '/vehicles': '/cars', '/settings/card-coverage': '/card-coverage' }
 };
 /** Where a helper link goes in this portal: its page, an https address as written, or null when this portal has no such

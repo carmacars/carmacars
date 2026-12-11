@@ -7,7 +7,7 @@ import { ADMIN, FIELD, STAFF_SHARED, bookingCan, bookingTabs, listingCan, portal
 // r31 "Simple": the shared Admin and staff pages. These tables are what each staff function saw on its own copy of the
 // page before r31 (app/staff/bookings/[number], vehicles/[id], listings/[id] at 2a7ed386); a change here is a change of
 // who sees what, so it is spelled out per function.
-const FNS: StaffFn[] = ['sales', 'cs', 'fleet', 'finance'];
+const FNS: StaffFn[] = ['sales', 'cs', 'fleet', 'finance', 'growth'];
 const SRC = fileURLToPath(new URL('../../', import.meta.url));
 
 const yes = (c: BookingCan) => Object.entries(c).filter(([, v]) => v).map(([k]) => k).sort();
@@ -29,6 +29,7 @@ describe('the shared booking page', () => {
       cs: ['addonRemove', 'cancelForRenter', 'carLink', 'changeCar', 'driverLinks', 'editOfferPending', 'extras', 'handover', 'inbox', 'insurerClaim', 'latePanel', 'money', 'offer', 'paperSignatures', 'readiness', 'requestHistory', 'resendOffer', 'returningNow', 'sign', 'staffUpload'],
       // r35 (0970): Fleet collects payments and texts on its own lane; never refunds, offers, cancellations or extras
       fleet: ['addonRemove', 'carLink', 'changeCar', 'collectOnly', 'handover', 'inbox', 'latePanel', 'manualPayments', 'money', 'photoReview', 'requestHistory', 'returningNow', 'scheduleJob', 'sign', 'staffUpload'],
+      growth: [],
       finance: ['addonRemove', 'agreementMoney', 'insurerClaim', 'manualPayments', 'money', 'refund', 'refundApprove', 'settleDeposit', 'staffUpload', 'statement']
     };
     for (const fn of FNS) assert.deepEqual(yes(bookingCan(staffViewer(fn))), want[fn].sort(), fn);

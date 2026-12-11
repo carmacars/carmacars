@@ -25,12 +25,20 @@ export function mediaConfig(): MediaConfig {
 }
 
 export interface Joined { in_site: boolean; room: string; kind: string; title: string; meeting_at: string | null; identity: string; name: string; role: CallRole; minutes: number; fallback_url: string | null }
-export type JoinAs = { room: 'townhall' } | { room: 'interview'; application_id: string };
+export type JoinAs = { room: 'townhall' } | { room: 'interview'; application_id: string } | { room: 'admin_call' } | { room: 'meeting'; meeting_id: string };
+
+/** REQ-787 (6040): the join a page asked for, made safe (unknown rooms are the townhall), and the door call it goes through. */
+export function joinFrom(b: { room?: string; application_id?: unknown; meeting_id?: unknown } | undefined): { as: JoinAs; call: 'ops_read' | 'admin_read' } {
+  if (b?.room === 'interview') return { as: { room: 'interview', application_id: String(b.application_id ?? '') }, call: 'admin_read' };
+  if (b?.room === 'admin_call') return { as: { room: 'admin_call' }, call: 'admin_read' };
+  if (b?.room === 'meeting') return { as: { room: 'meeting', meeting_id: String(b.meeting_id ?? '') }, call: 'ops_read' };
+  return { as: { room: 'townhall' }, call: 'ops_read' };
+}
 export interface CallTicket { provider: CallsProvider; url: string | null; token: string | null; room: string; identity: string; name: string; role: CallRole }
 
 /** The ticket for a signed-in staff member or Admin: the database checks the room, then the token is minted. */
 export async function staffTicket(userId: string, as: JoinAs): Promise<{ joined: Joined; ticket: CallTicket }> {
-  const joined = await door<Joined>(userId, as.room === 'interview' ? 'admin_read' : 'ops_read', 'call_join', as as unknown as Record<string, unknown>);
+  const joined = await door<Joined>(userId, joinFrom(as).call, 'call_join', as as unknown as Record<string, unknown>);
   return { joined, ticket: await ticketFor(joined.room, joined.identity, joined.name, joined.role) };
 }
 
@@ -69,4 +77,24 @@ export async function guestSession(): Promise<GuestSession | null> {
 /** A join or leave the page saw (the heartbeat; the media server's webhook says the same, whichever comes first). */
 export async function recordEvent(room: string, identity: string, event: 'joined' | 'left' | 'seen', at?: string): Promise<void> {
   await rpc('server_call_event', { p: { room, identity, event, ...(at ? { at } : {}) } as unknown as Json }, SR);
+}
+
+// ---------------------------------------------------------------- an owner lead in a meeting (REQ-787, 6040)
+// The same pattern as the candidate: the first browser that presses Join on the lead's page binds the meeting's guest
+// session; the signed cookie holds the meeting and this browser's random value.
+export const MEET_COOKIE = 'cc-meet-guest';
+export interface MeetGuestSession { ok: boolean; error?: string; room: string; identity: string; name: string; role: 'guest'; title: string; starts_at: string; ends_at: string }
+export async function meetCookieValue(meeting: string, nonce: string, until: Date): Promise<string> {
+  return signTokenUntil('meet-guest', { m: meeting, n: nonce }, until);
+}
+export async function readMeetCookie(): Promise<{ m: string; n: string } | null> {
+  const v = (await cookies()).get(MEET_COOKIE)?.value;
+  const t = await readToken<{ m: string; n: string }>('meet-guest', v);
+  return t && /^[0-9a-f-]{36}$/.test(t.m) && typeof t.n === 'string' ? t : null;
+}
+export async function meetGuestSession(): Promise<MeetGuestSession | null> {
+  const c = await readMeetCookie();
+  if (!c) return null;
+  const s = (await rpc('server_meeting_guest_session', { p_meeting: c.m, p_nonce: c.n }, SR)) as unknown as MeetGuestSession;
+  return s?.ok ? s : null;
 }

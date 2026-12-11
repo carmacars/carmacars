@@ -51,17 +51,17 @@ insert into owner_payout_accounts (owner_id, method, account_holder, institution
 insert into owner_payment_methods (id, owner_id, kind, last4) values (test.id('opm:wendy'), test.id('owner:wendy'), 'pre_authorized_debit', '4321');
 insert into owner_payment_method_secrets (owner_payment_method_id, processor_customer_id, processor_mandate_id) values (test.id('opm:wendy'), 'cus_wendy', 'mandate_wendy');
 insert into owner_statements (id, owner_id, statement_month, payout_date, status, payout_cents, approved_by) values
-  (test.id('st:wendy:1'), test.id('owner:wendy'), date '2026-09-01', date '2026-10-10', 'approved', 50000, test.id('admin_abbas')),
+  (test.id('st:wendy:1'), test.id('owner:wendy'), date '2026-09-01', date '2026-10-10', 'approved', 50000, test.id('admin_ann')),
   (test.id('st:wendy:2'), test.id('owner:wendy'), date '2026-10-01', date '2026-11-10', 'draft', 70000, null),
-  (test.id('st:xavier:1'), test.id('owner:xavier'), date '2026-09-01', date '2026-10-10', 'approved', 60000, test.id('admin_abbas'));
+  (test.id('st:xavier:1'), test.id('owner:xavier'), date '2026-09-01', date '2026-10-10', 'approved', 60000, test.id('admin_ann'));
 insert into payouts (id, payee_type, owner_id, kind, owner_statement_id, amount_cents, scheduled_for, status, approved_by) values
-  (test.id('po:wendy'), 'owner', test.id('owner:wendy'), 'owner_statement', test.id('st:wendy:1'), 50000, date '2026-10-10', 'approved', test.id('admin_abbas')),
-  (test.id('po:xavier'), 'owner', test.id('owner:xavier'), 'owner_statement', test.id('st:xavier:1'), 60000, date '2026-10-10', 'approved', test.id('admin_abbas'));
+  (test.id('po:wendy'), 'owner', test.id('owner:wendy'), 'owner_statement', test.id('st:wendy:1'), 50000, date '2026-10-10', 'approved', test.id('admin_ann')),
+  (test.id('po:xavier'), 'owner', test.id('owner:xavier'), 'owner_statement', test.id('st:xavier:1'), 60000, date '2026-10-10', 'approved', test.id('admin_ann'));
 insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, place) values
   (test.id('job:frank'), 'return_check_in', test.id('booking:RB1'), test.id('vehicle:W1'), test.id('field_frank'), now() + interval '2 hours', '1 Main St'),
   (test.id('job:gus'), 'handover', test.id('booking:RB2'), test.id('vehicle:W2'), test.id('field_gus'), now() + interval '3 hours', '2 King St');
-insert into tasks (queue, task_type, title, created_by) values ('finance', 'price_findings', 'Price RB3 findings', test.id('admin_abbas')),
-                                                               ('cs', 'verify_renter', 'Verify Rita', test.id('admin_abbas'));
+insert into tasks (queue, task_type, title, created_by) values ('finance', 'price_findings', 'Price RB3 findings', test.id('admin_ann')),
+                                                               ('cs', 'verify_renter', 'Verify Rita', test.id('admin_ann'));
 insert into tracker_devices (id, serial_number, vehicle_id, status, installed_at, tested_at) values
   (test.id('trk:W1'), 'TRK-W1', test.id('vehicle:W1'), 'installed', now(), now()),
   (test.id('trk:X1'), 'TRK-X1', test.id('vehicle:X1'), 'installed', now(), now());
@@ -220,7 +220,7 @@ select test.eq('finance: sees the finance queue, not the CS queue', (select stri
 select test.throws('finance: cannot approve a refund outside the cancellation table',
   format($$update refunds set status = 'approved', approved_by = %L where id = %L$$, test.id('va_fay'), test.id('refund:goodwill')), 'needs an Admin');
 select test.throws('finance: cannot record an Admin''s approval for them',
-  format($$update refunds set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_abbas'), test.id('refund:goodwill')), 'your own approval');
+  format($$update refunds set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_ann'), test.id('refund:goodwill')), 'your own approval');
 select test.lives('finance: may release a table refund inside the Single Limit ($169.50 of $250)',
   format($$update refunds set status = 'approved', approved_by = %L where id = %L$$, test.id('va_fay'), test.id('refund:RB6')));
 select test.throws('finance: cannot release a deposit above the Single Limit ($1,000)',
@@ -273,11 +273,11 @@ select test.lives('fleet: may request a tracker command, with who and why',
          test.id('cmd:flo'), test.id('trk:W1'), test.id('vehicle:W1'), test.id('booking:RB1'), test.id('va_flo')));
 select test.throws('fleet: cannot log a command in someone else''s name',
   format($$insert into tracker_commands (tracker_device_id, vehicle_id, command, actor_type, requested_by, reason_code, reason)
-           values (%L, %L, 'locate', 'staff', %L, 'late_return', 'x')$$, test.id('trk:W1'), test.id('vehicle:W1'), test.id('admin_abbas')), 'row-level security');
+           values (%L, %L, 'locate', 'staff', %L, 'late_return', 'x')$$, test.id('trk:W1'), test.id('vehicle:W1'), test.id('admin_ann')), 'row-level security');
 select test.throws('fleet: cannot approve a disable themselves',
   format($$update tracker_commands set status = 'approved', approved_by = %L where id = %L$$, test.id('va_flo'), test.id('cmd:flo')), 'Only an Admin');
 select test.throws('fleet: cannot record an Admin''s approval for them',
-  format($$update tracker_commands set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_abbas'), test.id('cmd:flo')), 'your own approval');
+  format($$update tracker_commands set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_ann'), test.id('cmd:flo')), 'your own approval');
 select test.throws('fleet: cannot send a disable without approval',
   format($$update tracker_commands set status = 'sent', sent_at = now(), observed_at = now(), observed_speed_kmh = 0, observed_ignition_on = false where id = %L$$, test.id('cmd:flo')), null);
 select test.throws('fleet: cannot change who owns a vehicle or how it is managed',
@@ -369,7 +369,7 @@ select test.logout();
 
 -- ------------------------------------------------------------------ ANONYMOUS (the public site)
 -- 0093: the partner fleet a migration imported is published too
-create function test.pf0093() returns bigint language sql stable security definer set search_path = public as $$ select count(*) from vehicles where partner_sheet_name is not null $$;
+create function test.pf0093() returns bigint language sql stable security definer set search_path = public as $$ select count(*) from vehicles where partner_sheet_name is not null and not price_on_request $$;
 grant execute on function test.pf0093() to anon;
 set role anon;
 select test.eq('anon: can read the published listing', test.visible('select * from public_vehicle_listings'), 1::bigint + test.pf0093());
@@ -380,7 +380,7 @@ select test.eq('anon: no privilege at all on vehicles, renters, bookings or user
 reset role;
 
 -- ------------------------------------------------------------------ ADMIN
-select test.login(test.id('admin_abbas'));
+select test.login(test.id('admin_ann'));
 select test.eq('admin: sees everything, including what every other role cannot',
   test.visible('select * from payment_method_secrets') > 0 and test.visible('select * from owner_payout_accounts') >= 2
   and test.visible('select * from investors') = 2 and test.visible('select * from audit_log') > 0
@@ -388,11 +388,11 @@ select test.eq('admin: sees everything, including what every other role cannot',
   and test.visible($$select * from owner_statements where status = 'draft'$$) > 0
   and test.visible('select * from data_access_log') = 2, true);
 select test.lives('admin: approves the refund the VA could not',
-  format($$update refunds set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_abbas'), test.id('refund:goodwill')));
+  format($$update refunds set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_ann'), test.id('refund:goodwill')));
 select test.lives('admin: approves the payout the VA prepared',
-  format($$update payouts set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_abbas'), test.id('po:draft')));
+  format($$update payouts set status = 'approved', approved_by = %L where id = %L$$, test.id('admin_ann'), test.id('po:draft')));
 select test.throws('admin: but cannot record the other admin''s approval', 
-  format($$update payouts set second_approved_by = %L where id = %L$$, test.id('admin_mahad'), test.id('po:draft')), null);
+  format($$update payouts set second_approved_by = %L where id = %L$$, test.id('admin_max'), test.id('po:draft')), null);
 select test.throws('admin: still cannot delete from a browser session (records are kept)', 'delete from bookings', 'permission denied');
 select test.logout();
 

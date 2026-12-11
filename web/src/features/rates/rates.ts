@@ -12,10 +12,6 @@ export const RATE_FIELDS: Array<{ key: RateKey; label: string; hint: string }> =
   { key: 'weekly', label: 'Weekly rate (price for 7 days)', hint: 'Rentals of 7 to 29 days cost this for each 7 days, counted by the day. A 1 to 6 day rental never costs more. Empty: 6 days at the daily rate.' },
   { key: 'monthly', label: 'Monthly rate (price for 30 days)', hint: 'A 30-day rental costs this, and a 7 to 29 day rental never costs more. Empty: 22 days at the daily rate.' }
 ];
-export const RATE_NAMES: Record<string, string> = {
-  daily: 'Daily rate', weekend: 'Weekend rate', weekly: 'Weekly rate', monthly: 'Monthly rate', km_per_day: 'Kilometres included a day',
-  overage: 'Extra kilometre rate', deposit: 'Deposit', delivery: 'Delivery fee', pickup: 'Pickup fee', km_mode: 'Kilometres'
-};
 
 /** Dollars as typed ("89", "$1,250.50") to whole cents; empty is undefined; anything else is the text itself, which
  *  the database refuses with a message on that field. */

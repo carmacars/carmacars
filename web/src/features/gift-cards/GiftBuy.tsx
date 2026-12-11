@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { hasCardBox, loadCardJs } from '@/lib/card-js';
+import { WhyDisabled } from '@/components/WhyDisabled';
+import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
-import { mountCard, type StripeJs } from '@/lib/stripe-js';
 import { reloadIfStale } from '@/lib/client-error/recover';
 import { playMoment } from '@/features/motion/moment';
 import { fakeConfirmGift, finishGiftPurchase, giftRentalPrice, startGiftPurchase, type StartedGift } from '@/server/actions/gift-cards';
@@ -13,7 +13,7 @@ import { GiftCardFace } from './GiftCardFace';
 import './gift-cards.css';
 
 // The gift card form of /gift-cards (migration 3600): a gift card (an amount) or a gifted rental (a car and days, priced
-// with the site's own quote), who it is for, a message and the day it is emailed; then the card in Stripe's own frame,
+// with the site's own quote), who it is for, a message and the day it is emailed; then the card in the processor's own frame,
 // charged at once. Signed in only: a visitor fills the form, signs in and comes back to it (kept in this tab).
 type Kind = 'purchased' | 'gifted_rental';
 interface Draft { kind: Kind; choice: string; typed: string; car: string; days: string; name: string; email: string; message: string; sendOn: string; from: string }
@@ -30,7 +30,7 @@ export function GiftBuy({ facts, signedIn, buyerName, today }: { facts: GiftFact
   const [done, setDone] = useState<{ token?: string } | null>(null);
   const [cardName, setCardName] = useState('');
   const [card, setCard] = useState({ number: '', exp: '', cvc: '' });
-  const stripe = useRef<{ js: StripeJs; elements: unknown } | null>(null);
+  const box = useRef<{ js: CardJs; elements: unknown } | null>(null);
   const mount = useRef<HTMLDivElement>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
@@ -86,9 +86,9 @@ export function GiftBuy({ facts, signedIn, buyerName, today }: { facts: GiftFact
 
   // the card form, once the order exists
   useEffect(() => {
-    if (!pay || !hasCardBox(pay.provider, pay.publishableKey) || !mount.current) return;
+    if (!pay || !hasCardBox(pay.provider) || !mount.current) return;
     let live = true;
-    loadCardJs(pay.provider, pay.publishableKey).then((c) => { const js = c as unknown as StripeJs; if (live && mount.current) stripe.current = { js, elements: mountCard(js, pay.clientSecret, mount.current) }; })
+    loadCardJs(pay.provider).then((js) => { if (live && mount.current) { const elements = js.elements({ clientSecret: pay.clientSecret }); elements.create('payment').mount(mount.current); box.current = { js, elements }; } })
       .catch(() => live && setMsg({ kind: 'error', text: 'The card form did not load. Reload the page.' }));
     return () => { live = false; };
   }, [pay]);
@@ -126,8 +126,8 @@ export function GiftBuy({ facts, signedIn, buyerName, today }: { facts: GiftFact
         if (!c.ok) { setMsg({ kind: 'error', text: c.message }); setBusy(false); return; }
         if (c.data.status !== 'succeeded') { setMsg({ kind: 'error', text: c.data.error ?? 'Your card was declined.' }); setBusy(false); return; }
         await finish(pay.intentId);
-      } else if (stripe.current) {
-        const r = await stripe.current.js.confirmPayment({ elements: stripe.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name: cardName } }, return_url: `${location.origin}/gift-cards?paid=${pay.id}` } });
+      } else if (box.current) {
+        const r = await box.current.js.confirmPayment({ elements: box.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name: cardName } }, return_url: `${location.origin}/gift-cards?paid=${pay.id}` } });
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? 'Your card was declined.' }); setBusy(false); return; }
         await finish(r.paymentIntent?.id ?? pay.intentId);
       }
@@ -216,8 +216,8 @@ export function GiftBuy({ facts, signedIn, buyerName, today }: { facts: GiftFact
             {field('from', 'From', { autoComplete: 'name', maxLength: 120, 'data-testid': 'gift-from' } as React.InputHTMLAttributes<HTMLInputElement>, 'The name they see on the gift.')}
           </div>
           {msg && <p className={`alert ${msg.kind === 'wait' ? 'alert--warn' : 'alert--error'}`} role="alert" data-testid="gift-form-message"><span>{msg.text}</span></p>}
-          <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy || (d.kind === 'gifted_rental' && pricing)} aria-busy={busy} title="Fill in the details above first" data-testid="gift-continue">
-            {busy ? 'Getting the card form' : signedIn ? `Continue to pay ${amount ? money(amount, { cents: true }) : ''}`.trim() : 'Sign in to continue'}</button>
+          <button className="btn btn--primary btn--lg btn--block" type="submit" aria-describedby="gc-buy-why" disabled={busy || (d.kind === 'gifted_rental' && pricing)} aria-busy={busy} data-testid="gift-continue">
+            {busy ? 'Getting the card form' : signedIn ? `Continue to pay ${amount ? money(amount, { cents: true }) : ''}`.trim() : 'Sign in to continue'}</button><WhyDisabled id="gc-buy-why" why={!busy && d.kind === 'gifted_rental' && pricing && 'Wait a moment: the price is loading.'} />
           {!signedIn && <p className="small muted">You sign in or create your account first, then come back here: what you typed is kept.</p>}
         </form>
       ) : (
@@ -229,17 +229,17 @@ export function GiftBuy({ facts, signedIn, buyerName, today }: { facts: GiftFact
             <p className="error" role="alert" id="gc-card-name-err">{err('cardName') ?? ''}</p>
           </div>
           {pay.provider === 'fake' ? (
-            <div className="gc-stripe" data-testid="fake-card">
-              <p className="small muted">Test mode: use a Stripe test card, for example 4242 4242 4242 4242.</p>
+            <div className="gc-card" data-testid="fake-card">
+              <p className="small muted">Test mode: use a test card, for example 4242 4242 4242 4242.</p>
               {cardField('number', 'Card number', { inputMode: 'numeric', autoComplete: 'cc-number', placeholder: '1234 1234 1234 1234' })}
               <div className="field-row">
                 {cardField('exp', 'Expiry (MM / YY)', { inputMode: 'numeric', autoComplete: 'cc-exp', placeholder: 'MM / YY' })}
                 {cardField('cvc', 'Security code', { inputMode: 'numeric', autoComplete: 'cc-csc', placeholder: '123' })}
               </div>
             </div>
-          ) : <div className="gc-stripe" ref={mount} role="group" aria-label="Card details"><div className="skeleton sk-line" aria-hidden="true" /></div>}
+          ) : <div className="gc-card" ref={mount} role="group" aria-label="Card details"><div className="skeleton sk-line" aria-hidden="true" /></div>}
           {msg && <p className={`alert ${msg.kind === 'wait' ? 'alert--warn' : 'alert--error'}`} role={msg.kind === 'wait' ? 'status' : 'alert'} data-testid="gift-pay-message"><span>{msg.text}</span></p>}
-          <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy} aria-busy={busy} data-testid="gift-pay">{busy ? 'Paying' : `Pay ${money(pay.amountCents, { cents: true })}`}</button>
+          <button className="btn btn--primary btn--lg btn--block pay-thumb" type="submit" disabled={busy} aria-busy={busy} data-testid="gift-pay">{busy ? 'Paying' : `Pay ${money(pay.amountCents, { cents: true })}`}</button>
           <button className="btn btn--quiet btn--block" type="button" onClick={() => { setPay(null); setMsg(null); }} disabled={busy}>Change the gift</button>
           <p className="small muted">Charged now. No HST on a gift card: HST is in the rental it pays for.</p>
         </form>

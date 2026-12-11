@@ -17,7 +17,6 @@ export const BASIS: Array<[Basis, string, string]> = [
   ['withdrawn', 'Withdrawn', 'They asked to stop emails or texts. The unsubscribe link and a STOP reply add this by themselves.'],
   ['do_not_contact', 'Do not contact', 'Never contact them again, by any means.']
 ];
-export const basisWords = (b: string | null | undefined) => BASIS.find((x) => x[0] === b)?.[1] ?? (b ?? '');
 
 export const CONTACT_KINDS: Array<[string, string]> = [['private_seller', 'Private seller'], ['dealer', 'Dealer'], ['rental_business', 'Rental business'], ['other_business', 'Other business']];
 export const LISTING_SITES: Array<[string, string]> = [['kijiji', 'Kijiji'], ['fb_marketplace', 'Facebook Marketplace'], ['autotrader', 'AutoTrader'], ['craigslist', 'Craigslist'], ['turo', 'Turo'], ['other', 'Other']];

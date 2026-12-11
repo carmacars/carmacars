@@ -185,6 +185,14 @@ async function sendOne(r: Row): Promise<'sent' | 'failed' | Held> {
   let cfError = cfRest;
   try {
     if (!r.template_html || !r.template_text) throw Object.assign(new Error('The catalogue has no template for ' + r.code), { permanent: true });
+    // REQ-322 (Nov 29): a new email's catalogue row holds the file name until the deploy loads the template (supabase.sh
+    // templates runs after migrate). On Nov 28 the Admin call invite went out with the body "templates/admin_call_invite.txt".
+    // Such an email waits 5 minutes, attempts untouched, until the template is loaded.
+    if (/^templates\//.test(r.template_html) || /^templates\//.test(r.template_text)) {
+      const h = new Held('waiting for the email template to load (deploy)', 'minute', false, new Date(Date.now() + 5 * 60_000));
+      await defer(r, h);
+      return h;
+    }
     const values = { ...(await senderValues(r)), ...r.payload };
     let html: string, text: string;
     try {
@@ -216,7 +224,8 @@ async function sendOne(r: Row): Promise<'sent' | 'failed' | Held> {
         else more = [];
       }
     } catch { /* an older database: each email on its own */ }
-    const headers: Record<string, string> = {};
+    // R51 (5204): our reference, so a bounce email (its copy of the headers) names the email it is about; a neutral name
+    const headers: Record<string, string> = { 'X-Outbox-Ref': String(r.id) };
     if (r.category === 'marketing') {
       if (!r.unsubscribe_url) throw Object.assign(new Error('A marketing email needs its unsubscribe link'), { permanent: true });
       // RFC 8058: the one-click POST goes to the site's /api/unsubscribe with the email's token; the

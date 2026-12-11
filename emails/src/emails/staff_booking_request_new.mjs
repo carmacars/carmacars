@@ -4,10 +4,11 @@ import { FROM } from '../brand.mjs';
 export default {
   code: 'staff_booking_request_new',
   audience: 'staff_va_cs',
+  also: ['staff_va_fleet', 'staff_va_finance'],
   category: 'transactional',
   from: FROM.bookings,
   digest: false,
-  trigger: 'A booking row is created with status requested (booking event requested). Sent to every active customer service VA. Immediate, never batched.',
+  trigger: 'A booking row is created with status requested (booking event requested). Sent at once to every active customer service, fleet and finance staff member (salaried staff); Sales are told after the wait set in Program settings (15 minutes). Immediate, never batched.',
   timing: 'Immediate',
   subject: 'New request {{booking_number}}: {{vehicle_name}}, {{pickup_date}}',
   preheader: '{{renter_name}}, {{billable_days}} days, estimate {{estimate_amount}}. Review and send the offer.',

@@ -1,17 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { syncOne, type DueFeed, type Store } from '@/features/calendar/sync-run';
+import { fail } from './common';
 
 // Calendar sync (migrations 0062, 0063) for Admins and Fleet: add, turn off and remove calendar links, rotate a car's
 // CarmaCars link, Turo by email (the car's Turo listing, trips by hand, emails to review, Done on Turo), and "Sync now", which reads one link here at once with the same reader as the Edge Function and
 // hands the result to the database through the door (app.calendar_sync_do).
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const PAGES = ['/admin/calendar-sync', '/staff/calendar-sync'];
 
 async function who() {

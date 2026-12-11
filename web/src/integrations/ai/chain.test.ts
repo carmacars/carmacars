@@ -1,236 +1,181 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cachedRoutes, chainText, chainTranscriber, chainVision, providerOrder, type Provider, type Route, type Served } from './chain.ts';
-import { guardText } from './guard.ts';
-import { formatFor, localReady, ollamaChat } from './ollama.ts';
-import { localText } from '../llm/local.ts';
-import { localVision } from '../vision/local.ts';
-import { localTranscriber } from '../transcribe/local.ts';
-import { chainModels, localModel } from '../../features/assistant/models.ts';
+import { chainText, chainTranscriber, chainVision, providerOrder, type Served } from './chain.ts';
+import { createLane, priorityOf } from './queue.ts';
+import { apiModel } from '../../features/assistant/models.ts';
+import { apiConfFrom, apiText, apiTranscriber, apiVision } from './api.ts';
 import type { GenerateResult, TextGenerator } from '../llm/types.ts';
 import type { VisionModel, VisionResult } from '../vision/types.ts';
 import type { Transcriber, TranscribeResult } from '../transcribe/types.ts';
-import type { AssistantModel, ModelResult } from '../../features/assistant/agent.ts';
 
-// r48 part AI (3095): the chain with stand-in providers: the order per route, a failure handed on, private features never
-// at Gemini, every call recorded with its provider; the local adapters against a stand-in of Ollama and whisper.cpp.
+// REQ-836: the paid AI API is asked first, the server's own model after it while configured; every call is recorded; people
+// go before background work; a down provider opens a breaker. The adapters run against stand-ins of the API, Ollama and whisper.cpp.
 
 const usage = { inputTokens: 1, outputTokens: 1, neurons: 0 };
-const text = (name: TextGenerator['name'], r: GenerateResult<unknown>, calls: string[]): TextGenerator =>
-  ({ name, model: name, generate: async <T>() => { calls.push(name); return r as GenerateResult<T>; } });
-const okText = (m: string): GenerateResult<unknown> => ({ ok: true, data: { from: m }, model: m, usage });
+const text = (r: GenerateResult<unknown>, calls: string[]): TextGenerator =>
+  ({ name: 'api', model: 'workers_ai:q', generate: async <T>() => { calls.push('api'); return r as GenerateResult<T>; } });
 const fail = (reason: 'quota' | 'unavailable' | 'timeout' | 'invalid_output', message: string = reason) => ({ ok: false as const, reason, message });
-const deps = (route: Route = 'auto') => { const served: Served[] = []; return { served, d: { route: async () => route, served: (s: Served) => served.push(s), now: () => 0 } }; };
+const deps = () => { const served: Served[] = []; return { served, d: { served: (s: Served) => served.push(s), now: () => 0 } }; };
 const chatReq = { task: 'chat' as const, system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 };
-const summaryReq = { ...chatReq, task: 'phone_summary' as const };
 
-test('the order: Workers AI, the server, Gemini; a private feature never reaches Gemini', () => {
-  assert.deepEqual(providerOrder('auto', 'chat'), ['workers_ai', 'local', 'gemini']);
-  assert.deepEqual(providerOrder(undefined, 'chat'), ['workers_ai', 'local', 'gemini']);
-  assert.deepEqual(providerOrder('local_first', 'seo_car'), ['local', 'workers_ai', 'gemini']);
-  assert.deepEqual(providerOrder('no_gemini', 'chat'), ['workers_ai', 'local']);
-  assert.deepEqual(providerOrder('workers_ai_only', 'chat'), ['workers_ai']);
-  assert.deepEqual(providerOrder('local_only', 'chat'), ['local']);
-  for (const p of ['licence_read', 'permit_read', 'interview_transcribe', 'call_transcribe', 'phone_summary', 'interview_followup', 'interview_score']) {
-    assert.ok(!providerOrder('auto', p).includes('gemini'), p);
-    assert.ok(!providerOrder('local_first', p).includes('gemini'), p);
-  }
+test('the paid API is the only provider; photo work never goes to it (Gemini subscription)', () => {
+  assert.deepEqual(providerOrder('seo_car'), ['api']);
+  for (const p of ['photo_sort', 'plate_detect', 'colour_read', 'photo_check']) assert.deepEqual(providerOrder(p), []);
 });
 
-test('Workers AI answers: nothing else is asked, the call is recorded as Workers AI', async () => {
-  const calls: string[] = [];
+test('spend guard: past the stop line background work skips the API, a person\'s call does not', async () => {
   const { served, d } = deps();
-  const g = chainText({ workers_ai: text('workers-ai', okText('@cf/x'), calls), local: text('local', okText('local:q'), calls), gemini: text('gemini', okText('gemini:f'), calls) }, d);
-  const r = await g.generate(chatReq);
-  assert.equal(r.ok && r.model, '@cf/x');
-  assert.deepEqual(calls, ['workers-ai']);
-  assert.deepEqual(served.map((s) => [s.purpose, s.provider, s.ok]), [['chat', 'workers_ai', true]]);
-});
-
-test('Workers AI over its allowance (the guard): the server\'s model answers, never billed', async () => {
   const calls: string[] = [];
-  const { served, d } = deps();
-  const guarded = guardText(text('workers-ai', okText('@cf/x'), calls), async () => true);
-  const g = chainText({ workers_ai: guarded, local: text('local', okText('local:q'), calls), gemini: text('gemini', okText('gemini:f'), calls) }, d);
-  const r = await g.generate(chatReq);
-  assert.equal(r.ok && r.model, 'local:q');
-  assert.deepEqual(calls, ['local'], 'the paused Workers AI is never called');
-  assert.deepEqual(served.map((s) => [s.provider, s.ok, s.reason]), [['workers_ai', false, 'quota'], ['local', true, null]]);
+  const apiOk: TextGenerator = { name: 'api', model: 'workers_ai:x', generate: async <T>() => { calls.push('api'); return { ok: true, data: {}, model: 'workers_ai:x', usage: { ...usage, usd: 0.001 } } as GenerateResult<T>; } };
+  const stopped = { ...d, apiStopped: async () => true };
+  const bg = await chainText({ api: apiOk }, stopped).generate({ ...chatReq, task: 'car_copy' });
+  assert.ok(!bg.ok && bg.reason === 'quota');
+  assert.deepEqual(calls, []);
+  const person = await chainText({ api: apiOk }, stopped).generate(chatReq);
+  assert.ok(person.ok);
+  assert.deepEqual(calls, ['api']);
+  assert.equal(served.at(-1)!.usd, 0.001);
 });
 
-test('the server warming up and Workers AI out: Gemini for chat, never for a call summary', async () => {
-  const calls: string[] = [];
-  const links = () => ({ workers_ai: text('workers-ai', fail('quota'), calls), local: text('local', fail('unavailable', 'warming up'), calls), gemini: text('gemini', okText('gemini:f'), calls) });
-  const a = await chainText(links(), deps().d).generate(chatReq);
-  assert.equal(a.ok && a.model, 'gemini:f');
-  calls.length = 0;
-  const { served, d } = deps();
-  const b = await chainText(links(), d).generate(summaryReq);
-  assert.deepEqual(calls, ['workers-ai', 'local']);
-  assert.equal(b.ok, false);
-  assert.equal(!b.ok && b.reason, 'quota', 'the quota answer wins: the caller waits for the allowance, nothing is counted');
-  assert.ok(!served.some((s) => s.provider === 'gemini'));
-});
-
-test('a route set by an Admin: local first, Workers AI only', async () => {
-  const calls: string[] = [];
-  const links = () => ({ workers_ai: text('workers-ai', okText('@cf/x'), calls), local: text('local', okText('local:q'), calls) });
-  assert.equal((await chainText(links(), deps('local_first').d).generate(chatReq)).ok, true);
-  assert.deepEqual(calls, ['local']);
-  calls.length = 0;
-  const only = { workers_ai: text('workers-ai', fail('timeout'), calls), local: text('local', okText('local:q'), calls) };
-  const r = await chainText(only, deps('workers_ai_only').d).generate(chatReq);
-  assert.equal(!r.ok && r.reason, 'timeout');
-  assert.deepEqual(calls, ['workers-ai']);
-});
-
-test('no provider at all: unavailable, recorded as none', async () => {
+test('no API key: unavailable, recorded as none, never another provider', async () => {
   const { served, d } = deps();
   const r = await chainText({}, d).generate(chatReq);
   assert.equal(!r.ok && r.reason, 'unavailable');
-  assert.deepEqual(served.map((s) => s.provider), ['none']);
+  assert.deepEqual(served.map((s) => [s.provider, s.ok]), [['none', false]]);
 });
 
-test('vision: a licence is read by Workers AI or the server, never Gemini; a car photo may go to Gemini', async () => {
+test('a failed API call is the answer (nothing else is asked); the record never stops a call', async () => {
   const calls: string[] = [];
-  const v = (name: VisionModel['name'], r: VisionResult): VisionModel => ({ name, read: async () => { calls.push(name); return r; } });
-  const no: VisionResult = { ok: false, reason: 'quota', message: 'q', tried: ['@cf/v'] };
-  const down: VisionResult = { ok: false, reason: 'unavailable', message: 'warming up', tried: ['local:vl'] };
-  const yes: VisionResult = { ok: true, data: { plate: 'x' }, model: 'gemini:f', usage, tried: ['gemini:f'] };
-  const links = { workers_ai: v('workers-ai', no), local: v('local', down), gemini: v('gemini', yes) };
-  const req = { system: 's', prompt: 'p', imageDataUrl: 'data:image/jpeg;base64,AA', maxOutputTokens: 5 };
-  const lic = await chainVision(links, deps().d).read({ ...req, purpose: 'licence_read' }, ['@cf/v']);
-  assert.equal(lic.ok, false);
-  assert.deepEqual(calls, ['workers-ai', 'local']);
-  calls.length = 0;
-  const plate = await chainVision(links, deps().d).read({ ...req, purpose: 'plate_detect' }, ['@cf/v']);
-  assert.equal(plate.ok, true);
-  assert.deepEqual(plate.tried, ['@cf/v', 'local:vl', 'gemini:f']);
+  const r = await chainText({ api: text(fail('timeout'), calls) }, { served: () => { throw new Error('db down'); } }).generate(chatReq);
+  assert.equal(!r.ok && r.reason, 'timeout');
+  assert.deepEqual(calls, ['api']);
 });
 
-test('speech: Workers AI, then the server\'s whisper; never Gemini even if given', async () => {
-  const calls: string[] = [];
-  const t = (name: Transcriber['name'], r: TranscribeResult): Transcriber => ({ name, transcribe: async () => { calls.push(name); return r; } });
+test('vision and speech: the API link answers, recorded with the purpose', async () => {
+  const v: VisionModel = { name: 'api', read: async (): Promise<VisionResult> => ({ ok: true, data: { a: 1 }, model: 'workers_ai:v', usage, tried: ['workers_ai:v'] }) };
   const { served, d } = deps();
-  const tr = chainTranscriber({ workers_ai: t('workers-ai', { ok: false, reason: 'quota', message: 'q' }), local: t('local', { ok: true, text: 'hello', model: 'local:whisper', neurons: 0 }),
-    gemini: t('fake', { ok: true, text: 'leak', model: 'g', neurons: 0 }) } as Partial<Record<Provider, Transcriber>>, d, 'call_transcribe');
-  const r = await tr.transcribe({ audio: new Uint8Array(4), type: 'audio/mpeg', seconds: 30 });
-  assert.equal(r.ok && r.text, 'hello');
-  assert.deepEqual(calls, ['workers-ai', 'local']);
-  assert.deepEqual(served.map((s) => [s.purpose, s.provider]), [['call_transcribe', 'workers_ai'], ['call_transcribe', 'local']]);
+  const r = await chainVision({ api: v }, d).read({ purpose: 'licence_read', system: 's', prompt: 'p', imageDataUrl: 'data:image/jpeg;base64,AA', maxOutputTokens: 5 }, []);
+  assert.equal(r.ok, true);
+  const t: Transcriber = { name: 'api', transcribe: async (): Promise<TranscribeResult> => ({ ok: true, text: 'hi', model: 'workers_ai:w', neurons: 0 }) };
+  const s = await chainTranscriber({ api: t }, d, 'call_transcribe').transcribe({ audio: new Uint8Array(1), type: 'audio/webm', seconds: 1 });
+  assert.equal(s.ok, true);
+  assert.deepEqual(served.map((x) => [x.purpose, x.provider]), [['licence_read', 'api'], ['call_transcribe', 'api']]);
 });
 
-test('a provider that throws is a failure handed on; the record never stops a call', async () => {
-  const boom: TextGenerator = { name: 'workers-ai', model: 'x', generate: async () => { throw new Error('socket'); } };
-  const r = await chainText({ workers_ai: boom, local: text('local', okText('local:q'), []) }, { route: async () => 'auto', served: () => { throw new Error('db down'); } }).generate(chatReq);
-  assert.equal(r.ok && r.model, 'local:q');
+// ------------------------------------------------------------------ the queue
+type R = { ok: boolean; reason?: string; message?: string };
+test('queue: one call at a time, a person\'s request goes before background work, in order within each', async () => {
+  const lane = createLane({ concurrency: 1 });
+  const order: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>((go) => { release = go; });
+  const job = (name: string, wait?: Promise<void>) => async (): Promise<R> => { order.push(name); if (wait) await wait; return { ok: true }; };
+  const down = (): R => ({ ok: false, reason: 'unavailable' });
+  const first = lane.run('background', job('first', gate), down);
+  const b1 = lane.run('background', job('b1'), down);
+  const b2 = lane.run('background', job('b2'), down);
+  const p1 = lane.run('person', job('p1'), down);
+  const p2 = lane.run('person', job('p2'), down);
+  assert.deepEqual(lane.state(), { running: 1, waiting: 4, open: false });
+  release();
+  await Promise.all([first, b1, b2, p1, p2]);
+  assert.deepEqual(order, ['first', 'p1', 'p2', 'b1', 'b2']);
+  assert.equal(priorityOf('chat'), 'person');
+  assert.equal(priorityOf('faq_reply'), 'person');
+  assert.equal(priorityOf('photo_sort'), 'background');
+  assert.equal(priorityOf('interview_score'), 'background');
 });
 
-test('routes are read once a minute; an unknown or unreadable route is auto', async () => {
-  let reads = 0, t = 0;
-  const r = cachedRoutes(async () => { reads++; return { chat: 'local_first', seo_car: 'bogus' }; }, 60_000, () => t);
-  assert.equal(await r('chat'), 'local_first');
-  assert.equal(await r('seo_car'), 'auto');
-  assert.equal(await r('vin_read'), 'auto');
-  assert.equal(reads, 1);
+test('breaker: three unreachable answers open it, then calls fail at once; after the pause one call probes; a timeout is not an outage', async () => {
+  let t = 0, asked = 0;
+  const lane = createLane({ breakAfter: 3, breakMs: 60_000, now: () => t });
+  const down = (m: string): R => ({ ok: false, reason: 'unavailable', message: m });
+  const dead = async (): Promise<R> => { asked++; return { ok: false, reason: 'unavailable', message: 'refused' }; };
+  for (let i = 0; i < 3; i++) await lane.run('person', dead, down);
+  assert.equal(lane.state().open, true);
+  const quick = await lane.run('person', dead, down);
+  assert.match(quick.message ?? '', /not answering/);
+  assert.equal(asked, 3);
   t = 61_000;
-  await r('chat');
-  assert.equal(reads, 2);
-  assert.equal(await cachedRoutes(async () => { throw new Error('no db'); })('chat'), 'auto');
+  const probe = await lane.run('person', dead, down);
+  assert.equal(probe.message, 'refused');
+  assert.equal(asked, 4);
+  assert.equal(lane.state().open, true, 'one failed probe opens it again');
+  t = 130_000;
+  const ok = await lane.run('person', async (): Promise<R> => ({ ok: true }), down);
+  assert.equal(ok.ok, true);
+  assert.equal(lane.state().open, false);
+  const slow = createLane({ breakAfter: 2 });
+  for (let i = 0; i < 5; i++) await slow.run('person', async (): Promise<R> => ({ ok: false, reason: 'timeout' }), down);
+  assert.equal(slow.state().open, false);
 });
 
-// ------------------------------------------------------------------ the local adapters against stand-ins
+test('API settings: Workers AI on the account by default, any OpenAI-compatible base by setting, none without a key', () => {
+  assert.equal(apiConfFrom({ CLOUDFLARE_ACCOUNT_ID: 'acct' }), null);
+  const cf = apiConfFrom({ AI_API_KEY: 'k', CLOUDFLARE_ACCOUNT_ID: 'acct' })!;
+  assert.equal(cf.base, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1');
+  assert.equal(cf.provider, 'workers_ai');
+  assert.match(cf.visionModel, /^@cf\//);
+  const kimi = apiConfFrom({ AI_API_KEY: 'k', AI_API_BASE: 'https://api.moonshot.ai/v1/', AI_TEXT_MODEL: 'kimi-k3' })!;
+  assert.deepEqual([kimi.base, kimi.provider, kimi.textModel], ['https://api.moonshot.ai/v1', 'api', 'kimi-k3']);
+});
+
+const conf = apiConfFrom({ AI_API_KEY: 'key1', CLOUDFLARE_ACCOUNT_ID: 'acct' })!;
 type Seen = { url: string; body: Record<string, unknown> | FormData | null };
-function ollama(answer: (body: Record<string, unknown>) => { status?: number; json: unknown }, seen: Seen[] = []): typeof fetch {
+function api(answer: (body: Record<string, unknown>, n: number) => { status?: number; json: unknown }, seen: Array<Seen & { auth: string | null }> = []): typeof fetch {
+  let n = 0;
   return (async (u: string | URL, init?: RequestInit) => {
     const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : null;
-    seen.push({ url: String(u), body });
-    const a = answer(body ?? {});
+    seen.push({ url: String(u), body, auth: new Headers(init?.headers).get('authorization') });
+    const a = answer(body ?? {}, ++n);
     return new Response(JSON.stringify(a.json), { status: a.status ?? 200, headers: { 'content-type': 'application/json' } });
   }) as typeof fetch;
 }
 
-test('local text: Ollama\'s chat with the schema, JSON read back, no neurons, a floor on the timeout', async () => {
-  const seen: Seen[] = [];
-  const f = ollama(() => ({ json: { message: { content: '```json\n{"reply":"Hi"}\n```' }, prompt_eval_count: 40, eval_count: 5 } }), seen);
-  const g = localText('http://llm:11434/', 'qwen2.5:3b', 12_000, f);
-  const schema = { type: 'object', properties: { reply: { type: 'string' } } };
-  const r = await g.generate<{ reply: string }>({ ...chatReq, schema });
-  assert.equal(r.ok && r.data.reply, 'Hi');
-  assert.equal(r.ok && r.model, 'local:qwen2.5:3b');
-  assert.deepEqual(r.ok && r.usage, { inputTokens: 40, outputTokens: 5, neurons: 0 });
-  const b = seen[0]!.body as Record<string, unknown>;
-  assert.equal(seen[0]!.url, 'http://llm:11434/api/chat');
-  assert.deepEqual(b.format, schema);
-  assert.equal(b.stream, false);
-  assert.equal((b.options as Record<string, unknown>).num_predict, 10);
-  assert.equal(formatFor({ type: 'object' }), 'json');
+test('API text: chat completions with the key and the schema, JSON read back; a refused schema is asked again without one', async () => {
+  const seen: Array<Seen & { auth: string | null }> = [];
+  const f = api((b) => (b.response_format ? { status: 400, json: { errors: [{ message: 'bad schema' }] } } : { json: { choices: [{ message: { content: 'Sure: {"reply":"Hi"}' } }], usage: { prompt_tokens: 30, completion_tokens: 4 } } }), seen);
+  const r = await apiText(conf, 0, f).generate<{ reply: string }>({ ...chatReq, schema: { type: 'object', properties: { reply: { type: 'string' } } } });
+  assert.ok(r.ok);
+  assert.equal(r.data.reply, 'Hi');
+  assert.equal(r.model, 'workers_ai:@cf/deepseek-ai/deepseek-v4.1-flash-1017');
+  assert.deepEqual([r.usage.inputTokens, r.usage.outputTokens, r.usage.neurons], [30, 4, 0]);
+  assert.equal(r.usage.usd, 0.000014); // 30 x 0.30 + 4 x 1.20 per million
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1/chat/completions');
+  assert.equal(seen[0]!.auth, 'Bearer key1');
+  assert.equal((seen[0]!.body as { response_format: { type: string } }).response_format.type, 'json_schema');
 });
 
-test('local text: a model not pulled yet is warming up (unavailable); a refused schema is asked in JSON mode', async () => {
-  const missing = await localText('http://llm', 'qwen2.5:3b', 0, ollama(() => ({ status: 404, json: { error: 'model "qwen2.5:3b" not found, try pulling it first' } }))).generate(chatReq);
-  assert.equal(!missing.ok && missing.reason, 'unavailable');
-  assert.match(!missing.ok ? missing.message : '', /warming up/);
-  const formats: unknown[] = [];
-  const f = ollama((b) => { formats.push(b.format); return b.format === 'json' ? { json: { message: { content: '{"a":1}' } } } : { status: 400, json: { error: 'invalid schema' } }; });
-  const r = await localText('http://llm', 'm', 0, f).generate({ ...chatReq, schema: { type: 'object', properties: { a: { type: 'number' } } } });
-  assert.equal(r.ok, true);
-  assert.equal(formats.length, 2);
-  assert.equal(formats[1], 'json');
-  const down = await ollamaChat('http://llm', 'm', { system: 's', user: 'u', format: 'json', maxTokens: 5, temperature: 0 }, 1000, (async () => { throw new TypeError('fetch failed'); }) as typeof fetch);
-  assert.equal(!down.ok && down.reason, 'unavailable');
+test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {
+  process.env.AI_API_RETRY_WAIT_MS = '1';
+  const bad = await apiText(conf, 0, api(() => ({ status: 401, json: { errors: [{ message: 'auth' }] } }))).generate(chatReq);
+  assert.ok(!bad.ok && bad.reason === 'invalid_output' && /AI_API_KEY/.test(bad.message));
+  let n = 0;
+  const busy = await apiText(conf, 0, api((_b, i) => { n = i; return i < 2 ? { status: 429, json: {} } : { json: { choices: [{ message: { content: '{"a":1}' } }] } }; })).generate(chatReq);
+  assert.ok(busy.ok);
+  assert.equal(n, 2);
+  const down = await apiText(conf, 0, (async () => { throw new TypeError('fetch failed'); }) as typeof fetch).generate(chatReq);
+  assert.ok(!down.ok && down.reason === 'unavailable');
 });
 
-test('local vision: the image goes as base64 (made smaller first), JSON back', async () => {
-  const seen: Seen[] = [];
-  const v = localVision('http://llm', 'qwen2.5vl:3b', { fetch: ollama(() => ({ json: { message: { content: 'Answer: {"plate_visible": true}' } } }), seen), shrink: async () => 'data:image/jpeg;base64,U01BTEw=' });
-  const r = await v.read({ purpose: 'plate_detect', system: 's', prompt: 'p', imageDataUrl: 'data:image/jpeg;base64,QklH', maxOutputTokens: 50 }, ['@cf/ignored']);
-  assert.equal(r.ok, true);
-  assert.deepEqual(r.ok && r.data, { plate_visible: true });
-  const msgs = (seen[0]!.body as { messages: Array<{ images?: string[] }> }).messages;
-  assert.deepEqual(msgs[1]!.images, ['U01BTEw=']);
+test('API vision: the image goes as an image_url data URL; API speech: Workers AI run endpoint with base64 audio', async () => {
+  const seen: Array<Seen & { auth: string | null }> = [];
+  const v = await apiVision(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: '{"plate_visible":true}' } }] } }), seen) })
+    .read({ system: 's', prompt: 'p', imageDataUrl: 'data:image/jpeg;base64,QUJD', maxOutputTokens: 50, purpose: 'plate_detect' }, []);
+  assert.ok(v.ok);
+  const msg = (seen[0]!.body as { messages: Array<{ content: unknown }> }).messages[1]!.content as Array<{ type: string; image_url?: { url: string } }>;
+  assert.equal(msg[1]!.image_url!.url, 'data:image/jpeg;base64,QUJD');
+  const t = await apiTranscriber(conf, api(() => ({ json: { success: true, result: { text: '  the car   is free ' } } }), seen)).transcribe({ audio: new Uint8Array([1, 2, 3]), type: 'audio/webm', seconds: 3 });
+  assert.ok(t.ok);
+  assert.equal(t.text, 'the car is free');
+  assert.equal(seen[1]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/run/@cf/openai/whisper-large-v3-turbo');
+  assert.equal((seen[1]!.body as { audio: string }).audio, 'AQID');
 });
 
-test('local speech: whisper.cpp\'s /inference with the file, the text back; warming up is unavailable', async () => {
-  const seen: Seen[] = [];
-  const t = localTranscriber('http://stt:8080', ollama(() => ({ json: { text: '  Hello,   is the car free  ' } }), seen));
-  const r = await t.transcribe({ audio: new Uint8Array([1, 2, 3]), type: 'audio/webm;codecs=opus', seconds: 12 });
-  assert.equal(r.ok && r.text, 'Hello, is the car free');
-  assert.equal(r.ok && r.neurons, 0);
-  assert.equal(seen[0]!.url, 'http://stt:8080/inference');
-  const form = seen[0]!.body as FormData;
-  assert.equal(form.get('language'), 'en');
-  assert.equal((form.get('file') as File).name, 'audio.webm');
-  const warm = await localTranscriber('http://stt', ollama(() => ({ status: 503, json: { error: 'loading model' } }))).transcribe({ audio: new Uint8Array(1), type: 'audio/mpeg', seconds: 1 });
-  assert.equal(!warm.ok && warm.reason, 'unavailable');
+test('API staff assistant: one step from the API', async () => {
+  const m = apiModel(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: '{"action":"reply","reply":"3 pickups today"}' } }] } })) });
+  const r = await m.step('s', [{ role: 'user', text: 'today?' }], []);
+  assert.ok(r.ok && r.step.action === 'reply');
 });
 
-test('readiness: a model with another digest is not ready; the speech server listening is', async () => {
-  const f = (async (u: string | URL) => {
-    if (String(u).endsWith('/api/tags')) return new Response(JSON.stringify({ models: [{ name: 'qwen2.5:3b', digest: '357c53fb659c1234' }, { name: 'qwen2.5vl:3b', digest: 'ffffffffffff' }] }));
-    return new Response('not found', { status: 404 });
-  }) as typeof fetch;
-  const r = await localReady({ llmUrl: 'http://llm', sttUrl: 'http://stt', textModel: 'qwen2.5:3b', visionModel: 'qwen2.5vl:3b', textDigest: '357c53fb659c', visionDigest: 'fb90415cde1e' }, f);
-  assert.equal(r.text, true);
-  assert.equal(r.vision, false);
-  assert.equal(r.stt, true);
-  assert.match(r.detail, /vision model qwen2.5vl:3b warming up/);
-  const none = await localReady({ llmUrl: 'http://llm', textModel: 'qwen2.5:3b' }, (async () => { throw new TypeError('refused'); }) as typeof fetch);
-  assert.equal(none.text, false);
-  assert.match(none.detail, /not reachable/);
-});
-
-test('the staff assistant: Workers AI out, the local model takes the step; each step recorded', async () => {
-  const step = (name: AssistantModel['name'], service: AssistantModel['service'], r: ModelResult): AssistantModel => ({ name, service, step: async () => r });
-  const served: string[] = [];
-  const local = localModel('http://llm', 'qwen2.5:3b', { fetch: ollama(() => ({ json: { message: { content: '{"action":"reply","reply":"3 pickups today"}' } } })) });
-  const m = chainModels([step('workers-ai', 'workers_ai', { ok: false, reason: 'quota', message: 'used' }), local], (s) => served.push(`${s.provider}:${s.ok}`));
-  const r = await m.step('system', [{ role: 'user', text: 'what is on today?' }], []);
-  assert.equal(r.ok && r.step.action, 'reply');
-  assert.equal(r.ok && r.model, 'local:qwen2.5:3b');
-  assert.deepEqual(r.ok && r.usage, { units: 0, unit: 'neurons' });
-  assert.deepEqual(served, ['workers_ai:false', 'local:true']);
-  const both = chainModels([step('workers-ai', 'workers_ai', { ok: false, reason: 'quota', message: 'used' }), step('local', 'local', { ok: false, reason: 'unavailable', message: 'warming' })]);
-  const q = await both.step('s', [], []);
-  assert.equal(!q.ok && q.reason, 'quota');
-});

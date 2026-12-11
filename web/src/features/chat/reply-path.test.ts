@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTACT_ASK, faqReply, focusFleet, factsText, runAgent, withContactAsk, type AgentDeps, type ChatFacts, type FleetCar } from './agent.ts';
+import { CONTACT_ASK, depositWords, faqReply, focusFleet, factsText, runAgent, withContactAsk, type AgentDeps, type ChatFacts, type FleetCar } from './agent.ts';
 import { escalationFor } from './guardrails.ts';
-import { handoffFor, notAnsweredFor, QUOTA_REASON } from './reply-path.ts';
+import { handoffFor, QUOTA_REASON } from './reply-path.ts';
 import { fakeText } from '../../integrations/llm/fake.ts';
-import { jsonIn, workersAi, CHAT_MODEL, DRAFT_MODEL, type AiBinding } from '../../integrations/llm/workers-ai.ts';
+import { jsonIn } from '../../integrations/ai/json.ts';
 
 // Live chat (migration 0370): the assistant's reply path with the fake AI provider (the stand-in the local site and the
 // e2e run use), the answers from the facts with no model call, the shorter context, the contact question, and what
@@ -75,25 +75,33 @@ describe('the reply path with the fake AI provider', () => {
     assert.match(h.note!, /^AI replies paused: /);
     assert.equal(handoffFor({ ok: true, handoff: { reason: 'asked for a person' } }).note, null);
   });
-  it('a message the database kept from the assistant says why to staff', () => {
-    assert.match(notAnsweredFor({ ai_reason: 'budget', reason: 'the AI assistant is turned off (Settings > Program)' })!.note, /^AI replies paused: the AI assistant is turned off/);
-    assert.equal(notAnsweredFor({ ai_reason: 'max_replies' })!.budget, false);
-    assert.equal(notAnsweredFor({ ai_reason: 'person' }), null);
+  it('REQ-668: only a hand-over the assistant chose, or an escalation, keeps the chat with a person', () => {
+    assert.equal(handoffFor({ ok: true, handoff: { reason: 'asked for a person' } }).escalate, true);
+    assert.equal(handoffFor({ ok: true, handoff: { reason: 'complaint', escalation: 'complaint' } }).escalate, true);
+    assert.equal(handoffFor({ ok: true, handoff: { reason: 'the assistant needed too many steps', retry: true } }).escalate, false);
+    assert.equal(handoffFor({ ok: false, error: 'timeout: slow', handoff: { reason: 'x' } }).escalate, false);
+    assert.equal(handoffFor({ ok: false, error: 'quota: share used' }).escalate, false);
   });
 });
 
 describe('answers from the facts (no model call)', () => {
   it('answers the deposit, age, booking, cancellation, hours and delivery questions from the facts', () => {
+    const rto = faqReply(FACTS, 'Do you do rent to own?')!;
+    assert.equal(rto.topic, 'rent_to_own');
+    assert.match(rto.reply, /case by case/);
+    assert.doesNotMatch(rto.reply, /\$|\d/);
+    assert.match(factsText(FACTS), /Rent to own: Rent to own is offered case by case/);
     assert.equal(faqReply(FACTS, 'How does the deposit work?')!.topic, 'deposit');
     assert.match(faqReply(FACTS, 'how old do I need to be')!.reply, /21 or older/);
     assert.equal(faqReply(FACTS, 'How do I book?')!.topic, 'booking');
     assert.match(faqReply(FACTS, 'what is your cancellation policy')!.reply, /75%/);
     assert.equal(faqReply(FACTS, 'what are your hours?')!.topic, 'hours');
   });
-  it('leaves dates, a named car or two topics to the model', () => {
+  it('leaves dates, a named car or three topics to a person; two topics are both answered (REQ-835)', () => {
     assert.equal(faqReply(FACTS, 'Deposit for the Corolla?'), null);
     assert.equal(faqReply(FACTS, 'deposit for 2026-11-02 to 2026-11-04'), null);
-    assert.equal(faqReply(FACTS, 'deposit and cancellation?'), null);
+    assert.equal(faqReply(FACTS, 'deposit and cancellation?')!.topic, 'deposit+cancellation');
+    assert.equal(faqReply(FACTS, 'deposit, cancellation and delivery?'), null);
   });
   it('runs with no neurons and no model call', async () => {
     const prompts: string[] = [];
@@ -101,7 +109,18 @@ describe('answers from the facts (no model call)', () => {
     assert.equal(prompts.length, 0);
     assert.equal(r.neurons, 0);
     assert.equal(r.model, 'faq');
-    assert.match(r.reply!, /hold on your credit card/);
+    assert.match(r.reply!, /hold on a credit card/);
+  });
+
+  it('REQ-831: the deposit words follow the live settings (cards off: e-Transfer only, with the multiple)', () => {
+    const base = fakeDeps([]).facts;
+    const off = depositWords({ ...base, pay: { card_on: false, offline_multiplier: 2, release_days: 7 } });
+    assert.match(off, /Interac e-Transfer: 2 times/);
+    assert.doesNotMatch(off, /credit card/);
+    const on = depositWords({ ...base, pay: { card_on: true, offline_multiplier: 2, release_days: 5 } });
+    assert.match(on, /hold on a credit card/);
+    assert.match(on, /e-Transfer instead, it is 2 times/);
+    assert.match(on, /within 5 business days/);
   });
 });
 
@@ -130,17 +149,5 @@ describe('the small model without JSON mode', () => {
   it('reads the JSON object from the text', () => {
     assert.deepEqual(jsonIn('Sure! {"action": "reply", "reply": "Hi {there}"} Thanks'), { action: 'reply', reply: 'Hi {there}' });
     assert.equal(jsonIn('no json here'), undefined);
-  });
-  it('asks the 70B model (JSON mode) once when the small one wrote no object, and counts both', async () => {
-    const asked: Array<{ model: string; json: boolean }> = [];
-    const ai: AiBinding = { run: async (model, input) => {
-      asked.push({ model, json: 'response_format' in input });
-      return model === CHAT_MODEL ? { response: 'I think you should book it', usage: { prompt_tokens: 1000, completion_tokens: 20 } }
-        : { response: { action: 'reply', reply: 'Hello' }, usage: { prompt_tokens: 1000, completion_tokens: 20 } };
-    } };
-    const r = await workersAi(ai, CHAT_MODEL, 5000).generate<{ action: string }>({ task: 'chat', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 100 });
-    assert.deepEqual(asked, [{ model: CHAT_MODEL, json: false }, { model: DRAFT_MODEL, json: true }]);
-    assert.equal(r.ok && r.data.action, 'reply');
-    assert.equal(r.usage!.neurons, 5 + 31, 'the small model\'s 5 neurons and the 70B\'s 31');
   });
 });

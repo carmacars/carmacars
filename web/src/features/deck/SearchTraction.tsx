@@ -20,7 +20,7 @@ export function SearchTraction({ s }: { s: DeckSearch | null }) {
         <div role="img" aria-label={`Weekly impressions over ${bars.length} weeks, from ${compact(s.weeks[0]?.impressions)} to ${compact(s.weeks[s.weeks.length - 1]?.impressions)}`}
           style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 80 }}>
           {bars.map((h, i) => <span key={s.weeks[i]!.week_of} title={`Week of ${day(s.weeks[i]!.week_of)}: ${s.weeks[i]!.impressions} impressions, ${s.weeks[i]!.clicks} clicks`}
-            style={{ flex: 1, height: `${Math.max(2, h)}%`, background: 'var(--accent, currentColor)', opacity: 0.8, borderRadius: 2 }} />)}</div>
+            style={{ flex: 1, height: `${Math.max(2, h)}%`, background: 'var(--accent, currentColor)', opacity: 0.8, borderRadius: 'var(--r-1)' }} />)}</div>
         <figcaption className="small muted">Impressions week by week{s.as_of ? `, to ${day(s.as_of)}` : ''} (Google Search Console; its figures settle after about three days).</figcaption>
       </figure>}
     </section>

@@ -107,7 +107,7 @@ export function ratingRows(r: Record<string, string | number | undefined>, t: { 
 }
 
 /** The fields a curated CSV may carry (2001 added prices, production, plants, markets, problems, equipment, charging, body). */
-export const CURATED_FIELDS = new Set(['tire_size', 'rim_size', 'fuel_city_l100', 'fuel_highway_l100', 'fuel_combined_l100', 'fuel_type', 'tank_l', 'kwh100_combined', 'range_km', 'features', 'paint_colour', 'hp',
+export const CURATED_FIELDS = new Set(['generation', 'zero_60_mph', 'oil_grade', 'oil_capacity_l', 'tire_size', 'rim_size', 'fuel_city_l100', 'fuel_highway_l100', 'fuel_combined_l100', 'fuel_type', 'tank_l', 'kwh100_combined', 'range_km', 'features', 'paint_colour', 'hp',
   'torque_nm', 'zero_100_s', 'top_speed_kmh', 'drivetrain', 'transmission', 'curb_kg', 'towing_kg', 'seats', 'cargo_l', 'length_mm', 'width_mm', 'height_mm', 'wheelbase_mm', 'engine',
   'msrp_usd', 'msrp_cad', 'production_start', 'production_end', 'assembly_plant', 'markets', 'production_total', 'na_sales', 'common_problem', 'sunroof', 'headlights', 'carplay',
   'android_auto', 'passengers', 'suitcases', 'battery_kwh', 'charge_dc_kw', 'charge_ac_kw', 'charge_connector', 'body_style', 'doors', 'ground_clearance_mm', 'turning_circle_m', 'warranty']);
@@ -228,7 +228,16 @@ export function wikidataRows(answer: { results?: { bindings?: Array<Record<strin
     if (b.total?.value && Number(b.total.value) > 0) m.total = Math.round(Number(b.total.value));
     byModel.set(label, m);
   }
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  /** A label that names a generation of the model: the model's name plus a code in brackets or the word generation ("Toyota Corolla (E210)"). */
+  const isGeneration = (label: string, t: Target) => {
+    const n = norm(label), a = norm(t.model), b = norm(`${t.make} ${t.model}`);
+    return (n.startsWith(b) || n.startsWith(a)) && n !== a && n !== b && (/\([^)]{1,30}\)\s*$/.test(label) || /generation/i.test(label));
+  };
   for (const t of targets) {
+    // the generation of the model year: a Wikidata car model named for this model and a generation, in production that year
+    const gens = [...byModel].filter(([label, g]) => g.start && g.start <= t.year && (g.end ? g.end >= t.year : g.start >= t.year - 14) && isGeneration(label, t)).sort((x, y) => (y[1].start ?? 0) - (x[1].start ?? 0));
+    if (gens.length) out.push({ make: t.make, model: t.model, year: t.year, trim: '', field: 'generation', value: gens[0]![0].slice(0, 120), source: 'wikidata', source_url: `https://www.wikidata.org/wiki/${gens[0]![1].id}`, fetched_at: fetchedAt });
     const hit = [...byModel].find(([label]) => same(label, t.model) || same(label, `${t.make} ${t.model}`));
     if (!hit) continue;
     const [, m] = hit;

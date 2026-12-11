@@ -46,7 +46,7 @@ begin
   for k in select unnest(required_consents) from esign_sessions where id = v loop
     perform public.server_esign_step(v, 'consent', jsonb_build_object('code', k, 'text', 'I agree'), '203.0.113.9', 'test');
   end loop;
-  perform public.server_esign_step(v, 'signature', jsonb_build_object('method', 'drawn', 'path', p_sig), '203.0.113.9', 'test');
+  perform public.server_esign_step(v, 'signature', jsonb_build_object('method', 'drawn', 'path', p_sig, 'full_name', (select signer_name from esign_sessions where id = v)), '203.0.113.9', 'test');
   return v;
 end $$;
 create function test.r35q_sign(p_sig text, p_sha text default null) returns jsonb language sql as $$
