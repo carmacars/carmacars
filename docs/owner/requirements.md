@@ -8303,3 +8303,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).
 - Done when: live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.
 - Test: web/src/lib/edge/scraper-guard.test.ts (REQ-858)
+
+## REQ-943 Tell people a request becomes a real offer when the profile is complete (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6412_req943_request_to_offer_notice.sql (text and push words), emails/src/emails/renter_request_received.mjs (notice with the profile link), web/src/features/booking/sent-copy.ts turnOffer shown on the request sent page (web) and app/book/sent/[number].tsx (app)
+- Test: GAP: wording only (testing rule: no tests for wording)
+- Asked: Dec 11 2026 19:09 UTC
+- Owner: "Sure that from now on, when people submit requests, they get notified that they can turn their request into a real offer by completing their profile."
+- Rule: tied to instant booking for verified profiles (REQ-852); no email or phone in the message (REQ-613). Number provisional until the release thread confirms.
+- Done when: the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.
