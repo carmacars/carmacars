@@ -36,6 +36,8 @@ export const PAGES_HANDLERS: { [I in keyof typeof PAGES_ROUTES]: Handler<I> } = 
       case 'chauffeur': { const r = await (await import('@/server/actions/chauffeur')).submitChauffeur(null, fd); return r.ok ? ok(F.chauffeurDone(r.data.reference)) : r; }
       case 'partner': { const r = await (await import('@/server/actions/partner-signup')).submitPartnerSignup(null, fd); return r.ok ? ok(F.partnerDone) : r; }
       case 'referral': { const r = await (await import('@/server/actions/referral')).submitReferralPartner(null, fd); return r.ok ? ok(F.referralDone) : r; }
+      // the vehicle pages' lead form (features/vehicles/LeadForm.tsx)
+      case 'vehicle': { const r = await (await import('@/server/actions/leads')).submitVehicleLead(null, fd); return r.ok ? ok(F.vehicleDone) : r; }
       case 'software': { const r = await (await import('@/server/actions/leads')).submitSoftwareLead(null, fd); return r.ok ? ok(F.softwareDone) : r; }
       case 'tracker': {
         const r = await (await import('@/server/actions/trackers')).submitTrackerWaitlist(null, fd);

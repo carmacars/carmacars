@@ -18,6 +18,7 @@ import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { SERVICE_WORDS as SW } from '@/features/vehicles/service-words';
 type Mode = 'rental' | 'sale' | 'detailing' | 'bodyshop';
 import { board, business, carCard, faqBlock, kitCards, reviews, services } from './content-seo-a-parts';
+import { vehicleForm } from './seo-b/forms';
 
 // REQ-844 slice 1, group A: the vehicle pages below a make (/cars/<make>/<model>[/<year>[/<place>]], app/cars/[slug]/[...rest])
 // and their search term twins (/t/<term>/..., app/t/[...seg]) as blocks for the app, from the views' own data
@@ -133,9 +134,14 @@ function serviceBlocks(o: { mode: Mode; auto: boolean; svc: boolean; finance: bo
     ...(o.finance ? [{ t: 'alert', tone: 'warn', title: '', body: o.disclaimer } as PageBlock] : []),
     ...(o.mode === 'sale' && o.buyFirst !== false ? rentFirst(SW.buyFirst, o.name, o.rentPath, SW.rentThe(o.name)) : [])];
 }
-/** The lead form of a service or buying page: in the app the request goes in by the contact form with the car named. */
-const find = (o: { mode: Mode; auto: boolean; finance: boolean; term: string | null; name: string }): PageBlock[] => (o.mode === 'rental' ? [] : [
-  { t: 'h', text: SW.findH(o.mode, o.finance, o.term, o.name) }, { t: 'p', text: SW.findP(o.mode, o.auto, o.name), tone: 'muted' }, { t: 'cta', label: 'Send a request', to: requestHref(o.name) }]);
+/** The lead form of a service or buying page (FindForm in year-place.tsx, the find section of twin.tsx): the web form's
+ *  fields under the section's heading and line, sent to submitVehicleLead (pagesb.form 'vehicle'). */
+const find = (o: { mode: Mode; auto: boolean; finance: boolean; term: string | null; name: string; place?: string; disclaimer: string }): PageBlock[] => {
+  if (o.mode === 'rental') return [];
+  const kind = o.mode === 'sale' ? (o.finance ? 'finance' : 'buyer') : o.mode === 'detailing' ? 'detailing' : o.auto ? 'auto_service' : 'bodyshop';
+  return [{ t: 'b-form', form: vehicleForm(kind, { title: SW.findH(o.mode, o.finance, o.term, o.name), note: SW.findP(o.mode, o.auto, o.name), vehicle: o.name,
+    ...(o.term ? { service: o.term } : {}), ...(o.place ? { place: o.place } : {}), ...(o.finance ? { disclaimer: o.disclaimer } : {}) }) }];
+};
 
 async function matrix(p: Awaited<ReturnType<typeof matrixPage>>, tree: PageTree = { base: '/cars', term: null }): Promise<Built> {
   const d = await matrixData({ p, tree });
@@ -146,11 +152,12 @@ async function matrix(p: Awaited<ReturnType<typeof matrixPage>>, tree: PageTree 
   const shop = d.tiers.terms.find((x) => x.kind === 'rental' && x.slug === 'rental-car-while-car-is-in-the-shop');
   const ir = d.tiers.terms.find((x) => x.kind === 'rental' && /^insurance-replacement/.test(x.slug));
   const name = d.name;
+  const disclaimer = String((p.settings as unknown as Record<string, unknown>).finance_disclaimer ?? '');
   return doc({ trail: d.trail, h1: d.F(d.h.h1), lead: d.lead, facts }, [
     ...board(d.depth), ...specs(`${name} specs`, d.sp, p.inventory.exact.find((c) => c.seats)?.seats ?? null),
-    ...serviceBlocks({ mode, auto: k.auto, svc: k.svc, finance: k.finance, disclaimer: String((p.settings as unknown as Record<string, unknown>).finance_disclaimer ?? ''), name,
+    ...serviceBlocks({ mode, auto: k.auto, svc: k.svc, finance: k.finance, disclaimer, name,
       rentShop: shop ? `/t/${shop.slug}${tail}` : p.path, rentRepair: ir ? `/t/${ir.slug}${tail}` : p.path, rentPath: p.path, forSale: d.nhtsa?.for_sale ?? [] }),
-    ...(d.text ? kitCards(d.text.sections) : []), ...await reviews(), ...find({ mode, auto: k.auto, finance: k.finance, term: tree.term?.name ?? null, name }),
+    ...(d.text ? kitCards(d.text.sections) : []), ...await reviews(), ...find({ mode, auto: k.auto, finance: k.finance, term: tree.term?.name ?? null, name, place: d.where, disclaimer }),
     ...inventory(p.inventory, name, `Our ${name} cars`, `${p.make.name} ${p.model.name} in other years`),
     ...(d.faq.length ? await questions(d.faq, `The ${name} in ${d.where}`) : [])]);
 }
@@ -215,7 +222,7 @@ async function twin(tw: Awaited<ReturnType<typeof twinPage>>): Promise<Built> {
     ...(p.level === 'trim' || isTier ? twinLinks(tree, at(d.trimPath), d.tiers, p as TrimPage, isTier ? (p as { city?: { slug: string } | null }).city?.slug : null,
       isTier ? (p as { colour?: { slug: string } | null }).colour?.slug : null, d.trimPath) : []),
     ...(d.mode === 'sale' ? rentFirst(SW.buyFirst, full, d.rentPath, SW.rentThe(full)) : []),
-    ...find({ mode: d.mode, auto: d.auto, finance: d.finance, term: tree.term?.name ?? null, name: full }),
+    ...find({ mode: d.mode, auto: d.auto, finance: d.finance, term: tree.term?.name ?? null, name: full, place: d.o.city ?? undefined, disclaimer: d.disclaimer }),
     ...(d.mode === 'rental' || d.svc ? inventory(d.svc ? { ...d.inv, exact: [], same_model: [] } : d.inv, d.svc ? 'car while yours is in' : full, `Our ${name} cars`, `Other ${d.o.make} ${d.o.model ?? ''} cars we have`) : []),
     ...(d.faq.length ? await questions(d.faq, d.mode === 'sale' ? `Buying the ${full}` : `${tree.term?.name ?? 'Renting'}: the ${full}`) : [])
   ].map((b) => (b.t === 'p' ? { ...b, text: fill(b.text, t) } : b)));

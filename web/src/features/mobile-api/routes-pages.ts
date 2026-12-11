@@ -11,7 +11,7 @@ export const PAGES_ROUTES = {
   // ---- end group A
   // ---- group B routes
   // a form of a public page (src/ui/pagesb/form.tsx): the same server action the web form posts to (handlers-pages.ts)
-  'pagesb.form': send('POST', '/pages/form', obj({ form: oneOf('place', 'chauffeur', 'partner', 'referral', 'software', 'tracker', 'careers'), fields: bag({ maxBytes: 40_000 }),
+  'pagesb.form': send('POST', '/pages/form', obj({ form: oneOf('place', 'chauffeur', 'partner', 'referral', 'software', 'tracker', 'careers', 'vehicle'), fields: bag({ maxBytes: 40_000 }),
     turnstile: opt(str({ max: 4096 })) }), 'public'),
   // gift cards (/gift-cards): the gifted rental's price, the order, and the card step of the test adapter
   'pagesb.giftPrice': send('POST', '/gift-cards/price', obj({ vehicle: str({ min: 36, max: 36 }), days: num({ int: true, min: 1, max: 365 }) }), 'public'),
@@ -43,7 +43,7 @@ export interface BField {
   optional?: boolean; hint?: string; options?: Array<[string, string]>; value?: string; auto?: string;
   /** shown only while another field holds one of these values */ when?: [string, string[]];
 }
-export type BFormId = 'place' | 'chauffeur' | 'partner' | 'referral' | 'software' | 'tracker' | 'careers';
+export type BFormId = 'place' | 'chauffeur' | 'partner' | 'referral' | 'software' | 'tracker' | 'careers' | 'vehicle';
 export interface BForm {
   id: BFormId; title: string; note?: string; fields: BField[]; hidden?: Record<string, string>; submit: string; fine?: string;
   /** the button's words by the value of a field (the tracker form: Pre-order or Join the waitlist) */

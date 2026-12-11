@@ -7,6 +7,7 @@ import { COUNTRIES, FIX_MESSAGE, OUTCOME_WORDS, type RolePublic } from '@/featur
 import type { TrackerFacts } from '@/features/trackers/pages';
 import { sentWords } from '@/features/trackers/quote';
 import { money } from '@/lib/format';
+import { LEAD_BUTTON, LEAD_LABELS as L, LEAD_SENT, leadMoney, leadTimeline, type LeadKind } from '@/features/vehicles/lead-words';
 
 // REQ-844 slice 1, pages B: the forms of the public pages as the app draws them (src/ui/pagesb/form.tsx), with the fields,
 // words and order of the web form each mirrors (named on each function), and the words each shows once sent. The handler
@@ -34,6 +35,17 @@ export function placeForm(kind: PlaceKind, o: { place?: string; term?: string; s
 }
 export const placeDone = (reply: string): BFormDone => ({ title: 'Request sent.', body: [`A person reads every request and replies by email or phone${reply ? `, ${reply.replace(/^We reply /, '')}` : ''}.`],
   links: [{ label: 'See the cars for rent', to: '/cars' }] });
+
+/** features/vehicles/LeadForm.tsx: the vehicle pages' lead form, under the section's heading and line (title, note) */
+export function vehicleForm(kind: LeadKind, o: { title: string; note: string; vehicle: string; service?: string; place?: string; disclaimer?: string }): BForm {
+  const buy = leadMoney(kind);
+  return { id: 'vehicle', title: o.title, note: o.note, submit: LEAD_BUTTON[kind], ...(o.disclaimer ? { fine: o.disclaimer } : {}),
+    hidden: { kind, vehicle: o.vehicle, ...(o.service ? { service: o.service } : {}), ...(o.place ? { place: o.place } : {}) },
+    fields: [f('name', L.name, 'text', { auto: 'name' }), f('email', L.email, 'email', { auto: 'email' }), f('phone', L.phone, 'tel', { optional: true, auto: 'tel' }),
+      buy ? f('budget', L.budget, 'number', { optional: true }) : f('note', L.note, 'text', { optional: true }),
+      f('timeline', buy ? L.whenBuy : L.when, 'select', { options: leadTimeline(buy), value: buy ? 'month' : 'week' })] };
+}
+export const vehicleDone: BFormDone = { title: LEAD_SENT.title, body: [LEAD_SENT.body], links: [] };
 
 /** features/chauffeur/ChauffeurForm.tsx */
 const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
