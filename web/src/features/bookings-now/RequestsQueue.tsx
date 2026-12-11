@@ -141,7 +141,7 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
       <div className="rq__act">
         <Chip tone={requested ? (r.waiting_minutes > target ? 'red' : 'dark') : r.status === 'expired' ? 'quiet' : 'amber'}>{STATE_WORDS[r.state] ?? r.state.replace(/_/g, ' ')}</Chip>
         {(otherHolds || waits || (requested && r.claim?.mine)) && <span className="rq__claim" data-testid={`claim-${r.booking_number}`}>{waits ? opensToYou(r.sales_opens_at) : r.claim!.mine ? 'You are answering it' : r.claim!.text}</span>}
-        {!requested && r.assigned ? <span className="rq__claim">{r.assigned}</span> : null}
+        {!requested && r.assigned ? <span className="rq__claim" data-testid="rq-handler">Handled by {r.assigned}</span> : null}
         <span className="rq__btns">
           <Link prefetch={false} className={`btn btn--sm btn--${primary.kind}`} href={primary.href} data-testid={`rq-go-${r.booking_number}`} data-guide="rq-go">{primary.label}</Link>
           {admin && free && <Act action="decline_request" payload={{ booking: r.id }} label="Decline" title={`Decline ${r.booking_number}`}
@@ -187,7 +187,7 @@ function SampleRow({ r, target, at, base }: { r: Req; target: number; at: number
       </div>
       <div className="rq__act">
         <Chip tone={r.waiting_minutes > target ? 'red' : 'dark'}>{STATE_WORDS.sample}</Chip>
-        {r.assigned ? <span className="rq__claim">{r.assigned}</span> : null}
+        {r.assigned ? <span className="rq__claim" data-testid="rq-handler">Handled by {r.assigned}</span> : null}
         <span className="rq__btns">
           <Link prefetch={false} className="btn btn--sm btn--primary" href={offer} data-testid={`rq-go-${r.booking_number}`}>Send an offer</Link>
           <Link prefetch={false} className="btn btn--sm btn--ghost" href={lead} data-testid={`rq-lead-${r.booking_number}`}>Open the enquiry</Link>

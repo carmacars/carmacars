@@ -7704,7 +7704,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.
 
 ## REQ-865 Combine leads by person, and say sent to all salespeople (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6404 (app.person_handler: hot visitor, new-lead and unfinished-request alerts about a person someone already works go to that person and the Admins; lead waves skip them). No product notice lists salespeople by name (grep Dec 11); the long name list was in a status message, now "sent to all salespeople".
+- Test: supabase/tests/99_offer_claims.sql (6404 block)
 - Asked: Dec 7 2026 16:11 UTC
 - Owner: "Leads need to be combined by the renter, not by action. So for example, a hot visitor should not be combined with a request, because I just sent back an offer on a request, but all the salespeople were notified of a hot visitor, which is the same person that I just sent the offer for. So you have to combine leads as individuals, as people. And also when you notify me of leads being sent to all the salespeople, there's no reason to list out all of their names. You can just say sent to all salespeople."
 - Rule: owned by Group 1 Sales rules.
@@ -7720,7 +7722,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: confirmed in code and by test.
 
 ## REQ-867 Town hall boot after 3 missed in a row, not 2 (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6401_req867_townhall_three_misses.sql; web townhall model.ts, Townhall.tsx; guides va.py, admin.py; email staff_townhall_invite
+- Test: supabase/tests/99_r50_in_site_calls.sql (6401 block)
 - Asked: Dec 7 2026 21:04 UTC
 - Owner: "make the town hall booting thing a bit more flexible. Maybe make it so 3 missed town halls in a row boots you instead of 2."
 - Rule: owned by Group 1 Sales rules.
@@ -7775,7 +7779,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a non-manager can add a salesperson under them.
 
 ## REQ-874 Show who is handling a lead, booking, request or offer (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6404_req874_handled_by_and_req865_one_person.sql (a lead another salesperson claims stays listed for the others with the claim shown; app.sl_route_ok); web RequestsQueue.tsx "Handled by"
+- Test: supabase/tests/99_offer_claims.sql (6404 block)
 - Asked: Dec 7 2026 23:51 UTC
 - Owner: "If there is a lead or a booking or a request or an offer out from a different salesperson, then other salespeople should be able to still see that, but they should be able to see that lead is, or that booking or the request or the offer is being handled by whatever other salesperson, so that they have some more information."
 - Rule: owned by Group 1 Sales rules.
@@ -7796,14 +7802,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: three calendars, none on the car calendar.
 
 ## REQ-877 Staff earn their free rental day (Dec 8 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6403_req877_staff_free_day_earned.sql (30 days at work and 5 closed sales or 20 handovers before the first day, one open day at a time; days given too soon held back, not deleted; Program settings staff_perk_min_*)
+- Test: supabase/tests/99_r44_staff_in_canada.sql (6403 block)
 - Asked: Dec 8 2026 03:10 UTC
 - Owner: "Staff shouldn't start off with a free rental day. They should earn one after some time of working and closing some sales. And some staff seem to have 2 free rental days already, which is too much to give them and too soon."
 - Rule: owned by Group 1 Sales rules.
 - Done when: no free day at start; granted after tenure and closed sales; over-granted staff fixed.
 
 ## REQ-878 Town hall calendar time is wrong (Dec 9 2026)
-- Status: not started
+- Status: in progress
+- Proof: Dec 11 check: Program settings, feed, invite and townhall_status all say Wednesday 6:30 pm Toronto. supabase/migrations/6402_req878_townhall_calendar_resend.sql re-sends the series invite to each Admin once (copies from before the evening move); stale 1:00 pm text in the VA guide fixed.
+- Test: GAP (data fix only; the invite sweep is covered by 99_r50h_calendar.sql)
 - Asked: Dec 9 2026 23:19 UTC
 - Owner: "Why does my calendar still say the wrong time for the townhall"
 - Rule: owned by Group 1 Sales rules.

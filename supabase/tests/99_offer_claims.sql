@@ -11,6 +11,7 @@ select test.mk_user('ocl_admin', 'admin');
 select test.mk_user('ocl_cs', 'va', 'cs');
 select test.mk_user('ocl_cs2', 'va', 'cs');
 select test.mk_user('ocl_sales', 'va', 'sales');
+select test.mk_user('ocl_sales2', 'va', 'sales');
 select test.mk_owner('ocl_o');
 select test.mk_vehicle('OCLA', 'ocl_o');
 select test.mk_vehicle('OCLB', 'ocl_o');
@@ -194,6 +195,10 @@ update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl Lead';
 select test.throws('6400: Sales cannot text a lead before calling', format($$select app.lead_contact(%L, jsonb_build_object('lead', %L, 'channel', 'text'))$$, test.id('ocl_sales'), (select id from leads where name = 'Ocl Lead')), 'Call them first%');
 select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'call'));
 select test.ok('6400: after one call attempt the text is allowed', (select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'text')) is not null));
+-- 6404 (REQ-874, REQ-865): another salesperson still sees a claimed lead, and a person someone works is one person
+update leads set created_at = now() - interval '1 hour' where name = 'Ocl Lead';
+select test.ok('6404: a lead another salesperson works is still listed for the others', app.sl_sees(test.id('ocl_sales2'), (select l from leads l where l.name = 'Ocl Lead')));
+select test.eq('6404: the person with an open request is handled by the one answering it', app.person_handler(null, (select email from renters where id = (select renter_id from bookings where id = test.oclb('OCL-5'))), null), test.id('ocl_sales'));
 select test.sales_called(test.id('ocl_sales'), (select renter_id from bookings where id = test.oclb('OCL-5')));
 select test.eq('Sales: they send the offer', (test.ocl_va('ocl_sales', 'send_offer', 'OCL-5') ->> 'version'), '1');
 select test.eq('Sales: the task is done with the answer', (select status from tasks where booking_id = test.oclb('OCL-5') and task_type = 'request_open_to_sales'), 'done');
