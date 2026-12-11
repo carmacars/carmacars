@@ -245,6 +245,9 @@ export interface AppConfig {
   mover?: { url: string; width: number; height: number; facing: 'left' | 'right' } | null;
   rules: { min_age: number; max_days: number; notice_minutes: number; licence_classes: string[] };
   airports: Array<{ code: string; name: string }>;
+  /** REQ-844: live updates of portal pages through the website's Realtime socket (both values are public, as in every
+   *  browser). null: the app reads changes every 2 seconds instead. */
+  realtime?: { url: string; key: string } | null;
 }
 export interface Photo { url: string; alt?: string | null; width?: number | null; height?: number | null }
 export interface CarCard {
