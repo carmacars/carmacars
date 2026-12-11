@@ -235,9 +235,10 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   // the page inside its portal's frames (layout.tsx), as the site sends it: the frame's gates, cards and menu come too.
   // The page sits in a <cc-page> element; the frame's menu rail (.ad__rail) is taken out as the screen's menu.
   const frames = Object.keys(SCREEN_LAYOUTS).filter((k) => m.key === k || m.key.startsWith(k + '/')).sort((a, b) => b.length - a.length);
-  let el: ReactNode = createElement('cc-page', null, Page({ params, searchParams: Promise.resolve(sp) }) as ReactNode);
-  for (const k of frames) el = createElement((await SCREEN_LAYOUTS[k]!()).default as (p: { params: typeof params; children?: ReactNode }) => ReactNode, { params }, el);
   try {
+    // inside the try: a plain (not async) page that calls redirect() throws as it is called (/admin/marketing, /admin/staff)
+    let el: ReactNode = createElement('cc-page', null, Page({ params, searchParams: Promise.resolve(sp) }) as ReactNode);
+    for (const k of frames) el = createElement((await SCREEN_LAYOUTS[k]!()).default as (p: { params: typeof params; children?: ReactNode }) => ReactNode, { params }, el);
     const all = await withScreenPath(path + u.search, () => walk(el));
     const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)ad__rail(\s|$)/.test(n.a.className));
     return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
