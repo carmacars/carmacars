@@ -1,4 +1,4 @@
--- 6416 (REQ-943, Mahad doc 2 edit 2, Dec 11 2026): no minimum on a debit deposit.
+-- 6416 (REQ-944, Mahad doc 2 edit 2, Dec 11 2026): no minimum on a debit deposit.
 -- "Remove the $1,000 minimum on debit deposits. Amount set per booking ... 0 = waived deposit."
 -- app.booking_debit_deposit refused an amount below the booking's own deposit. Any amount of 0 or more is saved now; the reason is
 -- still required and the change is audited. Empty still means the standard multiple.
