@@ -5,6 +5,8 @@ import { useAct, useApp, useLoad } from '@/app-state';
 import { money } from '@/logic/format';
 import { color, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Empty, Failed, Field, H1, H2, Notice, Pair, Row, Screen, Small, Busy } from '@/ui/kit';
+// build once (REQ-791): the same Start a listing button the staff screens draw (web features/listing/StartListing.tsx)
+import { StartListing } from '@/ui/clients/ssales/StartListing';
 import { as, ChecklistCard, ComingList, EXIT, InvoiceRows, Kicker, LimitsForm, LinkText, MonthsChart, OwnBookingForm, Photo, PillBadge, StagesCard, UploadTiles, useGo, VEHICLE, type OwnerVehiclePage } from '@/ui/owner-cars';
 
 // One car (/owner/vehicles/[id], web app/owner/vehicles/[id]/page.tsx): its steps and documents, its months and
@@ -68,7 +70,7 @@ function BuyoutForm({ id, text, confirm, onDone }: { id: string; text: string; c
 
 export default function OwnerVehicle() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { api } = useApp();
+  const { api, open } = useApp();
   const go = useGo();
   const [book, setBook] = useState(false);
   const p = useLoad<OwnerVehiclePage>(`owner.vehiclePage:${id}`, () => as<OwnerVehiclePage>(api.call('owner.vehiclePage', { params: { id } })));
@@ -92,7 +94,14 @@ export default function OwnerVehicle() {
       {v.uploads ? <><H2>{VEHICLE.docsTitle}</H2><Small style={{ marginBottom: space.sm }}>{VEHICLE.docsBody}</Small><UploadTiles vehicleId={v.vehicle_id} tiles={v.uploads} onDone={p.reload} /></> : null}
       {v.photos ? <><H2>{VEHICLE.photosTitle}</H2><UploadTiles vehicleId={v.vehicle_id} tiles={v.photos} onDone={p.reload} /></> : null}
       {v.estimate ? <Small>{v.estimate}</Small> : null}
-      {v.listing ? <Card testID="owner-listing"><Text style={type.h3}>{VEHICLE.listingTitle}</Text><Small>{v.listing}</Small>{v.listingPath ? <LinkText label={VEHICLE.seeListing} onPress={() => go(v.listingPath!)} /> : null}</Card> : null}
+      {v.listing ? (
+        <Card testID="owner-listing">
+          <Text style={type.h3}>{VEHICLE.listingTitle}</Text>
+          <Small style={{ marginBottom: space.sm }}>{v.listing}</Small>
+          <StartListing p={{ vehicleId: v.vehicle_id, label: v.listingPath ? 'Take new photos' : 'Add listing photos' }} ctx={{ open, reload: p.reload, path: `/owner/vehicles/${v.vehicle_id}` }} />
+          {v.listingPath ? <LinkText label={VEHICLE.seeListing} onPress={() => go(v.listingPath!)} /> : null}
+        </Card>
+      ) : null}
 
       {v.months ? <View style={{ marginTop: space.lg }}><MonthsChart months={v.months} only={v.vehicle_id} money={(c) => money(c)} /></View> : null}
       {v.coming.length ? <><H2>{VEHICLE.comingUp}</H2><ComingList rows={v.coming} testID="owner-car-coming" /></> : null}

@@ -22,6 +22,7 @@ const androidFirebase = existsSync(here('google-services.json')) ? './google-ser
 const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app', '/sign-in'];
 // the phone's location questions (store review reads these): what it is for, and never off duty
 // REQ-844: the microphone, for the team's video calls only (every plugin that asks gets the same sentence)
+const CAMERA = 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.';
 const MIC = 'CarmaCars uses the microphone when you join a team call, a meeting or an interview.';
 const LOC_IN_USE = 'CarmaCars uses your location to clock staff in and out at the car, to record where an agreement was signed, and to show you on the team\'s live map only while you are on shift or on a job, or around your pickup or return.';
 const LOC_ALWAYS = 'CarmaCars staff keep sharing their location with the team\'s live map while on shift or on an active job, also with the app closed. It is never taken off duty, and you can turn it off in Profile, Location on the live map.';
@@ -49,7 +50,7 @@ const config: ExpoConfig = {
       CFBundleDevelopmentRegion: 'en_CA',
       // export compliance: only the system's own encryption (HTTPS, the keychain), so no yearly report and no question at each upload
       ITSAppUsesNonExemptEncryption: false,
-      NSCameraUsageDescription: 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.',
+      NSCameraUsageDescription: CAMERA,
       NSPhotoLibraryUsageDescription: 'CarmaCars lets you choose a photo of your licence or of the car from your library.',
       NSLocationWhenInUseUsageDescription: LOC_IN_USE,
       // r48 (3350): staff on shift or on a job keep the live map current with the app closed (the phone shows its blue pill)
@@ -100,8 +101,10 @@ const config: ExpoConfig = {
     ['expo-splash-screen', { image: './assets/splash-mark.png', imageWidth: 220, resizeMode: 'contain', backgroundColor: '#0a0a0a' }],
     'expo-secure-store',
     ['expo-local-authentication', { faceIDPermission: 'Unlock CarmaCars with Face ID.' }],
-    ['expo-image-picker', { cameraPermission: 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.',
+    ['expo-image-picker', { cameraPermission: CAMERA,
       photosPermission: 'CarmaCars lets you choose a photo of your licence or of the car from your library.', microphonePermission: MIC }],
+    // REQ-844: the VIN barcode scanner (src/ui/vin-scan.tsx); the camera records no sound
+    ['expo-camera', { cameraPermission: CAMERA, recordAudioAndroid: false }],
     ['expo-location', { locationWhenInUsePermission: LOC_IN_USE,
       locationAlwaysAndWhenInUsePermission: LOC_ALWAYS, locationAlwaysPermission: LOC_ALWAYS,
       isIosBackgroundLocationEnabled: true, isAndroidBackgroundLocationEnabled: true, isAndroidForegroundServiceEnabled: true }],

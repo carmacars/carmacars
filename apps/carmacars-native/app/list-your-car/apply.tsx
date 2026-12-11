@@ -7,10 +7,12 @@ import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Chip, Failed, Field, H1, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
+import { YearMakeModel } from '@/ui/year-make-model';
+import { EarningsCalculator } from '@/ui/earnings-calculator';
 import { as, LinkText } from '@/ui/owner-cars';
 import { APPLY, APPLY_PAGE, BRANDED_NOT_ELIGIBLE, blankVehicle, cleanVin, FORM_C_WARNING, FUELS, isFleet, LEASED_NOT_ADVISED, MODES, ownerErrors, PERMISSIONS, planErrors, PROVINCES, REGISTERED_TO, startErrors, STEPS, TIERS, vehicleErrors,
   type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from '../../../../web/src/features/app-words/owner-apply.ts';
-import { carName, COLOURS, detailLine, MAKES, vinMessage, vinState, yearChoices, type DecodedCar } from '../../../../web/src/features/vin/vin.ts';
+import { carName, COLOURS, detailLine, vinMessage, vinState, type DecodedCar } from '../../../../web/src/features/vin/vin.ts';
 
 // The owner application (/list-your-car/apply, web features/owner/ApplyWizard.tsx): the start (name, mobile, email and
 // the car), about you, each vehicle, how each will work, then review and submit through the site's own server action
@@ -48,29 +50,6 @@ function Option({ title, body, on, onPress, testID }: { title: string; body?: st
 const Legend = ({ children, err }: { children: ReactNode; err?: string }) => (
   <View style={{ marginBottom: space.xs }}><Text style={type.label}>{children}</Text>{err ? <Text style={[type.small, { color: color.red }]}>{err}</Text> : null}</View>
 );
-
-/** Year, make and model from lists (the site's YearMakeModel): the models of a make and year come from the server. */
-function YearMakeModel({ value, onChange, errs }: { value: { year: string; make: string; model: string }; onChange: (v: { year: string; make: string; model: string }) => void; errs: { year?: string; make?: string; model?: string } }) {
-  const { api } = useApp();
-  const [models, setModels] = useState<string[] | null>(null);
-  const years = yearChoices();
-  useEffect(() => {
-    setModels(null);
-    const y = Number(value.year);
-    if (!value.make || !(y >= 1980)) return;
-    void api.call('apply.models', { body: { make: value.make, year: y } }).then((r) => setModels(r.ok ? (r.data as string[]) : []));
-  }, [api, value.make, value.year]);
-  const makeMatches = value.make && !MAKES.includes(value.make) ? MAKES.filter((m) => m.toLowerCase().startsWith(value.make.toLowerCase())).slice(0, 8) : [];
-  return (
-    <View testID="apply-ymm">
-      <Field label="Year" value={value.year} onChangeText={(t) => onChange({ ...value, year: t.replace(/\D/g, '').slice(0, 4) })} keyboardType="number-pad" error={errs.year} help={`${years[years.length - 1]} to ${years[0]}`} testID="apply-year" />
-      <Field label="Make" value={value.make} onChangeText={(t) => onChange({ ...value, make: t, model: '' })} error={errs.make} autoCorrect={false} testID="apply-make" />
-      {makeMatches.length ? <Wrap style={{ marginBottom: space.md }}>{makeMatches.map((m) => <Chip key={m} label={m} on={false} onPress={() => onChange({ ...value, make: m, model: '' })} />)}</Wrap> : null}
-      <Field label="Model" value={value.model} onChangeText={(t) => onChange({ ...value, model: t })} error={errs.model} autoCorrect={false} testID="apply-model" />
-      {models && models.length ? <Wrap style={{ marginBottom: space.md }}>{models.filter((m) => !value.model || m.toLowerCase().includes(value.model.toLowerCase())).slice(0, 12).map((m) => <Chip key={m} label={m} on={m === value.model} onPress={() => onChange({ ...value, model: m })} />)}</Wrap> : null}
-    </View>
-  );
-}
 
 function Swatches({ value, onChange, err }: { value: string; onChange: (c: string) => void; err?: string }) {
   return (
@@ -285,6 +264,8 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
       <Small style={{ marginBottom: space.sm }}>{APPLY_PAGE.lead}</Small>
       {start.resumed !== null ? <Notice testID="resumed">{APPLY_PAGE.resumed(start.resumed)}</Notice> : null}
       {expired ? <Notice tone="bad">{APPLY_PAGE.expired}</Notice> : null}
+      {/* 0354: what the car could earn, before the questions (the site's EarningsCalculator compact) */}
+      <EarningsCalculator />
 
       <Row style={{ marginVertical: space.md, gap: 4 }} >
         {stepNames.map((t, i) => (fleet && i === 3 ? null : (

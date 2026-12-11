@@ -255,7 +255,8 @@ async function vehiclePage(c: C) {
   const withUs = !['declined', 'exited', 'total_loss', 'withdrawn'].includes(v.status);
   const fleetCar = home.fleet_supplier ? home.fleet_lease?.cars.find((x) => x.vehicle_id === id) ?? null : null;
   const { onboardingData } = await import('@/server/onboarding');
-  const [loc, leaving, service, ob, stages, limits, termsAll, handoffs] = await Promise.all([
+  const listable = !['exited', 'total_loss', 'declined'].includes(v.status) && v.management_mode !== 'turo_only';
+  const [loc, leaving, service, ob, stages, limits, termsAll, handoffs, current] = await Promise.all([
     withUs ? door<OwnerLoc>(user.id, 'ops_read', 'owner_car_location', { vehicle: id }).catch(() => null) : Promise.resolve(null),
     door<{ terms: ExitTerms; buyouts: BuyoutRow[] }>(user.id, 'ops_read', 'owner_buyouts', { vehicle_id: id }).catch(() => null),
     !['declined', 'exited', 'total_loss'].includes(v.status) ? door<OwnerHistory>(user.id, 'ops_read', 'maint_owner', { vehicle_id: id }).catch(() => null) : Promise.resolve(null),
@@ -263,7 +264,9 @@ async function vehiclePage(c: C) {
     v.checklist && !home.fleet_supplier ? door<Stages>(user.id, 'ops_read', 'owner_stages', { vehicle_id: id }).catch(() => null) : Promise.resolve(null),
     fleetCar ? Promise.resolve(null) : (rpc('server_owner_price_limits', { p_by: user.id }, SR).catch(() => null) as Promise<unknown>),
     fleetCar ? Promise.resolve(null) : (rpc('server_owner_car_terms', { p_by: user.id }, SR).catch(() => null) as Promise<unknown>),
-    rpc('server_owner_handoffs' as never, { p_by: user.id, p_vehicle: id } as never, { ...SR, skipViewAs: true }).catch(() => null) as Promise<unknown>]);
+    rpc('server_owner_handoffs' as never, { p_by: user.id, p_vehicle: id } as never, { ...SR, skipViewAs: true }).catch(() => null) as Promise<unknown>,
+    // the site shows Listing photos (StartListing) only while no listing capture is open
+    listable ? door<{ open: boolean } | null>(user.id, 'ops_read', 'listing_current', { vehicle: id }).catch(() => null) : Promise.resolve(null)]);
   const events = (loc as OwnerLoc | null)?.tracker ? await door<{ days: number; events: OwnerEvent[] }>(user.id, 'ops_read', 'owner_tracker_events', { vehicle: id }).catch(() => null) : null;
   const terms: ExitTerms = leaving?.terms ?? { exit_notice_months: 2, free_retransfer_months: 6, buyout_premium_bps: 1000 };
   const exit = home.exits.find((x) => x.vehicle_id === id && x.status === 'notice');
@@ -279,7 +282,6 @@ async function vehiclePage(c: C) {
   const pctB = `${terms.buyout_premium_bps / 100}%`;
   const ho = (handoffs as Array<{ kind: 'pickup_from_owner' | 'return_to_owner'; at: string; odometer_km: number | null; notes: string | null; photos: unknown[]; recorded_by_name: string | null }> | null) ?? [];
   const L = loc as OwnerLoc | null;
-  const listable = !['exited', 'total_loss', 'declined'].includes(v.status) && v.management_mode !== 'turo_only';
   return ok({
     vehicle_id: id, name: v.name, photo: photoView(view.photo[id]), pill: pillOf(live, ''),
     kicker: `${plateMissing(v.plate) ? HOME.plateToCome : v.plate} · ${MODE_LABEL[v.management_mode] ?? v.management_mode}`,
@@ -293,7 +295,7 @@ async function vehiclePage(c: C) {
       ...(!home.fleet_supplier ? [{ kind: 'finance_party_permission', title: 'Lender or lessor permission', hint: 'If your vehicle is financed or leased: their written permission.', done: false },
         { kind: 'owner_insurance_proof', title: UPLOAD_TEXT.owner_insurance_proof!.title, hint: UPLOAD_TEXT.owner_insurance_proof!.hint, done: false }] : [])] : null,
     estimate: v.checklist && v.status === 'onboarding' && !track && v.estimate_cents !== null && !home.fleet_supplier ? VEHICLE.estimate(money(v.estimate_cents)) : null,
-    listing: listable ? (v.listing_path ? VEHICLE.listingOn : VEHICLE.listingNew) : null,
+    listing: listable && !current?.open ? (v.listing_path ? VEHICLE.listingOn : VEHICLE.listingNew) : null,
     months: live.key !== 'onboarding' ? monthsView(view.months) : null,
     coming: upcoming(bookings, new Date(), 5).map((b) => comingView(b, b.booking_number ?? 'Unavailable', true)),
     handoffs: ho.length ? ho.map((h) => ({ title: `${h.kind === 'pickup_from_owner' ? 'Pickup from owner' : 'Return to owner'} ${when(h.at)}${h.odometer_km != null ? ` · ${h.odometer_km.toLocaleString('en-CA')} km` : ''}${h.recorded_by_name ? ` · by ${h.recorded_by_name}` : ''}`, notes: h.notes, photos: h.photos.length })) : null,
@@ -440,14 +442,19 @@ export const OWNER_CARS_H: AreaHandlers<keyof typeof OWNER_CARS> = {
     return (await import('@/server/actions/owner')).bookOwnCar(body.vehicle_id, inst(body.pickup), inst(body.ret), body.note, body.who, body.who === 'other' ? body.driver : undefined, body.ack);
   },
   'owner.appAnswer': async ({ params, body }) => (await import('@/server/actions/applications')).answerApplication(params.id!, body.reply),
-  'owner.vinPreview': async ({ body }) => (await import('@/server/actions/onboarding')).vinListPreview(body.owner_id, body.vins),
-  'owner.vinCreate': async ({ body }) => (await import('@/server/actions/onboarding')).vinListCreate(body.owner_id, body.rows as never, ['/owner/vehicles', '/owner']),
   'apply.start': applyStart,
   'apply.save': async ({ body }) => (await import('@/server/actions/apply')).saveApplyDraft(body.state as never),
   'apply.vin': async ({ body }) => (await import('@/server/actions/apply')).lookupVin(body.vin),
+  'apply.calc': async () => ok(await rpc('owner_calc_data', {}).catch(() => null)),
   'apply.models': async ({ body }) => (await import('@/server/actions/vin')).vinModels(body.make, body.year),
   'apply.methods': async ({ body }) => (await import('@/server/actions/apply')).methodOptions(body.held_by, body.title_status, body.mode),
   'apply.submit': async ({ body }) => (await import('@/server/actions/apply')).submitApplication(body.state as never, body.password, body.turnstile ?? null),
   'apply.link': async ({ body }) => (await import('@/server/actions/apply')).emailResumeLink(body.email),
-  'apply.landing': landing
+  'apply.landing': landing,
+  'vin.read': async (c) => {
+    const { readVinPhoto, vinClientKey, VIN_PHOTO_RE } = await import('@/server/vin/read-photo');
+    if (!VIN_PHOTO_RE.test(c.body.image)) return fail('invalid', 'Send a JPEG or PNG photo under 3 MB.', 400);
+    const r = await readVinPhoto(c.body.image, c.user?.id ?? null, await vinClientKey((n) => c.req.headers.get(n)));
+    return r.ok ? ok(r.vins) : fail(r.reason, r.message, 422);
+  }
 };

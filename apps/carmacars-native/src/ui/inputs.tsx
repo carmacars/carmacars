@@ -3,10 +3,11 @@ import { Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Svg, { Path } from 'react-native-svg';
 import ViewShot from 'react-native-view-shot';
+import * as Haptics from 'expo-haptics';
 import { color, radius, space, TOUCH, type } from '@/theme';
 import { Button, Small } from '@/ui/kit';
 
-// The phone's own date and time pickers, and a signature box drawn with a finger.
+// The phone's own date and time pickers, a slider (the site's range input) and a signature box drawn with a finger.
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -82,3 +83,40 @@ const s = StyleSheet.create({
   pad: { borderWidth: 1.5, borderColor: color.ink, borderRadius: radius.md, borderStyle: 'dashed', overflow: 'hidden' },
   hint: { position: 'absolute', alignSelf: 'center', top: '42%', color: color.muted, fontSize: 16 }
 });
+
+/** A slider (the site's <input type="range">): drag or tap the track; a screen reader moves it a step at a time. */
+export function Range({ label, value, min, max, step = 1, onChange, valueText, hint, testID }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; valueText: string; hint?: string; testID?: string }) {
+  const w = useRef(1);
+  const x0 = useRef(0);
+  const live = useRef({ value, onChange });
+  live.current = { value, onChange };
+  const to = (x: number) => {
+    const v = Math.min(max, Math.max(min, min + Math.round(((Math.min(Math.max(x, 0), w.current) / w.current) * (max - min)) / step) * step));
+    if (v !== live.current.value) { live.current.onChange(v); void Haptics.selectionAsync().catch(() => undefined); }
+  };
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: (e) => { x0.current = e.nativeEvent.locationX; to(x0.current); },
+    onPanResponderMove: (_, g) => to(x0.current + g.dx)
+  })).current;
+  const pct = `${((value - min) / (max - min)) * 100}%` as const;
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text style={[type.label, { flex: 1 }]}>{label}</Text>
+        <Text style={[type.h3, { fontVariant: ['tabular-nums'] }]} testID={testID ? `${testID}-out` : undefined}>{valueText}</Text>
+      </View>
+      <View {...pan.panHandlers} onLayout={(e) => { w.current = Math.max(1, e.nativeEvent.layout.width); }} testID={testID}
+        accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min, max, now: value, text: valueText }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => onChange(Math.min(max, Math.max(min, value + (e.nativeEvent.actionName === 'increment' ? step : -step))))}
+        style={{ height: TOUCH, justifyContent: 'center' }}>
+        <View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: color.track }}>
+          <View style={{ width: pct, height: 6, borderRadius: 3, backgroundColor: color.red }} />
+        </View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: pct, marginLeft: -12, width: 24, height: 24, borderRadius: 12, backgroundColor: color.white, borderWidth: 2, borderColor: color.red }} />
+      </View>
+      {hint ? <Small>{hint}</Small> : null}
+    </View>
+  );
+}

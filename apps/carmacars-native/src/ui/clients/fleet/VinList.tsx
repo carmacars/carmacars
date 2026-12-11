@@ -1,9 +1,12 @@
 // Mirrors web/src/features/onboarding/VinList.tsx: add cars from a list of VINs (r34, 0824).
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import { useAct } from '../act';
 import { color, space, type } from '@/theme';
 import { Button, Card, Field, H2, Notice } from '@/ui/kit';
+import { VinScan } from '@/ui/vin-scan';
 import type { ClientComp } from '../types';
 import { VIN_LIST_MAX, parseVinList } from './web';
 import { Small, Select } from './parts';
@@ -45,6 +48,15 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
     setPending(false);
     if (r.ok && r.data) { setMade(r.data); setRows(r.data.rows); ctx.reload(); } else setErr(r.message ?? 'That did not work.');
   };
+  // REQ-194: a VIN scanned or read from a photo is added as a new line
+  const addVin = (vin: string) => { setText((t) => (t.split(/[\s,;]+/).includes(vin) ? t : `${t.trim() ? `${t.replace(/\s+$/, '')}\n` : ''}${vin}`)); setRows(null); setMade(null); };
+  const fromFile = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'text/plain'], copyToCacheDirectory: true }).catch(() => null);
+    const f = r && !r.canceled ? r.assets[0] : null;
+    if (!f) return;
+    if ((f.size ?? 0) > 512_000) { setErr('The file must be under 500 KB.'); return; }
+    try { setText(await new File(f.uri).text()); setRows(null); setMade(null); setErr(''); } catch { setErr('The file could not be read. Try again.'); }
+  };
   const set = (vin: string, k: K, v: string) => setRows((rs) => (rs ?? []).map((x) => (x.vin === vin ? { ...x, [k]: v } : x)));
   const why = lenderMissing ? 'Enter the lender first' : fleetMissing ? 'Give each car its tier first' : kmMissing ? 'Enter the odometer and next oil change of each car first' : good.length === 0 ? 'Add at least one good VIN first' : null;
   return (
@@ -52,6 +64,10 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
       <H2>Add cars from a list of VINs</H2>
       <Small>Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</Small>
       <Field label="VINs" multiline value={text} onChangeText={(t) => { setText(t); setRows(null); setMade(null); }} placeholder={'1HGCM82633A004352\n2T1BURHE0JC000000'} autoCapitalize="characters" autoCorrect={false} testID="vin-list-text" />
+      <Text style={[type.label, { marginBottom: space.xs }]}>Or scan a VIN</Text>
+      <VinScan prefix="vin-list-scan" onVin={addVin} />
+      <Text style={[type.label, { marginBottom: space.xs }]}>Or a file (CSV or text)</Text>
+      <Button label="Choose a file" variant="outline" onPress={() => void fromFile()} testID="vin-list-file" style={{ alignSelf: 'flex-start', minHeight: 40, marginBottom: space.md }} />
       <Button label={pending && !rows ? 'Reading the VINs' : 'Preview'} variant="outline" busy={pending && !rows} disabled={!text.trim()} onPress={() => void preview()} testID="vin-list-preview" />
       {!text.trim() ? <Small>Type the message first</Small> : null}
       {extra > 0 ? <Small>Only the first {VIN_LIST_MAX} are read; {extra} more were left for the next list.</Small> : null}
