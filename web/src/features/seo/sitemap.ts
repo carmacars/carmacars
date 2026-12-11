@@ -7,6 +7,7 @@ import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
 import { noteSitemapRows } from '@/server/notes';
+import { SITEMAP_FOCUS, unlistedVehicleFile } from '../../lib/edge/scraper-guard.ts';
 import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
 import { PARTNER_PLACES_PER_FILE, partnerFileCount, partnerFileUrls } from '@/features/partner-pages/content';
@@ -215,14 +216,11 @@ export const scopedShape = (sh: Shape): Shape => ({ base: sh.base, tiers: 0, tre
 // crawls 4,000 to 10,000 of our pages a day, so listing the place and colour files and the for-sale and search term trees
 // (about 450,000 files) spread that thin, and those files were the database's heaviest reads. The pages stay live,
 // linked and open to crawlers (robots.txt follows the search scope, not this).
-export const SITEMAP_FOCUS = true;
 const shape = async () => {
   const sh = await (memo('vehicle_sitemap_shape', () => rpc('vehicle_sitemap_shape', {}, SR)) as Promise<Shape>);
   return SITEMAP_FOCUS || (await coreScope()) ? scopedShape(sh) : sh;
 };
-/** REQ-851: a vehicle sitemap file the focused index no longer lists (a place and colour file, the for-sale or a search
- *  term tree): 404 before any database read, so Google drops it. */
-export const unlistedVehicleFile = (file: string) => SITEMAP_FOCUS && /^(buy-|t-|tiers-)/.test(file);
+
 export function numberFiles(sh: Shape, offset: number, limit: number): VIndex {
   const nb = sh.base.length;
   const per = nb + (sh.tiers ?? 0);

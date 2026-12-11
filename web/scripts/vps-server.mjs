@@ -39,7 +39,7 @@ import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
 import { EDGE_HEADER, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
-import { checkPage, deletedPlace, fromEngine, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
+import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
@@ -83,7 +83,7 @@ async function waitReady() {
 }
 
 // ------------------------------------------------------------------ what the tick learns (the Worker keeps these in KV or D1)
-const flags = { searchCore: false, cpuGuard: false, placeMarket: 0, vpageMinYear: 0, liveTerms: null };
+const flags = { searchCore: false, cpuGuard: false, placeMarket: 0, vpageMinYear: 0, liveTerms: null, placeNames: null };
 // REQ-858: the live place terms (the stored place sitemap list, one small read per full tick), so a removed place page
 // moves to the same term's country or province page; until it is read, removed pages keep their 410
 async function readLiveTerms() {
@@ -91,7 +91,7 @@ async function readLiveTerms() {
   if (!url || !key) return;
   try {
     const r = await fetch(`${String(url).replace(/\/$/, '')}/rest/v1/rpc/sitemap_read`, { method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ p_name: 'place_sitemap_files' }), signal: AbortSignal.timeout(5000) });
-    if (r.ok) { const t = liveTermKeys(await r.json()); if (t) flags.liveTerms = t; }
+    if (r.ok) { const j = await r.json(); const t = liveTermKeys(j), n = listedPlaceNames(j); if (t) flags.liveTerms = t; if (n) flags.placeNames = n; }
   } catch { /* keep the last list */ }
 }
 
@@ -364,6 +364,13 @@ async function handle(req, res) {
     return sendWeb(res, checkPage(secHeaders()));
   }
   // REQ-561: a sitemap file kept by this process within SITEMAP_TTL_S answers from the copy, with no database call
+  // REQ-851, BR-488: a sitemap file the index no longer lists answers 404 at once, never a turn at the gate
+  if ((method === 'GET' || method === 'HEAD') && unlistedSitemap(pathname, flags.placeNames)) {
+    req.resume();
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', ...secHeaders() });
+    res.end(method === 'HEAD' ? undefined : 'Not found');
+    return;
+  }
   const smKey = sitemaps && (method === 'GET' || method === 'HEAD') && keptSitemap(pathname) ? `${host}${pathname}` : null;
   if (smKey) {
     const c = await sitemaps.get(smKey);

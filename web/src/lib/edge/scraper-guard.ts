@@ -254,6 +254,26 @@ export function removedPageTarget(pathname: string, liveTerms: Set<string> | nul
 export function movedTo(location: string, headers: Record<string, string> = {}): Response {
   return new Response(null, { status: 301, headers: { location, 'cache-control': 'public, max-age=86400', ...headers } });
 }
+// ------------------------------------------------------------------ sitemap focus (REQ-851)
+// The sitemaps list the renting tree's level files only (src/features/seo/sitemap.ts). A vehicle sitemap file the focused
+// index no longer lists (a place and colour file, the for-sale or a search term tree) answers 404 before any database
+// read or a turn at the sitemap gate, so Google drops it; so does a place sitemap file the stored list does not name
+// (a merged term, a range past the last place: BR-488, crawlers got 503 "Busy" on those while the gate was full).
+export const SITEMAP_FOCUS = true;
+export const unlistedVehicleFile = (file: string) => SITEMAP_FOCUS && /^(buy-|t-|tiers-)/.test(file);
+/** The names of the listed place sitemap files ("bodyshop.car-inspection.1") from the stored list, or null. */
+export function listedPlaceNames(files: unknown): Set<string> | null {
+  if (!Array.isArray(files) || !files.length) return null;
+  const out = new Set((files as Array<{ file?: unknown }>).map((f) => f?.file).filter((f): f is string => typeof f === 'string'));
+  return out.size ? out : null;
+}
+/** True when a sitemap file address is one the index no longer lists (answer 404 at once). */
+export function unlistedSitemap(pathname: string, placeNames: Set<string> | null): boolean {
+  const v = /^\/sitemap-vehicles-([a-z0-9-]{1,120})\.xml$/.exec(pathname);
+  if (v) return unlistedVehicleFile(v[1]!);
+  const p = /^\/sitemap-places-([a-z0-9.-]{1,160})\.xml$/.exec(pathname);
+  return !!p && !!placeNames && !placeNames.has(p[1]!);
+}
 export const BUSY_TRIP = 5;
 export const BUSY_WINDOW_MS = 60_000;
 

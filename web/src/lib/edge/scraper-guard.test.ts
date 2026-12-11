@@ -199,3 +199,13 @@ test('REQ-858: a removed page moves in one hop to its closest live page, never t
   assert.equal(r.status, 301);
   assert.equal(r.headers.get('location'), '/cars/honda/civic');
 });
+
+import { listedPlaceNames, unlistedSitemap } from './scraper-guard.ts';
+test('REQ-851: sitemap files the focused index does not list answer 404 before the gate', () => {
+  const names = listedPlaceNames([{ file: 'bodyshop.collision-repair.1' }, { file: 'rental.car-rental.1' }]);
+  for (const p of ['/sitemap-vehicles-tiers-99.xml', '/sitemap-vehicles-buy-tiers-44892.xml', '/sitemap-vehicles-t-used-cars-toyota-years.xml',
+    '/sitemap-places-bodyshop.collision-centre.9.xml', '/sitemap-places-bodyshop.collision-repair.4.xml']) assert.ok(unlistedSitemap(p, names), p);
+  for (const p of ['/sitemap-vehicles-makes.xml', '/sitemap-vehicles-toyota-years.xml', '/sitemap-places-bodyshop.collision-repair.1.xml', '/sitemap.xml', '/sitemap-priority-1.xml']) assert.equal(unlistedSitemap(p, names), false, p);
+  // before the list is read, place files go to the app (it checks them itself)
+  assert.equal(unlistedSitemap('/sitemap-places-bodyshop.collision-centre.9.xml', null), false);
+});
