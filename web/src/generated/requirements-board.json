@@ -8065,7 +8065,7 @@
   "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
   "status": "done",
   "asked": "Dec 11 2026",
-  "done_when": "the insurance test refuses every email to a never-email insurer, suppresses a queued one, records a payment on a draft with no email, and sends a receipt only when asked.",
+  "done_when": "the insurance test refuses every email to a never-email insurer, suppresses a receipt, an automatic insurer email and mail to an adjuster nobody pressed Send for, records a payment on a draft with no email, and still queues an invoice a person sent.",
   "reason": "",
   "test": "supabase/tests/99_r50i_insurance_replacements.sql"
  },
