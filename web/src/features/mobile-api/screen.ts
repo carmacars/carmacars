@@ -17,5 +17,8 @@ export interface ScreenDoc {
   /** 200 drawn; 307 see redirect; 404 no such page or not allowed; 413 too long. */
   status: number;
   redirect?: string;
+  /** The page inside its portal's frame; the page itself is the <cc-page> element. */
   nodes: SNode[];
+  /** The frame's menu (the website's side rail: the role's pages, its counts, the portal switch). */
+  menu?: SNode[];
 }

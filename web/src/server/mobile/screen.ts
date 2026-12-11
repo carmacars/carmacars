@@ -3,7 +3,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from '@/lib/env';
 import { Fragment, Suspense, isValidElement, type ReactNode } from 'react';
 import type { ScreenDoc, SNode } from '@/features/mobile-api/screen';
-import { SCREEN_PAGES } from './screen-pages';
+import { createElement } from 'react';
+import { SCREEN_LAYOUTS, SCREEN_PAGES } from './screen-pages';
+import { withScreenPath } from './context';
 
 // REQ-842: a portal page of the website as a native screen, with no second copy of the page. The page's own server
 // component runs here, as the app's signed-in person (the mobile call's token, src/server/mobile/context.ts), so it makes
@@ -161,6 +163,18 @@ function merge(ns: SNode[]): SNode[] {
   return out;
 }
 
+/** Removes the first node that matches from a tree and returns it. */
+function takeOut(ns: SNode[], hit: (n: SNode) => boolean): Extract<SNode, { t: 'el' }> | null {
+  for (let i = 0; i < ns.length; i++) {
+    const n = ns[i]!;
+    if (hit(n) && n.t === 'el') { ns.splice(i, 1); return n; }
+    const kids = n.t === 'text' ? undefined : n.kids;
+    const got = kids ? takeOut(kids, hit) : null;
+    if (got) return got;
+  }
+  return null;
+}
+
 /** The digest Next puts on redirect() and notFound(). */
 function nextSignal(e: unknown): { redirect?: string; status?: number } | null {
   const d = (e as { digest?: unknown } | null)?.digest;
@@ -208,9 +222,16 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   const meta = (mod as { metadata?: { title?: unknown } }).metadata;
   const title = typeof meta?.title === 'string' ? meta.title.replace(/\s*[|·-]\s*CarmaCars.*$/, '') : typeof (meta?.title as { absolute?: unknown })?.absolute === 'string' ? String((meta!.title as { absolute: string }).absolute) : '';
   const Page = mod.default as (p: { params: Promise<Record<string, string | string[]>>; searchParams: Promise<typeof sp> }) => ReactNode | Promise<ReactNode>;
+  const params = Promise.resolve(m.params);
+  // the page inside its portal's frames (layout.tsx), as the site sends it: the frame's gates, cards and menu come too.
+  // The page sits in a <cc-page> element; the frame's menu rail (.ad__rail) is taken out as the screen's menu.
+  const frames = Object.keys(SCREEN_LAYOUTS).filter((k) => m.key === k || m.key.startsWith(k + '/')).sort((a, b) => b.length - a.length);
+  let el: ReactNode = createElement('cc-page', null, Page({ params, searchParams: Promise.resolve(sp) }) as ReactNode);
+  for (const k of frames) el = createElement((await SCREEN_LAYOUTS[k]!()).default as (p: { params: typeof params; children?: ReactNode }) => ReactNode, { params }, el);
   try {
-    const nodes = await walk(Page({ params: Promise.resolve(m.params), searchParams: Promise.resolve(sp) }));
-    return { path: path + u.search, title, status: 200, nodes };
+    const all = await withScreenPath(path + u.search, () => walk(el));
+    const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)ad__rail(\s|$)/.test(n.a.className));
+    return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
   } catch (e) {
     const sig = nextSignal(e);
     if (sig?.redirect) return { path, title, status: 307, redirect: sig.redirect, nodes: [] };
