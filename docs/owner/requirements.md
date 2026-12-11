@@ -7613,3 +7613,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
 - Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
 - Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.
+
+### REQ-846 Design tips from the UI/UX reel (Dec 10 2026)
+- Status: done
+- Asked: Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, "10 design tips for better UI/UX"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as "apply the idea", as with earlier reels.
+- Owner: shared kit, web/src/portable/motion (build-once rule)
+- Rule: pulse to confirm, icon crossfade, rubber band, 44px targets and the car photo expand already exist (feedback.css, design.css, motion-kit.css). Added: .mo-reveal (clip wipe when new content appears, motion-allowed only) and a blur behind every modal dialog (off under Pause animations). Used in the Change protection dialog.
+- Proof: web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md
+- Done when: the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.
+- Test: none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)

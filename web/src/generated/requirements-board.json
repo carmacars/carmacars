@@ -7898,5 +7898,15 @@
   "done_when": "PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.",
   "reason": "",
   "test": ""
+ },
+ {
+  "id": "REQ-846",
+  "title": "Design tips from the UI/UX reel (Dec 10 2026)",
+  "area": "REQ-842 One notification pill replaces every toast (Dec 7 2026)",
+  "status": "done",
+  "asked": "Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, \"10 design tips for better UI/UX\"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as \"apply the idea\", as with earlier reels.",
+  "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
+  "reason": "",
+  "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
  }
 ]
