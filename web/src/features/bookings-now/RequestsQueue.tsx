@@ -19,7 +19,7 @@ import type { Cards } from './cards';
 // first, with the expiry), and the expired ones. Each row: the car with its photo, the dates, the price, the renter with
 // Call and Text, the licence, who is answering it, and one clear action. The claim rules of 0177 hold: a request someone
 // else is answering opens read-only, and Sales waits until it opens to them.
-export type Req = { id: string; /** REQ-986 (6414) */ renter_id?: string; booking_number: string; status: string; state: string; vehicle: string; renter: string; returning: boolean; pickup_at: string; return_at: string; days: number;
+export type Req = { id: string; /** REQ-993 (6414) */ renter_id?: string; booking_number: string; status: string; state: string; vehicle: string; renter: string; returning: boolean; pickup_at: string; return_at: string; days: number;
   total_cents: number; waiting_minutes: number; offer_expires_at: string | null; flags: string[]; drivers?: string[]; assigned?: string | null;
   claim?: ClaimInfo | null; sales_opens_at?: string | null; sales_waits?: boolean;
   /** 5130: an enquiry on a sample car (a lead, not a booking): its contact and the real cars to offer instead */

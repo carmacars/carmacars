@@ -1,4 +1,4 @@
--- 6414 (REQ-986, Abbas Dec 11): "When looking at a request or offer or a lead, it should be very easy to open up the renter profile so you can
+-- 6414 (REQ-993, Abbas Dec 11): "When looking at a request or offer or a lead, it should be very easy to open up the renter profile so you can
 -- see all previous interactions with that person." Every staff role opens it from a request, an offer or a lead, so Sales may read the renter
 -- record like customer service does, by the link on their own requests, offers and leads: the same window rule applies (app.renter_view refuses a
 -- renter outside it), and Sales still has no search for renters and cannot open one with a reason.

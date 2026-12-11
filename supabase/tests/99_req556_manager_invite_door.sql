@@ -196,7 +196,7 @@ select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year',
 select test.eq('manual car: the same plate twice is one car', (select count(*)::integer from vehicles where plate = 'ZZZ111'), 1);
 select test.ok('manual car: never on the public list', not exists (select 1 from vehicles where plate = 'ZZZ111' and status = 'available'));
 
--- 6414 (REQ-986): Sales opens the renter profile of a person on their own requests and leads, but still cannot search renters
+-- 6414 (REQ-993): Sales opens the renter profile of a person on their own requests and leads, but still cannot search renters
 select test.mk_user('pr6414_sales', 'va', 'sales');
 select test.mk_renter('pr6414_r');
 select test.ok('renter profile: Sales reads a renter in their window', (public.door(test.id('pr6414_sales'), null, 'va_read', 'renter', jsonb_build_object('id', test.id('renter:pr6414_r'))) ->> 'id') is not null);

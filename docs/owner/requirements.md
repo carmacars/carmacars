@@ -8380,11 +8380,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 
-## REQ-986 Open the renter profile from a request, offer or lead (Dec 11 2026)
+## REQ-993 Open the renter profile from a request, offer or lead (Dec 11 2026)
 - Status: done
-- Proof: supabase/migrations/6414_req986_renter_profile_for_sales.sql (Sales may read a renter in their window; the requests list carries renter_id), web/src/features/bookings-now/parts.tsx and RequestsQueue.tsx (Renter profile link on a request or offer row), BookingPage.tsx (Renter profile button), OfferComposer.tsx (link under the chosen renter), sales-leads/pages.tsx (the lead's Renter record link now also for Sales), app: app/sales/offer.tsx and app/sales/lead/[id].tsx
+- Proof: supabase/migrations/6414_req993_renter_profile_for_sales.sql (Sales may read a renter in their window; the requests list carries renter_id), web/src/features/bookings-now/parts.tsx and RequestsQueue.tsx (Renter profile link on a request or offer row), BookingPage.tsx (Renter profile button), OfferComposer.tsx (link under the chosen renter), sales-leads/pages.tsx (the lead's Renter record link now also for Sales), app: app/sales/offer.tsx and app/sales/lead/[id].tsx
 - Test: supabase/tests/99_req556_manager_invite_door.sql (6414 block)
 - Asked: Dec 11 2026 21:26 UTC
 - Owner: "When looking at a request or offer or a lead, it should be very easy to open up the renter profile so you can see all previous interactions with that person. And" (the message was cut off; more may follow)
-- Rule: owned by Group 1 Sales rules. REQ number provisional until the release thread confirms.
+- Rule: owned by Group 1 Sales rules.
 - Done when: every request, offer and lead screen of Admin and every staff role has a one-tap link to the renter profile with all past bookings, calls, texts, chats, emails and payments, on web and in the app.
