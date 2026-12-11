@@ -7648,6 +7648,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
 
+## REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
+- Status: built
+- Proof: .github/train-base, .github/workflows/ci.yml (both train steps read it), scripts/train-precheck.sh, web/scripts/verify-live.mjs (sitemap_slow retries once)
+- Test: scripts/train-precheck.sh
+- Asked: Dec 11 2026 15:01 UTC
+- Owner: "CarmaCars had a bunch of errors and failed deploys"
+- Rule: one file names the train base, so a merge cannot drop it; the release owner runs scripts/train-precheck.sh before every dispatch (budget, vendor names, board, marker, base); the live self-check retries a slow sitemap once with a fresh cache key and still fails when it is slow twice.
+- Done when: a train runs full CI with no base, budget, board or cold-sitemap failure that the precheck or retry would have caught.
+
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
 - Status: built
 - Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
