@@ -36,7 +36,8 @@ export default function Rewards() {
   if (!w.enabled || !w.renter) return (
     <Screen testID="account-rewards"><Stack.Screen options={{ title: 'Rewards' }} /><Head title="Rewards" purpose="Points on every rental." />
       <Section><Text style={type.body}>{w.enabled ? 'Rewards start with your first booking request.' : 'Rewards are paused right now.'}</Text></Section></Screen>);
-  const l = w.ladder ?? null;
+  // REQ-852 (6320): a complete profile with a verified ID holds Gold; older servers leave these out
+  const l = (w.ladder ?? null) as (NonNullable<typeof w.ladder> & { profile_complete?: boolean; profile_tier?: boolean; profile_tier_name?: string }) | null;
   const lv = l ? ladderView(l) : null;
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-rewards">
@@ -51,7 +52,12 @@ export default function Rewards() {
           <TierUpOnce rank={tierRank(l)} name={lv.current?.name ?? 'Member'} />
           <Text style={[type.eyebrow, { color: color.red }]}>Your tier</Text>
           <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.xs }]}>{lv.current?.name ?? 'Member'}</Text>
-          <Small>{num(l.points_12m)} points earned in the last 12 months. Using points never lowers your tier.</Small>
+          <Small>{l.profile_tier
+            ? `${lv.current?.name ?? 'Gold'} is yours because your profile is complete and your ID is verified. ${num(l.points_12m)} points earned in the last 12 months.`
+            : `${num(l.points_12m)} points earned in the last 12 months. Using points never lowers your tier.`}</Small>
+          {l.profile_complete === false ? (
+            <View style={{ marginTop: space.sm }} testID="rewards-profile-prompt"><Say tone="ok">{`Get ${l.profile_tier_name ?? 'Gold'} and Instant Book now. Complete your profile and upload your ID. Once we verify it you are ${l.profile_tier_name ?? 'Gold'} and can book a car at once.`}</Say>
+              <Button variant="outline" label="Complete my profile" onPress={() => open('/account/profile')} testID="rewards-profile-link" /></View>) : null}
           <Progress value={lv.progress} label={lv.line} complete={!lv.next} />
           {lv.perks.length > 0 ? <View testID="rewards-perks" accessibilityLabel="Your perks" style={{ gap: space.sm, marginTop: space.sm }}>{lv.perks.map((k) => (
             <View key={k.code} style={{ flexDirection: 'row', gap: space.sm }}>
@@ -111,7 +117,7 @@ export default function Rewards() {
 
       {lv && l ? (
         <Section title="Tiers" testID="rewards-ladder" delay={200}>
-          <Small style={{ marginBottom: space.sm }}>By points earned in the last 12 months. Each tier keeps the perks of the ones before it.</Small>
+          <Small style={{ marginBottom: space.sm }}>By points earned in the last 12 months. A complete profile with a verified ID also gets you Gold. Each tier keeps the perks of the ones before it.</Small>
           {lv.states.map(({ tier, state }, i) => (
             <View key={tier.code} style={{ flexDirection: 'row', gap: space.md }} accessibilityLabel={`${tier.name}: ${state === 'done' ? 'reached' : state === 'now' ? 'next' : 'later'}`}>
               <View style={{ alignItems: 'center' }}>
