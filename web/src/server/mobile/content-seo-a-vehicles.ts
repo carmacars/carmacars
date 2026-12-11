@@ -9,7 +9,7 @@ import { costTable, INVENTORY, requestHref, similarLine, specRows, SPECS_NONE, y
 import { cityKm, cityLead, type City } from '@/features/vehicles/deep';
 import { EPA_NOTE, modelData, yearData } from '@/features/vehicles/views';
 import { kindOf, matrixData, matrixPage } from '@/features/vehicles/year-place';
-import { complaintTop, termRedirect, termTree, twinData, twinPage } from '@/features/vehicles/twin';
+import { BUY, complaintTop, termRedirect, termTree, twinData, twinPage } from '@/features/vehicles/twin';
 import type { PageTree } from '@/features/vehicles/full-depth';
 import { rpc } from '@/lib/db/repo';
 import { money } from '@/lib/format';
@@ -24,6 +24,7 @@ import { board, business, carCard, faqBlock, kitCards, reviews, services } from 
 // (features/vehicles/views.tsx modelData and yearData, year-place.tsx matrixData, twin.tsx twinData).
 
 type Built = Omit<PageDoc, 'page'> | null;
+const SALE: PageTree = { base: '/buy', term: null };
 type Faq = Array<{ question: string; answer: string }>;
 const crumb = (trail: Trail) => (trail.length > 2 ? trail[trail.length - 2]![0] : undefined);
 const doc = (o: { trail: Trail; h1: string; lead: string; facts: Array<[string, string]> }, blocks: PageBlock[]): Built =>
@@ -59,7 +60,12 @@ async function questions(items: Faq, title: string): Promise<PageBlock[]> {
   return [...faqBlock(items, title), ...biz, ...sv];
 }
 
-export async function vehiclePage(base: 'cars' | 't', seg: string[]): Promise<Built> {
+export async function vehiclePage(base: 'cars' | 't' | 'buy', seg: string[]): Promise<Built> {
+  // /buy (app/buy/[[...seg]]): the year in a place from 4 segments, else the for-sale twin
+  if (base === 'buy') {
+    if (seg.length >= 4) return matrix(await matrixPage(SALE, seg[0]!, seg[1]!, seg[2]!, seg.slice(3)), SALE);
+    return twin(await twinPage(BUY, seg));
+  }
   if (base === 'cars') {
     const [make, model, year, ...below] = seg;
     if (seg.length === 2) return model1(await modelPage(make!, model!));

@@ -29,5 +29,7 @@ export async function seoPageB(full: string): Promise<PageDoc | null> {
     const parts = await (await import('@/features/vehicles/sale-hub')).saleHubParts([m[1]!, m[2]!]);
     if (parts) return (await import('./seo-b/hub')).hubPage('sale', parts.term, parts.place);
   }
+  // the for-sale twin of a vehicle page and the year in a place (app/buy/[[...seg]]): group A builds them
+  if (/^\/buy(\/[a-z0-9-]+){1,6}$/.test(path)) return (await import('./content-seo-a')).buyVehiclePage(path);
   return null;
 }

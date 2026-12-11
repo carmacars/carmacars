@@ -33,16 +33,26 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const head = (trail: Trail) => (trail.length > 2 ? trail[trail.length - 2]![0] : undefined);
 
 export async function seoPageA(path: string, hops = 0): Promise<PageDoc | null> {
+  return caught(path, hops, () => build(path.split('/').filter(Boolean)));
+}
+/** /buy below a make (app/buy/[[...seg]]): content-seo-b.ts sends here the /buy paths that are not sale hubs. */
+export async function buyVehiclePage(path: string, hops = 0): Promise<PageDoc | null> {
+  const seg = path.split('/').filter(Boolean).slice(1);
+  if (!seg.length || !seg.every((s) => s.length <= 80)) return null;
+  return caught(path, hops, async () => (await import('./content-seo-a-vehicles')).vehiclePage('buy', seg));
+}
+/** A page built as the website builds it, with its 404 as null and its 301 as the page it moved to. */
+async function caught(path: string, hops: number, run: () => Promise<Built>): Promise<PageDoc | null> {
   let built: Built;
   try {
-    built = await build(path.split('/').filter(Boolean));
+    built = await run();
   } catch (e) {
     const t = thrown(e);
     if (t === 'not_found') return null;
     if (!t) throw e;
     // a 301: the page it moved to, when the app builds that one too; else the way to it
     const to = t.redirect.replace(/^https?:\/\/[^/]+/, '').split(/[?#]/)[0]!.replace(/\/+$/, '') || '/';
-    const next = hops < 3 ? await seoPageA(to, hops + 1) : null;
+    const next = hops < 3 ? await (to.startsWith('/buy/') ? buyVehiclePage(to, hops + 1) : seoPageA(to, hops + 1)) : null;
     return next ?? { page: path.slice(1), title: 'CarmaCars', h1: 'This page moved', blocks: [{ t: 'cta', label: 'Open it', to: t.redirect }] };
   }
   return built ? { page: path.slice(1), ...built } : null;

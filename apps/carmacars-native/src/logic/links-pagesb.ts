@@ -12,7 +12,9 @@ const PATHS: RegExp[] = [
   /^\/partners\/(body-shops|tow-trucks)$/, /^\/partners\/rental-companies$/, /^\/partners\/rental-companies\/apply$/,
   new RegExp(`^/partners/rental-companies/${S}(/${S})?$`),
   new RegExp(`^/careers/(?!book$|interview$|sales-yes$)${S}(/apply)?$`),
-  /^\/place-data$/, /^\/gift-cards$/, /^\/buy$/
+  /^\/place-data$/, /^\/gift-cards$/,
+  // /buy at every depth: the makes, the sale hubs, the for-sale twins and the year in a place (app/buy/[[...seg]])
+  new RegExp(`^/buy(/${S}){0,6}$`)
 ];
 
 export function pagesbTarget(path: string, full: string, hash: string): string | null {
