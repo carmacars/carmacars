@@ -19,6 +19,10 @@ module.exports = function withCarmaCars(config) {
     if (app) {
       app.$['android:allowBackup'] = 'false';
       app.$['android:usesCleartextTraffic'] = 'false';
+      // expo-notifications and React Native Firebase messaging both set the alert channel and colour: the app's own win
+      manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
+      const WIN = { 'com.google.firebase.messaging.default_notification_channel_id': 'android:value', 'com.google.firebase.messaging.default_notification_color': 'android:resource', 'com.google.firebase.messaging.default_notification_icon': 'android:resource' };
+      for (const m of app['meta-data'] ?? []) { const w = WIN[m.$['android:name']]; if (w) m.$['tools:replace'] = w; }
     }
     const want = [['android.intent.action.DIAL', 'tel'], ['android.intent.action.SENDTO', 'smsto'], ['android.intent.action.SENDTO', 'mailto']];
     const queries = (manifest.queries ??= [{}]);
