@@ -7711,10 +7711,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: one person is one lead whatever the action, and the notice says sent to all salespeople without names.
 
 ## REQ-866 Salespeople cannot message or offer until they do the call steps (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6400_req866_call_before_contact_and_offer.sql (app.contact_blocked and app.contact_call_guard on lead_contact text/email and phone_reply; claim required in request_answer_guard; Create an offer no longer skips the call rule for a known renter); web LeadActions.tsx, RequestClaim.tsx, apps/carmacars-native LeadActions.tsx and changes.tsx
+- Test: supabase/tests/99_offer_claims.sql (6400 block); supabase/tests/99_req511_sales_walk.sql; web/src/features/offers/claim.test.ts
 - Asked: Dec 7 2026 16:43 UTC
 - Owner: "salespeople aren't able to message or offer or do anything until they do the call stuff that we've discussed, right?"
-- Rule: owned by Group 1 Sales rules.
+- Rule: A Sales person (not an Admin, not customer service or Fleet on a call hold) cannot text or email a lead or a person with an open request until they tried to call, cannot answer a request nobody holds, and cannot send the first offer before one connected call or two calls. A customer who texted first may be answered at once. Confirmed in code Dec 11 and by test.
 - Done when: confirmed in code and by test.
 
 ## REQ-867 Town hall boot after 3 missed in a row, not 2 (Dec 7 2026)
@@ -7732,21 +7734,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a manager sees each staff member under them with contact details.
 
 ## REQ-869 Staff cannot message leads until they have tried to call (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6400_req866_call_before_contact_and_offer.sql (app.contact_blocked and app.contact_call_guard on lead_contact text/email and phone_reply; claim required in request_answer_guard; Create an offer no longer skips the call rule for a known renter); web LeadActions.tsx, RequestClaim.tsx, apps/carmacars-native LeadActions.tsx and changes.tsx
+- Test: supabase/tests/99_offer_claims.sql (6400 block); supabase/tests/99_req511_sales_walk.sql; web/src/features/offers/claim.test.ts
 - Asked: Dec 7 2026 22:41 UTC
 - Owner: "Staff should not be able to message leads until they have attempted to call them"
 - Rule: owned by Group 1 Sales rules.
 - Done when: message and offer actions stay disabled until a call attempt is logged.
 
 ## REQ-870 Staff cannot send an offer without calling and claiming (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6400_req866_call_before_contact_and_offer.sql (app.contact_blocked and app.contact_call_guard on lead_contact text/email and phone_reply; claim required in request_answer_guard; Create an offer no longer skips the call rule for a known renter); web LeadActions.tsx, RequestClaim.tsx, apps/carmacars-native LeadActions.tsx and changes.tsx
+- Test: supabase/tests/99_offer_claims.sql (6400 block); supabase/tests/99_req511_sales_walk.sql; web/src/features/offers/claim.test.ts
 - Asked: Dec 7 2026 22:54 UTC
 - Owner: "Staff can send offer from requests and offers without calling them and claiming them, that’s wrong. U need to be more careful and thorough with ur changes"
 - Rule: owned by Group 1 Sales rules.
 - Done when: offers from requests and offers need a claim and a call.
 
 ## REQ-871 Claim and contact options on requests and leads staff work (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: web RequestClaim.tsx banner says the call first; lead page Text and Email off until a call attempt (call_first); Claim and Release buttons on the request page still to add
+- Test: supabase/tests/99_offer_claims.sql; claim.test.ts
 - Asked: Dec 7 2026 22:59 UTC
 - Owner: "When staff are working on a request or lead, the lead claim and lead contacting options should be there too"
 - Rule: owned by Group 1 Sales rules.

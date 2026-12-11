@@ -101,13 +101,13 @@ def build():
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
-    g.task('The weekly townhall', 'Every Wednesday at 1:00 pm Toronto, 30 minutes, cameras on. The call link is at the top of your menu on every page.')
+    g.task('The weekly townhall', 'Every Wednesday evening at 6:30 pm Toronto, 30 minutes, cameras on. The call link is at the top of your menu on every page.')
     g.steps([
         f'Press {B("Join now")} (from 15 minutes before), then {B("Confirm I am in the call")} on the Townhall page. Or press {B("Check in")}. Either counts you as there.',
         f'Something wild happened this week? {B("Tell yours")} under Craziest story of the week: an Admin picks one for the deck.',
         'Each week\'s recording is listed on the Townhall page.',
     ])
-    g.tip('Two townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
+    g.tip('Three townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
 
     # ---------------------------------------------------------------- 2
     g.chapter('Customer service',

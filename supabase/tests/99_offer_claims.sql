@@ -185,6 +185,15 @@ select test.eq('Sales: they take it like anyone', (test.ocl_claim('ocl_sales', '
 select test.ok('Sales: the takeover of the expired claim is logged', exists (select 1 from booking_events where booking_id = test.oclb('OCL-5') and kind = 'claim_taken_over' and actor_user_id = test.id('ocl_sales')));
 -- 5770 (REQ-583): Sales sends the first offer after a call that connects or two calls
 select test.throws('Sales: no offer before calling the customer', $$select test.ocl_va('ocl_sales', 'send_offer', 'OCL-5')$$, 'Call the customer first%');
+-- 6400 (REQ-866, 869, 870): no text or email before a call attempt, and no answer to a request nobody claimed
+select test.ok('6400: Sales may not text the person with an open request before a call attempt', app.contact_blocked(test.id('ocl_sales'), null, (select renter_id from bookings where id = test.oclb('OCL-5')), null));
+select test.throws('6400: Sales cannot answer a request nobody holds', $$select test.ocl_va('ocl_sales', 'send_offer', 'OCL-8')$$, 'Claim this request first%');
+select test.ok('6400: Admin is not asked', not app.contact_blocked(test.id('ocl_admin'), null, (select renter_id from bookings where id = test.oclb('OCL-5')), null));
+insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ocl Lead', '+14165550188', 'web', 'new', null);
+update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl Lead';
+select test.throws('6400: Sales cannot text a lead before calling', format($$select app.lead_contact(%L, jsonb_build_object('lead', %L, 'channel', 'text'))$$, test.id('ocl_sales'), (select id from leads where name = 'Ocl Lead')), 'Call them first%');
+select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'call'));
+select test.ok('6400: after one call attempt the text is allowed', (select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'text')) is not null));
 select test.sales_called(test.id('ocl_sales'), (select renter_id from bookings where id = test.oclb('OCL-5')));
 select test.eq('Sales: they send the offer', (test.ocl_va('ocl_sales', 'send_offer', 'OCL-5') ->> 'version'), '1');
 select test.eq('Sales: the task is done with the answer', (select status from tasks where booking_id = test.oclb('OCL-5') and task_type = 'request_open_to_sales'), 'done');

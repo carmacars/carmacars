@@ -47,7 +47,7 @@ import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
 import { MarketingSource, type MarketingData } from '@/features/ads/MarketingSource';
-import { ClaimBanner, ClaimGate, RequestClaim } from '@/features/offers/RequestClaim';
+import { ClaimBanner, ClaimGate, RequestClaim, RequestMail } from '@/features/offers/RequestClaim';
 import { BookingConversation } from '@/features/messages/BookingConversation';
 import type { Conversation } from '@/features/messages/email-choices';
 import { MoreActions, NextStepPanel } from '@/features/admin/NextStep';
@@ -454,7 +454,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   : `${b.renter?.legal_name ?? ''}${b.renter?.bookings ? `, ${b.renter.bookings} past bookings` : ', first booking'}`],
                 // 2026-10-28: the renter's phone and email, to call or write to them (customer service and Sales)
                 ...(can.admin ? [] : [['Phone', b.renter?.mobile ? <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId="request-renter-phone">{b.renter.mobile}</ContactButtons> : null],
-                  ['Email', b.renter?.email ? <a className="link" href={`mailto:${b.renter.email}`} data-testid="request-renter-email">{b.renter.email}</a> : null]] as Array<[string, React.ReactNode]>),
+                  ['Email', b.renter?.email ? <RequestMail email={b.renter.email} testId="request-renter-email" /> : null]] as Array<[string, React.ReactNode]>),
                 ['Offer', b.current_offer_version ? `version ${b.current_offer_version}${b.offer_expires_at ? `, open until ${t(b.offer_expires_at)}` : ''}` : 'not sent yet'],
                 ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
                   ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]>
