@@ -211,10 +211,18 @@ type Shape = { base: Array<{ file: string; lastmod: string | null }>; tiers: num
 // R23, Core (crawl scope): only the renting tree's level files (makes, models, years, trims); the place and colour files,
 // the for-sale tree and the search term trees are out of every sitemap. Full: every file, as before.
 export const scopedShape = (sh: Shape): Shape => ({ base: sh.base, tiers: 0, trees: (sh.trees ?? []).filter((t) => t === '') });
+// REQ-848 (Dec 11, sitemap focus): the sitemaps list the renting tree's level files only, whatever the search scope. Google
+// crawls 4,000 to 10,000 of our pages a day, so listing the place and colour files and the for-sale and search term trees
+// (about 450,000 files) spread that thin, and those files were the database's heaviest reads. The pages stay live,
+// linked and open to crawlers (robots.txt follows the search scope, not this).
+export const SITEMAP_FOCUS = true;
 const shape = async () => {
   const sh = await (memo('vehicle_sitemap_shape', () => rpc('vehicle_sitemap_shape', {}, SR)) as Promise<Shape>);
-  return (await coreScope()) ? scopedShape(sh) : sh;
+  return SITEMAP_FOCUS || (await coreScope()) ? scopedShape(sh) : sh;
 };
+/** REQ-848: a vehicle sitemap file the focused index no longer lists (a place and colour file, the for-sale or a search
+ *  term tree): 404 before any database read, so Google drops it. */
+export const unlistedVehicleFile = (file: string) => SITEMAP_FOCUS && /^(buy-|t-|tiers-)/.test(file);
 export function numberFiles(sh: Shape, offset: number, limit: number): VIndex {
   const nb = sh.base.length;
   const per = nb + (sh.tiers ?? 0);
@@ -334,7 +342,7 @@ export function splitFile(file: string, terms: string[]): { prefix: string; base
  *  place and colour file is streamed: its pairs are read up to 600 at a time within one trim (about 8,000
  *  addresses) by keyset (the pair after the last one read), never by offset. */
 export async function vehicleSitemapFile(file: string): Promise<Response> {
-  if (!/^[a-z0-9-]{1,120}$/.test(file)) return NOT_FOUND();
+  if (!/^[a-z0-9-]{1,120}$/.test(file) || unlistedVehicleFile(file)) return NOT_FOUND();
   await loadEpoch();
   const terms = (((await rpc('vehicle_tiers', {}, SR)) as unknown as { terms?: Array<{ slug: string }> } | null)?.terms ?? []).map((t) => t.slug);
   const f = splitFile(file, terms);
