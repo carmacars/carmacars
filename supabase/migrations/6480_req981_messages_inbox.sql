@@ -796,10 +796,62 @@ begin
   perform cron.schedule('carmacars-req981-msg-unanswered', '*/5 * * * *', $q$select app.job_msg_unanswered()$q$);
 end $$;
 
+-- ================================================================ 8b. the staff search box (REQ-983, edit 36)
+-- "global search (booking number, name, plate) always at top": the staff portal's box. Office staff (every function may
+-- open a booking's page) find bookings by number, renter name or plate; customer service, Fleet and Finance also renters
+-- and cars; Sales and customer service the leads (Sales: theirs and the open ones nobody claimed). Field staff find the
+-- bookings of their own jobs. Admins keep their own search (app.admin_search).
+create function public.server_staff_search(p_user uuid, p_q text) returns jsonb
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare
+  q text := btrim(coalesce(p_q, ''));
+  l text;
+  n text;
+  d text;
+  v_office boolean := app.user_va_has(p_user, 'cs', 'finance', 'fleet', 'sales', 'growth');
+  v_wide boolean := app.user_va_has(p_user, 'cs', 'finance', 'fleet');
+  v_leads boolean := app.user_va_has(p_user, 'cs', 'sales');
+  v_cs boolean := app.user_va_has(p_user, 'cs');
+  v_field boolean := app.user_is_field(p_user);
+begin
+  if not (v_office or v_field) then raise exception 'Not permitted' using errcode = '42501'; end if;
+  if length(q) < 2 then return jsonb_build_object('q', q, 'groups', '[]'::jsonb); end if;
+  l := '%' || replace(replace(replace(lower(q), '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  n := upper(regexp_replace(q, '[^A-Za-z0-9]', '', 'g'));
+  d := nullif(regexp_replace(q, '\D', '', 'g'), '');
+  return jsonb_build_object('q', q, 'groups', jsonb_build_array(
+    jsonb_build_object('key', 'bookings', 'label', 'Bookings', 'rows', coalesce((select jsonb_agg(x) from (
+        select jsonb_build_object('title', b.booking_number, 'sub', concat_ws(' · ', r.legal_name, app.vehicle_name(b.vehicle_id), replace(b.status::text, '_', ' ')),
+                                  'href', case when v_office then '/staff/bookings/' || b.booking_number else '/staff/field' end) x
+          from bookings b left join renters r on r.id = b.renter_id left join vehicles v on v.id = b.vehicle_id
+         where ((n <> '' and upper(regexp_replace(b.booking_number, '[^A-Za-z0-9]', '', 'g')) like '%' || n || '%')
+                or lower(coalesce(r.legal_name, '')) like l
+                or (n <> '' and length(n) >= 3 and upper(regexp_replace(coalesce(v.plate, ''), '[^A-Za-z0-9]', '', 'g')) like '%' || n || '%'))
+           and (v_office or exists (select 1 from field_jobs j where j.booking_id = b.id and j.assigned_to = p_user))
+         order by b.pickup_at desc limit 8) s), '[]'::jsonb)),
+    jsonb_build_object('key', 'renters', 'label', 'Renters', 'rows', case when not v_wide then '[]'::jsonb else coalesce((select jsonb_agg(x) from (
+        select jsonb_build_object('title', r.legal_name, 'sub', 'Renter', 'href', '/staff/renters?q=' || coalesce(r.legal_name, '')) x
+          from renters r
+         where lower(coalesce(r.legal_name, '')) like l or (v_cs and (lower(coalesce(r.email, '')) like l or (d is not null and length(d) >= 4 and regexp_replace(coalesce(r.mobile, ''), '\D', '', 'g') like '%' || d || '%')))
+         order by r.created_at desc limit 8) s), '[]'::jsonb) end),
+    jsonb_build_object('key', 'cars', 'label', 'Cars', 'rows', case when not v_wide then '[]'::jsonb else coalesce((select jsonb_agg(x) from (
+        select jsonb_build_object('title', app.vehicle_name(v.id), 'sub', concat_ws(' · ', 'plate ' || nullif(v.plate, ''), replace(v.status::text, '_', ' ')), 'href', '/staff/vehicles/' || v.id) x
+          from vehicles v
+         where (n <> '' and length(n) >= 3 and upper(regexp_replace(coalesce(v.plate, ''), '[^A-Za-z0-9]', '', 'g')) like '%' || n || '%')
+            or lower(concat_ws(' ', v.year::text, v.make, v.model)) like l or lower(coalesce(v.fleet_number, '')) like l
+         order by v.created_at desc limit 8) s), '[]'::jsonb) end),
+    jsonb_build_object('key', 'leads', 'label', 'Leads', 'rows', case when not v_leads then '[]'::jsonb else coalesce((select jsonb_agg(x) from (
+        select jsonb_build_object('title', coalesce(nullif(le.name, ''), 'Lead'), 'sub', concat_ws(' · ', replace(le.kind, '_', ' '), replace(le.status, '_', ' ')), 'href', '/staff/sales-leads/' || le.id) x
+          from leads le
+         where (lower(coalesce(le.name, '')) like l or lower(coalesce(le.business_name, '')) like l)
+           and (v_cs or le.assigned_to = p_user or le.assigned_to is null)
+         order by le.created_at desc limit 8) s), '[]'::jsonb) end)));
+end $$;
+
 -- ================================================================ 9. grants
 revoke all on function app.msg_team_member(uuid, text), app.msg_staff(uuid), app.msg_in_group(uuid, uuid), app.msg_can(uuid, text, boolean),
   app.msg_first(text), app.msg_list_rows(uuid, text), app.msg_items(text, integer), app.msg_context(uuid, text), app.job_msg_unanswered(timestamptz),
-  public.server_msg(uuid, text, jsonb), public.server_msg_renter(uuid, text, jsonb), public.server_msg_owner(uuid, text, jsonb) from public, anon, authenticated;
+  public.server_msg(uuid, text, jsonb), public.server_msg_renter(uuid, text, jsonb), public.server_msg_owner(uuid, text, jsonb), public.server_staff_search(uuid, text) from public, anon, authenticated;
 grant execute on function app.msg_team_member(uuid, text), app.msg_staff(uuid), app.msg_in_group(uuid, uuid), app.msg_can(uuid, text, boolean),
   app.msg_first(text), app.msg_list_rows(uuid, text), app.msg_items(text, integer), app.msg_context(uuid, text), app.job_msg_unanswered(timestamptz),
-  public.server_msg(uuid, text, jsonb), public.server_msg_renter(uuid, text, jsonb), public.server_msg_owner(uuid, text, jsonb) to service_role;
+  public.server_msg(uuid, text, jsonb), public.server_msg_renter(uuid, text, jsonb), public.server_msg_owner(uuid, text, jsonb), public.server_staff_search(uuid, text) to service_role;

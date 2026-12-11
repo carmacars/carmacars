@@ -14,6 +14,7 @@ import { OWNER_MONEY } from './routes/owner-money.ts';
 import { OWNER_DOCS } from './routes/owner-docs.ts';
 import { OWNER_ACCOUNT } from './routes/owner-account.ts';
 import { INVESTOR } from './routes/investor.ts';
+import { MESSAGES } from './routes/messages.ts';
 
 export const API_PREFIX = '/api/m/v1';
 /** Sent by the app with every call ("<app version> <ios|android>"), so the server can tell an app too old to work. */
@@ -115,8 +116,6 @@ export const ROUTES = {
     cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool) })),
   // r48 (3261, 3262): the staff member's My rewards and the owner's Rewards, as the portals show them
   'staff.rewards': get('/staff/rewards'),
-  // REQ-777: the staff inbox (REQ-698), the rows the database filtered for this person's role
-  'staff.inbox': get('/staff/inbox'),
   'owner.rewards': get('/owner/rewards'),
   // r48 (3350): Location on the live map, the same door as the site's /api/me/location: whether this person's location is
   // taken now and why; report a position (the app's own, source app), the switch, or the staff electronic monitoring policy
@@ -194,6 +193,7 @@ export const ROUTES = {
   ...OWNER_CARS,
   ...OWNER_MONEY,
   ...OWNER_DOCS,
+  ...MESSAGES,
   ...OWNER_ACCOUNT,
   ...INVESTOR
 } as const satisfies Record<string, RouteDef<never> | RouteDef<unknown>>;
@@ -381,7 +381,7 @@ export interface Responses extends PagesResponses, BookResponses, RenterResponse
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
-  'trip.wallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'staff.inbox': { scope: 'all' | 'sales' | 'field'; rows: Array<{ key: string; source: string; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }> }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
+  'trip.wallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
   'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;

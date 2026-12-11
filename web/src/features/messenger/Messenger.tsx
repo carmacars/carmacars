@@ -14,17 +14,18 @@ import {
 // opens full screen with a back button. Bubbles, ticks, typing, photos, files and voice notes; for staff also pin, mute,
 // search, filters, staff-only notes, hand over, quick replies and the person's bookings beside the chat. The list
 // refreshes every 5 seconds and an open chat every 2.5 (lib/poll slows both when nobody touches the page).
-export function Messenger({ side, base = '', initialKey = null, field = false }: { side: Side; base?: string; initialKey?: string | null; field?: boolean }) {
+export function Messenger({ side, base = '', initialKey = null, initialQ = '', initialNew = false, field = false }: { side: Side; base?: string; initialKey?: string | null; initialQ?: string; initialNew?: boolean; field?: boolean }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [list, setList] = useState<List | null>(null);
   const [key, setKey] = useState<string | null>(side === 'owner' ? 'owner' : initialKey);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQ);
   const [filter, setFilter] = useState<Filter>('all');
   const [err, setErr] = useState('');
   const [texts, setTexts] = useState<boolean | null>(null);
   const [info, setInfo] = useState(false);
-  const [newChat, setNewChat] = useState(false);
-  const now = Date.now();
+  const [newChat, setNewChat] = useState(initialNew && side === 'staff');
+  // the time the list was last read (the waiting times count from it; never read during render)
+  const [now, setNow] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -39,13 +40,14 @@ export function Messenger({ side, base = '', initialKey = null, field = false }:
           assigned_name: null, typing: false, ref: r.status.replace(/_/g, ' ') })));
       } else setRows([]);
       setErr('');
+      setNow(Date.now());
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not load'); }
   }, [side, q, filter]);
   useEffect(() => {
-    void load();
+    const first = setTimeout(() => void load(), 0);
     const due = poller(5000);
     const t = setInterval(() => { if (due()) void load(); }, 5000);
-    return () => clearInterval(t);
+    return () => { clearTimeout(first); clearInterval(t); };
   }, [load]);
   useEffect(() => {
     const n = (rows ?? []).filter((r) => r.unread > 0 && !r.muted).length;
@@ -141,10 +143,10 @@ function Chat({ side, convo, row, base, field, onBack, onChange, info, setInfo }
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not load'); }
   }, [side, convo]);
   useEffect(() => {
-    void load();
+    const first = setTimeout(() => void load(), 0);
     const due = poller(2500);
     const i = setInterval(() => { if (due()) void load(); }, 2500);
-    return () => clearInterval(i);
+    return () => { clearTimeout(first); clearInterval(i); };
   }, [load]);
   useEffect(() => {
     const n = t?.items.length ?? 0;
