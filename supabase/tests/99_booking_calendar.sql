@@ -12,3 +12,12 @@ select test.ok('the confirmation email carries the calendar link',
   app.notification_payload('renter_booking_confirmed', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_booking_confirmed', 'entity', 'booking', 'entity_id', test.id('booking:BCAL-1'), 'payload', jsonb_build_object('booking_id', test.id('booking:BCAL-1')))), '{}'::jsonb) ->> 'calendar_url'
     like '%/api/booking-ics/' || (select calendar_token from bookings where booking_number = 'BCAL-1'));
 select test.throws('the calendar function is not for the public', $$set local role anon; select public.server_booking_calendar(gen_random_uuid())$$);
+
+-- REQ-925 (6443): the booking confirmation carries the renter's calendar invite itself, so the calendar adds it without a click
+select test.eq('the invite is one file, method REQUEST',
+  (app.booking_invite_files(test.id('booking:BCAL-1'), 'rita@example.test', 'Rita') -> 0 ->> 'content_type'), 'text/calendar; method=REQUEST; charset=UTF-8');
+create function test.bcal_ics() returns text language sql as $$
+  select replace(app.booking_invite_files(test.id('booking:BCAL-1'), 'rita@example.test', 'Rita') -> 0 ->> 'content', E'\r\n ', '') $$;   -- unfolded
+select test.ok('it has pickup and return with the same ids as the link''s file, and the renter as attendee',
+  test.bcal_ics() like '%UID:BCAL-1-pickup@carmacars.ca%' and test.bcal_ics() like '%UID:BCAL-1-return@carmacars.ca%' and test.bcal_ics() like '%mailto:rita@example.test%');
+select test.eq('none for a booking that is over', jsonb_array_length(app.booking_invite_files(test.id('booking:BCAL-2'), 'rita@example.test', 'Rita')), 0);

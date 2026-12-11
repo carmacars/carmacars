@@ -7,7 +7,7 @@ import { JUMP } from '@/features/admin/jumpPages';
 import { rank, type Item } from '@/features/admin/shell/jump';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Search', path: '/admin/search', noindex: true, description: 'Find a booking, car, owner, partner, renter, staff member, lead or job applicant.' });
+export const metadata = pageMeta({ title: 'Search', path: '/admin/search', noindex: true, description: 'Find a booking, car, owner, partner, renter, lead, staff member, investor or job applicant.' });
 
 type Group = { key: string; label: string; rows: Array<{ title: string; sub: string; href: string }> };
 
@@ -23,7 +23,7 @@ export default async function AdminSearchPage({ searchParams }: { searchParams: 
   const pages: Item[] = q.length >= 2 ? rank(JUMP.flatMap((g) => g.links.flatMap((l) => (seen.has(l.href) ? [] : (seen.add(l.href), [{ href: l.href, label: l.label, where: g.label }])))), q).slice(0, 8) : [];
   return (
     <>
-      <PageHead title="Search" kicker={q ? `${found.reduce((n, g) => n + g.rows.length, 0)} found for "${q}"` : 'Bookings, cars, owners, partners, renters, staff, leads and applicants'}>
+      <PageHead title="Search" kicker={q ? `${found.reduce((n, g) => n + g.rows.length, 0)} found for "${q}"` : 'Bookings, cars, owners, partners, renters, staff, leads, investors and applicants'}>
         <Search action="/admin/search" value={q} placeholder="Page, booking, plate, VIN, name or email" />
       </PageHead>
       {pages.length ? <section className="pt-card ad-card" aria-labelledby="sr-pages" data-testid="search-pages">
