@@ -155,7 +155,15 @@ function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: b
   }
   if (tag === 'p' || tag === 'figcaption' || tag === 'blockquote' || tag === 'address' || tag === 'pre' || tag === 'caption') {
     const tx: TextStyle = { ...(c.includes('small') ? type.small : type.body), ...(c.includes('muted') ? { color: color.muted } : {}), ...(c.includes('pt-kicker') ? type.eyebrow : {}), ...(c.includes('lead') ? type.lead : {}) };
-    if (c.includes('ad-empty')) return <View style={[s.empty, css]}><Text style={[type.body, { color: color.muted, textAlign: 'center' }, textOut(scope.text)]}><Nodes nodes={n.kids} inText /></Text></View>;
+    // the empty state with the site's ::before mark: a round grey disc with a tick (va.css, admin-ui.css), then the words
+    if (c.includes('ad-empty')) return (
+      <View style={[s.empty, css, s.emptyRow]}>
+        <View style={s.emptyMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Svg width={16} height={16} viewBox="0 0 20 20" fill="none" stroke={color.black} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 10.5l3.2 3.2L15 7" /></Svg>
+        </View>
+        <Text style={[type.body, { color: color.muted, flexShrink: 1 }, textOut(scope.text)]}><Nodes nodes={n.kids} inText /></Text>
+      </View>
+    );
     return <View style={[s.p, css]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
   }
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
@@ -490,6 +498,8 @@ const s = StyleSheet.create({
   tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, backgroundColor: color.white, gap: 2 },
   note: { borderRadius: radius.md, padding: space.md, backgroundColor: color.field, marginBottom: space.md },
   empty: { padding: space.lg, alignItems: 'center' },
+  emptyRow: { flexDirection: 'row', gap: space.md },
+  emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
   rowCard: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
   cell: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 4, alignItems: 'flex-start' },

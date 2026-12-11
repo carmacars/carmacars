@@ -3,7 +3,8 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { locate } from '@/native';
 import { color, font, motion, radius, space, type } from '@/theme';
-import { Appear, Button, Card, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
+import { Appear, Button, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
+import { COLOR } from '@/shared';
 import type { ClientComp } from '../types';
 import { clockText, elapsedClock, type OpenMust, type Today } from './model';
 import { NO_SIGNAL } from './parts';
@@ -38,43 +39,49 @@ export const ShiftStrip: ClientComp<{ t: Today; open: OpenMust[] }> = ({ p: { t,
     ctx.reload();
   };
   return (
-    <Card testID="shift-strip">
+    <View style={s.slab} testID="shift-strip">
       <View style={s.row}>
         <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={type.label}>{t.shift ? 'Your shift today' : 'No shift today'}</Text>
-          {t.shift ? <Text style={s.time}>{clockText(t.shift.starts_at)} to {clockText(t.shift.ends_at)}</Text> : <Small>Claim one on My shifts. Jobs go to people on a shift.</Small>}
+          <Text accessibilityRole="header" style={s.label}>{t.shift ? 'Your shift today' : 'No shift today'}</Text>
+          {t.shift ? <Text style={s.time}>{clockText(t.shift.starts_at)} to {clockText(t.shift.ends_at)}</Text> : <Small style={s.ink2}>Claim one on My shifts. Jobs go to people on a shift.</Small>}
         </View>
-        {t.clock ? <View style={{ alignItems: 'flex-end' }}><Text style={type.label}>Clocked in</Text><Text style={s.clock} testID="clock-elapsed">{elapsedClock(t.clock.started_at, now)}</Text></View> : null}
+        {t.clock ? <View style={{ alignItems: 'flex-end' }}><Text style={s.label}>Clocked in</Text><Text style={s.clock} testID="clock-elapsed">{elapsedClock(t.clock.started_at, now)}</Text></View> : null}
       </View>
       {t.counts.must > 0 ? (
         <View accessible accessibilityRole="progressbar" accessibilityLabel="Must-dos done" accessibilityValue={{ min: 0, max: 100, now: pct }} style={{ marginTop: space.md }}>
-          <View style={s.row}><Small>{t.counts.done} of {t.counts.must} done</Small><Small>{pct}%</Small></View>
+          <View style={s.row}><Small style={s.ink}>{t.counts.done} of {t.counts.must} done</Small><Small style={s.ink}>{pct}%</Small></View>
           <View style={s.track}><Animated.View style={[s.fill, { width: bar.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]} /></View>
         </View>) : null}
       {askWhy ? <Field label="Why (your location is off, or you are away from the lot)" value={why} maxLength={300} onChangeText={setWhy} testID="clock-reason" /> : null}
       {closing ? (
         <Appear style={{ marginTop: space.md }}>
           <View testID="clock-open-items">
-            <Text accessibilityRole="header" style={type.h3}>Still open: give a reason for each</Text>
-            <Small style={{ marginBottom: space.sm }}>Fleet is told, so someone can cover them.</Small>
+            <Text accessibilityRole="header" style={[type.h3, s.ink]}>Still open: give a reason for each</Text>
+            <Small style={[s.ink2, { marginBottom: space.sm }]}>Fleet is told, so someone can cover them.</Small>
             {open.map((o) => <Field key={o.key} label={o.label} value={reasons[o.key] ?? ''} maxLength={300} onChangeText={(x) => setReasons({ ...reasons, [o.key]: x })} placeholder="For example: the renter is late, Fleet knows" />)}
-            <Button label="Keep working" variant="outline" disabled={pending} onPress={() => setClosing(false)} />
+            <Button label="Keep working" variant="outline" style={s.onSlab} textStyle={s.ink} disabled={pending} onPress={() => setClosing(false)} />
           </View>
         </Appear>) : null}
       <View style={{ marginTop: space.md }}>
         {t.clock
-          ? <Button label={pending ? 'Working' : closing ? 'Clock out with these reasons' : 'Clock out'} variant={closing ? 'primary' : 'outline'} busy={pending} onPress={() => void go('out')} testID="clock-out" />
+          ? <Button label={pending ? 'Working' : closing ? 'Clock out with these reasons' : 'Clock out'} variant={closing ? 'primary' : 'outline'} style={closing ? undefined : s.onSlab} textStyle={closing ? undefined : s.ink} busy={pending} onPress={() => void go('out')} testID="clock-out" />
           : <Button label={pending ? 'Working' : 'Clock in'} busy={pending} onPress={() => void go('in')} testID="clock-in" />}
       </View>
       {msg ? <Notice tone="bad">{msg}</Notice> : null}
-    </Card>
+    </View>
   );
 };
 
+// field-portal.css .fp-shift: the black slab with a red top edge (--fd-slab, --fd-slab-ink, --fd-slab-ink-2, --fd-slab-rule)
 const s = StyleSheet.create({
+  slab: { backgroundColor: color.black, borderTopWidth: 6, borderTopColor: color.red, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg, gap: space.xs },
+  label: { fontSize: 12, fontFamily: font.semi, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, color: COLOR['grey-300'] },
+  ink: { color: color.white },
+  onSlab: { borderColor: color.white },
+  ink2: { color: COLOR['grey-300'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md },
-  time: { fontFamily: font.displayHeavy, fontSize: 20, color: color.ink, marginTop: 2 },
-  clock: { fontFamily: font.displayHeavy, fontSize: 24, color: color.red, fontVariant: ['tabular-nums'] },
-  track: { height: 8, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden', marginTop: space.xs },
+  time: { fontFamily: font.displayHeavy, fontSize: 24, color: color.white, marginTop: 2, fontVariant: ['tabular-nums'] },
+  clock: { fontFamily: font.displayHeavy, fontSize: 40, lineHeight: 42, color: color.white, fontVariant: ['tabular-nums'] },
+  track: { height: 8, borderRadius: radius.pill, backgroundColor: COLOR['grey-700'], overflow: 'hidden', marginTop: space.xs },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.ok }
 });
