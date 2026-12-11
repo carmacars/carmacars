@@ -1,12 +1,10 @@
-import { useCallback } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { PortalScreen } from '@/ui/screen/portal-screen';
+import { useLocalSearchParams } from 'expo-router';
+import { PortalPage } from '@/ui/screen/portal-page';
 
-// REQ-844: any portal page of the website by its path (?path=/staff/tolls?bucket=x), drawn natively (src/ui/screen).
-export default function PortalPage() {
+// REQ-842: any portal page of the website (staff, Admin, owner, investor, account), drawn natively from the page itself
+// (src/ui/screen/portal-page.tsx). Filters, tabs and searches open the same screen with the new query in place; other
+// pages open as new screens; pull down to load again.
+export default function PortalScreen() {
   const { path: raw } = useLocalSearchParams<{ path: string }>();
-  const router = useRouter();
-  const path = typeof raw === 'string' && raw.startsWith('/') ? raw : '/staff';
-  const onPath = useCallback((full: string) => router.setParams({ path: full }), [router]);
-  return <PortalScreen path={path} onPath={onPath} />;
+  return <PortalPage path={typeof raw === 'string' && raw.startsWith('/') ? raw : '/staff'} />;
 }

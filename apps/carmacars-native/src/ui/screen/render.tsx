@@ -6,6 +6,7 @@ import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
 import { SLICE2_CLIENTS } from '@/ui/clients';
+import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
 import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
@@ -88,7 +89,7 @@ function Block({ n }: { n: SNode }) {
     if (C) return <C p={n.p} kids={n.kids} ctx={ctx} />;
     // the area maps of the Admin slices (src/ui/clients): children arrive already drawn
     const A = AREA_CLIENTS[n.c];
-    if (A) return <>{A({ p: n.p, kids: n.kids?.length ? <Nodes nodes={n.kids} /> : undefined, ctx })}</>;
+    if (A) return <AreaScreen.Provider value={ctx}><AreaPart A={A} p={drawProps(n.p) as Record<string, unknown>} kids={n.kids?.length ? <Nodes nodes={n.kids} /> : undefined} ctx={ctx} /></AreaScreen.Provider>;
     return <Missing id={n.c} kids={n.kids} />;
   }
   const c = classes(n);
@@ -279,7 +280,9 @@ function GetForm({ n }: { n: SNode }) {
     ctx.open(q ? `${action}?${q}` : action);
   };
   if (method !== 'get') return <View style={boxStyle(classes(n))}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View>;
-  return <FormCtx.Provider value={{ values, set: (k, v) => setValues((o) => ({ ...o, [k]: v })), submit }}><View style={[s.form, ...boxStyle(classes(n))]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></FormCtx.Provider>;
+  const set = (k: string, v: string) => setValues((o) => ({ ...o, [k]: v }));
+  // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
+  return <FormCtx.Provider value={{ values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n))]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
 }
 const firstOption = (sel: SNode): string => { let v = ''; const visit = (k: SNode) => { if (v || k.t !== 'el') return; if (k.tag === 'option') v = String(k.a?.value ?? textOf(k.kids)); else k.kids.forEach(visit); }; visit(sel); return v; };
 /** A form field's value and change, inside a GET form; null outside one. */
@@ -333,6 +336,17 @@ function Missing({ id, kids }: { id: string; kids?: SNode[] }) {
       <Button label="Open on carmacars.ca" variant="ghost" onPress={() => ctx.open(`web:${ctx.path}`)} style={s.smallBtn} />
     </View>
   );
+}
+
+/** An Admin slice counterpart (src/ui/clients), drawn as its own component so its hooks stay its own. */
+function AreaPart({ A, ...props }: { A: ClientComp; p: Record<string, unknown>; kids?: ReactNode; ctx: ScreenCtx }) { return <>{A(props)}</>; }
+/** Props the page passed as drawn elements arrive as { $nodes } (server/mobile/screen.ts): drawn here, at any depth. */
+function drawProps(v: unknown, depth = 0): unknown {
+  if (depth > 6 || !v || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map((x) => drawProps(x, depth + 1));
+  const o = v as Record<string, unknown>;
+  if (Array.isArray(o.$nodes)) return <Nodes nodes={o.$nodes as SNode[]} />;
+  return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, drawProps(x, depth + 1)]));
 }
 
 /** The whole page. */

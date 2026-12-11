@@ -3,7 +3,7 @@ import { useNavigation } from 'expo-router';
 import { useApp } from '@/app-state';
 import { staffTabs } from '@/logic/roles';
 import { Busy } from '@/ui/kit';
-import { PortalScreen } from './portal-screen';
+import { PortalPage } from './portal-page';
 
 // REQ-844 slice 3: a staff tab: the i-th button of the website's staff top bar (To do, Requests, Money, Jobs...), its page
 // drawn natively. A filter or tab inside it changes the page in place; tapping the tab again shows its first page.
@@ -16,5 +16,5 @@ export function WorkTab({ i }: { i: number }) {
   useEffect(() => nav.addListener('tabPress' as never, () => { if (link) setPath(link.href); }), [nav, link]);
   useEffect(() => { if (link) nav.setOptions({ title: link.label }); }, [nav, link]);
   if (!link) return <Busy label="Loading" />;
-  return <PortalScreen path={path} onPath={setPath} title={false} />;
+  return <PortalPage path={path} onPath={setPath} tab />;
 }
