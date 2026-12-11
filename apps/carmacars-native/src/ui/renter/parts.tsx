@@ -104,6 +104,16 @@ export const Section = ({ title, children, aside, testID, next }: { title?: stri
     {children}
   </Card></Appear>
 );
+/** The site's .pt-strip (styles/portal.css): a black band, two columns, each value under its small uppercase label. */
+export const Strip = ({ rows, label, testID }: { rows: Array<[string, string]>; label: string; testID?: string }) => (
+  <View testID={testID} accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: color.black, padding: space.md, rowGap: space.sm }}>
+    {rows.map(([k, v]) => (
+      <View key={k} style={{ width: '50%', paddingRight: space.sm }}>
+        <Text style={[type.eyebrow, { color: color.quiet, letterSpacing: 0.6 }]}>{k}</Text>
+        <Text style={[type.small, { color: color.white }]}>{v}</Text>
+      </View>))}
+  </View>
+);
 export const Dl = ({ rows }: { rows: Array<[string, string]> }) => <View>{rows.filter(([, v]) => v).map(([k, v]) => <Pair key={k} k={k} v={v} />)}</View>;
 
 export function PriceLines({ p }: { p: Price }) {

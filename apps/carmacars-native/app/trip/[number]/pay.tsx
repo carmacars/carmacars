@@ -4,7 +4,7 @@ import { useAct, useApp } from '@/app-state';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
-import { ChecklistProgress, Dl, PriceLines, Section, StepHead, Tick, Vh, useGo } from '@/ui/renter/parts';
+import { ChecklistProgress, Strip, PriceLines, Section, StepHead, Tick, Vh, useGo } from '@/ui/renter/parts';
 import { DetailsForm } from '@/ui/renter/booking';
 import { RenterTop } from '@/ui/account/top';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
@@ -50,9 +50,9 @@ export default function Pay() {
           <Text style={type.h3}>{c.words.title}</Text>
           <P style={{ marginTop: space.xs }}>{c.words.left}</P>
           {many ? <ChecklistProgress done={c.steps.filter((x) => x.state === 'done').length} total={c.steps.length} label="Sign and pay" testID="sign-pay-progress" /> : null}
-          {many ? <View testID="sign-pay-steps" accessibilityLabel="Steps">
+          {many ? <View testID="sign-pay-steps" accessibilityLabel="Steps" style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
             {c.steps.map((x, i) => (
-              <Row key={x.label} style={{ paddingVertical: 4 }}>
+              <Row key={x.label} style={[st.pill, x.state === 'now' && { borderColor: color.red }]}>
                 <View style={[st.dot, x.state === 'done' && { backgroundColor: color.ok, borderColor: color.ok }, x.state === 'now' && { borderColor: color.red }]}>
                   {x.state === 'done' ? <Tick /> : <Text style={[type.label, { color: x.state === 'now' ? color.red : color.muted }]}>{i + 1}</Text>}
                 </View>
@@ -79,14 +79,14 @@ export default function Pay() {
           {c.step === 'drivers' ? <P style={{ marginTop: space.sm }}>Waiting for {c.waiting.join(', ')} to sign: each has a signing link by email.</P> : null}
         </Section>
       ) : (
-        <Section next testID="sign-pay-sign">
-          {c.summary ? <View testID="sign-summary" accessibilityLabel="Summary"><Dl rows={c.summary} /></View> : null}
+        <View testID="sign-pay-sign">
+          {c.summary ? <Strip rows={c.summary} label="Summary" testID="sign-summary" /> : null}
           <Small style={{ marginVertical: space.sm }}>Car, dates or price not right? <Text style={{ color: color.red, textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push(`/trip/${number}` as never)}>Message us from your booking</Text> before you sign.</Small>
-          {c.details ? (<View testID="complete-details-box">
+          {c.details ? (<Section next testID="complete-details-box">
             <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.xs }]}>Complete your details</Text>
             <DetailsForm number={number} d={c.details} then="sign" onDone={again} />
-          </View>) : <Button label={c.sign?.button ?? (c.no_pay ? 'Sign the agreement' : `Sign, then pay ${c.due} below`)} onPress={() => router.push(`/trip/${number}/sign` as never)} testID="sign-open" />}
-        </Section>
+          </Section>) : <Button label={c.sign?.button ?? (c.no_pay ? 'Sign the agreement' : `Sign, then pay ${c.due} below`)} onPress={() => router.push(`/trip/${number}/sign` as never)} testID="sign-open" />}
+        </View>
       )}
 
       {!c.no_pay ? (<>
@@ -127,5 +127,6 @@ export default function Pay() {
 
 const st = {
   left: { backgroundColor: color.field, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
+  pill: { flex: 1, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space.sm },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: color.line, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: color.white }
 };
