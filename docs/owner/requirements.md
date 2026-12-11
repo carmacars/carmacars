@@ -7803,102 +7803,168 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-865 Combine leads by person, and say sent to all salespeople (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: supabase/migrations/6404 (app.person_handler: hot visitor, new-lead and unfinished-request alerts about a person someone already works go to that person and the Admins; lead waves skip them). No product notice lists salespeople by name (grep Dec 11); the long name list was in a status message, now "sent to all salespeople".
+- Test: supabase/tests/99_offer_claims.sql (6404 and 6413 blocks), web/src/features/alerts/group.test.ts
 - Asked: Dec 7 2026 16:11 UTC
 - Owner: "Leads need to be combined by the renter, not by action. So for example, a hot visitor should not be combined with a request, because I just sent back an offer on a request, but all the salespeople were notified of a hot visitor, which is the same person that I just sent the offer for. So you have to combine leads as individuals, as people. And also when you notify me of leads being sent to all the salespeople, there's no reason to list out all of their names. You can just say sent to all salespeople."
 - Rule: owned by Group 1 Sales rules.
-- Done when: one person is one lead whatever the action, and the notice says sent to all salespeople without names.
+- Owner, Dec 11 2026 21:05 UTC: "I told you to change this that the notifications change to being a group of people that it's sent to. Like, for example, it shouldn't be telling me that it's sent to Darren P and then listing all of the staff that it's sent to. Just simply say it's sent to all staff, but you didn't do it. That makes me worried that one of the changes or you haven't been implemented or you've ignored the instructions. Please be very thorough with implementing every single thing I've told you."
+- Proof (6413): app.audience_label gives "All Sales", "All owners", "All staff" ...; the four lead alerts and their burst notice end with "Sent to All Sales."; the owner and investor "Sent to" mirror says "All owners" when a notice went to more than one. The Alerts feed (Admin and staff, web and app) folds the copies of one notice into one "Sent to All owners" entry with the names behind a tap (web/src/features/alerts/group.ts). No notice lists staff names (grep of web, apps, emails and migrations).
+- Done when: one person is one lead whatever the action, and every notice about a group says "Sent to All Sales" (or All staff, All owners) without names.
 
 ## REQ-866 Salespeople cannot message or offer until they do the call steps (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 16:43 UTC
 - Owner: "salespeople aren't able to message or offer or do anything until they do the call stuff that we've discussed, right?"
-- Rule: owned by Group 1 Sales rules.
+- Rule: A Sales person (not an Admin, not customer service or Fleet on a call hold) cannot text or email a lead or a person with an open request until they tried to call, cannot answer a request nobody holds, and cannot send the first offer before one connected call or two calls. A customer who texted first may be answered at once. Confirmed in code Dec 11 and by test.
 - Done when: confirmed in code and by test.
 
 ## REQ-867 Town hall boot after 3 missed in a row, not 2 (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6401_req867_townhall_three_misses.sql; web townhall model.ts, Townhall.tsx; guides va.py, admin.py; email staff_townhall_invite
+- Test: supabase/tests/99_r50_in_site_calls.sql (6401 block)
 - Asked: Dec 7 2026 21:04 UTC
 - Owner: "make the town hall booting thing a bit more flexible. Maybe make it so 3 missed town halls in a row boots you instead of 2."
 - Rule: owned by Group 1 Sales rules.
 - Done when: three misses in a row removes access; two does not.
 
 ## REQ-868 Managers see their staff with emails and phones (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6405: team_row carries email and phone; the team table shows them (web/src/features/team/pages.tsx)
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 7 2026 21:25 UTC
 - Owner: "Managers should be able to see the staff under them, as well as their emails and phone numbers."
 - Rule: owned by Group 1 Sales rules.
 - Done when: a manager sees each staff member under them with contact details.
 
 ## REQ-869 Staff cannot message leads until they have tried to call (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:41 UTC
 - Owner: "Staff should not be able to message leads until they have attempted to call them"
 - Rule: owned by Group 1 Sales rules.
 - Done when: message and offer actions stay disabled until a call attempt is logged.
 
 ## REQ-870 Staff cannot send an offer without calling and claiming (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:54 UTC
 - Owner: "Staff can send offer from requests and offers without calling them and claiming them, that’s wrong. U need to be more careful and thorough with ur changes"
 - Rule: owned by Group 1 Sales rules.
 - Done when: offers from requests and offers need a claim and a call.
 
 ## REQ-871 Claim and contact options on requests and leads staff work (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:59 UTC
 - Owner: "When staff are working on a request or lead, the lead claim and lead contacting options should be there too"
 - Rule: owned by Group 1 Sales rules.
 - Done when: claim and contact appear on the request and lead pages.
 
 ## REQ-872 Marketing tab works: Facebook Marketplace and own extension in auto replies (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6407: the Marketing tab data carries the person's extension; replies and the auto reply say call, press the key, enter the extension (needs the Quo menu key set)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 23:04 UTC
 - Owner: "Make sure that the marketing tab for staff is working so they can post on their own Facebook marketplace profiles and their auto responses for each staff member include their own extension numbers and what not"
 - Rule: owned by Group 1 Sales rules.
 - Done when: each staff member posts and their auto replies hold their own extension.
 
 ## REQ-873 Any staff can open a salesperson under them (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6405: manager_invite_account for any onboarded staff; /staff/team shows Add a salesperson to non-managers
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 7 2026 23:07 UTC
 - Owner: "If a staff member wants to open a salesperson under them, they should be able to. Even if they’re not a manager, It should allow them to do it"
 - Rule: owned by Group 1 Sales rules.
 - Done when: a non-manager can add a salesperson under them.
 
 ## REQ-874 Show who is handling a lead, booking, request or offer (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6404_req874_handled_by_and_req865_one_person.sql (a lead another salesperson claims stays listed for the others with the claim shown; app.sl_route_ok); web RequestsQueue.tsx "Handled by"
+- Test: supabase/tests/99_offer_claims.sql (6404 block)
 - Asked: Dec 7 2026 23:51 UTC
 - Owner: "If there is a lead or a booking or a request or an offer out from a different salesperson, then other salespeople should be able to still see that, but they should be able to see that lead is, or that booking or the request or the offer is being handled by whatever other salesperson, so that they have some more information."
 - Rule: owned by Group 1 Sales rules.
 - Done when: others see the handler name and status.
 
 ## REQ-875 Managers and staff book calls with other staff (Dec 8 2026)
-- Status: not started
+- Status: done
+- Proof: REQ-787 meetings already let any staff book any staff; 6405 adds Book a call beside each team member (/staff/meetings?with=)
+- Test: supabase/tests/99_req787_meetings.sql (REQ-787)
 - Asked: Dec 8 2026 00:22 UTC
 - Owner: "Managers should have the ability to book calls with the staff under them, and also just regular staff should have the ability to book calls with other staff members and invite them to a call."
 - Rule: owned by Group 1 Sales rules.
 - Done when: a staff member invites another to a call.
 
 ## REQ-876 Separate calendars for tasks, shifts and calls (Dec 8 2026)
-- Status: not started
+- Status: done
+- Proof: 6406: three calendars on one private link (?cal=shifts|calls|tasks), the old link is shifts only (web/src/app/api/shift-feed)
+- Test: supabase/tests/99_r50h_calendar.sql
 - Asked: Dec 8 2026 00:22 UTC
 - Owner: "does that make sense that calls that you're invited to and tasks you have get added to the car calendar? There should be a separate calendar for your tasks and your shifts and your calls."
 - Rule: owned by Group 1 Sales rules.
 - Done when: three calendars, none on the car calendar.
 
 ## REQ-877 Staff earn their free rental day (Dec 8 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6403_req877_staff_free_day_earned.sql (30 days at work and 5 closed sales or 20 handovers before the first day, one open day at a time; days given too soon held back, not deleted; Program settings staff_perk_min_*)
+- Test: supabase/tests/99_r44_staff_in_canada.sql (6403 block)
 - Asked: Dec 8 2026 03:10 UTC
 - Owner: "Staff shouldn't start off with a free rental day. They should earn one after some time of working and closing some sales. And some staff seem to have 2 free rental days already, which is too much to give them and too soon."
 - Rule: owned by Group 1 Sales rules.
 - Done when: no free day at start; granted after tenure and closed sales; over-granted staff fixed.
 
 ## REQ-878 Town hall calendar time is wrong (Dec 9 2026)
-- Status: not started
+- Status: in progress
+- Proof: Dec 11 check: Program settings, feed, invite and townhall_status all say Wednesday 6:30 pm Toronto. supabase/migrations/6402_req878_townhall_calendar_resend.sql re-sends the series invite to each Admin once (copies from before the evening move); stale 1:00 pm text in the VA guide fixed.
+- Test: GAP (data fix only; the invite sweep is covered by 99_r50h_calendar.sql)
 - Asked: Dec 9 2026 23:19 UTC
 - Owner: "Why does my calendar still say the wrong time for the townhall"
 - Rule: owned by Group 1 Sales rules.
 - Done when: calendar shows the right local time.
+
+## REQ-879 Sales staff can send offers and verify licences (Mahad edit 13, Dec 7 2026)
+- Status: done
+- Proof: Verify licence beside Send offer (RequestsQueue, BookingPage); no licence gate on offers (verified in the database)
+- Test: supabase/tests/99_offer_claims.sql
+- Asked: Dec 7 2026 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 13; Abbas relayed Dec 11)
+- Owner: "Sales staff can send offers and verify licences. A licence not uploaded or verified must never block a sales rep sending an offer. Two buttons side by side on every request: Send offer and Verify licence, any order. Give sales staff access to the licence review screen. Keep the check before the car goes out."
+- Rule: owned by Group 1 Sales rules.
+- Done when: a sales account on a request with no licence sends the offer, then opens the licence review and verifies.
+
+## REQ-880 Managers set team commission, Admin approves (Mahad edit 14, Dec 7 2026)
+- Status: done
+- Proof: 6409: commission_requests, manager page /staff/team/commission, Admin page /admin/commission-requests
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Asked: Dec 7 2026 (Mahad's doc, edit 14; Abbas relayed Dec 11)
+- Owner: "Team page for managers: only their team, each member's current rate and this month's commission. A manager can request a commission % or a one-off amount for one member, with a start date and a reason. Each request goes to Admin as a To do; rates change only on approval. A manager cannot set their own rate or see another manager's team. An Admin-set limit blocks out-of-range requests."
+- Rule: owned by Group 1 Sales rules.
+- Done when: a manager requests a new %, it shows pending and the rate is unchanged, an Admin approves, and the next commission uses the new rate.
+
+## REQ-881 Offers stay open 48 hours (Mahad edit 16, Dec 7 2026)
+- Status: done
+- Proof: 6408: 48 hour offers and unpaid hold, no close on pickup time, To do instead
+- Test: supabase/tests/99_r48_offer_holds.sql
+- Asked: Dec 7 2026 (Mahad's doc, edit 16; Abbas relayed Dec 11)
+- Owner: "Every offer is open 48 hours from sent. An accepted offer not yet paid also stays open 48 hours and must not expire because the pickup time passed. 48 hours is an Admin setting."
+- Rule: owned by Group 1 Sales rules. Answer to Mahad's question: 48 hours from sent; an accepted offer gets 48 hours from the acceptance.
+- Done when: an offer is still open after its pickup time passes, until its 48 hours end.
+
+## REQ-882 Searchable car picker (Mahad edit 32, Dec 7 2026)
+- Status: done
+- Proof: Type-to-find in the offer composer and the Change the car dialog. Manual car entry approved by Abbas Dec 11 ("add it. That makes sense."): supabase/migrations/6411_req882_manual_car_entry.sql (app.manual_car_create, door manual_car_create, offer form flags outside_fleet), web/src/features/offers/ManualCar.tsx in OfferComposer.tsx: a car not in the fleet is added by hand, flagged "NOT INSURED" with a warning, and an Admin To do (manual_car_coverage) asks to confirm the insurance before any pickup.
+- Test: supabase/tests/99_req556_manager_invite_door.sql (6411 block)
+- Asked: Dec 7 2026 (Mahad's doc, edit 32; Abbas relayed Dec 11)
+- Owner: "When replying to or creating an offer or changing the vehicle: a dropdown you can type into (make, model, year, plate, colour, owner) with whether it is free for the dates. Enter a car manually for a car not in the fleet."
+- Rule: owned by Group 1 Sales rules.
+- Done when: staff find a car by typing any part; a car that is not free can still be picked with a warning.
 
 ## REQ-883 Report scent, dirt and smoke at check-out (Dec 7 2026)
 - Status: not started
@@ -8328,3 +8394,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Would this $200 of api credits suffice for the websites AI usage?"
 - Rule: owned by Switch site AI to a paid API.
 - Done when: estimate stated.
+## REQ-985 Tell people a request becomes a real offer when the profile is complete (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6412_req985_request_to_offer_notice.sql (text and push words), emails/src/emails/renter_request_received.mjs (notice with the profile link), web/src/features/booking/sent-copy.ts turnOffer shown on the request sent page (web) and app/book/sent/[number].tsx (app)
+- Test: GAP: wording only (testing rule: no tests for wording)
+- Asked: Dec 11 2026 19:09 UTC
+- Owner: "Sure that from now on, when people submit requests, they get notified that they can turn their request into a real offer by completing their profile."
+- Rule: tied to instant booking for verified profiles (REQ-852); no email or phone in the message (REQ-613). 
+- Done when: the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.
+- REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
+
+
+
+## REQ-993 Open the renter profile from a request, offer or lead (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6414_req993_renter_profile_for_sales.sql (Sales may read a renter in their window; the requests list carries renter_id), web/src/features/bookings-now/parts.tsx and RequestsQueue.tsx (Renter profile link on a request or offer row), BookingPage.tsx (Renter profile button), OfferComposer.tsx (link under the chosen renter), sales-leads/pages.tsx (the lead's Renter record link now also for Sales), app: app/sales/offer.tsx and app/sales/lead/[id].tsx
+- Test: supabase/tests/99_req556_manager_invite_door.sql (6414 block)
+- Asked: Dec 11 2026 21:26 UTC
+- Owner: "When looking at a request or offer or a lead, it should be very easy to open up the renter profile so you can see all previous interactions with that person. And" (the message was cut off; more may follow)
+- Rule: owned by Group 1 Sales rules.
+- Done when: every request, offer and lead screen of Admin and every staff role has a one-tap link to the renter profile with all past bookings, calls, texts, chats, emails and payments, on web and in the app.

@@ -23,7 +23,7 @@ test('Sales in person with field work: the Sales jobs and the field jobs in one 
 
 test('field work only: their four tabs, the Inbox (REQ-698) and Me (my sales, referrals, profile, academy); adding a rental is a button on Sales (r35 part X)', () => {
   assert.deepEqual(groups(['field']), ['Field work', 'Me']);
-  assert.equal(count(['field']), 6);
+  assert.equal(count(['field']), 7); // 6405: Add a salesperson is in Me
   for (const p of ['/staff/field', '/staff/inbox', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']) assert.ok(hrefs(['field']).includes(p), p);
   for (const p of ['/staff/field/sales', '/staff/field/referrals', '/staff/field/profile', '/staff/academy']) assert.ok(reach(['field']).includes(p), p);
   assert.deepEqual(actions(['field']).map((a) => `${a.on} ${a.href}`), ['/staff/field/sales /staff/field/rentals/new']);

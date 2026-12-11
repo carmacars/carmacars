@@ -6876,6 +6876,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      commission_requests: {
+        Row: {
+          id: string;
+          member_id: string;
+          requested_by: string;
+          kind: string;
+          bps: number | null;
+          amount_cents: number | null;
+          start_on: string;
+          reason: string;
+          old_bps: number | null;
+          status: string;
+          decided_by: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
+          new_bps: number | null;
+          task_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_id: string;
+          requested_by: string;
+          kind: string;
+          bps?: number | null;
+          amount_cents?: number | null;
+          start_on?: string;
+          reason: string;
+          old_bps?: number | null;
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          new_bps?: number | null;
+          task_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          member_id?: string;
+          requested_by?: string;
+          kind?: string;
+          bps?: number | null;
+          amount_cents?: number | null;
+          start_on?: string;
+          reason?: string;
+          old_bps?: number | null;
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          new_bps?: number | null;
+          task_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       company_document_email_codes: {
         Row: {
           request_id: string;
@@ -24593,6 +24650,10 @@ export type Database = {
           meeting_days_ahead: number;
           payouts_airwallex_on: boolean;
           owner_trip_email_max_age_hours: number;
+          staff_perk_min_days: number;
+          staff_perk_min_sales: number;
+          staff_perk_min_handovers: number;
+          commission_request_max_bps: number;
         };
         Insert: {
           id?: string;
@@ -25651,6 +25712,10 @@ export type Database = {
           meeting_days_ahead?: number;
           payouts_airwallex_on?: boolean;
           owner_trip_email_max_age_hours?: number;
+          staff_perk_min_days?: number;
+          staff_perk_min_sales?: number;
+          staff_perk_min_handovers?: number;
+          commission_request_max_bps?: number;
         };
         Update: {
           id?: string;
@@ -26709,6 +26774,10 @@ export type Database = {
           meeting_days_ahead?: number;
           payouts_airwallex_on?: boolean;
           owner_trip_email_max_age_hours?: number;
+          staff_perk_min_days?: number;
+          staff_perk_min_sales?: number;
+          staff_perk_min_handovers?: number;
+          commission_request_max_bps?: number;
         };
         Relationships: [];
       };
@@ -41627,6 +41696,7 @@ export type Database = {
       server_set_alert_rule: { Args: { p_user: string; p_rule: string; p: Json }; Returns: Json };
       server_set_notify_channel: { Args: { p_user: string; p_channel: string }; Returns: Json };
       server_shift_feed: { Args: { p_token: string }; Returns: string };
+      server_shift_feed_cal: { Args: { p_token: string; p_cal: string }; Returns: string };
       server_showroom_ai_gate: { Args: { p?: Json }; Returns: Json };
       server_showroom_ai_record: { Args: { p: Json }; Returns: Json };
       server_sign_in_alias: { Args: { p_email?: string; p_user?: string }; Returns: Json };

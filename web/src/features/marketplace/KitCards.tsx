@@ -5,7 +5,7 @@ import { CopyText } from '@/features/ads/CopyText';
 import type { CarFacts, Rules } from '@/features/ads/listing';
 import { photoUrl } from '@/lib/photo';
 import type { Kit } from './kit';
-import { replies } from './replies';
+import { replies, type OwnExt } from './replies';
 import { CopyValue } from './CopyValue';
 import { MissingAngles } from '@/features/listing/MissingAngle';
 import { ShortVideo } from '@/features/social/ShortVideo';
@@ -14,13 +14,13 @@ import { SocialPictures } from '@/features/social/SocialPictures';
 // One car's Marketplace kit as cards (migration 0410; the copy variants of 0510): the fields in the vehicle form's order,
 // the description, the tracked link, the photos in order with the ZIP, and the inbox replies. Admin's Marketplace page shows
 // variant 1 (the owner's own); Sales's Marketing tab shows the person's variant.
-export function KitCards({ c, k, rules, phone, aside, action, options, zipHref, variant, scenes }: {
-  c: CarFacts; k: Kit; rules: Rules; phone: string | null; aside?: ReactNode;
+export function KitCards({ c, k, rules, phone, ext, aside, action, options, zipHref, variant, scenes }: {
+  c: CarFacts; k: Kit; rules: Rules; phone: string | null; /** REQ-872: the person's own extension */ ext?: OwnExt | null; aside?: ReactNode;
   /** the car picker's form action (#kit is added) */ action: string;
   options: Array<{ id: string; label: string }>; zipHref: string | null; variant?: number;
   /** r35 S2: whether the car has a marketing set (its photos in scenes): the scenes ZIP is offered only then */ scenes?: Promise<boolean>;
 }) {
-  const rs = replies(c, rules, k.link, phone);
+  const rs = replies(c, rules, k.link, phone, ext);
   return (<>
     <Card id="kit" title={`Kit: ${c.name}${c.car_code ? ` (${c.car_code})` : ''}${variant && variant > 1 ? `, variant ${variant}` : ''}`} testId="mp-kit" aside={aside}>
       <form method="get" action={`${action}#kit`} className="mp-pick">

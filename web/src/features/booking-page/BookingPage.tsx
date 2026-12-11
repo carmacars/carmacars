@@ -48,7 +48,7 @@ import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
 import { MarketingSource, type MarketingData } from '@/features/ads/MarketingSource';
-import { ClaimBanner, ClaimGate, RequestClaim } from '@/features/offers/RequestClaim';
+import { ClaimBanner, ClaimGate, RequestClaim, RequestMail } from '@/features/offers/RequestClaim';
 import { BookingConversation } from '@/features/messages/BookingConversation';
 import type { Conversation } from '@/features/messages/email-choices';
 import { MoreActions, NextStepPanel } from '@/features/admin/NextStep';
@@ -326,7 +326,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         title={<>{b.booking_number} <Badge s={b.status} />{depChip && <> <Badge s={depChip.tone}><span data-testid="deposit-chip">{depChip.text}</span></Badge></>}{etOpen && <> <span className="ad-b ad-b--amber" data-testid="etransfer-chip">e-Transfer reported, waiting for Finance</span></>} <BookingKindChips ownerTrip={!notOwner} instant={instantBooking} askedInstant={hist?.book_choice === 'instant' ? (hist.book_choice_note ?? 'Asked to book instantly') : null} />{can.admin && b.readiness?.awaiting_signature === true && <> <Badge s="awaiting_signature" /></>} {can.admin && (b.placeholder?.on ? <span className="ad-flag ad-flag--ph" data-testid="placeholder-flag">placeholder</span> : !b.blocks_calendar && <span className="ad-flag">not blocking</span>)} {can.admin && b.test?.on && <span className="ad-flag" data-testid="test-flag">test</span>}</>}>
         {/* r32: one tap when the car is back (overdue or due today), the late return alert's page included */}
         {can.handover && showReturned(b) && <ReturnedButton booking={b.id} number={b.booking_number} refresh={refresh} testId="returned-top" />}
+        {b.renter?.id && <Link prefetch={false} className="btn btn--ghost btn--sm" href={can.admin ? `/admin/renters/${b.renter.id}` : `/staff/renters?id=${b.renter.id}`} data-testid="renter-profile-link">Renter profile</Link>}
         {b.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages`} data-testid="email-renter-link">Email the renter</Link>}
+        {can.licenceReview && b.status === 'requested' && <DocumentReview booking={b.booking_number} refresh={refresh} label="Verify licence" />}
         <MoreActions>
         {can.offer && b.status === 'requested' && <ClaimGate testId="claim-gate-head"><Act action="ask_info" payload={P} label="Ask the renter" fields={[{ name: 'question', label: 'Question', type: 'textarea', required: true }]} refresh={refresh} done="Question sent." />
           <Act action="decline_request" payload={P} label="Decline" variant="danger" fields={[{ name: 'note', label: 'Reason and any alternative', type: 'textarea', required: true }]} refresh={refresh} testId="decline" /></ClaimGate>}
@@ -455,7 +457,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   : `${b.renter?.legal_name ?? ''}${b.renter?.bookings ? `, ${b.renter.bookings} past bookings` : ', first booking'}`],
                 // 2026-10-28: the renter's phone and email, to call or write to them (customer service and Sales)
                 ...(can.admin ? [] : [['Phone', b.renter?.mobile ? <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} look="link" inbox={inbox} testId="request-renter-phone">{b.renter.mobile}</ContactButtons> : null],
-                  ['Email', b.renter?.email ? <a className="link" href={`mailto:${b.renter.email}`} data-testid="request-renter-email">{b.renter.email}</a> : null]] as Array<[string, React.ReactNode]>),
+                  ['Email', b.renter?.email ? <RequestMail email={b.renter.email} testId="request-renter-email" /> : null]] as Array<[string, React.ReactNode]>),
                 ['Offer', b.current_offer_version ? `version ${b.current_offer_version}${b.offer_expires_at ? `, open until ${t(b.offer_expires_at)}` : ''}` : 'not sent yet'],
                 ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
                   ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]>
