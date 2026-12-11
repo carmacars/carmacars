@@ -1,4 +1,4 @@
-// The bundler also reads three folders of the website (the mobile API's contract and two pure rule files, re-exported
+// The bundler also reads five folders of the website (the mobile API's contract and four pure rule files, re-exported
 // by src/shared.ts), so the app and the site share one copy of each. Those files import nothing from packages; anything
 // they might need later is looked up in this app's node_modules, never in web/.
 const path = require('node:path');

@@ -27,7 +27,7 @@ die() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=deploy-vps::$*
 NAMES="APP_ENV DATA_BACKEND NEXT_PUBLIC_APP_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_SUPABASE_AUTH_COOKIE
 NEXT_PUBLIC_VEHICLE_PHOTOS_URL TURNSTILE_PROVIDER NEXT_PUBLIC_TURNSTILE_SITE_KEY PAYMENTS_PROVIDER
 STORAGE_PROVIDER MAPS_PROVIDER VIN_DECODER LLM_PROVIDER PHOTO_PROVIDER QUO_PROVIDER RENTALCOVER_API_BASE APP_APPLE_TEAM_ID APP_ANDROID_CERT_SHA256
-AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID LOCAL_LLM_URL LOCAL_LLM_MODEL LOCAL_LLM_DIGEST LOCAL_VISION_MODEL LOCAL_VISION_DIGEST LOCAL_STT_URL LOCAL_OCR_URL AI_API_BASE AI_TEXT_MODEL AI_VISION_MODEL AI_STT_MODEL AI_TEXT_PRICE AI_VISION_PRICE AI_STT_PRICE R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
+AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID LOCAL_OCR_URL AI_API_BASE AI_TEXT_MODEL AI_VISION_MODEL AI_STT_MODEL AI_TEXT_PRICE AI_VISION_PRICE AI_STT_PRICE R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
 AI_API_KEY SUPABASE_SERVICE_ROLE_KEY SUPABASE_JWT_SECRET LINK_SIGNING_KEY PAYOUT_ENCRYPTION_KEY TURNSTILE_SECRET_KEY
 GOOGLE_MAPS_API_KEY GOOGLE_REVIEWS_CLIENT_ID GOOGLE_REVIEWS_CLIENT_SECRET QUO_API_KEY QUO_WEBHOOK_SECRET AIRWALLEX_CLIENT_ID AIRWALLEX_API_KEY AIRWALLEX_WEBHOOK_SECRET AIRWALLEX_ENV META_APP_SECRET WHATSAPP_TOKEN
 RENTALCOVER_API_KEY TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_CALLER_ID TWILIO_AUTH_TOKEN TWILIO_TWIML_APP_SID AUTH_SMS_HOOK_SECRET VAPID_PUBLIC_KEY
@@ -109,10 +109,9 @@ ship() {
   cp "$envf" "$stage/web.env"; cp "$image" "$stage/image.tgz"
   # r48 O: the background remover's image is built on the server from these files (web-vps-remote.sh)
   tar -C "$ROOT/infra/vps/web/rembg" -czf "$stage/rembg.tgz" .
-  # r48 part AI: the server's own AI models (infra/vps/ai), flat for the copy
+  # REQ-835: the server's OCR (infra/vps/ai), flat for the copy; its warm-up also removes the retired local models (REQ-836)
   cp "$ROOT/infra/vps/ai/docker-compose.yml" "$stage/ai-compose.yml"; cp "$ROOT/infra/vps/ai/models.env" "$stage/ai-models.env"
-  cp "$ROOT/infra/vps/ai/warm.sh" "$stage/ai-warm.sh"; cp "$ROOT/infra/vps/ai/stt/Dockerfile" "$stage/ai-stt.Dockerfile"
-  cp "$ROOT/infra/vps/ai/stt/entrypoint.sh" "$stage/ai-stt-entrypoint.sh"
+  cp "$ROOT/infra/vps/ai/warm.sh" "$stage/ai-warm.sh"
   # r50 (5010): the media server (infra/vps/livekit): its files, its Caddy site and its settings (mode 600)
   if [ "${CALLS_PROVIDER:-}" = livekit ]; then
     local ch; ch="$(calls_host)"
@@ -167,27 +166,21 @@ build_report() {
   [ "$rc" = 0 ] || die "deploy report ($label): $verdict"
 }
 
-# r48 part AI: the server's own models as the warm-up last wrote them; "warming up" until each is downloaded and checked
-# (never a failed deploy: AI calls wait in the queue until the model is ready)
+# REQ-835: the server's OCR as the warm-up last wrote it (never a failed deploy: reads go to the AI API until it is ready)
 ai_state() {
-  local st k v line=""
+  local st v
   st="$(vps_ssh "cat /opt/carmacars/ai/state 2>/dev/null || true" 2>/dev/null || true)"
-  for k in text vision speech; do
-    v="$(grep "^$k=" <<<"$st" | tail -1 | cut -d= -f2- || true)"
-    [ -n "$v" ] && [ "$v" != warming ] || v="warming up"
-    line="$line $k $v;"
-  done
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=AI models on the server::${line% ;} (the warm-up runs in the background; Admin > Settings > Usage shows the state)"; else say "AI models:${line% ;}"; fi
+  v="$(grep "^ocr=" <<<"$st" | tail -1 | cut -d= -f2- || true)"
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=OCR on the server::ocr ${v:-starting} (the warm-up runs in the background)"; else say "OCR: ${v:-starting}"; fi
 }
 
 # r50 hotfix2: nothing is built on the server (the owner keeps its CPU for the site and the database). The background
-# remover's and the speech model's images are built here on the runner, only when the server lacks that version, and sent
-# as files the server loads (rembg-image.tgz, stt-image.tgz). Never fails the deploy: without them those two stay off.
+# remover's and the OCR images are built here on the runner, only when the server lacks that version, and sent
+# as files the server loads (rembg-image.tgz, ocr-image.tgz). Never fails the deploy: without them those two stay off.
 side_images() {
-  local stage="$1" rt wv ov have arch
+  local stage="$1" rt ov have arch
   rt=$(cat "$ROOT/infra/vps/web/rembg/Dockerfile" "$ROOT/infra/vps/web/rembg/server.py" | sha256sum | cut -c1-12)
-  wv=$(grep -m1 '^WHISPER_VERSION=' "$ROOT/infra/vps/ai/models.env" | cut -d= -f2)
-  have=$(vps_ssh "uname -m; sudo docker image inspect carmacars-rembg:$rt > /dev/null 2>&1 && echo rembg; sudo docker image inspect carmacars-stt:$wv > /dev/null 2>&1 && echo stt; true" 2>/dev/null || true)
+  have=$(vps_ssh "uname -m; sudo docker image inspect carmacars-rembg:$rt > /dev/null 2>&1 && echo rembg; true" 2>/dev/null || true)
   arch=$(head -1 <<<"$have")
   [ "$arch" = x86_64 ] || { warn_ "the server's machine type is '${arch:-unknown}': the side images are not built here"; return 0; }
   if ! grep -qx rembg <<<"$have"; then
@@ -202,11 +195,6 @@ side_images() {
     say "building carmacars-ocr:$ov on the runner"
     if docker build -q -t "carmacars-ocr:$ov" "$ROOT/infra/vps/ai/ocr" > /dev/null; then docker save "carmacars-ocr:$ov" | gzip -1 > "$stage/ocr-image.tgz"
     else warn_ "the OCR image did not build on the runner: photos are read by the model until it is built"; fi
-  fi
-  if ! grep -qx stt <<<"$have"; then
-    say "building carmacars-stt:$wv on the runner"
-    if docker build -q --build-arg "WHISPER_VERSION=$wv" -t "carmacars-stt:$wv" "$ROOT/infra/vps/ai/stt" > /dev/null; then docker save "carmacars-stt:$wv" | gzip -1 > "$stage/stt-image.tgz"
-    else warn_ "the speech model's image did not build on the runner: speech to text waits until it is built"; fi
   fi
 }
 

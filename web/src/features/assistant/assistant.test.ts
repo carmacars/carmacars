@@ -181,7 +181,7 @@ describe('paused states (the usage guard)', () => {
     assert.equal(m.calls, 0);
   });
   it('a model answering quota reads the same, never an error', async () => {
-    const m: AssistantModel = { name: 'local', service: 'local', step: async () => ({ ok: false, reason: 'quota', message: '4006' }) };
+    const m: AssistantModel = { name: 'api', service: 'local', step: async () => ({ ok: false, reason: 'quota', message: '4006' }) };
     const r = await ask(deps(m).d, { text: 'hello' });
     assert.deepEqual(r.out, [{ type: 'paused', text: PAUSE.assistant }]);
   });

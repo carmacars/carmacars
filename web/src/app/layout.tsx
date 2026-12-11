@@ -10,6 +10,7 @@ import '@/portable/motion/motion.css';
 import '@/portable/motion/design.css';
 import '@/portable/motion/feedback.css';
 import '@/styles/motion-kit.css';
+import '@/styles/pill.css';
 import '@/styles/car-card.css';
 import { inter, interDisplay } from './fonts';
 import { Header } from '@/components/Header';

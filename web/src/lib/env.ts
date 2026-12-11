@@ -45,15 +45,7 @@ const schema = z.object({
   // r48 O (3080): the local background remover (rembg's server, `rembg s`, in a container on the company server) for the
   // cutouts of the decorative sections; unset: no cutout is made and the sections keep their photos
   REMBG_URL: z.string().url().optional(),
-  /** r48 part AI (3095), REQ-732: the server's own models (infra/vps/ai): Ollama (carmacars-llm) with a text and a vision model,
-   *  and whisper.cpp (carmacars-stt): the only AI of the site. Unset: no AI on this host. */
-  LOCAL_LLM_URL: z.string().optional(),
-  LOCAL_LLM_MODEL: z.string().optional(),
-  LOCAL_LLM_DIGEST: z.string().optional(),
-  LOCAL_VISION_MODEL: z.string().optional(),
-  LOCAL_VISION_DIGEST: z.string().optional(),
-  LOCAL_STT_URL: z.string().optional(),
-  /** REQ-836 (Dec 7): the paid AI API (src/integrations/ai/api.ts), asked first for text, images and speech. Any provider with
+  /** REQ-836 (Dec 7): the paid AI API (src/integrations/ai/api.ts): the site's only AI, for text, images and speech. Any provider with
    *  the OpenAI Chat Completions shape; without AI_API_BASE it is Cloudflare Workers AI on CLOUDFLARE_ACCOUNT_ID. Unset key: no API. */
   AI_API_KEY: z.string().optional(),
   AI_API_BASE: z.string().optional(),
@@ -78,7 +70,7 @@ const schema = z.object({
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
   VIN_DECODER: z.enum(['vpic', 'fake']).default('fake'),
-  /** REQ-836: AI is the paid API (AI_API_KEY), then the server's own model while configured; `fake` turns it off (tests, local work). Any other value means the real ones. */
+  /** REQ-836: AI is the paid API (AI_API_KEY); `fake` turns it off (tests, local work). Any other value means the API. */
   LLM_PROVIDER: z.string().default('fake'),
   PHOTO_PROVIDER: z.enum(['cloudflare', 'fake']).default('fake'),
   PHOTO_FAKE_MODE: z.enum(['ok', 'not_enabled']).default('ok'),
