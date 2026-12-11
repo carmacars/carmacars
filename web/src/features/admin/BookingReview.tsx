@@ -341,7 +341,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
     const w = nextRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0, solveTried.current);
     if (w === null || w === solvedW) return;
     solveSteps.current += 1;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the next step follows the price the database just returned
+     
     setSolvedW(w);
   }, [shown, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
   const difference = fresh ? totalDifference(shown.total_due_at_booking_cents, totalCents, (c) => money(c, { cents: true })) : '';
