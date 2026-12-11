@@ -1,10 +1,13 @@
+import { useMemo, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import { FILE_PATHS, GUIDE, type GuideBlock } from '@/logic/investor';
 import { color, font, radius, space, type } from '@/theme';
-import { Button, Empty, Notice, Screen, Small } from '@/ui/kit';
+import { Button, Empty, Field, Notice, Screen, Small } from '@/ui/kit';
+import { guideSearch } from '@/logic/owner-account';
+import { GUIDE as GW } from '../../../../web/src/features/app-words/owner-account.ts';
 import { Gate, Panel, RowCards, useFile, useInvestor } from '@/ui/investor';
 
 // The investor guide (app/investor/guide/page.tsx, features/guides/GuideView.tsx): the published guide, each section
@@ -15,6 +18,9 @@ interface Guide { title: string; promise: string | null; signin_url: string; lan
 export default function InvestorGuide() {
   const file = useFile();
   const l = useInvestor<Guide>('investor.guide', 'investor.guide');
+  const [q, setQ] = useState('');
+  // the search of the site's guide (GuideView): a section stays when its title or text holds every word
+  const found = useMemo(() => guideSearch((l.data?.sections ?? []).map((x) => ({ id: x.id, title: x.title, blocks: [], text: x.blocks.map(blockText).join(' ') })), q), [l.data, q]);
   if (!l.data) return <><Stack.Screen options={{ title: GUIDE.title }} /><Gate l={l} label="Loading the guide" failed={GUIDE.loadFailed} /></>;
   const g = l.data;
   let n = 0;
@@ -27,11 +33,17 @@ export default function InvestorGuide() {
       {g.promise ? <Text style={type.lead}>{g.promise}</Text> : null}
       {g.version > 0 && g.pdf ? <Button label={GUIDE.pdf} onPress={() => void file.open(FILE_PATHS.guide)} busy={!!file.busy} testID="guide-pdf" style={{ marginTop: space.md }} /> : null}
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}
+      {g.version > 0 ? <Small style={{ marginVertical: space.sm }}>{g.pdf ? '' : GW.noPdf}{g.published_at ? GW.webUpdated(day(g.published_at)) : null}</Small> : null}
+      {g.version > 0 ? <>
+        <Field label={GW.search} value={q} onChangeText={setQ} placeholder={GW.search} autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing" testID="guide-search" />
+        {q ? <Button label={GW.clear} variant="ghost" onPress={() => setQ('')} /> : null}
+        {found.words.length ? <Small testID="guide-search-note">{GW.hits(found.hits, q.trim())}</Small> : null}
+      </> : null}
       {g.version === 0 ? <View testID="guide-empty"><Empty title={GUIDE.empty} body={GUIDE.emptyAsk(g.contact.email ?? '', g.contact.phone)} /></View> : <>
         <Panel title={GUIDE.contents} testID="guide-toc">
           {sections.map((x) => <Text key={x.id} style={[type.body, { color: color.ink, paddingVertical: 2 }]}><Text style={{ color: color.red, fontFamily: font.semi }}>{x.num ? String(x.num).padStart(2, '0') : '›'}</Text>  {x.title}</Text>)}
         </Panel>
-        {sections.map((x) => (
+        {sections.map((x) => found.hidden.has(x.id) ? null : (
           <Panel key={x.id} testID={`guide-${x.id}`}>
             <Text style={[type.eyebrow, { color: color.red }]}>{x.num ? GUIDE.chapter(x.num) : x.kind === 'start' ? GUIDE.start : GUIDE.reference}</Text>
             <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{x.title}</Text>
@@ -50,6 +62,14 @@ export default function InvestorGuide() {
       </>}
     </Screen>
   );
+}
+
+const day = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));
+function blockText(b: GuideBlock): string {
+  if (b.t === 'h2' || b.t === 'h3' || b.t === 'p' || b.t === 'box') return b.text;
+  if (b.t === 'ul' || b.t === 'ol') return b.items.join(' ');
+  if (b.t === 'table') return [...b.head, ...b.rows.flat()].join(' ');
+  return '';
 }
 
 function Blocks({ blocks }: { blocks: GuideBlock[] }) {

@@ -113,8 +113,10 @@ function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
       {d.reach ? <NotifyChannelCard p={{ reach: d.reach }} ctx={ctx} /> : null}
       <Card>
         <CardTitle>{PHONE_CARDS.alerts}</CardTitle>
+        <Small style={{ marginBottom: space.sm }}>Get an alert on this phone the moment something needs you, even with the app closed.</Small>
         <Button label={PHONE_CARDS.alerts} variant="outline" onPress={() => router.push('/settings/alerts' as never)} testID="owner-alerts" />
         <CardTitle>{PHONE_CARDS.location}</CardTitle>
+        <Small style={{ marginBottom: space.sm }}>Only two hours either side of your pickup or return, so the team can meet you. Never otherwise.</Small>
         <Button label={PHONE_CARDS.location} variant="outline" onPress={() => router.push('/settings/location' as never)} testID="owner-location" />
         {lockAvailable ? (<>
           <CardTitle>{PHONE_CARDS.lock}</CardTitle>
@@ -134,6 +136,7 @@ function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
       </Card>
       <Card>
         <CardTitle>{PHONE_CARDS.delete}</CardTitle>
+        <Small style={{ marginBottom: space.sm }}>Close your account and delete your personal details: profile, licence and selfie photos, saved choices and alerts. We keep rental agreements, receipts and tax records as the law requires.</Small>
         <Button label={PHONE_CARDS.delete} variant="danger" onPress={() => router.push('/settings/delete-account' as never)} testID="owner-delete" />
       </Card>
     </View>

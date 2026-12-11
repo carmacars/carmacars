@@ -6,6 +6,8 @@ import { PROFILE, REQUESTS, cents, monthYear } from '@/logic/investor';
 import { color, space, type } from '@/theme';
 import { Appear, Button, Check, Chip, Field, Notice, Screen, Small, Wrap } from '@/ui/kit';
 import { Gate, Panel, Term, useInvestor } from '@/ui/investor';
+import { NotifyPrefs } from '@/ui/owner-account';
+import { PHONE_CARDS } from '../../../../web/src/features/app-words/owner-account.ts';
 
 // Account (app/investor/profile/page.tsx): contact details read only, the bank account's last four, the notices an
 // investor may send (features/investor/Requests.tsx) and two-step sign-in. The app's own settings screens hold the
@@ -36,7 +38,16 @@ export default function InvestorProfile() {
         <Small>{two_step ? PROFILE.twoStepOn : PROFILE.twoStepOff}</Small>
         {!two_step ? <Button label={PROFILE.twoStepSetup} variant="ghost" onPress={() => router.push('/two-step' as never)} /> : null}
       </Panel>
-      <Button label="Notifications" variant="outline" onPress={() => router.push('/settings/notifications' as never)} />
+      {/* as on the website's Account page: phone alerts, the notification choices (the shared card) and Delete my account */}
+      <Panel title={PHONE_CARDS.alerts}>
+        <Small style={{ marginBottom: space.sm }}>Get an alert on this phone the moment something needs you, even with the app closed.</Small>
+        <Button label={PHONE_CARDS.alerts} variant="outline" onPress={() => router.push('/settings/alerts' as never)} testID="investor-alerts" />
+      </Panel>
+      <NotifyPrefs portal="investor" idp="np-investor" />
+      <Panel title={PHONE_CARDS.delete}>
+        <Small style={{ marginBottom: space.sm }}>Close your account and delete your personal details: profile, licence and selfie photos, saved choices and alerts. We keep rental agreements, receipts and tax records as the law requires.</Small>
+        <Button label={PHONE_CARDS.delete} variant="danger" onPress={() => router.push('/settings/delete-account' as never)} testID="investor-delete" />
+      </Panel>
       <Button label="Account and settings" variant="ghost" onPress={() => router.push('/profile' as never)} />
     </Screen>
   );

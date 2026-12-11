@@ -94,7 +94,7 @@ export default function OwnerVehicle() {
       {v.estimate ? <Small>{v.estimate}</Small> : null}
       {v.listing ? <Card testID="owner-listing"><Text style={type.h3}>{VEHICLE.listingTitle}</Text><Small>{v.listing}</Small>{v.listingPath ? <LinkText label={VEHICLE.seeListing} onPress={() => go(v.listingPath!)} /> : null}</Card> : null}
 
-      {v.months ? <><H2>This car by month</H2><MonthsChart months={v.months} only={v.vehicle_id} money={(c) => money(c)} /></> : null}
+      {v.months ? <View style={{ marginTop: space.lg }}><MonthsChart months={v.months} only={v.vehicle_id} money={(c) => money(c)} /></View> : null}
       {v.coming.length ? <><H2>{VEHICLE.comingUp}</H2><ComingList rows={v.coming} testID="owner-car-coming" /></> : null}
 
       {v.handoffs ? (

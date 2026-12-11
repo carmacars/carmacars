@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Chip, Empty, Failed, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { as, BOOKINGS, CARS_TAB_LABELS, HISTORY, OwnBookingForm, PillBadge, Timeline, type BookingCard, type OwnerBookingsPage } from '@/ui/owner-cars';
+import { as, BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, OwnBookingForm, PillBadge, Timeline, type BookingCard, type OwnerBookingsPage } from '@/ui/owner-cars';
 
 // Cars > Bookings (/owner/bookings; on the site /owner/vehicles?tab=bookings, web app/owner/vehicles/BookingsTab.tsx and
 // RentalHistory.tsx): the next and last six weeks, what is out now, booked ahead and finished, the rental history, the
@@ -51,6 +51,7 @@ export default function OwnerBookings() {
   return (
     <Screen onRefresh={p.reload} refreshing={p.refreshing} testID="owner-bookings">
       <Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} />
+      <Small style={{ marginBottom: space.md }}>{CARS.purposeBookings}</Small>
       {d.cars.length > 1 ? (
         <Wrap style={{ marginBottom: space.md }}>
           <Chip label={BOOKINGS.allCars} on={!car} onPress={() => setCar(null)} testID="bookings-car-all" />

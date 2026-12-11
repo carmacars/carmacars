@@ -9,6 +9,7 @@ import { API_URL, fileBlob, openSite, photoProblem, takePhoto } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { Steps as Milestones } from '@/ui/clients/ops/_steps';
 import { APP_TASK, BOOKINGS, CARS, HOME, LIMITS, OWN_BOOKING, VEHICLE } from '../../../../web/src/features/app-words/owner-cars.ts';
 import type { AppTaskView, CarCard, ChecklistView, CheckStep, ComingView, FleetLeaseView, ForecastView, InvoiceView, Limits, MonthView, PathView, PhotoView, Pill, StagesView, StepView, TimelineView, Tone, UploadTile } from '../../../../web/src/features/app-words/owner-cars-view.ts';
 
@@ -77,7 +78,8 @@ export function PathCard({ path }: { path: PathView }) {
       <Text style={type.h3}>{path.label}</Text>
       <Small>{path.note}</Small>
       {path.action ? <Button label={path.action.label} onPress={() => go(path.action!.href)} style={{ marginTop: space.md }} testID="owner-path-action" /> : null}
-      <Steps steps={path.steps} />
+      {/* the website's stepped tracker (portal-ui/Milestones), drawn by its native port */}
+      <View style={{ marginTop: space.md }}><Milestones steps={path.steps} label="Your steps with CarmaCars" finish="Ready for your first car" testID="owner-path-ms" /></View>
     </Card>
   );
 }
@@ -241,6 +243,7 @@ export function InvoiceRows({ rows }: { rows: InvoiceView[] }) {
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
               <Text style={type.h3}>{i.amount}</Text>
               <Badge label={i.status} tone={i.tone} />
+              {i.payable ? <LinkText label="Pay now" onPress={() => go(i.href)} /> : null}
             </View>
           </Row>
         </Card>
@@ -271,49 +274,80 @@ export function ComingList({ rows, testID }: { rows: ComingView[]; testID?: stri
   );
 }
 
-/** The months bar chart (owner/OwnerMonths): rental charges a month, the current month marked; a month opens its cars. */
-export function MonthsChart({ months: all, money, only }: { months: MonthView[]; money: (c: number | null) => string; only?: string }) {
+/** The months (features/owner/OwnerMonths.tsx, the same words): rental charges or payouts a month, a car filter, the chosen
+ *  month's figures and each car. With one car (`only`) it is that car's drilldown. */
+const cents2 = (c: number | null) => (c === null ? '' : `${c < 0 ? '-' : ''}$${Math.abs(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+export function MonthsChart({ months, money, only }: { months: MonthView[]; money: (c: number | null) => string; only?: string }) {
   const router = useRouter();
-  // one car's page: that car's share of each month (the payout and statement are the owner's, so not shown)
-  const months = only ? all.map((m) => { const c = m.cars.find((x) => x.vehicle_id === only); return { ...m, rental_cents: c?.rental_cents ?? 0, days: c?.days ?? 0, bookings: c?.bookings ?? 0, fees_cents: c?.fees_cents ?? 0, held: 0, payout_cents: null, statement_id: null, cars: [] }; }) : all;
   const [open, setOpen] = useState<string | null>(months.find((m) => m.current)?.key ?? months[months.length - 1]?.key ?? null);
-  const top = Math.max(1, ...months.map((m) => m.rental_cents));
+  const [car, setCar] = useState<string>(only ?? 'all');
+  const [view, setView] = useState<'rental' | 'payout'>('rental');
+  const cars = months[0]?.cars ?? [];
+  const pick = (x: MonthView) => (car === 'all' ? { bookings: x.bookings, days: x.days, rental_cents: x.rental_cents, fees_cents: x.fees_cents } : x.cars.find((c) => c.vehicle_id === car) ?? { bookings: 0, days: 0, rental_cents: 0, fees_cents: 0 });
+  const payouts = view === 'payout' && car === 'all';
+  const value = (x: MonthView) => (payouts ? x.payout_cents ?? 0 : pick(x).rental_cents);
+  const top = Math.max(1, ...months.map(value));
   const m = months.find((x) => x.key === open) ?? null;
-  if (!months.length) return null;
+  if (!months.length || !m) return null;
+  const st = pick(m);
+  const carName = cars.find((c) => c.vehicle_id === car)?.name;
   return (
-    <Card testID="owner-months">
-      <Row style={{ alignItems: 'flex-end', height: 120, gap: 4 }}>
-        {months.map((x) => (
-          <Pressable key={x.key} accessibilityRole="button" accessibilityLabel={`${x.label}: ${money(x.rental_cents)}`} accessibilityState={{ selected: x.key === open }} onPress={() => setOpen(x.key)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
-            <View style={{ width: '70%', height: `${Math.max(3, Math.round((x.rental_cents / top) * 100))}%`, borderRadius: radius.badge, backgroundColor: x.key === open ? color.red : x.current ? color.black : color.line }} />
-            <Text style={[type.small, { fontSize: 10 }]}>{x.short}</Text>
-          </Pressable>
-        ))}
-      </Row>
-      {m ? (
-        <View style={{ marginTop: space.md }}>
-          <Text style={type.h3}>{m.label}</Text>
-          <Pair k={CARS.rentalCharges} v={money(m.rental_cents)} />
-          <Pair k={CARS.daysRented} v={String(m.days)} />
-          <Pair k={CARS.bookings} v={String(m.bookings)} />
-          {m.fees_cents ? <Pair k="Fees" v={money(m.fees_cents)} /> : null}
-          {m.payout_cents !== null ? <Pair k="Payout" v={money(m.payout_cents)} strong /> : null}
-          {m.held ? <Small>{m.held} booking{m.held === 1 ? '' : 's'}: amounts on the statement once approved.</Small> : null}
-          {m.cars.length > 1 ? m.cars.map((c) => <Pair key={c.vehicle_id} k={c.name} v={`${money(c.rental_cents)} · ${c.days} d`} />) : null}
-          {m.statement_id ? <LinkText label="Open the statement" onPress={() => router.push(`/owner/statements/${m.statement_id}` as never)} /> : null}
-        </View>
+    <View testID="owner-months">
+      <Kicker>{only ? 'This car by month' : 'Your earnings'}</Kicker>
+      <H2 style={{ marginTop: 0 }}>{payouts ? 'Payouts by month' : `Rental charges by month${carName && !only ? `: ${carName}` : ''}`}</H2>
+      {!only ? <Wrap style={{ marginBottom: space.sm }}><Chip label="Rental charges" on={view === 'rental'} onPress={() => setView('rental')} /><Chip label="Payouts" on={view === 'payout'} onPress={() => { setView('payout'); setCar('all'); }} testID="months-payouts" /></Wrap> : null}
+      {!only && cars.length > 1 && view === 'rental' ? (
+        <Wrap style={{ marginBottom: space.sm }}>
+          <Chip label="All cars" on={car === 'all'} onPress={() => setCar('all')} />
+          {cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} testID="months-car" />)}
+        </Wrap>
       ) : null}
-    </Card>
+      <Card>
+        <Row style={{ alignItems: 'flex-end', height: 140, gap: 4 }}>
+          {months.map((x) => (
+            <Pressable key={x.key} accessibilityRole="button" accessibilityLabel={`${x.label}: ${money(value(x))}`} accessibilityState={{ selected: x.key === open }} onPress={() => setOpen(x.key)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
+              <Text style={[type.small, { fontSize: 9 }]} numberOfLines={1}>{payouts && x.payout_cents === null ? 'No statement' : money(value(x))}</Text>
+              <View style={{ width: '70%', height: `${Math.max(3, Math.round((value(x) / top) * 65))}%`, borderRadius: radius.badge, backgroundColor: x.key === open ? color.red : x.current ? color.black : color.line }} />
+              <Text style={[type.small, { fontSize: 10 }]}>{x.short.toUpperCase()}</Text>
+            </Pressable>
+          ))}
+        </Row>
+        <View style={{ marginTop: space.md }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Text style={type.h3}>{m.label}{carName ? `, ${carName}` : ''}</Text>
+            {m.current ? <Badge label="So far this month" tone="red" /> : null}
+          </Row>
+          <Pair k={CARS.bookings} v={String(st.bookings)} />
+          <Pair k={CARS.daysRented} v={BOOKINGS.days(st.days)} />
+          <Pair k="Rental charges, before tax" v={cents2(st.rental_cents)} />
+          <Pair k="Fees billed, before HST" v={cents2(st.fees_cents)} />
+          {car === 'all' ? <Pair k="Payout on the statement" v={m.statement_id ? cents2(m.payout_cents) : m.current ? 'After the month ends' : 'No statement'} strong /> : null}
+          {m.statement_id && car === 'all' ? <LinkText label="Open the statement" onPress={() => router.push(`/owner/statements/${m.statement_id}` as never)} /> : null}
+          {m.held > 0 ? <Small>{m.held === 1 ? 'One more booking' : `${m.held} more bookings`} this month will show {m.held === 1 ? 'its' : 'their'} figures once CarmaCars approves the statement that covers {m.held === 1 ? 'it' : 'them'}. Your statement always includes every booking.</Small> : null}
+        </View>
+        {!only && car === 'all' && cars.length > 1 ? (
+          <View style={{ marginTop: space.md }} accessibilityLabel={`Each car in ${m.label}`}>
+            {m.cars.map((c) => (
+              <Pressable key={c.vehicle_id} accessibilityRole="button" onPress={() => setCar(c.vehicle_id)} style={{ paddingVertical: space.xs, borderTopWidth: 1, borderColor: color.line }}>
+                <Text style={[type.body, { fontFamily: font.semi }]}>{c.name}</Text>
+                <Small>Days {c.days} · Bookings {c.bookings} · Rental charges {cents2(c.rental_cents)} · Fees {cents2(c.fees_cents)}</Small>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <Small style={{ marginTop: space.sm }}>Rental charges are before tax and after discounts, counted by rental day, so a rental over two months counts in each. Your monthly statement has the final numbers.</Small>
+      </Card>
+    </View>
   );
 }
 
 /** The forecast (owner/Forecast): projected occupancy and revenue a car, month by month. */
 export function ForecastCard({ f }: { f: ForecastView }) {
   return (
-    <View testID="owner-forecast">
-      <H2>Forecast</H2>
-      <Small style={{ marginBottom: space.sm }}>{f.intro}</Small>
-      {f.empty ? <Small>{f.empty}</Small> : null}
+    <View testID="owner-forecast" style={{ marginTop: space.lg }}>
+      <Kicker>The next 12 months</Kicker>
+      <H2 style={{ marginTop: 0 }}>Forecast</H2>
+      {f.empty ? <Small>{f.empty}</Small> : <Small style={{ marginBottom: space.sm }}>{f.intro}</Small>}
       {f.total ? <Pair k="Next months, every car" v={f.total} strong /> : null}
       {f.cars.map((c) => (
         <Card key={c.name}>

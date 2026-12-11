@@ -6,6 +6,7 @@ import { money } from '@/logic/format';
 import { openSite } from '@/native';
 import { color, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { VisitorPulse } from '@/ui/investor';
 import { AppTaskCard, as, CarCardView, ChecklistCard, ComingList, FleetLeaseCard, ForecastCard, HOME, InvoiceRows, Kicker, LinkText, MonthsChart, OWNER_APP_MENU, PathCard, Photo, PillBadge, StagesCard, useGo, type OwnerHomePage } from '@/ui/owner-cars';
 
 // The owner portal's home (/owner, web app/owner/page.tsx): the next step, the month, the cars right now, what is coming,
@@ -87,6 +88,8 @@ export default function OwnerHome() {
             </>
           ) : null}
 
+          {/* REQ-677: the live visitor totals, anonymous, as on the website's owner home (web app/owner/page.tsx) */}
+          <VisitorPulse />
           {h.fleetLease ? <FleetLeaseCard lease={h.fleetLease} /> : null}
 
           <Row style={{ justifyContent: 'space-between', marginTop: space.lg }}>
@@ -96,7 +99,7 @@ export default function OwnerHome() {
           {h.coming.length ? <ComingList rows={h.coming} testID="owner-coming" /> : <Small>{HOME.noneComing}</Small>}
           {h.trackerLater ? <Small>{h.trackerLater}</Small> : null}
 
-          {h.months.length ? <><H2>Rental charges by month</H2><MonthsChart months={h.months} money={(c) => money(c)} /></> : null}
+          {h.months.length ? <View style={{ marginTop: space.lg }}><MonthsChart months={h.months} money={(c) => money(c)} /></View> : null}
           {h.forecast ? <ForecastCard f={h.forecast} /> : null}
 
           {h.pending.length ? (

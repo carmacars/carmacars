@@ -1,7 +1,6 @@
 import { Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
-import { when } from '@/logic/format';
 import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { DOCS, govFormKind, LoadFailed, Loading, madeOn, missingList, screenFormStatus, useOpenDoc, useOwnerLoad, WITNESSED, WITNESSED_STATUS, witnessIntro } from '@/ui/owner-docs';
@@ -15,7 +14,8 @@ interface Data {
   docs: Array<{ id: string; title: string; kind: string; vehicle: string | null; created_at: string }>;
   forms: Array<{ id: string; form_code: string; official: boolean; status: string; has_pdf: boolean; vehicle_name: string; generated_at: string; missing: string[]; sign: { text: string; state: string | null; car: string; needed: boolean } | null }>;
 }
-const day = (iso: string) => when(`${iso.slice(0, 10)}T12:00:00Z`, false);
+// "Fri, Dec 11, 2026", as the website's Documents page writes a date
+const day = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 
 export default function OwnerDocuments() {
   const router = useRouter();
