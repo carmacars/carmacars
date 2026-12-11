@@ -7648,6 +7648,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
 
+## REQ-855 The app works well on iPads and dual-screen phones (Dec 11 2026)
+- Status: built
+- Proof: apps/carmacars-native/app.config.ts (ios.supportsTablet true, orientation default), apps/carmacars-native/src/ui/layout.tsx (useLayout: tablet at 768, wide at 1024, landscape, gutter and frame from web/src/features/design/tokens.ts LAYOUT and gutterAt; Columns and Panes split at the hinge), apps/carmacars-native/modules/carma-hinge (Android Jetpack WindowManager fold and hinge position), apps/carmacars-native/scripts/css-native.mjs (website CSS rules at 375, 640, 768, 1024 and 1280; src/ui/screen/css.ts picks the widest that fits the window), src/ui/kit.tsx and src/ui/page.tsx (content framed and centred on a tablet, reading measure, steps, options, contact and reviews in columns), app/(tabs)/cars.tsx (cars in 2 or 3 columns like the website grid)
+- Test: GAP (layout only; checked by the app type check and the css-native --check gate)
+- Asked: Dec 11 2026 15:06 UTC
+- Owner: "Make sure it's good for iPads and duo too"
+- Rule: on an iPad, a tablet, landscape, split view and a foldable or dual-screen phone (Surface Duo, Galaxy Fold) the app uses the website's wider layouts, never a stretched phone screen. Content sits in the website's frame (max width 1360 with its gutter), grids follow the website's own rules at that width, and nothing sits under a hinge.
+- Done when: the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.
+
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
 - Status: built
 - Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
