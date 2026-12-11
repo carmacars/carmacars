@@ -460,7 +460,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]>
                   : [['Car free', b.available ? 'yes' : 'no']] as Array<[string, React.ReactNode]>), ...helpedRow]} />
             </Card>
-            {can.admin && <Card title="Competing for these dates" testId="competing" aside={<span className="small">{b.available ? 'car free' : <b className="ad-late">car not free</b>}</span>}>
+            {can.admin && <Card title="Competing for these dates" testId="competing" aside={<span className="small">{!b.available ? <b className="ad-late">Car not free: a confirmed booking or block holds these dates</b>
+              : b.competing.some((c) => c.holds) ? <b className="ad-late">Car not free</b>
+              : b.competing.length ? 'Car is free: nothing below is confirmed for these dates' : 'Car is free'}</span>}>
               <DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} />
             </Card>}
           </div>

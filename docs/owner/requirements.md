@@ -7893,7 +7893,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the before-tax and after-tax labels match what was entered.
 
 ## REQ-896 Use the red app icon, not the black one (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/scripts/gen-app-icons.mjs renders every web icon, the staff icons and the phone app icon and adaptive layers from public/brand/carma-icon-red-rounded.svg; needs a new store build for the phone app
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 16:25 UTC
 - Owner: "Use the red background app icon and not the black one."
 - Rule: owned by Group 3 portal and site bugs.
@@ -7907,21 +7909,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every menu item opens its page on web and app.
 
 ## REQ-898 Save and compare on car cards must not open the cars page (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/styles/car-card.css .car-actions (z-index 4 above the card's stretched link)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:06 UTC
 - Owner: "You can't click save or compare because it just opens the cars tab, the cars page. Please fix that ASAP."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Save and Compare act in place.
 
 ## REQ-899 Live availability does not load (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/app/api/availability/route.ts shared read (repo.ts SHARED_READS, 60 s); FleetBrowser asks it when the browser read fails twice; cause: search_available is 2.5 s for 87 cars on an idle database, over the 5 s anon limit when busy
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:15 UTC
 - Owner: "Why is live availability not loading"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: live availability loads on every car page.
 
 ## REQ-900 Alerts clear when viewed, not only when marked read (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/alerts/AlertsFeed.tsx: unread alerts on screen are marked read after 1.5 s and stay listed
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "Alerts should go away once they're viewed and not when they're marked as read, because when you mark it as read, we can't see it again, which is kind of annoying."
 - Rule: owned by Group 3 portal and site bugs.
@@ -7963,28 +7971,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Me shows the staff member’s own profile and tasks.
 
 ## REQ-906 Live call popup floats over the page, not shifts it (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/caller/caller.css: the padding that moved the page over is gone, the panel floats
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:15 UTC
 - Owner: "why does the live call thing shift all the info over, the live call thing is a pop up, not a entire screen takeover type of thing, so no reason to shift info over, it should float over the other info like a POPUP"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the popup overlays the page with no layout shift.
 
 ## REQ-907 Dots outside the square (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): styles/core.css: bullets of plain lists inside .pt-card stay inside the card (offer page If you cancel)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Why are the dots outside of the square fix that"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the dots sit inside the square on every width.
 
 ## REQ-908 Visitor counts: last 7 days and last 30 days (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): migration 6430: app.visitor_weeks also returns last_7_days and last_30_days (Toronto days back from today)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 23:25 UTC
 - Owner: "the visitor count for the week shouldn't be for Monday to Monday or whatever. It should be for the last 7 days. And for the month, it should be the last 30 days. Because otherwise, it's going to look like we only have that many visitors for 1 day. Sorry, for 7 days, instead of it being for 1 day. You get what I mean?"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the week and month are rolling windows.
 
 ## REQ-909 Competing for these dates panel is clear (Dec 8 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): DateConflicts.tsx (presumed_out rows now say what they are) and BookingPage.tsx header: Car is free / Car not free with the reason
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 00:16 UTC
 - Owner: "The section under competing for these dates doesn't even make sense. It says car free, but then it shows you things that are competing for these dates. Which one is it? Make this more clear."
 - Rule: owned by Group 3 portal and site bugs.
@@ -7998,7 +8014,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: error log trends to zero with causes recorded.
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): components/FilterSelect.tsx used by Act select fields and the booking car field: a search box above any list over 8 options
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
 - Rule: owned by Group 3 portal and site bugs.

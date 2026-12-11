@@ -26,6 +26,7 @@ import type { Revert } from '@/features/request-history/model';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { moResult } from '@/portable/motion/runtime';
+import { FilterSelect } from '@/components/FilterSelect';
 import type { PartnerCheck } from '@/features/partner/supply';
 // Review and adjust a booking request (03-admin.md section 4.2). Staff change the booking itself; every
 // edit is priced by the database (adjust_booking and the pricing functions inside a rolled-back
@@ -480,10 +481,9 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
             <legend className="vh">Car and dates</legend>
             <div className={`field ad-field ad-field--wide${changed('vehicle_id') ? ' ad-diff' : ''}`}>
               <label className="label" htmlFor="rv-vehicle_id">Car</label>
-              <select className="select" id="rv-vehicle_id" value={String(v.vehicle_id)} onChange={(e) => set('vehicle_id')(e.target.value)} data-testid="review-car">
-                {!opts.some((o) => o.id === b.vehicle_id) && <option value={b.vehicle_id}>{b.vehicle?.name} {b.vehicle?.plate}</option>}
-                {opts.map((o) => <option key={o.id} value={o.id}>{o.name} {o.plate ?? ''}{o.free ? '' : ' (not free)'}{o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}</option>)}
-              </select>
+              <FilterSelect id="rv-vehicle_id" value={String(v.vehicle_id)} onChange={set('vehicle_id')} testId="review-car"
+                options={[...(opts.some((o) => o.id === b.vehicle_id) ? [] : [[b.vehicle_id, `${b.vehicle?.name} ${b.vehicle?.plate}`] as [string, string]]),
+                  ...opts.map((o) => [o.id, `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}`] as [string, string])]} />
             </div>
             <F k="pickup_at" l="Pickup" type="datetime-local" />
             <F k="return_at" l="Return" type="datetime-local" />
