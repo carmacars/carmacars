@@ -95,15 +95,13 @@ begin
 end $$;
 select pg_temp.copy_grants('app.compute_booking_split(uuid)'::regprocedure, 'app.compute_booking_split_pre6434(uuid)'::regprocedure);
 
--- a partner on the purchase basis gets no owner statement: the monthly run skips it, an Admin is told why
+-- a partner on the purchase basis gets no owner statement: the monthly run and every rebuild skip it
 alter function app.build_owner_statement(uuid, date, uuid) rename to build_owner_statement_pre6434;
 create function app.build_owner_statement(p_owner uuid, p_month date, p_by uuid default null) returns uuid
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if exists (select 1 from partners p join owners o on o.id = p.owner_id where o.id = p_owner and o.kind = 'partner' and p.payout_basis = 'purchase') then
-    if p_by is not null then
-      raise exception 'This partner is paid what we agreed per booking (the partner cost on each booking), not by owner statement' using errcode = '23514';
-    end if;
+    -- no statement, from the monthly job and from an Admin's rebuild of every draft alike (a refusal would stop their loops)
     return null;
   end if;
   return app.build_owner_statement_pre6434(p_owner, p_month, p_by);
@@ -115,6 +113,18 @@ select pg_temp.patch_fn('app.partner_pricing_save(uuid, jsonb)'::regprocedure,
   $o$not in ('renter_price', 'partner_rate')$o$, $n$not in ('renter_price', 'partner_rate', 'purchase')$n$);
 
 -- ================================================================ 4. staff write down the cost
+-- who writes the cost and sees the profit: an Admin, or staff with the Finance function (it records a company expense)
+create function app.partner_cost_may(p_by uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select p_by is not null and (app.user_is_admin(p_by) or coalesce(app.user_va_has(p_by, 'finance'), false))
+$$;
+
+-- a month the company statement has closed
+create function app.partner_cost_month_closed(p_on date) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select exists (select 1 from company_statements s where s.statement_month = app.month_start(p_on) and s.status = 'final')
+$$;
+
 create function app.partner_cost_set(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -125,23 +135,32 @@ declare
   v_exp uuid;
   v_on date;
 begin
-  if not app.user_is_staff(p_by) then raise exception 'Not permitted' using errcode = '42501'; end if;
+  if not app.partner_cost_may(p_by) then raise exception 'Only an Admin or Finance writes the partner cost' using errcode = '42501'; end if;
   select * into b from bookings where id = nullif(p ->> 'booking', '')::uuid or booking_number = nullif(p ->> 'booking_number', '') limit 1 for update;
   if b.id is null then raise exception 'Booking not found' using errcode = 'P0002'; end if;
   if not app.partner_purchase(b.vehicle_id) then raise exception 'This booking is not on a partner car we buy and re-rent' using errcode = '23514'; end if;
   if b.booking_type::text = 'owner' then raise exception 'An owner''s own booking has no partner cost' using errcode = '23514'; end if;
+  if b.status::text not in ('confirmed', 'on_rent', 'returned', 'closed') then raise exception 'Only a confirmed booking has a partner cost' using errcode = '23514'; end if;
+  -- paid already through an owner statement (before the partner moved to this basis): a cost would count it twice
+  if exists (select 1 from booking_splits sp join owner_statements st on st.id = sp.owner_statement_id
+              where sp.booking_id = b.id and st.status in ('approved', 'paid')) then
+    raise exception 'This booking was paid to the partner on an owner statement: it has no separate partner cost' using errcode = '23514';
+  end if;
   begin v_cost := round((p ->> 'cost_cents')::numeric)::bigint; exception when others then v_cost := null; end;
   if v_cost is null or v_cost < 0 or v_cost > 10000000 then raise exception 'Enter what we pay the partner, before HST' using errcode = '22023'; end if;
   if char_length(coalesce(v_note, '')) > 500 then raise exception 'The note is too long' using errcode = '22023'; end if;
   select p2.* into pr from partners p2 join vehicles v on v.partner_id = p2.id where v.id = b.vehicle_id;
-  -- the expense before it: replaced (voided) unless it is in a month the company statement already closed
+  -- the expense before it is replaced (voided); in a month the company statement already closed it stays, and the change is refused
+  if b.partner_cost_expense_id is not null and exists (select 1 from company_expenses e where e.id = b.partner_cost_expense_id and e.voided_at is null and app.partner_cost_month_closed(e.expense_on)) then
+    raise exception 'The cost is in a month the company statement closed: record the difference in Money, Expenses' using errcode = '23514';
+  end if;
   if b.partner_cost_expense_id is not null then
     update company_expenses set voided_at = now(), void_reason = format('Replaced: the partner cost of %s changed', b.booking_number)
      where id = b.partner_cost_expense_id and voided_at is null;
   end if;
   if v_cost > 0 then
     v_on := app.local_date(b.pickup_at);
-    if exists (select 1 from company_statements s where s.statement_month = app.month_start(v_on) and s.status = 'final') then v_on := app.today(); end if;
+    if app.partner_cost_month_closed(v_on) then v_on := app.today(); end if;
     insert into company_expenses (expense_on, category, description, amount_cents, hst_cents, vehicle_id, owner_id, created_by, paid_with)
     values (v_on, 'partner_rental_cost', left(format('What we pay %s for the %s, %s', pr.business_name, app.vehicle_name(b.vehicle_id), b.booking_number), 300),
             v_cost, 0, b.vehicle_id, pr.owner_id, p_by, 'company')
@@ -169,6 +188,20 @@ begin
       p_detail => concat('Ask the partner its rate for these dates if it is not agreed yet, then enter it on the booking (Money, Partner cost).',
                          case when new.partner_sheet_rental_cents is not null then format(' Their listed rate comes to %s.', app.fmt_money(new.partner_sheet_rental_cents)) end),
       p_dedupe => 'partner-cost:' || new.id);
+  end if;
+  -- a booking that ends without the rental (cancelled, no-show, declined, expired): its cost comes off, unless its month is closed
+  -- (then Finance is told to record the refund or the difference)
+  if tg_op = 'UPDATE' and new.status::text in ('cancelled', 'no_show', 'declined', 'expired') and old.status is distinct from new.status and new.partner_cost_expense_id is not null then
+    if exists (select 1 from company_expenses e where e.id = new.partner_cost_expense_id and e.voided_at is null and app.partner_cost_month_closed(e.expense_on)) then
+      perform app.raise_task(p_type => 'partner_cost_missing', p_queue => 'finance', p_booking => new.id, p_vehicle => new.vehicle_id,
+        p_title => format('%s ended without the rental: the partner cost is in a closed month', new.booking_number),
+        p_detail => 'Record what the partner refunds, or the difference, in Money, Expenses.', p_dedupe => 'partner-cost-ended:' || new.id);
+    else
+      update company_expenses set voided_at = now(), void_reason = format('The booking %s ended without the rental', new.booking_number)
+       where id = new.partner_cost_expense_id and voided_at is null;
+    end if;
+    update tasks set status = 'done', completed_at = now(), completion_note = 'The booking ended without the rental'
+     where booking_id = new.id and task_type = 'partner_cost_missing' and dedupe_key = 'partner-cost:' || new.id and status in ('open', 'in_progress', 'waiting');
   end if;
   return new;
 end $$;
@@ -211,7 +244,7 @@ language sql immutable as $$
                'partner_invite_create', 'partner_invite_revoke', 'partner_price_decide', 'partner_car_review', 'partner_requirements_save', 'partner_requirements_clear',
                'partner_policy_save', 'partner_policy_verify', 'partner_policy_remove',
                -- 6434
-               'partner_profit']
+               'partner_profit', 'partner_cost_set', 'partner_booking_money']
 $$;
 
 alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6434;
@@ -228,7 +261,7 @@ begin
   end if;
   if p_call in ('ops_read', 'admin_read') and p_name = 'partner_booking_money' then
     perform app.door_begin(p_user, p_aal);
-    if not app.user_is_staff(p_user) then raise exception 'Not permitted' using errcode = '42501'; end if;
+    if not app.partner_cost_may(p_user) then raise exception 'Not permitted' using errcode = '42501'; end if;
     return app.booking_partner_money(coalesce(nullif(p_ ->> 'booking', '')::uuid, (select b.id from bookings b where b.booking_number = p_ ->> 'booking_number')));
   end if;
   if p_call in ('ops_read', 'admin_read') and p_name = 'partner_profit' then
@@ -247,7 +280,7 @@ do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where n.nspname = 'app' and p.proname = any (array['partner_purchase', 'booking_partner_money', 'partner_cost_set', 'partner_cost_due',
+            where n.nspname = 'app' and p.proname = any (array['partner_purchase', 'booking_partner_money', 'partner_cost_set', 'partner_cost_due', 'partner_cost_may', 'partner_cost_month_closed',
                     'partner_profit_report', 'door_pre6434', 'compute_booking_split_pre6434', 'build_owner_statement_pre6434'])
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
@@ -280,7 +313,9 @@ begin
   for r in select b.id, b.booking_number, b.vehicle_id, b.partner_sheet_rental_cents from bookings b join vehicles v on v.id = b.vehicle_id
             where v.owner_id = any (v_owners) and v.supply_type = 'partner' and b.booking_type::text <> 'owner'
               and b.status in ('confirmed', 'on_rent', 'returned', 'closed') and b.partner_cost_cents is null
-              and b.pickup_at > timestamptz '2026-10-01 00:00:00-04' loop
+              and b.pickup_at > timestamptz '2026-10-01 00:00:00-04'
+              and not exists (select 1 from booking_splits sp join owner_statements st on st.id = sp.owner_statement_id
+                               where sp.booking_id = b.id and st.status in ('approved', 'paid')) loop
     perform app.raise_task(p_type => 'partner_cost_missing', p_queue => 'finance', p_booking => r.id, p_vehicle => r.vehicle_id,
       p_title => format('%s: write down what we pay the partner', r.booking_number),
       p_detail => concat('This partner is now on the purchase basis (we buy its car and re-rent it). Enter what we pay it for this booking (Money, Partner cost).',

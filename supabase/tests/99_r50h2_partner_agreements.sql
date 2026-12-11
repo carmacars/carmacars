@@ -311,14 +311,15 @@ create function test.zzpp_do(p_who text, p_name text, p jsonb) returns jsonb lan
 create function test.zzpp_day(p integer) returns text language sql stable as $$ select (app.today() + p)::text $$;  -- date-safe: blocks are refused in the past, so the days follow today
 
 -- 1. invite links
-insert into test.zzpp select 'inv', test.zzpp_do('zzpp_admin', 'partner_invite_create', '{"business_name":"Zzpp Harbour Rentals","email":"desk.zzpp@example.test","days":7}') ->> 'token';
+insert into test.zzpp select 'inv', test.zzpp_do('zzpp_admin', 'partner_invite_create', '{"business_name":"Zzpp Harbour Rentals","email":"hana.zzpp@example.test","days":7}') ->> 'token';
 select test.ok('invite: a 64-character token, shown once, only its SHA-256 kept',
   test.zzpp_v('inv') ~ '^[0-9a-f]{64}$' and not exists (select 1 from partner_invites where token_sha256 = test.zzpp_v('inv')));
-select test.eq('invite: the email with the link is queued', (select count(*)::int from notification_outbox where code = 'partner_invite' and to_address = 'desk.zzpp@example.test' and payload ->> 'invite_url' like '%/partner-invite/' || test.zzpp_v('inv')), 1);
+select test.eq('invite: the email with the link is queued', (select count(*)::int from notification_outbox where code = 'partner_invite' and to_address = 'hana.zzpp@example.test' and payload ->> 'invite_url' like '%/partner-invite/' || test.zzpp_v('inv')), 1);
 select test.throws('invite: customer service cannot make one', $$select test.zzpp_do('zzpp_cs', 'partner_invite_create', '{"business_name":"Zzpp Other"}')$$, '%');
 select test.eq('invite: the page sees an open link for the company', public.server_partner_invite_peek(test.zzpp_v('inv')) ->> 'business_name', 'Zzpp Harbour Rentals');
 select test.eq('invite: a made-up token is unknown', public.server_partner_invite_peek(repeat('a', 64)) ->> 'reason', 'unknown');
 select test.throws('invite: registering needs a phone number', format('select public.server_partner_invite_claim(%L, %L)', test.zzpp_v('inv'), '{"contact_name":"Hana Zz","email":"hana.zzpp@example.test"}'), '%phone%');
+select test.throws('invite: a link sent to an address registers only that address', format('select public.server_partner_invite_claim(%L, %L)', test.zzpp_v('inv'), '{"contact_name":"Eve Zz","email":"eve.zzpp@example.test","phone":"416-555-0143"}'), '%invite was sent to%');
 insert into test.zzpp select 'claim', public.server_partner_invite_claim(test.zzpp_v('inv'), '{"contact_name":"Hana Zz","email":"hana.zzpp@example.test","phone":"416-555-0142"}', '198.51.100.9')::text;
 select test.eq('invite: registering makes the partner, as a partner owner record',
   (select format('%s %s %s', p.business_name, o.kind, o.user_id is null) from partners p join owners o on o.id = p.owner_id where p.id = (test.zzpp_v('claim')::jsonb ->> 'partner_id')::uuid),
@@ -327,6 +328,7 @@ select test.throws('invite: spent only once the sign-in is linked', format('sele
 update owners set user_id = test.id('zzpp_partner') where id = (test.zzpp_v('claim')::jsonb ->> 'owner_id')::uuid;
 select test.eq('invite: done', public.server_partner_invite_done(test.zzpp_v('inv'), test.id('zzpp_partner')) ->> 'ok', 'true');
 select test.eq('invite: the link is now used', public.server_partner_invite_peek(test.zzpp_v('inv')) ->> 'reason', 'used');
+select test.eq('invite: the queued email no longer holds the link', (select count(*)::int from notification_outbox where code = 'partner_invite' and payload ->> 'invite_url' like '%' || test.zzpp_v('inv') || '%'), 0);
 select test.throws('invite: a used link cannot register again', format('select public.server_partner_invite_claim(%L, %L)', test.zzpp_v('inv'), '{"contact_name":"Eve Zz","email":"eve.zzpp@example.test","phone":"416-555-0143"}'), '%no longer works%');
 select test.eq('invite: Admin gets a To do', (select count(*)::int from tasks where task_type = 'partner_invite_used' and related_id = (test.zzpp_v('claim')::jsonb ->> 'partner_id')::uuid), 1);
 insert into test.zzpp select 'inv2', test.zzpp_do('zzpp_admin', 'partner_invite_create', '{"business_name":"Zzpp Late Rentals","days":1}') ->> 'token';
@@ -446,9 +448,10 @@ select test.eq('cost: a confirmed booking without its cost gives Finance a To do
 select app.compute_booking_split(test.id('booking:ZZPP-2'));
 select test.eq('cost: no owner payout and never on a statement', (select format('%s %s %s', sum(owner_payout_cents), sum(company_share_bps) / count(*), max(payout_month)) from booking_splits where booking_id = test.id('booking:ZZPP-2')), '0 10000 9999-12-01');
 select test.throws('cost: only staff write it down', $$select public.door(test.id('zzpp_rita'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000))$$, '%');
-select test.throws('cost: not on a program owner''s car', $$select public.door(test.id('zzpp_cs'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.pa5b('a'), 'cost_cents', 20000))$$, '%not on a partner car%');
-select public.door(test.id('zzpp_cs'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000, 'note', 'Agreed by phone'));
-select public.door(test.id('zzpp_cs'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 22000, 'note', 'Corrected'));
+select test.throws('cost: customer service cannot write it (a company expense)', $$select public.door(test.id('zzpp_cs'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000))$$, '%Admin or Finance%');
+select test.throws('cost: not on a program owner''s car', $$select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.pa5b('a'), 'cost_cents', 20000))$$, '%not on a partner car%');
+select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000, 'note', 'Agreed by phone'));
+select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 22000, 'note', 'Corrected'));
 select test.eq('cost: one live expense of the latest amount, the first replaced',
   (select format('%s/%s/%s', count(*) filter (where voided_at is null), sum(amount_cents) filter (where voided_at is null), count(*) filter (where voided_at is not null))
      from company_expenses where category = 'partner_rental_cost' and vehicle_id = test.zzpp_v('car')::uuid), '1/22000/1');
@@ -459,5 +462,10 @@ select test.eq('report: Admin sees the booking with its profit',
   (select x ->> 'profit_cents' from jsonb_array_elements(public.door(test.id('zzpp_admin'), 'aal2', 'admin_read', 'partner_profit',
      jsonb_build_object('from', test.zzpp_day(0), 'to', test.zzpp_day(90))) -> 'rows') x where x ->> 'booking_number' = 'ZZPP-2'), '8000');
 select test.throws('report: customer service cannot read it', $$select public.door(test.id('zzpp_cs'), 'aal2', 'admin_read', 'partner_profit', '{}')$$, '%');
-select test.throws('statement: none is built for the partner by hand', format('select app.build_owner_statement(%L, date ''2026-11-01'', %L)', (select owner_id from partners where id = test.zzpp_v('pid')::uuid), test.id('zzpp_admin')), '%per booking%');
-select test.eq('statement: the monthly run skips the partner', app.build_owner_statement((select owner_id from partners where id = test.zzpp_v('pid')::uuid), date '2026-11-01') is null, true);
+select test.eq('statement: the monthly run and an Admin rebuild skip the partner', app.build_owner_statement((select owner_id from partners where id = test.zzpp_v('pid')::uuid), date '2026-11-01') is null
+  and app.build_owner_statement((select owner_id from partners where id = test.zzpp_v('pid')::uuid), date '2026-11-01', test.id('zzpp_admin')) is null, true);
+insert into booking_cancellations (booking_id, received_at, cancelled_by, reason, channel, total_paid_cents)
+values (test.id('booking:ZZPP-2'), timestamp '2026-11-20 10:00' at time zone 'America/Toronto', 'renter', 'renter_request', 'email', 0);
+update bookings set status = 'cancelled' where id = test.id('booking:ZZPP-2');
+select test.eq('cost: a cancelled booking takes its cost off the expenses',
+  (select count(*)::int from company_expenses where category = 'partner_rental_cost' and vehicle_id = test.zzpp_v('car')::uuid and voided_at is null), 0);

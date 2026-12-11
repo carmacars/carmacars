@@ -273,6 +273,16 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    where b.id = p_booking
 $$;
 
+-- what a renter's page, agreement, receipt and statement show: the insurer and whose policy, never its number or limits
+create function app.booking_parties_renter(p_booking uuid) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when q is null or q ->> 'supply_type' <> 'partner' then null else
+    q || jsonb_build_object('policy', case when jsonb_typeof(q -> 'policy') = 'object'
+                                           then jsonb_build_object('holder', q #>> '{policy,holder}', 'insurer', q #>> '{policy,insurer}', 'covers_renters', (q #>> '{policy,covers_renters}')::boolean) end,
+                            'rules', app.partner_requirements_for((select b.vehicle_id from bookings b where b.id = p_booking))) end
+    from (select app.booking_parties(p_booking) q) x
+$$;
+
 -- ================================================================ 3. invite links
 create function app.partner_invite_row(i partner_invites) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
@@ -337,6 +347,8 @@ begin
   if i.id is null then raise exception 'Invite link not found' using errcode = 'P0002'; end if;
   if i.used_at is not null then raise exception 'This link was already used' using errcode = '23514'; end if;
   update partner_invites set revoked_at = coalesce(revoked_at, now()), revoked_by = coalesce(revoked_by, p_by) where id = i.id returning * into i;
+  -- the link itself is in the queued email only until the link is spent or stopped (only its hash is kept)
+  update notification_outbox set payload = jsonb_set(payload, '{invite_url}', to_jsonb('(link spent)'::text)) where entity = 'partner_invite' and entity_id = i.id and payload ? 'invite_url';
   return app.partner_invite_row(i);
 end $$;
 
@@ -388,6 +400,8 @@ begin
   if v_contact is null or char_length(v_contact) < 2 then raise exception 'Enter your name' using errcode = '22023'; end if;
   if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Enter a valid email address' using errcode = '22023'; end if;
   if v_phone is null or char_length(regexp_replace(v_phone, '\D', '', 'g')) not between 10 and 15 then raise exception 'Enter a phone number' using errcode = '22023'; end if;
+  -- a link sent to an address registers that address only (anyone else who got the link cannot take the portal)
+  if i.email is not null and v_email <> lower(i.email) then raise exception 'Use the email address the invite was sent to' using errcode = '23514'; end if;
   if i.partner_id is null and i.owner_id is null then
     v_out := app.partner_save(i.created_by, jsonb_build_object('business_name', coalesce(v_name, i.business_name), 'contact_name', v_contact, 'email', v_email, 'phone', v_phone,
                               'notes', 'Registered with an invite link (6433, REQ-989).'));
@@ -415,10 +429,13 @@ declare i partner_invites := app.partner_invite_find(p_token); pr partners;
 begin
   if i.id is null or i.owner_id is null then raise exception 'This invite link no longer works' using errcode = '23514'; end if;
   if i.used_at is not null then return jsonb_build_object('ok', true, 'already', true); end if;
+  if i.revoked_at is not null or i.expires_at <= now() then raise exception 'This invite link no longer works. Ask CarmaCars for a new one.' using errcode = '23514'; end if;
   if not exists (select 1 from owners o where o.id = i.owner_id and o.user_id = p_user) then
     raise exception 'The sign-in is not linked to this partner yet' using errcode = '23514';
   end if;
   update partner_invites set used_at = now(), used_by = p_user where id = i.id;
+  -- the link itself is in the queued email only until the link is spent or stopped (only its hash is kept)
+  update notification_outbox set payload = jsonb_set(payload, '{invite_url}', to_jsonb('(link spent)'::text)) where entity = 'partner_invite' and entity_id = i.id and payload ? 'invite_url';
   select * into pr from partners where owner_id = i.owner_id;
   perform app.raise_task(p_type => 'partner_invite_used', p_queue => 'admin',
     p_title => format('%s registered for the partner portal', pr.business_name),
@@ -549,7 +566,7 @@ begin
   if v_make is null or v_model is null then raise exception 'Enter the make and the model' using errcode = '22023'; end if;
   if char_length(v_make) > 40 or char_length(v_model) > 60 or char_length(coalesce(v_colour, '')) > 30 then raise exception 'The make, model or colour is too long' using errcode = '22023'; end if;
   if v_base is null or v_base < 100 then raise exception 'Enter your price a day' using errcode = '22023'; end if;
-  if v_vin is not null and exists (select 1 from vehicles x where upper(x.vin) = v_vin and x.retired_at is null) then raise exception 'A car with VIN % is already on file', v_vin using errcode = '23505'; end if;
+  if v_vin is not null and exists (select 1 from vehicles x where upper(x.vin) = v_vin and x.retired_at is null) then raise exception 'This VIN is already on file: call us to add the car' using errcode = '23505'; end if;
   if v_plate is not null and exists (select 1 from vehicles x where upper(regexp_replace(coalesce(x.plate, ''), '\s+', '', 'g')) = v_plate and x.retired_at is null and x.partner_id = pr.id) then
     raise exception 'Your car with plate % is already on file', v_plate using errcode = '23505';
   end if;
@@ -694,26 +711,41 @@ select pg_temp.patch_fn('app.partner_rates_apply(uuid, uuid)'::regprocedure,
 select pg_temp.patch_fn('app.partner_rates_apply(uuid, uuid)'::regprocedure,
   'l := app.partner_selling_cents(r.long_term_cents, m);', 'l := app.partner_selling_cents(r.long_term_cents, m) + app.partner_upcharge_cents(p_vehicle);');
 
--- the rules' deposit and kilometres a day go on the car's current rate card (what a booking copies when it is priced)
+-- the rules' deposit and kilometres a day go on the car's current rate card (what a booking copies when it is priced). The value
+-- the card had before is kept with it, so a rule that is cleared puts the card back.
 create function app.partner_requirements_apply(p_vehicle uuid) returns void
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  q jsonb := app.partner_requirements_for(p_vehicle);
+  q jsonb := coalesce(app.partner_requirements_for(p_vehicle), '{}'::jsonb);
   rc rate_cards;
+  src constant text := 'The partner''s rules (Admin > Partners)';
+  a jsonb;
+  v_dep bigint;
+  v_km integer;
+  v_kmdef boolean;
 begin
-  if q is null or not (q ? 'deposit_cents' or q ? 'km_per_day') then return; end if;
   select * into rc from rate_cards x where x.vehicle_id = p_vehicle and x.effective_from <= now() and (x.effective_to is null or x.effective_to > now())
    order by x.effective_from desc limit 1;
   if rc.id is null then return; end if;
-  if rc.deposit_cents is not distinct from coalesce((q ->> 'deposit_cents')::bigint, rc.deposit_cents)
-     and rc.km_allowance_per_day is not distinct from coalesce((q ->> 'km_per_day')::integer, rc.km_allowance_per_day) then return; end if;
-  update rate_cards set deposit_cents = coalesce((q ->> 'deposit_cents')::bigint, deposit_cents),
-         km_allowance_per_day = coalesce((q ->> 'km_per_day')::integer, km_allowance_per_day),
-         km_uses_defaults = case when q ? 'km_per_day' then false else km_uses_defaults end,
-         auto_defaults = auto_defaults || jsonb_strip_nulls(jsonb_build_object(
-           'deposit', case when q ? 'deposit_cents' then jsonb_build_object('value', (q ->> 'deposit_cents')::bigint, 'source', 'The partner''s rules (Admin > Partners)') end,
-           'km', case when q ? 'km_per_day' then jsonb_build_object('value', (q ->> 'km_per_day')::integer, 'source', 'The partner''s rules (Admin > Partners)') end))
-   where id = rc.id;
+  a := coalesce(rc.auto_defaults, '{}'::jsonb);
+  v_dep := rc.deposit_cents; v_km := rc.km_allowance_per_day; v_kmdef := rc.km_uses_defaults;
+  if q ? 'deposit_cents' and q ->> 'deposit_cents' is not null then
+    a := a || jsonb_build_object('deposit', jsonb_build_object('value', (q ->> 'deposit_cents')::bigint, 'source', src,
+           'before', case when a -> 'deposit' ->> 'source' = src then a -> 'deposit' -> 'before' else to_jsonb(rc.deposit_cents) end));
+    v_dep := (q ->> 'deposit_cents')::bigint;
+  elsif a -> 'deposit' ->> 'source' = src then
+    v_dep := coalesce((a -> 'deposit' ->> 'before')::bigint, rc.deposit_cents); a := a - 'deposit';
+  end if;
+  if q ? 'km_per_day' and q ->> 'km_per_day' is not null then
+    a := a || jsonb_build_object('km', jsonb_build_object('value', (q ->> 'km_per_day')::integer, 'source', src,
+           'before', case when a -> 'km' ->> 'source' = src then a -> 'km' -> 'before' else jsonb_build_object('km', rc.km_allowance_per_day, 'defaults', rc.km_uses_defaults) end));
+    v_km := (q ->> 'km_per_day')::integer; v_kmdef := false;
+  elsif a -> 'km' ->> 'source' = src then
+    v_km := (a -> 'km' -> 'before' ->> 'km')::integer; v_kmdef := coalesce((a -> 'km' -> 'before' ->> 'defaults')::boolean, rc.km_uses_defaults); a := a - 'km';
+  end if;
+  if rc.deposit_cents is not distinct from v_dep and rc.km_allowance_per_day is not distinct from v_km and rc.km_uses_defaults is not distinct from v_kmdef
+     and coalesce(rc.auto_defaults, '{}'::jsonb) = a then return; end if;
+  update rate_cards set deposit_cents = v_dep, km_allowance_per_day = v_km, km_uses_defaults = v_kmdef, auto_defaults = a where id = rc.id;
 end $$;
 
 alter function app.partner_rates_apply(uuid, uuid) rename to partner_rates_apply_pre6433;
@@ -782,6 +814,7 @@ begin
   perform app.assert_admin(p_by);
   if v_vehicle is null then raise exception 'Choose the car whose own rules to remove' using errcode = '22023'; end if;
   delete from partner_requirements where vehicle_id = v_vehicle;
+  perform app.partner_requirements_apply(v_vehicle);
   insert into audit_log (actor_user_id, action, entity_table, entity_id, after) values (p_by, 'partner_requirements_clear', 'vehicles', v_vehicle::text, '{}'::jsonb);
   return jsonb_build_object('vehicle_id', v_vehicle, 'cleared', true);
 end $$;
@@ -796,6 +829,8 @@ declare
 begin
   select * into b from bookings where id = new.booking_id;
   if b.id is null or b.booking_type = 'owner' then return new; end if;
+  -- only before the car goes out: a driver on a booking already on rent or finished can still be corrected
+  if b.status not in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed') then return new; end if;
   q := app.partner_requirements_for(b.vehicle_id);
   if q is null or not (q ? 'min_age') then return new; end if;
   v_age := coalesce(new.age_at_pickup, case when new.date_of_birth is not null then app.age_on(new.date_of_birth, app.local_date(b.pickup_at)) end);
@@ -890,9 +925,14 @@ begin
            insurance_document_id = coalesce(x.document_id, insurance_document_id)
      where id = p_partner and (insurance_company, insurance_policy, insurance_expiry) is distinct from (x.insurer, x.policy_number, x.ends_on);
   end if;
-  update vehicles v set insurance_included = true
+  -- the flag a policy set (marked in auto_defaults) comes off again when no verified, current policy covers renters; a car an
+  -- Admin marked insurance included by hand keeps it
+  update vehicles v set insurance_included = true, auto_defaults = v.auto_defaults || '{"insurance_included_by_policy": true}'::jsonb
    where v.partner_id = p_partner and v.retired_at is null and not v.insurance_included
      and coalesce((app.partner_policy_for(v.id) ->> 'covers_renters')::boolean, false) and not coalesce((app.partner_policy_for(v.id) ->> 'expired')::boolean, true);
+  update vehicles v set insurance_included = false, auto_defaults = v.auto_defaults - 'insurance_included_by_policy'
+   where v.partner_id = p_partner and v.insurance_included and coalesce((v.auto_defaults ->> 'insurance_included_by_policy')::boolean, false)
+     and not (coalesce((app.partner_policy_for(v.id) ->> 'covers_renters')::boolean, false) and not coalesce((app.partner_policy_for(v.id) ->> 'expired')::boolean, true));
 end $$;
 
 -- Admin (verified at once) or the partner (waits for Admin) adds or changes a policy. document: {path, sha256, mime} once uploaded.
@@ -989,6 +1029,7 @@ begin
   select * into x from partner_policies where id = nullif(p ->> 'id', '')::uuid and removed_at is null for update;
   if x.id is null then raise exception 'Policy not found' using errcode = 'P0002'; end if;
   update partner_policies set removed_at = now(), removed_by = p_by where id = x.id returning * into x;
+  perform app.partner_policy_sync(x.partner_id);
   update tasks set status = 'done', completed_at = now(), completed_by = p_by, completion_note = 'Policy removed' where id = x.task_id and status in ('open', 'in_progress', 'waiting');
   insert into audit_log (actor_user_id, action, entity_table, entity_id, after) values (p_by, 'partner_policy_remove', 'partner_policies', x.id::text, jsonb_build_object('reason', p ->> 'reason'));
   return jsonb_build_object('id', x.id, 'removed', true);
@@ -997,7 +1038,7 @@ end $$;
 -- The daily check (0049's, called by app.notify_daily_checks): a partner with policies on file is warned per policy (Admin To do,
 -- the partner's email and portal alert); a partner without any keeps 0049's reminder on its summary expiry.
 create or replace function app.partner_insurance_check(p_now timestamptz default now()) returns integer
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   v_today date := app.local_date(p_now);
   v_warn integer := (app.settings(v_today)).partner_insurance_warn_days;
@@ -1006,6 +1047,10 @@ declare
   v_key text;
   v_n integer := 0;
 begin
+  -- a policy that ended takes off the insurance included it set on the partner's cars
+  for r in select distinct pp.partner_id from partner_policies pp where pp.removed_at is null loop
+    perform app.partner_policy_sync(r.partner_id);
+  end loop;
   for x in select pp.*, p.business_name, p.owner_id from partner_policies pp join partners p on p.id = pp.partner_id
             where p.status = 'active' and pp.removed_at is null and pp.verified_at is not null and pp.ends_on <= v_today + v_warn
               -- a newer verified policy of the same scope that runs past it replaces it
@@ -1224,7 +1269,7 @@ begin
           'long_term_cents', q.long_term_cents, 'note', q.note, 'status', q.status, 'decision_note', q.decision_note, 'created_at', q.created_at, 'decided_at', q.decided_at) x
           from partner_price_requests q where q.partner_id = pr.id order by q.created_at desc limit 50) s), '[]'::jsonb),
     'blocks', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'vehicle_id', k.vehicle_id, 'vehicle', app.vehicle_name(k.vehicle_id), 'starts_at', k.starts_at,
-        'ends_at', k.ends_at, 'note', k.note, 'mine', k.source = 'partner', 'reason', k.reason) order by k.starts_at)
+        'ends_at', k.ends_at, 'note', case when k.source = 'partner' then k.note end, 'mine', k.source = 'partner', 'reason', k.reason) order by k.starts_at)
       from vehicle_calendar_blocks k join vehicles v on v.id = k.vehicle_id
      where v.partner_id = pr.id and k.removed_at is null and (k.ends_at is null or k.ends_at > now()) and k.reason in ('owner_unavailable', 'service', 'repair', 'admin')), '[]'::jsonb),
     'rules', (select to_jsonb(r) - 'id' - 'partner_id' - 'updated_by' - 'created_at' from partner_requirements r where r.partner_id = pr.id and r.vehicle_id is null),
@@ -1269,10 +1314,10 @@ create function public.server_agreement_extra(p_booking uuid, p_by uuid) returns
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   v jsonb := public.server_agreement_extra_pre6433(p_booking, p_by);
-  q jsonb := app.booking_parties(p_booking);
+  q jsonb := app.booking_parties_renter(p_booking);
 begin
-  if v is null or q is null or q ->> 'supply_type' <> 'partner' then return v; end if;
-  return v || jsonb_build_object('parties', q, 'partner_rules', app.partner_requirements_for((select b.vehicle_id from bookings b where b.id = p_booking)));
+  if v is null or q is null then return v; end if;
+  return v || jsonb_build_object('parties', q, 'partner_rules', q -> 'rules');
 end $$;
 select pg_temp.copy_grants('public.server_agreement_extra(uuid, uuid)'::regprocedure, 'public.server_agreement_extra_pre6433(uuid, uuid)'::regprocedure);
 
@@ -1286,29 +1331,20 @@ declare
 begin
   if v is null or p_kind not in ('receipt', 'renter_statement') or nullif(v ->> 'booking_number', '') is null then return v; end if;
   select b.id into v_booking from bookings b where b.booking_number = v ->> 'booking_number';
-  q := app.booking_parties(v_booking);
-  if q is null or q ->> 'supply_type' <> 'partner' then return v; end if;
+  q := app.booking_parties_renter(v_booking);
+  if q is null then return v; end if;
   return v || jsonb_build_object('parties', q);
 end $$;
 select pg_temp.copy_grants('app.pdf_facts(text, text, uuid)'::regprocedure, 'app.pdf_facts_pre6433(text, text, uuid)'::regprocedure);
 
 -- ================================================================ 12. partner cars out of the investor and company numbers
-do $$
-declare d text;
-begin
-  if to_regprocedure('app.townhall_slides_1505(date)') is not null then
-    d := pg_get_functiondef('app.townhall_slides_1505(date)'::regprocedure);
-    if position('not coalesce(v.is_sample, false)' in d) > 0 then
-      execute replace(d, 'not coalesce(v.is_sample, false)', 'not coalesce(v.is_sample, false) and v.supply_type <> ''partner''');
-    end if;
-  end if;
-  if to_regprocedure('app.townhall_slides(date)') is not null then
-    d := pg_get_functiondef('app.townhall_slides(date)'::regprocedure);
-    if position('from vehicles where retired_at is null and status not in' in d) > 0 then
-      execute replace(d, 'from vehicles where retired_at is null and status not in', 'from vehicles where retired_at is null and supply_type <> ''partner'' and status not in');
-    end if;
-  end if;
-end $$;
+-- patch_fn raises if the text is not found, so the rule can never quietly not apply
+select pg_temp.patch_fn('app.townhall_slides_1505(date)'::regprocedure,
+  'not coalesce(v.is_sample, false)', 'not coalesce(v.is_sample, false) and v.supply_type <> ''partner''');
+select pg_temp.patch_fn('app.townhall_slides_pre1068(date)'::regprocedure,
+  'and not coalesce(is_sample, false);', 'and not coalesce(is_sample, false) and supply_type <> ''partner'';');
+select pg_temp.patch_fn('app.townhall_slides_pre1068(date)'::regprocedure,
+  'and coalesce(is_sample, false) = false;', 'and coalesce(is_sample, false) = false and supply_type <> ''partner'';');
 select pg_temp.patch_fn('app.finance_model_month(date)'::regprocedure,
   'where not ve.is_sample and ve.created_at < t1', 'where not ve.is_sample and ve.supply_type <> ''partner'' and ve.created_at < t1');
 
@@ -1396,17 +1432,12 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 create function public.server_booking_parties(p_booking uuid, p_by uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare q jsonb;
 begin
   if p_by is null or not (coalesce(app.is_booking_renter(p_booking, p_by), false) or app.user_is_staff(p_by)) then
     raise exception 'Not permitted' using errcode = '42501';
   end if;
-  q := app.booking_parties(p_booking);
-  if q is null or q ->> 'supply_type' <> 'partner' then return null; end if;
   -- the renter sees the insurer and whose policy, never its number or limits
-  return q || jsonb_build_object('policy', case when q -> 'policy' is not null and jsonb_typeof(q -> 'policy') = 'object'
-                                                then jsonb_build_object('holder', q #>> '{policy,holder}', 'insurer', q #>> '{policy,insurer}', 'covers_renters', (q #>> '{policy,covers_renters}')::boolean) end,
-                                 'rules', app.partner_requirements_for((select b.vehicle_id from bookings b where b.id = p_booking)));
+  return app.booking_parties_renter(p_booking);
 end $$;
 
 do $$
@@ -1414,7 +1445,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where (n.nspname = 'app' and p.proname = any (array['partner_upcharge_cents', 'partner_of_user', 'partner_assert', 'partner_car_of', 'partner_requirements_for',
-                    'partner_policy_for', 'booking_parties', 'partner_invite_row', 'partner_invite_create', 'partner_invite_revoke', 'partner_invite_find', 'partner_invite_peek',
+                    'partner_policy_for', 'booking_parties', 'booking_parties_renter', 'partner_invite_row', 'partner_invite_create', 'partner_invite_revoke', 'partner_invite_find', 'partner_invite_peek',
                     'partner_invite_claim', 'partner_invite_done', 'partner_notify_admins', 'partner_notify', 'partner_cents', 'partner_price_request_add', 'partner_portal_price',
                     'partner_portal_price_withdraw', 'partner_car_add_one', 'partner_portal_car_add', 'partner_portal_cars_import', 'partner_price_decide', 'partner_car_review',
                     'partner_requirements_apply', 'partner_requirements_save',
