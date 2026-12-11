@@ -261,9 +261,10 @@ begin
   end if;
   if v_ref is not null and exists (select 1 from money_received m where m.status <> 'void' and m.method = v_method and lower(m.reference) = lower(v_ref)) then
     w := w || jsonb_build_array(jsonb_build_object('code', 'duplicate', 'text', format('A payment with reference %s was already recorded here.', v_ref)));
-  elsif v_ref is null and exists (select 1 from money_received m where m.status <> 'void' and m.method = v_method and m.amount_cents = v_amount
-      and m.received_on = v_on and lower(coalesce(m.payer_name, '')) = lower(coalesce(btrim(p ->> 'payer_name'), ''))) then
-    -- cash or another way has no reference: the same amount, way, day and payer is most likely a second click
+  elsif v_ref is null and nullif(btrim(coalesce(p ->> 'payer_name', '')), '') is not null and exists (select 1 from money_received m
+      where m.status <> 'void' and m.method = v_method and m.amount_cents = v_amount and m.received_on = v_on and lower(m.payer_name) = lower(btrim(p ->> 'payer_name'))) then
+    -- cash or another way has no reference: the same amount, way, day and named payer is most likely a second click (a payment
+    -- for a booking is also checked against that booking's payments by money_in_part_warnings)
     w := w || jsonb_build_array(jsonb_build_object('code', 'duplicate', 'text', format('%s by %s on this day from the same payer was already recorded here.', app.fmt_money(v_amount), app.payment_method_label(v_method))));
   end if;
   if jsonb_array_length(w) > 0 and not coalesce((p ->> 'confirm')::boolean, false) then
@@ -432,3 +433,9 @@ begin
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;
 end $$;
+
+-- join paths (99_r35sec indexes check)
+create index if not exists money_received_proof_idx on money_received (proof_document_id) where proof_document_id is not null;
+create index if not exists money_received_received_by_idx on money_received (received_by);
+create index if not exists money_received_parts_payment_idx on money_received_parts (payment_id) where payment_id is not null;
+create index if not exists money_received_parts_manual_idx on money_received_parts (manual_payment_id) where manual_payment_id is not null;

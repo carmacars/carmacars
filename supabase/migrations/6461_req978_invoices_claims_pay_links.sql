@@ -607,3 +607,14 @@ begin
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;
 end $$;
+
+-- join paths (99_r35sec indexes check)
+create index if not exists partner_invoices_renter_idx on partner_invoices (renter_id) where renter_id is not null;
+create index if not exists partner_invoices_owner_idx on partner_invoices (owner_id) where owner_id is not null;
+create index if not exists company_claims_renter_idx on company_claims (renter_id) where renter_id is not null;
+create index if not exists company_claims_owner_idx on company_claims (owner_id) where owner_id is not null;
+create index if not exists company_claims_insurer_claim_idx on company_claims (insurer_claim_id) where insurer_claim_id is not null;
+create index if not exists company_claims_created_by_idx on company_claims (created_by);
+create index if not exists company_claims_handler_idx on company_claims (handler_id) where handler_id is not null;
+create index if not exists company_claim_items_document_idx on company_claim_items (document_id) where document_id is not null;
+create index if not exists company_claim_items_created_by_idx on company_claim_items (created_by);
